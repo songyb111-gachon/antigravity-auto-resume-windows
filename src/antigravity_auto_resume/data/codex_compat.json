@@ -1,0 +1,1564 @@
+{
+  "_comment": [
+    "Codex Compatibility Registry data, format 1. Validated by src/antigravity_auto_resume/compat.py",
+    "and by tests/test_compat.py before it can ship or be served.",
+    "",
+    "This file is the bundled baseline of a release, and the same path on the main branch is",
+    "what a refresh fetches - only when a person asks, from the Diagnostics page or an update",
+    "check. Remote data may only restrict: an entry here can mark a capability INCOMPATIBLE for",
+    "an exact version or a range, and can mark one VERIFIED only for an exact version whose",
+    "local checks already pass. A failed local check always wins.",
+    "",
+    "The evidence rule: a VERIFIED entry has to cite an evidence file whose recorded",
+    "codex_version is that exact version and whose verdict is PASS, and a VERIFIED engine",
+    "lists engine_present and exact_thread_recovery both. The files under docs/evidence/compat",
+    "are written from one machine's own records of that version - the product's engine",
+    "reports and the recoveries it made - as counts and times, never conversation content.",
+    "A capability is VERIFIED only where a real recovery on that version exercised it and",
+    "none failed. CHECKED records that the local checks passed on that version and nothing",
+    "confirmed it further: v0.6.7 shows it, and v0.6.5 and v0.6.6 skip it - their validator",
+    "passes over a state it does not know - so it moves nothing they decide. A capability with",
+    "neither resolves through the local checks - COMPATIBLE where they pass - which is what the",
+    "product did before the registry existed. A local check that fails on a version the data",
+    "checked or verified reads as FAILED_HERE in v0.6.7: this machine, not the Codex version.",
+    "",
+    "`sequence` only ever goes up. A refresh refuses a document with a lower sequence than the",
+    "one it would replace, and a cached document older than the bundled baseline is set aside.",
+    "`expires_at` is about 90 days after `published_at`: past it, a fetched copy's VERIFIED",
+    "and CHECKED entries stop counting while its INCOMPATIBLE ones never expire, so data carrying them",
+    "is republished before then. The bundled copy never",
+    "expires. `min_product` is the oldest product that reads format 1: v0.6.5, the first release",
+    "that carries the registry.",
+    "`signature`, `key_id` and `requires_signature` are reserved: a document that requires a",
+    "signature is refused whole until something verifies one."
+  ],
+  "format": "codex-auto-resume-compat/1",
+  "sequence": 14,
+  "published_at": "2026-11-14T18:40:06Z",
+  "expires_at": "2027-02-12T18:40:06Z",
+  "min_product": "0.1.0",
+  "signature": null,
+  "key_id": null,
+  "requires_signature": false,
+  "engines": [
+    {
+      "version": "codex-cli 0.153.4",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "not_loaded_recovery": {
+          "state": "INCOMPATIBLE",
+          "reason": "queued_message_not_delivered_while_unloaded",
+          "evidence": [
+            "docs/evidence/unloaded-thread-delivery.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.153.4.json"
+          ],
+          "verified_at": "2026-09-12"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.154.0-alpha.6.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.154.0-alpha.6.2.json"
+          ],
+          "verified_at": "2026-09-16"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.155.0-alpha.2.6",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.2.6.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.2.6.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.155.0-alpha.9.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ],
+          "verified_at": "2026-09-21"
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.9.2.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.155.0-alpha.16.4",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "loaded_state_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "projection_freshness": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "thread_eligibility": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "usage_probe": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.155.0-alpha.16.4.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.158.0-alpha.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "loaded_state_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "projection_freshness": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "thread_eligibility": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "usage_probe": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.158.0-alpha.2.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.1.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.158.0-alpha.2.1.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.159.0",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "loaded_state_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "projection_freshness": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "thread_eligibility": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "usage_probe": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.159.0-alpha.12.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0-alpha.12.1.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.159.0-alpha.12.1.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.160.0",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.0-20261005.json"
+          ],
+          "verified_at": "2026-10-05"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.160.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.160.1.json"
+          ],
+          "verified_at": "2026-10-07"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.162.0-alpha.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.2.json"
+          ],
+          "verified_at": "2026-10-08"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.162.0-alpha.17.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        },
+        "usage_probe": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ]
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.162.0-alpha.17.2.json"
+          ],
+          "verified_at": "2026-10-13"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.163.0-alpha.10.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "loaded_state_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2-20261017.json"
+          ],
+          "verified_at": "2026-10-17"
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.10.2.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.163.0-alpha.11",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.json"
+          ],
+          "verified_at": "2026-10-21"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.163.0-alpha.11.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.1.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.1.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.163.0-alpha.11.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.163.0-alpha.11.2.json"
+          ],
+          "verified_at": "2026-10-26"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.164.0-alpha.11.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.164.0-alpha.11.1.json"
+          ],
+          "verified_at": "2026-10-27"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.165.0-alpha.1.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.165.0-alpha.1.2.json"
+          ],
+          "verified_at": "2026-10-29"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.166.0-alpha.5.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.5.1.json"
+          ],
+          "verified_at": "2026-10-31"
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.166.0-alpha.6",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.6.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.166.0-alpha.6.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.167.0-alpha.3.2",
+      "capabilities": {
+        "engine_present": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "exact_thread_recovery": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "loaded_state_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "outcome_observation": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "projection_freshness": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "thread_eligibility": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "usage_probe": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        },
+        "usage_reset_hint": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.3.2.json"
+          ]
+        }
+      }
+    },
+    {
+      "version": "codex-cli 0.167.0-alpha.4.1",
+      "capabilities": {
+        "engine_present": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "exact_thread_recovery": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "loaded_state_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "outcome_observation": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "projection_freshness": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "queue_withdraw": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ]
+        },
+        "recovery_turn_tracking": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "thread_eligibility": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "transient_classification": {
+          "state": "CHECKED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ]
+        },
+        "usage_limit_detection": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "usage_probe": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        },
+        "usage_reset_hint": {
+          "state": "VERIFIED",
+          "evidence": [
+            "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json"
+          ],
+          "verified_at": "2026-11-14"
+        }
+      }
+    }
+  ],
+  "advisories": []
+}

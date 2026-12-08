@@ -1,0 +1,487 @@
+{
+  "command": "status",
+  "cases": [
+    {
+      "case": "the status line of a watched installation",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "status": {
+          "version": "<version>",
+          "edition": "standard",
+          "enabled": true,
+          "observe_only": false,
+          "watcher_running": true,
+          "watcher": {
+            "running": true,
+            "ticking": true,
+            "engine_state": "unknown",
+            "last_tick_at": 1799999999.0,
+            "last_tick_ok": true,
+            "code_version": "<version>",
+            "pid": 4242,
+            "started_at": 1799994600.0,
+            "usage": {
+              "read_at": 1799999880.0,
+              "windows": [
+                {
+                  "bucket": "codex",
+                  "window": "primary",
+                  "used_percent": 100,
+                  "window_minutes": 300,
+                  "reset_at": 1800002540
+                },
+                {
+                  "bucket": "codex",
+                  "window": "secondary",
+                  "used_percent": 62,
+                  "window_minutes": 10080,
+                  "reset_at": 1800277200
+                }
+              ]
+            },
+            "awake_since": null,
+            "memory_peak": null,
+            "ended": null,
+            "ended_at": null,
+            "self_check": null
+          },
+          "upgrade_pending": false,
+          "startup_enabled": false,
+          "pending": 2,
+          "states": {
+            "completed_no_progress": 1,
+            "recovered": 4,
+            "retry_budget_exhausted": 1,
+            "stopped_by_user": 1,
+            "waiting_backoff": 1,
+            "waiting_reset": 1
+          },
+          "codes": {
+            "waiting_reset": 1,
+            "scheduled": 1
+          },
+          "failure_unseen": false,
+          "unconfirmed_unseen": false,
+          "settings": {
+            "max_recovery_attempts": 4,
+            "max_no_progress": 3,
+            "max_chain_continuations": 6,
+            "retry_timing": "normal",
+            "detection_lookback_hours": 6.0,
+            "notifications": true,
+            "show_tray": true,
+            "notification_card": true,
+            "start_with_codex": false,
+            "theme": "light",
+            "panel_theme": "same",
+            "design": "soft",
+            "reduce_motion": false,
+            "codex_exe": null,
+            "recover_usage_limit": true,
+            "recover_network_transient": true,
+            "recover_timeout": true,
+            "recover_rate_limit_transient": true,
+            "recover_server_5xx": true,
+            "recover_stream_interrupted": true,
+            "notify_interruption": true,
+            "notify_starting": true,
+            "notify_result": true,
+            "notify_stopped": true,
+            "notify_needs_you": false,
+            "notify_needs_you_invalid": true,
+            "notify_needs_you_policy": true,
+            "notify_needs_you_auth": true,
+            "notify_needs_you_failure": true,
+            "stall_after": "off",
+            "needs_you_sound": false,
+            "interface_language": "system",
+            "continuation_language": "follow",
+            "continuation_style": "standard",
+            "custom_message_mode": "global",
+            "custom_message": null,
+            "custom_message_usage_limit": null,
+            "custom_message_rate_limit_transient": null,
+            "custom_message_network_transient": null,
+            "custom_message_timeout": null,
+            "custom_message_server_5xx": null,
+            "custom_message_stream_interrupted": null,
+            "custom_message_by_thread": null,
+            "quiet_hours_start": "off",
+            "quiet_hours_end": "07:00",
+            "quiet_hours_days": "every_day",
+            "default_tier": "automatic",
+            "objection_minutes": 5,
+            "observe_only": false,
+            "new_conversation_policy": "resume",
+            "project_policy": "every",
+            "project_keys_always": "",
+            "project_keys_never": "",
+            "retry_wait_1": "s5",
+            "retry_wait_2": "m15",
+            "retry_wait_3": "m15",
+            "retry_wait_4": "m15",
+            "retry_wait_5": "m15",
+            "retry_jitter": false,
+            "chain_time_ceiling": "off",
+            "task_changed_guard": "off",
+            "context_guard": "off",
+            "ask_after_sleep_minutes": "off",
+            "wait_for_network": false,
+            "keep_awake": "off",
+            "keep_awake_hours": "h6",
+            "memory_guard": "off",
+            "memory_guard_limit": "mb1024",
+            "status_file": false,
+            "codex_homes": [],
+            "home_suggestions": true,
+            "home_suggestions_dismissed": [],
+            "notice_click": "page",
+            "notices_stay": []
+          },
+          "codex_homes": {
+            "homes": [
+              {
+                "key": "",
+                "alias": null,
+                "path": null,
+                "state": "watched"
+              }
+            ],
+            "unmeasured": false
+          }
+        }
+      }
+    },
+    {
+      "case": "while an administrator's policy keys pause recovery and hold two settings",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "status": {
+          "version": "<version>",
+          "edition": "standard",
+          "enabled": false,
+          "observe_only": false,
+          "watcher_running": true,
+          "watcher": {
+            "running": true,
+            "ticking": true,
+            "engine_state": "unknown",
+            "last_tick_at": 1799999999.0,
+            "last_tick_ok": true,
+            "code_version": "<version>",
+            "pid": 4242,
+            "started_at": 1799994600.0,
+            "usage": {
+              "read_at": 1799999880.0,
+              "windows": [
+                {
+                  "bucket": "codex",
+                  "window": "primary",
+                  "used_percent": 100,
+                  "window_minutes": 300,
+                  "reset_at": 1800002540
+                },
+                {
+                  "bucket": "codex",
+                  "window": "secondary",
+                  "used_percent": 62,
+                  "window_minutes": 10080,
+                  "reset_at": 1800277200
+                }
+              ]
+            },
+            "awake_since": null,
+            "memory_peak": null,
+            "ended": null,
+            "ended_at": null,
+            "self_check": null
+          },
+          "upgrade_pending": false,
+          "startup_enabled": false,
+          "pending": 2,
+          "states": {
+            "completed_no_progress": 1,
+            "recovered": 4,
+            "retry_budget_exhausted": 1,
+            "stopped_by_user": 1,
+            "waiting_backoff": 1,
+            "waiting_reset": 1
+          },
+          "codes": {
+            "waiting_reset": 1,
+            "scheduled": 1
+          },
+          "failure_unseen": false,
+          "unconfirmed_unseen": false,
+          "settings": {
+            "max_recovery_attempts": 2,
+            "max_no_progress": 3,
+            "max_chain_continuations": 6,
+            "retry_timing": "normal",
+            "detection_lookback_hours": 6.0,
+            "notifications": true,
+            "show_tray": true,
+            "notification_card": true,
+            "start_with_codex": false,
+            "theme": "light",
+            "panel_theme": "same",
+            "design": "soft",
+            "reduce_motion": false,
+            "codex_exe": null,
+            "recover_usage_limit": true,
+            "recover_network_transient": true,
+            "recover_timeout": true,
+            "recover_rate_limit_transient": true,
+            "recover_server_5xx": true,
+            "recover_stream_interrupted": true,
+            "notify_interruption": true,
+            "notify_starting": true,
+            "notify_result": true,
+            "notify_stopped": true,
+            "notify_needs_you": false,
+            "notify_needs_you_invalid": true,
+            "notify_needs_you_policy": true,
+            "notify_needs_you_auth": true,
+            "notify_needs_you_failure": true,
+            "stall_after": "off",
+            "needs_you_sound": false,
+            "interface_language": "system",
+            "continuation_language": "follow",
+            "continuation_style": "standard",
+            "custom_message_mode": "global",
+            "custom_message": null,
+            "custom_message_usage_limit": null,
+            "custom_message_rate_limit_transient": null,
+            "custom_message_network_transient": null,
+            "custom_message_timeout": null,
+            "custom_message_server_5xx": null,
+            "custom_message_stream_interrupted": null,
+            "custom_message_by_thread": null,
+            "quiet_hours_start": "22:00",
+            "quiet_hours_end": "07:00",
+            "quiet_hours_days": "weekdays",
+            "default_tier": "automatic",
+            "objection_minutes": 5,
+            "observe_only": false,
+            "new_conversation_policy": "resume",
+            "project_policy": "every",
+            "project_keys_always": "",
+            "project_keys_never": "",
+            "retry_wait_1": "s5",
+            "retry_wait_2": "m15",
+            "retry_wait_3": "m15",
+            "retry_wait_4": "m15",
+            "retry_wait_5": "m15",
+            "retry_jitter": false,
+            "chain_time_ceiling": "off",
+            "task_changed_guard": "off",
+            "context_guard": "off",
+            "ask_after_sleep_minutes": "off",
+            "wait_for_network": false,
+            "keep_awake": "off",
+            "keep_awake_hours": "h6",
+            "memory_guard": "off",
+            "memory_guard_limit": "mb1024",
+            "status_file": false,
+            "codex_homes": [],
+            "home_suggestions": true,
+            "home_suggestions_dismissed": [],
+            "notice_click": "page",
+            "notices_stay": []
+          },
+          "managed": [
+            "DisableAutoResume",
+            "DisableUpdateCheck",
+            "MaxRecoveryAttempts",
+            "QuietHours"
+          ],
+          "codex_homes": {
+            "homes": [
+              {
+                "key": "",
+                "alias": null,
+                "path": null,
+                "state": "watched"
+              }
+            ],
+            "unmeasured": false
+          }
+        }
+      }
+    },
+    {
+      "case": "the power action counting down, after a batch a person stopped",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "status": {
+          "version": "<version>",
+          "edition": "standard",
+          "enabled": true,
+          "observe_only": false,
+          "watcher_running": true,
+          "watcher": {
+            "running": true,
+            "ticking": true,
+            "engine_state": "unknown",
+            "last_tick_at": 1799999999.0,
+            "last_tick_ok": true,
+            "code_version": "<version>",
+            "pid": 4242,
+            "started_at": 1799994600.0,
+            "usage": {
+              "read_at": 1799999880.0,
+              "windows": [
+                {
+                  "bucket": "codex",
+                  "window": "primary",
+                  "used_percent": 100,
+                  "window_minutes": 300,
+                  "reset_at": 1800002540
+                },
+                {
+                  "bucket": "codex",
+                  "window": "secondary",
+                  "used_percent": 62,
+                  "window_minutes": 10080,
+                  "reset_at": 1800277200
+                }
+              ]
+            },
+            "awake_since": null,
+            "memory_peak": null,
+            "ended": null,
+            "ended_at": null,
+            "self_check": null
+          },
+          "upgrade_pending": false,
+          "startup_enabled": false,
+          "pending": 2,
+          "states": {
+            "completed_no_progress": 1,
+            "recovered": 4,
+            "retry_budget_exhausted": 1,
+            "stopped_by_user": 1,
+            "waiting_backoff": 1,
+            "waiting_reset": 1
+          },
+          "codes": {
+            "waiting_reset": 1,
+            "scheduled": 1
+          },
+          "failure_unseen": false,
+          "unconfirmed_unseen": false,
+          "settings": {
+            "max_recovery_attempts": 4,
+            "max_no_progress": 3,
+            "max_chain_continuations": 6,
+            "retry_timing": "normal",
+            "detection_lookback_hours": 6.0,
+            "notifications": true,
+            "show_tray": true,
+            "notification_card": true,
+            "start_with_codex": false,
+            "theme": "light",
+            "panel_theme": "same",
+            "design": "soft",
+            "reduce_motion": false,
+            "codex_exe": null,
+            "recover_usage_limit": true,
+            "recover_network_transient": true,
+            "recover_timeout": true,
+            "recover_rate_limit_transient": true,
+            "recover_server_5xx": true,
+            "recover_stream_interrupted": true,
+            "notify_interruption": true,
+            "notify_starting": true,
+            "notify_result": true,
+            "notify_stopped": true,
+            "notify_needs_you": false,
+            "notify_needs_you_invalid": true,
+            "notify_needs_you_policy": true,
+            "notify_needs_you_auth": true,
+            "notify_needs_you_failure": true,
+            "stall_after": "off",
+            "needs_you_sound": false,
+            "interface_language": "system",
+            "continuation_language": "follow",
+            "continuation_style": "standard",
+            "custom_message_mode": "global",
+            "custom_message": null,
+            "custom_message_usage_limit": null,
+            "custom_message_rate_limit_transient": null,
+            "custom_message_network_transient": null,
+            "custom_message_timeout": null,
+            "custom_message_server_5xx": null,
+            "custom_message_stream_interrupted": null,
+            "custom_message_by_thread": null,
+            "quiet_hours_start": "off",
+            "quiet_hours_end": "07:00",
+            "quiet_hours_days": "every_day",
+            "default_tier": "automatic",
+            "objection_minutes": 5,
+            "observe_only": false,
+            "new_conversation_policy": "resume",
+            "project_policy": "every",
+            "project_keys_always": "",
+            "project_keys_never": "",
+            "retry_wait_1": "s5",
+            "retry_wait_2": "m15",
+            "retry_wait_3": "m15",
+            "retry_wait_4": "m15",
+            "retry_wait_5": "m15",
+            "retry_jitter": false,
+            "chain_time_ceiling": "off",
+            "task_changed_guard": "off",
+            "context_guard": "off",
+            "ask_after_sleep_minutes": "off",
+            "wait_for_network": false,
+            "keep_awake": "off",
+            "keep_awake_hours": "h6",
+            "memory_guard": "off",
+            "memory_guard_limit": "mb1024",
+            "status_file": false,
+            "codex_homes": [],
+            "home_suggestions": true,
+            "home_suggestions_dismissed": [],
+            "notice_click": "page",
+            "notices_stay": []
+          },
+          "codex_homes": {
+            "homes": [
+              {
+                "key": "",
+                "alias": null,
+                "path": null,
+                "state": "watched"
+              }
+            ],
+            "unmeasured": false
+          },
+          "power_action": {
+            "armed": {
+              "action": "shut_down",
+              "after": "any_end",
+              "repeat": "always",
+              "grace_seconds": 1800,
+              "armed_at": 1800000000.0,
+              "since": 1800000000.0
+            },
+            "shown": {
+              "phase": "grace",
+              "waiting_for": null,
+              "grace_until": 1800001800.0
+            },
+            "last": {
+              "action": "shut_down",
+              "result": "skipped",
+              "at": 1800000000.0
+            }
+          }
+        }
+      }
+    }
+  ]
+}

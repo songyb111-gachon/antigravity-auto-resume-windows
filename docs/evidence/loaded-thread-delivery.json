@@ -1,0 +1,19 @@
+{
+  "verdict": "PASS",
+  "scope": "delivery to the exact already-loaded desktop-app conversation",
+  "thread_id": "0a1b2c3d-0003-7000-8000-000000000003",
+  "queue_item_id": "0a1b2c3d-0006-7000-8000-000000000006",
+  "continuation_turn_id": "0a1b2c3d-0005-7000-8000-000000000005",
+  "turn_status": "completed",
+  "marker": "AUTO_RESUME_POC_QUEUE_ACK",
+  "same_thread_user_message_confirmed": true,
+  "same_thread_agent_message_confirmed": true,
+  "desktop_app_wait_threads_confirmed": true,
+  "pending_test_items_after_delivery": 0,
+  "reverified_date_kst": "2026-09-06",
+  "warm_writer_lock_calibration": "held",
+  "replayed_after_usage_reset": false,
+  "proves_external_attach_to_desktop_stdio": false,
+  "proves_unloaded_thread_delivery": false,
+  "note": "Identifiers are pseudonymised and absolute paths/process ids are generalised. Only the verification structure is published, never conversation content."
+}

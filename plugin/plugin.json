@@ -1,0 +1,59 @@
+{
+  "name": "antigravity-auto-resume",
+  "version": "0.1.0",
+  "description": "Auto-resume and auto-retry for interrupted Google Antigravity 2.0 tasks on Windows. Waits out a quota window reset in the exact exceeded pool (Gemini vs Claude/GPT) without spending AI credits, or a transient failure, and continues the exact same conversation once recovery is proven. Setup installs a checksum-verified local runtime; after that the watcher runs locally, read-only against Antigravity state, conservative by design.",
+  "author": {
+    "name": "songyb111-gachon",
+    "url": "https://github.com/songyb111-gachon"
+  },
+  "homepage": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows",
+  "repository": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "antigravity auto resume",
+    "antigravity auto retry",
+    "auto resume",
+    "auto retry",
+    "auto continue",
+    "usage limit",
+    "quota reset",
+    "same conversation",
+    "rate limit",
+    "unattended recovery",
+    "automatic recovery",
+    "interrupted task",
+    "watcher",
+    "windows",
+    "developer tools"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Antigravity Auto Resume",
+    "shortDescription": "Auto-resume an interrupted Antigravity 2.0 task",
+    "longDescription": "When a Google Antigravity 2.0 conversation stops at a quota limit or a temporary failure, this waits until the exceeded quota pool (Gemini or Claude/GPT) resets without spending AI credits and continues that exact conversation. A small local watcher runs on Windows beside the desktop app and notifies you of status. It acts only on verified state, targets only the exact interrupted conversation, and never guesses or retries an unclassified or permanent failure.",
+    "developerName": "songyb111-gachon",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows",
+    "privacyPolicyURL": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Set up auto resume",
+      "Show auto resume status",
+      "Open auto resume settings"
+    ],
+    "brandColor": "#1257B8",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo-dark.png",
+    "screenshots": [
+      "./assets/screenshot-panel.png",
+      "./assets/screenshot-settings.png"
+    ]
+  }
+}

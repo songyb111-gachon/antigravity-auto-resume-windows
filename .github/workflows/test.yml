@@ -1,0 +1,291 @@
+name: tests
+
+on:
+  push:
+    # `dev` is where the work happens and where red is expected; main stays green.
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      quick:
+        # A work branch's check before it is merged (2026-10-17): one Python per edition, so several branches'
+        # runs fit the concurrent-job limit at once. A push or a run without it is the whole matrix as always.
+        description: "One Python (3.13) per edition, for checking a work branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Supersede an in-flight run for the same ref: the newer commit is the one worth knowing
+# about, and the ko sync keys off whichever run reports success, so leaving a stale run
+# to finish would publish a branch nobody is waiting on.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # This tool targets Windows only, so CI runs on Windows only.
+    runs-on: windows-latest
+    # A hung part is stopped here, not at the six-hour default: healthy parts take 65-67 minutes, once 85-92.
+    timeout-minutes: 150
+    # `scripts/python_support.json` is where these are decided, and
+    # `tests/test_python_support.py` fails if this list and that file stop agreeing.
+    # A matrix cannot read a file, so the list is repeated here and the test is what
+    # keeps the repetition honest.
+    #
+    # Each Python is run once for each edition (v0.6.11). The standard lane is the suite as it
+    # always was, and it fails if the advanced package can be imported at all; the advanced lane
+    # is the same suite with the package importable, and the package's own tests after it.
+    # tests/test_edition.py (StandardRunGuard, EditionLaneTests) holds each lane to the edition
+    # it names and this list to the editions there are.
+    #
+    # And each lane in parts, one job each (2026-09-28). A lane took 78 to 103 minutes as one job;
+    # scripts/test_parts.py deals its test files into PARTS parts balanced by their measured
+    # durations, and the parts together are exactly the suite one job ran - tests/test_split_runs.py
+    # proves that for every count used here, and a whole run and a parallel one were compared test
+    # by test before this was switched on. What a lane checks once - the compile and the smoke test -
+    # runs in its first part only, so it still runs exactly once per lane.
+    #
+    # Four parts, from measurement (2026-09-29). The eight lanes' test steps took 65 to 125 minutes
+    # in the last five runs, and a public repository gets about 20 jobs at once. Laid onto 20 slots,
+    # those times give: 2 parts, 51 minutes to the last green (67 on the slowest runs seen); 3 parts,
+    # 61 - 24 jobs, and the last 4 wait for a whole part; 4 parts, 48 (57); 5 parts, 43 alone but 64
+    # once a release's or the ko sync's four jobs hold slots too. And tests/test_gui_layout.py, one
+    # file of one probe, is a floor of about 20 minutes on a runner that no count goes below.
+    #
+    # Three parts for the standard lane, four for the advanced (2026-10-20), from tests/data/durations.json
+    # and the runs since. The standard lane is 5794 s in all: 4 parts are 1448 s each (24 minutes), 3 parts
+    # 1931 s each (32 minutes). The advanced lane is 10607 s: 4 parts are 2652 s each (44 minutes), and its
+    # floor is one file, advanced/tests/test_advanced_page_layout_3.py at 2566 s, so the advanced parts bound
+    # a run and three standard parts do not lengthen it. What a run waits for is runners: dev run 39198984813
+    # ran alone, all 36 jobs started at once, and took 61 minutes; run 39191648359 overlapped main's run
+    # 39191641442, its jobs waited for runners, and it took 92 minutes. Three standard parts take 4 jobs
+    # from every run.
+    #
+    # And five parts for the advanced lane (2026-10-20). The Japanese and Chinese layout audit, one file at
+    # 2566 s, bounded every advanced part at 4; a speed-up of those audits and their five modules dealt by
+    # (language, scale) cost lets 10607 s deal into 5 parts of about 2121 s (35 minutes) instead of 2652 s (44).
+    # The release lane is dealt into 5 as well, here and in release.yml (2026-10-21), now that the table
+    # holds the faster layout audits: its 5 parts are 1478 s each, the advanced lane's 5 are 1634 s and the
+    # standard lane's 3 are 1921 s. A dev run is 12 + 20 + 5 = 37 jobs: 3 standard parts and 5 advanced parts
+    # for each of 3 Pythons and the next one, and the 5 of the main-tree job.
+    #
+    # Four standard parts and six advanced (2026-10-24). The owner dropped Python 3.12 from CI and kept 3.13 and
+    # 3.14 blocking and 3.15 advisory, which frees the 8 jobs of 3.12's lanes; the jobs freed went to more
+    # parts. By tests/data/durations.json as CI run 40084551770 left it, the standard lane is 5465 s (3 parts
+    # 1822 s each, 4 parts 1366 s), the advanced lane 8296 s (5 parts 1659 s, 6 parts 1383 s, its floor one file,
+    # advanced/tests/test_advanced_page_layout_1.py at 753 s) and the release lane 7453 s (5 parts 1491 s, 6 parts
+    # 1242 s). The longest part of a run was the standard lane's third at 1822 s; with the release lane in 6 - the
+    # main-tree job's count is release.yml's (MainTreeTests holds the two equal) - the longest is the advanced lane's
+    # 1383 s. A dev run is 10 + 10 + 10 + 6 = 36 jobs: 4 standard parts and 6 advanced parts for each of 2 Pythons
+    # and the next one, and the 6 of the main-tree job - under the 37 a run may take, so a dev run and part of another
+    # still fit GitHub's 40 jobs at once.
+    #
+    # Python 3.15 is a blocking lane (2026-10-31, the owner: the CI for source runs must run the newest Python;
+    # asked how, "only the newest line required"), no longer the advisory one. The job count stays 36: 4 standard
+    # parts and 6 advanced parts for each of 3 Pythons (30) and the 6 of the main-tree job - the 10 jobs of the
+    # advisory lane are the 10 of the third blocking Python. No 3.16 lane for now: it would add 10 jobs and break
+    # the 37 a run may take.
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14", "3.15"]
+        experimental: [false]
+        edition: [standard, advanced]
+        # The longest lane's parts; PARTS below is this list for the advanced lane and two fewer for the
+        # standard, whose parts 5 and 6 are excluded. tests/test_split_runs.py holds each lane's list (this one
+        # without what is excluded) to 1..its PARTS, so no part of a lane can be dropped by changing one of them.
+        part: [1, 2, 3, 4, 5, 6]
+        # The standard lane has no parts 5 and 6 (see its four parts above). A quick run (workflow_dispatch input
+        # `quick`) keeps 3.13 alone: 3.14 and 3.15 are excluded as well. Without the input only the standard
+        # parts 5 and 6 are.
+        exclude: '${{ fromJSON(inputs.quick && ''[{"python-version":"3.14"},{"python-version":"3.15"},{"edition":"standard","part":5},{"edition":"standard","part":6}]'' || ''[{"edition":"standard","part":5},{"edition":"standard","part":6}]'') }}'
+        # There is no `include` block and no experimental lane: the newest Python released is a blocking lane
+        # (2026-10-31) and the next one is not out as a release candidate. When scripts/python_support.json sets a
+        # `future_prerelease`, its lane comes back here as ten `include` entries, once per edition and part, each
+        # of them marked experimental (tests/test_python_support.py holds the two in agreement either way).
+    # Only an experimental lane is allowed to fail the job without failing the run; none is now (every entry of
+    # the matrix says `experimental: false`), and the expression stays so a future pre-release lane needs no edit here.
+    continue-on-error: ${{ matrix.experimental }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Pull requests run their own code here. The read-only token is still not
+          # left on disk for it.
+          persist-credentials: false
+          # The upgrade and downgrade tests build their databases with the store code
+          # of real tagged releases, so the tags and their commits must be here.
+          fetch-depth: 0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Every lane runs the newest release of its line (the owner, 2026-10-31: the CI always on the newest, the
+          # bundle pinned until we move it): check-latest looks past whatever the runner image cached. The Python a
+          # release bundles stays pinned until it is moved on purpose, and release.yml tests and builds on that exact
+          # patch (tests/test_python_support.py holds both).
+          python-version: ${{ matrix.python-version }}
+          check-latest: true
+          # Pre-releases are not allowed: every lane is a released Python. When a next Python reaches its release
+          # candidate and python_support.json names it, that edit allows them with its lane.
+
+      - name: Install PyYAML for the workflow-shape test
+        # tests/test_workflow_privilege.py YamlShapeTests parses every workflow with PyYAML and skips
+        # without it. Only this test job gets it: no file of the product imports yaml (the product
+        # stays standard library), so nothing here is a dependency of what is shipped.
+        # An exact version. A lane marked experimental (a pre-release Python may have no wheel for it yet)
+        # carries on without the package rather than failing the job's first step; no lane is now.
+        continue-on-error: ${{ matrix.experimental }}
+        run: python -m pip install PyYAML==6.0.3
+
+      - name: Say which interpreter this actually is
+        # The lane is named for a line, not a build. When a failure turns out to be the
+        # interpreter's, the first question is which one - and on the newest line
+        # (check-latest) that answer changes under you.
+        run: python -c "import sys; print(sys.version)"
+
+      - name: Compile all sources
+        # advanced/ in every lane: it is source this repository ships, and a file that does not
+        # compile on a Python is worth knowing about whichever edition the lane tests. Once per
+        # lane, in its first part.
+        if: matrix.part == 1
+        run: python -m compileall -q src tests scripts advanced
+
+      - name: Run the automated test suite
+        # These tests use fakes and temp dirs. They never contact the ChatGPT app
+        # and never send a message to any Codex conversation.
+        # ANTIGRAVITY_AR_LIVE is deliberately unset, so the live checks stay skipped.
+        #
+        # This job's part of its lane. A failure is repeated as a workflow error annotation
+        # (--annotate), not just written to the log. Reading a run's log needs repository admin
+        # rights; annotations are part of the run's public status, so "which test failed" is
+        # answerable by anyone looking at the failure - including from a machine that cannot
+        # reproduce it.
+        #
+        # The lane says which edition it tests in ANTIGRAVITY_AR_EDITION, and StandardRunGuard holds
+        # it to that. scripts/test_parts.py's LANES says what each lane runs: the standard lane
+        # imports core alone. The advanced lane puts the repository's advanced/src on the path
+        # too, so the package is importable - from there and nowhere else - and then runs the
+        # package's own tests. Core takes the package only from beside itself
+        # (src/antigravity_auto_resume/edition.py), so the core suite there is the standard edition with
+        # an advanced checkout on its path, which must change nothing; the package beside a copy of
+        # core is the loader's cases, run in both lanes. Every suite in the part runs, and the part
+        # fails after the last if any of them failed.
+        #
+        # --seconds writes what each of the part's files took, as the runner measured it, for the
+        # next step to keep.
+        shell: pwsh
+        env:
+          ANTIGRAVITY_AR_EDITION: ${{ matrix.edition }}
+          # The advanced lane runs the one live WMI test (advanced/tests/test_advanced_measure.py,
+          # WmiEscapeTests): throwaway pythonw processes in a job of the test's own and a temporary
+          # directory, killed when it ends. No Codex, no install, no registry. The standard lane
+          # leaves it empty, which the test reads as not asked for.
+          ANTIGRAVITY_AR_LIVE_WMI: ${{ matrix.edition == 'advanced' && '1' || '' }}
+          # The app-server schema the advanced lane checks its refusal table against (test data
+          # from codex-cli 0.162.0-alpha.17.2, refreshed with each new engine; see
+          # RefusalTests.test_the_refusals_match_a_generated_schema).
+          ANTIGRAVITY_AR_SCHEMA_DIR: ${{ matrix.edition == 'advanced' && format('{0}/advanced/tests/data/app-server-schema', github.workspace) || '' }}
+          PART: ${{ matrix.part }}
+          # The standard lane's four parts and the advanced lane's six (the matrix's `exclude`).
+          PARTS: ${{ matrix.edition == 'standard' && '4' || '6' }}
+        run: python scripts/test_parts.py --lane $env:ANTIGRAVITY_AR_EDITION --part "$env:PART/$env:PARTS" -v --annotate --seconds "$env:RUNNER_TEMP\seconds.json"
+
+      - name: Keep this part's seconds per file
+        # tests/data/durations.json is what the parts are dealt by, and it is refreshed from these
+        # without a person: after every green run on dev, durations.yml reads them and commits a new
+        # table to dev when it shortens some lane's longest part by enough (scripts/test_parts.py
+        # --refresh-seconds). By hand: `gh run download <run> -p 'seconds-*'`, then --merge-seconds. Read
+        # from the job log instead, a file's seconds were its lines' timestamps, and a test with a
+        # docstring was credited to the file after it. A failed part timed its files too, so this
+        # runs whatever the suite did; a re-run's seconds replace the first attempt's.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: seconds-${{ matrix.edition }}-${{ matrix.python-version }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/seconds.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: warn
+
+      - name: CLI smoke test in an isolated home
+        # Once per lane, in its first part.
+        #
+        # Every command's exit code counts. Under pwsh a native program's non-zero exit is not an
+        # error: the step's result would be the last command's alone (the wrapper ends with
+        # `exit $LASTEXITCODE`), and a failed install followed by the closing uninstall, which a
+        # second time is not an error, passed. So each command is followed by its own check.
+        if: matrix.part == 1
+        env:
+          PYTHONPATH: src
+        shell: pwsh
+        run: |
+          $home_dir = "${{ runner.temp }}\ar-home"
+          foreach ($verb in 'install', 'status', 'install', 'uninstall', 'uninstall') {
+            python src\auto_resume.py --home $home_dir --quiet $verb
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+  main-tree:
+    # The release lane on the tree main will hold: dev's, with every Korean source taken off.
+    #
+    # dev carries each document in English and Korean; a promotion to main deletes every *.ko.md
+    # (scripts/promote.py), and the release builds from main. So a test that reads a Korean source
+    # without asking whether this checkout holds one (tests/languages.py) passes every lane here and
+    # fails on main and in the release - which is how docs/GUIDE.ko.md got there on 2026-10-02. This
+    # job finds it before the promotion does. One lane, in the release's parts on the release's
+    # Python, and not on main or a pull request into it, whose tree already is main's.
+    if: github.ref != 'refs/heads/main' && github.base_ref != 'main'
+    runs-on: windows-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # PARTS below is the length of this list; tests/test_split_runs.py holds the two together.
+        part: [1, 2, 3, 4, 5, 6]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Checked out as the test job checks out, for the same reasons.
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The release's own Python, to the patch: this job is the release lane on main's tree, so it runs what
+          # release.yml runs (the owner, 2026-10-31: main the same as the release); the test job's lanes take the newest.
+          python-version: "3.14.10"
+
+      - name: Take every Korean source off, as a promotion to main does
+        # Removed from the index too: the suite lists files with `git ls-files`, and main's index has
+        # none of them. The pathspec matches at every depth, README.ko.md included.
+        shell: bash
+        run: |
+          git rm -q --ignore-unmatch -- '*.ko.md'
+          test -z "$(git ls-files -- '*.ko.md')"
+
+      - name: Run the release lane on main's tree, this part
+        # ANTIGRAVITY_AR_TREE tells tests/languages.py this tree is main's, so the branch check holds it to
+        # main's rule - no Korean at all - on a push to dev and on a pull request into it.
+        shell: pwsh
+        env:
+          ANTIGRAVITY_AR_TREE: main
+          PART: ${{ matrix.part }}
+          PARTS: "6"
+        run: python scripts/test_parts.py --lane release --part "$env:PART/$env:PARTS" -v --annotate --seconds "$env:RUNNER_TEMP\seconds.json"
+
+      - name: Keep this part's seconds per file
+        # The release lane's table is this job's (the test job's step above says why and how).
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: seconds-release-main-tree-${{ matrix.part }}
+          path: ${{ runner.temp }}/seconds.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: warn

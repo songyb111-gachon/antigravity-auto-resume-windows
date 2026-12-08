@@ -1,0 +1,22 @@
+[
+  {"id": "S0", "steps": [{"set": {"sweep": "open"}, "hold": 1900}, {"hold": 2500}]},
+  {"id": "S1", "steps": [{"move": "page.pending", "frames": 25, "step": 16}, {"hover": "page.pending", "frames": 10, "step": 16}, {"press": "page.pending", "frames": 8, "step": 16}, {"set": {"page": "pending"}, "hold": 1220}]},
+  {"id": "S1m", "steps": [{"move": "task.0", "frames": 25, "step": 16}, {"right": "task.0", "frames": 8, "step": 16, "hold": 335}, {"move": "menu.4", "frames": 20, "step": 16}, {"hover": "menu.4", "frames": 10, "step": 16}, {"hold": 340}, {"move": "menu.5", "frames": 12, "step": 16}, {"hover": "menu.5", "frames": 10, "step": 16}, {"hold": 1040}, {"dismiss": "menu", "hold": 610}]},
+  {"id": "S2a", "steps": [{"move": "pending.retry", "frames": 25, "step": 16}, {"hover": "pending.retry", "frames": 10, "step": 16}, {"press": "pending.retry", "frames": 8, "step": 16}, {"set": {"busy": true}, "hold": 1100}, {"set": {"busy": null, "answered": "retry-now"}, "hold": 700}]},
+  {"id": "S2b", "steps": [{"move": "pending.explain", "frames": 20, "step": 16}, {"wheel": 1, "on": "explain", "frames": 12, "step": 15}, {"hold": 400}, {"wheel": 1, "on": "explain", "frames": 12, "step": 15}, {"hold": 1000}]},
+  {"id": "S2c", "steps": [{"move": "pending.timeline", "frames": 25, "step": 16}, {"hover": "pending.timeline", "frames": 10, "step": 16}, {"press": "pending.timeline", "frames": 8, "step": 16}, {"dialog": {"kind": "timeline"}, "hold": 1435}, {"move": "dialog.close", "frames": 20, "step": 16}, {"hover": "dialog.close", "frames": 10, "step": 16}, {"press": "dialog.close", "frames": 8, "step": 16}, {"set": {"dialog": null}, "hold": 600}]},
+  {"id": "S5", "steps": [{"move": "page.history", "frames": 25, "step": 16}, {"hover": "page.history", "frames": 10, "step": 16}, {"press": "page.history", "frames": 8, "step": 16}, {"set": {"page": "history"}, "hold": 1220}]},
+  {"id": "S6", "steps": [{"move": "page.statistics", "frames": 25, "step": 16}, {"hover": "page.statistics", "frames": 10, "step": 16}, {"press": "page.statistics", "frames": 8, "step": 16}, {"set": {"page": "statistics"}, "hold": 1220}]},
+  {"id": "S7", "steps": [{"move": "page.diagnostics", "frames": 25, "step": 16}, {"hover": "page.diagnostics", "frames": 10, "step": 16}, {"press": "page.diagnostics", "frames": 8, "step": 16}, {"set": {"page": "diagnostics"}, "hold": 1220}]},
+  {"id": "S8", "steps": [{"move": "page.settings", "frames": 25, "step": 16}, {"hover": "page.settings", "frames": 10, "step": 16}, {"press": "page.settings", "frames": 8, "step": 16}, {"set": {"page": "settings", "section": "general"}, "hold": 620}]},
+  {"id": "S9", "steps": [{"move": "${scroll_over}", "frames": 20, "step": 16}, {"wheel": 1, "frames": 12, "step": 15}, {"hold": 400}, {"wheel": 1, "frames": 12, "step": 15}, {"hold": 1000}]},
+  {"id": "S10", "steps": [{"move": "section.general", "frames": 20, "step": 16}, {"press": "section.general", "frames": 8, "step": 16}, {"set": {"scroll": 0}, "hold": 360}]},
+  {"id": "S11", "steps": [{"move": "setting.interface_language", "frames": 25, "step": 16}, {"hover": "setting.interface_language", "frames": 10, "step": 16}, {"open": "setting.interface_language", "hold": 1228, "frames": 11, "step": 15}]},
+  {"id": "S12", "steps": [{"rows": "${rows}", "step": 220}, {"choose": "${second}", "hold": 910}]},
+  {"id": "S12b", "steps": [{"move": "save", "frames": 25, "step": 16}, {"hover": "save", "frames": 10, "step": 16}, {"press": "save", "frames": 8, "step": 16}, {"hold": 900}]},
+  {"id": "S13", "steps": [{"set": {"locale": "${second}", "page": "settings", "section": "general", "combo": null}, "hold": 100}]},
+  {"id": "S14", "steps": [{"hold": 2200}]},
+  {"id": "S15", "steps": [{"move": "page.overview", "frames": 25, "step": 16}, {"hover": "page.overview", "frames": 10, "step": 16}, {"press": "page.overview", "frames": 8, "step": 16}, {"set": {"page": "overview"}, "hold": 720}]},
+  {"id": "S15b", "steps": [{"move": "overview.toggle", "frames": 25, "step": 16}, {"hover": "overview.toggle", "frames": 10, "step": 16}, {"press": "overview.toggle", "frames": 8, "step": 16}, {"set": {"busy": true}, "hold": 900}, {"set": {"busy": null, "variant": "paused"}, "hold": 1800}, {"hover": "overview.toggle", "frames": 10, "step": 16}, {"press": "overview.toggle", "frames": 8, "step": 16}, {"set": {"busy": true}, "hold": 900}, {"set": {"busy": null, "variant": null, "sweep": "on"}, "hold": 1900}]},
+  {"id": "S16", "steps": [{"hold": 4200}]}
+]

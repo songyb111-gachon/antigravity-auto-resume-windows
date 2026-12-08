@@ -1,0 +1,53 @@
+{
+  "format": "car-motion/1",
+  "name": "popup-ko",
+  "output": "docs/images/tray-popup-motion-ko.png",
+  "locale": "ko",
+  "scenes_from": "popup-scenes.json",
+  "values": {},
+  "canvas": {
+    "size": [
+      808,
+      991
+    ],
+    "transparent": true,
+    "theme": "light",
+    "design": "soft"
+  },
+  "taskbar": {
+    "top": 895,
+    "height": 96,
+    "colour": "#EEF0F3",
+    "edge": 764,
+    "icon": {
+      "size": 32,
+      "right": 48,
+      "state": "watching"
+    }
+  },
+  "tip": {
+    "scale": 2.0,
+    "locale": "ko"
+  },
+  "popup": {
+    "scale": 2.0,
+    "locale": "ko",
+    "still": "docs/images/tray-popup-ko.png"
+  },
+  "pointer": {
+    "rest": [
+      856,
+      760
+    ],
+    "scale": 2.0
+  },
+  "length": [
+    13200,
+    13200
+  ],
+  "budget": {
+    "cap": 4000000
+  },
+  "light_step_ms": 33,
+  "ripple_step": 16
+}

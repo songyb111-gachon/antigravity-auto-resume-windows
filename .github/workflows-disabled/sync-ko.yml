@@ -1,0 +1,283 @@
+name: sync ko
+
+# Rebuild the Korean branch from main, every time main's tests pass.
+#
+# `ko` was an independent fork for four releases. It carried its own engine, installer,
+# GUI, workflows and tests, and it fell three releases behind while still telling Korean
+# readers the tool made no network request. That is what a second copy of a codebase does
+# when a person has to remember to merge it, so the person has been taken out of the loop:
+# ko is now generated, and generated from a commit whose tests are green.
+#
+# Why `workflow_run` rather than `push`: a push-triggered sync would publish main's code
+# to a second branch before anything had tested it, which is worse than being behind.
+# The tests workflow is the gate, and this reads the SHA it actually tested rather than
+# whatever main's head happens to be by the time this starts - those differ whenever a
+# second push lands during a test run, and the difference is the whole guarantee.
+#
+# Why it cannot loop: `workflow_run` fires on the *tests* workflow, and the tests workflow
+# runs on pushes to main. This pushes to ko, never to main, so nothing it does can start
+# it again.
+#
+# If ko falls behind anyway, ko-watch.yml says so: a stalled sync fails a scheduled run there
+# instead of sitting in this list as one more grey "cancelled".
+
+on:
+  workflow_run:
+    workflows: ["tests"]
+    types: [completed]
+    # Only main's own test runs. Every push here goes to `dev` first and to `main` once it is
+    # green, so without this filter each release starts two sync runs a few seconds apart: dev's,
+    # which the job's `if` skips, and main's, which does the work. They share one concurrency
+    # group, and the newer pending run cancels the older - so from 2026-09-18 to 2026-09-20 it was
+    # main's that kept being cancelled while dev's skipped, and ko stayed 102 commits behind
+    # without a single failed run to show for it.
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to build ko from. Defaults to main's head."
+        required: false
+
+# Nothing at the top level: the part that runs the tree's own code reads, and only the job that
+# publishes, which runs none of it, may write.
+permissions: {}
+
+# One sync at a time, and never cancel one that is running: a cancelled force-push can
+# leave ko pointing at a tree that no run ever finished writing. Out-of-order completion
+# is handled by each run building from its own tested SHA rather than from a shared head.
+concurrency:
+  group: sync-ko
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # Only a green tests run, only from this repository, and only from main. A fork's
+    # pull request cannot satisfy `head_repository.full_name == github.repository`, and
+    # a red main cannot satisfy the conclusion. A fork's own copy of this workflow does not run
+    # at all: it would force-push a `ko` of its own, or fail red on its main (publish needs this job).
+    if: >-
+      github.repository == 'songyb111-gachon/codex-auto-resume-windows' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    # Windows, because that is where this product's tests run. The step below runs the
+    # suite against the tree about to be published, and a suite that ran somewhere the
+    # product does not support would prove nothing about the branch it is guarding.
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    # The suite, in parts at once. It was one job, and its limit was raised after the suite
+    # outgrew it: 20 while the suite took 22 to 31 minutes, then 60 - and on 2026-09-28 the suite
+    # took 77 minutes on a runner, so the v0.6.11-beta sync was stopped part way through again. A
+    # job stopped by `timeout-minutes` is reported as *cancelled*, the same word the concurrency
+    # note above explains away, so each time nothing failed and nobody was told: ko sat 122
+    # commits behind for four days the first time, and missed a release the second. Split
+    # round-robin, the four parts took 9, 18, 18 and 32 minutes; scripts/test_parts.py deals them by
+    # each file's measured duration, so each takes about an equal share and the suite can grow
+    # several times over before this limit is near. 60 was still under a slow runner: on 2026-10-19
+    # one standard part took 85 minutes against its usual 25, so the limit is 90.
+    timeout-minutes: 90
+    strategy:
+      # Every part runs to the end, so one run shows every failure there is.
+      fail-fast: false
+      matrix:
+        # PARTS below is the length of this list; tests/test_workflow_privilege.py holds the two
+        # together, so no part of the suite can be dropped by changing one of them.
+        part: [1, 2, 3, 4]
+    outputs:
+      tree: ${{ steps.stage.outputs.tree }}
+
+    steps:
+      # The tested commit, not main's current head. On a workflow_run event the default
+      # checkout ref is the *default branch's* head, which is a different commit whenever
+      # something was pushed while the tests were running.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.event.inputs.sha || 'main' }}
+          fetch-depth: 0
+          # The steps below run this commit's own scripts and tests. The token must not be
+          # sitting in .git/config while they do; only the final push step is given it.
+          persist-credentials: false
+
+      - name: Say which commit this is building from
+        shell: bash
+        run: |
+          echo "source commit: $(git rev-parse HEAD)"
+          echo "subject      : $(git log -1 --pretty=%s)"
+
+      # The dispatch input is described as a commit on main, and until now nothing
+      # checked it: pasting a fork pull request's SHA ran that code's ko_sync.py and test
+      # suite with a write token and force-pushed its tree to ko. Whatever the trigger,
+      # the commit being published must already be part of main.
+      - name: Refuse anything that is not on main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "::error::$(git rev-parse HEAD) is not on main; ko is only ever built from main"
+            exit 1
+          fi
+
+      # main is English only: the promotion from dev deleted every *.ko.md and named the dev
+      # commit in a `Korean-sources:` trailer (scripts/promote.py). The Korean sources that
+      # belong to this commit are that dev commit's, and it is in main's own history - the
+      # promotion's second parent - so the full-depth checkout above already has it. The
+      # generator refuses a trailer outside that history, and English that main changed after
+      # the promotion, rather than publish Korean written against something else.
+      - name: Replace the English documents with their Korean counterparts
+        shell: bash
+        run: python scripts/ko_sync.py --root . --bring-korean
+
+      # Staged before anything looks at the tree, not as part of committing it.
+      #
+      # The marker is what tells the test suite this is a generated branch, and the suite
+      # requires it to be *tracked* - a bare file on disk is what a stray local run of
+      # ko_sync leaves behind, and that must never disarm the Korean invariants on main.
+      # Staging it in the publish step meant it was still untracked while the tests ran,
+      # so they refused to skip and the run failed. It did exactly what it is for: it
+      # would not publish a tree whose tests do not pass.
+      #
+      # The staged tree's id goes to the publish job, which builds the tree again and publishes
+      # it only if it is this one - the tree the parts tested, not merely one built the same way.
+      - name: Stage the generated tree
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          # Force, because main gitignores it: the marker is legitimate only here.
+          git add -f .github/GENERATED-BRANCH.md
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN may not push a change under .github/workflows. Nothing here should
+      # be producing one - the mapping only names documents - so this turns a server-side
+      # rejection nobody can read into a named failure, and stops a future maintainer
+      # adding a workflow path to the mapping without finding out why they should not.
+      - name: Refuse to sync a change to the workflows themselves
+        shell: bash
+        run: |
+          if ! git diff --cached --quiet -- .github/workflows; then
+            echo "ko_sync.py changed .github/workflows, which GITHUB_TOKEN cannot push."
+            git --no-pager diff --cached --stat -- .github/workflows
+            exit 1
+          fi
+
+      # The claim in CONTRIBUTING.md is that ko carries main's tests unchanged. That was
+      # true of the files and false of the outcome: the sync deletes the Korean sources
+      # those tests read, so twelve of them errored on the branch, and a pull request
+      # opened against ko was answered with failures about the wrong thing. Nothing
+      # noticed, because test.yml only runs on main and on pull requests. Now the tree
+      # is tested before it is published, on the platform the product supports.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # What `python -m unittest discover -s tests` runs, dealt out by file. scripts/test_parts.py is
+      # the one place the suite is split (CONTRIBUTING.md): balanced by each file's measured duration,
+      # and its parts together are exactly the discovered suite (tests/test_split_runs.py). A main
+      # commit from before it existed has no such script, and is split as it always was: the files
+      # in name order, every PARTS-th to one part. The tests have no package and no load_tests, so
+      # those parts together are the discovered suite too, and tests/test_workflow_privilege.py
+      # holds the two ways to the same set of tests. A file that cannot be imported stops that way's
+      # part with the error, where discover would have reported it as one failed test.
+      - name: Test the tree that is about to be published
+        shell: bash
+        env:
+          PYTHONPATH: src
+          PART: ${{ matrix.part }}
+          PARTS: "4"
+        run: |
+          if [ -f scripts/test_parts.py ]; then
+            exec python scripts/test_parts.py --lane standard --part "$PART/$PARTS"
+          fi
+          python - <<'PY'
+          import os, sys, unittest
+          from pathlib import Path
+          shard, shards = int(os.environ["PART"]) - 1, int(os.environ["PARTS"])
+          names = sorted(path.stem for path in Path("tests").glob("test_*.py"))
+          mine = [name for index, name in enumerate(names) if index % shards == shard]
+          print("part %d of %d: %d of %d test files" % (shard + 1, shards, len(mine), len(names)))
+          sys.path.insert(0, "tests")
+          suite = unittest.defaultTestLoader.loadTestsFromNames(mine)
+          result = unittest.TextTestRunner(verbosity=1).run(suite)
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+
+  publish:
+    # Only once every part has passed.
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.event.inputs.sha || 'main' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse anything that is not on main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "::error::$(git rev-parse HEAD) is not on main; ko is only ever built from main"
+            exit 1
+          fi
+
+      - name: Replace the English documents with their Korean counterparts
+        shell: bash
+        run: python scripts/ko_sync.py --root . --bring-korean
+
+      - name: Stage the generated tree, and publish only the tree that was tested
+        shell: bash
+        env:
+          TESTED_TREE: ${{ needs.test.outputs.tree }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git add -f .github/GENERATED-BRANCH.md
+          built="$(git write-tree)"
+          if [ -z "$TESTED_TREE" ] || [ "$built" != "$TESTED_TREE" ]; then
+            echo "::error::built tree $built is not the tree the tests passed on (${TESTED_TREE:-none})"
+            exit 1
+          fi
+          if ! git diff --cached --quiet -- .github/workflows; then
+            echo "ko_sync.py changed .github/workflows, which GITHUB_TOKEN cannot push."
+            exit 1
+          fi
+
+      - name: Publish the branch
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.event.inputs.sha }}
+          # The only step that holds the token, and it runs no code from the tree.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source_sha="${SOURCE_SHA:-$(git rev-parse HEAD)}"
+          # Against ko, not against HEAD. HEAD here is main's tested commit, so comparing
+          # with it asked "did the sync change anything relative to main" - which it
+          # always did, by construction, since it had just rewritten six documents. The
+          # guard could never fire and the message claimed a comparison it had not made.
+          if git fetch --no-tags origin ko 2>/dev/null &&              git diff --cached --quiet FETCH_HEAD; then
+            echo "the generated tree is already what ko contains; nothing to push"
+            exit 0
+          fi
+          git commit -m "Generate ko from main@${source_sha}" \
+                     -m "Built by .github/workflows/sync-ko.yml from a tested commit." \
+                     -m "Do not edit this branch: see .github/GENERATED-BRANCH.md."
+          # Force, because ko is generated rather than developed. Its history is a log of
+          # syncs, and a sync that could not fast-forward would otherwise stall the branch
+          # for ever - which is exactly how it came to be three releases behind.
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/ko

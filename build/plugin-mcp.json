@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "antigravity-auto-resume": {
+      "type": "stdio",
+      "command": "./mcp/antigravity-auto-resume-mcp.exe",
+      "args": [],
+      "cwd": "."
+    }
+  }
+}

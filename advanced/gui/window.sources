@@ -1,0 +1,53 @@
+# ADVANCED-EDITION-CODE: in the advanced edition's build, never the standard one's.
+#
+# The advanced settings window's own sources: what its build compiles after every source
+# gui/window.sources names, one repository-relative path per line, in the order csc is given
+# them, under the one group `[advanced]`.
+#
+# The standard window is gui/window.sources and nothing else, and its build never reads this
+# file, so a type declared in a source listed here cannot reach the standard executable. No
+# source of the standard window names one either (advanced/tests/test_advanced_package.py).
+#
+# The Dashboard's Advanced features page, which joins the standard window through the `partial void`
+# points gui/Dashboard.cs declares (DashboardBuilt, SnapshotApplied, PendingBuilt), its Keep it on and Send
+# now cards (v0.6.14), its watch log - what a watched capability would have done (v0.6.14) - the reset
+# actions' rules on it and on Pending (v0.6.14), the compatibility report's card on it, and the page's own
+# audit - and (v0.6.15-beta) keep going's card, and the prompt queue's on it and on Pending - and (v0.6.16-beta.4) the
+# near-the-limit choices with the wrap-up's own wordings, and the turns run here, each with its Stop - and (v0.6.16)
+# the page in the render mode the documentation's pictures are drawn in - (v0.6.19) chat with a conversation, behind
+# a Chat tab of its own - and (v0.6.19, #50) the prompt queue's editor, Pending's Recoveries | Scheduled tabs and
+# early_reset's line with its Check now - and (v0.6.20) window_anchor's line and its times of day, and See an
+# example, each capability's before and after drawn from sample data - and (v0.6.20, #50) a delivered message followed
+# through from History - and (v0.6.20, Discussion #57) the tasks the power action waits for, and the form they are
+# picked with - and (v0.6.22) the loopback API's address and token, and Telegram's paired chat and commands - and
+# (v0.6.22 final) the saved accounts' usage meters - and (v0.6.23) which Python this runs on.
+
+[advanced]
+advanced/gui/AdvancedPage.cs
+advanced/gui/AdvancedKeepOn.cs
+advanced/gui/AdvancedWatch.cs
+advanced/gui/AdvancedResets.cs
+advanced/gui/AdvancedKeepGoing.cs
+advanced/gui/AdvancedQueue.cs
+advanced/gui/AdvancedEditor.cs
+advanced/gui/AdvancedFind.cs
+advanced/gui/AdvancedExamples.cs
+advanced/gui/AdvancedSchedule.cs
+advanced/gui/AdvancedFollow.cs
+advanced/gui/AdvancedEarly.cs
+advanced/gui/AdvancedAnchor.cs
+advanced/gui/AdvancedReport.cs
+advanced/gui/AdvancedUsage.cs
+advanced/gui/AdvancedRuns.cs
+advanced/gui/AdvancedChat.cs
+advanced/gui/AdvancedCourier.cs
+advanced/gui/AdvancedAnalytics.cs
+advanced/gui/AdvancedAccount.cs
+advanced/gui/AdvancedPowerTasks.cs
+advanced/gui/AdvancedMeter.cs
+advanced/gui/AdvancedAccounts.cs
+advanced/gui/AdvancedFleet.cs
+advanced/gui/AdvancedPythons.cs
+advanced/gui/AdvancedRemote.cs
+advanced/gui/AdvancedPageAudit.cs
+advanced/gui/AdvancedRender.cs

@@ -1,0 +1,31 @@
+{
+  "format": "codex-auto-resume-measurement/1",
+  "step": "mgave",
+  "verdict": "blocked",
+  "recorded_at": "2026-11-07T18:18Z",
+  "product_version": "0.6.22-beta.2",
+  "codex_version": "codex-cli 0.167.0-alpha.3.2",
+  "windows_build": "10.0.26300",
+  "observed": {
+    "overloaded_turns": 30,
+    "gave_up_turns": 0,
+    "overloaded_after_capacity_retries": 0,
+    "overloaded_without_retries": 0,
+    "gave_up_after_capacity_retries": 0,
+    "gave_up_after_other_retries": 0,
+    "gave_up_without_retries": 0,
+    "retries_seen": 0,
+    "rollouts_read": 0,
+    "rollouts_archived": 0,
+    "rollouts_found_by_name": 0,
+    "rollouts_missing": 30,
+    "rollouts_unread": 0,
+    "offsets_missing": 0,
+    "turn_starts_unseen": 0,
+    "history_read": true,
+    "failed_turns": 250,
+    "days_read": 90,
+    "thread_given": false
+  },
+  "note": "no failed turn whose last retry was for capacity was found in the last ninety days: run mgave again after one"
+}

@@ -1,0 +1,35 @@
+{
+  "command": "state-access",
+  "cases": [
+    {
+      "case": "only this account and Windows",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "result": {
+          "access": "owner_only"
+        }
+      }
+    },
+    {
+      "case": "other accounts too",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "result": {
+          "access": "shared"
+        }
+      }
+    },
+    {
+      "case": "Codex's sandbox group reads it",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "result": {
+          "access": "codex_sandbox"
+        }
+      }
+    }
+  ]
+}

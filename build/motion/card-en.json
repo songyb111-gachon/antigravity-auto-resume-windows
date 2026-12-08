@@ -1,0 +1,42 @@
+{
+  "format": "car-motion/1",
+  "name": "card-en",
+  "output": "docs/images/notification-card-motion.png",
+  "locale": "en",
+  "scenes_from": "card-scenes.json",
+  "values": {},
+  "canvas": {
+    "size": [
+      776,
+      578
+    ],
+    "transparent": true,
+    "theme": "light",
+    "design": "soft"
+  },
+  "taskbar": {
+    "top": 482,
+    "height": 96,
+    "colour": "#EEF0F3",
+    "edge": 748,
+    "icon": {
+      "size": 32,
+      "right": 48,
+      "state": "watching"
+    }
+  },
+  "card": {
+    "scale": 2.0,
+    "locale": "en"
+  },
+  "pointer": null,
+  "ripple_step": 16,
+  "length": [
+    13200,
+    13200
+  ],
+  "budget": {
+    "cap": 4000000
+  },
+  "light_step_ms": 33
+}

@@ -1,0 +1,1062 @@
+{
+  "method": "tools/list",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "tools": [
+        {
+          "name": "open_settings",
+          "title": "Open Auto Resume settings",
+          "description": "Show the Codex Auto Resume settings panel, with the current status and every option. Read-only: opening it changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Open Auto Resume settings",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "_meta": {
+            "openai/outputTemplate": "ui://codex-auto-resume/settings",
+            "openai/toolInvocation/invoking": "Opening Auto Resume settings",
+            "openai/toolInvocation/invoked": "Auto Resume settings",
+            "openai/ui": {
+              "entrypoints": [
+                {
+                  "type": "thread"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "get_status",
+          "title": "Auto Resume status",
+          "description": "Whether automatic recovery is on, whether the watcher is running, how many recoveries are pending, and the current settings. Works with the watcher stopped.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "list_pending",
+          "title": "List pending recoveries",
+          "description": "Interruptions waiting to be recovered, with their exact interruption ids, states and attempt counts.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "include_finished": {
+                "type": "boolean",
+                "description": "Also list recoveries that have already finished."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "update_settings",
+          "title": "Change Auto Resume settings",
+          "description": "Change one or more settings. Only the named settings change. A value outside the allowed range is refused rather than silently adjusted. There is no setting that retries an unclassified failure; do not look for one.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "max_recovery_attempts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "See the settings documentation."
+              },
+              "max_no_progress": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "See the settings documentation."
+              },
+              "max_chain_continuations": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "See the settings documentation."
+              },
+              "retry_timing": {
+                "type": "string",
+                "enum": [
+                  "conservative",
+                  "normal",
+                  "aggressive",
+                  "custom"
+                ],
+                "description": "See the settings documentation."
+              },
+              "notifications": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "theme": {
+                "type": "string",
+                "enum": [
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "description": "Light or dark for the settings window, the popup, the notification card and, while panel_theme is same, the panel. system: Windows there, Codex in the panel."
+              },
+              "panel_theme": {
+                "type": "string",
+                "enum": [
+                  "same",
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "description": "Light or dark for the settings panel in Codex alone: same uses theme's choice, system follows Codex whatever theme is. Changes nothing but colours."
+              },
+              "recover_usage_limit": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as usage limit. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "recover_network_transient": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as network transient. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "recover_timeout": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as timeout. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "recover_rate_limit_transient": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as rate limit transient. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "recover_server_5xx": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as server 5xx. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "recover_stream_interrupted": {
+                "type": "boolean",
+                "description": "Recover interruptions classified as stream interrupted. Turning this on can never widen what counts as recoverable; the classifier decides that."
+              },
+              "notify_interruption": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_starting": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_result": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_stopped": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_needs_you": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_needs_you_invalid": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_needs_you_policy": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_needs_you_auth": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "notify_needs_you_failure": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "stall_after": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "off",
+                      "m10",
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "How long a turn may record nothing new before a notice says its conversation may need a person: off (the default, never) or m10 to h2. Nothing is resumed or sent for it. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 5 minutes to 7 days."
+              },
+              "needs_you_sound": {
+                "type": "boolean",
+                "description": "See the settings documentation."
+              },
+              "interface_language": {
+                "type": "string",
+                "enum": [
+                  "system",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "description": "See the settings documentation."
+              },
+              "continuation_language": {
+                "type": "string",
+                "enum": [
+                  "follow",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "description": "See the settings documentation."
+              },
+              "continuation_style": {
+                "type": "string",
+                "enum": [
+                  "minimal",
+                  "standard",
+                  "detailed",
+                  "custom"
+                ],
+                "description": "See the settings documentation."
+              },
+              "custom_message_mode": {
+                "type": "string",
+                "enum": [
+                  "global",
+                  "per_reason"
+                ],
+                "description": "See the settings documentation."
+              },
+              "quiet_hours_start": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "off",
+                      "00:00",
+                      "00:30",
+                      "01:00",
+                      "01:30",
+                      "02:00",
+                      "02:30",
+                      "03:00",
+                      "03:30",
+                      "04:00",
+                      "04:30",
+                      "05:00",
+                      "05:30",
+                      "06:00",
+                      "06:30",
+                      "07:00",
+                      "07:30",
+                      "08:00",
+                      "08:30",
+                      "09:00",
+                      "09:30",
+                      "10:00",
+                      "10:30",
+                      "11:00",
+                      "11:30",
+                      "12:00",
+                      "12:30",
+                      "13:00",
+                      "13:30",
+                      "14:00",
+                      "14:30",
+                      "15:00",
+                      "15:30",
+                      "16:00",
+                      "16:30",
+                      "17:00",
+                      "17:30",
+                      "18:00",
+                      "18:30",
+                      "19:00",
+                      "19:30",
+                      "20:00",
+                      "20:30",
+                      "21:00",
+                      "21:30",
+                      "22:00",
+                      "22:30",
+                      "23:00",
+                      "23:30"
+                    ]
+                  },
+                  {
+                    "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                  }
+                ],
+                "description": "When quiet hours start, local time, or off (the default: none). A recovery that falls due in them waits until they end; nothing else changes. Or any time of day, as HH:MM from 00:00 to 23:59."
+              },
+              "quiet_hours_end": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "00:00",
+                      "00:30",
+                      "01:00",
+                      "01:30",
+                      "02:00",
+                      "02:30",
+                      "03:00",
+                      "03:30",
+                      "04:00",
+                      "04:30",
+                      "05:00",
+                      "05:30",
+                      "06:00",
+                      "06:30",
+                      "07:00",
+                      "07:30",
+                      "08:00",
+                      "08:30",
+                      "09:00",
+                      "09:30",
+                      "10:00",
+                      "10:30",
+                      "11:00",
+                      "11:30",
+                      "12:00",
+                      "12:30",
+                      "13:00",
+                      "13:30",
+                      "14:00",
+                      "14:30",
+                      "15:00",
+                      "15:30",
+                      "16:00",
+                      "16:30",
+                      "17:00",
+                      "17:30",
+                      "18:00",
+                      "18:30",
+                      "19:00",
+                      "19:30",
+                      "20:00",
+                      "20:30",
+                      "21:00",
+                      "21:30",
+                      "22:00",
+                      "22:30",
+                      "23:00",
+                      "23:30"
+                    ]
+                  },
+                  {
+                    "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                  }
+                ],
+                "description": "When quiet hours end, local time. Nothing while quiet_hours_start is off. Or any time of day, as HH:MM from 00:00 to 23:59."
+              },
+              "quiet_hours_days": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "every_day",
+                      "weekdays",
+                      "weekends"
+                    ]
+                  },
+                  {
+                    "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$"
+                  }
+                ],
+                "description": "The days quiet hours start on. Nothing while quiet_hours_start is off. Or any days, comma-separated: mon, tue, wed, thu, fri, sat, sun."
+              },
+              "default_tier": {
+                "type": "string",
+                "enum": [
+                  "automatic",
+                  "objection_window",
+                  "ask_first",
+                  "notify_only"
+                ],
+                "description": "How much a conversation without a tier of its own asks before it is resumed: automatic (the default), objection_window (a card first, objection_minutes to stop it), ask_first or notify_only (nothing is sent until a person lets it continue). Applies to interruptions detected after it is chosen."
+              },
+              "objection_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60,
+                "description": "How long the objection window waits before a continuation is sent."
+              },
+              "observe_only": {
+                "type": "boolean",
+                "description": "Observe only: every check still runs and when a continuation would have been sent is recorded, but nothing is sent. false (the default) sends as usual."
+              },
+              "new_conversation_policy": {
+                "type": "string",
+                "enum": [
+                  "resume",
+                  "notify_only"
+                ],
+                "description": "What a conversation this product has never seen before gets: resume (the default: the same as every other conversation) or notify_only (its own tier becomes Only notify me, so nothing is sent for it until a person lets a task continue)."
+              },
+              "project_policy": {
+                "type": "string",
+                "enum": [
+                  "every",
+                  "only_listed",
+                  "except_listed"
+                ],
+                "description": "Which projects resume without a person: every (the default), only_listed (only projects a person set to Always on a task's row) or except_listed (every project but those set to Never). An interruption of any other project, or of one whose project cannot be read, waits for a person and is never dropped. Applies to interruptions detected after it is chosen."
+              },
+              "retry_wait_1": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "s5",
+                      "s15",
+                      "s30",
+                      "m1",
+                      "m2",
+                      "m5",
+                      "m10",
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "Wait 1 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 1 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: s/m/h and a whole number (s90 is 90 seconds, m45 is 45 minutes, h36 is 36 hours), from 5 seconds to 2 hours."
+              },
+              "retry_wait_2": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h6"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "Wait 2 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 2 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+              },
+              "retry_wait_3": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h6"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "Wait 3 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 3 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+              },
+              "retry_wait_4": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h6"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "Wait 4 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 4 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+              },
+              "retry_wait_5": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "m15",
+                      "m30",
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h6"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "Wait 5 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 5 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+              },
+              "retry_jitter": {
+                "type": "boolean",
+                "description": "Adds up to a fifth to each wait of a temporary failure, never taking any off. false (the default) waits exactly."
+              },
+              "chain_time_ceiling": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "off",
+                      "h1",
+                      "h3",
+                      "h6",
+                      "h12",
+                      "h24"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "How long a task may keep failing with temporary errors before it stops: off (the default) or a number of hours, from its first failure to its latest. Waiting for a person, quiet hours or a closed app never count. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 7 days."
+              },
+              "task_changed_guard": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "hold",
+                  "tell"
+                ],
+                "description": "When a recovery falls due, compare its conversation's model, approval mode and folder's git HEAD with when it stopped: off (the default, nothing is read), hold (a change waits for a person) or tell (it is sent, and its notification says the task changed). Only a digest is kept."
+              },
+              "context_guard": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "off",
+                      "show",
+                      "above_100k",
+                      "above_250k",
+                      "above_500k",
+                      "above_1m"
+                    ]
+                  },
+                  {
+                    "pattern": "^above_[1-9][0-9]*(k|m)?$"
+                  }
+                ],
+                "description": "Codex's token count for a conversation, where Codex keeps one: off (the default, nothing is read), show (on Pending), or above_100k to above_1m (also hold a recovery whose conversation has used more, for a person). Or a number of its own after above_, from 10000 to 10000000, in whole thousands (above_300k, or above_300000)."
+              },
+              "ask_after_sleep_minutes": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "off",
+                      "m30",
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h6",
+                      "h12"
+                    ]
+                  },
+                  {
+                    "pattern": "^[smh][1-9][0-9]*$"
+                  }
+                ],
+                "description": "After this PC slept for longer than this - off (the default) or m30 to h12 - a recovery that fell due while it slept waits for a person, who lets each continue from Pending. It only ever holds more back. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 5 minutes to 7 days."
+              },
+              "wait_for_network": {
+                "type": "boolean",
+                "description": "When true, a due recovery asks Windows whether this PC is on the internet before usage is read, and waits while it reports none; nothing is sent to find out. false (the default) reads usage as before."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "restore_default_settings",
+          "title": "Restore default settings",
+          "description": "Reset every setting to its recommended value. Pending recoveries are not affected.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "pause_auto_recovery",
+          "title": "Pause automatic recovery",
+          "description": "Global pause. Nothing is sent while paused. Pausing only ever reduces automation, so it needs no confirmation.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "turn_off_power_action",
+          "title": "Turn off the power action",
+          "description": "Turn off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. It only reduces automation, so it needs no confirmation. It cannot be turned on from Codex; only the Dashboard does that.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "resume_auto_recovery",
+          "title": "Resume automatic recovery",
+          "description": "Undo a global pause. Recovery then continues under every usual check. This turns automation back on, so Codex asks the user before running it.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_recovery",
+          "title": "Cancel one recovery",
+          "description": "Stop recovering one exact interruption and anything that continues it. Identify it by the interruption id from list_pending - never by title, project or recency. A continuation already in Codex's queue is withdrawn; one already running is not stopped. Cancelling only ever reduces automation.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              }
+            },
+            "required": [
+              "interruption_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "reset_recovery_budget",
+          "title": "Give an exhausted recovery its attempts back",
+          "description": "For a recovery that stopped because it ran out of attempts or kept making no progress. It returns to the ordinary waiting state; it does not send anything, and every check runs again.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              }
+            },
+            "required": [
+              "interruption_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_watcher",
+          "title": "Start the background watcher",
+          "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Codex. Where Codex ends what its plugins start, as Codex 26.915 was measured to, it stops when Codex closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Codex is one started from Codex Auto Resume in the Start menu once Codex has closed, or at Windows sign-in.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "retry_now",
+          "title": "Try a waiting recovery now",
+          "description": "Bring a waiting recovery's next attempt forward. This is not a send: the watcher still revalidates the interruption, still requires the conversation to be open, still waits for usage to be available, and still refuses anything uncertain.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              }
+            },
+            "required": [
+              "interruption_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "postpone_recovery",
+          "title": "Postpone one waiting recovery",
+          "description": "Make one exact waiting recovery wait longer: nothing is sent for it before the time asked for - preset 30_minutes, 1_hour, 3_hours or tomorrow_morning (09:00 local time), or a number of minutes up to a week; give exactly one. Identify it by its interruption id and its thread id, both from the same row of list_pending - never by title, project or recency. It only ever makes a recovery later, sends nothing and skips no check; retry_now does not bring it forward.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              },
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "The conversation's exact thread id, from the same row of list_pending"
+              },
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "30_minutes",
+                  "1_hour",
+                  "3_hours",
+                  "tomorrow_morning"
+                ]
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10080
+              }
+            },
+            "required": [
+              "interruption_id",
+              "thread_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "release_hold",
+          "title": "Let one held recovery continue",
+          "description": "Let one exact recovery that waits for a person continue - one whose conversation asks first or only notifies (its hold in list_pending). Identify it by its interruption id and its thread id from the same row. Nothing is sent by this; the watcher still runs every check, and a postponement or quiet hours still apply. This lets automation run again for that recovery, so Codex asks the user first.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              },
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "The conversation's exact thread id, from the same row of list_pending"
+              }
+            },
+            "required": [
+              "interruption_id",
+              "thread_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "disable_conversation_recovery",
+          "title": "Turn recovery off for one conversation",
+          "description": "Stop automatic recovery for one exact conversation, including its later interruptions, and cancel what it has waiting. Only ever reduces automation.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "The conversation's exact thread id from list_pending"
+              }
+            },
+            "required": [
+              "thread_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "enable_conversation_recovery",
+          "title": "Turn recovery back on for one conversation",
+          "description": "Let automatic recovery run again for one exact conversation. Nothing is sent by this; every check still applies. This turns automation back on, so Codex asks the user first.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "The conversation's exact thread id from list_pending"
+              }
+            },
+            "required": [
+              "thread_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_recovery_statistics",
+          "title": "Recovery statistics",
+          "description": "Counts of interruptions and how their recoveries ended, and median waits, over the last N days or all time. Content-free.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 3650
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_recovery_timeline",
+          "title": "Timeline of one recovery",
+          "description": "What happened to one exact interruption and everything that continued it: detection, waits, the send, the turn it started and how that turn ended. Codes and times only.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "interruption_id": {
+                "type": "string",
+                "title": "Interruption id",
+                "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                "pattern": "^[0-9a-fA-F]{64}$"
+              }
+            },
+            "required": [
+              "interruption_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "clear_recovery_history",
+          "title": "Clear recovery history",
+          "description": "Hide finished recoveries from the history. Deletes nothing and cancels nothing; a recovery that may still change stays visible, and hidden ones still count for every safety check.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "preview_recovery_message",
+          "title": "Preview the recovery message",
+          "description": "Show the exact text Codex Auto Resume would send to continue a task after an interruption of the given kind, under the current settings or the language and style given. Read-only: it saves nothing and sends nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "enum": [
+                  "usage_limit",
+                  "rate_limit_transient",
+                  "network_transient",
+                  "timeout",
+                  "server_5xx",
+                  "stream_interrupted"
+                ],
+                "description": "The kind of interruption to preview."
+              },
+              "changes": {
+                "type": "object",
+                "description": "Unsaved choices to preview with. Nothing is stored.",
+                "properties": {
+                  "interface_language": {
+                    "type": "string"
+                  },
+                  "continuation_language": {
+                    "type": "string"
+                  },
+                  "continuation_style": {
+                    "type": "string"
+                  },
+                  "custom_message_mode": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "category"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Preview the recovery message",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      ]
+    }
+  }
+}

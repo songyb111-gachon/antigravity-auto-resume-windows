@@ -1,0 +1,50 @@
+"""Two independent Antigravity 2.0 quota pools: Gemini vs Claude and GPT."""
+from __future__ import annotations
+
+POOL_GEMINI = "gemini"
+POOL_CLAUDE_GPT = "claude_gpt"
+POOL_UNKNOWN = "unknown"
+KNOWN_POOLS = (POOL_GEMINI, POOL_CLAUDE_GPT)
+
+_GEMINI_MARKERS = ("gemini",)
+_CLAUDE_GPT_MARKERS = ("claude", "chatgpt", "gpt", "o1", "o3", "o4")
+
+
+def pool_for_model(model_name: str | None) -> str:
+    """Map an Antigravity model identifier to its independent quota pool."""
+    if not isinstance(model_name, str):
+        return POOL_UNKNOWN
+    normalized = model_name.strip().lower()
+    if not normalized:
+        return POOL_UNKNOWN
+    if any(token in normalized for token in _GEMINI_MARKERS):
+        return POOL_GEMINI
+    if any(token in normalized for token in _CLAUDE_GPT_MARKERS):
+        return POOL_CLAUDE_GPT
+    return POOL_UNKNOWN
+
+
+def pool_ready(usage_snapshot: dict | None, blocked_pool: str | None) -> tuple[bool, str]:
+    """Fail-closed readiness check for waiting recoveries.
+
+    Unlocks ONLY when the exact exceeded pool (`blocked_pool`) is known,
+    `ai_credits_safe` is explicitly True, and that pool reports `available` True.
+    Never unlocks one pool from the other pool's availability or when the pool
+    is unknown.
+    """
+    if blocked_pool not in KNOWN_POOLS:
+        return (False, "unknown_blocked_pool")
+    if not isinstance(usage_snapshot, dict):
+        return (False, str(POOL_UNKNOWN) + "_usage")
+    if usage_snapshot.get("ai_credits_safe") is not True:
+        return (False, "ai_credits_not_safe")
+    pools = usage_snapshot.get("pools")
+    if not isinstance(pools, dict):
+        return (False, "missing_pool_state")
+    entry = pools.get(blocked_pool)
+    if not isinstance(entry, dict):
+        return (False, "missing_blocked_pool")
+    if entry.get("available") is True:
+        return (True, "ready")
+    reason = entry.get("reason")
+    return (False, str(reason) if reason else "pool_unavailable")

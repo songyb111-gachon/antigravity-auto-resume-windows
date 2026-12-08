@@ -1,0 +1,7 @@
+[
+  {"id": "C0", "steps": [{"card": "shown", "frames": 1, "step": 16}, {"hold": 5984}]},
+  {"id": "C1", "steps": [{"card": "leave", "frames": 14, "step": 16}]},
+  {"id": "C2", "steps": [{"hold": 2236}]},
+  {"id": "C3", "steps": [{"card": "enter", "frames": 22, "step": 16}]},
+  {"id": "C4", "steps": [{"hold": 4388}]}
+]

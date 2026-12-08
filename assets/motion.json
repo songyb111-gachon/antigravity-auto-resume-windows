@@ -1,0 +1,271 @@
+{
+  "fidelity": {
+    "en/diagnostics": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "en/dialog": {
+      "exact": 1.0,
+      "light": 0,
+      "outside": 0,
+      "passed": true,
+      "probes": [
+        "ground",
+        "close",
+        "title row"
+      ],
+      "worst": 0,
+      "wrong": []
+    },
+    "en/history": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "en/overview": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "en/pending": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "en/settings": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "en/statistics": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/diagnostics": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/dialog": {
+      "exact": 1.0,
+      "light": 0,
+      "outside": 0,
+      "passed": true,
+      "probes": [
+        "ground",
+        "close",
+        "title row"
+      ],
+      "worst": 0,
+      "wrong": []
+    },
+    "ko/history": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/overview": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/pending": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/settings": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "ko/statistics": {
+      "exact": 1.0,
+      "light": 388,
+      "outside": 0,
+      "passed": true,
+      "worst": 0
+    },
+    "window": "dc0145705dc7d5286782e8f87d564b8298974805c80b89fd36fe13509323b38f"
+  },
+  "images": {
+    "assets/logo-motion-dark.png": {
+      "bytes": 438306,
+      "frames": 758,
+      "ms": 22000,
+      "scenes": {
+        "breath": 262557,
+        "sweep": 175646
+      },
+      "sha256": "add8debd24fe0b9f8498b277a4b91cb582ba4cd3a122e9f5e0c4c144750a409c",
+      "size": "192x192"
+    },
+    "assets/logo-motion.png": {
+      "bytes": 437502,
+      "frames": 758,
+      "ms": 22000,
+      "scenes": {
+        "breath": 261753,
+        "sweep": 175646
+      },
+      "sha256": "0b40739c89c558aa5dd2a2c6fc145fe04cc9cd4737ec244e7dbac1fb7c55ffa7",
+      "size": "192x192"
+    },
+    "docs/images/notification-card-motion-ko.png": {
+      "bytes": 1855397,
+      "frames": 461,
+      "ms": 13200,
+      "scenes": {
+        "C0": 125359,
+        "C1": 331023,
+        "C2": 4794,
+        "C3": 1324078,
+        "C4": 70040
+      },
+      "sha256": "ef65d33cba46de05f67174440c1383f3b0cecbce521bc6502f2858d5447493cd",
+      "size": "776x592"
+    },
+    "docs/images/notification-card-motion.png": {
+      "bytes": 1759838,
+      "frames": 461,
+      "ms": 13200,
+      "scenes": {
+        "C0": 125020,
+        "C1": 327482,
+        "C2": 4755,
+        "C3": 1232438,
+        "C4": 70040
+      },
+      "sha256": "021006f1bfaa98cd299241d718dfaf94ff551ac946250095098b9ebf7d077e98",
+      "size": "776x578"
+    },
+    "docs/images/readme-motion-ko.png": {
+      "bytes": 9511105,
+      "frames": 1908,
+      "ms": 47597,
+      "scenes": {
+        "S0": 257567,
+        "S1": 268387,
+        "S10": 142687,
+        "S11": 622614,
+        "S12": 443877,
+        "S12b": 1033654,
+        "S13": 68144,
+        "S14": 31299,
+        "S15": 307285,
+        "S15b": 537754,
+        "S16": 61661,
+        "S1m": 672991,
+        "S2a": 396908,
+        "S2b": 879864,
+        "S2c": 1627641,
+        "S5": 217862,
+        "S6": 214388,
+        "S7": 247549,
+        "S8": 205637,
+        "S9": 1273233
+      },
+      "sha256": "026372b57ea462a2408bd52efc551a30817eda0282778949b1b255de6ae08655",
+      "size": "1500x927"
+    },
+    "docs/images/readme-motion.png": {
+      "bytes": 9684105,
+      "frames": 1913,
+      "ms": 47817,
+      "scenes": {
+        "S0": 272712,
+        "S1": 291473,
+        "S10": 155383,
+        "S11": 629266,
+        "S12": 482264,
+        "S12b": 993826,
+        "S13": 67390,
+        "S14": 32796,
+        "S15": 309325,
+        "S15b": 512519,
+        "S16": 58688,
+        "S1m": 713570,
+        "S2a": 393743,
+        "S2b": 901940,
+        "S2c": 1660646,
+        "S5": 237054,
+        "S6": 238243,
+        "S7": 284739,
+        "S8": 227198,
+        "S9": 1221227
+      },
+      "sha256": "29cf9bf4c616372ba89d60b009b5bd1db19dc1eab3df73f43e2b56403d482ce0",
+      "size": "1500x927"
+    },
+    "docs/images/tray-popup-motion-ko.png": {
+      "bytes": 3044330,
+      "frames": 515,
+      "ms": 13200,
+      "scenes": {
+        "P1": 667596,
+        "P2": 147193,
+        "P3": 835068,
+        "P4": 302141,
+        "P5": 566195,
+        "T0": 4490,
+        "T1": 13429,
+        "T2": 83932,
+        "T3": 424183
+      },
+      "sha256": "63b757b4251c62a5d539786ca382523579f9c64cfb92c4fa75b8786cc0f44059",
+      "size": "808x991"
+    },
+    "docs/images/tray-popup-motion.png": {
+      "bytes": 3299997,
+      "frames": 515,
+      "ms": 13200,
+      "scenes": {
+        "P1": 740032,
+        "P2": 162802,
+        "P3": 914153,
+        "P4": 327733,
+        "P5": 609672,
+        "T0": 4459,
+        "T1": 13419,
+        "T2": 82823,
+        "T3": 444801
+      },
+      "sha256": "178798353721a202a02807cadad510f7cbcb6cbe8b8386ab42924c179bdca0cb",
+      "size": "808x981"
+    }
+  },
+  "inputs": {
+    "<motion:card-en>": "e4f1433b30ccfa641adb9299721e22d65f09d29c788abacb812bcfb861b0b608",
+    "<motion:card-ko>": "72a9f78a850eb4601facd126e6e23306d2c4fda14b125b780726a03fc39953ad",
+    "<motion:logo-dark>": "5aeb49f26d268159d57646004912d7c23bb07f35262d41592979663117cb7b47",
+    "<motion:logo-light>": "415252d0f16fb2bbb73d57919364cc76ba3a112be9454d7d64dac19781314a9e",
+    "<motion:popup-en>": "9e9ede521935d1f6de50973b31f8de7b33d69d3c810d97bc62e2ced69c6bc96a",
+    "<motion:popup-ko>": "7145f3cc2c4646db28d1ca6dc54d823b1c657501cd7abd02da0746a36fecd1eb",
+    "<motion:readme-en>": "153562899541c2b03ad59f5b9106e1d2794c3b5d9abfaa920a7e200836d1e629",
+    "<motion:readme-ko>": "ef9f94d64755cb0fca4a2087dfbf4b75a4ab6696abfa9a34cb4ae2f81bb1f4b4"
+  }
+}
