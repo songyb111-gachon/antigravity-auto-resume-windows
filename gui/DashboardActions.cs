@@ -81,7 +81,7 @@ namespace AntigravityAutoResume
             if (DialogAnswers != null) return DialogAnswers(text, affirm);
             using (var dialog = new SoftDialog())
             {
-                dialog.Text = "Codex Auto Resume";
+                dialog.Text = "Antigravity Auto Resume";
                 dialog.Font = Font;
                 dialog.BackColor = Canvas;
                 dialog.ForeColor = Ink;
@@ -125,7 +125,7 @@ namespace AntigravityAutoResume
                     // highlighted text nobody asked to highlight - and leaves the well wearing the focus
                     // ring while the button that closes it has none.
                     dialog.Shown += delegate { well.Box.Select(0, 0); };
-                    well.Box.AccessibleName = "Codex Auto Resume";
+                    well.Box.AccessibleName = "Antigravity Auto Resume";
                     body = well;
                 }
                 else

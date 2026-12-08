@@ -1728,7 +1728,7 @@ function renderHero(status, now) {
   // standard edition is named nowhere beside the version (the owner, 2026-10-05), so its heading is the version alone.
   // v0.6.24 (the owner, 2026-11-19, "버전 표시에 v 빼고 버전 숫자만 넣자"): the number alone, as the window's pill shows it.
   var named = status.edition && status.edition !== 'standard';
-  var eyebrow = hero.appendChild(element('div', 'eyebrow', 'Codex Auto Resume · ' + (status.version || '?')
+  var eyebrow = hero.appendChild(element('div', 'eyebrow', 'Antigravity Auto Resume · ' + (status.version || '?')
     + (named ? ' ' : '')));
   if (named) eyebrow.appendChild(element('span', 'edition', t('edition.' + status.edition, status.edition)));
   eyebrow.onclick = function () { versionPressed(); };
@@ -1766,10 +1766,10 @@ function renderHero(status, now) {
 // menu's start is the one that lasts now. A status that does not say names neither.
 function offHow(status) {
   if (status.startup_enabled === false) {
-    return t('panel.off_no_sign_in', 'Nothing starts it on its own: Run at Windows sign-in is off. From the Start menu, open Codex Auto Resume and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.');
+    return t('panel.off_no_sign_in', 'Nothing starts it on its own: Run at Windows sign-in is off. From the Start menu, open Antigravity Auto Resume and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.');
   }
   if (status.startup_enabled === true) {
-    return t('panel.off_sign_in', 'Run at Windows sign-in is on, but it is not running now. To start it so it keeps running after Codex closes, open Codex Auto Resume from the Start menu and start it there.');
+    return t('panel.off_sign_in', 'Run at Windows sign-in is on, but it is not running now. To start it so it keeps running after Codex closes, open Antigravity Auto Resume from the Start menu and start it there.');
   }
   return '';
 }
@@ -2817,9 +2817,9 @@ function render() {
         // false, a watcher already running and one that exited need no sentence.
         var ends = payload.ends_with_codex;
         var lasting = ends === true
-          ? t('panel.start_ends_with_codex', 'Codex ends what its plugins start, so this watcher stops when Codex closes, if not sooner. Once Codex has closed, open Codex Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
+          ? t('panel.start_ends_with_codex', 'Codex ends what its plugins start, so this watcher stops when Codex closes, if not sooner. Once Codex has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
           : ends === null
-            ? t('panel.start_may_end_with_codex', 'Windows would not say whether Codex ends what its plugins start, so this watcher may stop when Codex closes. If it does, open Codex Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
+            ? t('panel.start_may_end_with_codex', 'Windows would not say whether Codex ends what its plugins start, so this watcher may stop when Codex closes. If it does, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
             : '';
         if (state === 'running' || state === 'already-running') {
           status.watcher_running = true;

@@ -227,7 +227,7 @@ class McpTests(SurfaceCase):
         self.assertIn("disarm", named)
 
     def test_the_advanced_skill_names_every_tool_and_none_that_turns_anything_on(self):
-        text = (ac.ROOT / "advanced" / "skills" / "codex-auto-resume-advanced" / "SKILL.md").read_text(
+        text = (ac.ROOT / "advanced" / "skills" / "antigravity-auto-resume-advanced" / "SKILL.md").read_text(
             encoding="utf-8")
         for tool in McpTool:
             self.assertIn("`%s`" % tool, text)
@@ -325,8 +325,8 @@ class ResetBridgeTests(ac.AdvancedCase):
         self.on("reset_message")
         self.assertEqual(self.message(words="x" * 2001)["refusal"], Refusal.MESSAGE_REFUSED)
         self.on("long_reset_message")
-        self.assertEqual(self.bridge("advanced-resets")["limits"]["words"], 29962)
-        self.assertTrue(self.message(words="x" * 29962)["done"])
+        self.assertEqual(self.bridge("advanced-resets")["limits"]["words"], 29956)
+        self.assertTrue(self.message(words="x" * 29956)["done"])
 
     def test_the_count_past_the_next_one_is_unproven_until_mu_passes_on_the_codex_in_force(self):
         from antigravity_auto_resume_advanced.vocabulary import Measurement, Verdict

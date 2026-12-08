@@ -504,7 +504,7 @@ def panel_script() -> str:
 
     page = mcpui.settings_page()
     scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
-    code = [script for script in scripts if not script.lstrip().startswith("window.__CODEX_AUTO_RESUME")]
+    code = [script for script in scripts if not script.lstrip().startswith("window.__ANTIGRAVITY_AUTO_RESUME")]
     if len(code) != 1:
         raise AssertionError("expected one script beside the data the page carries, found %d" % len(code))
     return code[0]

@@ -82,7 +82,7 @@ namespace AntigravityAutoResume
             var returned = new ManualResetEvent(false);
             InstallerWindow.Runner runner = delegate(InstallerFlow answered, Action<string> line, Action<double> unpacked)
             {
-                line("Codex Auto Resume setup: unpacking Test-v9.9.9-win-x64.zip into a folder");
+                line("Antigravity Auto Resume setup: unpacking Test-v9.9.9-win-x64.zip into a folder");
                 for (int i = 1; i <= 20000; i++) unpacked(i / 20000.0);
                 for (int i = 0; i < Lines.Length; i++)
                 {

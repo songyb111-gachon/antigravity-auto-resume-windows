@@ -171,7 +171,7 @@ class ContractTests(unittest.TestCase):
             child = smoke.child_environment(workspace, base)
             for name in smoke.REDIRECTED:
                 self.assertTrue(smoke._inside(child[name], workspace), name)
-            self.assertEqual([name for name in child if name.upper().startswith("CODEX_AUTO_RESUME")],
+            self.assertEqual([name for name in child if name.upper().startswith("ANTIGRAVITY_AUTO_RESUME")],
                              [smoke.DESKTOP_ENV], "only the run's own Desktop, which is in the workspace")
             for name in ("PATH", "SystemRoot", "TEMP"):
                 self.assertEqual(child[name], base[name])

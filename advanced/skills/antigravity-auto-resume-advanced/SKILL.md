@@ -1,18 +1,18 @@
 ---
-name: codex-auto-resume-advanced
-description: What the advanced edition of Codex Auto Resume adds to the standard one, and the rule for its opt-in capabilities - only the user turns one on, in the Dashboard. Use alongside codex-auto-resume when the user asks about the advanced edition, which edition is installed, or an advanced capability.
+name: antigravity-auto-resume-advanced
+description: What the advanced edition of Antigravity Auto Resume adds to the standard one, and the rule for its opt-in capabilities - only the user turns one on, in the Dashboard. Use alongside antigravity-auto-resume when the user asks about the advanced edition, which edition is installed, or an advanced capability.
 ---
 
 <!-- ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's. -->
 
-# Codex Auto Resume, advanced edition
+# Antigravity Auto Resume, advanced edition
 
 The advanced edition is the standard edition plus capabilities that go further than the
 standard edition's own rules allow. Each one is off until the user turns it on, one at a time,
 after reading a plain statement of what it does, what the standard edition does instead, which
 rules it departs from, what can go wrong and how to stop it.
 
-Everything in the `codex-auto-resume` skill applies here unchanged: the tools, the commands,
+Everything in the `antigravity-auto-resume` skill applies here unchanged: the tools, the commands,
 the two kinds of id, how to report results and how to remove the product. This file adds only
 what the advanced edition changes.
 
@@ -24,7 +24,7 @@ An installation names its edition in one word: `Standard`, `Advanced`, or
 `Advanced - not loaded`. The last means the advanced edition is installed but its own code
 could not be loaded, so the installation is doing exactly what the standard edition does and
 nothing more. Say so plainly and offer the setup script's repair path from the
-`codex-auto-resume` skill. Never describe an installation in that state as having any advanced
+`antigravity-auto-resume` skill. Never describe an installation in that state as having any advanced
 capability.
 
 ## What it can do

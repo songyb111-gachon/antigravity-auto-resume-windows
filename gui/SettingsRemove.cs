@@ -50,7 +50,7 @@ namespace AntigravityAutoResume
             return Removing(self, argv[1], parent);
         }
 
-        internal const string NotItsOwn = "Codex Auto Resume cannot be removed from here: this is not its installation's own uninstaller.";
+        internal const string NotItsOwn = "Antigravity Auto Resume cannot be removed from here: this is not its installation's own uninstaller.";
 
         /// Says the uninstall cannot run from here in the uninstall's own window, as every question the window asks is
         /// drawn by the window (tests/test_gui_v066_dialog.py): finished before it began, with the reason in its log,

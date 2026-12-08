@@ -31,7 +31,7 @@ FLOW = (ROOT / "gui" / "InstallerFlow.cs").read_text(encoding="utf-8")
 INSTALL_PS1 = (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
 SETUP_CS = (ROOT / "build" / "setup" / "Setup.cs").read_text(encoding="utf-8")
 # The one line the setup program prints itself, before install.ps1 runs (Setup.cs, InstallFrom).
-SETUP_LINE = "Codex Auto Resume setup: unpacking "
+SETUP_LINE = "Antigravity Auto Resume setup: unpacking "
 # The setup window's progress lines, `progress: <step> <done>/<total>`: real counts the installer prints inside a step
 # when the window asks (gui/InstallerFlow.cs, InstallerProgress). Each step's printer, the milestone line it follows,
 # the indent the window receives it with (install.ps1 prints its own with two spaces; Invoke-Setup indents what the

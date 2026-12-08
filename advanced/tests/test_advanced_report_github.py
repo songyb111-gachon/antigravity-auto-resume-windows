@@ -35,7 +35,7 @@ REPORT = {"codex_version": VERSION, "reporter": {"tool_version": "0.6.14-beta"}}
 RAW = b'{"format": "a report"}\n'
 TARGET = "docs/evidence/community/%s/codex-cli-0.158.0.json" % LOGIN
 BRANCH = "compat-report/codex-cli-0.158.0"
-FORK = "%s/codex-auto-resume-windows" % LOGIN
+FORK = "%s/antigravity-auto-resume-windows" % LOGIN
 EXE = r"C:\Tools\gh\gh.exe"
 ADVANCED = HERE.parent / "src"
 CORE = HERE.parents[1] / "src"
@@ -241,7 +241,7 @@ class WriteTests(unittest.TestCase):
 
     def test_a_fork_github_names_otherwise_or_never_finishes_is_refused(self):
         with self.assertRaises(ReportRefused) as raised:
-            fake = FakeGh(made_fork="ExampleUser/codex-auto-resume-windows-1")
+            fake = FakeGh(made_fork="ExampleUser/antigravity-auto-resume-windows-1")
             self.publish(fake, ready(fake))
         self.assertEqual(raised.exception.code, "fork_named_otherwise")
         fake = FakeGh(fork_ready_after=github.FORK_WAITS)

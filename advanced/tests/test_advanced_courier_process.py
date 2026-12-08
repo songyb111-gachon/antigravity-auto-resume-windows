@@ -136,7 +136,7 @@ class MainTests(Home):
         finally:
             release.set()
             thread.join(10)
-        self.assertIn("codex-auto-resume-", courier.mutex(self.paths).name)
+        self.assertIn("antigravity-auto-resume-", courier.mutex(self.paths).name)
 
 
 class LaunchTests(Home):

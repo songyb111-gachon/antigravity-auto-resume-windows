@@ -601,8 +601,8 @@ class ScriptRun(unittest.TestCase):
         manifest = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))
         (self.plugin / "plugin" / "plugin.json").write_text(
             json.dumps(dict(manifest, version="1.2.3")), encoding="utf-8")
-        release = dict(RELEASE, download=NOWHERE + "/download/v{version}/", latest=NOWHERE + "/latest",
-                       releases=NOWHERE + "/list")
+        release = dict(RELEASE, repository_configured=True, download=NOWHERE + "/download/v{version}/",
+                       latest=NOWHERE + "/latest", releases=NOWHERE + "/list")
         (self.plugin / "scripts" / "release.json").write_text(json.dumps(release), encoding="utf-8")
         self.home = self.root / "home"
         self.temp = self.root / "temp"

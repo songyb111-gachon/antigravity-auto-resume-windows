@@ -145,7 +145,7 @@ EDITIONS = ("standard", "advanced")
 # `src` directory (src/antigravity_auto_resume/edition.py), so that is where the payload puts it; the
 # skill goes beside the standard one, where Codex reads the plugin's skills.
 ADVANCED_PACKAGE = "antigravity_auto_resume_advanced"
-ADVANCED_SKILL = "codex-auto-resume-advanced"
+ADVANCED_SKILL = "antigravity-auto-resume-advanced"
 # What the advanced build adds, from where in the repository to where under payload/app. In the
 # repository both live under `advanced/`, outside every tree above: a plugin added from GitHub
 # never loads the skill (plugin/plugin.json reads ./skills/), and the standard build has

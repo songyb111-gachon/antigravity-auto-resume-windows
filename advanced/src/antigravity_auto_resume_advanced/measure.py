@@ -785,7 +785,7 @@ def _mp3(_ctx):
 # MP1's lookups: the name the plugin gives this product's server in Codex (build/plugin-mcp.json,
 # `mcpServers`), and how much of the home's listing it reads where Codex lists the server under
 # another name - ten servers to a page, at most ten pages.
-_MP1_SERVER = "codex-auto-resume"
+_MP1_SERVER = "antigravity-auto-resume"
 _MP1_PAGE = 10
 _MP1_PAGES = 10
 # The entrypoint the panel's tool declares for a conversation's side panel (mcp/tools.py).

@@ -1,6 +1,6 @@
 {
   "events": [
-    {"line": "Codex Auto Resume setup: unpacking ${archive} into C:\\Users\\ExampleUser\\AppData\\Local\\Temp\\AntigravityAutoResume-Setup-5f0c2a9e41b7d386", "hold": 60},
+    {"line": "Antigravity Auto Resume setup: unpacking ${archive} into C:\\Users\\ExampleUser\\AppData\\Local\\Temp\\AntigravityAutoResume-Setup-5f0c2a9e41b7d386", "hold": 60},
     {"unpacked": 0.1, "hold": 90},
     {"unpacked": 0.2, "hold": 90},
     {"unpacked": 0.3, "hold": 90},

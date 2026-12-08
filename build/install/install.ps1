@@ -176,7 +176,7 @@ function Get-OutsideSource {
         '$relay = @{}'
         'foreach ($relayName in @([Environment]::GetEnvironmentVariables().Keys | ForEach-Object { [string]$_ })) {'
         '    if (-not $relayName.StartsWith(''ANTIGRAVITY_AUTO_RESUME_RELAY_'', [StringComparison]::OrdinalIgnoreCase)) { continue }'
-        '    try { $relay[$relayName.Substring(24)] = $relayText.GetString([Convert]::FromBase64String([string][Environment]::GetEnvironmentVariable($relayName))) } catch { }'
+        '    try { $relay[$relayName.Substring(30)] = $relayText.GetString([Convert]::FromBase64String([string][Environment]::GetEnvironmentVariable($relayName))) } catch { }'
         '    [Environment]::SetEnvironmentVariable($relayName, $null)'
         '}'
         '$relayLog = [string]$relay[''LOG'']'

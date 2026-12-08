@@ -424,7 +424,7 @@ jobs:
             grep -qx 'payload/runtime/python.exe' <<<"$listing" \
               || { echo "::error::An archive lists no payload/runtime/python.exe"; exit 1; }
           done
-          held="$(grep -iE '^payload/app/(src/antigravity_auto_resume_advanced|skills/codex-auto-resume-advanced)/' <<<"$standard" || true)"
+          held="$(grep -iE '^payload/app/(src/antigravity_auto_resume_advanced|skills/antigravity-auto-resume-advanced)/' <<<"$standard" || true)"
           if [[ -n "$held" ]]; then
             echo "::error::The standard archive holds the advanced edition:"
             echo "$held"

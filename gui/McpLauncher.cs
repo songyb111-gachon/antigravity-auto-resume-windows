@@ -58,7 +58,7 @@ namespace AntigravityAutoResume
             if (!File.Exists(python) || !Directory.Exists(source))
             {
                 Console.Error.WriteLine(
-                    "Codex Auto Resume is not installed at " + home + "; " +
+                    "Antigravity Auto Resume is not installed at " + home + "; " +
                     "run its installer, then reload the plugin.");
                 return 1;
             }
@@ -107,7 +107,7 @@ namespace AntigravityAutoResume
             }
             catch (Exception error)
             {
-                Console.Error.WriteLine("Could not start the Codex Auto Resume MCP server: " + error.Message);
+                Console.Error.WriteLine("Could not start the Antigravity Auto Resume MCP server: " + error.Message);
                 return 1;
             }
         }

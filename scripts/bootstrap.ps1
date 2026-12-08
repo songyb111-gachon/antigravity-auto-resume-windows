@@ -491,7 +491,7 @@ function Get-OutsideSource {
         '$relay = @{}'
         'foreach ($relayName in @([Environment]::GetEnvironmentVariables().Keys | ForEach-Object { [string]$_ })) {'
         '    if (-not $relayName.StartsWith(''ANTIGRAVITY_AUTO_RESUME_RELAY_'', [StringComparison]::OrdinalIgnoreCase)) { continue }'
-        '    try { $relay[$relayName.Substring(24)] = $relayText.GetString([Convert]::FromBase64String([string][Environment]::GetEnvironmentVariable($relayName))) } catch { }'
+        '    try { $relay[$relayName.Substring(30)] = $relayText.GetString([Convert]::FromBase64String([string][Environment]::GetEnvironmentVariable($relayName))) } catch { }'
         '    [Environment]::SetEnvironmentVariable($relayName, $null)'
         '}'
         '$relayLog = [string]$relay[''LOG'']'
@@ -2054,7 +2054,7 @@ function Test-Archive {
         # its case, which is the one Python imports (Get-Edition). An archive named for one
         # edition and holding the other is refused here, before anything of it is unpacked.
         $package = 'payload/app/src/antigravity_auto_resume_advanced/'
-        $skill = 'payload/app/skills/codex-auto-resume-advanced/'
+        $skill = 'payload/app/skills/antigravity-auto-resume-advanced/'
         $written = @($names | ForEach-Object { @($_ -split '[\\/]' | ForEach-Object { $_.TrimEnd('.', ' ') } | Where-Object { $_ -ne '' }) -join '/' })
         if ($Edition -eq 'advanced') {
             if ($written -cnotcontains ($package + '__init__.py')) {

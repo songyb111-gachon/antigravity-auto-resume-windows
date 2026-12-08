@@ -1286,7 +1286,7 @@
   "timeline.title": "Хронологія",
   "tray.failed": "Відновлення не вдалося",
   "tray.idle": "Нічого не очікує",
-  "tray.next": "наступна перевірка через {time}",
+  "tray.next": "наступна через {time}",
   "tray.paused": "Призупинено",
   "tray.running": "Виконуються в Codex: {n}",
   "tray.title": "Antigravity Auto Resume",

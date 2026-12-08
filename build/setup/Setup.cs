@@ -159,7 +159,7 @@ namespace AntigravityAutoResumeSetup
             {
                 if (!hook)
                 {
-                    Say.Line("Codex Auto Resume setup: unpacking " + Embedded.Archive + " into " + folder.Path);
+                    Say.Line("Antigravity Auto Resume setup: unpacking " + Embedded.Archive + " into " + folder.Path);
                 }
                 string failed = Unpacking.Into(archive, folder.Path);
                 if (Closing.Now)
@@ -234,7 +234,7 @@ namespace AntigravityAutoResumeSetup
             bool stillRunning = false;
             try
             {
-                heard("Codex Auto Resume setup: unpacking " + Embedded.Archive + " into " + folder.Path);
+                heard("Antigravity Auto Resume setup: unpacking " + Embedded.Archive + " into " + folder.Path);
                 string failed = Unpacking.Into(archive, folder.Path, delegate(int done, int total)
                 {
                     unpacked(total > 0 ? (double)done / total : 1.0);

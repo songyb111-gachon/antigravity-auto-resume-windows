@@ -1286,7 +1286,7 @@
   "timeline.title": "Oś czasu",
   "tray.failed": "Odzyskiwanie nie powiodło się",
   "tray.idle": "Nic nie czeka",
-  "tray.next": "następne sprawdzenie za {time}",
+  "tray.next": "następne za {time}",
   "tray.paused": "Wstrzymano",
   "tray.running": "Działające w Codex: {n}",
   "tray.title": "Antigravity Auto Resume",

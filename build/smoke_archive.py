@@ -69,8 +69,8 @@ SELF = Path(__file__).resolve()
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "AntigravityAutoResume"
 AUMID_KEY = r"Software\Classes\AppUserModelId\AntigravityAutoResume.Watcher"
-AUMID_DISPLAY_NAME = "Codex Auto Resume"
-PROTOCOL_KEY = r"Software\Classes\codex-auto-resume"
+AUMID_DISPLAY_NAME = "Antigravity Auto Resume"
+PROTOCOL_KEY = r"Software\Classes\antigravity-auto-resume"
 PROTOCOL_COMMAND_KEY = PROTOCOL_KEY + r"\shell\open\command"
 START_MENU_ENTRY = Path("Microsoft", "Windows", "Start Menu", "Programs", "Antigravity Auto Resume.lnk")
 DESKTOP_SHORTCUT = "Antigravity Auto Resume.lnk"
@@ -83,7 +83,7 @@ DESKTOP_ENV = "ANTIGRAVITY_AUTO_RESUME_DESKTOP"
 ISOLATED = "--isolated-command"
 REFUSED = 86
 # Written into the private hive through its own handle, read back through HKEY_CURRENT_USER.
-MARKER = "CodexAutoResumeSmokeIsolation"
+MARKER = "AntigravityAutoResumeSmokeIsolation"
 # In every real user hive, never in the private one: the second, independent proof.
 EVERY_PROFILE_HAS = "Control Panel"
 # The per-user folders a command may write to. All of them must lie inside the workspace.
@@ -224,7 +224,7 @@ def child_environment(workspace, base) -> dict:
     """
     workspace = Path(workspace)
     kept = {name: value for name, value in base.items()
-            if not name.upper().startswith("CODEX_AUTO_RESUME")}
+            if not name.upper().startswith("ANTIGRAVITY_AUTO_RESUME")}
     # No engine directory exists under this LOCALAPPDATA, so no Codex process is ever
     # started - not the machine's own Codex either, whatever it has installed.
     return dict(kept, USERPROFILE=str(workspace / "profile"), APPDATA=str(workspace / "appdata"),

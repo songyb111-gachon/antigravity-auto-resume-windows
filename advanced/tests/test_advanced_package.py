@@ -32,8 +32,8 @@ from antigravity_auto_resume_advanced import plug as advanced  # noqa: E402
 
 PACKAGE_DIR = editions.ADVANCED_SRC / editions.PACKAGE
 OVERLAY = editions.ADVANCED / "gui" / "window.sources"
-SKILL = editions.ADVANCED / "skills" / "codex-auto-resume-advanced" / "SKILL.md"
-STANDARD_SKILL = ROOT / "skills" / "codex-auto-resume" / "SKILL.md"
+SKILL = editions.ADVANCED / "skills" / "antigravity-auto-resume-advanced" / "SKILL.md"
+STANDARD_SKILL = ROOT / "skills" / "antigravity-auto-resume" / "SKILL.md"
 
 
 def given(point) -> list:

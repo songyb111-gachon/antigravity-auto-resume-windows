@@ -871,7 +871,7 @@ namespace AntigravityAutoResume
                 S("diag.host_app.window", "this window runs inside {app}"),
                 S("diag.host_app.both", "the watcher and this window run inside {app}"),
                 S("diag.host_app.another", "another app"),
-                S("diag.host_app_note", "Windows keeps what runs inside {app} in that app's private view, so what is set up from there - starting at sign-in, the entry in Settings > Apps, notifications - stays in that view, and the watcher may stop when that app closes. Stop the watcher, then open Codex Auto Resume from the Start menu and start it there."));
+                S("diag.host_app_note", "Windows keeps what runs inside {app} in that app's private view, so what is set up from there - starting at sign-in, the entry in Settings > Apps, notifications - stays in that view, and the watcher may stop when that app closes. Stop the watcher, then open Antigravity Auto Resume from the Start menu and start it there."));
             diagHostApp.Text = said[0];
             diagHostNote.Text = said[1];
         }

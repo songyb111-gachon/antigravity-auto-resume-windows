@@ -30,12 +30,12 @@ from antigravity_auto_resume_advanced.vocabulary import Actor, OffReason  # noqa
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPABILITY = "stop_hook_continuation"
-CACHE = ("plugins", "cache", "codex-auto-resume-windows", "codex-auto-resume")
+CACHE = ("plugins", "cache", "antigravity-auto-resume-windows", "antigravity-auto-resume")
 
 
 def plugin(folder, advanced=True):
     (folder / "plugin").mkdir(parents=True)
-    (folder / "plugin" / "plugin.json").write_text('{"name": "codex-auto-resume"}\n', encoding="utf-8")
+    (folder / "plugin" / "plugin.json").write_text('{"name": "antigravity-auto-resume"}\n', encoding="utf-8")
     (folder / "src" / ("antigravity_auto_resume_advanced" if advanced else "antigravity_auto_resume")).mkdir(parents=True)
     return folder
 

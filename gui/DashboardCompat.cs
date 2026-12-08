@@ -633,7 +633,7 @@ namespace AntigravityAutoResume
         private string RefusedBecause(string code)
         {
             if (code == "from_the_future") return S("compat.refused.future", "it is dated after this computer's clock");
-            if (code == "from_newer_product") return S("compat.refused.newer", "it needs a newer version of Codex Auto Resume");
+            if (code == "from_newer_product") return S("compat.refused.newer", "it needs a newer version of Antigravity Auto Resume");
             if (code == "rollback") return S("compat.refused.rollback", "it is older than the data already in force");
             if (code == "unreadable" || code == "not_a_json_file") return S("compat.refused.unreadable", "it could not be read");
             if (code == "write_failed") return S("compat.refused.not_saved", "it could not be saved on this computer");

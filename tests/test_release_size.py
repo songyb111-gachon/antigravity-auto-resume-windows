@@ -391,7 +391,7 @@ class BudgetTests(unittest.TestCase):
             return "locales"
         if name.startswith("src/antigravity_auto_resume/mcp/assets/"):
             return "panel assets"
-        if name.startswith(("src/antigravity_auto_resume_advanced/", "skills/codex-auto-resume-advanced/")):
+        if name.startswith(("src/antigravity_auto_resume_advanced/", "skills/antigravity-auto-resume-advanced/")):
             return "advanced"
         return name.split("/")[0]
 

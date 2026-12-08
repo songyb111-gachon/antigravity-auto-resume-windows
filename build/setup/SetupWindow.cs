@@ -19,7 +19,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
-using CodexAutoResume;
+using AntigravityAutoResume;
 
 namespace AntigravityAutoResumeSetup
 {
@@ -35,7 +35,7 @@ namespace AntigravityAutoResumeSetup
         // A stop said before there is a window: Windows' own message box, in English, as Setup.cs says it.
         internal static void Tell(string text)
         {
-            MessageBox.Show(text, "Codex Auto Resume", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(text, "Antigravity Auto Resume", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         internal static int Run(byte[] archive, string[] arguments, Installing install)

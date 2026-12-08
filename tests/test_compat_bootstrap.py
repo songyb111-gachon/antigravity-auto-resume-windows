@@ -331,6 +331,7 @@ class WholeScriptTests(unittest.TestCase):
         (root / "scripts" / "bootstrap.ps1").write_text(text, encoding="utf-8")
         shutil.copyfile(ROOT / "plugin" / "plugin.json", root / "plugin" / "plugin.json")
         release = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
+        release["repository_configured"] = True
         release["latest"] = "https://127.0.0.1:1/releases/latest"
         release["releases"] = "https://127.0.0.1:1/releases/list"
         release["download"] = "https://127.0.0.1:1/releases/download/v{version}/"
@@ -437,7 +438,7 @@ class UpdateCheckWholeScriptTests(unittest.TestCase):
         text = BOOTSTRAP.read_text(encoding="utf-8").replace(RAW, "https://127.0.0.1:1/codex_compat.json")
         (root / "scripts" / "bootstrap.ps1").write_text(text, encoding="utf-8")
         cls.release = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
-        release = dict(cls.release, latest="https://127.0.0.1:1/releases/latest",
+        release = dict(cls.release, repository_configured=True, latest="https://127.0.0.1:1/releases/latest",
                        download="https://127.0.0.1:1/releases/download/v{version}/",
                        releases="https://127.0.0.1:1/releases/list")
         (root / "scripts" / "release.json").write_text(json.dumps(release), encoding="utf-8")

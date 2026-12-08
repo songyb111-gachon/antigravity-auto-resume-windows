@@ -209,8 +209,8 @@ class LongestMessage(StateCase):
 
     def test_a_person_reads_the_same_number(self):
         words = json.loads(CATALOG.read_text(encoding="utf-8"))["statement.long_reset_message.does"]
-        self.assertIn("29,962 characters", words)
-        self.assertEqual(self.LONGEST, 29962)
+        self.assertIn("29,956 characters", words)
+        self.assertEqual(self.LONGEST, 29956)
 
 
 if __name__ == "__main__":

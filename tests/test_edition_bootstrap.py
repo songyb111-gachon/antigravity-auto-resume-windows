@@ -42,7 +42,7 @@ INSTALLER = ROOT / "build" / "install" / "install.ps1"
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 PACKAGE = editions.PACKAGE
-SKILL = "codex-auto-resume-advanced"
+SKILL = "antigravity-auto-resume-advanced"
 RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
 TAG = "https://github.com/%s/%s/releases/tag/" % (RELEASE["owner"], RELEASE["repo"])
 # Nothing listens here, so a request that got past the stub would fail rather than leave.
@@ -338,7 +338,8 @@ class WholeScriptTests(unittest.TestCase):
         manifest = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))
         (self.plugin / "plugin" / "plugin.json").write_text(
             json.dumps(dict(manifest, version="9.9.9")), encoding="utf-8")
-        release = dict(RELEASE, download=NOWHERE + "/download/v{version}/", latest=NOWHERE + "/latest")
+        release = dict(RELEASE, repository_configured=True, download=NOWHERE + "/download/v{version}/",
+                       latest=NOWHERE + "/latest")
         (self.plugin / "scripts" / "release.json").write_text(json.dumps(release), encoding="utf-8")
         self.home = self.root / "home"
         self.temp = self.root / "temp"

@@ -187,9 +187,9 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(make_setup.setup_name("advanced", "0.6.11-beta.2"),
                          "AntigravityAutoResume-Advanced-Setup-v0.6.11-beta.2.exe")
         self.assertEqual(self.exe.name, "AntigravityAutoResume-Setup-v9.9.9.exe")
-        self.assertIn("Codex Auto Resume setup (Standard edition)".encode("utf-16-le"), self.image)
+        self.assertIn("Antigravity Auto Resume setup (Standard edition)".encode("utf-16-le"), self.image)
         advanced = make_setup.build(self.archive, self.work / "advanced", "advanced", VERSION).read_bytes()
-        self.assertIn("Codex Auto Resume setup (Advanced edition)".encode("utf-16-le"), advanced)
+        self.assertIn("Antigravity Auto Resume setup (Advanced edition)".encode("utf-16-le"), advanced)
         self.assertNotIn("(Advanced edition)".encode("utf-16-le"), self.image)
         with self.assertRaises(ValueError):
             make_setup.version_source("standard", "0.6.11-beta.1")

@@ -148,7 +148,7 @@ namespace AntigravityAutoResume
             this.runner = runner;
             this.given = given;
             baseFont = font ?? SystemFonts.MessageBoxFont;
-            Text = "Codex Auto Resume";
+            Text = "Antigravity Auto Resume";
             BackColor = Palette.Canvas;
             ForeColor = Palette.Ink;
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -178,8 +178,8 @@ namespace AntigravityAutoResume
             header.Controls.Add(head, 0, 0);
             // The light spans the two lines it describes, in its own column, as the Dashboard's header has it.
             light.BackColor = Palette.Card;
-            light.AccessibleName = "Codex Auto Resume";
-            title.Text = "Codex Auto Resume";
+            light.AccessibleName = "Antigravity Auto Resume";
+            title.Text = "Antigravity Auto Resume";
             title.ForeColor = Palette.Ink;
             title.BackColor = Palette.Card;
             title.UseMnemonic = false;
@@ -580,7 +580,7 @@ namespace AntigravityAutoResume
         private void BuildWelcome()
         {
             Row(Words(words.Say("installer.welcome.heading", "Welcome"), "title", Palette.Ink), 0);
-            Row(Words(words.Say("installer.welcome.what", "When a Codex conversation stops at a usage limit or a dropped connection, Codex Auto Resume carries it on by itself once it can."), null, Palette.Ink), 8);
+            Row(Words(words.Say("installer.welcome.what", "When a Codex conversation stops at a usage limit or a dropped connection, Antigravity Auto Resume carries it on by itself once it can."), null, Palette.Ink), 8);
             var guide = new SoftLink();
             guide.Text = words.Say("installer.welcome.guide", "Read the guide");
             guide.BackColor = Palette.Card;
@@ -744,7 +744,7 @@ namespace AntigravityAutoResume
             Row(Way(false, words.Say("installer.maintain.repair", "Repair"),
                     words.Say("installer.maintain.repair_help", "Installs this version again in place. Your settings, everything waiting and your sign-in choice are kept.")), 16);
             Row(Way(true, words.Say("installer.remove", "Remove"),
-                    words.Say("installer.maintain.remove_help", "Removes Codex Auto Resume from this PC. Next, you choose whether the settings and the recovery history go too.")), 8);
+                    words.Say("installer.maintain.remove_help", "Removes Antigravity Auto Resume from this PC. Next, you choose whether the settings and the recovery history go too.")), 8);
             InsideNote(16);
         }
 
@@ -770,7 +770,7 @@ namespace AntigravityAutoResume
 
         private void BuildConfirm()
         {
-            Row(Words(words.Say("installer.uninstall.heading", "Remove Codex Auto Resume"), "title", Palette.Ink), 0);
+            Row(Words(words.Say("installer.uninstall.heading", "Remove Antigravity Auto Resume"), "title", Palette.Ink), 0);
             Row(Words(words.Say("installer.uninstall.what", "The watcher, its sign-in start, its Start menu entry and the plugin in Codex are removed. Your Codex conversations are not touched."), null, Palette.Ink), 8);
             // Only where one of ours is there (InstallerFlow.KnowDesktopShortcut, read as the window opens).
             if (flow.DesktopShortcutThere)
@@ -946,8 +946,8 @@ namespace AntigravityAutoResume
                       ? words.Say("installer.done.installed_version", "Installed v{version}", "version", flow.Version)
                       : flow.Mode == InstallerFlow.Update && code == 0
                       ? words.Say("installer.done.updated_to", "Updated to v{version}", "version", flow.Version)
-                      : flow.Repair && code == 0 ? words.Say("installer.done.repaired", "Codex Auto Resume is repaired.")
-                      : flow.UpdatesInstalled && code == 0 ? words.Say("installer.done.updated", "Codex Auto Resume is updated.")
+                      : flow.Repair && code == 0 ? words.Say("installer.done.repaired", "Antigravity Auto Resume is repaired.")
+                      : flow.UpdatesInstalled && code == 0 ? words.Say("installer.done.updated", "Antigravity Auto Resume is updated.")
                       : words.Outcome(flow.Mode, code), "title", Palette.Ink), 0);
             // The exit code, as the changelog promises it: a failure's headline says it already (Outcome), so it is a
             // line of its own after a success. The window's own codes - not started, still running - are none.
@@ -959,7 +959,7 @@ namespace AntigravityAutoResume
             if (code == 0 && unconfirmed)
                 Row(new SoftCallout(words.Say("installer.done.unconfirmed", "The watcher could not be confirmed running, so nothing is being watched yet. Start it from the Dashboard.")), 12);
             if (code == 0 && leftStopped)
-                Row(new SoftCallout(words.Say("installer.done.left_stopped", "The watcher was not running before, so it was left stopped and nothing is being watched yet. Start it with Start watcher on the Dashboard, or open Codex Auto Resume from the Start menu and start it there.")), 12);
+                Row(new SoftCallout(words.Say("installer.done.left_stopped", "The watcher was not running before, so it was left stopped and nothing is being watched yet. Start it with Start watcher on the Dashboard, or open Antigravity Auto Resume from the Start menu and start it there.")), 12);
             if (code == 0 && startedAgain && !leftStopped)
                 Row(new SoftCallout(words.Say("installer.done.started_again", "The watcher had ended unexpectedly before, so it was started again and is running.")), 12);
             if (code == 0 && previousRunning)

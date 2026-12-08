@@ -241,8 +241,8 @@ class IdentityTests(Made):
     def test_names_people_see(self):
         standard = self.files("standard")["defaultLocale"]["PackageName"]
         advanced = self.files("advanced")["defaultLocale"]["PackageName"]
-        self.assertEqual(standard, "Codex Auto Resume")
-        self.assertEqual(advanced, "Codex Auto Resume Advanced")
+        self.assertEqual(standard, "Antigravity Auto Resume")
+        self.assertEqual(advanced, "Antigravity Auto Resume Advanced")
         for edition, name in (("standard", standard), ("advanced", advanced)):
             entry = self.files(edition)["installer"]["AppsAndFeaturesEntries"][0]
             self.assertEqual(entry["DisplayName"], name)
@@ -268,9 +268,14 @@ class InstallerPointTests(Made):
         url = wm.installer_url(release, "standard", "0.6.15")
         self.assertTrue(url.startswith(release["download"].replace("{version}", "0.6.15")))
         self.assertTrue(url.endswith("/AntigravityAutoResume-Setup-v0.6.15.exe"))
-        # The archives the setup programs carry are pinned for the last release, in both editions.
-        self.assertTrue(wm.pinned(release, "standard", "0.6.15"))
-        self.assertTrue(wm.pinned(release, "advanced", "0.6.15"))
+        self.assertTrue(wm.pinned(SAMPLE, "standard", "0.6.15"))
+        self.assertTrue(wm.pinned(SAMPLE, "advanced", "0.6.15"))
+        if release["sha256"]:
+            for version in release["sha256"]:
+                self.assertTrue(wm.pinned(release, "standard", version))
+                self.assertTrue(wm.pinned(release, "advanced", version))
+        else:
+            self.assertFalse(wm.pinned(release, "standard", "0.6.15"))
 
     def test_the_text_is_crlf_utf8_without_a_byte_order_mark_and_quotes_every_value(self):
         for path in self.written:
@@ -338,7 +343,7 @@ class RefusalTests(unittest.TestCase):
         self.assertIn('"%s"' % wm.UNATTENDED_SWITCH, (ROOT / "build" / "setup" / "Setup.cs").read_text(encoding="utf-8"))
         self.assertIn("[switch]$Silent", (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8"))
         self.assertTrue(addremove.uninstall_command(Path("C:/home"), silent=True).endswith('"' + wm.UNATTENDED_SWITCH + '"'))
-        entry = {"standard": "Codex Auto Resume", "advanced": "Codex Auto Resume Advanced"}
+        entry = {"standard": "Antigravity Auto Resume", "advanced": "Antigravity Auto Resume Advanced"}
         for edition in wm.EDITIONS:
             self.assertEqual(wm.display_name(edition), entry[edition])
         self.assertEqual(wm.PUBLISHER, addremove.PUBLISHER)
@@ -356,7 +361,7 @@ class SidecarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             for edition, digest in DIGESTS.items():
-                name = "CodexAutoResume%s-Setup-v0.6.15.exe" % ("-Advanced" if edition == "advanced" else "")
+                name = "AntigravityAutoResume%s-Setup-v0.6.15.exe" % ("-Advanced" if edition == "advanced" else "")
                 (folder / (name + ".sha256")).write_text("%s  %s\n" % (digest, name), encoding="utf-8")
                 self.assertEqual(wm.read_sidecar(folder, edition, "0.6.15"), digest)
             (folder / "AntigravityAutoResume-Setup-v0.6.15.exe.sha256").write_text("%s  other.exe\n" % DIGESTS["standard"], encoding="utf-8")

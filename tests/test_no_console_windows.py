@@ -609,8 +609,8 @@ class WindowStartTests(unittest.TestCase):
         # The MCP launcher is a console program on purpose - it speaks to Codex over stdio - and
         # its python.exe child is held above; Codex starts it windowless (measured 2026-09-26).
         script = _read("build/make_gui.ps1")
-        self.assertRegex(script, r"Build -Name 'CodexAutoResumeSettings\.exe' -Target 'winexe'")
-        self.assertRegex(script, r"Build -Name 'codex-auto-resume-mcp\.exe' -Target 'exe'")
+        self.assertRegex(script, r"Build -Name 'AntigravityAutoResumeSettings\.exe' -Target 'winexe'")
+        self.assertRegex(script, r"Build -Name 'antigravity-auto-resume-mcp\.exe' -Target 'exe'")
 
 
 # What a program at the end of a chain asks of its console, written where the test can read it.

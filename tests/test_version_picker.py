@@ -421,7 +421,7 @@ class ListingTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.folder = folder
         work = Path(folder.name)
-        release = dict(RELEASE, release_pages=PAGES)
+        release = dict(RELEASE, repository_configured=True, release_pages=PAGES)
         (work / "release.json").write_text(json.dumps(release), encoding="utf-8")
         pages = []
         for name, (served, _, _) in PAGE_CASES.items():
@@ -705,7 +705,8 @@ exit $LASTEXITCODE
         super().setUp()
         written = self.plugin / "scripts" / "release.json"
         release = json.loads(written.read_text(encoding="utf-8"))
-        written.write_text(json.dumps(dict(release, release_pages=PAGES)), encoding="utf-8")
+        written.write_text(json.dumps(dict(release, repository_configured=True, release_pages=PAGES)),
+                           encoding="utf-8")
         self.pages = self.root / "pages"
         self.pages.mkdir()
 
