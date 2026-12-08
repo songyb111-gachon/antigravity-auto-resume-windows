@@ -114,25 +114,25 @@
   },
   "images": {
     "assets/logo-motion-dark.png": {
-      "bytes": 438306,
-      "frames": 758,
+      "bytes": 434677,
+      "frames": 764,
       "ms": 22000,
       "scenes": {
-        "breath": 262557,
-        "sweep": 175646
+        "breath": 257390,
+        "sweep": 177184
       },
-      "sha256": "add8debd24fe0b9f8498b277a4b91cb582ba4cd3a122e9f5e0c4c144750a409c",
+      "sha256": "9cae9eced8a65e9ee9b39302b67182dbafb55723aa208e67f8908605c56bb0b3",
       "size": "192x192"
     },
     "assets/logo-motion.png": {
-      "bytes": 437502,
-      "frames": 758,
+      "bytes": 434663,
+      "frames": 764,
       "ms": 22000,
       "scenes": {
-        "breath": 261753,
-        "sweep": 175646
+        "breath": 257376,
+        "sweep": 177184
       },
-      "sha256": "0b40739c89c558aa5dd2a2c6fc145fe04cc9cd4737ec244e7dbac1fb7c55ffa7",
+      "sha256": "811ff5f809bceb469bc37a3809a7e1162dd3ec9351cc45f4826f4b842b377048",
       "size": "192x192"
     },
     "docs/images/notification-card-motion-ko.png": {
@@ -261,8 +261,8 @@
   "inputs": {
     "<motion:card-en>": "e4f1433b30ccfa641adb9299721e22d65f09d29c788abacb812bcfb861b0b608",
     "<motion:card-ko>": "72a9f78a850eb4601facd126e6e23306d2c4fda14b125b780726a03fc39953ad",
-    "<motion:logo-dark>": "5aeb49f26d268159d57646004912d7c23bb07f35262d41592979663117cb7b47",
-    "<motion:logo-light>": "415252d0f16fb2bbb73d57919364cc76ba3a112be9454d7d64dac19781314a9e",
+    "<motion:logo-dark>": "5683e17160a321c845a573b11bf97066650505a63ff24bb693b391252e6979ab",
+    "<motion:logo-light>": "39e7ae096c32e5534c6c286e9919ce02fe30870ca248e9268fe9e277ff2de977",
     "<motion:popup-en>": "9e9ede521935d1f6de50973b31f8de7b33d69d3c810d97bc62e2ced69c6bc96a",
     "<motion:popup-ko>": "7145f3cc2c4646db28d1ca6dc54d823b1c657501cd7abd02da0746a36fecd1eb",
     "<motion:readme-en>": "153562899541c2b03ad59f5b9106e1d2794c3b5d9abfaa920a7e200836d1e629",

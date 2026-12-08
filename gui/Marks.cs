@@ -518,8 +518,9 @@ namespace AntigravityAutoResume
             for (int at = 0; at < day.Length; at += 4)
             {
                 if (day[at + 3] == 0) continue;
+                int pixel = at / 4;
                 int r = day[at + 2], g = day[at + 1], b = day[at];
-                if (DayIcon.Turn(Size, at / 4 / Size, top, bottom, ref r, ref g, ref b))
+                if (DayIcon.TurnAt(Size, pixel % Size, pixel / Size, top, bottom, ref r, ref g, ref b))
                 {
                     day[at + 2] = (byte)r;
                     day[at + 1] = (byte)g;
@@ -535,8 +536,9 @@ namespace AntigravityAutoResume
                 {
                     int others = entries[i + 1] - entries[i + 2];
                     if (others <= 0) continue;
+                    int pixel = entries[i] / 4;
                     int r = entries[i + 3] / others, g = entries[i + 4] / others, b = entries[i + 5] / others;
-                    DayIcon.Turn(Size, entries[i] / 4 / Size, top, bottom, ref r, ref g, ref b);
+                    DayIcon.TurnAt(Size, pixel % Size, pixel / Size, top, bottom, ref r, ref g, ref b);
                     entries[i + 3] = r * others;
                     entries[i + 4] = g * others;
                     entries[i + 5] = b * others;
@@ -850,7 +852,7 @@ namespace AntigravityAutoResume
             if (!owner.IsHandleCreated || !Own()) return;
             int position, level;
             Brand.Mark.Frame(state, now, now - enteredAt, !allowed, out position, out level);
-            Color head = Brand.Mark.LevelColour(Brand.Mark.HeadColour(state), level);
+            Color head = Brand.Mark.LevelColour(Brand.Mark.HeadColourAt(state, position), level);
             // At rest in the mark's own colour the frame is the window's own icon, and that is what is shown.
             bool own = position == 0 && head.ToArgb() == Brand.Mark.HeadColour("watching").ToArgb();
             long key = own ? 0 : ((long)(position + 1) << 32) | (uint)head.ToArgb();

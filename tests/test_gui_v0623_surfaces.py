@@ -331,7 +331,7 @@ class TaskbarTests(unittest.TestCase):
         self.assertIn("ApplyDay();", marks)
         self.assertIn("frames = frames.Themed(look);", marks)
         self.assertIn("Send(WM_SETICON, ICON_SMALL, daySmall);", marks)
-        self.assertIn("Brand.Mark.HeadColour(state)", marks, "the head keeps the state's colour")
+        self.assertIn("Brand.Mark.HeadColourAt(state, position)", marks, "the head follows the ring colour while running")
 
 
 class PanelTests(unittest.TestCase):

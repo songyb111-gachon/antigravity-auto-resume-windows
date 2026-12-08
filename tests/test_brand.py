@@ -61,8 +61,9 @@ class PaletteTests(unittest.TestCase):
 
     def test_every_value_is_a_six_digit_hex(self):
         values = list(brand.LIGHT.values()) + list(brand.DARK.values()) + list(brand.RAMP)
-        values += [brand.BRAND, brand.ICON_TOP, brand.ICON_BOTTOM, brand.ICON_MARK,
-                   brand.ICON_ACCENT]
+        values += [brand.BRAND, brand.ICON_TOP, brand.ICON_BOTTOM, brand.ICON_RIM,
+                   brand.ICON_MARK, brand.ICON_ACCENT]
+        values += [colour for _, colour in brand.ICON_RING_STOPS]
         for value in values:
             self.assertRegex(value, r"^#[0-9A-F]{6}$", value)
 
@@ -622,7 +623,7 @@ class GeneratedFileTests(unittest.TestCase):
     def test_the_two_names_for_the_256_icon_agree(self):
         assets = ROOT / "assets"
         self.assertEqual((assets / "icon.png").read_bytes(),
-                         (assets / "codex-auto-resume-256.png").read_bytes())
+                         (assets / "antigravity-auto-resume-256.png").read_bytes())
 
 
 class SurfaceTests(unittest.TestCase):

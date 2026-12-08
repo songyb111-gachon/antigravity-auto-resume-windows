@@ -2471,7 +2471,7 @@ def _icon_cell(frames, state: str, ground: str, position: int, level: int) -> by
     from antigravity_auto_resume.ui import tray
     size, pad = ICON_MOTION_SIZE, ICON_MOTION_PAD
     cell = size + 2 * pad
-    head = tray.icon_level_colour(tray.icon_head_colour(state), level)
+    head = tray.icon_level_colour(tray.icon_head_colour(state, tray.icon_position_angle(position, _icon_fine())), level)
     pixels = frames.compose(position, head)
     red, green, blue = brand.rgb(dict(ICON_MOTION_GROUNDS)[ground])
     out = bytearray(bytes((red, green, blue)) * (cell * cell))

@@ -395,12 +395,18 @@ foreach ($state in (ConvertFrom-Json $env:CAR_STATES)) {
     }
 }
 $head = $rule.GetMethod('HeadColour', $static)
+$headAt = $rule.GetMethod('HeadColourAt', $static)
 $level = $rule.GetMethod('LevelColour', $static)
+$positions = [int]$rule.GetField('Positions', $static).GetValue($null)
 $out.heads = @{}
+$out.headsAt = @()
 $out.levels = @()
 foreach ($state in (ConvertFrom-Json $env:CAR_STATES)) {
     $full = $head.Invoke($null, [object[]]@([string]$state))
     $out.heads[[string]$state] = Rgb $full
+    for ($pos = 0; $pos -lt $positions; $pos++) {
+        $out.headsAt += ,@([string]$state, $pos, (Rgb $headAt.Invoke($null, [object[]]@([string]$state, [int]$pos))))
+    }
     foreach ($l in -1..10) { $out.levels += ,@([string]$state, $l, (Rgb $level.Invoke($null, [object[]]@($full, [int]$l)))) }
 }
 $allowed = $markType.GetMethod('MotionAllowed', $static)
@@ -477,7 +483,7 @@ function Look($window) {
 function Expected($table, [string]$state, [double]$ms, [double]$since, [bool]$reduced) {
     $arguments = [object[]]@($state, $ms, $since, $reduced, [int]0, [int]0)
     $null = $frame.Invoke($null, $arguments)
-    $colour = $level.Invoke($null, [object[]]@($head.Invoke($null, [object[]]@($state)), [int]$arguments[5]))
+    $colour = $level.Invoke($null, [object[]]@($headAt.Invoke($null, [object[]]@($state, [int]$arguments[4])), [int]$arguments[5]))
     return @{ position = [int]$arguments[4]; level = [int]$arguments[5]; pixels = [Digest]::Of([byte[]]$compose.Invoke($table, [object[]]@([int]$arguments[4], $colour))) }
 }
 # Steps the probe's clock through `moments` from `start`, a frame asked for at each, and says what the window shows.
@@ -878,6 +884,9 @@ class TaskbarMarkTests(unittest.TestCase):
         for state in STATES:
             with self.subTest(state=state):
                 self.assertEqual(tuple(self.answer["heads"][state]), tray.icon_head_colour(state))
+        for state, pos, colour in self.answer["headsAt"]:
+            with self.subTest(state=state, pos=pos):
+                self.assertEqual(tuple(colour), tray.icon_head_colour(state, tray.icon_position_angle(pos)))
         for state, level, colour in self.answer["levels"]:
             with self.subTest(state=state, level=level):
                 self.assertEqual(tuple(colour), tray.icon_level_colour(tray.icon_head_colour(state), level))

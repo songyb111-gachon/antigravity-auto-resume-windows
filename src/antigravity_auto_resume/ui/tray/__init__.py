@@ -50,6 +50,7 @@ from .motion import (ICON_BRAND_STATE,
                      icon_head_colour,
                      icon_level_colour,
                      icon_motion_allowed,
+                     icon_position_angle,
                      icon_state,
                      icon_turn)  # noqa: F401
 from .win32 import (CALLBACK,

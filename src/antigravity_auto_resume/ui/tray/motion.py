@@ -93,13 +93,11 @@ ICON_MOTION = {
     "cache": 256,             # composed frames kept, per table
 }
 ICON_SWEEP = (brand.ICON_SHAPE["arc_end"] - brand.ICON_SHAPE["arc_start"]) % 360.0   # the stroke, in degrees
-# The badge's own deep blue the breath dims the head toward.
+# The tile colour the breath dims the head toward.
 ICON_DIM_TOWARD = brand.ICON_BOTTOM
-# The head's colour in the states that recolour it. The head sits on the icon's deep-blue badge,
-# never on the taskbar, so it is the colour the dark palette gives the state - made to read on a
-# dark ground - except idle's, whose dark value is a grey that all but vanishes into the badge:
-# idle takes the light palette's grey. (Looked at, side by side, at 16 to 32 px.)
-ICON_HEAD_PALETTE = {"idle": "light", "attention": "dark", "danger": "dark"}
+# The head's colour in the states that recolour it. On the light white tile, idle uses dark's slate grey and
+# attention/danger use light's high-contrast amber and red.
+ICON_HEAD_PALETTE = {"idle": "dark", "attention": "light", "danger": "light"}
 
 
 def icon_state(snapshot, *, attention=False, failed=False) -> str:
@@ -120,15 +118,22 @@ def icon_brand_state(state) -> str:
     return ICON_BRAND_STATE.get(state, "idle")
 
 
-def icon_head_colour(state) -> tuple:
+def icon_position_angle(position: int, fine: int = 1) -> float:
+    """Head angle in degrees clockwise round the ring for `position` at `fine` granularity."""
+    positions = ICON_MOTION["positions"] * int(fine)
+    return brand.ICON_SHAPE["arc_end"] - 360.0 * (int(position) % positions) / positions
+
+
+def icon_head_colour(state, angle: float | None = None) -> tuple:
     """The head's full colour in a state, as (red, green, blue).
 
-    Running states keep the mark's own accent, so the icon at rest is exactly the icon it has
-    always been; the others take their status colour (ICON_HEAD_PALETTE says which palette).
+    Running states follow the ring's 4-colour gradient at `angle` (resting at arc_end when None),
+    so the icon at rest matches the static icon and glides through the ring's colours as it moves;
+    non-running states keep their fixed semantic status colour (ICON_HEAD_PALETTE says which palette).
     """
     token = brand.status_fill(icon_brand_state(state))
     if token == "active":
-        return brand.rgb(brand.ICON_ACCENT)
+        return brand.icon_ring_colour(brand.ICON_SHAPE["arc_end"] if angle is None else angle)
     return brand.rgb(brand.palette(ICON_HEAD_PALETTE.get(token, "light"))[token])
 
 

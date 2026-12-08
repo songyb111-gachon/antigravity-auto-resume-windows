@@ -20,6 +20,7 @@ from .motion import (ICON_MOTION,
                      icon_head_colour,
                      icon_level_colour,
                      icon_motion_allowed,
+                     icon_position_angle,
                      icon_state)
 from .model import popup_attention
 from .win32 import NIF_ICON, NIM_MODIFY, NOTIFYICONDATAW, TIMER_FRAME, WM_TRAY_FRAMES, _dll
@@ -137,7 +138,8 @@ class AnimationMixin:
         elapsed = (now - self._epoch) * 1000.0
         since = (now - self._state_since) * 1000.0
         position, level = icon_frame(state, elapsed, since, reduced=not self._motion_allowed, fine=_fine(frames))
-        head = icon_level_colour(icon_head_colour(state), level)
+        angle = icon_position_angle(position, _fine(frames))
+        head = icon_level_colour(icon_head_colour(state, angle), level)
         key = (position, head)
         if key == self._frame_key and self._frame_icon:
             return False, []

@@ -2196,7 +2196,7 @@ class IconMotionPictureTests(unittest.TestCase):
             "the frame rate while it travels": ("ui/tray/motion.py", turn_ms, turn_ms.replace(",", "1,")),
             "the breath's depth": ("ui/tray/motion.py", '"dim": 0.6,', '"dim": 0.5,'),
             "the breath's rhythm": ("brand/light.py", glow.group(0), '"monitoring_ms": %d' % (int(glow.group(1)) + 100)),
-            "the mark's accent": ("brand/mark.py", 'ICON_ACCENT = "#4FE0F5"', 'ICON_ACCENT = "#4FE0F6"'),
+            "the mark's accent": ("brand/mark.py", 'ICON_ACCENT = "#2B78FF"', 'ICON_ACCENT = "#2B78FE"'),
             "attention's rhythm": ("brand/light.py", '"attention_ms": 5600,', '"attention_ms": 6600,'),
             "which states breathe in place": ("ui/tray/motion.py", '"attention": "attention_ms"}', '"attention": "recovering_ms"}'),
             "how quickly a failure sweeps": ("ui/tray/motion.py", '"failed_slot": 0.5,', '"failed_slot": 0.6,'),
@@ -2215,7 +2215,7 @@ class IconMotionPictureTests(unittest.TestCase):
             "the popup's renderer": ("ui/popup/renderer.py", "class Renderer(StatusLight):",
                                      "class Renderer(StatusLight):\n    painted = True\n"),
             "the notification card": ("notice_card.py", "DARK_ENOUGH = 0.05", "DARK_ENOUGH = 0.06"),
-            "a comment on the motion": ("ui/tray/motion.py", "# The badge's own deep blue", "# The badge's deep blue"),
+            "a comment on the motion": ("ui/tray/motion.py", "# The tile colour the breath dims the head toward.", "# The tile colour."),
         }
         for what, (name, old, new) in stays.items():
             changed = dict(real)

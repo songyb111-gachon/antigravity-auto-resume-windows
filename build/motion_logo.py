@@ -103,12 +103,11 @@ def frames(plan: dict):
     dark = bool(plan.get("dark"))
     rim = logo_rim(dark)
     logo = static(size, dark)
-    colour = tray.icon_head_colour(state)
     rest_angle = brand.ICON_SHAPE["arc_end"]
     rest_box = brand.icon_head_box(size, rest_angle)
     samples = {}
     for delay, angle, dim in cycle(state, int(plan.get("step_ms") or STEP_MS)):
-        head = tint(colour, dim)
+        head = tint(tray.icon_head_colour(state, angle), dim)
         picture = bytearray(logo)
         for box in {rest_box, brand.icon_head_box(size, angle)}:
             key = (round(angle, 9), box)

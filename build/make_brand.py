@@ -163,8 +163,39 @@ def day_look_method():
         tests = " || ".join("whole == %d" % (y * 10000 + m * 100 + d) for y, m, d in dates)
         lines += ["            if (%s) %s\n" % (tests, answer(key))]
     lines += ["            look = top = bottom = null;\n", "            return false;\n", "        }\n\n"]
-    for name, tone in (("IconTopColour", brand.ICON_TOP), ("IconBottomColour", brand.ICON_BOTTOM), ("IconMarkColour", brand.ICON_MARK)):
+    for name, tone in (("IconTopColour", brand.ICON_TOP), ("IconBottomColour", brand.ICON_BOTTOM),
+                       ("IconRimColour", brand.ICON_RIM), ("IconMarkColour", brand.ICON_MARK)):
         lines += ["        internal static Color %s() { return Color.FromArgb(0x%02X, 0x%02X, 0x%02X); }\n" % ((name,) + tuple(brand.rgb(tone)))]
+    start = float(brand.ICON_SHAPE["arc_start"])
+    end = float(brand.ICON_SHAPE["arc_end"])
+    total = (end - start) % 360.0
+    lines += [
+        "\n",
+        "        /// brand.icon_ring_colour: 4-colour ring colour at `angleDegrees` (CCW from arc_start to arc_end).\n",
+        "        internal static Color IconRingColour(double angleDegrees)\n",
+        "        {\n",
+        "            double sweep = ((angleDegrees - %g) %% 360.0 + 360.0) %% 360.0;\n" % start,
+        "            double total = %g;\n" % total,
+        "            double t;\n",
+        "            if (sweep <= total) t = sweep / total;\n",
+        "            else t = (sweep - total) >= (360.0 - total) / 2.0 ? 0.0 : 1.0;\n",
+    ]
+    stops = brand.ICON_RING_STOPS
+    for idx in range(len(stops) - 1):
+        t0, h0 = stops[idx]
+        t1, h1 = stops[idx + 1]
+        c0, c1 = brand.rgb(h0), brand.rgb(h1)
+        cond = "if (t <= %g)" % t1 if idx == 0 else ("else if (t <= %g)" % t1 if idx < len(stops) - 2 else "else")
+        span = t1 - t0
+        lines += [
+            "            %s\n" % cond,
+            "            {\n",
+            "                double u = Math.Max(0.0, Math.Min(1.0, (t - %g) / %g));\n" % (t0, span),
+            "                return Color.FromArgb((int)Math.Round(%d + %d * u), (int)Math.Round(%d + %d * u), (int)Math.Round(%d + %d * u));\n"
+            % (c0[0], c1[0] - c0[0], c0[1], c1[1] - c0[1], c0[2], c1[2] - c0[2]),
+            "            }\n",
+        ]
+    lines += ["        }\n"]
     lines += ["\n", "        internal static double DayFocus(string look)\n", "        {\n"]
     for key, focus in brand.SCENE_FOCUS.items():
         lines += ['            if (look == "%s") return %g;\n' % (key, focus)]
@@ -1068,8 +1099,25 @@ def mark_class() -> str:
         "                return %s;\n" % _mark_colour(unknown),
         "            }\n",
         "\n",
+        "            /// The head's full colour in an icon state at `position` (tray.icon_head_colour at icon_position_angle).\n",
+        "            internal static Color HeadColourAt(string state, int position)\n",
+        "            {\n",
+        '                if (state == "watching" || state == "recovering")\n',
+        "                {\n",
+        "                    int pos = ((position % Positions) + Positions) % Positions;\n",
+    ]
+    for pos in range(tray.ICON_MOTION["positions"]):
+        angle = tray.icon_position_angle(pos)
+        pos_colour = tray.icon_head_colour("watching", angle)
+        prefix = "if" if pos == 0 else "else if"
+        lines.append("                    %s (pos == %d) return %s;\n" % (prefix, pos, _mark_colour(pos_colour)))
+    lines += [
+        "                }\n",
+        "                return HeadColour(state);\n",
+        "            }\n",
+        "\n",
         "            /// The head's colour at breathing `level` (tray.icon_level_colour): the top level is `colour`, the\n",
-        "            /// lowest Dim of the way toward the badge's deep blue.\n",
+        "            /// lowest Dim of the way toward the white tile.\n",
         "            internal static Color LevelColour(Color colour, int level)\n",
         "            {\n",
         "                int top = Levels - 1;\n",

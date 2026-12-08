@@ -634,18 +634,48 @@ namespace AntigravityAutoResume
 
         private static int Mix(int from, int to, double part) { return (int)Math.Round(from + (to - from) * part); }
 
-        /// The pixel (r, g, b), part of the plain badge at height `y`, as it is on the day's body: how much of it is ring is
-        /// read off the channel where ring and body differ most. False for what is neither ring nor body (the head).
+        /// The pixel (r, g, b), part of the plain tile at height `y`, as it is on the day's body against a
+        /// uniform mark colour: kept for direct reflection checks, rejecting unrelated colours such as state heads.
         internal static bool Turn(int size, int y, Color top, Color bottom, ref int r, ref int g, ref int b)
         {
             double part = Part(y, size);
             Color plainTop = Brand.IconTopColour(), plainBottom = Brand.IconBottomColour(), mark = Brand.IconMarkColour();
             int br = Mix(plainTop.R, plainBottom.R, part), bg = Mix(plainTop.G, plainBottom.G, part), bb = Mix(plainTop.B, plainBottom.B, part);
-            double k = Math.Max(0.0, Math.Min(1.0, (r - br) / (double)(mark.R - br)));
-            if (Math.Abs(g - (bg + (mark.G - bg) * k)) + Math.Abs(b - (bb + (mark.B - bb) * k)) > 28) return false;
+            int dr = mark.R - br, dg = mark.G - bg, db = mark.B - bb;
+            int d2 = dr * dr + dg * dg + db * db;
+            if (d2 == 0) return false;
+            double k = Math.Max(0.0, Math.Min(1.0, ((r - br) * dr + (g - bg) * dg + (b - bb) * db) / (double)d2));
+            if (Math.Abs(r - (br + dr * k)) + Math.Abs(g - (bg + dg * k)) + Math.Abs(b - (bb + db * k)) > 28) return false;
             r = Mix(Mix(top.R, bottom.R, part), mark.R, k);
             g = Mix(Mix(top.G, bottom.G, part), mark.G, k);
             b = Mix(Mix(top.B, bottom.B, part), mark.B, k);
+            return true;
+        }
+
+        /// The pixel (r, g, b) at `(x, y)` on the white tile + 4-colour ring, turned onto the day's body `(top, bottom)`.
+        internal static bool TurnAt(int size, int x, int y, Color top, Color bottom, ref int r, ref int g, ref int b)
+        {
+            double part = Part(y, size);
+            double fx = (x + 0.5) / size * 2.0 - 1.0;
+            double fy = (y + 0.5) / size * 2.0 - 1.0;
+            int bodyR = Mix(top.R, bottom.R, part), bodyG = Mix(top.G, bottom.G, part), bodyB = Mix(top.B, bottom.B, part);
+            if (Math.Abs(fx) > 0.78 || Math.Abs(fy) > 0.78)
+            {
+                r = bodyR; g = bodyG; b = bodyB;
+                return true;
+            }
+            Color plainTop = Brand.IconTopColour(), plainBottom = Brand.IconBottomColour();
+            int br = Mix(plainTop.R, plainBottom.R, part), bg = Mix(plainTop.G, plainBottom.G, part), bb = Mix(plainTop.B, plainBottom.B, part);
+            double angle = Math.Atan2(-fy, fx) * 180.0 / Math.PI;
+            Color mark = Brand.IconRingColour(angle);
+            int dr = mark.R - br, dg = mark.G - bg, db = mark.B - bb;
+            int d2 = dr * dr + dg * dg + db * db;
+            if (d2 == 0) return false;
+            double k = Math.Max(0.0, Math.Min(1.0, ((r - br) * dr + (g - bg) * dg + (b - bb) * db) / (double)d2));
+            if (Math.Abs(r - (br + dr * k)) + Math.Abs(g - (bg + dg * k)) + Math.Abs(b - (bb + db * k)) > 36) return false;
+            r = Mix(bodyR, mark.R, k);
+            g = Mix(bodyG, mark.G, k);
+            b = Mix(bodyB, mark.B, k);
             return true;
         }
 
@@ -701,7 +731,7 @@ namespace AntigravityAutoResume
                     {
                         Color c = bitmap.GetPixel(x, y);
                         int r = c.R, g = c.G, b = c.B, at = (y * size + x) * 4;
-                        bool body = c.A != 0 && Turn(size, y, from, to, ref r, ref g, ref b);
+                        bool body = c.A != 0 && TurnAt(size, x, y, from, to, ref r, ref g, ref b);
                         pixels[at] = (byte)b;
                         pixels[at + 1] = (byte)g;
                         pixels[at + 2] = (byte)r;

@@ -92,7 +92,7 @@ class StateTests(unittest.TestCase):
         for unknown in ("", None, "stopped", "monitoring", "paused"):
             with self.subTest(unknown):
                 self.assertEqual(tray.icon_brand_state(unknown), "idle")
-                self.assertEqual(tray.icon_head_colour(unknown), brand.rgb(brand.LIGHT["idle"]))
+                self.assertEqual(tray.icon_head_colour(unknown), brand.rgb(brand.DARK["idle"]))
 
     def test_every_snapshot_the_tick_can_produce(self):
         cases = [
@@ -147,18 +147,36 @@ class StateTests(unittest.TestCase):
         accent = brand.rgb(brand.ICON_ACCENT)
         self.assertEqual(tray.icon_head_colour("watching"), accent)
         self.assertEqual(tray.icon_head_colour("recovering"), accent)
-        # On the badge's deep blue: idle's light grey, and the dark palette's amber and red, which
-        # are the ones made to read on a dark ground.
-        self.assertEqual(tray.icon_head_colour("idle"), brand.rgb(brand.LIGHT["idle"]))
-        self.assertEqual(tray.icon_head_colour("attention"), brand.rgb(brand.DARK["attention"]))
-        self.assertEqual(tray.icon_head_colour("failed"), brand.rgb(brand.DARK["danger"]))
+        # On the light white tile: dark's slate idle grey, and light's high-contrast amber and red.
+        self.assertEqual(tray.icon_head_colour("idle"), brand.rgb(brand.DARK["idle"]))
+        self.assertEqual(tray.icon_head_colour("attention"), brand.rgb(brand.LIGHT["attention"]))
+        self.assertEqual(tray.icon_head_colour("failed"), brand.rgb(brand.LIGHT["danger"]))
         # Idle's colour is brand's `idle`, never `paused`.
         self.assertEqual(brand.status_fill(tray.icon_brand_state("idle")), "idle")
-        ground = brand.mix(brand.ICON_TOP, brand.ICON_BOTTOM, 0.3)       # the badge round the head
+        ground = brand.mix(brand.ICON_TOP, brand.ICON_BOTTOM, 0.3)       # the white tile round the head
         for state in ("idle", "attention", "failed"):
             with self.subTest(state):
                 colour = "#%02X%02X%02X" % tray.icon_head_colour(state)
-                self.assertGreaterEqual(brand.contrast(colour, ground), 2.5)
+                self.assertGreaterEqual(brand.contrast(colour, ground), 4.5)
+
+    def test_running_head_follows_the_ring_colour_as_it_moves(self):
+        for state in ("watching", "recovering"):
+            seen = set()
+            for position in range(MOTION["positions"]):
+                angle = tray.icon_position_angle(position)
+                colour = tray.icon_head_colour(state, angle)
+                self.assertEqual(colour, brand.icon_ring_colour(angle))
+                seen.add(colour)
+            self.assertGreater(len(seen), 10)
+        # Key quadrants round the 4-colour ring show distinct Red, Yellow, Green, Blue.
+        self.assertEqual(tray.icon_head_colour("watching", 55.0), brand.rgb("#2B78FF"))
+        self.assertEqual(tray.icon_head_colour("watching", 125.0), brand.rgb("#FC413D"))
+        self.assertNotEqual(tray.icon_head_colour("watching", 225.0), tray.icon_head_colour("watching", 315.0))
+        # Non-running states stay fixed in their semantic colour regardless of angle.
+        for state in ("idle", "attention", "failed"):
+            fixed = tray.icon_head_colour(state)
+            for angle in (55.0, 315.0, 225.0, 125.0):
+                self.assertEqual(tray.icon_head_colour(state, angle), fixed)
 
     def test_the_status_light_blinks_as_far_as_the_head_breathes(self):
         """The user asked for the light to blink "아이콘에서 깜빡이는 이런 느낌": the light and the head dim on the same
@@ -509,7 +527,7 @@ class PhaseTests(unittest.TestCase):
         self.assertEqual(dim, tuple(int(round(a + (b - a) * MOTION["dim"]))
                                     for a, b in zip(colour, brand.rgb(brand.ICON_BOTTOM))))
         lums = [brand.luminance("#%02X%02X%02X" % tray.icon_level_colour(colour, level)) for level in range(TOP + 1)]
-        self.assertEqual(lums, sorted(lums))
+        self.assertEqual(lums, sorted(lums, reverse=True))
 
 
 class MotionRuleTests(unittest.TestCase):
@@ -546,19 +564,20 @@ class FrameTests(unittest.TestCase):
 
     def test_every_position_moves_only_the_head_and_goes_once_round(self):
         accent = brand.rgb(brand.ICON_ACCENT)
+        probe = (255, 0, 255)
         frames = self.frames[32]
         home = frames.compose(0, accent)
         seen = set()
         angles = []
         for position in range(MOTION["positions"]):
-            frame = frames.compose(position, accent)
+            frame = frames.compose(position, probe)
             self.assertEqual(len(frame), 32 * 32 * 4)
             seen.add(frame)
-            # Where the head is: the pixels closest to its colour, weighted.
+            # Where the head is: the pixels closest to the probe colour, weighted.
             total = sx = sy = 0.0
             for index in range(0, len(frame), 4):
                 b, g, r, a = frame[index:index + 4]
-                weight = max(0, 90 - (abs(r - accent[0]) + abs(g - accent[1]) + abs(b - accent[2])))
+                weight = max(0, 90 - (abs(r - probe[0]) + abs(g - probe[1]) + abs(b - probe[2])))
                 x, y = (index // 4) % 32 + 0.5, (index // 4) // 32 + 0.5
                 total += weight
                 sx += weight * x
@@ -602,10 +621,11 @@ class FrameTests(unittest.TestCase):
         for state in tray.ICON_STATES:
             colour = tray.icon_head_colour(state)
             for position in range(MOTION["positions"]):
-                digest.update(frames.compose(position, colour))
+                at = tray.icon_head_colour(state, tray.icon_position_angle(position))
+                digest.update(frames.compose(position, at))
             for level in range(TOP + 1):
                 digest.update(frames.compose(0, tray.icon_level_colour(colour, level)))
-        self.assertEqual(digest.hexdigest(), "13b12a2b3495a8fe52a1f15a627433eb568b0c08e0f636449de001248635a8ee")
+        self.assertEqual(digest.hexdigest(), "520f561748e222442f7e005c678e6845f00c385a18665b1e19d9a99ec048eb3a")
 
     def test_composed_frames_are_kept_and_the_store_is_bounded(self):
         frames = tray.IconFrames(16)

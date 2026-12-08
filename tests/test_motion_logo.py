@@ -69,6 +69,8 @@ class LogoFrameTests(unittest.TestCase):
             if turn is not None:
                 self.assertAlmostEqual(angle, rest - turn)
                 self.assertEqual(dim, 0.0, "it sweeps at full colour, as the icon does")
+                self.assertEqual(motion_logo.tint(tray.icon_head_colour("watching", angle), dim),
+                                 tray.icon_head_colour("watching", angle))
                 seen["sweep"] += turn > 0
                 continue
             position, level = tray.icon_frame("watching", at, at)

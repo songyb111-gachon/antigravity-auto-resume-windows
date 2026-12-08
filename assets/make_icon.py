@@ -1,4 +1,4 @@
-"""Render the Codex Auto Resume mark: a vector master, PNGs, and a Windows .ico.
+"""Render the Antigravity Auto Resume mark: a vector master, PNGs, and a Windows .ico.
 
 Deterministic and standard-library only, so a release build needs no image toolchain and
 draws identical pixels on any machine. The compressed PNG bytes are identical only between
@@ -7,46 +7,11 @@ so `tests/test_brand.py` compares decoded content rather than bytes.
 
 ## The mark
 
-A rounded-square badge in the brand's deep blue, carrying an open ring with a bright head
-at its leading end. The ring is the wait; the gap at the top is the interruption; the
-cyan head is the moment it resumes. Every colour comes from `codex_auto_resume.brand`,
-so the icon cannot drift away from the panel, the window and the plugin card.
-
-Nothing here derives from the OpenAI or Codex marks.
-
-## Why this shape and not the other three
-
-Four concepts were built and rendered at all nine icon sizes on both a light and a dark
-ground - `build/icon_concepts.py` still renders the sheet, so the comparison can be
-repeated rather than believed. What the sheet showed:
-
-* A **pause-then-play** pair was the most legible at 16px and the least distinctive
-  anywhere: it is the most common glyph pair in software, and it says "media player".
-* A **chevron inside a ring** was handsome at 256 and gone by 24: the chevron and the
-  ring merged into one blob.
-* An **arrowhead on an open arc** - the previous mark - reads as a flag at large sizes,
-  because a triangle joined to a curve at an angle stops looking joined.
-* A **ring with a round head** survived 16px *and* stayed specific. A circle is the one
-  shape that cannot lose its silhouette when it is four pixels across.
-
-The head is a disc rather than an arrowhead for that last reason, and it sits at the end
-of the sweep rather than inside the gap so it reads as leading the ring rather than
-floating beside it.
-
-## The vector master
-
-`assets/brand/icon.svg` is generated here from the same constants the rasteriser uses,
-so there is one geometry, not a drawing and a copy of it. `tests/test_brand.py`
-regenerates it and compares, which is what makes that claim checkable.
-
-## Where the geometry lives (v0.6.5)
-
-The nine numbers and the rasteriser moved into `codex_auto_resume.brand` (`ICON_SHAPE`,
-`icon_render`), because the notification-area icon now draws its motion frames from them
-inside the watcher. This script imports them under the names it always used, and writes
-exactly the bytes it wrote before. `--frames <dir>` renders the icon's motion as a contact
-sheet - every head position and breathing level at 16/20/24/32 px on a light and a dark
-taskbar, with nothing drawn on the mark since v0.6.8 - which is the desk check for that motion.
+A clean white rounded-square tile carrying a Google/Antigravity 4-colour open ring with a
+moving head at its leading end. The ring is the wait; the gap at the top is the
+interruption; the moving head matches the ring's colour as it sweeps and marks the moment
+it resumes. Every colour comes from `antigravity_auto_resume.brand`, so the icon cannot drift
+away from the panel, the window and the plugin card.
 """
 from __future__ import annotations
 
@@ -57,7 +22,7 @@ import sys
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from codex_auto_resume import brand      # noqa: E402
+from antigravity_auto_resume import brand      # noqa: E402
 
 SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 SUPERSAMPLE = brand.ICON_SUPERSAMPLE
@@ -143,24 +108,22 @@ def _point(angle_degrees: float, radius: float) -> str:
     return "%.3f %.3f" % (x, y)
 
 
+def _xy(angle_degrees: float, radius: float) -> tuple[float, float]:
+    angle = math.radians(angle_degrees)
+    return (_CENTRE + radius * _CENTRE * math.cos(angle),
+            _CENTRE - radius * _CENTRE * math.sin(angle))
+
+
 def svg() -> str:
-    """The mark as scalable vector, generated from the constants above.
-
-    The sweep is 290 degrees, so both arcs take the large-arc flag.
-
-    The sweep flags are worth stating rather than guessing at, because the obvious guess
-    is wrong and it fails quietly: it still draws a shape, just the *other* one - the
-    70 degree gap, filled, spilling outside the badge. The band runs 125 -> 180 -> 270
-    -> 0 -> 55 degrees, and on a screen, where y points down, that path reads
-    up-left -> left -> down -> right -> up-right, which is **counter-clockwise**. So the
-    outer edge takes sweep 0 and the inner edge back takes sweep 1.
-    """
+    """The mark as scalable vector, generated from the constants above."""
     outer = RING_OUTER * _CENTRE
     inner = RING_INNER * _CENTRE
+    middle = (RING_INNER + RING_OUTER) / 2.0
     head_radius = HEAD_RADIUS * _CENTRE
     head_x = _CENTRE + HEAD_CENTRE[0] * _CENTRE
     head_y = _CENTRE - HEAD_CENTRE[1] * _CENTRE
     corner = CORNER_LARGE * _CENTRE
+    rim_px = brand.icon_tile_rim(SVG_BOX) * _CENTRE
     path = " ".join((
         "M %s" % _point(ARC_START, RING_OUTER),
         "A %.3f %.3f 0 1 0 %s" % (outer, outer, _point(ARC_END, RING_OUTER)),
@@ -168,20 +131,55 @@ def svg() -> str:
         "A %.3f %.3f 0 1 1 %s" % (inner, inner, _point(ARC_START, RING_INNER)),
         "Z",
     ))
+    total_sweep = (ARC_END - ARC_START) % 360.0
+    stops = brand.ICON_RING_STOPS
+    gradients = []
+    wedges = []
+    slice_r = RING_OUTER + 0.08
+    slice_outer = slice_r * _CENTRE
+    for idx in range(len(stops) - 1):
+        t0, c0 = stops[idx]
+        t1, c1 = stops[idx + 1]
+        a0 = ARC_START + t0 * total_sweep
+        a1 = ARC_START + t1 * total_sweep
+        gx0, gy0 = _xy(a0, middle)
+        gx1, gy1 = _xy(a1, middle)
+        gradients.append(
+            '    <linearGradient id="ring-%d" gradientUnits="userSpaceOnUse" '
+            'x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f">\n'
+            '      <stop offset="0" stop-color="%s"/>\n'
+            '      <stop offset="1" stop-color="%s"/>\n'
+            '    </linearGradient>' % (idx, gx0, gy0, gx1, gy1, c0, c1)
+        )
+        end_angle = a1 + (1.5 if idx < len(stops) - 2 else 0.0)
+        wedges.append(
+            '    <path d="M %.3f %.3f L %s A %.3f %.3f 0 0 0 %s Z" fill="url(#ring-%d)"/>'
+            % (_CENTRE, _CENTRE, _point(a0, slice_r), slice_outer, slice_outer, _point(end_angle, slice_r), idx)
+        )
     return "\n".join((
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" '
-        'width="%d" height="%d" role="img" aria-label="Codex Auto Resume">'
+        'width="%d" height="%d" role="img" aria-label="Antigravity Auto Resume">'
         % (SVG_BOX, SVG_BOX, SVG_BOX, SVG_BOX),
-        '  <title>Codex Auto Resume</title>',
+        '  <title>Antigravity Auto Resume</title>',
         '  <defs>',
         '    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">',
         '      <stop offset="0" stop-color="%s"/>' % brand.ICON_TOP,
         '      <stop offset="1" stop-color="%s"/>' % brand.ICON_BOTTOM,
         '    </linearGradient>',
+        '    <clipPath id="ring">',
+        '      <path d="%s"/>' % path,
+        '    </clipPath>',
+        *gradients,
         '  </defs>',
         '  <rect width="%d" height="%d" rx="%.3f" ry="%.3f" fill="url(#badge)"/>'
         % (SVG_BOX, SVG_BOX, corner, corner),
-        '  <path d="%s" fill="%s"/>' % (path, brand.ICON_MARK),
+        '  <rect x="%.3f" y="%.3f" width="%.3f" height="%.3f" rx="%.3f" ry="%.3f" '
+        'fill="none" stroke="%s" stroke-width="%.3f"/>'
+        % (rim_px / 2.0, rim_px / 2.0, SVG_BOX - rim_px, SVG_BOX - rim_px,
+           max(0.0, corner - rim_px / 2.0), max(0.0, corner - rim_px / 2.0), brand.ICON_RIM, rim_px),
+        '  <g clip-path="url(#ring)">',
+        *wedges,
+        '  </g>',
         '  <circle cx="%.3f" cy="%.3f" r="%.3f" fill="%s"/>'
         % (head_x, head_y, head_radius, brand.ICON_ACCENT),
         '</svg>',
@@ -200,14 +198,15 @@ def frame_rows(frames):
     """The frames a person should look at, as (what, [BGRA frames]): watching's breath and a turn, one
     sweep each of recovering and a failure as the frame timer steps them, attention's breath, and
     paused at rest. Nothing is drawn on the mark since v0.6.8."""
-    from codex_auto_resume import tray
+    from antigravity_auto_resume import tray
     top = tray.ICON_MOTION["levels"] - 1
     accent = tray.icon_head_colour("watching")
     breath = list(range(top, -1, -1)) + list(range(1, top + 1))
     rows = [("watching: the breath", [frames.compose(0, tray.icon_level_colour(accent, level))
                                       for level in breath]),
-            ("watching: one turn", [frames.compose(position, accent)
-                                    for position in range(tray.ICON_MOTION["positions"])])]
+            ("watching: one turn", [
+                frames.compose(position, tray.icon_head_colour("watching", tray.icon_position_angle(position)))
+                for position in range(tray.ICON_MOTION["positions"])])]
     motion, step = tray.ICON_MOTION, tray.ICON_MOTION["turn_frame_ms"]
     for state in ("recovering", "failed"):
         slot = brand.GLOW["monitoring_ms"] * (motion["failed_slot"] if state == "failed" else 1)
@@ -223,12 +222,13 @@ def frame_rows(frames):
 
 def _frame(tray, state, elapsed):
     position, level = tray.icon_frame(state, elapsed)
-    return position, tray.icon_level_colour(tray.icon_head_colour(state), level)
+    angle = tray.icon_position_angle(position)
+    return position, tray.icon_level_colour(tray.icon_head_colour(state, angle), level)
 
 
 def contact_sheet(out: Path) -> Path:
     """Every frame at FRAME_SIZES on a light and a dark taskbar, as one PNG in `out`."""
-    from codex_auto_resume import tray
+    from antigravity_auto_resume import tray
     pad = 4
     blocks = []
     for size in FRAME_SIZES:
@@ -279,21 +279,20 @@ def main(argv=None) -> int:
         data = png(size, render(size))
         images.append((size, data))
         if size == 256:
-            # Two names for one image: the historical one, and the one the Codex plugin
+            # Two names for one image: the historical one, and the one the plugin
             # manifest points `interface.composerIcon` at.
-            (out / "codex-auto-resume-256.png").write_bytes(data)
+            (out / "antigravity-auto-resume-256.png").write_bytes(data)
             (out / "icon.png").write_bytes(data)
-    (out / "codex-auto-resume.ico").write_bytes(ico(images))
-    # The plugin card's logo pair. Same mark, and the dark one carries a rim so the
-    # badge does not dissolve into a near-black panel.
+    (out / "antigravity-auto-resume.ico").write_bytes(ico(images))
+    # The plugin card's logo pair. Same mark, and the dark one carries a subtle edge.
     (out / "logo.png").write_bytes(png(LOGO_SIZE, render(LOGO_SIZE)))
     (out / "logo-dark.png").write_bytes(png(LOGO_SIZE, render(LOGO_SIZE, rim=LOGO_RIM)))
     vector = out / "brand" / "icon.svg"
     vector.parent.mkdir(parents=True, exist_ok=True)
     vector.write_text(svg(), encoding="utf-8")
-    print("wrote %s (%d sizes), icon.png, codex-auto-resume-256.png, "
+    print("wrote %s (%d sizes), icon.png, antigravity-auto-resume-256.png, "
           "logo.png, logo-dark.png and brand/icon.svg"
-          % (out / "codex-auto-resume.ico", len(images)))
+          % (out / "antigravity-auto-resume.ico", len(images)))
     return 0
 
 

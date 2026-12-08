@@ -185,10 +185,9 @@ def schedule(step_ms: int = STEP_MS) -> list:
     cycle exactly, and every one is a whole number of steps."""
     import motion_logo
     from antigravity_auto_resume.ui import tray
-    colour = tray.icon_head_colour("watching")
     out = []
     for delay, angle, dim in motion_logo.cycle("watching", step_ms):
-        head = (round(angle, 6), tuple(motion_logo.tint(colour, dim)))
+        head = (round(angle, 6), tuple(motion_logo.tint(tray.icon_head_colour("watching", angle), dim)))
         if out and out[-1][1:] == head:
             out[-1] = (out[-1][0] + delay,) + head
         else:

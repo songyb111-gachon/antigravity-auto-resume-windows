@@ -304,7 +304,8 @@ def icon_head(at_ms):
     colour = tray.icon_head_colour("watching")
     turn = tray.icon_turn("watching", at_ms)
     if turn is not None:
-        return round(brand.ICON_SHAPE["arc_end"] - turn, 6), tuple(colour)
+        angle = brand.ICON_SHAPE["arc_end"] - turn
+        return round(angle, 6), tuple(tray.icon_head_colour("watching", angle))
     amount = tray.ICON_MOTION["dim"] * brand._breath(at_ms, brand.GLOW["monitoring_ms"])
     target = brand.rgb(tray.ICON_DIM_TOWARD)
     return (round(brand.ICON_SHAPE["arc_end"], 6),
@@ -357,7 +358,10 @@ class TheScheduleIsTheIcons(unittest.TestCase):
     def test_it_breathes_three_times_then_sweeps_out_and_back_without_breathing(self):
         rest_angle, accent = make_social.rest_head()
         moving = [(angle, colour) for _, angle, colour in self.plan if angle != rest_angle]
-        self.assertEqual({colour for _, colour in moving}, {accent}, "the head breathes while it travels")
+        for angle, colour in moving:
+            self.assertEqual(colour, tuple(tray.icon_head_colour("watching", angle)),
+                             "the head follows the ring's colour while it travels")
+        self.assertGreater(len({colour for _, colour in moving}), 5)
         far = min(angle for angle, _ in moving)
         self.assertAlmostEqual(rest_angle - far, tray.ICON_SWEEP, places=6)
         first = [index for index, (_, angle, _) in enumerate(self.plan) if angle != rest_angle][0]

@@ -1,12 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Codex Auto Resume">
-  <title>Codex Auto Resume</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Antigravity Auto Resume">
+  <title>Antigravity Auto Resume</title>
   <defs>
     <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1B62C4"/>
-      <stop offset="1" stop-color="#0B2545"/>
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EFF4FA"/>
+    </linearGradient>
+    <clipPath id="ring">
+      <path d="M 178.177 144.857 A 135.680 135.680 0 1 0 333.823 144.857 L 305.924 184.701 A 87.040 87.040 0 1 1 206.076 184.701 Z"/>
+    </clipPath>
+    <linearGradient id="ring-0" gradientUnits="userSpaceOnUse" x1="192.127" y1="164.779" x2="144.773" y2="250.560">
+      <stop offset="0" stop-color="#FC413D"/>
+      <stop offset="1" stop-color="#FF8A00"/>
+    </linearGradient>
+    <linearGradient id="ring-1" gradientUnits="userSpaceOnUse" x1="144.773" y1="250.560" x2="183.530" y2="340.552">
+      <stop offset="0" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#FFD400"/>
+    </linearGradient>
+    <linearGradient id="ring-2" gradientUnits="userSpaceOnUse" x1="183.530" y1="340.552" x2="278.392" y2="365.085">
+      <stop offset="0" stop-color="#FFD400"/>
+      <stop offset="1" stop-color="#2CD45B"/>
+    </linearGradient>
+    <linearGradient id="ring-3" gradientUnits="userSpaceOnUse" x1="278.392" y1="365.085" x2="355.919" y2="305.166">
+      <stop offset="0" stop-color="#2CD45B"/>
+      <stop offset="1" stop-color="#00C268"/>
+    </linearGradient>
+    <linearGradient id="ring-4" gradientUnits="userSpaceOnUse" x1="355.919" y1="305.166" x2="363.861" y2="228.306">
+      <stop offset="0" stop-color="#00C268"/>
+      <stop offset="1" stop-color="#00A8E8"/>
+    </linearGradient>
+    <linearGradient id="ring-5" gradientUnits="userSpaceOnUse" x1="363.861" y1="228.306" x2="319.873" y2="164.779">
+      <stop offset="0" stop-color="#00A8E8"/>
+      <stop offset="1" stop-color="#2B78FF"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="76.800" ry="76.800" fill="url(#badge)"/>
-  <path d="M 178.177 144.857 A 135.680 135.680 0 1 0 333.823 144.857 L 305.924 184.701 A 87.040 87.040 0 1 1 206.076 184.701 Z" fill="#F2F9FF"/>
-  <circle cx="319.873" cy="164.779" r="39.680" fill="#4FE0F5"/>
+  <rect x="1.920" y="1.920" width="508.160" height="508.160" rx="74.880" ry="74.880" fill="none" stroke="#CFD9E6" stroke-width="3.840"/>
+  <g clip-path="url(#ring)">
+    <path d="M 256.000 256.000 L 166.430 128.081 A 156.160 156.160 0 0 0 99.880 252.457 Z" fill="url(#ring-0)"/>
+    <path d="M 256.000 256.000 L 100.026 248.372 A 156.160 156.160 0 0 0 157.514 377.187 Z" fill="url(#ring-1)"/>
+    <path d="M 256.000 256.000 L 154.375 374.568 A 156.160 156.160 0 0 0 291.394 408.096 Z" fill="url(#ring-2)"/>
+    <path d="M 256.000 256.000 L 287.400 408.970 A 156.160 156.160 0 0 0 397.873 321.254 Z" fill="url(#ring-3)"/>
+    <path d="M 256.000 256.000 L 396.116 324.946 A 156.160 156.160 0 0 0 406.186 213.219 Z" fill="url(#ring-4)"/>
+    <path d="M 256.000 256.000 L 407.254 217.165 A 156.160 156.160 0 0 0 345.570 128.081 Z" fill="url(#ring-5)"/>
+  </g>
+  <circle cx="319.873" cy="164.779" r="39.680" fill="#2B78FF"/>
 </svg>

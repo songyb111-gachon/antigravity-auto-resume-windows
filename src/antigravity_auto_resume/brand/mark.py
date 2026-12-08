@@ -13,10 +13,22 @@ from .colour import rgb
 
 # The icon's own colours, which are deliberately not theme tokens: a Windows icon is
 # drawn once and shown against whatever the shell feels like today.
-ICON_TOP = "#1B62C4"
-ICON_BOTTOM = "#0B2545"
-ICON_MARK = "#F2F9FF"
-ICON_ACCENT = "#4FE0F5"
+ICON_TOP = "#FFFFFF"
+ICON_BOTTOM = "#EFF4FA"
+ICON_RIM = "#CFD9E6"
+ICON_MARK = "#2B78FF"
+ICON_ACCENT = "#2B78FF"
+
+# Vivid Google/Antigravity 4-color gradient along the 290-degree CCW open ring (Red -> Yellow -> Green -> Blue).
+ICON_RING_STOPS = (
+    (0.00, "#FC413D"),
+    (0.18, "#FF8A00"),
+    (0.36, "#FFD400"),
+    (0.54, "#2CD45B"),
+    (0.72, "#00C268"),
+    (0.86, "#00A8E8"),
+    (1.00, "#2B78FF"),
+)
 
 # The mark's shape, in a square whose half-size is 1, x to the right and y up: a rounded-square
 # badge carrying an open ring with a round head at its leading end. Until v0.6.5 these numbers
@@ -34,6 +46,42 @@ ICON_SHAPE = {
     "corner_threshold": 32,
 }
 ICON_SUPERSAMPLE = 4
+
+_RING_STOP_RGB = tuple((pos, rgb(colour)) for pos, colour in ICON_RING_STOPS)
+
+
+def icon_tile_rim(size: int) -> float:
+    """Subtle slate rim width (in half-size units) keeping the white tile crisp on light taskbars."""
+    if size >= 64:
+        return 0.015
+    if size >= 32:
+        return 0.025
+    return 0.045
+
+
+def icon_ring_colour(angle_deg: float) -> tuple[int, int, int]:
+    """RGB triple along the 4-colour ring at `angle_deg` degrees (CCW from arc_start to arc_end)."""
+    start = ICON_SHAPE["arc_start"]
+    end = ICON_SHAPE["arc_end"]
+    total = (end - start) % 360.0
+    sweep = (float(angle_deg) - start) % 360.0
+    if sweep <= total:
+        t = sweep / total
+    else:
+        gap = 360.0 - total
+        t = 0.0 if (sweep - total) >= gap / 2.0 else 1.0
+    stops = _RING_STOP_RGB
+    for i in range(len(stops) - 1):
+        t0, c0 = stops[i]
+        t1, c1 = stops[i + 1]
+        if t <= t1 or i == len(stops) - 2:
+            local = 0.0 if t1 <= t0 else max(0.0, min(1.0, (t - t0) / (t1 - t0)))
+            return (
+                round(c0[0] + (c1[0] - c0[0]) * local),
+                round(c0[1] + (c1[1] - c0[1]) * local),
+                round(c0[2] + (c1[2] - c0[2]) * local),
+            )
+    return stops[-1][1]
 
 
 
@@ -101,9 +149,13 @@ def icon_samples(size, rim=0.0, *, head_angle=None, head=True, box=None, body=No
     steps = ICON_SUPERSAMPLE
     scale = size * steps
     radius = shape["corner_large"] if size >= shape["corner_threshold"] else shape["corner_small"]
-    top_colour, bottom_colour, mark = rgb(ICON_TOP), rgb(ICON_BOTTOM), rgb(ICON_MARK)
+    top_colour, bottom_colour = rgb(ICON_TOP), rgb(ICON_BOTTOM)
+    rim_colour = rgb(ICON_RIM)
+    effective_rim = 0.0
     if body is not None:
         top_colour, bottom_colour = rgb(body[0]), rgb(body[1])
+    else:
+        effective_rim = rim if rim > 0.0 else icon_tile_rim(size)
     inner, outer = shape["ring_inner"], shape["ring_outer"]
     start, end = math.radians(shape["arc_start"]), math.radians(shape["arc_end"])
     head_x, head_y = icon_head_centre(head_angle)
@@ -126,9 +178,9 @@ def icon_samples(size, rim=0.0, *, head_angle=None, head=True, box=None, body=No
                         heads += 1
                         continue
                     if icon_ring_arc(fx, -fy, inner, outer, start, end):
-                        colour = mark
-                    elif rim and distance >= -rim:
-                        colour = top_colour
+                        colour = icon_ring_colour(math.degrees(math.atan2(-fy, fx)) % 360.0)
+                    elif effective_rim and distance >= -effective_rim:
+                        colour = rim_colour
                     else:
                         position = (fy + 1.0) / 2.0
                         colour = tuple(round(x + (y - x) * position) for x, y in zip(top_colour, bottom_colour))
