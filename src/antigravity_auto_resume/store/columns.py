@@ -6,6 +6,7 @@ of `tests/fixtures/schema.json` in the same commit.
 """
 from __future__ import annotations
 
+from ..domain.pools import STORED_POOLS
 from ..machine import OBSERVING
 
 
@@ -110,7 +111,17 @@ _SCHEMA_5_COLUMNS = (
     ("watcher_status", "homes", "TEXT"),
 )
 
-_RECORD_COLUMNS = _V4_RECORD_COLUMNS + tuple(name for table, name, _ in _SCHEMA_5_COLUMNS
+_V5_RECORD_COLUMNS = _V4_RECORD_COLUMNS + tuple(name for table, name, _ in _SCHEMA_5_COLUMNS
+                                             if table == "interruptions")
+
+# Columns added in schema 6 (Antigravity 2.0): independent Gemini vs Claude/GPT quota pools.
+POOL_CHECK = "IN (%s)" % ", ".join("'%s'" % name for name in STORED_POOLS)
+_SCHEMA_6_COLUMNS = (
+    ("interruptions", "conversation_pool", "TEXT NOT NULL DEFAULT '' CHECK (conversation_pool %s)" % POOL_CHECK),
+    ("interruptions", "blocked_pool", "TEXT NOT NULL DEFAULT '' CHECK (blocked_pool %s)" % POOL_CHECK),
+)
+
+_RECORD_COLUMNS = _V5_RECORD_COLUMNS + tuple(name for table, name, _ in _SCHEMA_6_COLUMNS
                                              if table == "interruptions")
 
 # A record and a notice as this version reads them in a later version's state marked readable from this one

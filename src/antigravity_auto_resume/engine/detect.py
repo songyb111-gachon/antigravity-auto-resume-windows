@@ -302,7 +302,8 @@ class DetectMixin:
             if not self.store.register(detection, now, state=state, next_retry_at=when,
                                        owner_id=owner, failed_turn_progress=progress,
                                        legacy_carry=carry, limits=limits, hold=hold, home_key=self.home_key,
-                                       **facts):
+                                       conversation_pool=record.get("conversation_pool", ""),
+                                       blocked_pool=record.get("blocked_pool", ""), **facts):
                 continue
             registered = self.store.get(detection["interruption_id"])
             if admissible:

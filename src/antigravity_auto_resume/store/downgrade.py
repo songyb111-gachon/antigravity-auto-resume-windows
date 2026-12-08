@@ -14,9 +14,9 @@ import time
 
 from .. import machine
 from ..domain import ids
-from .columns import _SCHEMA_4_COLUMNS, _SCHEMA_5_COLUMNS, _V2_COLUMNS
+from .columns import _SCHEMA_4_COLUMNS, _SCHEMA_5_COLUMNS, _SCHEMA_6_COLUMNS, _V2_COLUMNS
 from .errors import StoreError
-from .schema import MARK, SchemaMixin, _TABLES_V4, _TABLES_V5
+from .schema import MARK, SchemaMixin, _TABLES_V4, _TABLES_V5, _TABLES_V6
 from .validate import _validated_record
 
 
@@ -30,7 +30,7 @@ _DOWNGRADE_STATES = {
     "withdrawn_unconfirmed": "submission_unknown",
 }
 
-TARGETS = (2, 3, 4)
+TARGETS = (2, 3, 4, 5)
 
 # Withdrawal reasons a schema-4 reader does not know (v0.6.15-beta), as the one it settles the same way.
 _NEW_WITHDRAWALS = {"window_ended": "expired", "not_delivered_on_open": "not_loaded"}
@@ -53,7 +53,7 @@ def downgrade_state(state_dir: Path, target: int) -> dict:
     have kept as it was (`_to_v3`).
     """
     if target not in TARGETS:
-        raise StoreError("A state can be downgraded to schema 4, 3 or 2 only")
+        raise StoreError("A state can be downgraded to schema 5, 4, 3 or 2 only")
     path = Path(state_dir) / "state.sqlite"
     if Path(state_dir).is_symlink() or path.is_symlink() or not path.is_file():
         raise StoreError("Cannot open valid auto-resume state")
@@ -64,8 +64,8 @@ def downgrade_state(state_dir: Path, target: int) -> dict:
         if version in range(1, target + 1):
             return {"changed": False, "rows": None}
         # Literals, never SCHEMA_VERSION: each step reads one schema and writes the one before.
-        if version not in (3, 4, 5):
-            raise StoreError("Only a schema-5, schema-4 or schema-3 state can be downgraded")
+        if version not in (3, 4, 5, 6):
+            raise StoreError("Only a schema-6, schema-5, schema-4 or schema-3 state can be downgraded")
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         connection.execute("VACUUM INTO ?", (str(Path(state_dir) / ("state.v%d-backup-%s.sqlite"
                                                                     % (version, stamp))),))
@@ -75,9 +75,11 @@ def downgrade_state(state_dir: Path, target: int) -> dict:
                 raise StoreError("The state changed while it was being downgraded")
             report = {"changed": True}
             now = time.time()
-            if version == 5:
+            if version == 6:
+                report.update(_to_v5(connection))
+            if version in (5, 6) and target <= 4:
                 report.update(_to_v4(connection, now))
-            if version in (4, 5) and target <= 3:
+            if version in (4, 5, 6) and target <= 3:
                 fours = report.get("made_final", 0)
                 report.update(_to_v3(connection, now))
                 report["made_final"] += fours
@@ -110,6 +112,17 @@ def downgrade_to_v3(state_dir: Path) -> dict:
 def downgrade_to_v2(state_dir: Path) -> dict:
     """For going back to a v0.5 release."""
     return downgrade_state(state_dir, 2)
+
+
+def _to_v5(connection) -> dict:
+    """Schema 6 as schema 5, inside the caller's transaction."""
+    if {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")} != _TABLES_V6:
+        raise StoreError("Unsupported or malformed state schema")
+    for table, name, _definition in reversed(_SCHEMA_6_COLUMNS):
+        connection.execute("ALTER TABLE %s DROP COLUMN %s" % (table, name))
+    connection.execute("PRAGMA user_version=5")
+    return {}
 
 
 def _to_v4(connection, now: float) -> dict:
@@ -182,8 +195,9 @@ def _to_v3(connection, now: float) -> dict:
               "unfollowed_off": 0, "observe_only_paused": False}
     connection.row_factory = sqlite3.Row
     try:
-        # Schema 4's rows, read as this release reads every row: of the default home, which they all are now.
-        rows = [_validated_record(dict(row, home_key="")) for row in connection.execute("SELECT * FROM interruptions")]
+        # Schema 4's rows, read as this release reads every row: of the default home and no pools.
+        rows = [_validated_record(dict(row, home_key="", conversation_pool="", blocked_pool=""))
+                for row in connection.execute("SELECT * FROM interruptions")]
     finally:
         connection.row_factory = None
     held, unfollowed = set(), set()

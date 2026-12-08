@@ -353,13 +353,14 @@ VERDICT_CASES = [
     row("0.6.12-beta.3", "offered newer,prerelease,convert3", offer="0.6.12-beta.2", newer=True),
     row("0.6.12-beta.2", "offered newer,prerelease,convert3,edition,advanced-off", edition="advanced", offer="0.6.12-beta.2",
         newer=True),
-    # The schema: converted for 0.6.0 to 0.6.11-alpha (to 3) and 0.6.11-beta to 0.6.14 (to 4), kept from
-    # 0.6.15-beta, which is schema 5.
+    # The schema: converted for 0.6.0 to 0.6.11-alpha (to 3), 0.6.11-beta to 0.6.14 (to 4), and pre-0.6.18
+    # schema 5 (to 5); kept from 0.6.18 via READABLE_FROM = 5.
     row("0.6.9", "offered older,release,convert3"),
     row("0.6.11-alpha.2", "offered older,prerelease,convert3", older=True),
     row("0.6.11-beta", "offered older,prerelease,convert3", older=True),
     row("0.6.14-beta", "offered newer,prerelease,convert3", offer="0.6.14-beta"),
-    row("0.6.15-beta", "offered newer,prerelease,kept", offer="0.6.15-beta"),
+    row("0.6.15-beta", "offered newer,prerelease,convert3", offer="0.6.15-beta"),
+    row("0.6.18", "offered newer,release,kept,latest", latest="0.6.18"),
     # The advanced settings: an advanced target on an older form than this version's (8, from 0.6.19-beta; 7 from
     # 0.6.16-beta.4) cannot read them - every one of these, 0.6.16-beta.4 too, which reads no readable-from mark - and
     # one that reads the mark on a form it is marked readable from can (tests/test_version_picker_advanced_readable.py).
@@ -368,9 +369,9 @@ VERDICT_CASES = [
     row("0.6.11-beta.2", "offered older,prerelease,convert3,advanced-off", edition="advanced", installed_edition="advanced",
         older=True),
     row("0.6.13", "offered newer,release,convert3,edition,advanced-off", edition="advanced", latest="0.6.14"),
-    row("0.6.16-beta.3", "offered newer,prerelease,kept,advanced-off", edition="advanced",
+    row("0.6.16-beta.3", "offered newer,prerelease,convert3,advanced-off", edition="advanced",
         installed_edition="advanced", newer=True),
-    row("0.6.16-beta.4", "offered newer,prerelease,kept,advanced-off", edition="advanced", installed_edition="advanced",
+    row("0.6.16-beta.4", "offered newer,prerelease,convert3,advanced-off", edition="advanced", installed_edition="advanced",
         newer=True),
 ]
 
@@ -522,8 +523,9 @@ class ListingTests(unittest.TestCase):
         self.assertEqual((c["PickFloor"], c["EditionsSince"], c["PolicySince"]), ("0.6.2", "0.6.11-alpha", "0.6.11-beta"))
         self.assertEqual(c["EditionsSince"], RELEASE["advanced"]["since"] + "-alpha")
         from antigravity_auto_resume.store import SCHEMA_VERSION
-        # v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and v0.6.16-beta (both schema 5).
-        self.assertEqual(c["StateSchemaSince"], [["0.6.16-beta", 5], ["0.6.15", 4], ["0.6.15-beta", 5], ["0.6.11-beta", 4], ["0.6.0", 3]])
+        # v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and v0.6.16-beta (both schema 5);
+        # schema 6 begins with the Antigravity two-pool state columns.
+        self.assertEqual(c["StateSchemaSince"], [["0.6.27", 6], ["0.6.16-beta", 5], ["0.6.15", 4], ["0.6.15-beta", 5], ["0.6.11-beta", 4], ["0.6.0", 3]])
         self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION, "the first row is this version's own schema")
         # The advanced settings' form likewise: v0.6.15 is v0.6.14's (form 3) between two form-4 pre-releases.
         self.assertEqual(c["AdvancedStateSince"], [["0.6.20-beta.3", 9], ["0.6.19-beta", 8], ["0.6.16-beta.4", 7], ["0.6.16-beta.3", 5],

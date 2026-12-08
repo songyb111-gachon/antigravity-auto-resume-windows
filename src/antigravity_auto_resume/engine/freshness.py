@@ -19,7 +19,7 @@ answered by one reading, the 30 seconds' cache.
 from __future__ import annotations
 
 from .. import failures, machine, power
-from ..domain import gates
+from ..domain import gates, pools
 from ..domain import usage as readings
 from ..machine import WAITING, WATCHED
 
@@ -47,6 +47,10 @@ class FreshnessMixin:
         if self._usage_cache is None or not 0 <= now - self._usage_cache[0] <= 30:
             self._usage_cache = (now, self.backend.usage())
         return self._usage_cache[1]
+
+    def usage_for(self, row):
+        """Usage reading scoped to `row`'s blocked quota pool (Antigravity two-pool isolation)."""
+        return pools.pool_usage(self.usage(), row.get("blocked_pool"))
 
     def _schedule_gate(self, row, vector, now, quiet_until):
         """The schedule gate for `row`, and the record it is for: a usage reset still ahead is first put to
@@ -82,7 +86,7 @@ class FreshnessMixin:
         source = self.store.usage_check_taken(key)
         try:
             # A reading of the last 30 seconds answers it (C9): a Rescan's requests, one per recovery, are one reading.
-            available = self.usage().get("available")
+            available = self.usage_for(row).get("available")
         except Exception:
             available = None
         read = ("usage_available" if available is True else "usage_unavailable" if available is False

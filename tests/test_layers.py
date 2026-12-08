@@ -71,7 +71,9 @@ LAYER = {_q(name): layer for layer, names in {
                # v0.6.15-beta: the reasons and a Codex home's states, out of it at its budget too.
                "domain.reason_vocabulary",
                # v0.6.16-beta.3: why a failed turn was not taken up, as codes (issue #27).
-               "domain.skips"),
+               "domain.skips",
+               # Antigravity 2.0: independent Gemini vs Claude/GPT quota pools, pure.
+               "domain.pools"),
     "policy": ("", "settings", "settings_schema", "continuation", "l10n", "messages", "interface", "config", "logbook",
                # v0.6.11: which edition this is, found by looking beside the package; and quiet
                # hours and a postponement's times, on the local clock.

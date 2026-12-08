@@ -91,6 +91,8 @@ METHODS = {
     "_caps_refusal",
     # v0.6.15-beta: schema 5 - which Codex home a record is of - made and migrated to (store/migrations.py).
     "_add_schema_5", "_migrate_4_to_5",
+    # Antigravity 2.0: schema 6 - Gemini vs Claude/GPT quota pools - made and migrated to (store/migrations.py).
+    "_add_schema_6", "_migrate_5_to_6",
     # and a Codex home's waiting records cancelled when it is removed, and the homes they are of.
     "cancel_home", "home_keys",
     # v0.6.16-beta.4: the waiting records of a kind of conversation the plug no longer watches (P18).

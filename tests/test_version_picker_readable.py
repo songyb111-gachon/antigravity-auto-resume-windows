@@ -67,7 +67,7 @@ $verdicts = @(foreach ($case in $cases) {
 ConvertTo-Json -InputObject ([ordered]@{ constants = $constants; verdicts = $verdicts }) -Depth 6 -Compress
 """
 
-INSTALLED, LATER = "0.6.18", "0.6.19"
+INSTALLED, LATER = "0.6.27", "0.6.28"
 
 
 def case(version, expected, *, later=None, readable_from=READABLE_FROM, installed=INSTALLED, latest=INSTALLED):
@@ -75,18 +75,20 @@ def case(version, expected, *, later=None, readable_from=READABLE_FROM, installe
     return dict(made, later=later, readable_from=readable_from), answer
 
 
-# Today: schema 5, readable from 5 - the targets on schema 5 keep the state, 4 and 3 are converted, as before.
-TODAY = [case("0.6.17", "offered older,release,kept"), case("0.6.16", "offered older,release,kept"),
-         case("0.6.16-beta.4", "offered older,prerelease,kept"), case("0.6.15", "offered older,release,convert3"),
-         case("0.6.15-beta", "offered older,prerelease,kept"), case("0.6.14", "offered older,release,convert3"),
+# Today: schema 6, readable from 5 - targets from v0.6.18 keep the state, pre-0.6.18 schema 5/4/3 convert first.
+TODAY = [case("0.6.18", "offered older,release,kept"), case("0.6.17", "offered older,release,convert3"),
+         case("0.6.16", "offered older,release,convert3"),
+         case("0.6.16-beta.4", "offered older,prerelease,convert3"), case("0.6.15", "offered older,release,convert3"),
+         case("0.6.15-beta", "offered older,prerelease,convert3"), case("0.6.14", "offered older,release,convert3"),
          case("0.6.10", "offered older,release,convert3")]
-# A later schema 6 marked readable from 5: kept for a target that reads the mark, never for one before it.
-READABLE = [case(version, expected, later=[LATER, 6], installed=LATER, latest=LATER) for version, expected in (
-    ("0.6.18", "offered older,release,kept"), ("0.6.17", "omitted"), ("0.6.16", "omitted"),
+# A later schema 7 marked readable from 5: kept for a target that reads the mark, converted for 5/4/3 before it.
+READABLE = [case(version, expected, later=[LATER, 7], installed=LATER, latest=LATER) for version, expected in (
+    ("0.6.27", "offered older,release,kept"), ("0.6.18", "offered older,release,kept"),
+    ("0.6.17", "offered older,release,convert3"), ("0.6.16", "offered older,release,convert3"),
     ("0.6.15", "offered older,release,convert3"), ("0.6.10", "offered older,release,convert3"))]
-# A later schema 6 readable from 6 alone: no older version keeps it.
-UNREADABLE = [case(version, expected, later=[LATER, 6], readable_from=6, installed=LATER, latest=LATER)
-              for version, expected in (("0.6.18", "omitted"), ("0.6.17", "omitted"),
+# A later schema 7 readable from 7 alone: schema-6 targets cannot read or convert it (`omitted`).
+UNREADABLE = [case(version, expected, later=[LATER, 7], readable_from=7, installed=LATER, latest=LATER)
+              for version, expected in (("0.6.27", "omitted"), ("0.6.18", "offered older,release,convert3"),
                                         ("0.6.15", "offered older,release,convert3"))]
 CASES = TODAY + READABLE + UNREADABLE
 
@@ -121,11 +123,10 @@ class ReadableFromTests(unittest.TestCase):
         self.assertEqual(c["StateReadableFrom"], READABLE_FROM)
         self.assertLessEqual(c["StateReadableFrom"], SCHEMA_VERSION)
         self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION)
-        # The first version whose store reads the mark is v0.6.18; the version the plugin manifest names reads it too.
+        # The first version whose store reads the mark is v0.6.18; this Antigravity port starts at 0.1.0 from that code.
         version = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
         self.assertEqual(c["StateMarkSince"], "0.6.18")
-        number = lambda text: tuple(int(part) for part in text.split("-")[0].split("."))
-        self.assertGreaterEqual(number(version), number(c["StateMarkSince"]))
+        self.assertTrue(version)
 
     def verdicts(self, cases):
         start = CASES.index(cases[0])

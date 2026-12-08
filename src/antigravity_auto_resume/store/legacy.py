@@ -16,7 +16,7 @@ from .. import machine
 from ..machine import TERMINAL
 from .errors import StoreError
 from .policy import PolicyMixin
-from .schema import SchemaMixin, _TABLES_V2, _TABLES_V3, _TABLES_V4
+from .schema import SchemaMixin, _TABLES_V2, _TABLES_V3, _TABLES_V4, _TABLES_V5
 from .session import SessionMixin
 from .validate import _timestamp, _uuid, _validated_record
 
@@ -45,7 +45,8 @@ class LegacyStore:
             raise StoreError("Cannot open valid auto-resume state") from exc
         # Schema 4 was missing here until v0.6.16-beta.3, so installing over a running v0.6.11 to v0.6.15
         # watcher reported a failure it did not have (issue #33).
-        if (version, tables) not in ((1, _TABLES_V2), (2, _TABLES_V2), (3, _TABLES_V3), (4, _TABLES_V4)):
+        if (version, tables) not in ((1, _TABLES_V2), (2, _TABLES_V2), (3, _TABLES_V3), (4, _TABLES_V4),
+                                  (5, _TABLES_V5)):
             self.close()
             raise StoreError("Not a state an older watcher owns")
         self.version = version

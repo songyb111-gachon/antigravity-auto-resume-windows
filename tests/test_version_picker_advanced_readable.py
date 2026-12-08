@@ -30,15 +30,15 @@ CASES = [
     # The readers of the mark, on form 7: the file is theirs to use as it is.
     row("0.6.18", "offered older,release,kept,latest", edition="advanced", installed=INSTALLED,
         installed_edition="advanced", latest="0.6.18"),
-    row("0.6.17", "offered older,release,kept", edition="advanced", installed=INSTALLED, installed_edition="advanced",
+    row("0.6.17", "offered older,release,convert3", edition="advanced", installed=INSTALLED, installed_edition="advanced",
         latest="0.6.18"),
-    # On form 7 too, but before the mark: every advanced feature off there.
-    row("0.6.16", "offered older,release,kept,advanced-off", edition="advanced", installed=INSTALLED,
+    # On form 7 and schema 5, before the mark: converted to schema 5, and every advanced feature off there.
+    row("0.6.16", "offered older,release,convert3,advanced-off", edition="advanced", installed=INSTALLED,
         installed_edition="advanced", latest="0.6.18"),
-    row("0.6.16-beta.4", "offered older,prerelease,kept,advanced-off", edition="advanced", installed=INSTALLED,
+    row("0.6.16-beta.4", "offered older,prerelease,convert3,advanced-off", edition="advanced", installed=INSTALLED,
         installed_edition="advanced", latest="0.6.18", older=True),
     # The standard edition has no advanced settings to lose.
-    row("0.6.16", "offered older,release,kept,edition", installed=INSTALLED, installed_edition="advanced",
+    row("0.6.16", "offered older,release,convert3,edition", installed=INSTALLED, installed_edition="advanced",
         latest="0.6.18"),
 ]
 

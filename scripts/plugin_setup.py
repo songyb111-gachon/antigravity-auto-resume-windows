@@ -695,10 +695,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=["make", "remove"])
     p = sub.add_parser("logs")
     p.add_argument("-n", "--lines", type=int, default=30)
-    p = sub.add_parser("downgrade-state", help="convert the state for an older release (v0.6.0 to v0.6.14)")
-    p.add_argument("--to", type=int, required=True, choices=[3, 4],
-                   help="the schema to write: 4, what v0.6.11-beta to v0.6.14 read, or 3, what v0.6.0 to "
-                        "v0.6.11-alpha read")
+    p = sub.add_parser("downgrade-state", help="convert the state for an older release")
+    p.add_argument("--to", type=int, required=True, choices=[3, 4, 5],
+                   help="the schema to write: 5, what v0.6.15-beta to v0.6.26 read, 4, what "
+                        "v0.6.11-beta to v0.6.14 read, or 3, what v0.6.0 to v0.6.11-alpha read")
     p.add_argument("--stop-watcher", action="store_true",
                    help="ask a running watcher to stop and wait for it, at most a minute")
     return parser

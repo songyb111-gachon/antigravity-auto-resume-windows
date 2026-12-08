@@ -23,26 +23,15 @@ class RecordsMixin:
                  owner_id: str | None = None, failed_turn_progress: bool | None = None,
                  legacy_carry: int | None = None, limits: dict | None = None,
                  hold: str | None = None, task_print: str | None = None,
-                 context_tokens: int | None = None, home_key: str = "") -> bool:
+                 context_tokens: int | None = None, home_key: str = "",
+                 conversation_pool: str = "", blocked_pool: str = "") -> bool:
         """Create the record WITH its real schedule and its chain, in one transaction.
 
-        Writing the schedule, or the counters inherited from the record whose own
-        continuation just failed, in a second transaction would leave a mis-scheduled or
-        under-counted record behind if the process died between the two commits.
-
-        A failure of a turn our own continuation started is the same task failing
-        again, so the new record continues its parent's chain: it inherits every
-        counter, and it is created already stopped when the parent was cancelled, was
-        taken over by a person, or has used up a budget. None of that waits for the
-        parent's own outcome to be evaluated first.
-
-        Returns False, without raising, when this failure is already known - including
-        the same turn seen under a different identity, which is journaled instead.
-
-        `hold` (schema 4) is the hold its conversation's tier puts on it (machine.hold_for_tier):
-        None at the defaults, where every conversation is resumed automatically. `task_print` and
-        `context_tokens` are what the two guards keep of it (guards.py): None while they are off.
-        `home_key` (schema 5) is the Codex home it is of: '' for the default, every record before.
+        A failure of a turn our own continuation started continues its parent's chain in the
+        same transaction: it inherits every counter and is created already stopped when the
+        parent was cancelled, taken over, or out of budget. Returns False when already known.
+        `home_key` (schema 5) is '' for default; `conversation_pool` / `blocked_pool` (schema 6)
+        isolate Antigravity's Gemini and Claude/GPT quota pools.
         """
         _timestamp(now, "now")
         required = {"thread_id", "turn_id", "completed_at", "started_at", "ordinal",
@@ -73,6 +62,7 @@ class RecordsMixin:
             "history_hidden_at": None, "not_before": None, "hold": hold,
             "task_print": task_print, "context_tokens": context_tokens, "objection_at": None,
             "objection_until": None, "home_key": home_key,
+            "conversation_pool": conversation_pool, "blocked_pool": blocked_pool,
         }
         _validated_record(dict(row))
         with self._transaction() as connection:

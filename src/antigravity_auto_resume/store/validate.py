@@ -11,6 +11,7 @@ from typing import Any
 from .. import failures, needsyou
 from ..domain import ids, vocabulary
 from ..domain.plug import Point
+from ..domain.pools import STORED_POOLS
 from .. import machine
 from ..machine import CLAIMED, IN_FLIGHT, OBSERVING, STATES
 from .columns import _MUTABLE, _NEEDS_RECOVERY_TURN, _NOTICE_COLUMNS, _RECORD_COLUMNS
@@ -117,6 +118,10 @@ def _validated_record(row: dict[str, Any]) -> dict[str, Any]:
     # Schema 5: the default Codex home's '' or the SHA-256 an extra home's lock is named by.
     if not is_home_key(row["home_key"]):
         raise StoreError("Invalid home_key")
+    # Schema 6: Antigravity 2.0 quota pool markers ('' for legacy/unspecified rows).
+    for field in ("conversation_pool", "blocked_pool"):
+        if not isinstance(row[field], str) or row[field] not in STORED_POOLS:
+            raise StoreError(f"Invalid {field}")
     parent = row["parent_interruption_id"]
     if parent is not None and not ids.is_interruption_id(parent, as_stored=True):
         raise StoreError("Invalid parent_interruption_id")

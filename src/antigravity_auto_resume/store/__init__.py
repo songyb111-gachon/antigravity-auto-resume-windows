@@ -41,8 +41,9 @@ from .actions import ActionsMixin, MAX_BUDGET_RESETS, UNKNOWN_WINDOW  # noqa: F4
 from .claims import ClaimsMixin
 from .columns import (_EVENT_COLUMNS, _MUTABLE, _NEEDS_RECOVERY_TURN,  # noqa: F401
                       _NOTICE_COLUMNS, _RECORD_COLUMNS, _SCHEMA_2_COLUMNS, _SCHEMA_3_COLUMNS,
-                      _SCHEMA_4_COLUMNS, _SETTINGS_COLUMNS, _THREAD_COLUMNS, _V2_COLUMNS,
-                      _V3_COLUMNS, _WATCHER_COLUMNS)
+                      _SCHEMA_4_COLUMNS, _SCHEMA_5_COLUMNS, _SCHEMA_6_COLUMNS,
+                      _SETTINGS_COLUMNS, _THREAD_COLUMNS, _V2_COLUMNS, _V3_COLUMNS,
+                      _WATCHER_COLUMNS)
 from .downgrade import downgrade_state, downgrade_to_v2, downgrade_to_v3  # noqa: F401
 from .errors import (RecordSchemaMismatch, StateFromNewerVersion,  # noqa: F401
                      StoreError, UpgradePending)
@@ -56,7 +57,8 @@ from .policy import PolicyMixin
 from .records import RecordsMixin
 from .reporting import ReportingMixin
 from .schedule import ScheduleMixin
-from .schema import SCHEMA_VERSION, SchemaMixin, _TABLES_V2, _TABLES_V3, _TABLES_V4  # noqa: F401
+from .schema import (SCHEMA_VERSION, SchemaMixin, _TABLES_V2, _TABLES_V3, _TABLES_V4,  # noqa: F401
+                     _TABLES_V5, _TABLES_V6)
 from .session import SessionMixin
 from .validate import (ENGINE_STATES, WATCHER_ENDS, _choice, _claim_cost, _finite, _flag,  # noqa: F401
                        _integer, _short_text, _sql, _timestamp, _uuid,

@@ -143,6 +143,7 @@ PATHS = {
     "fresh-%s" % V3_TAG: released_fresh,
     "upgraded-from-%s" % V4_TAG: lambda folder: upgraded_from_released(folder, V4_TAG),
     "fresh-%s" % V4_TAG: lambda folder: released_fresh(folder, V4_TAG),
+    "downgraded-to-v5": lambda folder: downgraded(folder, 5),
     "downgraded-to-v4": lambda folder: downgraded(folder, 4),
     "downgraded-to-v3": lambda folder: downgraded(folder, 3),
     "downgraded-to-v2": downgraded,

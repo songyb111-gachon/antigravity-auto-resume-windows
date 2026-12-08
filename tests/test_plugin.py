@@ -862,6 +862,9 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIsNotNone(block, "release.yml's archive check was not found")
         return set(re.findall(r"'([^']+)'", block.group(1)))
 
+    def test_it_checks_everything_a_published_bootstrap_requires(self):
+        self.assertLessEqual(self.PUBLISHED_BOOTSTRAPS_REQUIRE, self.checked())
+
     def test_plugin_manifest_archive_path_is_checked(self):
         self.assertIn("payload/app/plugin/plugin.json", self.text)
         self.assertNotIn(".codex-plugin", self.text)

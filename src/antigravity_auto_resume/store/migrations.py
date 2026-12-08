@@ -9,9 +9,10 @@ from __future__ import annotations
 import sqlite3
 from ..machine import STATES, TERMINAL
 from .columns import (_SCHEMA_2_COLUMNS, _SCHEMA_3_COLUMNS, _SCHEMA_4_COLUMNS, _SCHEMA_5_COLUMNS,
-                      _V2_COLUMNS, _V3_COLUMNS, _V4_RECORD_COLUMNS, _V4_WATCHER_COLUMNS)
+                      _SCHEMA_6_COLUMNS, _V2_COLUMNS, _V3_COLUMNS, _V4_RECORD_COLUMNS,
+                      _V4_WATCHER_COLUMNS, _V5_RECORD_COLUMNS)
 from .errors import StoreError
-from .schema import _TABLES_V2, _TABLES_V3, _TABLES_V4
+from .schema import _TABLES_V2, _TABLES_V3, _TABLES_V4, _TABLES_V5
 from .session import SessionMixin
 
 
@@ -155,8 +156,28 @@ class MigrationsMixin:
             self._event(connection, self.clock(), "migrated", value=count)
         connection.execute("PRAGMA user_version=5")
 
+    @staticmethod
+    def _add_schema_6(connection: sqlite3.Connection) -> None:
+        """Schema 6's two columns (Antigravity 2.0): independent Gemini vs Claude/GPT quota pools."""
+        for table, name, definition in _SCHEMA_6_COLUMNS:
+            found = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+            if name not in found:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+    def _migrate_5_to_6(self, connection: sqlite3.Connection) -> None:
+        if self._tables(connection) != _TABLES_V5:
+            raise StoreError("Unsupported or malformed state schema")
+        found = {row[1] for row in connection.execute("PRAGMA table_info(interruptions)")}
+        if found != set(_V5_RECORD_COLUMNS):
+            raise StoreError("Malformed state schema")
+        self._add_schema_6(connection)
+        if self.migrated_from == 5:
+            count = connection.execute("SELECT count(*) FROM interruptions").fetchone()[0]
+            self._event(connection, self.clock(), "migrated", value=count)
+        connection.execute("PRAGMA user_version=6")
+
     def _migrate(self, connection, version: int) -> None:
-        """A linear chain with literal targets: 1 -> 2 -> 3 -> 4 -> 5, each checking its source."""
+        """A linear chain with literal targets: 1 -> 2 -> 3 -> 4 -> 5 -> 6, each checking its source."""
         self.migrated_from = version
         if version == 1:
             self._migrate_1_to_2(connection)
@@ -169,3 +190,6 @@ class MigrationsMixin:
             version = 4
         if version == 4:
             self._migrate_4_to_5(connection)
+            version = 5
+        if version == 5:
+            self._migrate_5_to_6(connection)

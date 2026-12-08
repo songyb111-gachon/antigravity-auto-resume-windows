@@ -11,7 +11,7 @@ from .columns import (_EVENT_COLUMNS, _NOTICE_COLUMNS, _RECORD_COLUMNS, _SETTING
 from .errors import StoreError
 
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _TABLES_V2 = {"settings", "threads", "interruptions"}
 
@@ -21,6 +21,9 @@ _TABLES_V4 = _TABLES_V3 | {"notices"}
 
 # Schema 5 (v0.6.15-beta) adds two columns and no table.
 _TABLES_V5 = _TABLES_V4
+
+# Schema 6 (Antigravity 2.0) appends two defaulted pool columns and no table.
+_TABLES_V6 = _TABLES_V5
 
 # Readable from (v0.6.18, as advanced.sqlite has been since v0.6.17): PRAGMA application_id holds MARK, the schema that
 # wrote the mark (bits 8-15) and the oldest version whose reader may use the state (bits 0-7). A later version that adds
@@ -107,7 +110,8 @@ class SchemaMixin:
         # file (tests/test_schema_golden.py).
         cls._add_schema_4(connection)
         cls._add_schema_5(connection)
-        connection.execute("PRAGMA user_version=5")
+        cls._add_schema_6(connection)
+        connection.execute("PRAGMA user_version=6")
 
     @staticmethod
     def _validate_schema(connection: sqlite3.Connection, *, newer: bool = False) -> None:

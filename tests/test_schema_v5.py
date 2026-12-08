@@ -57,9 +57,9 @@ class Case(unittest.TestCase):
 
 class SchemaTests(Case):
     def test_a_fresh_state_is_schema_5_and_every_record_is_the_default_homes(self):
-        self.assertEqual(SCHEMA_VERSION, 5)
+        self.assertGreaterEqual(SCHEMA_VERSION, 5)
         with Store(self.root) as store:
-            self.assertEqual(store.schema_version(), 5)
+            self.assertEqual(store.schema_version(), SCHEMA_VERSION)
             store.register(detection(key_of()), 120.0)
             self.assertEqual(store.get(key_of())["home_key"], "")
 
@@ -97,7 +97,7 @@ class SchemaTests(Case):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             before = {row["interruption_id"]: dict(row) for row in db.execute("SELECT * FROM interruptions")}
         with Store(self.root, migrate=True) as store:
-            self.assertEqual((store.migrated_from, store.schema_version()), (4, 5))
+            self.assertEqual((store.migrated_from, store.schema_version()), (4, SCHEMA_VERSION))
             self.assertEqual([event["code"] for event in store.events()].count("migrated"), 1)
             after = {row["interruption_id"]: row for row in store.all_records()}
         for key, row in before.items():
@@ -173,7 +173,7 @@ class DowngradeToV4Tests(Case):
                 with self.assertRaises(StoreError):
                     downgrade_state(self.root, 4)
                 with self.db() as db:
-                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5, "left as it was")
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION, "left as it was")
 
     def test_every_row_is_kept_and_none_of_another_home_is_left_to_act_on(self):
         self.state()

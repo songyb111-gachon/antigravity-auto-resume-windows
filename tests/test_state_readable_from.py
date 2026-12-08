@@ -64,8 +64,8 @@ def mark(readable: int, written: int = SCHEMA_VERSION) -> int:
     return MARK | written << 8 | readable
 
 
-# This version's own mark: written by schema 5, readable from 5.
-OURS = mark(5)
+# This version's own mark: written by schema 6, readable from 5.
+OURS = mark(READABLE_FROM)
 
 
 def marked(readable: int, written: int = SCHEMA_VERSION + 1) -> str:
@@ -97,17 +97,17 @@ class Scratch(unittest.TestCase):
 
 class MarkTests(Scratch):
     def test_a_new_state_is_marked_readable_from_its_own_schema_which_stays_5(self):
-        self.assertEqual((SCHEMA_VERSION, READABLE_FROM), (5, 5))
+        self.assertEqual((SCHEMA_VERSION, READABLE_FROM), (6, 5))
         with Store(self.state) as store:
-            self.assertEqual((store.schema_version(), store.readable_from()), (5, 5))
+            self.assertEqual((store.schema_version(), store.readable_from()), (6, 5))
         self.assertEqual(pragma(self.state, "application_id"), OURS)
-        self.assertEqual(pragma(self.state, "user_version"), 5)
+        self.assertEqual(pragma(self.state, "user_version"), 6)
 
     def test_the_owner_marks_a_state_once_and_a_reader_writes_nothing(self):
         self.filled()
         rewrite(self.state, "PRAGMA application_id=0")       # a state as v0.6.17 and earlier wrote it
         with Store(self.state) as store:
-            self.assertEqual(store.readable_from(), 5, "unmarked: readable from its own version")
+            self.assertEqual(store.readable_from(), 6, "unmarked: readable from its own version")
         self.assertEqual(pragma(self.state, "application_id"), 0, "an open without the mutex writes nothing")
         with Store(self.state, migrate=True, check=True):
             pass
@@ -119,7 +119,7 @@ class MarkTests(Scratch):
 
     def test_a_mark_that_is_not_this_versions_is_made_this_versions(self):
         self.filled()
-        for found in (mark(3), mark(9), mark(5, 4), MARK | 5, 0x12340505):
+        for found in (mark(3), mark(9), mark(5, 5), mark(5, 4), MARK | 5, 0x12340505):
             with self.subTest(found=hex(found)):
                 rewrite(self.state, "PRAGMA application_id=%d" % found)
                 with Store(self.state, migrate=True):
@@ -133,7 +133,7 @@ class MarkTests(Scratch):
         self.assertEqual((pragma(self.state, "user_version"), pragma(self.state, "application_id")), (4, 0),
                          "a state put back for an older release is readable from its own version alone")
         with Store(self.state, migrate=True, check=True) as store:
-            self.assertEqual(store.schema_version(), 5)
+            self.assertEqual(store.schema_version(), 6)
             self.assertEqual(len(store.all_records()), len(before["records"]))
         self.assertEqual(pragma(self.state, "application_id"), OURS)
 
@@ -152,7 +152,7 @@ class LaterStateTests(Scratch):
         before = self.filled()
         rewrite(self.state, *LATER, marked(5))
         with Store(self.state, migrate=True, check=True) as store:
-            self.assertEqual((store.schema_version(), store.readable_from()), (6, 5))
+            self.assertEqual((store.schema_version(), store.readable_from()), (7, 5))
             self.assertEqual(snapshot(store), before, "the same rows, what the later version added passed over")
             # And written as this version writes: a record registered, changed, cancelled.
             store.register(detection(4), 120.0)
@@ -164,7 +164,7 @@ class LaterStateTests(Scratch):
             self.assertEqual({row[0] for row in db.execute("SELECT later_word FROM interruptions")}, {"kept"},
                              "the later column keeps its value, and a new row its default")
             self.assertEqual(db.execute("SELECT word FROM later_things").fetchall(), [("mine",)])
-        self.assertEqual((pragma(self.state, "user_version"), pragma(self.state, "application_id")), (6, mark(5, 6)),
+        self.assertEqual((pragma(self.state, "user_version"), pragma(self.state, "application_id")), (7, mark(5, 7)),
                          "nothing upgraded: the version and the mark are the later version's")
 
     def test_a_later_state_without_the_mark_or_marked_later_is_refused_as_today(self):
@@ -172,7 +172,7 @@ class LaterStateTests(Scratch):
         rewrite(self.state, *LATER)
         # No mark, one readable from a later version only, a foreign id - and this version's own mark under a later
         # schema: a later version that moved the schema without writing a mark of its own fails closed.
-        for found in (0, mark(6, 6), mark(7, 6), 0x12340605, OURS, MARK | 5):
+        for found in (0, mark(7, 7), mark(8, 7), 0x12340705, OURS, MARK | 5):
             with self.subTest(found=hex(found)):
                 rewrite(self.state, "PRAGMA application_id=%d" % found)
                 for migrate in (False, True):
@@ -248,12 +248,12 @@ class WatcherTests(Scratch):
     def test_a_later_schema_marked_readable_is_ticked_on(self):
         from antigravity_auto_resume.app import EXIT_OK
         code, ticks = self.run_two_ticks(LATER[2:] + (marked(5),))
-        self.assertEqual((code, ticks), (EXIT_OK, [5, 6]))
+        self.assertEqual((code, ticks), (EXIT_OK, [6, 7]))
 
     def test_a_later_schema_not_marked_readable_hands_the_watcher_over(self):
         from antigravity_auto_resume.app import EXIT_SCHEMA_NEWER
-        code, ticks = self.run_two_ticks(LATER[2:] + (marked(6),))
-        self.assertEqual((code, ticks), (EXIT_SCHEMA_NEWER, [5]))
+        code, ticks = self.run_two_ticks(LATER[2:] + (marked(7),))
+        self.assertEqual((code, ticks), (EXIT_SCHEMA_NEWER, [6]))
 
 
 # What a released store makes of a state: opened as its watcher opens it, every row, the switches - and then one record

@@ -198,7 +198,7 @@ class DowngradeToV3Tests(unittest.TestCase):
         self.assertEqual(result, {"changed": True, "rows": len(keys) + 3, "short_markers": len(keys) + 3,
                                   "made_final": len(sent), "postponed": 1, "conversations_off": 2,
                                   "unfollowed_off": 1, "observe_only_paused": False})
-        self.assertTrue(list(self.state.glob("state.v5-backup-*.sqlite")), "a forensic copy was taken")
+        self.assertTrue(list(self.state.glob("state.v%d-backup-*.sqlite" % SCHEMA_VERSION)), "a forensic copy was taken")
         # Every record v0.6.10 could claim if nothing stopped it: none it could send twice.
         possibly_sent = sorted(key for key, state in keys.items() if state not in machine.WAITING
                                and state != "cancelled")
@@ -528,7 +528,7 @@ class DowngradeStopWatcherTests(unittest.TestCase):
         self.assertEqual(self.schema(), 3)
         self.assertEqual(holder.stdout.readline().strip(), "stopped", "it was asked to stop, and stopped")
         self.assertEqual(holder.wait(timeout=30), 0)
-        self.assertTrue(list(self.state.glob("state.v5-backup-*.sqlite")), "a forensic copy was taken")
+        self.assertTrue(list(self.state.glob("state.v%d-backup-*.sqlite" % SCHEMA_VERSION)), "a forensic copy was taken")
         log = self.paths.log_file.read_text(encoding="utf-8")
         self.assertIn("downgrade-state asked the watcher to stop", log)
 
@@ -592,7 +592,11 @@ class DowngradeStopWatcherTests(unittest.TestCase):
             args = parser.parse_args(["downgrade-state", "--to", "4", "--stop-watcher"])
             self.assertEqual(plugin_setup.COMMANDS[args.command](args), 0)
             cli.assert_called_once_with(self.paths.home, ["--quiet", "downgrade-state", "--to", "4", "--stop-watcher"])
-        for refused in (["downgrade-state", "--to", "2"], ["downgrade-state", "--to", "5"], ["downgrade-state"]):
+        with mock.patch.object(plugin_setup, "_cli", return_value=0) as cli,                 mock.patch.object(plugin_setup, "runtime_home", return_value=self.paths.home):
+            args = parser.parse_args(["downgrade-state", "--to", "5", "--stop-watcher"])
+            self.assertEqual(plugin_setup.COMMANDS[args.command](args), 0)
+            cli.assert_called_once_with(self.paths.home, ["--quiet", "downgrade-state", "--to", "5", "--stop-watcher"])
+        for refused in (["downgrade-state", "--to", "2"], ["downgrade-state", "--to", "6"], ["downgrade-state"]):
             with self.subTest(refused), self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
                 parser.parse_args(refused)
 

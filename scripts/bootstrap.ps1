@@ -320,7 +320,7 @@ $PolicyValues = @('DisableAutoResume', 'ForceObserveOnly', 'DisableUpdateCheck',
 # target on schema 4 or 3 is offered with the state converted first (downgrade-state --to <its schema>,
 # the word `convert3` on its row, which has meant "converted first" since schema 3 was the only older
 # one); a target on any other is not offered at all.
-$StateSchemaSince = @(@('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), @('0.6.11-beta', 4), @('0.6.0', 3))
+$StateSchemaSince = @(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), @('0.6.11-beta', 4), @('0.6.0', 3))
 # The oldest schema whose reader may use this version's state (store/schema.py READABLE_FROM), and the first version
 # whose store reads that mark. A target on this version's own schema keeps the state as it is (`kept`), and so does one
 # from $StateMarkSince on whose schema is $StateReadableFrom or later: it reads a newer state so marked as its own. A
@@ -1329,7 +1329,7 @@ function Get-VersionVerdict {
     $schema = Get-SinceValue -Version $number -Table $StateSchemaSince
     $kept = ($schema -eq $StateSchemaSince[0][1] -or
              ($schema -ge $StateReadableFrom -and (Compare-ProductVersion -Left $number -Right $StateMarkSince) -ge 0))
-    if (-not $kept -and $schema -ne 4 -and $schema -ne 3) { return $null }
+    if (-not $kept -and $schema -ne 5 -and $schema -ne 4 -and $schema -ne 3) { return $null }
     $order = Compare-ProductVersion -Left $number -Right $Installed
     $other = $Edition -ne $InstalledEdition
     $row = [pscustomobject]@{ Version = $number; Edition = $Edition; Answer = 'refused'; Detail = '' }
@@ -2285,7 +2285,7 @@ function Convert-StateForOlder {
         which is also what a line and a code that disagree, no line, or two lines are.
     #>
     param([string]$Home_, [int]$To = 3)
-    if ($To -ne 3 -and $To -ne 4) { return 'failed' }
+    if ($To -ne 3 -and $To -ne 4 -and $To -ne 5) { return 'failed' }
     $done = Invoke-InstalledSetup -Home_ $Home_ -Arguments @('downgrade-state', '--to', [string]$To, '--stop-watcher')
     $lines = @($done.Printed | Where-Object { $_.StartsWith('downgrade: ', [StringComparison]::Ordinal) })
     if ($lines.Count -ne 1) { return 'failed' }
