@@ -11,7 +11,7 @@ from .pools import (
     pool_ready,
     pool_usage,
 )
-from .source import AntigravitySource
+from .source import AntigravitySource, step_turn_id
 from .stubs import UnmeasuredCapabilityError
 
 __all__ = [
@@ -25,4 +25,5 @@ __all__ = [
     "pool_for_model",
     "pool_ready",
     "pool_usage",
+    "step_turn_id",
 ]

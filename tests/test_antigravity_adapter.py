@@ -368,11 +368,23 @@ class AntigravitySourceTests(unittest.TestCase):
             self.assertFalse(src.presence_locked("not-a-uuid"))
             self.assertEqual(
                 src.progress(UUID_TOP_A, 1),
-                {"later_turn": True, "last_step_index": 3, "markers": (SHORT_MARKER,)},
+                {
+                    "later_turn": True,
+                    "last_step_index": 3,
+                    "markers": (SHORT_MARKER,),
+                    "assistant_reply": True,
+                    "later_completed": False,
+                },
             )
             self.assertEqual(
                 src.progress(UUID_TOP_A, 3),
-                {"later_turn": False, "last_step_index": 3, "markers": (SHORT_MARKER,)},
+                {
+                    "later_turn": False,
+                    "last_step_index": 3,
+                    "markers": (SHORT_MARKER,),
+                    "assistant_reply": False,
+                    "later_completed": False,
+                },
             )
             other = src.elsewhere(Path(tmp) / "other")
             self.assertEqual(other.conversations(), [])
@@ -418,6 +430,20 @@ class AntigravitySourceTests(unittest.TestCase):
             self.assertEqual(records[0]["step_index"], 2)
             self.assertEqual(records[0]["category"], "usage_limit")
             self.assertEqual(records[0]["reset_at"], 1800000000)
+
+    def test_backend_engine_contract_methods_all_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backend = transport.AntigravityBackend(Path(tmp) / "desktop", local_app_data=Path(tmp) / "local")
+            checks = backend.engine_checks()
+            self.assertIs(checks["ok"], False)
+            self.assertEqual(checks["state"], "unavailable")
+            self.assertEqual(checks["awaits"], ("A-M4", "A-M8"))
+            snap = backend.usage()
+            self.assertIs(snap["ai_credits_safe"], False)
+            self.assertIsNone(backend.app_identity())
+            self.assertEqual(backend.loaded(UUID_TOP_A, None), "unknown")
+            self.assertIsNone(backend.holder(UUID_TOP_A))
+            self.assertIs(backend.delete_queue(UUID_TOP_A, "q1"), False)
 
 
 if __name__ == "__main__":

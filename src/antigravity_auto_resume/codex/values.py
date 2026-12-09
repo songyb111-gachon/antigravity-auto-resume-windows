@@ -9,7 +9,7 @@ import json
 import math
 
 from .. import failures, machine
-from ..domain import ids
+from ..domain import ids, pools
 
 
 MAX_SCAN_BYTES = 8 * 1024 * 1024
@@ -140,6 +140,10 @@ def normalize(row) -> dict | None:
              "ordinal": ordinal, "category": category}
     if wait is not None and category in failures.TRANSIENT:
         found["retry_after"] = wait
+    for key in ("conversation_pool", "blocked_pool"):
+        pool = row.get(key)
+        if isinstance(pool, str) and pool and pool in pools.STORED_POOLS:
+            found[key] = pool
     return found
 
 

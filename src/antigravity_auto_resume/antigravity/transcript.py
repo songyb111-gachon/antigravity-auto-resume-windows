@@ -1,6 +1,7 @@
 """Read-only parser for Antigravity untruncated transcript_full JSONL logs (measured A-M1)."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 
@@ -21,11 +22,29 @@ def _extract_markers(content: object) -> list[str]:
     return ids.find_markers(content)
 
 
+def _parse_iso_epoch(value: object) -> float | None:
+    """Parse ISO-8601 UTC timestamp string or numeric epoch into seconds since epoch."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
 def read_transcript_full(home: Path, conversation_id: str) -> dict:
     """Read `transcript_full.jsonl` read-only and return structured metadata and markers.
 
     Never raises or logs raw prompt content; extracts only delivery markers,
-    error text on ERROR_MESSAGE steps, and per-step `model` -> `conversation_pool`.
+    error text on ERROR_MESSAGE steps, token counts, and per-step `model` -> `conversation_pool`.
     """
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
@@ -38,6 +57,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
             "errors": [],
             "markers": [],
             "last_step_index": None,
+            "token_total": None,
             "conversation_model": None,
             "conversation_pool": POOL_UNKNOWN,
         }
@@ -46,6 +66,8 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     errors = []
     markers = []
     last_step_index: int | None = None
+    token_sum = 0
+    saw_tokens = False
     latest_model: str | None = None
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
@@ -61,17 +83,25 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
             step_index = row.get("step_index")
             if isinstance(step_index, int) and not isinstance(step_index, bool):
                 last_step_index = step_index if last_step_index is None else max(last_step_index, step_index)
+            for token_field in ("input_tokens", "output_tokens", "cache_read_tokens"):
+                tok = row.get(token_field)
+                if isinstance(tok, int) and not isinstance(tok, bool) and tok >= 0:
+                    token_sum += tok
+                    saw_tokens = True
             model = row.get("model")
             if isinstance(model, str) and model.strip():
                 latest_model = model.strip()
             step_type = row.get("type")
+            created_at = row.get("created_at")
+            created_at_epoch = _parse_iso_epoch(created_at)
             if step_type == "USER_INPUT":
                 trusted = can_trust_compact_row(row)
                 row_markers = _extract_markers(row.get("content")) if trusted else []
                 markers.extend(row_markers)
                 user_inputs.append({
                     "step_index": step_index,
-                    "created_at": row.get("created_at"),
+                    "created_at": created_at,
+                    "created_at_epoch": created_at_epoch,
                     "source": row.get("source"),
                     "status": row.get("status"),
                     "markers": row_markers,
@@ -79,15 +109,19 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                 turns.append({
                     "type": step_type,
                     "step_index": step_index,
-                    "created_at": row.get("created_at"),
+                    "created_at": created_at,
+                    "created_at_epoch": created_at_epoch,
                     "status": row.get("status"),
+                    "markers": row_markers,
                 })
             elif step_type == "PLANNER_RESPONSE":
                 turns.append({
                     "type": step_type,
                     "step_index": step_index,
-                    "created_at": row.get("created_at"),
+                    "created_at": created_at,
+                    "created_at_epoch": created_at_epoch,
                     "status": row.get("status"),
+                    "markers": [],
                 })
             if step_type == "ERROR_MESSAGE" or row.get("status") == "ERROR":
                 error_value = row.get("error")
@@ -96,7 +130,8 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "type": step_type,
                     "status": row.get("status"),
                     "step_index": step_index,
-                    "created_at": row.get("created_at"),
+                    "created_at": created_at,
+                    "created_at_epoch": created_at_epoch,
                     "model": row_model,
                     "error": error_value if isinstance(error_value, str) else str(error_value or ""),
                 })
@@ -107,6 +142,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
         "errors": errors,
         "markers": list(dict.fromkeys(markers)),
         "last_step_index": last_step_index,
+        "token_total": token_sum if saw_tokens else None,
         "conversation_model": latest_model,
         "conversation_pool": pool_for_model(latest_model),
     }
