@@ -489,7 +489,7 @@ class InstallerGateTests(unittest.TestCase):
     def test_the_gate_runs_before_anything_else_the_script_does(self):
         gate = INSTALL.index("$outsideCode = Resolve-OutsideRun -Script $PSCommandPath")
         self.assertLess(gate, INSTALL.index("New-Object System.Threading.Mutex($false, 'Local\\AntigravityAutoResume.Install')"))
-        self.assertLess(gate, INSTALL.index("Write-Host 'Codex Auto Resume'"))
+        self.assertLess(gate, INSTALL.index("Write-Host 'Antigravity Auto Resume'"))
         self.assertIn("if ($null -ne $outsideCode) { exit $outsideCode }", INSTALL)
         for switch in ("SkipStartup", "Uninstall", "Purge", "AllowEditionChange", "Silent"):
             self.assertRegex(INSTALL, r"param\(\s[\s\S]*\[switch\]\$%s\b" % switch)

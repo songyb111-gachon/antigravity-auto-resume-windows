@@ -53,7 +53,7 @@ them, re-surveyed on 2026-09-12, saying what each does better than this one.
 
 ### With the setup program (recommended)
 
-Download `CodexAutoResume-Setup-vX.Y.Z.exe` from the
+Download `AntigravityAutoResume-Setup-vX.Y.Z.exe` from the
 [latest release](https://github.com/songyb111-gachon/codex-auto-resume-windows/releases/latest) (every release
 carries one from v0.6.11 on) and double-click it. That is the whole install: there is nothing to
 unzip.
@@ -85,11 +85,11 @@ is beside it. Started from a command line, it passes switches such as `-SkipStar
 `Install.cmd`, and refuses anything but switches and plain words.
 
 From v0.6.16, `-Silent` installs without a question and without waiting for a key:
-`CodexAutoResume-Setup-vX.Y.Z.exe -Silent`, which is how `winget` runs it. Nothing else changes: it prints what
+`AntigravityAutoResume-Setup-vX.Y.Z.exe -Silent`, which is how `winget` runs it. Nothing else changes: it prints what
 it prints and ends with the exit code it ends with otherwise (0 done, 1 stopped, 14 when the other edition is
 installed, in which case nothing is changed, since nobody can be asked). It is a Windows program rather than a
 console one, so that no console window opens when it is double-clicked, and PowerShell does not wait for a Windows
-program it only starts: there, in the folder it is in, run `cmd /c .\CodexAutoResume-Setup-vX.Y.Z.exe -Silent`,
+program it only starts: there, in the folder it is in, run `cmd /c .\AntigravityAutoResume-Setup-vX.Y.Z.exe -Silent`,
 which waits, shows its lines and leaves its exit code in `$LASTEXITCODE`. `winget`, a `.cmd` script and `cmd /c` wait for it as they are. The
 same switch works on the archive's `Install.cmd` and `Uninstall.cmd`, and the setup program does not wait for Enter
 when it stops.
@@ -101,7 +101,7 @@ where this installation's shortcut is already there, it reads *Keep the shortcut
 it removes the shortcut when you press Finish. Where none is there, it reads *Add a shortcut to the desktop*, and
 ticking it makes the shortcut when you press Finish. Left as it was, nothing changes. A failed installation, and an uninstall (which removes this
 installation's shortcut as it always did), have no box. `-Silent` makes none: add `-DesktopShortcut` to make one, or
-`-NoDesktopShortcut` to remove it (`CodexAutoResume-Setup-vX.Y.Z.exe -Silent -DesktopShortcut`); with neither, as
+`-NoDesktopShortcut` to remove it (`AntigravityAutoResume-Setup-vX.Y.Z.exe -Silent -DesktopShortcut`); with neither, as
 `winget` runs it, the Desktop is left as it is. Only a shortcut named `Codex Auto Resume.lnk` whose target is inside
 this installation counts as ours: any other, even one you made with that name, is never changed or removed. One that
 cannot be made stops nothing: the Finish page says so in one line, and the log says more, and the window stays open until
@@ -122,8 +122,8 @@ does not say whether this is the file this project published. The `.sha256` publ
 its attestation do. In PowerShell, in the folder you downloaded it to:
 
 ```powershell
-(Get-FileHash .\CodexAutoResume-Setup-vX.Y.Z.exe -Algorithm SHA256).Hash
-gh attestation verify .\CodexAutoResume-Setup-vX.Y.Z.exe `
+(Get-FileHash .\AntigravityAutoResume-Setup-vX.Y.Z.exe -Algorithm SHA256).Hash
+gh attestation verify .\AntigravityAutoResume-Setup-vX.Y.Z.exe `
     --repo songyb111-gachon/codex-auto-resume-windows `
     --signer-workflow songyb111-gachon/codex-auto-resume-windows/.github/workflows/release.yml `
     --source-ref refs/tags/vX.Y.Z
