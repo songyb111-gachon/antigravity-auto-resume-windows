@@ -191,6 +191,7 @@ ITEM = {_q(name): item for item, names in {
               "antigravity.hooks",
               "antigravity.paths",
               "antigravity.pools",
+              "antigravity.source",
               "antigravity.stubs",
               "antigravity.transcript",
               "antigravity.transport",

@@ -11,9 +11,11 @@ from .pools import (
     pool_ready,
     pool_usage,
 )
+from .source import AntigravitySource
 from .stubs import UnmeasuredCapabilityError
 
 __all__ = [
+    "AntigravitySource",
     "KNOWN_POOLS",
     "POOL_CLAUDE_GPT",
     "POOL_GEMINI",

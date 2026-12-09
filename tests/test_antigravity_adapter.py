@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from antigravity_auto_resume.antigravity import (
+    AntigravitySource,
     KNOWN_POOLS,
     POOL_CLAUDE_GPT,
     POOL_GEMINI,
@@ -41,7 +42,7 @@ def _seed_summaries_db(home: Path, rows: list[tuple]) -> Path:
     with closing(sqlite3.connect(db_path)) as conn:
         conn.execute(
             """
-            CREATE TABLE conversation_summaries (
+            CREATE TABLE IF NOT EXISTS conversation_summaries (
                 conversation_id TEXT PRIMARY KEY,
                 parent_conversation_id TEXT,
                 nesting_depth INTEGER,
@@ -53,9 +54,10 @@ def _seed_summaries_db(home: Path, rows: list[tuple]) -> Path:
             )
             """
         )
+        conn.execute("DELETE FROM conversation_summaries")
         conn.executemany(
             """
-            INSERT INTO conversation_summaries (
+            INSERT OR REPLACE INTO conversation_summaries (
                 conversation_id, parent_conversation_id, nesting_depth, status,
                 step_count, last_user_input_step_index, not_fully_idle, killed
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -276,6 +278,146 @@ class DesktopBinaryAndStubTests(unittest.TestCase):
             text = py_file.read_text(encoding="utf-8")
             self.assertNotIn("codex.exe", text.lower(), py_file.name)
             self.assertNotIn(".codex", text.lower(), py_file.name)
+
+
+class SyntheticAntigravityHome:
+    """Minimal temporary Antigravity desktop home for read-only adapter tests."""
+
+    def __init__(self, root: Path):
+        self.home = Path(root)
+        self.rows: list[tuple] = []
+
+    def add_conversation(
+        self,
+        conversation_id: str,
+        *,
+        parent_id: str | None = None,
+        nesting_depth: int = 0,
+        status: str = "IDLE",
+        steps: list[dict] | None = None,
+        presence_lock: bool = False,
+    ) -> None:
+        step_rows = steps or []
+        user_steps = [s.get("step_index") for s in step_rows if s.get("type") == "USER_INPUT" and isinstance(s.get("step_index"), int)]
+        last_user = max(user_steps) if user_steps else 0
+        self.rows.append((conversation_id, parent_id, nesting_depth, status, len(step_rows), last_user, 0, 0))
+        _seed_summaries_db(self.home, self.rows)
+        log_path = paths.transcript_full_path(self.home, conversation_id)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("w", encoding="utf-8") as handle:
+            for item in step_rows:
+                handle.write(json.dumps(item) + "\n")
+        if presence_lock:
+            lock_path = paths.presence_lock(self.home, conversation_id)
+            lock_path.parent.mkdir(parents=True, exist_ok=True)
+            lock_path.write_bytes(b"")
+
+
+class AntigravitySourceTests(unittest.TestCase):
+    """Behavior of `AntigravitySource` over measured A-M1 synthetic desktop homes."""
+
+    def test_conversations_pool_markers_progress_and_presence_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = SyntheticAntigravityHome(Path(tmp) / "desktop")
+            sim.add_conversation(
+                UUID_TOP_A,
+                presence_lock=True,
+                steps=[
+                    {
+                        "type": "USER_INPUT",
+                        "step_index": 1,
+                        "created_at": "2026-12-08T00:00:00Z",
+                        "model": "gemini-2.5-pro",
+                        "content": "Resume " + SHORT_MARKER,
+                    },
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "step_index": 2,
+                        "created_at": "2026-12-08T00:00:10Z",
+                        "model": "gemini-2.5-pro",
+                    },
+                    {
+                        "type": "USER_INPUT",
+                        "step_index": 3,
+                        "truncated_fields": ["content"],
+                        "content": "[antigravity-auto-resume:ffffffffffffffff]",
+                    },
+                ],
+            )
+            sim.add_conversation(
+                UUID_TOP_B,
+                steps=[
+                    {"type": "USER_INPUT", "step_index": 1, "model": "claude-4-sonnet", "content": "hi"},
+                ],
+            )
+            sim.add_conversation(
+                UUID_SUBAGENT,
+                parent_id=UUID_TOP_A,
+                nesting_depth=1,
+                steps=[{"type": "USER_INPUT", "step_index": 1, "model": "unknown-x", "content": "sub"}],
+            )
+            src = AntigravitySource(sim.home)
+            self.assertEqual([c["conversation_id"] for c in src.conversations()], [UUID_TOP_A, UUID_TOP_B])
+            self.assertEqual(src.conversation_pool(UUID_TOP_A), ("gemini-2.5-pro", POOL_GEMINI))
+            self.assertEqual(src.conversation_pool(UUID_TOP_B), ("claude-4-sonnet", POOL_CLAUDE_GPT))
+            self.assertEqual(src.conversation_pool(UUID_SUBAGENT), ("unknown-x", POOL_UNKNOWN))
+            self.assertTrue(src.has_marker(UUID_TOP_A, SHORT_MARKER))
+            self.assertFalse(src.has_marker(UUID_TOP_A, "[antigravity-auto-resume:ffffffffffffffff]"))
+            self.assertTrue(src.presence_locked(UUID_TOP_A))
+            self.assertFalse(src.presence_locked(UUID_TOP_B))
+            self.assertFalse(src.presence_locked("not-a-uuid"))
+            self.assertEqual(
+                src.progress(UUID_TOP_A, 1),
+                {"later_turn": True, "last_step_index": 3, "markers": (SHORT_MARKER,)},
+            )
+            self.assertEqual(
+                src.progress(UUID_TOP_A, 3),
+                {"later_turn": False, "last_step_index": 3, "markers": (SHORT_MARKER,)},
+            )
+            other = src.elsewhere(Path(tmp) / "other")
+            self.assertEqual(other.conversations(), [])
+
+    def test_latest_failures_fails_closed_by_default_and_respects_superseding_turns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = SyntheticAntigravityHome(Path(tmp) / "desktop")
+            sim.add_conversation(
+                UUID_TOP_A,
+                steps=[
+                    {"type": "USER_INPUT", "step_index": 1, "model": "claude-4-sonnet", "content": "work"},
+                    {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "error": "limit"},
+                ],
+            )
+            sim.add_conversation(
+                UUID_TOP_B,
+                steps=[
+                    {"type": "USER_INPUT", "step_index": 1, "model": "gemini-2.5-pro", "content": "start"},
+                    {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "error": "limit"},
+                    {"type": "PLANNER_RESPONSE", "step_index": 3, "model": "gemini-2.5-pro"},
+                ],
+            )
+            src = AntigravitySource(sim.home)
+            self.assertEqual(src.latest_failures(), [])
+
+            def fake_classifier(err, *, conversation_model=None):
+                pool = pools.pool_for_model(conversation_model)
+                return {
+                    "recoverable": True,
+                    "category": "usage_limit",
+                    "conversation_model": conversation_model,
+                    "conversation_pool": pool,
+                    "blocked_pool": pool,
+                    "reset_at": 1800000000,
+                    "uncertain": False,
+                }
+
+            records = src.latest_failures(classifier=fake_classifier)
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0]["thread_id"], UUID_TOP_A)
+            self.assertEqual(records[0]["conversation_pool"], POOL_CLAUDE_GPT)
+            self.assertEqual(records[0]["blocked_pool"], POOL_CLAUDE_GPT)
+            self.assertEqual(records[0]["step_index"], 2)
+            self.assertEqual(records[0]["category"], "usage_limit")
+            self.assertEqual(records[0]["reset_at"], 1800000000)
 
 
 if __name__ == "__main__":

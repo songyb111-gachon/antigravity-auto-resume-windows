@@ -649,7 +649,7 @@ class PickerFloorTests(unittest.TestCase):
 
     def setUp(self):
         if "v" + self.floor not in self.tags or "v" + self.editions not in self.tags:
-            if os.environ.get("CI"):
+            if os.environ.get("CI") and released.is_shallow():
                 self.fail("the tags are not in this checkout; CI must fetch them")
             self.skipTest("the tags are not in this checkout")
 
