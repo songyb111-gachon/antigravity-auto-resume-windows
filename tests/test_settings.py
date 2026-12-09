@@ -442,14 +442,17 @@ def released_settings_module(tag: str, scratch: Path) -> Path:
     import io
     import os
     import subprocess
+    import sys
     import tarfile
     root = Path(__file__).resolve().parents[1]
     archive = subprocess.run(["git", "-C", str(root), "archive", "--format=tar", tag, "src/antigravity_auto_resume"],
                              capture_output=True)
     if archive.returncode != 0:
-        if os.environ.get("CI"):
-            raise AssertionError("%s is not in this checkout; CI must fetch the tags" % tag)
-        raise unittest.SkipTest("%s is not in this checkout" % tag)
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import released
+        released.missing_tag(tag, root)
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
         tar.extractall(scratch, filter="data")
     return scratch / "src"

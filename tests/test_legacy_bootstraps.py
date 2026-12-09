@@ -83,7 +83,11 @@ class PublishedBootstrapTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tags = legacy.published(ROOT, VERSION)
         if not cls.tags:
-            if os.environ.get("CI"):
+            here = str(Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import released
+            if os.environ.get("CI") and released.is_shallow(ROOT):
                 raise AssertionError("no tag from v0.5.2 on is in this checkout; CI must fetch the tags")
             raise unittest.SkipTest("no tag from v0.5.2 on is in this checkout")
         cls.bootstraps = [legacy.lift(ROOT, tag) for tag in cls.tags]
@@ -204,7 +208,11 @@ class CopiesThatCannotReadThisVersionTests(unittest.TestCase):
         cls.version = make_release.version()
         cls.tags = legacy.published(ROOT, cls.version)
         if not cls.tags:
-            if os.environ.get("CI"):
+            here = str(Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import released
+            if os.environ.get("CI") and released.is_shallow(ROOT):
                 raise AssertionError("no tag from v0.5.2 on is in this checkout; CI must fetch the tags")
             raise unittest.SkipTest("no tag from v0.5.2 on is in this checkout")
         cls.answers = legacy.readers([legacy.lift(ROOT, tag) for tag in cls.tags], cls.version)

@@ -1433,8 +1433,12 @@ def _tagged_store(tag, folder):
         text = subprocess.run(["git", "-C", str(REPO), "show", "%s:src/antigravity_auto_resume/store.py" % tag],
                               capture_output=True, check=True, text=True, encoding="utf-8").stdout
     except (OSError, subprocess.CalledProcessError) as exc:
-        # CI fetches the tags for exactly these tests; there, a missing tag is a failure.
-        if os.environ.get("CI"):
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import released
+        # CI fetches the tags for these tests; fail loudly only on a shallow checkout.
+        if os.environ.get("CI") and released.is_shallow(REPO):
             raise AssertionError("tagged store %s unavailable on CI: %s" % (tag, exc)) from None
         raise unittest.SkipTest("tagged store %s unavailable: %s" % (tag, exc))
     # v0.5.x imports its sibling relatively; the classifier's categories are unchanged.

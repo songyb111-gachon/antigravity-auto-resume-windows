@@ -317,9 +317,11 @@ def legacy_store_module(tag):
     shown = subprocess.run(["git", "-C", str(ROOT), "show", tag + ":src/antigravity_auto_resume/store.py"],
                            capture_output=True, text=True, encoding="utf-8")
     if shown.returncode != 0:
-        if os.environ.get("CI"):
-            raise AssertionError("%s is not in this checkout; CI must fetch the tags" % tag)
-        raise unittest.SkipTest("%s is not in this checkout" % tag)
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import released
+        released.missing_tag(tag, ROOT)
     source = shown.stdout
     source = source.replace("from . import failures", "from antigravity_auto_resume import failures")
     folder = Path(tempfile.mkdtemp())

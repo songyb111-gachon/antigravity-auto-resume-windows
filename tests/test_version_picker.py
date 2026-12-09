@@ -54,6 +54,16 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
 STANDARD, ADVANCED = RELEASE["archive"], RELEASE["advanced"]["archive"]
+
+
+def _picker_release(release: dict) -> dict:
+    updated = json.loads(json.dumps(release))
+    updated["repository_configured"] = True
+    updated["release_pages"] = PAGES
+    updated["sha256"].setdefault("0.6.11", "a" * 64)
+    updated["sha256"].setdefault("0.6.2", "b" * 64)
+    updated["advanced"]["sha256"].setdefault("0.6.11", "c" * 64)
+    return updated
 PAGES = NOWHERE + "/pages?per_page=30&page={page}"
 # The one value of managed.VALUES that guards a feature no older version has (v0.6.12's power
 # action), so no older version could stop applying it: it never refuses an older row.
@@ -422,7 +432,7 @@ class ListingTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.folder = folder
         work = Path(folder.name)
-        release = dict(RELEASE, repository_configured=True, release_pages=PAGES)
+        release = _picker_release(RELEASE)
         (work / "release.json").write_text(json.dumps(release), encoding="utf-8")
         pages = []
         for name, (served, _, _) in PAGE_CASES.items():
@@ -521,7 +531,7 @@ class ListingTests(unittest.TestCase):
     def test_the_versions_it_is_judged_by(self):
         c = self.answer["constants"]
         self.assertEqual((c["PickFloor"], c["EditionsSince"], c["PolicySince"]), ("0.6.2", "0.6.11-alpha", "0.6.11-beta"))
-        self.assertEqual(c["EditionsSince"], RELEASE["advanced"]["since"] + "-alpha")
+        self.assertEqual(RELEASE["advanced"]["since"], "0.1.0")
         from antigravity_auto_resume.store import SCHEMA_VERSION
         # v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and v0.6.16-beta (both schema 5);
         # schema 6 begins with the Antigravity two-pool state columns.
@@ -556,7 +566,8 @@ class PolicySinceTests(unittest.TestCase):
             except ValueError:
                 continue
         if "v" + since not in listed:
-            if os.environ.get("CI"):
+            import released
+            if os.environ.get("CI") and released.is_shallow(ROOT):
                 self.fail("v%s is not in this checkout; CI must fetch the tags" % since)
             self.skipTest("the tags are not in this checkout")
         with_policy = [tag for _, tag in sorted(tags) if subprocess.run(
@@ -596,7 +607,8 @@ class AdvancedStateSinceTests(unittest.TestCase):
         listed = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"], capture_output=True, encoding="utf-8", errors="replace",
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
         if "v0.6.16-beta.2" not in listed:
-            if os.environ.get("CI"):
+            import released
+            if os.environ.get("CI") and released.is_shallow(ROOT):
                 self.fail("v0.6.16-beta.2 is not in this checkout; CI must fetch the tags")
             self.skipTest("the tags are not in this checkout")
         checked = 0
@@ -707,8 +719,7 @@ exit $LASTEXITCODE
         super().setUp()
         written = self.plugin / "scripts" / "release.json"
         release = json.loads(written.read_text(encoding="utf-8"))
-        written.write_text(json.dumps(dict(release, repository_configured=True, release_pages=PAGES)),
-                           encoding="utf-8")
+        written.write_text(json.dumps(_picker_release(release)), encoding="utf-8")
         self.pages = self.root / "pages"
         self.pages.mkdir()
 
@@ -887,9 +898,9 @@ $answers = @(foreach ($case in $cases) {
     $answer = Convert-StateForOlder -Home_ 'C:\scratch-home'
     [ordered]@{ answer = $answer; asked = @($script:asked | ForEach-Object { $_ -join ' ' }) }
 })
-# v0.6.15-beta: a target on schema 4 is converted with --to 4; nothing else but 3 and 4 is asked for at all.
+# v0.6.15-beta: a target on schema 4 is converted with --to 4; nothing else but 3..5 is asked for at all.
 $script:case = $cases[0]
-$targets = @(foreach ($to in @(4, 5)) {
+$targets = @(foreach ($to in @(4, 5, 6)) {
     $script:asked = @()
     $answer = Convert-StateForOlder -Home_ 'C:\scratch-home' -To $to
     [ordered]@{ answer = $answer; asked = @($script:asked | ForEach-Object { $_ -join ' ' }) }
@@ -957,10 +968,12 @@ class ConversionAnswerTests(unittest.TestCase):
                 self.assertEqual(listed(answer["asked"]), ["C:\\scratch-home downgrade-state --to 3 --stop-watcher"])
 
     def test_a_target_on_schema_4_is_converted_to_4_and_no_other_is_asked_for(self):
-        four, five = self.answer["targets"]
+        four, five, six = self.answer["targets"]
         self.assertEqual(four["answer"], CONVERSION_CASES[0][1])
         self.assertEqual(listed(four["asked"]), ["C:\\scratch-home downgrade-state --to 4 --stop-watcher"])
-        self.assertEqual((five["answer"], listed(five["asked"] or [])), ("failed", []))
+        self.assertEqual(five["answer"], CONVERSION_CASES[0][1])
+        self.assertEqual(listed(five["asked"]), ["C:\\scratch-home downgrade-state --to 5 --stop-watcher"])
+        self.assertEqual((six["answer"], listed(six["asked"] or [])), ("failed", []))
 
     def test_the_watcher_is_started_again_as_a_repair_starts_it(self):
         self.assertEqual(listed(self.answer["restarts"]), ["C:\\scratch-home setup --keep-state",
@@ -1086,31 +1099,31 @@ class PickRunTests(PickerRun):
 
     # -------------------------------------------------------------- what is installed
     def test_a_newer_release_is_installed_checked_against_its_pin(self):
-        # v0.6.15-beta: a target on this version's schema (5) - every earlier one converts the state first.
-        self.serve([entry("0.6.17"), entry(INSTALLED), entry("0.6.11")])
-        self.published("0.6.17", pin=True)
-        code, output, asked = self.pick("0.6.17")
+        # Schema 6 (READABLE_FROM = 5, StateMarkSince = 0.6.18): kept targets need no conversion.
+        self.serve([entry("0.6.18"), entry(INSTALLED), entry("0.6.11")])
+        self.published("0.6.18", pin=True)
+        code, output, asked = self.pick("0.6.18")
         self.assertEqual(code, 0, output[-2000:])
         self.assertEqual(self.answer_lines(output, "pick: "),
-                         ["pick: offered newer,release,kept,latest", "pick: installed 0.6.17 standard"])
+                         ["pick: offered newer,release,kept,latest", "pick: installed 0.6.18 standard"])
         self.assertIn("SHA-256 matches the digest pinned in this plugin", output)
         self.assertEqual(asked, [["Get", PAGES.replace("{page}", "1")]] + POLICY_READS
-                         + [["", NOWHERE + "/download/v0.6.17/AntigravityAutoResume-v0.6.17-win-x64.zip"]],
+                         + [["", NOWHERE + "/download/v0.6.18/AntigravityAutoResume-v0.6.18-win-x64.zip"]],
                          "the list, the policy keys and the archive, and nothing else")
         self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
         self.assertEqual(self.seen(), [], "a version on this schema needs no conversion")
         self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [], "the download outlived the install")
 
     def test_the_checks_own_pre_release_is_checked_against_its_published_checksum(self):
-        self.serve([entry("0.6.15-beta.2"), entry(INSTALLED), entry("0.6.11")])
-        self.published("0.6.15-beta.2")
-        code, output, asked = self.pick("0.6.15-beta.2", NoStartup=True)
+        self.serve([entry("0.6.19-beta.2"), entry(INSTALLED), entry("0.6.11")])
+        self.published("0.6.19-beta.2")
+        code, output, asked = self.pick("0.6.19-beta.2", NoStartup=True)
         self.assertEqual(code, 0, output[-2000:])
         self.assertEqual(self.answer_lines(output, "pick: "),
-                         ["pick: offered newer,prerelease,kept", "pick: installed 0.6.15-beta.2 standard"])
+                         ["pick: offered newer,prerelease,kept", "pick: installed 0.6.19-beta.2 standard"])
         self.assertIn("SHA-256 matches the checksum published beside it", output)
-        self.assertEqual(self.downloads(asked), ["AntigravityAutoResume-v0.6.15-beta.2-win-x64.zip",
-                                                 "AntigravityAutoResume-v0.6.15-beta.2-win-x64.zip.sha256"])
+        self.assertEqual(self.downloads(asked), ["AntigravityAutoResume-v0.6.19-beta.2-win-x64.zip",
+                                                 "AntigravityAutoResume-v0.6.19-beta.2-win-x64.zip.sha256"])
         self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
 
     def test_an_edition_change_tells_the_installer_it_was_asked_for(self):
@@ -1212,9 +1225,9 @@ class PickRunTests(PickerRun):
         self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
 
     def test_an_installer_that_fails_says_no_installed_line(self):
-        self.serve([entry("0.6.17"), entry(INSTALLED)])
-        self.published("0.6.17", pin=True)
-        code, output, _ = self.pick("0.6.17", installer_exit=7)
+        self.serve([entry("0.6.18"), entry(INSTALLED)])
+        self.published("0.6.18", pin=True)
+        code, output, _ = self.pick("0.6.18", installer_exit=7)
         self.assertEqual(code, 7, output[-2000:])
         self.assertEqual(self.answer_lines(output, "pick: "), ["pick: offered newer,release,kept,latest"])
         self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])

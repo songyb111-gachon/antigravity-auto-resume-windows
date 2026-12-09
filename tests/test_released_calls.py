@@ -284,6 +284,7 @@ class ReleasedCallsTests(unittest.TestCase):
             self.assertTrue(amended_only(name), "%s's amendment is stale or reaches past its tests" % name)
 
     def test_an_amendment_reaches_its_own_test_and_no_other(self):
+        released.package(TAG)
         name = "test_engine"
         text = tagged(name)
         self.assertIsNotNone(text)

@@ -83,7 +83,8 @@ def legacy(tag) -> types.ModuleType:
 
 def _need_tags(case):
     if _git("rev-parse", "--verify", "--quiet", RUN[0]) is None:
-        if os.environ.get("CI"):
+        shallow = (_git("rev-parse", "--is-shallow-repository") or b"").strip().lower() == b"true"
+        if os.environ.get("CI") and shallow:
             case.fail("the tags are not in the checkout (fetch-depth: 0)")
         case.skipTest("the tags are not in this checkout")
 

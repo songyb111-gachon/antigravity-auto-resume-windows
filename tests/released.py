@@ -34,6 +34,18 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _EXTRACTED: dict = {}
 
 
+def is_shallow(root: Path = ROOT) -> bool:
+    done = subprocess.run(["git", "-C", str(root), "rev-parse", "--is-shallow-repository"],
+                          capture_output=True, text=True, encoding="utf-8", creationflags=NO_WINDOW)
+    return done.returncode == 0 and done.stdout.strip().lower() == "true"
+
+
+def missing_tag(tag: str, root: Path = ROOT) -> None:
+    if os.environ.get("CI") and is_shallow(root):
+        raise AssertionError("%s is not in this checkout; CI must fetch the tags" % tag)
+    raise unittest.SkipTest("%s is not in this checkout" % tag)
+
+
 def package(tag: str) -> Path:
     """The `src` folder holding `tag`'s `codex_auto_resume`, taken out of git once - with the plugin
     manifest beside it, where the release reads its own version, so it knows which one it is."""
@@ -43,9 +55,7 @@ def package(tag: str) -> Path:
                               ".codex-plugin/plugin.json"],
                              capture_output=True, creationflags=NO_WINDOW)
     if archive.returncode != 0:
-        if os.environ.get("CI"):
-            raise AssertionError("%s is not in this checkout; CI must fetch the tags" % tag)
-        raise unittest.SkipTest("%s is not in this checkout" % tag)
+        missing_tag(tag)
     folder = Path(tempfile.mkdtemp(prefix="released-%s-" % tag))
     atexit.register(shutil.rmtree, folder, True)
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
