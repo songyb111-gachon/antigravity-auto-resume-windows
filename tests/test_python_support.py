@@ -26,6 +26,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "scripts" / "python_support.json").read_text(encoding="utf-8"))
 WORKFLOWS = ROOT / ".github" / "workflows"
+WORKFLOWS_DISABLED = ROOT / ".github" / "workflows-disabled"
 
 VERSION = re.compile(r"^3\.\d+$")
 
@@ -48,7 +49,10 @@ def generated_ko_branch() -> bool:
 
 
 def workflow(name: str) -> str:
-    return (WORKFLOWS / name).read_text(encoding="utf-8")
+    path = WORKFLOWS / name
+    if not path.is_file():
+        path = WORKFLOWS_DISABLED / name
+    return path.read_text(encoding="utf-8")
 
 
 class PolicyShapeTests(unittest.TestCase):

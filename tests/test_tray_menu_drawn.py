@@ -632,7 +632,7 @@ class LiveWindowTests(unittest.TestCase):
         count = ctypes.c_long()
         self.call(pointer, 8, ctypes.POINTER(ctypes.c_long))(pointer, ctypes.byref(count))
         self.assertEqual(count.value, len(self.menu.entries))
-        self.assertEqual(self.text(pointer, 10, 0), "Codex Auto Resume")
+        self.assertEqual(self.text(pointer, 10, 0), "Antigravity Auto Resume")
         self.assertEqual(self.number(pointer, 13, 0), access.A11Y_ROLES["menu"])
         for number, entry in enumerate(self.menu.entries, 1):
             with self.subTest(number=number):

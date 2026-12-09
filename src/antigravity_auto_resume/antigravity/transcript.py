@@ -3,13 +3,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import re
 
 from ..domain import ids
 from .paths import assert_safe_read_path, transcript_full_path
 from .pools import POOL_UNKNOWN, pool_for_model
-
-_MARKER_RE = re.compile(re.escape(ids.MARKER_PREFIX) + r"(?:[0-9a-f]{16}|[0-9a-f]{64})\]")
 
 
 def can_trust_compact_row(row: dict) -> bool:
@@ -21,9 +18,7 @@ def can_trust_compact_row(row: dict) -> bool:
 
 
 def _extract_markers(content: object) -> list[str]:
-    if not isinstance(content, str) or ids.MARKER_PREFIX not in content:
-        return []
-    return [match for match in _MARKER_RE.findall(content) if ids.is_marker(match)]
+    return ids.find_markers(content)
 
 
 def read_transcript_full(home: Path, conversation_id: str) -> dict:

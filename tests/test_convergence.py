@@ -398,7 +398,7 @@ class ReleaseManifestTests(unittest.TestCase):
                       / "WindowsPowerShell" / "v1.0" / "powershell.exe")
         env = dict(os.environ, CAR_BOOTSTRAP=str(BOOTSTRAP), CAR_RELEASE=str(RELEASE))
         done = subprocess.run([str(powershell), "-NoProfile", "-Command", script],
-                              env=env, capture_output=True, text=True, timeout=60,
+                              env=env, capture_output=True, text=True, encoding="utf-8", timeout=60,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip(), "False")

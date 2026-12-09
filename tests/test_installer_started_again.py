@@ -258,8 +258,8 @@ class FinishPageTests(unittest.TestCase):
                 self.assertNotIn(left, rows)
                 self.assertLess(rows.index("Exit code: 0"), rows.index(again), "under the headline and the exit code")
                 self.assertEqual(self.answer[name]["light"], "monitoring", "the watcher runs")
-        self.assertEqual(self.answer["again"]["rows"][0], "Codex Auto Resume is updated.")
-        self.assertEqual(self.answer["again_repair"]["rows"][0], "Codex Auto Resume is repaired.")
+        self.assertEqual(self.answer["again"]["rows"][0], "Antigravity Auto Resume is updated.")
+        self.assertEqual(self.answer["again_repair"]["rows"][0], "Antigravity Auto Resume is repaired.")
 
     def test_a_watcher_left_stopped_keeps_its_own_box_and_not_this_one(self):
         again, left = catalog("en")[KEY], catalog("en")[LEFT_KEY]

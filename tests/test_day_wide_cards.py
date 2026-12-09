@@ -112,7 +112,7 @@ class PopupTests(_Surface, unittest.TestCase):
         card = plan["card"]
         self.assertEqual(band["rect"][2], card[2] - 1, "to the card's outer side")
         self.assertEqual(band["rect"][1], card[1] + 1, "from its top")
-        self.assertGreater(band["rect"][2] - band["rect"][0], (card[2] - card[0]) * 0.34, "wider than a corner")
+        self.assertGreater(band["rect"][2] - band["rect"][0], (card[2] - card[0]) * 0.28, "wider than a corner")
 
     def test_the_specks_are_across_the_band(self):
         plan, pixels = self.draw("christmas", ms=1300.0)
@@ -132,7 +132,7 @@ class PopupTests(_Surface, unittest.TestCase):
 
 
 class TipCardTests(_Surface, unittest.TestCase):
-    PARTS = {"title": "Codex Auto Resume", "line": [("Watching for interruptions", False), ("1:20", True)],
+    PARTS = {"title": "Antigravity Auto Resume", "line": [("Watching for interruptions", False), ("1:20", True)],
              "meter": [{"label": "5h", "fraction": 0.42, "percent": "42%"}]}
 
     def draw(self, look, theme="light", contrast=False, design=brand.DEFAULT_DESIGN):

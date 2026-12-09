@@ -131,7 +131,10 @@ function Ask([string]$text, $affirm, [string]$press, $away = $null) {
     $timer.Add_Tick({
         $timer.Stop()
         $dialog = [Windows.Forms.Form]::ActiveForm
-        if ($dialog -eq $null -or [object]::ReferenceEquals($dialog, $window)) { return }
+        if ($dialog -eq $null -or [object]::ReferenceEquals($dialog, $window)) {
+            $dialog = @([Windows.Forms.Application]::OpenForms | Where-Object { $_.Modal -and -not [object]::ReferenceEquals($_, $window) })[0]
+        }
+        if ($dialog -eq $null) { return }
         try {
         $look = @{ words = ''; buttons = @(); client = @($dialog.ClientSize.Width, $dialog.ClientSize.Height)
                    title = [string]$dialog.Text; box = [bool]$dialog.ShowInTaskbar }
@@ -311,7 +314,7 @@ class DialogTests(unittest.TestCase):
     def test_it_is_a_dialog_of_this_window_rather_than_a_second_window(self):
         for name in ("taken", "notice"):
             with self.subTest(name):
-                self.assertEqual(self.answer[name]["title"], "Codex Auto Resume")
+                self.assertEqual(self.answer[name]["title"], "Antigravity Auto Resume")
                 self.assertFalse(self.answer[name]["box"], "it is not a second button on the taskbar")
                 self.assertTrue(self.answer[name]["owned"], "it belongs to the window that asked")
                 self.assertTrue(self.answer[name]["modal"], "and nothing else in the window can be touched")
@@ -402,7 +405,10 @@ foreach ($tag in $cases.Keys) {
     $timer.Add_Tick({
         $timer.Stop()
         $dialog = [Windows.Forms.Form]::ActiveForm
-        if ($dialog -eq $null -or [object]::ReferenceEquals($dialog, $window)) { return }
+        if ($dialog -eq $null -or [object]::ReferenceEquals($dialog, $window)) {
+            $dialog = @([Windows.Forms.Application]::OpenForms | Where-Object { $_.Modal -and -not [object]::ReferenceEquals($_, $window) })[0]
+        }
+        if ($dialog -eq $null) { return }
         try {
             $seen = @{ client = @($dialog.ClientSize.Width, $dialog.ClientSize.Height); buttons = @() }
             Parts $dialog

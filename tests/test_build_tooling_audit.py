@@ -35,6 +35,12 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
+WORKFLOWS_DISABLED = ROOT / ".github" / "workflows-disabled"
+
+
+def _workflow_path(name: str) -> Path:
+    path = WORKFLOWS / name
+    return path if path.is_file() else WORKFLOWS_DISABLED / name
 
 
 def _load(name: str, path: Path):
@@ -49,7 +55,7 @@ def _load(name: str, path: Path):
 
 def _job(workflow: str, name: str) -> str:
     """The text of one job of a workflow: its header line up to the next job's, read as text."""
-    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    text = _workflow_path(workflow).read_text(encoding="utf-8")
     found = re.search(r"^  %s:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)" % re.escape(name), text, re.M | re.S)
     if not found:
         raise AssertionError("%s has no job %s" % (workflow, name))
@@ -218,7 +224,7 @@ class LauncherCacheRaceTests(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.scratch = Path(scratch.name)
-        versions = self.scratch / "codex" / "plugins" / "cache" / "codex-auto-resume-windows" / "codex-auto-resume"
+        versions = self.scratch / "codex" / "plugins" / "cache" / "antigravity-auto-resume-windows" / "codex-auto-resume"
         self.old, self.new = versions / "1.0.0", versions / "1.0.1"
         for copy, stamp in ((self.old, 1_000_000_000), (self.new, 1_000_000_100)):
             for name in ("src/auto_resume.py", "src/antigravity_auto_resume/cli.py"):
@@ -293,13 +299,14 @@ class WindowBuildInputTests(unittest.TestCase):
     def test_no_icon_no_executables(self):
         run = self._build_without("assets/antigravity-auto-resume.ico")
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("antigravity-auto-resume.ico is missing", run.stderr + run.stdout)
+        self.assertIn("antigravity-auto-resume.ico is missing",
+                      (run.stderr + run.stdout).replace("\r", "").replace("\n", ""))
         self.assertEqual(run.built, [])
 
 
 class DurationsCommentTests(unittest.TestCase):
     def test_the_comment_names_the_counts_the_refresh_passes(self):
-        text = (WORKFLOWS / "durations.yml").read_text(encoding="utf-8")
+        text = _workflow_path("durations.yml").read_text(encoding="utf-8")
         said = re.search(r"deals the standard lane into (\d+) and the advanced into (\d+),\s*#\s*"
                          r"and release\.yml and the main-tree job deal the release lane into (\d+)\.", text)
         passed = re.search(r"--parts standard=(\d+),advanced=(\d+),release=(\d+)", text)

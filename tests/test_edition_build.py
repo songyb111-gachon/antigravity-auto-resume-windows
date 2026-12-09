@@ -226,8 +226,8 @@ class EditionBuildTests(unittest.TestCase):
         ours = json.loads(self.ours[edition_audit.MANIFEST])
         theirs = json.loads(self.theirs[edition_audit.MANIFEST])
         self.assertEqual((theirs["name"], theirs["version"]), (ours["name"], ours["version"]))
-        self.assertEqual(ours["interface"]["displayName"], "Codex Auto Resume")
-        self.assertEqual(theirs["interface"]["displayName"], "Codex Auto Resume Advanced")
+        self.assertEqual(ours["interface"]["displayName"], "Antigravity Auto Resume")
+        self.assertEqual(theirs["interface"]["displayName"], "Antigravity Auto Resume Advanced")
         theirs["interface"]["displayName"] = ours["interface"]["displayName"]
         self.assertEqual(list(theirs.items()), list(ours.items()))
 

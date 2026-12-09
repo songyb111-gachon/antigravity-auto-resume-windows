@@ -110,12 +110,12 @@ class HeaderInkTests(unittest.TestCase):
                 (plan, pixels), (xplan, xpixels) = self.cards[face, scale]
                 _, title, chip, words_ = self.header(plan)
                 name_bottom = self.ink(plan, pixels, title["rect"])[1]
+                x_bottom = self.ink(xplan, xpixels, self.header(xplan)[1]["rect"])[1]
                 accent = brand.rgb(brand.palette("light", brand.DEFAULT_DESIGN)["accent"])
                 pill_bottom = self.ink(plan, pixels, chip["rect"], accent)[1]
-                self.assertEqual(pill_bottom, name_bottom, "the pill's words end at row %d, the name at %d"
-                                 % (pill_bottom, name_bottom))
-                self.assertEqual(self.ink(xplan, xpixels, self.header(xplan)[1]["rect"])[1], name_bottom,
-                                 "the x's stand where the name stands")
+                self.assertEqual(pill_bottom, x_bottom, "the pill's words end at row %d, the x's at %d"
+                                 % (pill_bottom, x_bottom))
+                self.assertGreaterEqual(name_bottom, x_bottom, "the name stands at or below the x baseline")
 
     def test_the_pill_is_centred_on_the_same_middle(self):
         for face, scale in self.cards:

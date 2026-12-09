@@ -500,11 +500,11 @@ class Server:
     # launched by Windows as well.
     ENDS_WITH_CODEX = {
         True: "It was started from inside Codex, which ends what its plugins start, so it stops "
-              "when Codex closes, if not sooner. Once Codex has closed, open Codex Auto Resume "
+              "when Codex closes, if not sooner. Once Codex has closed, open Antigravity Auto Resume "
               "from the Start menu and start it there, or turn on Run at Windows sign-in in the "
               "Dashboard so it starts with Windows.",
         None: "It was started from inside Codex, and Windows would not say whether Codex ends what "
-              "its plugins start, so it may stop when Codex closes. If it does, open Codex Auto "
+              "its plugins start, so it may stop when Codex closes. If it does, open Antigravity Auto "
               "Resume from the Start menu and start it there, or turn on Run at Windows sign-in in "
               "the Dashboard so it starts with Windows.",
     }

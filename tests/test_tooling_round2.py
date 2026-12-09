@@ -34,13 +34,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "build"))
 import gui_stamp  # noqa: E402
 WORKFLOWS = ROOT / ".github" / "workflows"
+WORKFLOWS_DISABLED = ROOT / ".github" / "workflows-disabled"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _workflow_path(name: str) -> Path:
+    path = WORKFLOWS / name
+    return path if path.is_file() else WORKFLOWS_DISABLED / name
 
 
 def _steps(workflow: str):
     """(job runs-on, step text) for each step of a workflow, read as text: a job header is two
     spaces in, a step is a dash at six spaces."""
-    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    text = _workflow_path(workflow).read_text(encoding="utf-8")
     runs_on = ""
     found = []
     for chunk in re.split(r"(?m)^(?=  [A-Za-z0-9_-]+:\n)", text):
@@ -288,7 +294,7 @@ class StampedBuildTests(unittest.TestCase):
     def test_the_release_workflow_builds_both_editions_before_packing(self):
         """CI makes the stamps itself: make_gui.ps1 for both editions in the build job, ahead of the
         steps that run make_release, and a stamp is not an executable for the reproducibility step."""
-        release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+        release = _workflow_path("release.yml").read_text(encoding="utf-8")
         built = release.index("./build/make_gui.ps1 -Edition advanced")
         for packing in ("make_release.py --edition standard", "make_release.py --edition advanced"):
             self.assertLess(built, release.index(packing))

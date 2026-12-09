@@ -27,7 +27,7 @@ if _HERE not in sys.path:
 import languages  # noqa: E402
 
 MANIFEST = ROOT / "plugin" / "plugin.json"
-REPOSITORY = "https://github.com/songyb111-gachon/codex-auto-resume-windows"
+REPOSITORY = "https://github.com/songyb111-gachon/antigravity-auto-resume-windows"
 # Written apart from make_release's own pattern, so the test does not agree with the code by sharing its mistake.
 TARGETS = (re.compile(r"\]\(\s*<?([^)\s>]+)"), re.compile(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']"""),
            re.compile(r"^\[[^\]\n]+\]:[ \t]*(\S+)", re.MULTILINE))

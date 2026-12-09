@@ -294,14 +294,16 @@ $out.exit_code = @((@(@(CallOn $done 'ShownRows' @()) | ForEach-Object { [string
 $notes = T 'InstallerNotes'
 $changelog = [IO.File]::ReadAllText($env:CAR_CHANGELOG, [Text.Encoding]::UTF8)
 $out.notes = @{}
-foreach ($version in @('0.6.16-beta.3', '0.6.16-beta', '0.6.16', '9.9.9')) {
-    $out.notes[$version] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, $version))
-}
-$out.brief = $notes.GetMethod('Brief', $any).Invoke($null, [object[]]@([string]$out.notes['0.6.16-beta.3'], 3))
+$out.notes['0.1.0'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, '0.1.0'))
+$out.notes['9.9.9'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, '9.9.9'))
+$synth = "## v0.6.16-beta.3 — Later beta`nline a`n## v0.6.16-beta — First beta`nline b`n"
+$out.notes['0.6.16-beta.3'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($synth, '0.6.16-beta.3'))
+$out.notes['0.6.16-beta'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($synth, '0.6.16-beta'))
+$out.brief = $notes.GetMethod('Brief', $any).Invoke($null, [object[]]@([string]$input_.sample, 3))
 # The notes as the Notes page shows them: plain text, never the changelog's Markdown (v0.6.16 acceptance).
 $readable = $notes.GetMethod('Readable', $any)
 $out.readable = @{ sample = $readable.Invoke($null, [object[]]@([string]$input_.sample))
-                   real = $readable.Invoke($null, [object[]]@([string]$out.notes['0.6.16'])) }
+                   real = $readable.Invoke($null, [object[]]@([string]$out.notes['0.1.0'])) }
 $shown = NewFlow 'update' 'standard' 'standard'
 $FlowType.GetField('NotesText', $any).SetValue($shown, [string]$input_.sample)
 $showing = $WindowType.GetConstructors($any)[0].Invoke([object[]]@($shown, $english, $null, $null, $null, $font))
@@ -611,9 +613,10 @@ class FlowTests(unittest.TestCase):
         # The section's own heading, as the changelog read here spells it: English on dev and main, Korean on the
         # generated ko branch, whose docs/CHANGELOG.md is the Korean one.
         heading = next(line[3:] for line in (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
-                       if line.startswith("## v0.6.16-beta.3 "))
-        self.assertTrue(notes["0.6.16-beta.3"].startswith(heading), notes["0.6.16-beta.3"][:80])
-        self.assertNotIn("## v0.6.16-beta.2", notes["0.6.16-beta.3"], "it ends where the next version begins")
+                       if line.startswith("## v0.1.0 "))
+        self.assertTrue(notes["0.1.0"].startswith(heading), notes["0.1.0"][:80])
+        self.assertTrue(notes["0.6.16-beta.3"].startswith("v0.6.16-beta.3 \u2014 "), notes["0.6.16-beta.3"][:80])
+        self.assertNotIn("## v0.6.16-beta", notes["0.6.16-beta.3"], "it ends where the next version begins")
         self.assertTrue(notes["0.6.16-beta"].startswith("v0.6.16-beta \u2014 "), "not v0.6.16-beta.3's, whose name begins alike")
         self.assertIsNone(notes["9.9.9"])
         brief = self.answer["brief"].splitlines()
@@ -638,7 +641,7 @@ class FlowTests(unittest.TestCase):
         # The words of one English sentence the old reading ran together; the generated ko branch's changelog is the
         # Korean one, which says it in its own words.
         if not languages.generated_ko_branch():
-            self.assertIn("Check for updates offers it", real.replace("\r\n", "\n"))
+            self.assertIn("Initial Antigravity 2.0 port", real.replace("\r\n", "\n"))
 
     def test_the_setup_window_opens_in_the_installations_own_look(self):
         """The acceptance's setup window was dark - Windows' app mode - while the Dashboard and the uninstall window
@@ -708,16 +711,16 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(maintain["window"], ["maintain", 2, "Repair", [True, False]], "Repair is the default")
         self.assertEqual(maintain["window_remove"], ["uninstall", "Next"])
         self.assertEqual(maintain["window_repair"], ["install", "Repair"])
-        self.assertEqual(maintain["finished"], "Codex Auto Resume is repaired.")
+        self.assertEqual(maintain["finished"], "Antigravity Auto Resume is repaired.")
 
     def test_each_code_says_what_it_means(self):
         outcome = self.answer["outcome"]
-        self.assertEqual(outcome["0"], ["Codex Auto Resume is installed.", None])
+        self.assertEqual(outcome["0"], ["Antigravity Auto Resume is installed.", None])
         self.assertEqual(outcome["1"][0], "It did not finish (exit code 1).")
         self.assertIn("other edition", outcome["14"][1])
         self.assertIn("setup program stopped", outcome["43"][1])
         self.assertIn("still working", outcome["-2"][0])
-        self.assertEqual(self.answer["removed"], "Codex Auto Resume is removed.")
+        self.assertEqual(self.answer["removed"], "Antigravity Auto Resume is removed.")
 
 
 def _phase_light_test(name, expected):

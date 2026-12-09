@@ -231,6 +231,18 @@ def is_marker(value) -> bool:
         len(body) == SHORT_MARKER_DIGITS and all(character in _HEX_DIGITS for character in body))
 
 
+_MARKER_FIND = re.compile(
+    re.escape(MARKER_PREFIX) + r"(?:[0-9a-f]{%d}|[0-9a-f]{%d})\]" % (SHORT_MARKER_DIGITS, INTERRUPTION_ID_LENGTH)
+)
+
+
+def find_markers(text: object) -> list[str]:
+    """Return all valid delivery markers contained in `text`, in order of appearance."""
+    if not isinstance(text, str) or MARKER_PREFIX not in text:
+        return []
+    return [match for match in _MARKER_FIND.findall(text) if is_marker(match)]
+
+
 # ----------------------------------------------------------------------------- client ids
 _CLIENT_ID = re.compile(r"[A-Za-z0-9-]{1,64}\Z")
 

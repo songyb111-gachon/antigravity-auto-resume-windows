@@ -216,7 +216,7 @@ class ArchiveEditionTests(unittest.TestCase):
             # Either of its two places is enough to make an archive not the standard edition.
             "skill_only": archive(root / "skill.zip", extra=["payload/app/skills/%s/SKILL.md" % SKILL]),
             "other_case": archive(root / "case.zip",
-                                  extra=["payload/app/src/Codex_Auto_Resume_Advanced/plug.py"]),
+                                  extra=["payload/app/src/Antigravity_Auto_Resume_Advanced/plug.py"]),
             "backslashes": archive(root / "slashes.zip",
                                    raw=["payload\\app\\src\\%s\\__init__.py" % PACKAGE]),
             # Its package without the file that makes it one is not the advanced edition either.

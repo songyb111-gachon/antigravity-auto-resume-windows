@@ -528,7 +528,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertTrue(target, result.stdout[-500:])
         self.assertTrue(os.path.samefile(target, str(self.target)),
                         "the shortcut points at %s, not at %s" % (target, self.target))
-        self.assertEqual(found.get("description", "").strip(), "Codex Auto Resume")
+        self.assertEqual(found.get("description", "").strip(), "Antigravity Auto Resume")
 
     def test_it_carries_the_identity_the_notifier_sends_toasts_under(self):
         from antigravity_auto_resume import notify

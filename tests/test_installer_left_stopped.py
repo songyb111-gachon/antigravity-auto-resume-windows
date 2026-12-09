@@ -261,15 +261,15 @@ class WindowWordsTests(unittest.TestCase):
 
     def test_an_update_over_an_older_installation_says_updating_and_updated(self):
         """The acceptance's G1: v0.6.23-beta.2 -> v0.6.23 through the setup program said 설치 중 / 설치되었습니다."""
-        self.assertEqual(self.answer["older"], ["Updating", "Codex Auto Resume is updated."])
+        self.assertEqual(self.answer["older"], ["Updating", "Antigravity Auto Resume is updated."])
         # Another version than the one there, either way, and one that cannot be read: the Options page's Update.
-        self.assertEqual(self.answer["newer"], ["Updating", "Codex Auto Resume is updated."])
-        self.assertEqual(self.answer["unreadable"], ["Updating", "Codex Auto Resume is updated."])
+        self.assertEqual(self.answer["newer"], ["Updating", "Antigravity Auto Resume is updated."])
+        self.assertEqual(self.answer["unreadable"], ["Updating", "Antigravity Auto Resume is updated."])
 
     def test_the_other_ways_keep_their_words(self):
-        self.assertEqual(self.answer["first"], ["Installing", "Codex Auto Resume is installed."])
-        self.assertEqual(self.answer["repair"], ["Repairing", "Codex Auto Resume is repaired."])
-        self.assertEqual(self.answer["edition_change"], ["Installing", "Codex Auto Resume is installed."],
+        self.assertEqual(self.answer["first"], ["Installing", "Antigravity Auto Resume is installed."])
+        self.assertEqual(self.answer["repair"], ["Repairing", "Antigravity Auto Resume is repaired."])
+        self.assertEqual(self.answer["edition_change"], ["Installing", "Antigravity Auto Resume is installed."],
                          "an edition change installs the other edition, and says so")
         self.assertEqual(self.answer["dashboard_update"], ["Updating", "Updated to v9.9.9"])
         self.assertEqual(self.answer["updates_installed"],
@@ -279,12 +279,12 @@ class WindowWordsTests(unittest.TestCase):
         english = json.loads((LOCALES / "en.json").read_text(encoding="utf-8"))["installer.done.left_stopped"]
         korean = json.loads((LOCALES / "ko.json").read_text(encoding="utf-8"))["installer.done.left_stopped"]
         rows = self.answer["left_en"]["rows"]
-        self.assertEqual(rows[0], "Codex Auto Resume is updated.")
+        self.assertEqual(rows[0], "Antigravity Auto Resume is updated.")
         self.assertIn(english, rows, "under the headline")
         self.assertLess(rows.index("Exit code: 0"), rows.index(english))
         self.assertEqual(self.answer["left_en"]["light"], "idle", "nothing is being watched")
         self.assertIn(korean, self.answer["left_ko"]["rows"])
-        self.assertEqual(self.answer["left_ko"]["rows"][0], "Codex Auto Resume이 업데이트되었습니다.")
+        self.assertEqual(self.answer["left_ko"]["rows"][0], "Antigravity Auto Resume이 업데이트되었습니다.")
         # The Dashboard's own update reads install.ps1's last word alike.
         self.assertIn(english, self.answer["dashboard_left"]["rows"])
         self.assertEqual(self.answer["dashboard_left"]["light"], "idle")

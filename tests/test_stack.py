@@ -152,7 +152,8 @@ ITEM = {_q(name): item for item, names in {
                 # v0.6.15-beta: the reasons and a Codex home's states, out of it too.
                 "domain.reason_vocabulary",
                 # v0.6.16-beta.3: why a failed turn was not taken up, as codes (issue #27).
-                "domain.skips"),
+                "domain.skips",
+                "domain.pools"),
     "scheduler": ("engine.reconcile",),
     "store": ("store", "store.actions", "store.claims", "store.columns", "store.downgrade",
               "store.errors", "store.journal", "store.legacy", "store.migrations", "store.policy",
@@ -180,7 +181,20 @@ ITEM = {_q(name): item for item, names in {
               # v0.6.16-beta.4: which kinds of conversation are taken up (P18), pure.
               "codex.eligibility",
               # v0.6.26: the Codex app's process layout counted by role, and the watcher's look when it changes.
-              "codex.layout"),
+              "codex.layout",
+              "antigravity",
+              "antigravity.binary",
+              "antigravity.cli_probe",
+              "antigravity.delivery",
+              "antigravity.errors",
+              "antigravity.history",
+              "antigravity.hooks",
+              "antigravity.paths",
+              "antigravity.pools",
+              "antigravity.stubs",
+              "antigravity.transcript",
+              "antigravity.transport",
+              "antigravity.usage"),
     "control": ("control", "control.actions", "control.codexstart", "control.errors",
                 "control.layer", "control.policy", "control.preview", "control.records",
                 "control.seen", "control.state", "control.watcher", "control.wire",

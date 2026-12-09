@@ -326,7 +326,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
         # Dashboard starts a watcher in its own job, and one opened from this watcher's icon is in
         # Codex's; while this watcher runs it has nothing to start. The Start menu's entry, once Codex
         # has closed, and the sign-in start are launched by Windows.
-        self.assertIn("Once Codex has closed, open Codex Auto Resume from the Start menu and start it "
+        self.assertIn("Once Codex has closed, open Antigravity Auto Resume from the Start menu and start it "
                       "there", text)
         self.assertIn("Run at Windows sign-in", text)
         self.assertNotIn("start it from the Dashboard", text)
@@ -392,7 +392,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
             with self.subTest(where=where):
                 self.assertNotIn("is running", sentence)
                 # Nor a start that would not last: every one names the Start menu's entry.
-                self.assertIn("Codex Auto Resume from the Start menu", sentence)
+                self.assertIn("Antigravity Auto Resume from the Start menu", sentence)
                 self.assertNotIn("keep it running", sentence)
         script = (Path(__file__).resolve().parents[1] / "src" / "antigravity_auto_resume" / "mcp" / "assets"
                   / "panel.js").read_text(encoding="utf-8")
@@ -403,7 +403,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
                 with self.subTest(key=key, locale=locale):
                     self.assertTrue(l10n._read(locale).get(key, "").strip())
                     # The entry keeps its name in every language: it is what the Start menu shows.
-                    self.assertIn("Codex Auto Resume", l10n._read(locale)[key])
+                    self.assertIn("Antigravity Auto Resume", l10n._read(locale)[key])
 
     def test_the_panel_says_it_after_a_start_running_or_not_yet_confirmed(self):
         """The panel's Start watcher says what the server's reply says, driven through the panel's

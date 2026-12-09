@@ -89,7 +89,7 @@ Tell the user plainly what it is about to do before running it: it downloads thi
 version's release archive from the project's GitHub releases over HTTPS, checks its
 SHA-256, checks the contents are this product at this version, and only then installs,
 for their Windows user only and without administrator rights. Besides the files in
-`%USERPROFILE%\.codex-auto-resume` it registers the watcher to start at sign-in (unless
+`%USERPROFILE%\.antigravity-auto-resume` it registers the watcher to start at sign-in (unless
 `-NoStartup`), a Start Menu entry and a notification sender, an entry in Windows' Apps list and a link handler
 for its notification buttons, and this plugin with Codex.
 
@@ -113,7 +113,7 @@ Everything below needs the product to be installed, because it runs through the
 interpreter the installer deploys:
 
 ```bash
-%USERPROFILE%\.codex-auto-resume\runtime\python.exe %USERPROFILE%\.codex-auto-resume\app\scripts\plugin_setup.py <command>
+%USERPROFILE%\.antigravity-auto-resume\runtime\python.exe %USERPROFILE%\.antigravity-auto-resume\app\scripts\plugin_setup.py <command>
 ```
 
 If that interpreter is not there, the product is not installed: run the setup script
@@ -444,7 +444,7 @@ why.
   force. If setup says the previous watcher is still running, it will exit when it finishes
   what it is doing; then `start_watcher` starts the new version. Do not end the process
   yourself.
-- There is one installation, in `%USERPROFILE%\.codex-auto-resume`, and everything points
+- There is one installation, in `%USERPROFILE%\.antigravity-auto-resume`, and everything points
   at it: the watcher, the sign-in entry, the notification buttons, the settings window,
   this plugin's tools and the command line. If the user has two, that is a fault worth
   reporting, not a configuration.
@@ -474,7 +474,7 @@ To remove everything, in this order:
    `root` is inside the installation folder, remove it with
    `codex plugin marketplace remove codex-auto-resume-windows`. If it points anywhere else,
    leave it and tell the user where it points.
-4. Tell the user to delete `%USERPROFILE%\.codex-auto-resume`, which still holds the
+4. Tell the user to delete `%USERPROFILE%\.antigravity-auto-resume`, which still holds the
    application, the bundled Python and the settings window. If Windows reports a file in use,
    Codex or the Dashboard still has it open: close both and try again. Do not delete it
    for them without asking - if they skipped `--purge` it also holds their pending recoveries.

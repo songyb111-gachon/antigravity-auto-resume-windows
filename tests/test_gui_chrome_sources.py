@@ -36,7 +36,7 @@ REACH = 30
 CLOSE_ONLY = (False, False, False, False)
 PAIR_MAXIMISE = (True, False, True, True)
 TABLE = {
-    ("gui/DashboardActions.cs", 'dialog.Text = "Codex Auto Resume";'): CLOSE_ONLY,
+    ("gui/DashboardActions.cs", 'dialog.Text = "Antigravity Auto Resume";'): CLOSE_ONLY,
     ("gui/DashboardActions.cs", 'S("timeline.title", "Timeline")'): PAIR_MAXIMISE,
     ("gui/DashboardOwnReport.cs", 'S("ownreport.title"'): PAIR_MAXIMISE,
     ("gui/DashboardTools.cs", 'S("conversation.title"'): CLOSE_ONLY,

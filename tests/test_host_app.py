@@ -53,7 +53,7 @@ HARNESS = r"""
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using CodexAutoResume;
+using AntigravityAutoResume;
 
 namespace HostAppProbe
 {
@@ -340,7 +340,7 @@ function global:Show-OutsideCall {
     $given = @{}
     foreach ($entry in $Variables) {
         $at = $entry.IndexOf('=')
-        $given[$entry.Substring(24, $at - 24)] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($entry.Substring($at + 1)))
+        $given[$entry.Substring(30, $at - 30)] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($entry.Substring($at + 1)))
     }
     $quote = { param($text) "'" + ([string]$text -replace "'", "''") + "'" }
     $call = '& ' + (& $quote $given['SCRIPT'])

@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_NAME = "codex-auto-resume"
+PLUGIN_NAME = "antigravity-auto-resume"
 LAUNCHER_NAME = "watcher-launcher.py"
 RUNTIME_CONFIG = "runtime.json"
 ICON_NAME = "antigravity-auto-resume.ico"
