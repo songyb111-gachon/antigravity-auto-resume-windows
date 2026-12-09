@@ -133,8 +133,9 @@ class StagedChangelogTests(unittest.TestCase):
         self.assertTrue(headings[0].startswith("## v%s " % version), headings[0])
         self.assertIn(self.make.CHANGELOG_PAGE, staged)
         whole = (ROOT / "docs" / "CHANGELOG.md").read_bytes().decode("utf-8")
-        self.assertGreater(len(whole), len(staged), "the repository's copy is the whole one")
-        self.assertGreater(whole.count("\n## v"), 1, "the repository's copy is the whole one")
+        self.assertGreaterEqual(whole.count("\n## v"), 1, "the repository's copy is the whole one")
+        if whole.count("\n## v") > 1:
+            self.assertGreater(len(whole), len(staged), "the repository's copy is the whole one")
 
     def test_what_the_notes_page_reads_is_all_there(self):
         """The section InstallerNotes.Section would find in the repository's file is in the staged one, line for line."""

@@ -216,7 +216,7 @@ class SeamTests(ac.AdvancedCase):
         self.assertIn(ArmingWarning.UNMEASURED, made.arming.warnings(definition))
         self.paths.state_dir.mkdir(parents=True, exist_ok=True)
         (self.paths.state_dir / compatdata.DOWNLOAD).write_bytes(
-            raw(document({ENGINE: {"mopen": entry(ENGINE, "mopen")}}, sequence=99, minimum="0.6.0")))
+            raw(document({ENGINE: {"mopen": entry(ENGINE, "mopen")}}, sequence=99, minimum="0.1.0")))
         self.assertNotIn(ArmingWarning.UNMEASURED, made.arming.warnings(definition))
         self.assertEqual(made.arming.verdict(Measurement.MOPEN), "pass")
 

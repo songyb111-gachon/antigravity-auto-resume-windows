@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / "scripts" / "bootstrap.ps1"
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
-RAW = "https://raw.githubusercontent.com/songyb111-gachon/codex-auto-resume-windows/main/src/antigravity_auto_resume/data/codex_compat.json"
+RAW = "https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/codex_compat.json"
 # The document these tests hand the validator is one newer than the bundled baseline, whatever
 # sequence the data on main has reached: a literal turns into a rollback the day the data passes it.
 NEWER = json.loads((ROOT / "src" / "antigravity_auto_resume" / "data" / "codex_compat.json")
@@ -76,7 +76,7 @@ function Invoke-WebRequest {
 }
 
 function Get-Workfolders {
-    @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter 'codex-auto-resume-compat-*' `
+    @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter 'antigravity-auto-resume-compat-*' `
                     -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
 }
 $before = Get-Workfolders
@@ -96,7 +96,7 @@ $requests = @([IO.File]::ReadAllLines($env:CAR_REQUESTS) | Where-Object { $_ })
 def a_document(sequence=NEWER, **extra):
     value = {"format": "codex-auto-resume-compat/1", "sequence": sequence,
              "published_at": "2026-09-18T00:00:00Z", "expires_at": "2027-06-01T00:00:00Z",
-             "min_product": "0.6.4", "requires_signature": False, "engines": [], "advisories": []}
+             "min_product": "0.1.0", "requires_signature": False, "engines": [], "advisories": []}
     value.update(extra)
     return value
 
@@ -513,7 +513,7 @@ class ScriptTextTests(unittest.TestCase):
     TEXT = BOOTSTRAP.read_text(encoding="utf-8")
 
     def test_the_update_check_refreshes_after_github_answered_and_before_it_answers(self):
-        check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {\n    # \"Up to date\""):]
+        check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {"):]
         refresh = check.index("Update-CompatibilityData -Home_ $installHome")
         self.assertLess(check.index("$order = Compare-ProductVersion"), refresh)
         self.assertLess(refresh, check.index("if ($order -lt 0)"))
@@ -524,7 +524,7 @@ class ScriptTextTests(unittest.TestCase):
         head = self.TEXT[:self.TEXT.index("$ErrorActionPreference = 'Stop'")]
         self.assertIn("$ScriptClock = [Diagnostics.Stopwatch]::StartNew()", head,
                       "the clock starts before anything else runs")
-        check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {\n    # \"Up to date\""):]
+        check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {"):]
         call = check[:check.index("if ($order -lt 0)")]
         self.assertIn("Get-CompatibilityTimeout -Elapsed $ScriptClock.Elapsed.TotalSeconds", call)
         self.assertRegex(call, r"Update-CompatibilityData -Home_ \$installHome -TimeoutSec ")

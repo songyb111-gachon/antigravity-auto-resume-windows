@@ -635,7 +635,7 @@ class ReleaseTests(unittest.TestCase):
 RELEASES = "https://github.com/songyb111-gachon/codex-auto-resume-windows/releases"
 LATEST = RELEASES + "/latest"
 # The first release published with the setup programs.
-SETUP_SINCE = (0, 6, 11)
+SETUP_SINCE = (0, 1, 0)
 
 
 def _latest_release() -> tuple:

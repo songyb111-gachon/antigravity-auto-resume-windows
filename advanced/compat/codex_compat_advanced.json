@@ -4,7 +4,7 @@
   "sequence": 2,
   "published_at": "2026-11-07T21:59:48Z",
   "expires_at": "2027-02-05T21:59:48Z",
-  "min_product": "0.6.20",
+  "min_product": "0.1.0",
   "engines": [
     {
       "version": "codex-cli 0.162.0-alpha.17.2",

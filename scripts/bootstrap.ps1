@@ -225,11 +225,11 @@ $AllowedHosts = @('github.com', 'objects.githubusercontent.com', 'release-assets
 # about this machine in it. It is the bundled registry file, as it stands on main, where
 # every change is a reviewed commit the tests validated before it could be served. Its host
 # is allowed for this fetch alone - the archive's list above does not grow.
-$CompatibilityUrl = ''
+$CompatibilityUrl = 'https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/codex_compat.json'
 $CompatibilityHosts = @('raw.githubusercontent.com')
 # The validator's own cap. A larger download is refused before Python is started.
 $CompatibilityMaxBytes = 262144
-$AdvancedCompatibilityUrl = ''
+$AdvancedCompatibilityUrl = 'https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/advanced/compat/codex_compat_advanced.json'
 
 # The refresh that rides on an update check shares that check's time. The settings window
 # waits 120 s for -CheckOnly (gui/DashboardMaintenance.cs, CheckMilliseconds) and calls anything slower
@@ -1886,7 +1886,7 @@ function Update-CompatibilityData {
     }
     Step 'Asking raw.githubusercontent.com for the Codex compatibility data. Nothing is uploaded,'
     Step 'and nothing is kept unless this installation''s validator accepts it.'
-    $folder = Join-Path ([IO.Path]::GetTempPath()) ('codex-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
+    $folder = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
     try {
         try {
             [Net.ServicePointManager]::SecurityProtocol =
@@ -1952,7 +1952,7 @@ function Update-AdvancedCompatibilityData {
     }
     Step 'Asking raw.githubusercontent.com for the advanced edition''s measurement data. Nothing is uploaded,'
     Step 'and nothing is kept unless the advanced edition finds it valid and newer than what it has.'
-    $folder = Join-Path ([IO.Path]::GetTempPath()) ('codex-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
+    $folder = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
     try {
         try {
             [Net.ServicePointManager]::SecurityProtocol =

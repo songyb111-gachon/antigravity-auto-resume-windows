@@ -36,7 +36,7 @@ BASE = compatio.load_bundled()[0]["sequence"]
 def a_document(sequence=None, **extra):
     sequence = BASE + 1 if sequence is None else sequence
     value = {"format": compat.FORMAT, "sequence": sequence, "published_at": "2026-09-18T00:00:00Z",
-             "expires_at": "2027-06-01T00:00:00Z", "min_product": "0.6.4",
+             "expires_at": "2027-06-01T00:00:00Z", "min_product": "0.1.0",
              "requires_signature": False, "engines": [], "advisories": []}
     value.update(extra)
     return value

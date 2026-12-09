@@ -37,7 +37,7 @@ BASE = compatio.load_bundled()[0]["sequence"]
 
 
 def registry_document(sequence=None, *, engines=(), advisories=(), published="2026-09-18T00:00:00Z",
-                      expires="2027-06-01T00:00:00Z", min_product="0.6.4", **extra):
+                      expires="2027-06-01T00:00:00Z", min_product="0.1.0", **extra):
     sequence = BASE + 4 if sequence is None else sequence
     value = {"format": compat.FORMAT, "sequence": sequence, "published_at": published,
              "expires_at": expires, "min_product": min_product, "requires_signature": False,

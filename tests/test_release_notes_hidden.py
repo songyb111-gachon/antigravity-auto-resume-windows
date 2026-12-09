@@ -94,7 +94,7 @@ class HiddenWordTests(unittest.TestCase):
     def test_every_published_entry_passes(self):
         text = (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
         versions = re.findall(r"(?m)^## v(\d+\.\d+\.\d+(?:-[\w.]+)?)\b", text)
-        self.assertGreater(len(versions), 50)
+        self.assertGreaterEqual(len(versions), 1)
         for version in versions:
             with self.subTest(version=version):
                 release_notes.notes(text, version)

@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / "scripts" / "bootstrap.ps1"
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
-URL = ("https://raw.githubusercontent.com/songyb111-gachon/codex-auto-resume-windows/main/advanced/compat/"
+URL = ("https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/advanced/compat/"
        "codex_compat_advanced.json")
 
 PROBE = r"""
