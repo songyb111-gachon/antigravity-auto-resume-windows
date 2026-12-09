@@ -79,13 +79,13 @@ def _what_the_entry_opens(paths) -> dict:
     icon = paths.icon_file if paths.icon_file.is_file() else None
     window = paths.home / "AntigravityAutoResumeSettings.exe"
     if window.is_file():
-        return {"target": window, "icon": icon, "description": "Codex Auto Resume Settings"}
+        return {"target": window, "icon": icon, "description": "Antigravity Auto Resume Settings"}
     launcher = paths.home / "watcher-launcher.py"
     target = launcher if launcher.is_file() else paths.entry_script
     arguments = " ".join(startup.quote_argument(argument) for argument in
                          (*startup.NO_REMOTE_DEBUG, str(target), "--home", str(paths.home), "status"))
     return {"target": startup.python_launcher(), "arguments": arguments, "icon": icon,
-            "description": "Codex Auto Resume"}
+            "description": "Antigravity Auto Resume"}
 
 
 def make_desktop_shortcut(paths) -> None:

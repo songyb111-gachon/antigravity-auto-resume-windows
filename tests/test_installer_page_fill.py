@@ -190,7 +190,7 @@ def _lines(*lines):
 UNPACKING = [["unpack", 0.4], ["unpack", 1.0]]
 # install.ps1's lines as a first installation prints them (tests/test_installer_window.py's INSTALLING, without a
 # watcher to stop or a Dashboard to close: there is none yet), and one of the window's own progress lines among them.
-FIRST = UNPACKING + _lines("Codex Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
+FIRST = UNPACKING + _lines("Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
                            "  Copying the program files into place", "progress: files 3/10",
                            "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
                            "  Setting up the watcher", "    (the setup step's words, in any language)",
@@ -201,17 +201,17 @@ OVER = UNPACKING + _lines("edition: standard", "  [ok] Found Codex", "  Updating
                           "  Copying the program files into place", "  Registering the Codex plugin",
                           "  Setting up the watcher", "  Checking the installation")
 # The Dashboard's update: the bootstrap's lines, then install.ps1's, a running watcher stopped.
-UPDATING = _lines("Codex Auto Resume - setting up", "edition: standard",
+UPDATING = _lines("Antigravity Auto Resume - setting up", "edition: standard",
                   "  Asking github.com which release is newest. Nothing is uploaded, and no page is read.",
                   "  Downloading v9.9.9 from github.com over HTTPS.",
                   "  [ok] SHA-256 matches the digest pinned in this plugin",
-                  "  [ok] Archive contents verified as Codex Auto Resume v9.9.9", "  Installing", "edition: standard",
+                  "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
                   "  [ok] Found Codex", "  Updating program files",
                   "  Stopping the running watcher so the new version takes over",
                   "  Closing the Dashboard so it opens again on the new version",
                   "  Copying the program files into place", "  [ok] Bundled Python 3.13 (no system Python needed)",
                   "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation")
-REMOVING = _lines("Codex Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
+REMOVING = _lines("Antigravity Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
                   "  Removing the watcher, autostart, notification identity and Start Menu entry",
                   "  Removing the Codex plugin", "  Removing the marketplace this installation registered",
                   "  Removing program files", "Removed. Settings and pending recoveries were kept.")
@@ -446,7 +446,7 @@ class PageFillTests(unittest.TestCase):
         seen = self.runs("en")["first"]["seen"]
         for index, event in enumerate(FIRST):
             said = str(event[1]).strip()
-            if said.startswith("progress: ") or said.startswith("(the setup step's") or said == "Codex Auto Resume":
+            if said.startswith("progress: ") or said.startswith("(the setup step's") or said == "Antigravity Auto Resume":
                 with self.subTest(event=event):
                     self.assertEqual(seen[index + 1]["steps"], seen[index]["steps"])
 

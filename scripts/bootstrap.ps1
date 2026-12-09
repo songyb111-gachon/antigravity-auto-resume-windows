@@ -2430,7 +2430,7 @@ $progressLines = $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES -ceq '1'
 $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = $null
 
 Write-Host ''
-Write-Host 'Codex Auto Resume - setting up'
+Write-Host 'Antigravity Auto Resume - setting up'
 Write-Host ''
 
 # Not $version: PowerShell's names ignore case, and that one would overwrite -Version.
@@ -2873,7 +2873,7 @@ if ($null -ne $standing -and $standing -ge 0 -and -not $Force) {
     try { $held = $lock.WaitOne(0) }
     catch [System.Threading.AbandonedMutexException] { $held = $true }
     if (-not $held) {
-        Fail 'Another Codex Auto Resume installation is already running.'
+        Fail 'Another Antigravity Auto Resume installation is already running.'
         Step 'Wait for it to finish, then try again.'
         exit 1
     }
@@ -2977,7 +2977,7 @@ try {
     $handover = Read-SetupHandover -Zip $zip -Version $target -Edition $targetEdition
     if ($null -eq $handover -or $handover.Python) {
         Test-Archive -Zip $zip -Version $target -Edition $targetEdition
-        Ok ('Archive contents verified as Codex Auto Resume v' + $target)
+        Ok ('Archive contents verified as Antigravity Auto Resume v' + $target)
     }
     if ($handover) { Ok ('The archive asks to be installed by its own setup program, ' + $handover.Setup) }
 
@@ -3044,7 +3044,7 @@ try {
         try { $pickHeld = $pickLock.WaitOne(0) }
         catch [System.Threading.AbandonedMutexException] { $pickHeld = $true }
         if (-not $pickHeld) {
-            Fail 'Another Codex Auto Resume installation is already running.'
+            Fail 'Another Antigravity Auto Resume installation is already running.'
             Write-Host 'pick: refused busy'
             Step 'Nothing was installed, and nothing was changed.'
             exit $ExitPickRefused

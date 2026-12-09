@@ -33,7 +33,7 @@ INSTALLING = ["edition: standard", "  [ok] Found Codex", "  Updating program fil
               "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation"]
 UPDATING = ["  Asking github.com which release is newest", "  Downloading v9.9.9 from github.com over HTTPS.",
             "  [ok] SHA-256 matches the digest pinned in this plugin",
-            "  [ok] Archive contents verified as Codex Auto Resume v9.9.9", "  Installing", "edition: standard",
+            "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
             "  [ok] Found Codex", "  Updating program files",
             "  Stopping the running watcher so the new version takes over",
             "  Closing the Dashboard so it opens again on the new version",

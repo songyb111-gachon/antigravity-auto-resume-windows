@@ -56,7 +56,7 @@ namespace AntigravityAutoResume
                                                         int milliseconds, out IntPtr answer);
 
         private static readonly string[] Lines = {
-            "Codex Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
+            "Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
             "  Copying the program files into place", "  [ok] Bundled Python 3.13 (no system Python needed)",
             "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation" };
 

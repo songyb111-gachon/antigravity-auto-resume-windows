@@ -817,7 +817,7 @@ class VersionTests(ScriptRun):
         self.assertIn("update: available 1.2.3 1.2.4-beta.2", output)
         self.assertIn("tested less than a release", output)
         self.assertIn("SHA-256 matches the checksum published beside it", output)
-        self.assertIn("Archive contents verified as Codex Auto Resume v1.2.4-beta.2", output)
+        self.assertIn("Archive contents verified as Antigravity Auto Resume v1.2.4-beta.2", output)
         name = NOWHERE + "/download/v1.2.4-beta.2/AntigravityAutoResume-v1.2.4-beta.2-win-x64.zip"
         self.assertEqual(asked, self.ASKED + [["", name], ["", name + ".sha256"]],
                          "the two questions, then the archive and its checksum, and nothing else")

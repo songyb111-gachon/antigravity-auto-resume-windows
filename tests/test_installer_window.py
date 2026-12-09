@@ -68,22 +68,22 @@ TEST_ENTRIES = {"Install.cmd": b"@echo off\r\nexit /b 0\r\n",
 
 # install.ps1's lines in the order a first installation prints them, the bootstrap's -Update before its own, and the
 # uninstall's: what the bar is read from (FlowTests), each one checked against the scripts (ScriptTests).
-INSTALLING = ["", "Codex Auto Resume", "edition: standard", "  [ok] Found Codex", "  Updating program files",
+INSTALLING = ["", "Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Updating program files",
               "  Stopping the running watcher so the new version takes over", "  [ok] The previous watcher stopped",
               "  Closing the Dashboard so it opens again on the new version", "  [ok] The Dashboard closed",
               "  Copying the program files into place",
               "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
               "  [ok] Codex plugin installed", "  Setting up the watcher", "    (the setup step's words, in any language)",
               "  Checking the installation", "Installed and running."]
-UPDATING = ["Codex Auto Resume - setting up", "edition: standard",
+UPDATING = ["Antigravity Auto Resume - setting up", "edition: standard",
             "  Asking github.com which release is newest. Nothing is uploaded, and no page is read.",
             "  Downloading v9.9.9 from github.com over HTTPS.", "  [ok] SHA-256 matches the digest pinned in this plugin",
-            "  [ok] Archive contents verified as Codex Auto Resume v9.9.9", "  Installing", "edition: standard",
+            "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
             "  [ok] Found Codex", "  Updating program files", "  Stopping the running watcher so the new version takes over",
             "  Closing the Dashboard so it opens again on the new version", "  Copying the program files into place",
             "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
             "  Setting up the watcher", "  Checking the installation", "Updated. Your settings and pending recoveries were kept."]
-REMOVING = ["Codex Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
+REMOVING = ["Antigravity Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
             "  Removing the watcher, autostart, notification identity and Start Menu entry",
             "  Removing the Codex plugin", "  Removing the marketplace this installation registered",
             "  Removing program files", "Removed. Settings and pending recoveries were kept."]
@@ -948,7 +948,7 @@ class SourceTests(unittest.TestCase):
         """The bootstrap's -AskFirst stops between its checks of the download and the installer: the changelog's
         folder, the question, and only `install` on its input goes on (`update: later` and 16 otherwise). The
         Dashboard writes the person's answer there, and reads `later` as an update put off, not one that failed."""
-        verified = BOOTSTRAP.index("Ok ('Archive contents verified as Codex Auto Resume v' + $target)")
+        verified = BOOTSTRAP.index("Ok ('Archive contents verified as Antigravity Auto Resume v' + $target)")
         asked = BOOTSTRAP.index("Write-Host ('ask: install v' + $target)")
         self.assertLess(verified, asked)
         self.assertLess(asked, BOOTSTRAP.index("$installer = Join-Path $unpacked 'install\\install.ps1'"))

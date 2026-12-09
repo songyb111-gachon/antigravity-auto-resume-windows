@@ -144,7 +144,7 @@ class LastWordTests(unittest.TestCase):
         said = self.last_word(True)
         self.assertIn("Updated. Your settings and pending recoveries were kept.", said)
         self.assertIn("The watcher was not running before this update, so it was left stopped; nothing is being watched yet.", said)
-        self.assertIn("Open Start Menu > Codex Auto Resume and use Start watcher, or use Start watcher on the Dashboard.", said)
+        self.assertIn("Open Start Menu > Antigravity Auto Resume and use Start watcher, or use Start watcher on the Dashboard.", said)
         self.assertNotIn("Nothing else to do.", said)
         # The line the setup window reads for its Finish page.
         self.assertTrue(any(line.strip().startswith(left_stopped_line()) for line in said.splitlines()))

@@ -56,7 +56,7 @@ PROGRESSED = [
 ]
 
 # A first installation with progress lines between its steps, as install.ps1 and setup print them for the window.
-COUNTED = ["Codex Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
+COUNTED = ["Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
            "  Copying the program files into place", "  progress: files 1/4", "  progress: files 2/4",
            "  progress: setup 1/7", "  progress: files 4/4", "  [ok] Bundled Python 3.13 (no system Python needed)",
            "  Registering the Codex plugin", "  progress: plugin 1/3", "  progress: plugin 2/3", "  progress: plugin 3/3",

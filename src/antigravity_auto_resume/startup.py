@@ -300,7 +300,7 @@ def install_protocol(command: str) -> bool:
         return False
     try:
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, PROTOCOL_KEY, 0, winreg.KEY_SET_VALUE) as key:
-            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Codex Auto Resume")
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Antigravity Auto Resume")
             winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, PROTOCOL_COMMAND_KEY, 0, winreg.KEY_SET_VALUE) as key:
             winreg.SetValueEx(key, "", 0, winreg.REG_SZ, command)

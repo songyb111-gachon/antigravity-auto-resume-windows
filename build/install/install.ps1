@@ -388,7 +388,7 @@ $held = $false
 try { $held = $script:InstallLock.WaitOne(0) }
 catch [System.Threading.AbandonedMutexException] { $held = $true }
 if (-not $held) {
-    Fail 'Another Codex Auto Resume installation is already running.'
+    Fail 'Another Antigravity Auto Resume installation is already running.'
     Write-Host '       Wait for it to finish, then run this again.'
     exit 1
 }
@@ -1602,7 +1602,7 @@ function Restore-InterruptedCopy {
 }
 
 Write-Host ''
-Write-Host 'Codex Auto Resume'
+Write-Host 'Antigravity Auto Resume'
 Write-Host ''
 
 if ($env:OS -ne 'Windows_NT') { Fail 'This tool targets Windows only.'; exit 1 }
@@ -1645,7 +1645,7 @@ if ($Uninstall) {
     $verify = & $interpreter -X disable-remote-debug $verifier 'verify-home' 2>$null
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) {
-        Fail 'This directory is not a Codex Auto Resume installation, so nothing was removed.'
+        Fail 'This directory is not an Antigravity Auto Resume installation, so nothing was removed.'
         Write-Host ('       ' + $InstallHome)
         Write-Host '       Refusing to delete anything here: no installation of ours has ever'
         Write-Host '       claimed this directory. If you meant a different location, set'
@@ -1661,7 +1661,7 @@ if ($Uninstall) {
     # its files (Get-UninstallBlocker). An uninstall that stops here has changed nothing, and says what holds them.
     $blockers = Get-UninstallBlocker
     if ($blockers.Count -gt 0) {
-        Fail 'Codex Auto Resume is still in use here, so nothing was removed:'
+        Fail 'Antigravity Auto Resume is still in use here, so nothing was removed:'
         foreach ($line in $blockers) { Write-Host ('       ' + $line) }
         Write-Host '       Close it, and run this uninstaller again.'
         exit 1
@@ -1744,7 +1744,7 @@ if ($Uninstall) {
         $path = Join-Path $OwnedHome $file
         if ((Test-Path -LiteralPath $path) -and -not (Remove-OwnedItem $path)) {
             Fail 'A program file is still in use and could not be removed.'
-            Write-Host '       Close Codex Auto Resume and run this uninstaller again.'
+            Write-Host '       Close Antigravity Auto Resume and run this uninstaller again.'
             Write-Host 'The installed runtime was kept so this uninstall can be retried.'
             exit 1
         }
@@ -2053,7 +2053,7 @@ function Start-StoppedWatcher {
         }
     }
     Warn 'The watcher that was stopped for this update is not running, so nothing is being recovered now.'
-    Write-Host '       Open Start Menu > Codex Auto Resume and use Start watcher, or sign out and back in.'
+    Write-Host '       Open Start Menu > Antigravity Auto Resume and use Start watcher, or sign out and back in.'
 }
 
 # From here on, the Dashboard windows an update asks to close (below) open again on every way out, through the
@@ -2492,7 +2492,7 @@ try {
         # A watcher stopped for this update that the failed setup did not start again is said, not left unsaid.
         if ($watcherWasRunning -and (Invoke-Setup @('watcher-running')) -ne 0) {
             Warn 'The watcher that was stopped for this update is not running, so nothing is being recovered now.'
-            Write-Host '       Open Start Menu > Codex Auto Resume and use Start watcher, or run this again.'
+            Write-Host '       Open Start Menu > Antigravity Auto Resume and use Start watcher, or run this again.'
         }
         exit 1
     }
@@ -2539,12 +2539,12 @@ try {
         if ($upgrade) { Write-Host $keptLine }
         else { Write-Host 'Installed.' }
         Write-Host 'The watcher could not be confirmed running, so nothing is being watched yet.'
-        Write-Host 'Open Start Menu > Codex Auto Resume and use Start watcher, or run this again.'
+        Write-Host 'Open Start Menu > Antigravity Auto Resume and use Start watcher, or run this again.'
     } elseif ($previousWatcherStillRunning) {
         Write-Host $keptLine
         Write-Host 'The previous version of the watcher was asked to stop and is still finishing'
         Write-Host 'what it was doing; nothing was ended by force. Once it has stopped, open'
-        Write-Host 'Start Menu > Codex Auto Resume and use Start watcher - or sign out and back in.'
+        Write-Host 'Start Menu > Antigravity Auto Resume and use Start watcher - or sign out and back in.'
     } elseif ($watcherLeftStopped) {
         # The setup window reads the line after $keptLine for its Finish page (InstallerFlow.LeftStoppedLine).
         Write-Host $keptLine
@@ -2552,7 +2552,7 @@ try {
         Write-Host ('The watcher was not running before this ' + $what + ', so it was left stopped; nothing is being watched yet.')
         # v0.6.24: which - a watcher that ended by itself is started again ($watcherStartedAgain, below).
         Write-Host 'It had been stopped, or had ended with a restart, a shutdown or a sign-out, or had never started.'
-        Write-Host 'Open Start Menu > Codex Auto Resume and use Start watcher, or use Start watcher on the Dashboard.'
+        Write-Host 'Open Start Menu > Antigravity Auto Resume and use Start watcher, or use Start watcher on the Dashboard.'
     } elseif ($watcherStartedAgain) {
         Write-Host $keptLine
         $what = if ($repair) { 'repair' } else { 'update' }
@@ -2567,7 +2567,7 @@ try {
     }
     Write-Host ''
     Write-Host 'To change anything: open Codex and ask "open auto resume settings",'
-    Write-Host 'or use Start Menu > Codex Auto Resume.'
+    Write-Host 'or use Start Menu > Antigravity Auto Resume.'
     exit 0
 } finally {
     # Every way out before the setup step - a put-back installation, a stop, an error - starts the stopped watcher again.

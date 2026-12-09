@@ -70,7 +70,7 @@ class NativeStderrTests(unittest.TestCase):
     def test_verify_home_failing_with_stderr_gives_the_installers_refusal(self):
         done = self.run_lifted(block("    $verifier = Join-Path $Payload", "    $OwnedHome = Resolve-Canonical"))
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn("is not a Codex Auto Resume installation", done.stdout, done.stderr)
+        self.assertIn("is not an Antigravity Auto Resume installation", done.stdout, done.stderr)
         self.assertNotIn("NativeCommandError", done.stderr)
 
     def test_a_stderr_line_with_success_still_goes_on(self):

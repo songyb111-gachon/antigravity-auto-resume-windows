@@ -319,7 +319,7 @@ def settings_page(data=None, theme=None, design=None, text=None, face=None, day=
     return (
         "<!doctype html>" + root + "<head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>Codex Auto Resume</title><style>%s</style>%s%s</head>"
+        "<title>Antigravity Auto Resume</title><style>%s</style>%s%s</head>"
         "<body><div id=\"root\"></div>%s%s%s<script>%s</script></body></html>"
         % (_STYLE, text_scale_style(textsize.read() if text is None else text),
            typeface_style(typeface.ui_face() if face is None else face), catalog, catalogs, seed, _SCRIPT))

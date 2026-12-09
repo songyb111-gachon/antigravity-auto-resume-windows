@@ -242,7 +242,7 @@ def main(argv=None) -> int:
         return EXIT_ERROR
     root = resolve_plugin_root(config)
     if root is None:
-        _complain(home, "no installed codex-auto-resume engine found; not starting")
+        _complain(home, "no installed antigravity-auto-resume engine found; not starting")
         return EXIT_ERROR
     sys.path.insert(0, str(root / "src"))
     if os.environ.pop(AFTER_STOP_MARK, None) and not _after_stop(here, home):
