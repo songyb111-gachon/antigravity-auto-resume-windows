@@ -126,11 +126,15 @@ namespace AntigravityAutoResumeSetup
         // has no console - in front (v0.6.17): this program's window has just closed on Finish, and the Dashboard it
         // started opened behind the windows already there until this program let it come forward (HostApp). Where it
         // cannot be started, it is installed all the same, and the Start menu opens it.
+        // Taken from Codex Auto Resume's v0.6.27 line: never beside one that is open already - opened from the Start menu
+        // while the Finish page stood, still starting as it closed (seen after an update in the Dashboard; the Finish page
+        // had the same race). An open window comes forward instead, and one still starting is left to show itself
+        // (HandOver.OpenOnce, as the Dashboard's update opens the new one).
         private static void OpenDashboard(string home)
         {
             string exe = Path.Combine(home, Dashboard);
             if (!File.Exists(exe)) return;
-            HostApp.StartInFront(exe, null, home);
+            HandOver.OpenOnce(exe, home);
         }
 
         /// What the window reads from the archive it carries: its entries' names, its version and the catalogs.

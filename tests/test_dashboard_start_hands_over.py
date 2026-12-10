@@ -149,14 +149,17 @@ class StartSourceTests(unittest.TestCase):
         self.assertIn("SettingsForm.HandOverTo(Application.ExecutablePath, SettingsForm.HandOverPage(argv))", main)
 
     def test_it_asks_only_windows_forms_windows_of_other_processes_under_the_one_mark(self):
-        body = guiscan.member_body("SettingsForm", "HandOverTo")
+        # Taken from Codex Auto Resume's v0.6.27 line: the asking lives in gui/HostApp.cs (HandOver), which the setup
+        # program compiles too, and the window's HandOverTo hands it there.
+        self.assertIn("return HandOver.To(exe, page);", guiscan.member_body("SettingsForm", "HandOverTo"))
+        body = guiscan.member_body("HandOver", "To")
         self.assertIn("process == own", body)
         self.assertIn("StartsWith(FormsClass, StringComparison.Ordinal)", body)
         self.assertIn("GetWindow(window, GwOwner) != IntPtr.Zero", body)
-        ask = guiscan.member_body("SettingsForm", "AskToComeForward")
+        ask = guiscan.member_body("HandOver", "AskToComeForward")
         self.assertIn("copy.Data = new IntPtr(OpenRequestMark);", ask)
         self.assertIn("answer.ToInt64() == OpenRequestTaken", ask)
-        self.assertIn('FormsClass = "%s"' % handover.FORMS_CLASS, guiscan.type_body("SettingsForm", "gui/WindowReopen.cs"))
+        self.assertIn('FormsClass = "%s"' % handover.FORMS_CLASS, guiscan.type_body("HandOver", "gui/HostApp.cs"))
 
 
 if __name__ == "__main__":

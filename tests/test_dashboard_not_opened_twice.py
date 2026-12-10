@@ -217,13 +217,16 @@ class NotOpenedTwiceTests(unittest.TestCase):
 
 class NotOpenedTwiceSourceTests(unittest.TestCase):
     def test_it_asks_and_looks_before_it_starts_one(self):
-        body = guiscan.member_body("SettingsForm", "OpenNewDashboard")
-        start = body.index("HostApp.StartInFront(exe, null, root)")
-        self.assertLess(body.index('HandOverTo(exe, "")'), start)
+        # The ask-then-look-then-start lives in gui/HostApp.cs (HandOver.OpenOnce), which the setup program's Finish
+        # compiles too (tests/test_setup_finish_opens_once.py).
+        self.assertIn("return HandOver.OpenOnce(exe, root);", guiscan.member_body("SettingsForm", "OpenNewDashboard"))
+        body = guiscan.member_body("HandOver", "OpenOnce")
+        start = body.index("HostApp.StartInFront(exe, null, directory)")
+        self.assertLess(body.index('To(exe, "")'), start)
         self.assertLess(body.index("RunsAlready(exe)"), start)
 
     def test_it_looks_for_that_very_program_in_other_processes(self):
-        body = guiscan.member_body("SettingsForm", "RunsAlready")
+        body = guiscan.member_body("HandOver", "RunsAlready")
         self.assertIn("process.Id != own", body)
         self.assertIn("SameFile(ProgramOf(process.Id)), target, StringComparison.OrdinalIgnoreCase", body)
 

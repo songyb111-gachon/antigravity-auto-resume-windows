@@ -15,10 +15,13 @@
 // one more argument, `--outside` (Outside), and never relaunches again.
 //
 // Compiled into the settings window and the setup programs alike - the [installer] group of gui/window.sources - so it
-// names nothing of either.
+// names nothing of either. So is HandOver (taken from Codex Auto Resume's v0.6.27 line): the one way both open the
+// installation's Dashboard - an open one is asked to come forward, one still starting is left to show itself, and only
+// where none runs is one started.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -571,6 +574,197 @@ namespace AntigravityAutoResume
             void SelectItem(IntPtr item, uint flags);
             [return: MarshalAs(UnmanagedType.IUnknown)]
             object GetItemObject(uint item, ref Guid interfaceId);
+        }
+    }
+
+    /// Opening the installation's Dashboard where one may be open already (v0.6.20, and taken from Codex Auto Resume's
+    /// v0.6.27 line). A window of that very program that is open - in another process - is asked to come forward (To, as
+    /// win/handover.py asks it, under the mark the window's TakeOpenRequest answers); a process running that program with no
+    /// window to ask yet - one still starting, or a version from before v0.6.20 that answers no request - is left to show
+    /// itself (RunsAlready); only where neither is found is one started (OpenOnce). The Dashboard's own start asks first
+    /// (SettingsForm.HandOverTo in Program.Main), the Dashboard after an update or another version
+    /// (SettingsForm.OpenNewDashboard) and the setup program's Finish (SetupWindow.OpenDashboard) open through OpenOnce: two
+    /// Dashboards stood on top of each other when one opened from the Start menu was still starting as the Finish page closed.
+    internal static class HandOver
+    {
+        // The open request: a WM_COPYDATA under OpenRequestMark, answered OpenRequestTaken - SettingsForm's own, which
+        // receives it (gui/WindowReopen.cs), and win/handover.py's, which sends it too.
+        internal const int WM_COPYDATA = 0x004A;
+        internal const long OpenRequestMark = 0x41415250;
+        internal const int OpenRequestTaken = 0x4F50454E;
+        private const int OpenRequestWait = 3000;          // the window answers at once and comes forward afterwards
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct CopyData { public IntPtr Data; public int Size; public IntPtr Bytes; }
+
+        private const int SmtoAbortIfHung = 0x0002;
+        private const int GwOwner = 4;
+        private const int QueryLimitedInformation = 0x1000;
+        private const string FormsClass = "WindowsForms10.";
+
+        private delegate bool EachWindow(IntPtr window, IntPtr data);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EachWindow each, IntPtr data);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr window);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindow(IntPtr window, int command);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+
+        [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")]
+        private static extern IntPtr SendOpenRequest(IntPtr window, int message, IntPtr wParam, ref CopyData data, int flags,
+                                                     int milliseconds, out IntPtr answer);
+
+        [DllImport("user32.dll", EntryPoint = "AllowSetForegroundWindow")]
+        private static extern bool LetComeForward(int process);
+
+        [DllImport("kernel32.dll", EntryPoint = "OpenProcess")]
+        private static extern IntPtr OpenProcessToRead(int access, bool inherit, int process);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
+
+        [DllImport("kernel32.dll", EntryPoint = "CloseHandle")]
+        private static extern bool CloseProcess(IntPtr process);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetLongPathName(string path, StringBuilder longer, int size);
+
+        /// The installation's Dashboard `exe`, opened once: an open window of it comes forward where it is, one that
+        /// runs already is left to show itself, and otherwise it is started in front (HostApp.StartInFront) in
+        /// `directory`. True when one came forward, runs or was started; false only where it could not be started.
+        internal static bool OpenOnce(string exe, string directory)
+        {
+            if (To(exe, "") || RunsAlready(exe)) return true;
+            return HostApp.StartInFront(exe, null, directory);
+        }
+
+        /// True when a window of the program `exe` that is already open - in another process - took the request to come
+        /// forward on `page` ("" where it is). Only top-level, visible, unowned Windows Forms windows of processes whose
+        /// program is that very file are asked, as win/handover.py asks them. Nothing here throws: a question Windows
+        /// cannot answer is a window not found, and the start goes on as it always did.
+        internal static bool To(string exe, string page)
+        {
+            try
+            {
+                string target = SameFile(exe);
+                if (target == null) return false;
+                int own = OwnProcess.Id;
+                var asked = new List<KeyValuePair<IntPtr, int>>();
+                var programs = new Dictionary<int, bool>();
+                EachWindow each = delegate(IntPtr window, IntPtr data)
+                {
+                    try
+                    {
+                        if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero) return true;
+                        int process;
+                        GetWindowThreadProcessId(window, out process);
+                        if (process == 0 || process == own) return true;
+                        var kind = new StringBuilder(256);
+                        if (GetClassName(window, kind, kind.Capacity) == 0 ||
+                            !kind.ToString().StartsWith(FormsClass, StringComparison.Ordinal)) return true;
+                        bool ours;
+                        if (!programs.TryGetValue(process, out ours))
+                        {
+                            ours = string.Equals(SameFile(ProgramOf(process)), target, StringComparison.OrdinalIgnoreCase);
+                            programs[process] = ours;
+                        }
+                        if (ours) asked.Add(new KeyValuePair<IntPtr, int>(window, process));
+                    }
+                    catch (Exception) { /* a window Windows cannot tell about is not ours */ }
+                    return true;
+                };
+                EnumWindows(each, IntPtr.Zero);
+                GC.KeepAlive(each);
+                foreach (var pair in asked)
+                    if (AskToComeForward(pair.Key, pair.Value, page ?? "")) return true;
+            }
+            catch (Exception) { /* none found: the start goes on */ }
+            return false;
+        }
+
+        /// Whether a process other than this one runs the program `exe` - that very file, by its full path, as To
+        /// tells windows of it - whether or not it has a window on screen yet, and whatever version it is: the one question
+        /// a Dashboard from before v0.6.20, which answers no open request, can still be asked. Nothing here throws: a
+        /// process Windows cannot tell about is not that program.
+        internal static bool RunsAlready(string exe)
+        {
+            try
+            {
+                string target = SameFile(exe);
+                if (target == null) return false;
+                int own = OwnProcess.Id;
+                foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(target)))
+                {
+                    using (process)
+                    {
+                        try
+                        {
+                            if (process.Id != own &&
+                                string.Equals(SameFile(ProgramOf(process.Id)), target, StringComparison.OrdinalIgnoreCase))
+                                return true;
+                        }
+                        catch (Exception) { /* gone, or not to be read: not that program */ }
+                    }
+                }
+            }
+            catch (Exception) { /* none found */ }
+            return false;
+        }
+
+        /// The program process `process` runs, by its full path, or null.
+        private static string ProgramOf(int process)
+        {
+            IntPtr handle = OpenProcessToRead(QueryLimitedInformation, false, process);
+            if (handle == IntPtr.Zero) return null;
+            try
+            {
+                var name = new StringBuilder(32768);
+                int size = name.Capacity;
+                return QueryFullProcessImageName(handle, 0, name, ref size) ? name.ToString(0, size) : null;
+            }
+            finally { CloseProcess(handle); }
+        }
+
+        /// One spelling of a file's path whatever it was written as - long names, a full path - compared without case.
+        private static string SameFile(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string full = Path.GetFullPath(path);
+            var longer = new StringBuilder(32768);
+            int length = GetLongPathName(full, longer, longer.Capacity);
+            return length > 0 && length < longer.Capacity ? longer.ToString() : full;
+        }
+
+        /// Asks one window to come forward on `page`; true when it answered OpenRequestTaken.
+        private static bool AskToComeForward(IntPtr window, int process, string page)
+        {
+            byte[] bytes = Encoding.Unicode.GetBytes(page);
+            IntPtr buffer = Marshal.AllocHGlobal(Math.Max(1, bytes.Length));
+            try
+            {
+                Marshal.Copy(bytes, 0, buffer, bytes.Length);
+                var copy = new CopyData();
+                copy.Data = new IntPtr(OpenRequestMark);
+                copy.Size = bytes.Length;
+                copy.Bytes = bytes.Length > 0 ? buffer : IntPtr.Zero;
+                // A person just started it: this process may bring a window forward, and lets the window do it itself.
+                try { LetComeForward(process); }
+                catch (Exception) { /* the window still takes it, behind whatever is in front */ }
+                IntPtr answer;
+                IntPtr sent = SendOpenRequest(window, WM_COPYDATA, IntPtr.Zero, ref copy, SmtoAbortIfHung, OpenRequestWait,
+                                              out answer);
+                return sent != IntPtr.Zero && answer.ToInt64() == OpenRequestTaken;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
         }
     }
 }
