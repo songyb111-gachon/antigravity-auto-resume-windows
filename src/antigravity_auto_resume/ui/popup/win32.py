@@ -215,6 +215,8 @@ def _declare():
         _signature(user32.UnregisterClassW, W.BOOL, W.LPCWSTR, H)
         _signature(user32.DestroyWindow, W.BOOL, H)
         _signature(user32.ShowWindow, W.BOOL, H, I)
+        _signature(user32.IsIconic, W.BOOL, H)
+        _signature(user32.IsWindowVisible, W.BOOL, H)
         _signature(user32.SetWindowPos, W.BOOL, H, H, I, I, I, I, U)
         _signature(user32.GetWindowLongW, C.c_long, H, I)
         _signature(user32.SetWindowLongW, C.c_long, H, I, C.c_long)
