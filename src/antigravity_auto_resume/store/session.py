@@ -10,6 +10,7 @@ from pathlib import Path
 import sqlite3
 import time
 from typing import Any, Iterator
+from ..config import is_link
 from .errors import StateFromNewerVersion, StoreError, UpgradePending
 from .columns import NOTICE_SELECT, RECORD_SELECT
 from .schema import MARKED, SCHEMA_VERSION, _TABLES_V4, marked, readable_from
@@ -29,7 +30,7 @@ class SessionMixin:
         # (READABLE_FROM), opened as that, this version's own columns by name, and what that version added passed over.
         self._record_sql = "SELECT * FROM interruptions"
         try:
-            if self.state_dir.is_symlink() or self.path.is_symlink():
+            if is_link(self.state_dir) or is_link(self.path):
                 raise StoreError("State paths must not be symbolic links")
             self.state_dir.mkdir(parents=True, exist_ok=True)
             was_present = self.path.exists()

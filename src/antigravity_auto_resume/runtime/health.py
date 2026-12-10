@@ -58,12 +58,13 @@ class Health:
         if answer == memguard.OK:
             return False
         detail = {"used": memguard.mib(self.private), "limit": memguard.limit_mib(values)}
-        self.warned = True
         if answer == memguard.WARN:
             self._log("the watcher uses %d MiB of memory, more than the %d MiB the memory guard allows; "
                       "it goes on" % (detail["used"], detail["limit"]))
             self._notice(NoticeKind.MEMORY_WARNING.value, detail, final=False)
+            self.warned = True          # only once a notice went out: a failed one is tried again at the next look
             return False
+        self.warned = True
         self._log("the watcher uses %d MiB of memory, more than the %d MiB the memory guard allows; "
                   "stopping before the next tick" % (detail["used"], detail["limit"]))
         self._notice(NoticeKind.MEMORY_STOPPED.value, detail, final=True)

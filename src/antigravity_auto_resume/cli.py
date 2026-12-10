@@ -118,12 +118,23 @@ COMMANDS = {
 }
 
 
+def _utf8_when_not_a_console() -> None:
+    """A pipe or a file gets UTF-8, so text in any language is not lost; a console keeps its own encoding."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError, OSError):
+            pass                # a replaced stream (a test's StringIO) has no reconfigure
+
+
 def main(argv=None) -> int:
+    _utf8_when_not_a_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         return COMMANDS[args.command](args)
-    except (CliError, config.ConfigError, StoreError, startup.StartupError) as exc:
+    except (CliError, config.ConfigError, StoreError, startup.StartupError, FileExistsError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return EXIT_ERROR
     except KeyboardInterrupt:

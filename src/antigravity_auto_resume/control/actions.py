@@ -97,6 +97,8 @@ class ActionsMixin:
                     if result is None:
                         raise ControlError("no such interruption", code="no_such_interruption")
                     record = store.get(key)
+                    if record is None:      # gone between the cancel and this read
+                        raise ControlError("no such interruption", code="no_such_interruption")
                 break
             except ControlError:
                 raise

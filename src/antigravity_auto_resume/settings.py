@@ -610,7 +610,8 @@ def read(path: Path) -> dict:
         return defaults()               # gone between the look and the read: no file
     except OSError as exc:
         raise Unreadable(type(exc).__name__, True) from None
-    except (ValueError, UnicodeError) as exc:
+    except (ValueError, UnicodeError, RecursionError) as exc:
+        # A file nested deeper than JSON's reader allows raises RecursionError: it is no readable JSON.
         raise Unreadable(type(exc).__name__, False) from None
     if too_large:
         raise Unreadable("too_large", False)

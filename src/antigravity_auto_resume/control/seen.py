@@ -97,7 +97,7 @@ class SeenMixin:
                 value = None if isinstance(value, bool) or not isinstance(value, (int, float)) else float(value)
             except OSError:
                 return None, "unreadable"
-            except (ValueError, AttributeError, OverflowError, TypeError):
+            except (ValueError, AttributeError, OverflowError, TypeError, RecursionError):
                 value = None
         answer = (value, "ok") if value is not None and math.isfinite(value) and value >= 0 else (None, "invalid")
         self._seen = (stamp, answer)

@@ -85,13 +85,22 @@ def row_problem(row, kinds=frozenset(), widened=frozenset(), composed=False):
     return None
 
 
+_NOT_A_WORD = object()
+
+
+def _word(value):
+    """`value` where it can be a kind word (a string, or none at all); anything else - a list or an object a damaged
+    first line holds - as a value no kind names, so the conversation is passed over instead of the read raising."""
+    return value if value is None or isinstance(value, str) else _NOT_A_WORD
+
+
 def originator_taken(source, first, kinds=frozenset(), widened=frozenset()) -> bool:
     """Whether a first line's (`first`, its session_meta payload) originator is one of a kind taken up whose rows have
     `source` - for a kind of FORKS_ONLY, only where the line names the conversation it was forked from - or, on the app's
     row while the plug widens to every desktop conversation, any originator but the deny-list's (`widened_originator`)."""
     if not isinstance(first, dict):
         return False
-    originator = first.get("originator")
+    originator = _word(first.get("originator"))
     return (any(source == shape[0] and originator in shape[2] and (kind not in FORKS_ONLY or forked(first))
                 for kind, shape in _shapes(kinds))
             or (source == WIDENED[0] and widened_originator(originator, widened)))
@@ -114,7 +123,8 @@ def kind_of(source, payload, kinds=frozenset(), widened=frozenset()):
     if not isinstance(payload, dict):
         return None
     found = next((kind for kind, shape in _shapes(kinds) if source == shape[0] and payload.get("source") == shape[1]
-                  and payload.get("originator") in shape[2] and (kind not in FORKS_ONLY or forked(payload))), None)
+                  and _word(payload.get("originator")) in shape[2] and (kind not in FORKS_ONLY or forked(payload))),
+                 None)
     if found is None and (source, payload.get("source")) == WIDENED and widened_originator(payload.get("originator"),
                                                                                            widened):
         return "desktop"

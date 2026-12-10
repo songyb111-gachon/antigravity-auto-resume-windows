@@ -195,7 +195,10 @@ def sources_for(control) -> list:
         named = []
     for number, entry in enumerate(named if isinstance(named, list) else [], 2):
         if isinstance(entry, dict) and isinstance(entry.get("path"), str):
-            found.append((number, LocalSource(Path(entry["path"]), chains=chains)))
+            try:
+                found.append((number, LocalSource(Path(entry["path"]), chains=chains)))
+            except Exception:
+                continue                # a home whose reader cannot be made is skipped, as Rescan skips it
     return found
 
 

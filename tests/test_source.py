@@ -108,6 +108,29 @@ class DetectionTests(unittest.TestCase):
         self.assertIsNone(_choose_reset({}, 1788628349)["reset_at"])
         self.assertIsNone(_choose_reset({"premium": {"primary": {"used_percent": 100}}}, 1788628349)["reset_at"])
 
+    def test_a_usage_number_no_float_holds_leaves_the_hint_unknown(self):
+        """A snapshot whose used_percent is an int no float holds is passed over as an invalid window: the hint is
+        unknown, and the read of every other conversation goes on (it raised OverflowError out of the tick)."""
+        huge = 10 ** 400
+        for limits in ({"codex": {"primary": {"used_percent": huge, "resets_at": 1788645827}}},
+                       {"codex": {"secondary": {"used_percent": huge, "resets_at": 1788645827}}}):
+            hint = _choose_reset(limits, 1788628349)
+            self.assertIsNone(hint["reset_at"])
+            self.assertEqual(hint["limit_type"], "unknown")
+        both = {"codex": {"primary": {"used_percent": huge, "resets_at": 1788645827},
+                          "secondary": {"used_percent": 100, "resets_at": 1789108889}}}
+        self.assertEqual(_choose_reset(both, 1788628349)["reset_at"], 1789108889)
+
+    def test_a_first_line_whose_originator_is_not_a_word_is_passed_over(self):
+        """A damaged first line whose originator is a list or an object takes no kind (it raised TypeError, which
+        ended the read of every conversation in that tick)."""
+        from antigravity_auto_resume.codex import eligibility
+        for originator in (["codex_desktop"], {"name": "codex_desktop"}):
+            line = {"originator": originator, "source": "vscode"}
+            self.assertFalse(eligibility.originator_taken("vscode", line))
+            self.assertIsNone(eligibility.kind_of("vscode", line))
+            self.assertFalse(eligibility.originator_taken("vscode", line, widened=frozenset({"every_desktop"})))
+
     def test_low_usage_hint_is_not_adopted_as_reset(self):
         # A fresh low-usage window's far-future reset must not delay the first check.
         low = {"codex": {"primary": {"used_percent": 12, "resets_at": 1788645827}}}
@@ -508,6 +531,20 @@ class LocalSourceTests(unittest.TestCase):
             if turn["ordinal"] in (4, 5, 6):
                 self.assertEqual(turn["reason"], "turn_without_user_item")
         self.assertContentFree(turns)
+
+    def test_later_turns_lists_a_turn_with_no_ordinal_last(self):
+        """A damaged history whose later id holds a turn with a NULL ordinal: the read lists it last instead of
+        raising TypeError out of the sort."""
+        from antigravity_auto_resume.codex import rollout
+        self.later_turn(2)
+        self.later_turn(1, thread=SECOND)
+        with self.db("thread_history_1.sqlite") as db:
+            db.execute("INSERT INTO thread_turns (thread_id, turn_id, rollout_ordinal, status, started_at, "
+                       "completed_at, first_user_item_id) VALUES (?,?,NULL,'completed',?,?,NULL)",
+                       (SECOND, str(uuid.uuid4()), LATER_STARTED, LATER_COMPLETED))
+        with patch.object(self.source, "_following", return_value=(TID, SECOND)):
+            turns = self.source.later_turns(TID, 1, MARKER)
+        self.assertEqual([turn["ordinal"] for turn in turns], [2, rollout.SPAN + 1, None])
 
     def test_later_turns_baseline_is_the_ordinal(self):
         """C6: the baseline is rollout_ordinal > the failed ordinal, nothing else."""

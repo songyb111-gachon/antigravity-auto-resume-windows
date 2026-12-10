@@ -134,6 +134,14 @@ def _item_is_ours(payload, proof):
     return payload.get("clientId") == proof
 
 
+def _finite(value) -> bool:
+    """Whether a number from a usage snapshot is finite - False, not OverflowError, for an int no float holds."""
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def _choose_reset(buckets, completed_at):
     blocked = []
     ambiguity = False
@@ -144,7 +152,7 @@ def _choose_reset(buckets, completed_at):
             if not isinstance(window, dict):
                 continue
             used, reset = window.get("used_percent"), window.get("resets_at")
-            if type(used) not in (int, float) or not math.isfinite(used) or used < 0:
+            if type(used) not in (int, float) or not _finite(used) or used < 0:
                 continue
             has_window = True
             if used >= 100:
@@ -165,7 +173,7 @@ def _choose_reset(buckets, completed_at):
     if isinstance(primary, dict):
         used = primary.get("used_percent")
         reset = primary.get("resets_at")
-        if (type(used) in (int, float) and math.isfinite(used) and used >= 90
+        if (type(used) in (int, float) and _finite(used) and used >= 90
                 and epoch(reset) and reset >= completed_at):
             return {"reset_at": reset, "limit_type": "codex:primary_hint", "uncertain": True}
     return {"reset_at": None, "limit_type": "unknown", "uncertain": True}

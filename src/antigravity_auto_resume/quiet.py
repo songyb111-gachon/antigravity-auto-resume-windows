@@ -107,9 +107,13 @@ def postponement_problem(until, now, not_before=None):
 
     A time, later than now and than any postponement the record already has - it only ever moves
     a record later - and no more than a week ahead."""
-    if (isinstance(until, bool) or not isinstance(until, (int, float))
-            or not math.isfinite(until)):
+    if isinstance(until, bool) or not isinstance(until, (int, float)):
         return "invalid_time"
+    try:
+        if not math.isfinite(until):
+            return "invalid_time"
+    except OverflowError:
+        return "invalid_time"           # an int no float can hold
     if until <= now or (not_before is not None and until <= not_before):
         return "not_later"
     if until > now + MAX_POSTPONE_SECONDS:

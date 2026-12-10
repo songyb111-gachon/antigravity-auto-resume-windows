@@ -126,7 +126,7 @@ def _ours(target: Path) -> bool:
         if target.is_symlink() or not target.is_file() or target.stat().st_size > MAX_BYTES:
             return False
         return json.loads(target.read_text(encoding="utf-8")).get("format") == FORMAT
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):
         return False
 
 

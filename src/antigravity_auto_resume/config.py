@@ -141,7 +141,7 @@ class Paths:
 
     def ensure(self) -> None:
         for directory in (self.state_dir, self.logs_dir):
-            if directory.is_symlink() or (directory.exists() and not self.confined(directory)):
+            if is_link(directory) or (directory.exists() and not self.confined(directory)):
                 raise ConfigError("Owned directory is a link/junction escaping the home; refusing")
             directory.mkdir(parents=True, exist_ok=True)
             if not self.confined(directory):

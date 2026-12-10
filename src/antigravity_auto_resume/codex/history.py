@@ -23,6 +23,13 @@ from .payload import (_choose_reset, _item_is_ours, _needing, _queue_has_marker,
                       judge, later_turn, marker_row)
 
 
+def _turn_order(row):
+    """A turn's place by its ordinal; one whose ordinal is not a number (NULL in a damaged history) sorts last
+    instead of raising out of the read."""
+    ordinal = row["rollout_ordinal"]
+    return (0, ordinal) if type(ordinal) is int else (1, 0)
+
+
 class HistoryMixin:
     def _eligibility(self, thread_id: str, strict: bool = False, kinds=None, turn_id=None, widened=None):
         """(its file, None) for a conversation taken up - a person's own desktop one (A15), a kind (P18, `kinds`) or label
@@ -509,7 +516,7 @@ class HistoryMixin:
                 "AND instr(i.item_json,?)>0) AS first_is_ours "
                 "FROM thread_turns t WHERE %s" % where, (marker, *parameters)).fetchall()
         placed = [rollout.placed(row, thread_id, chain.index(row["thread_id"])) for row in rows]
-        return [later_turn(row) for row in sorted(placed, key=lambda row: row["rollout_ordinal"])]
+        return [later_turn(row) for row in sorted(placed, key=_turn_order)]
 
     def turn_observation(self, thread_id: str, turn_id: str, marker: str) -> dict:
         """What happened in one exact turn, content-free: progress is an assistant message, command, file change
