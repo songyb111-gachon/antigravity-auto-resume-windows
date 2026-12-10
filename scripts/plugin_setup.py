@@ -480,7 +480,10 @@ def cmd_status(args) -> int:
 
 def cmd_watcher_running(args) -> int:
     """Whether this installation's watcher runs now, by its mutex, for the installer's last word: 0 when it does,
-    EXIT_UNCONFIRMED when it does not or the probe cannot tell. One line, the words `status` says first.
+    EXIT_ERROR (1) when it provably does not (the mutex was free when asked), EXIT_UNCONFIRMED (2) only when the probe
+    cannot tell. One line, the words `status` says first. The bootstrap reads 1 alone as stopped
+    (Test-CurrentWatcherStopped), so a failed version pick never starts a watcher the person had stopped; v0.6.26
+    answered 2 for both of the last two (the maintainer, 2026-12-11, taken from Codex Auto Resume's v0.6.27 line).
 
     The installer asks it after its health check, where setup could not confirm the watcher it started
     (build/install/install.ps1, scripts/bootstrap.ps1): a watcher that took the mutex after setup's wait ended is
@@ -494,7 +497,7 @@ def cmd_watcher_running(args) -> int:
         # Diagnostics shows is another process, and is untouched.
         l10n.set_preference("en")
     say({True: "watcher_running", False: "watcher_stopped", None: "watcher_unknown"}[running])
-    return EXIT_OK if running is True else EXIT_UNCONFIRMED
+    return {True: EXIT_OK, False: EXIT_ERROR}.get(running, EXIT_UNCONFIRMED)
 
 
 def cmd_pending(args) -> int:

@@ -542,8 +542,9 @@ class BridgeTests(unittest.TestCase):
                 self.assertEqual(self.bridge.looked_again(self.home, started), expected)
 
     def test_watcher_running_answers_by_the_mutex_now(self):
-        """What install.ps1 and the bootstrap's check-over ask after setup could not confirm the watcher: 0 only
-        while the watcher holds its mutex, else 2 - with the words `status` says first."""
+        """What install.ps1 and the bootstrap's check-over ask after setup could not confirm the watcher: 0 while the
+        watcher holds its mutex, 1 when the mutex is free (nothing runs), 2 only when the probe cannot tell - with the
+        words `status` says first."""
         self.pretend_installed()
         args = self.bridge.build_parser().parse_args(["watcher-running"])
         self.assertIs(self.bridge.COMMANDS["watcher-running"], self.bridge.cmd_watcher_running)
@@ -552,7 +553,9 @@ class BridgeTests(unittest.TestCase):
             output = io.StringIO()
             with patch.object(self.bridge, "runtime_home", return_value=self.home), contextlib.redirect_stdout(output):
                 return self.bridge.COMMANDS[args.command](args), output.getvalue().strip()
-        self.assertEqual(ask(), (self.bridge.EXIT_UNCONFIRMED, l10n.message("watcher_stopped")))
+        self.assertEqual(ask(), (self.bridge.EXIT_ERROR, l10n.message("watcher_stopped")))
+        with patch.object(self.bridge, "watcher_seen", return_value=None):
+            self.assertEqual(ask(), (self.bridge.EXIT_UNCONFIRMED, l10n.message("watcher_unknown")))
         holder = MutexHolder(self.home)
         self.addCleanup(holder.stop)
         holder.take.set()
