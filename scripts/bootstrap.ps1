@@ -2349,6 +2349,36 @@ function Test-CurrentWatcherStopped {
     return $null
 }
 
+function Get-StateBackupKeys {
+    # The state copies a conversion leaves (state.v<N>-backup-<stamp>.sqlite) in the home's config folder, each as its
+    # name, write time and length: what Find-NewStateBackup compares after the conversion.
+    param([string]$Home_)
+    $keys = @{}
+    $config = Join-Path $Home_ 'config'
+    foreach ($copy in @(Get-ChildItem -LiteralPath $config -File -Filter 'state.v*-backup-*.sqlite' -ErrorAction SilentlyContinue)) {
+        $keys[$copy.Name + '|' + $copy.LastWriteTimeUtc.Ticks + '|' + $copy.Length] = $true
+    }
+    return $keys
+}
+
+function Find-NewStateBackup {
+    <#
+        The copy of the state this run's conversion took: a state.v<N>-backup-*.sqlite that was not in the config folder,
+        as it is now, before the conversion (-Before, from Get-StateBackupKeys) - never one chosen by its time, which an
+        earlier pick's copy passes when the clock was set back since, and then sorts first by its later name. Its full
+        path, or '' when there is none.
+    #>
+    param([string]$Home_, [hashtable]$Before)
+    $config = Join-Path $Home_ 'config'
+    $new = @(Get-ChildItem -LiteralPath $config -File -Filter 'state.v*-backup-*.sqlite' -ErrorAction SilentlyContinue |
+             Where-Object { $_.Name -cmatch '^state\.v[345]-backup-[0-9]{8}T[0-9]{6}Z\.sqlite\z' -and
+                            -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+                            -not $Before.ContainsKey($_.Name + '|' + $_.LastWriteTimeUtc.Ticks + '|' + $_.Length) } |
+             Sort-Object -Property Name -Descending)
+    if ($new.Count -eq 0) { return '' }
+    return $new[0].FullName
+}
+
 function Restore-AfterFailedPick {
     <#
         After Install another version...'s installer failed (-Pick, a non-zero exit) while the version that was
@@ -2360,22 +2390,26 @@ function Restore-AfterFailedPick {
         which writes the entry again and starts the watcher (only where it would run at sign-in when none ran before:
         -WasStopped). Where the installer replaced the program files before it failed, the version it installed
         owns the converted state, and nothing is put back. Returns 'restored', or 'replaced' for that case.
+        -Backup: the copy this run's conversion took (Find-NewStateBackup), the only one taken when it is given ('' when
+        none was found); the pick route always gives it, so a clock set back never puts an earlier pick's copy back.
     #>
     param([string]$Home_, [string]$Installed, [string]$Converted, [datetime]$Since, [string]$KeptCopy,
-          [switch]$NoStartup, [switch]$WasStopped)
+          [switch]$NoStartup, [switch]$WasStopped, [string]$Backup)
     $now = Get-InstalledVersion -Home_ $Home_
     if (-not $now -or [string]$now -cne $Installed) {
         Step 'The installer stopped after it had replaced the program files; read its messages above.'
         return 'replaced'
     }
     Step ('v' + $Installed + ' is still installed. Putting back what was changed for the other version.')
+    $byName = $PSBoundParameters.ContainsKey('Backup')
     if ($Converted -clike 'converted *') {
         $config = Join-Path $Home_ 'config'
         $state = Join-Path $config 'state.sqlite'
         $copies = @(Get-ChildItem -LiteralPath $config -File -Filter 'state.v*-backup-*.sqlite' -ErrorAction SilentlyContinue |
                     Where-Object { $_.Name -cmatch '^state\.v[345]-backup-[0-9]{8}T[0-9]{6}Z\.sqlite\z' -and
-                                   $_.LastWriteTimeUtc -ge $Since.ToUniversalTime().AddSeconds(-2) -and
                                    -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } |
+                    Where-Object { if ($byName) { $Backup -and $_.FullName -ceq $Backup }
+                                   else { $_.LastWriteTimeUtc -ge $Since.ToUniversalTime().AddSeconds(-2) } } |
                     Sort-Object -Property Name -Descending)
         if ($copies.Count -eq 0) {
             Fail 'The state stays converted for the older version: the copy taken before the conversion was not found.'
@@ -3061,10 +3095,14 @@ try {
             try { [IO.File]::Copy($pickKept, $pickKeptCopy, $true) } catch { }
         }
         $converted = 'nothing'
+        $pickBackup = ''
         if ($pickConvert) {
             Step 'Converting the state for the older version, after asking the watcher to stop. A copy of it'
             Step 'as it is now is kept beside it.'
+            # Which copy is this run's, by what the folder held before (Find-NewStateBackup), not by the clock.
+            $pickBackupsBefore = Get-StateBackupKeys -Home_ $installHome
             $converted = Convert-StateForOlder -Home_ $installHome -To $pickSchema
+            $pickBackup = Find-NewStateBackup -Home_ $installHome -Before $pickBackupsBefore
             if ($converted -ceq 'watcher-running') {
                 Fail 'The watcher did not stop within a minute; it was asked to, and was not stopped any other way.'
                 Write-Host 'pick: refused watcher-running'
@@ -3134,7 +3172,7 @@ try {
         Write-Host ''
         $null = Restore-AfterFailedPick -Home_ $installHome -Installed ([string]$installed) -Converted $converted `
                                         -Since $pickSince -KeptCopy $pickKeptCopy -NoStartup:$NoStartup `
-                                        -WasStopped:($pickWatcherStopped -eq $true)
+                                        -WasStopped:($pickWatcherStopped -eq $true) -Backup $pickBackup
     }
     exit $code
 } catch {
