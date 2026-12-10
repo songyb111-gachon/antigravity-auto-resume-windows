@@ -403,10 +403,18 @@ namespace AntigravityAutoResume
 
         /// This installation's Dashboard, the new version the update has just put in place, started by its full path -
         /// in front, which this window, where Open the Dashboard was just pressed, lets it be (v0.6.17).
+        ///
+        /// Taken from Codex Auto Resume's v0.6.27 line: never beside one of the new installation that is open already - a
+        /// person opened it from the Start menu while the Finish page stood, say. The new process asks an open window to
+        /// take its start too (HandOverTo in Main), but only one that is on screen: one still starting, or of a version from
+        /// before v0.6.20, which answers nothing, was not asked, and two Dashboards stood on top of each other. So the window
+        /// that is open is asked to come forward here, and where it does not answer, a Dashboard running that very program
+        /// (RunsAlready) is left to show itself: nothing is started, and this window closes as it always did.
         private static bool OpenNewDashboard(string root)
         {
             string exe = Path.Combine(root, "AntigravityAutoResumeSettings.exe");
             if (!File.Exists(exe)) return false;
+            if (HandOverTo(exe, "") || RunsAlready(exe)) return true;
             return HostApp.StartInFront(exe, null, root);
         }
 

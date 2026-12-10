@@ -932,6 +932,35 @@ namespace AntigravityAutoResume
             return false;
         }
 
+        /// Whether a process other than this one runs the program `exe` - that very file, by its full path, as HandOverTo
+        /// tells windows of it - whether or not it has a window on screen yet, and whatever version it is: the one question
+        /// a Dashboard from before v0.6.20, which answers no open request, can still be asked (taken from Codex Auto
+        /// Resume's v0.6.27 line). Nothing here throws: a process Windows cannot tell about is not that program.
+        internal static bool RunsAlready(string exe)
+        {
+            try
+            {
+                string target = SameFile(exe);
+                if (target == null) return false;
+                int own = OwnProcess.Id;
+                foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(target)))
+                {
+                    using (process)
+                    {
+                        try
+                        {
+                            if (process.Id != own &&
+                                string.Equals(SameFile(ProgramOf(process.Id)), target, StringComparison.OrdinalIgnoreCase))
+                                return true;
+                        }
+                        catch (Exception) { /* gone, or not to be read: not that program */ }
+                    }
+                }
+            }
+            catch (Exception) { /* none found */ }
+            return false;
+        }
+
         /// The program process `process` runs, by its full path, or null.
         private static string ProgramOf(int process)
         {
