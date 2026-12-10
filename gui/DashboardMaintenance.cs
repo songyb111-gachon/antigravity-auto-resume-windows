@@ -366,7 +366,7 @@ namespace AntigravityAutoResume
             // v0.6.16, the owner: what ran before an update runs again on the new version by itself - this Dashboard
             // too. The installer starts the watcher again (install.ps1, --watcher-was-stopped); the new Dashboard is
             // opened here, and this one, the old version's, closes.
-            if (answer == "installed" && window.OpenDashboard && OpenNewDashboard(root))
+            if (answer == "installed" && window.OpenDashboard && OpenNewDashboard(root, PageArgument()))
             {
                 Close();
                 return;
@@ -410,12 +410,29 @@ namespace AntigravityAutoResume
         /// before v0.6.20, which answers nothing, was not asked, and two Dashboards stood on top of each other. So the window
         /// that is open is asked to come forward here, and where it does not answer, a Dashboard running that very program
         /// (RunsAlready) is left to show itself: nothing is started, and this window closes as it always did. The setup
-        /// program's Finish opens it the same way (HandOver.OpenOnce, gui/HostApp.cs, which both compile).
-        private static bool OpenNewDashboard(string root)
+        /// program's Finish opens it the same way (HandOver.OpenOnce, gui/HostApp.cs, which both compile). Started, it
+        /// opens on `page`, the page this window stood on (PageArgument; null: the Overview).
+        private static bool OpenNewDashboard(string root, string page)
         {
             string exe = Path.Combine(root, "AntigravityAutoResumeSettings.exe");
             if (!File.Exists(exe)) return false;
-            return HandOver.OpenOnce(exe, root);
+            return HandOver.OpenOnce(exe, root, page);
+        }
+
+        /// Taken from Codex Auto Resume's v0.6.27 line: the page this window stands on, as the word its own reopen writes
+        /// (ReopenArguments, and the advanced edition's pages through ReopenArgumentsWritten) - for the new version's
+        /// Dashboard an update or a pick this window starts opens: `--page=<name>`, or null where it names none (the new
+        /// window opens on the Overview, as it always did). Handed to OpenNewDashboard's start. The word is read from
+        /// ReopenArguments itself, so the reopen's one call of the point stays the only one and the standard window is
+        /// still the very file it would be without the points (tests/test_edition_window.py); where, how large and in
+        /// which theme are the reopen's own and are not passed on.
+        private string PageArgument()
+        {
+            string written = ReopenArguments(currentPage ?? firstPage, null, Rectangle.Empty, false, null, null, 1,
+                                             Padding.Empty, null);
+            foreach (string word in written.Split(' '))
+                if (word.StartsWith("--page=", StringComparison.Ordinal)) return word;
+            return null;
         }
 
         /// The identity of the process holding the watcher's heartbeat, or null where there

@@ -44,7 +44,7 @@ static class OpenOnceProbe
 {
     static int Main(string[] args)
     {
-        try { Console.Write(HandOver.OpenOnce(args[0], args[1]) ? "True" : "False"); return 0; }
+        try { Console.Write(HandOver.OpenOnce(args[0], args[1], null) ? "True" : "False"); return 0; }
         catch (Exception error) { Console.Error.Write(error.ToString()); return 2; }
     }
 }
@@ -156,7 +156,7 @@ def setup_dashboard() -> str:
 class FinishOpensOnceSourceTests(unittest.TestCase):
     def test_finish_opens_the_dashboard_through_the_shared_look(self):
         opened = setup_window_method("OpenDashboard")
-        self.assertIn("HandOver.OpenOnce(exe, home);", opened)
+        self.assertIn("HandOver.OpenOnce(exe, home, null);", opened)
         self.assertNotIn("StartInFront(", opened)
         self.assertNotIn("Process.Start(", opened)
 

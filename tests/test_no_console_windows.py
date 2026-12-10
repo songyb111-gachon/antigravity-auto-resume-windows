@@ -701,12 +701,12 @@ class SetupStartTests(unittest.TestCase):
         # by HostApp.StartInFront since v0.6.17, which WindowStartTests holds to UseShellExecute false.
         self.assertEqual(len(re.findall(r"\bProcess\.Start\(", self.window)), 0)
         # Taken from Codex Auto Resume's v0.6.27 line: opened once, through HandOver.OpenOnce (gui/HostApp.cs), whose one
-        # start is that same HostApp.StartInFront.
-        self.assertIn("HandOver.OpenOnce(exe, home);", self.window)
+        # start is that same HostApp.StartInFront - with no page from the setup.
+        self.assertIn("HandOver.OpenOnce(exe, home, null);", self.window)
         host = _read("gui/HostApp.cs")
         once = host[host.index("internal static bool OpenOnce("):]
         once = once[:once.index("\n        }\n")]
-        self.assertIn("return HostApp.StartInFront(exe, null, directory);", once)
+        self.assertIn("return HostApp.StartInFront(exe, arguments, directory);", once)
         self.assertNotIn("Process.Start(", once)
 
     def test_its_build_gets_no_window(self):

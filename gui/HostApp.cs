@@ -640,11 +640,12 @@ namespace AntigravityAutoResume
 
         /// The installation's Dashboard `exe`, opened once: an open window of it comes forward where it is, one that
         /// runs already is left to show itself, and otherwise it is started in front (HostApp.StartInFront) in
-        /// `directory`. True when one came forward, runs or was started; false only where it could not be started.
-        internal static bool OpenOnce(string exe, string directory)
+        /// `directory`, with `arguments` (the page an update's Dashboard stood on, SettingsForm.PageArgument; null: none).
+        /// True when one came forward, runs or was started; false only where it could not be started.
+        internal static bool OpenOnce(string exe, string directory, string arguments)
         {
             if (To(exe, "") || RunsAlready(exe)) return true;
-            return HostApp.StartInFront(exe, null, directory);
+            return HostApp.StartInFront(exe, arguments, directory);
         }
 
         /// True when a window of the program `exe` that is already open - in another process - took the request to come

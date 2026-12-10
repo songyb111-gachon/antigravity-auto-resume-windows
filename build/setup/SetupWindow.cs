@@ -134,7 +134,7 @@ namespace AntigravityAutoResumeSetup
         {
             string exe = Path.Combine(home, Dashboard);
             if (!File.Exists(exe)) return;
-            HandOver.OpenOnce(exe, home);
+            HandOver.OpenOnce(exe, home, null);
         }
 
         /// What the window reads from the archive it carries: its entries' names, its version and the catalogs.

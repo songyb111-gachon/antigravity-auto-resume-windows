@@ -102,13 +102,13 @@ class SourceTests(unittest.TestCase):
         (InstallUpdate), the window's Open the Dashboard opens the version now installed and this one closes."""
         pick = body("InstallPick")
         closing = pick[pick.index('if (outcome == "installed" && window.OpenDashboard &&'):]
-        self.assertLess(closing.index("if (OpenNewDashboard(root))"), closing.index("Close();"))
+        self.assertLess(closing.index("if (OpenNewDashboard(root, PageArgument()))"), closing.index("Close();"))
         self.assertLess(closing.index("Close();"), closing.index("AfterPick("))
         # The conversion is said before it closes, in the words AfterPick says it with.
-        self.assertLess(closing.index('S("pick.done_converted"'), closing.index("OpenNewDashboard(root)"))
+        self.assertLess(closing.index('S("pick.done_converted"'), closing.index("OpenNewDashboard(root, PageArgument())"))
         self.assertLess(closing.index("AppendConverted(told, converted);"), closing.index("Close();"))
         update = body("InstallUpdate")
-        self.assertIn('if (answer == "installed" && window.OpenDashboard && OpenNewDashboard(root))', update)
+        self.assertIn('if (answer == "installed" && window.OpenDashboard && OpenNewDashboard(root, PageArgument()))', update)
 
     def test_the_window_names_it_an_install_of_another_version(self):
         window = guiscan.read("gui/InstallerWindow.cs")

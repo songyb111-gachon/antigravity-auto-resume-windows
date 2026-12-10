@@ -583,7 +583,7 @@ namespace AntigravityAutoResume
                     AppendConverted(told, converted);
                     Tell(told.ToString());
                 }
-                if (OpenNewDashboard(root))
+                if (OpenNewDashboard(root, PageArgument()))
                 {
                     Close();
                     return;

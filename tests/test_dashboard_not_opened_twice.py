@@ -46,9 +46,11 @@ static class StandInProgram
     static int Main(string[] args)
     {
         string here = AppDomain.CurrentDomain.BaseDirectory;
-        if (args.Length == 0)
+        // Started as a Dashboard is opened: with no arguments, or with the page an update's window stood on.
+        if (args.Length == 0 || args[0].StartsWith("--page=", StringComparison.Ordinal))
         {
-            File.WriteAllText(Path.Combine(here, "started-" + Process.GetCurrentProcess().Id + ".txt"), "started");
+            File.WriteAllText(Path.Combine(here, "started-" + Process.GetCurrentProcess().Id + ".txt"),
+                              args.Length == 0 ? "started" : string.Join(" ", args));
             return 0;
         }
         if (args[0] == "silent") { Thread.Sleep(120000); return 0; }
@@ -121,7 +123,8 @@ $ErrorActionPreference = 'Stop'
 $assembly = [Reflection.Assembly]::LoadFile($env:CAR_EXE)
 $any = [Reflection.BindingFlags]'Static,NonPublic,Public'
 $form = $assembly.GetType('AntigravityAutoResume.SettingsForm', $true)
-$call = [object[]]::new(1); $call[0] = [string]$env:CAR_ROOT
+$call = [object[]]::new(2); $call[0] = [string]$env:CAR_ROOT; $call[1] = $null
+if ($env:CAR_PAGE) { $call[1] = [string]$env:CAR_PAGE }
 [bool]$form.GetMethod('OpenNewDashboard', $any).Invoke($null, $call)
 """
 
@@ -165,14 +168,19 @@ class NotOpenedTwiceTests(unittest.TestCase):
             self.running.kill()
             self.running.wait(10)
 
-    def open_new_dashboard(self):
+    def open_new_dashboard(self, page=None):
         result = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                                  "-File", str(self.script)], capture_output=True, text=True, encoding="utf-8",
                                 errors="replace", timeout=120,
-                                env=dict(os.environ, CAR_EXE=str(self.exe), CAR_ROOT=str(self.root)),
+                                env=dict(self.environment(), CAR_EXE=str(self.exe), CAR_ROOT=str(self.root),
+                                         **({"CAR_PAGE": page} if page else {})),
                                 creationflags=NO_WINDOW)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         return result.stdout.strip() == "True"
+
+    @staticmethod
+    def environment():
+        return {name: value for name, value in os.environ.items() if name.upper() != "CAR_PAGE"}
 
     def started(self, wait):
         deadline = time.monotonic() + wait
@@ -189,6 +197,15 @@ class NotOpenedTwiceTests(unittest.TestCase):
     def test_with_none_open_it_starts_the_new_dashboard(self):
         self.assertTrue(self.open_new_dashboard())
         self.assertEqual(self.started(10), 1)
+        self.assertEqual([mark.read_text(encoding="utf-8") for mark in self.root.glob("started-*.txt")], ["started"])
+
+    def test_the_new_dashboard_is_started_on_the_page_the_old_one_stood_on(self):
+        # Taken from Codex Auto Resume's v0.6.27 line: an update or a pick the window ran itself opens the new
+        # Dashboard on its page (PageArgument, tests/test_update_reopens_on_page.py).
+        self.assertTrue(self.open_new_dashboard("--page=pending"))
+        self.assertEqual(self.started(10), 1)
+        self.assertEqual([mark.read_text(encoding="utf-8") for mark in self.root.glob("started-*.txt")],
+                         ["--page=pending"])
 
     def test_an_open_window_comes_forward_and_none_is_started(self):
         record = Path(self.folder.name) / "asked.txt"
@@ -219,9 +236,9 @@ class NotOpenedTwiceSourceTests(unittest.TestCase):
     def test_it_asks_and_looks_before_it_starts_one(self):
         # The ask-then-look-then-start lives in gui/HostApp.cs (HandOver.OpenOnce), which the setup program's Finish
         # compiles too (tests/test_setup_finish_opens_once.py).
-        self.assertIn("return HandOver.OpenOnce(exe, root);", guiscan.member_body("SettingsForm", "OpenNewDashboard"))
+        self.assertIn("return HandOver.OpenOnce(exe, root, page);", guiscan.member_body("SettingsForm", "OpenNewDashboard"))
         body = guiscan.member_body("HandOver", "OpenOnce")
-        start = body.index("HostApp.StartInFront(exe, null, directory)")
+        start = body.index("HostApp.StartInFront(exe, arguments, directory)")
         self.assertLess(body.index('To(exe, "")'), start)
         self.assertLess(body.index("RunsAlready(exe)"), start)
 

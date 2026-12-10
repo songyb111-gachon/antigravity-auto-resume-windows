@@ -937,13 +937,13 @@ class FrontTests(unittest.TestCase):
         # Taken from Codex Auto Resume's v0.6.27 line: both open it once (HandOver.OpenOnce), which starts it in front
         # where none runs.
         opened = setup_window_method("OpenDashboard")
-        self.assertIn("HandOver.OpenOnce(exe, home);", opened)
+        self.assertIn("HandOver.OpenOnce(exe, home, null);", opened)
         self.assertNotIn("Process.Start(", opened)
         reopened = guiscan.member_body("SettingsForm", "OpenNewDashboard")
-        self.assertIn("HandOver.OpenOnce(exe, root)", reopened)
+        self.assertIn("HandOver.OpenOnce(exe, root, page)", reopened)
         self.assertNotIn("Process.Start(", reopened)
         once = guiscan.member_body("HandOver", "OpenOnce")
-        self.assertIn("HostApp.StartInFront(exe, null, directory)", once)
+        self.assertIn("HostApp.StartInFront(exe, arguments, directory)", once)
         self.assertNotIn("Process.Start(", once)
         started = guiscan.member_body("HostApp", "StartInFront")
         self.assertIn("AllowSetForegroundWindow(started.Id);", started)
