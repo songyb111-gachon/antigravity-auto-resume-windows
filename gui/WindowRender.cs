@@ -1,4 +1,4 @@
-// Codex Auto Resume - the render mode: the window drawing frames of itself, offscreen, for the documentation's
+// Antigravity Auto Resume - the render mode: the window drawing frames of itself, offscreen, for the documentation's
 // motion pictures (build/make_motion.py).
 //
 // Never a window a person opens: it runs only when build/motion_window.py names a render job in
@@ -313,7 +313,7 @@ namespace AntigravityAutoResume
         private static SettingsForm OpenForRender(RenderWriter writer)
         {
             var strings = RenderAnswer("strings", null);
-            string nowhere = Path.Combine(Path.GetTempPath(), "codex-auto-resume-render-" + Guid.NewGuid().ToString("N"));
+            string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-render-" + Guid.NewGuid().ToString("N"));
             var form = new SettingsForm(new PersistentBridge(nowhere, new Bridge(nowhere)), strings, RenderFont());
             form.rendering = true;
             // v0.6.20: the client area the window opened with - its opening size, as a language's face scales it (Microsoft

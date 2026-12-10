@@ -1,4 +1,4 @@
-// Codex Auto Resume - the setup program's window drawing frames of itself, offscreen, for the install motion picture
+// Antigravity Auto Resume - the setup program's window drawing frames of itself, offscreen, for the install motion picture
 // (build/make_install_motion.py). Picture-build only.
 //
 // This file is never part of anything shipped: it is not in gui/window.sources and not in what build/make_setup.py

@@ -70,7 +70,7 @@ ADVANCED_SOURCES = ROOT / "advanced" / "gui" / "window.sources"
 MANIFEST = ROOT / "assets" / "advanced-shots.json"
 OUT = ROOT / "docs" / "images"
 LOCALES = ("en", "ko")
-# The still whose caption, frame and corners every picture is laid in: the caption reads "Codex Auto Resume" in every
+# The still whose caption, frame and corners every picture is laid in: the caption reads "Antigravity Auto Resume" in every
 # language, so one serves both.
 STILL = "assets/screenshot-dashboard.png"
 # What the generator is made of, beside the window's sources and the catalogs.

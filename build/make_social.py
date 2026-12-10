@@ -100,7 +100,7 @@ TEMPLATE = """<style>
   .mark{width:264px;height:264px;flex:none;
         filter:drop-shadow(0 18px 46px rgba(3,12,26,.55))}
   .mark svg{width:100%%;height:100%%;display:block}
-  h1{margin:0;font-size:66px;line-height:1.02;font-weight:700;letter-spacing:-.018em}
+  h1{margin:0;font-size:56px;line-height:1.02;font-weight:700;letter-spacing:-.018em}
   .rule{width:104px;height:5px;border-radius:3px;margin:26px 0 22px;
         background:linear-gradient(90deg,%(cyan)s,%(sky)s)}
   p{margin:0;font-size:29px;line-height:1.34;color:#C3D4E8;max-width:730px}
@@ -111,9 +111,9 @@ TEMPLATE = """<style>
 <div class="wrap">
   <div class="mark">%(svg)s</div>
   <div>
-    <h1>Codex&nbsp;Auto&nbsp;Resume</h1>
+    <h1>Antigravity&nbsp;Auto&nbsp;Resume</h1>
     <div class="rule"></div>
-    <p>Automatically resume the exact same Codex task on Windows
+    <p>Automatically resume the exact same Antigravity task on Windows
        after a usage limit resets.</p>
     <div class="tags"><span class="tag">Windows</span><span class="tag">exact conversation</span>
       <span class="tag">acts only on failures it can name</span></div>
@@ -129,12 +129,39 @@ def find_edge() -> Path:
     raise SystemExit("Microsoft Edge was not found; pass --page-only to write just the HTML.")
 
 
+def _encode_rgb_png(width: int, height: int, rgb: bytes) -> bytes:
+    """Losslessly encode 8-bit RGB scanlines with the tighter of filter None or Sub."""
+    import zlib
+    import make_screenshots as shots
+
+    stride = width * 3
+    raw_none = bytearray()
+    raw_sub = bytearray()
+    for y in range(height):
+        row = rgb[y * stride:(y + 1) * stride]
+        raw_none.append(0)
+        raw_none.extend(row)
+        raw_sub.append(1)
+        raw_sub.extend(row[:3])
+        raw_sub.extend((row[i] - row[i - 3]) & 0xFF for i in range(3, stride))
+    comp_none = zlib.compress(bytes(raw_none), 9)
+    comp_sub = zlib.compress(bytes(raw_sub), 9)
+    idat = comp_sub if len(comp_sub) < len(comp_none) else comp_none
+    out = bytearray(b"\x89PNG\r\n\x1a\n")
+    out += shots._png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    out += shots._png_chunk(b"IDAT", idat)
+    out += shots._png_chunk(b"IEND", b"")
+    return bytes(out)
+
+
 def rasterise(page: Path) -> None:
     """The picture, at exactly the size GitHub asks for and no other.
 
     Checked rather than assumed: a renderer that quietly produced a different size would
     give GitHub something to crop, and the crop is not the card anybody looked at.
     """
+    import make_screenshots as shots
+
     with tempfile.TemporaryDirectory() as workspace:
         shot = Path(workspace) / "social.png"
         subprocess.run(
@@ -145,16 +172,20 @@ def rasterise(page: Path) -> None:
             check=True, capture_output=True, timeout=180, cwd=workspace, creationflags=NO_WINDOW)
         if not shot.is_file():
             raise SystemExit("the renderer produced nothing")
-        header = shot.read_bytes()[:24]
+        original = shot.read_bytes()
+        header = original[:24]
         if header[:8] != b"\x89PNG\r\n\x1a\n":
             raise SystemExit("the renderer did not produce a PNG")
         width, height = struct.unpack(">II", header[16:24])
         if (width, height) != (WIDTH, HEIGHT):
             raise SystemExit("expected %dx%d, got %dx%d" % (WIDTH, HEIGHT, width, height))
-        if shot.stat().st_size >= UPLOAD_LIMIT:
-            raise SystemExit("the card is %d bytes: GitHub takes less than %d" % (shot.stat().st_size, UPLOAD_LIMIT))
+        _w, _h, rgb = shots.read_png_rgb(shot)
+        reencoded = _encode_rgb_png(WIDTH, HEIGHT, rgb)
+        raw = reencoded if len(reencoded) < len(original) else original
+        if len(raw) >= UPLOAD_LIMIT:
+            raise SystemExit("the card is %d bytes: GitHub takes less than %d" % (len(raw), UPLOAD_LIMIT))
         TARGET.parent.mkdir(parents=True, exist_ok=True)
-        TARGET.write_bytes(shot.read_bytes())
+        TARGET.write_bytes(raw)
 
 
 def page_text(svg: str) -> str:

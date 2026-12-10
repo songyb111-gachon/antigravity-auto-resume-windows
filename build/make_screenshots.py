@@ -4018,7 +4018,7 @@ def audit_title(theme: str, locale: str, scale: float) -> str:
     putting one wall-clock moment over all four.
     """
     moment = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(POPUP_NOW))
-    return ("Codex Auto Resume %s - %s - %s - every surface at %gx - the panel, popup and card at %s,"
+    return ("Antigravity Auto Resume %s - %s - %s - every surface at %gx - the panel, popup and card at %s,"
             " the window at its capture's moment, same offsets" % (config.version(), theme, locale, scale,
                                                                     moment))
 

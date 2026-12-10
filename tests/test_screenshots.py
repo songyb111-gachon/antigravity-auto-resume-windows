@@ -2059,8 +2059,10 @@ class IconMotionPictureTests(unittest.TestCase):
                                  "run build/make_screenshots.py --icon")
         # 768 KiB since v0.6.8, from 300: attention and a failure now move for as long as they last, where each used
         # to hold still after one pulse, and a failure blinks as it sweeps, so two more of the five columns change in
-        # almost every picture.
-        self.assertLess(len(committed), 768 * 1024)
+        # almost every picture. 1 MiB since 0.1.0: the head glides through the ring's seven colours as it travels (the
+        # maintainer's icon of 2026-12-08), where v0.6.26's kept one accent, so its pixels change colour in every frame
+        # of a sweep - 882,150 bytes for the same frames that were 683,295. A ceiling, not a target: no frame is thinned.
+        self.assertLess(len(committed), 1024 * 1024)
         # An APNG since v0.6.6: a PNG whose first frame is what a viewer without animation shows, so the
         # badge's gradient and the ring's edges keep their colours instead of sharing 255 of them.
         self.assertEqual(committed[:8], b"\x89PNG\r\n\x1a\n")
@@ -2196,7 +2198,10 @@ class IconMotionPictureTests(unittest.TestCase):
             "the frame rate while it travels": ("ui/tray/motion.py", turn_ms, turn_ms.replace(",", "1,")),
             "the breath's depth": ("ui/tray/motion.py", '"dim": 0.6,', '"dim": 0.5,'),
             "the breath's rhythm": ("brand/light.py", glow.group(0), '"monitoring_ms": %d' % (int(glow.group(1)) + 100)),
-            "the mark's accent": ("brand/mark.py", 'ICON_ACCENT = "#2B78FF"', 'ICON_ACCENT = "#2B78FE"'),
+            # 0.1.0: the moving head takes the ring's colour where it stands (ui.tray.icon_head_colour ->
+            # brand.icon_ring_colour, the maintainer's icon of 2026-12-08), so the ring's stops colour the motion where
+            # v0.6.26's single ICON_ACCENT did; the accent no longer reaches the motion's drawing.
+            "the ring's colours": ("brand/mark.py", '(1.00, "#2B78FF"),', '(1.00, "#2B78FE"),'),
             "attention's rhythm": ("brand/light.py", '"attention_ms": 5600,', '"attention_ms": 6600,'),
             "which states breathe in place": ("ui/tray/motion.py", '"attention": "attention_ms"}', '"attention": "recovering_ms"}'),
             "how quickly a failure sweeps": ("ui/tray/motion.py", '"failed_slot": 0.5,', '"failed_slot": 0.6,'),
