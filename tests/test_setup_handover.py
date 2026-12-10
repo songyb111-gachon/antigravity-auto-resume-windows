@@ -173,7 +173,7 @@ class HandoverRunTests(unittest.TestCase):
         (self.home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (self.home / "app" / "plugin").mkdir(parents=True)
         (self.home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
         (self.home / "app" / "scripts").mkdir()
         (self.home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         if edition == "advanced":
@@ -200,7 +200,7 @@ class HandoverRunTests(unittest.TestCase):
                     entries.append("payload/app/src/%s/__init__.py" % PACKAGE)
                 for entry in entries:
                     if entry.endswith("plugin/plugin.json"):
-                        bundle.writestr(entry, json.dumps({"name": "codex-auto-resume", "version": plugin_version}))
+                        bundle.writestr(entry, json.dumps({"name": "antigravity-auto-resume", "version": plugin_version}))
                     elif entry == "install/install.ps1":
                         bundle.writestr(entry, stub_installer())
                     else:
