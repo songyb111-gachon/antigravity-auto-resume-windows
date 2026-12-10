@@ -559,9 +559,13 @@ class T18ChainTests(ChainBase):
 
     def test_T18_a_usage_chain_stops_at_the_chain_cap_whatever_the_attempt_budget(self):
         """A usage limit does not spend recovery attempts, so only the chain cap bounds
-        a plan condition that makes every continuation fail at once."""
-        w, thread, rows = self.chain(error_json=USAGE_ERROR, progress=True, step=900,
-                                     max_chain_continuations=3, max_recovery_attempts=1)
+        a plan condition that makes every continuation fail at once. Amended by the maintainer
+        on 2026-12-11: a usage limit after a turn that made progress spends no continuation,
+        so the turns here make none - a continuation that fails at once - and the no-progress
+        budget is set past the cap."""
+        w, thread, rows = self.chain(error_json=USAGE_ERROR, progress=False, step=900,
+                                     max_chain_continuations=3, max_recovery_attempts=1,
+                                     max_no_progress=10)
         self.assertEqual(w.sends(thread), 3)
         self.assertEqual(len(rows), 4)
         self.assert_linked(rows)

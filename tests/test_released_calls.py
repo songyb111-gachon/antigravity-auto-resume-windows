@@ -96,6 +96,11 @@ AMENDED = {
     # send (superseded) and a legacy delivery as successes; the legacy row is now in the rate's denominator.
     "test_recovery.LegacyCarryTests.test_T38_a_failure_of_a_legacy_recovery_turn_links_to_its_parent":
         "the legacy delivery counts as a success: success_denominator 1 (was 0)",
+    # 2026-12-11, the maintainer (taken from Codex Auto Resume's v0.6.27 line; STANDARDS A21 as amended there): a usage
+    # limit that ends a turn after it made progress spends no continuation of its chain, so the usage chain that shows
+    # the cap holding is one whose turns fail at once with no progress, the no-progress budget set past the cap.
+    "test_outcomes.T18ChainTests.test_T18_a_usage_chain_stops_at_the_chain_cap_whatever_the_attempt_budget":
+        "turns with no progress, max_no_progress 10: three sends and chain_cap as before",
 }
 MARKER = re.compile(r"\[antigravity-auto-resume:([0-9a-f]{64}|[0-9a-f]{16})\]")
 # The scenarios in shares of about equal time, share N run by tests/test_released_calls_<N>.py; an entry is a module or

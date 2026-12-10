@@ -176,12 +176,36 @@ def is_usage(row: dict) -> bool:
     return row.get("category") == failures.USAGE_LIMIT
 
 
-def _claim_cost(row, refund: bool = False) -> str:
+def progress_link(row: dict, parent) -> bool:
+    """Whether a claim of `row` spends no link of its chain: a usage limit that ended, after it had
+    made progress, a turn its `parent`'s own continuation started - the sign the no-progress count took
+    at its birth (machine.inherited: its parent's count, unchanged) - and whose budget was not given
+    back since. A usage limit after a turn with no progress, the first record of a chain, and every
+    other kind of failure spend one link, as before; a chain already at its cap stays blocked
+    (gate_budgets)."""
+    return (is_usage(row) and parent is not None
+            and row["no_progress_count"] == parent["no_progress_count"]
+            and row["budget_resets"] == parent["budget_resets"])
+
+
+def _claim_cost(row, refund: bool = False, parent=None) -> str:
     """What one claim costs a record's budgets - an attempt, which a usage limit never spends,
-    and a link of its chain - as the SET clause that charges it or gives it back, never below 0."""
-    cost = (("recovery_attempts", 0 if is_usage(row) else 1), ("chain_continuations", 1))
+    and a link of its chain, which a usage limit after progress never spends (progress_link,
+    `parent` the record its parent_interruption_id names) - as the SET clause that charges it or
+    gives it back, never below 0."""
+    cost = (("recovery_attempts", 0 if is_usage(row) else 1),
+            ("chain_continuations", 0 if progress_link(row, parent) else 1))
     template = "%s=max(0, %s-%d)" if refund else "%s=%s+%d"
     return ", ".join(template % (column, column, amount) for column, amount in cost)
+
+
+def _priced(store, connection, row, refund: bool = False) -> str:
+    """_claim_cost of `row`, with the parent a usage limit's link is weighed against (progress_link)
+    read in the caller's transaction (store/claims.py): a claim and its refund see the same two rows,
+    so they agree."""
+    parent_id = row["parent_interruption_id"] if is_usage(row) else None
+    parent = None if parent_id is None else store._row(connection, parent_id)
+    return _claim_cost(row, refund=refund, parent=parent)
 
 
 def reset_refused(row, now, vector, relaxed, ledger, carried):

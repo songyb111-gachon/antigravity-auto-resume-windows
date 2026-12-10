@@ -19,7 +19,7 @@ from ..domain import ids
 from ..domain.plug import guard
 from ..machine import WAITING, WATCHED
 from .errors import StoreError
-from .validate import (_claim_cost, _finite, _timestamp, _uuid, _validated_record,
+from .validate import (_finite, _priced, _timestamp, _uuid, _validated_record,
                        is_usage)
 
 
@@ -152,7 +152,7 @@ class ClaimsMixin:
                 "UPDATE interruptions SET state='submitting', attempt_count=attempt_count+1, %s, "
                 "submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=coalesce(?, gate_eval), "
                 "gate_eval_at=coalesce(?, gate_eval_at), chain_first_detected_at=? WHERE interruption_id=?"
-                % _claim_cost(row),
+                % _priced(self, connection, row),
                 (now, now, encoded, now if encoded is not None else None, machine.counted_from(row, now),
                  interruption_id))
             self._event(connection, now, "claim", record=row, from_state=row["state"],
@@ -211,7 +211,7 @@ class ClaimsMixin:
             connection.execute(
                 "UPDATE interruptions SET state=?, submitted_at=NULL, last_error=?, next_retry_at=?, %s, "
                 "cancel_requested=CASE WHEN ?='cancelled' THEN 1 ELSE cancel_requested END, "
-                "outcome_at=coalesce(?, outcome_at) WHERE interruption_id=?" % _claim_cost(row, refund=True),
+                "outcome_at=coalesce(?, outcome_at) WHERE interruption_id=?" % _priced(self, connection, row, True),
                 (target, reason, now if next_retry_at is None else next_retry_at, target,
                  None if target in WAITING else now, interruption_id))
             self._event(connection, now, "release_claim", record=row, from_state="submitting",
@@ -291,8 +291,8 @@ class ClaimsMixin:
                 "UPDATE interruptions SET state=?, submitted_at=NULL, queue_id=NULL, "
                 "withdraw_reason=NULL, withdrawn_at=NULL, withdraw_deleted=0, withdraw_failures=0, "
                 "last_error='released_after_withdrawal', next_retry_at=?, %s WHERE interruption_id=?"
-                % _claim_cost(row, refund=True), (target, now if next_retry_at is None else next_retry_at,
-                                                  interruption_id))
+                % _priced(self, connection, row, True), (target, now if next_retry_at is None else next_retry_at,
+                                                          interruption_id))
             self._event(connection, now, "release_withdrawn", record=row,
                         from_state="withdrawn_unconfirmed", to_state=target, reason=row["withdraw_reason"],
                         flags=machine.FLAG_WITHDRAW_DELETED)
