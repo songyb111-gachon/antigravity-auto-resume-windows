@@ -3,7 +3,7 @@
 Telegram's one-time pairing in the `remote` table. The Dashboard's service reads and writes these (control/courier.py)
 without loading any code that sends.
 
-Secrets (credentials.py: CodexAutoResume/advanced/push_notices/<name>, SECRETS): the ntfy topic's address, the
+Secrets (credentials.py: AntigravityAutoResume/advanced/push_notices/<name>, SECRETS): the ntfy topic's address, the
 webhook's address and its optional bearer token, the Telegram bot's token and the paired chat, and the e-mail
 channel's settings as one JSON blob of at most 2,560 bytes. None of them is kept anywhere else - not advanced.sqlite,
 settings, a log, the journal, diagnostics or a golden - and none is ever answered to the Dashboard: it is told only

@@ -1033,14 +1033,14 @@ class ArchiveContentsTests(unittest.TestCase):
                       check)
         self.assertIn("unexpected file at the payload root", check)
 
-    def make_archive(self, name="release.zip", extra=(), omit=()):
+    def make_archive(self, name="release.zip", extra=(), omit=(), product="antigravity-auto-resume"):
         path = self.root / name
         with zipfile.ZipFile(path, "w") as bundle:
             for entry in list(self.ENTRIES) + list(extra):
                 if entry in omit:
                     continue
                 if entry.endswith("plugin/plugin.json"):
-                    bundle.writestr(entry, json.dumps({"name": "codex-auto-resume",
+                    bundle.writestr(entry, json.dumps({"name": product,
                                                        "version": "9.9.9"}))
                 else:
                     bundle.writestr(entry, "x")
@@ -1056,6 +1056,14 @@ class ArchiveContentsTests(unittest.TestCase):
         done = self.check(self.make_archive())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("accepted", done.stdout)
+
+    @unittest.skipUnless(WINDOWS and POWERSHELL, "the bootstrap is PowerShell on Windows")
+    def test_codex_auto_resumes_own_archive_is_refused(self):
+        # Codex Auto Resume runs beside this product on one PC and its release archives are shaped the same:
+        # an update of this installation must never unpack the other product over it.
+        done = self.check(self.make_archive(product="codex-auto-resume"))
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("The archive contains a different product: codex-auto-resume", done.stdout)
 
     @unittest.skipUnless(WINDOWS and POWERSHELL, "the bootstrap is PowerShell on Windows")
     def test_an_extra_file_at_the_payload_root_is_refused(self):

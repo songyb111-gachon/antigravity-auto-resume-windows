@@ -46,7 +46,7 @@ def archive(path: Path, extra=(), omit=(), version=VERSION) -> Path:
             if entry in omit:
                 continue
             if entry.endswith("plugin/plugin.json"):
-                bundle.writestr(entry, json.dumps({"name": "codex-auto-resume", "version": version}))
+                bundle.writestr(entry, json.dumps({"name": "antigravity-auto-resume", "version": version}))
             else:
                 bundle.writestr(entry, "x")
     return path

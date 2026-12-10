@@ -62,7 +62,7 @@ def archive(path: Path, version="9.9.9", extra=(), installer="x", raw=()) -> Pat
     with zipfile.ZipFile(path, "w") as bundle:
         for entry in required_entries() + list(extra):
             if entry.endswith("plugin/plugin.json"):
-                bundle.writestr(entry, json.dumps({"name": "codex-auto-resume", "version": version}))
+                bundle.writestr(entry, json.dumps({"name": "antigravity-auto-resume", "version": version}))
             elif entry == "install/install.ps1":
                 bundle.writestr(entry, installer)
             else:
@@ -259,6 +259,14 @@ ConvertTo-Json $out -Compress
     def verdict(self, name, edition):
         return self.answers["%s %s" % (name, edition)]
 
+    def test_the_archive_is_held_to_this_products_own_name(self):
+        """Test-Archive's product check names what plugin/plugin.json ships, so a release of this product is taken
+        and Codex Auto Resume's (`codex-auto-resume`), which may sit on the same PC, is not mistaken for it."""
+        shipped = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
+        checked = re.findall(r"\$manifest\.name -ne '([^']+)'", BOOTSTRAP.read_text(encoding="utf-8"))
+        self.assertEqual(checked, [shipped])
+        self.assertNotEqual(shipped, "codex-auto-resume")
+
     def test_each_edition_takes_its_own_archive(self):
         self.assertEqual(self.verdict("standard", "standard"), "accepted")
         self.assertEqual(self.verdict("advanced", "advanced"), "accepted")
@@ -359,7 +367,7 @@ class WholeScriptTests(unittest.TestCase):
         (self.home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (self.home / "app" / "plugin").mkdir(parents=True)
         (self.home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
         (self.home / "app" / "scripts").mkdir()
         (self.home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         if edition == "advanced":

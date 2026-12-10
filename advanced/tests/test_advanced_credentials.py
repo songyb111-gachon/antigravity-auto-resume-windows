@@ -86,7 +86,7 @@ class SeamTests(ac.AdvancedCase):
         kept = Kept()
         secrets = self.secrets(kept)
         secrets.write("test_wake", "token", "s3cret")
-        self.assertEqual(kept.entries, {"CodexAutoResume/advanced/test_wake/token": "s3cret"})
+        self.assertEqual(kept.entries, {"AntigravityAutoResume/advanced/test_wake/token": "s3cret"})
         self.assertEqual(secrets.read("test_wake", "token"), "s3cret")
         self.assertTrue(secrets.delete("test_wake", "token"))
         self.assertIsNone(secrets.read("test_wake", "token"))
@@ -107,10 +107,10 @@ class SeamTests(ac.AdvancedCase):
         advapi32 = Advapi32()
         secrets = self.secrets(WindowsCredentials(advapi32))
         secrets.write("test_wake", "token", "s3crët")
-        target = "CodexAutoResume/advanced/test_wake/token"
+        target = "AntigravityAutoResume/advanced/test_wake/token"
         self.assertEqual(advapi32.written[target],
                          (credentials.CRED_TYPE_GENERIC, credentials.CRED_PERSIST_LOCAL_MACHINE,
-                          "codex-auto-resume", "s3crët".encode("utf-8")))
+                          "antigravity-auto-resume", "s3crët".encode("utf-8")))
         self.assertEqual(secrets.read("test_wake", "token"), "s3crët")
         self.assertEqual(advapi32.freed, 1)
         self.assertTrue(secrets.delete("test_wake", "token"))
@@ -119,7 +119,8 @@ class SeamTests(ac.AdvancedCase):
 
     def test_the_windows_backend_touches_no_target_but_this_editions(self):
         backend = WindowsCredentials(Advapi32())
-        for target in ("git:https://github.com", "OpenAI/Codex", None):
+        # Codex Auto Resume's own targets too: it runs beside this product on the same PC (AGENTS.md section 0).
+        for target in ("git:https://github.com", "OpenAI/Codex", "CodexAutoResume/advanced/test_wake/token", None):
             with self.assertRaises(SecretError):
                 backend.read(target)
 

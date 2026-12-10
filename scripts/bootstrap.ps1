@@ -2037,7 +2037,7 @@ function Test-Archive {
         if ($null -eq $entry) { throw 'The archive names its manifest with unexpected casing.' }
         $reader = New-Object IO.StreamReader($entry.Open())
         try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-        if ($manifest.name -ne 'codex-auto-resume') {
+        if ($manifest.name -ne 'antigravity-auto-resume') {
             throw ('The archive contains a different product: ' + $manifest.name)
         }
         if ($manifest.version -ne $Version) {
