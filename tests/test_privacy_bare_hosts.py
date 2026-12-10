@@ -89,7 +89,7 @@ CHAIN = re.compile(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 CODE_NAMES = frozenset("""
 args.home arguments.home authfile.name autoresult.fail brand.design build.page chevron.to chooser.id copied.id
 credit.family dayart.fit definition.id dockstyle.top e.data each.id ended.code entry.name error.code exc.code gone.code
-helpnode.id keys.space made.host made.name marketplace.name mcpserverstatus.tools measurement.mk measurement.mq
+handover.to helpnode.id keys.space made.host made.name marketplace.name mcpserverstatus.tools measurement.mk measurement.mq
 measurement.mr measurement.ms measurement.mu os.name outcomechart.bar ownprocess.id p.parts path.name paths.home
 pwsh.run refused.code reporter.windows righttoleft.no search.click self.code self.home self.id semibold.name
 softmenurenderer.fit started.id style.name system.io threads.name

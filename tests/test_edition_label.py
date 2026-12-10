@@ -253,7 +253,9 @@ class WindowTests(unittest.TestCase):
         method = guiscan.member_body("SettingsForm", "ShowVersion")
         # v0.6.24 (the owner, 2026-11-19): the tabs' pill shows the number alone, Diagnostics' row keeps its "v".
         self.assertIn('string number = Convert.ToString(Get(status, "version"), CultureInfo.InvariantCulture);', method)
-        self.assertIn('label.Set(label == versionText ? number : "v" + number,', method)
+        # Taken from Codex Auto Resume's v0.6.27 line (2.7, the maintainer's yes of 2026-12-11): the pill leaves out a
+        # pre-release part, Diagnostics' row shows the whole version (tests/test_gui_pill_no_prerelease.py).
+        self.assertIn('label.Set(label == versionText ? WithoutPreRelease(number) : "v" + number,', method)
         self.assertIn('S("edition." + edition, edition)', method)
         # v0.6.14: an advanced edition's word only (QuietEditionTests.test_the_window_names_no_standard_edition runs it).
         self.assertIn("bool named = !string.IsNullOrEmpty(edition) && edition != UnnamedEdition;", method)

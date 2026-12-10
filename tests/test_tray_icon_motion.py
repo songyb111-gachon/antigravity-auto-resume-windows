@@ -625,7 +625,8 @@ class FrameTests(unittest.TestCase):
                 digest.update(frames.compose(position, at))
             for level in range(TOP + 1):
                 digest.update(frames.compose(0, tray.icon_level_colour(colour, level)))
-        self.assertEqual(digest.hexdigest(), "520f561748e222442f7e005c678e6845f00c385a18665b1e19d9a99ec048eb3a")
+        # 2026-12-11 (the maintainer): every colour takes its hue from the app icon's ring, so the states' heads moved.
+        self.assertEqual(digest.hexdigest(), "e88873e50ee0bc64fcaafe6aa334d78c2594d31ff90e2a16b8e0fd36a49923e2")
 
     def test_composed_frames_are_kept_and_the_store_is_bounded(self):
         frames = tray.IconFrames(16)

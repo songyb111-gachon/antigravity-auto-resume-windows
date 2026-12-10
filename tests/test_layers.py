@@ -333,6 +333,9 @@ LAZY_CYCLES = {}
 #   cycle      it closes one of LAZY_CYCLES above.
 LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, imported), (kind, reason) in {
     ("", "config"): ("cost", "__version__ is resolved on demand, so importing the package reads no manifest"),
+    # Taken from Codex Auto Resume's v0.6.27 line: the command line writes UTF-8 into a pipe or a file.
+    ("cli", "controlcli"): ("cost", "use_utf8, the one place a front end states its encoding, as the command "
+                                    "line starts; importing cli alone loads no bridge"),
     ("runtime.app", "control"): ("cost", "only a card's button and the icon's thread use the control layer"),
     ("runtime.app", "control.policy"): ("cost", "the administrator's policy keys, asked where the control "
                                                 "layer asks them, when the settings are read"),

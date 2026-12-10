@@ -118,6 +118,11 @@ class DirectionTests(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------------------ the popup
+# How far a pixel of the popup drawn right to left may be from its left-to-right picture flipped: GDI+'s
+# anti-aliasing on the edge of a curve, well under a piece on the wrong side (PopupMirrorTests).
+FLIP_TOLERANCE = 72
+
+
 @unittest.skipUnless(os.name == "nt", "measured and drawn by GDI")
 class PopupMirrorTests(unittest.TestCase):
     def setUp(self):
@@ -191,7 +196,12 @@ class PopupMirrorTests(unittest.TestCase):
         top left (module docstring), and its lift is the one thing that differs. Flipped to within GDI+'s
         anti-aliasing, which does not give a curve and its mirror image quite the same coverage (measured: at
         most a quarter of a channel, on the edge of a corner or a circle); a piece on the wrong side, a knob at
-        the wrong end or a missing bar is a whole channel off."""
+        the wrong end or a missing bar is a whole channel off.
+
+        The bound is FLIP_TOLERANCE. A quarter of the coverage is a quarter of the two colours' distance, so a
+        darker brand blue against white widens it: with the icon's blue (#0151CE, 2026-12-11) the worst edge
+        is 66 of 255, at 150% in Classic light (61 with v0.6.2's #1257B8); a knob at the wrong end is 226 or
+        more (test_the_flip_check_sees_a_knob_at_the_wrong_end)."""
         for locale in RTL:
             vm = self.views(l10n.catalog(locale))[1]
             for design in ("classic", "plain"):
@@ -208,7 +218,7 @@ class PopupMirrorTests(unittest.TestCase):
                             if flipped != mirrored:
                                 worst = max(worst, max(abs(a - b) for a, b in zip(flipped, mirrored)))
                         with self.subTest(locale=locale, design=design, theme=theme, scale=scale):
-                            self.assertLess(worst, 64)
+                            self.assertLess(worst, FLIP_TOLERANCE)
 
     def test_the_flip_check_sees_a_knob_at_the_wrong_end(self):
         """So a quiet report is the check having looked: one switch drawn unmirrored is a whole channel off."""
@@ -224,7 +234,7 @@ class PopupMirrorTests(unittest.TestCase):
                 one = right[(y * width + x) * 4:(y * width + x) * 4 + 3]
                 two = left[(y * width + width - 1 - x) * 4:(y * width + width - 1 - x) * 4 + 3]
                 worst = max(worst, max(abs(a - b) for a, b in zip(one, two)))
-        self.assertGreaterEqual(worst, 64)
+        self.assertGreaterEqual(worst, FLIP_TOLERANCE)
 
     def test_the_accent_bar_is_inside_the_right_hairline(self):
         vm = self.views(l10n.catalog("he"))[0]
