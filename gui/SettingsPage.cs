@@ -1639,7 +1639,24 @@ namespace AntigravityAutoResume
             string edition = Str(status, "edition");
             bool named = !string.IsNullOrEmpty(edition) && edition != UnnamedEdition;
             string number = Convert.ToString(Get(status, "version"), CultureInfo.InvariantCulture);
-            label.Set(label == versionText ? number : "v" + number, named ? S("edition." + edition, edition) : null);
+            label.Set(label == versionText ? WithoutPreRelease(number) : "v" + number, named ? S("edition." + edition, edition) : null);
+        }
+
+        /// Taken from Codex Auto Resume's v0.6.27 line (the maintainer, 2026-12-05: leave the pre-release part out of the
+        /// version shown in the app, out of the pill alone): the tabs' pill shows the version without its pre-release part,
+        /// "0.1.1" for 0.1.1-alpha and -rc.1 - the whole SemVer part from the first '-' after X.Y.Z. Only the pill:
+        /// Diagnostics' Version row, the tray, the setup window, the picker, the logs, About and every answer keep the full
+        /// version. A version without one, an empty one and a malformed one (no number before the '-') are returned as they
+        /// are. It sits in ShowVersion, so the status and ShowLocalVersion (plugin.json) both show the same number, and the
+        /// pill's screen-reader name (VersionPill.Tell) follows what the pill shows.
+        internal static string WithoutPreRelease(string version)
+        {
+            if (string.IsNullOrEmpty(version)) return version;
+            int dash = version.IndexOf('-');
+            if (dash <= 0) return version;
+            for (int i = 0; i < dash; i++)
+                if (!(char.IsDigit(version[i]) || version[i] == '.')) return version;
+            return version.Substring(0, dash);
         }
 
         /// v0.6.24 final's live acceptance (J9): the version as this installation's own files say it, on the tabs' pill from
