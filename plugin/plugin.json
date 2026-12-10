@@ -47,7 +47,7 @@
       "Show auto resume status",
       "Open auto resume settings"
     ],
-    "brandColor": "#1257B8",
+    "brandColor": "#0151CE",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/logo.png",
     "logoDark": "./assets/logo-dark.png",

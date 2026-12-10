@@ -8,11 +8,15 @@ from __future__ import annotations
 
 
 
-# The identity ramp: deep blue -> blue -> sky -> cyan. Darkest first.
-RAMP = ("#0B2545", "#14417E", "#1257B8", "#3B9BEA", "#06B6D4")
+# The identity: the app icon's ring, red -> orange -> yellow -> green -> sky -> blue, in the ring's
+# order (brand/mark.py ICON_RING_STOPS). The maintainer, 2026-12-11: the app's own colours are the
+# ones the icon was made with. Every token below takes its hue from one of these, at the contrast
+# the token had before, so nothing became harder to read: accent and focus from the blue, success
+# from the green, waiting and active from the sky, warning from the orange, danger from the red.
+RAMP = ("#FC413D", "#FF8A00", "#FFD400", "#2CD45B", "#00C268", "#00A8E8", "#2B78FF")
 
-# The single colour a host asks for when it has room for exactly one.
-BRAND = "#1257B8"
+# The single colour a host asks for when it has room for exactly one: the light accent.
+BRAND = "#0151CE"
 
 LIGHT = {
     "ink":     "#0F1B2D",   # text, a near-black carrying the same blue bias
@@ -29,26 +33,26 @@ LIGHT = {
     "inset":   "#E2E8F0",   # pressed, selected, or a well a value sits in
     "shadow_dark":  "#B7C4D4",  # the shadow below and right of a raised surface
     "shadow_light": "#FFFFFF",  # the highlight above and left of it
-    "accent":  "#1257B8",   # anything to read or to click
+    "accent":  "#0151CE",   # anything to read or to click
     # v0.6.4: the primary button under the pointer and under a press. Written out rather than
     # mixed where they are drawn, because C#'s Math.Round, CSS color-mix and Python round a
     # half differently and three surfaces would land one level apart. The tests hold each to
     # its formula: hover is the accent at brightness 1.07 (the panel's old `filter`), pressed
     # is the accent 12% of the way to ink.
-    "accent_hover": "#135DC5",
-    "accent_pressed": "#1250A7",
-    "accent_soft": "#DCE8F8",  # a quiet accent ground: a selected row, the active tab
+    "accent_hover": "#0157DC",
+    "accent_pressed": "#034BBB",
+    "accent_soft": "#DAE8FF",  # a quiet accent ground: a selected row, the active tab
     "on_accent": "#FFFFFF",  # text drawn *on* the accent, never on a page ground
-    "focus":   "#2F7DE1",   # the keyboard focus ring
-    "active":  "#06B6D4",   # fill only: the watcher is running, work is in flight
+    "focus":   "#2976FD",   # the keyboard focus ring
+    "active":  "#00A8E8",   # fill only: the watcher is running, work is in flight (the icon's sky)
     "idle":    "#94A3B8",   # fill only: stopped, nothing pending
     "attention": "#B45309",  # fill only: needs a person
     # State colours that carry text. Each one is readable on a card - the tests hold them
     # to 4.5:1 - because a state is never shown by colour alone: it always has a word.
-    "success": "#157045",   # recovered
-    "waiting": "#1A5FA8",   # waiting for a reset or a retry
-    "warning": "#9A4A06",   # needs a decision soon
-    "danger":  "#B42318",   # stopped, failed
+    "success": "#01713A",   # recovered
+    "waiting": "#02648C",   # waiting for a reset or a retry
+    "warning": "#944E00",   # needs a decision soon
+    "danger":  "#BD0415",   # stopped, failed
     "paused":  "#55657A",   # deliberately quiet
 }
 
@@ -68,25 +72,25 @@ DARK = {
     "inset":   "#121820",
     "shadow_dark":  "#05080C",
     "shadow_light": "#27303D",
-    "accent":  "#5CA2EE",
+    "accent":  "#669EFE",
     # Pressed goes 12% toward shadow_dark, not toward ink: dark ink is near-white, and a
     # button that brightens when pressed reads as released.
-    "accent_hover": "#62ADFF",
-    "accent_pressed": "#5290D3",
-    "accent_soft": "#1B2D45",
-    "focus":   "#7DB6F5",
+    "accent_hover": "#6DA9FF",
+    "accent_pressed": "#5A8CE1",
+    "accent_soft": "#1E2C45",
+    "focus":   "#86B3FF",
     # Dark themes need a bright accent to stand off the surface, and a bright accent
     # cannot then carry white text: white on #5AA5F5 measures 2.6:1. So the text on the
     # accent is a token, not a literal, and it goes dark exactly when the accent goes
     # light. This was caught by the contrast test rather than by looking at it.
     "on_accent": "#08111C",
-    "active":  "#35B5CC",
+    "active":  "#3DAFE8",
     "idle":    "#5F6E80",
     "attention": "#E09B57",
-    "success": "#5CC98E",
-    "waiting": "#7DB6F5",
-    "warning": "#E8A765",
-    "danger":  "#F2877C",
+    "success": "#4CCC7D",
+    "waiting": "#34BEFF",
+    "warning": "#FF9D4C",
+    "danger":  "#FF7F73",
     "paused":  "#9AACBF",
 }
 
@@ -104,13 +108,15 @@ DARK = {
 # v0.6.2 had no quiet accent ground: Soft's carries v0.6.2's `muted` at 4.4:1, under the 4.5 every
 # ground is held to, so Classic's is the accent a tenth of the way from white. The hover and pressed
 # accents and the five state colours are Soft's. v0.6.2's dark was today's on the same ten keys.
+# 2026-12-11 (the maintainer: the app's colours are the icon's): Classic keeps v0.6.2's flat
+# neutrals, and its accent, focus and running colour are Soft's, as the other colours already were.
 CLASSIC_LIGHT = dict(LIGHT, **{
     "ink": "#0F1B2D", "muted": "#5A6B7F", "line": "#DCE3EC", "surface": "#FFFFFF", "canvas": "#F2F5F9",
-    "raised": "#FFFFFF", "inset": "#F2F5F9", "accent": "#1257B8", "accent_soft": "#E7EEF8",
-    "on_accent": "#FFFFFF", "focus": "#1257B8", "active": "#06B6D4", "idle": "#94A3B8",
+    "raised": "#FFFFFF", "inset": "#F2F5F9", "accent": LIGHT["accent"], "accent_soft": "#E6EEFA",
+    "on_accent": "#FFFFFF", "focus": LIGHT["accent"], "active": LIGHT["active"], "idle": "#94A3B8",
     "attention": "#B45309",
 })
-CLASSIC_DARK = dict(DARK, **{"raised": "#191F29", "inset": "#0C1118", "focus": "#5CA2EE"})
+CLASSIC_DARK = dict(DARK, **{"raised": "#191F29", "inset": "#0C1118", "focus": DARK["accent"]})
 
 # Plain: system-like neutral greys - fixed values, never Windows' own - with the product's accent,
 # its state colours and its words, which are what make it this product rather than any window.

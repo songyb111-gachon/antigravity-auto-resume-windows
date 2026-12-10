@@ -6,8 +6,15 @@ so a future change can argue with them rather than guess at them.
 ## The idea
 
 The product waits, and then it acts. That is the whole behaviour, so it is the whole
-palette: **deep blue at rest, cyan at the moment it does something.** The ramp is not
+palette: **the icon's blue at rest, its sky at the moment it does something.** The ramp is not
 decoration — a reader who learns that bright means active has learned what the tool does.
+
+**The colours are the app icon's.** The ramp is the icon's ring - red, orange, yellow, green, sky,
+blue, in the ring's order (`brand.RAMP`, `brand.ICON_RING_STOPS`) - and every token takes its hue
+from one of them at the contrast it had before: the accent and the focus ring from the blue, success
+from the green, waiting and the running light from the sky, warning from the orange and danger from
+the red. The greys stay the slate of the icon's tile and rim. (The maintainer, 2026-12-11: the app's
+own colours are the ones the icon was made with.)
 
 Until v0.5.2 the product was green, and each surface carried its own copy of the colours:
 the settings window in C# literals, the Codex panel in a stylesheet, the icon renderer,
@@ -82,28 +89,28 @@ bug, and there is a test for it.
 | `inset` | `#E2E8F0` | `#121820` | Pressed, selected, or a well a value sits in. |
 | `shadow_dark` | `#B7C4D4` | `#05080C` | The shadow below and right of a raised surface. |
 | `shadow_light` | `#FFFFFF` | `#27303D` | The highlight above and left of it. |
-| `accent` | `#1257B8` | `#5CA2EE` | Anything to read or to click. |
-| `accent_hover` | `#135DC5` | `#62ADFF` | A primary button under the pointer: the accent brightened by 7%. |
-| `accent_pressed` | `#1250A7` | `#5290D3` | A primary button being pressed: the accent mixed 12% toward the ink (light) or the dark shadow (dark). |
-| `accent_soft` | `#DCE8F8` | `#1B2D45` | A quiet accent ground: a selected row, the active tab. |
+| `accent` | `#0151CE` | `#669EFE` | Anything to read or to click. |
+| `accent_hover` | `#0157DC` | `#6DA9FF` | A primary button under the pointer: the accent brightened by 7%. |
+| `accent_pressed` | `#034BBB` | `#5A8CE1` | A primary button being pressed: the accent mixed 12% toward the ink (light) or the dark shadow (dark). |
+| `accent_soft` | `#DAE8FF` | `#1E2C45` | A quiet accent ground: a selected row, the active tab. |
 | `on_accent` | `#FFFFFF` | `#08111C` | Text drawn *on* the accent. |
-| `focus` | `#2F7DE1` | `#7DB6F5` | The keyboard focus ring. |
-| `active` | `#06B6D4` | `#35B5CC` | Fill only: the state light while the watcher is running and recovery is on. |
+| `focus` | `#2976FD` | `#86B3FF` | The keyboard focus ring. |
+| `active` | `#00A8E8` | `#3DAFE8` | Fill only: the state light while the watcher is running and recovery is on. |
 | `idle` | `#94A3B8` | `#5F6E80` | Fill only: a stopped watcher's light. |
 | `attention` | `#B45309` | `#E09B57` | Fill only: needs a person. |
-| `success` | `#157045` | `#5CC98E` | State text: recovered. |
-| `waiting` | `#1A5FA8` | `#7DB6F5` | State text: waiting for a reset or a retry. |
-| `warning` | `#9A4A06` | `#E8A765` | State text: needs a decision soon. |
-| `danger` | `#B42318` | `#F2877C` | State text: stopped, failed. |
+| `success` | `#01713A` | `#4CCC7D` | State text: recovered. |
+| `waiting` | `#02648C` | `#34BEFF` | State text: waiting for a reset or a retry. |
+| `warning` | `#944E00` | `#FF9D4C` | State text: needs a decision soon. |
+| `danger` | `#BD0415` | `#FF7F73` | State text: stopped, failed. |
 | `paused` | `#55657A` | `#9AACBF` | State text: deliberately quiet. |
 
 **The surfaces moved toward each other in v0.6.3.** The card came down from pure white and the
 canvas down a step, because a raised card in a soft interface is the window's own material
 lifted by light and shadow. The hairline stayed: a shadow alone is not an edge for everybody.
 
-**`active` is a fill-only token.** Against white it measures 2.4:1, which is right for a
+**`active` is a fill-only token.** Against white it measures 2.7:1, which is right for a
 status dot and not enough for text. The five state colours are the other way round: each one
-carries a word, so each is readable on a card, at 5.6:1 or better in the light theme and 6.7:1
+carries a word, so each is readable on a card, at 5.6:1 or better in the light theme and 6.0:1
 or better in the dark. The tests assert contrast for text, secondary text, the accent and the
 text on it, so a later adjustment "for looks" cannot quietly make the panel unreadable. Since
 v0.6.4 they do it in both themes on every ground a word is drawn on - the canvas, a card, a raised
@@ -423,8 +430,10 @@ hairline rows in every design.
 cards on a blue-grey canvas, a hairline round each and a 3 px accent bar at its left, and its current
 tab underlined. There was no popup (it came in v0.6.3) and no notification card (v0.6.5), so Classic's
 popup and card are v0.6.2's card language laid on today's layout. Its ten colours in each theme are
-what `git show v0.6.2:src/codex_auto_resume/brand.py` holds, and `tests/test_brand.py` holds them to
-that release, so no later change to Soft can move them:
+what `git show v0.6.2:src/codex_auto_resume/brand.py` holds, and `tests/test_brand.py` holds its
+neutrals to that release, so no later change to Soft can move them. Since 2026-12-11 its accent, its
+focus ring and its running light are Soft's, the icon's colours, as its other colours already were
+(the table keeps v0.6.2's for the record):
 
 | Token | Classic light (v0.6.2's `LIGHT`) | Classic dark (v0.6.2's `DARK`, today's on these keys) |
 | --- | --- | --- |
@@ -442,7 +451,7 @@ that release, so no later change to Soft can move them:
 v0.6.2 filled a button with `surface` and a field with `canvas` and ringed the keyboard's focus in
 the accent, so Classic's `raised`, `inset` and `focus` are those. It had no quiet accent ground, and
 Soft's carries v0.6.2's `muted` at 4.4:1, under the 4.5:1 every ground is held to, so Classic's
-`accent_soft` is the accent a tenth of the way from white, `#E7EEF8`. The hover and pressed accents
+`accent_soft` is the accent a tenth of the way from white, `#E6EEFA`. The hover and pressed accents
 and the five state colours are Soft's. Its corners are v0.6.2's: an 8 px card, 7 px buttons and 6 px
 fields.
 

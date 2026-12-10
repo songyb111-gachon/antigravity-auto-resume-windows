@@ -35,24 +35,24 @@ namespace AntigravityAutoResume
         internal static readonly Color Line          = Color.FromArgb(0xD3, 0xDC, 0xE7);  // #D3DCE7, hairlines and card edges
         internal static readonly Color Surface       = Color.FromArgb(0xF6, 0xF8, 0xFB);  // #F6F8FB, cards
         internal static readonly Color Canvas        = Color.FromArgb(0xE9, 0xEE, 0xF4);  // #E9EEF4, the window behind them
-        internal static readonly Color Accent        = Color.FromArgb(0x12, 0x57, 0xB8);  // #1257B8, anything to read or to click
+        internal static readonly Color Accent        = Color.FromArgb(0x01, 0x51, 0xCE);  // #0151CE, anything to read or to click
         internal static readonly Color OnAccent      = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, text drawn on the accent
-        internal static readonly Color Active        = Color.FromArgb(0x06, 0xB6, 0xD4);  // #06B6D4, fill only: running
+        internal static readonly Color Active        = Color.FromArgb(0x00, 0xA8, 0xE8);  // #00A8E8, fill only: running
         internal static readonly Color Idle          = Color.FromArgb(0x94, 0xA3, 0xB8);  // #94A3B8, fill only: stopped
         internal static readonly Color Raised        = Color.FromArgb(0xFB, 0xFC, 0xFE);  // #FBFCFE, a control resting on a card
         internal static readonly Color Inset         = Color.FromArgb(0xE2, 0xE8, 0xF0);  // #E2E8F0, pressed, selected, a well
         internal static readonly Color ShadowDark    = Color.FromArgb(0xB7, 0xC4, 0xD4);  // #B7C4D4, shadow below and right of a raised surface
         internal static readonly Color ShadowLight   = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, highlight above and left of it
-        internal static readonly Color AccentSoft    = Color.FromArgb(0xDC, 0xE8, 0xF8);  // #DCE8F8, a quiet accent ground
-        internal static readonly Color Focus         = Color.FromArgb(0x2F, 0x7D, 0xE1);  // #2F7DE1, keyboard focus ring
+        internal static readonly Color AccentSoft    = Color.FromArgb(0xDA, 0xE8, 0xFF);  // #DAE8FF, a quiet accent ground
+        internal static readonly Color Focus         = Color.FromArgb(0x29, 0x76, 0xFD);  // #2976FD, keyboard focus ring
         internal static readonly Color Attention     = Color.FromArgb(0xB4, 0x53, 0x09);  // #B45309, fill only: needs a person
-        internal static readonly Color Success       = Color.FromArgb(0x15, 0x70, 0x45);  // #157045, recovered
-        internal static readonly Color Waiting       = Color.FromArgb(0x1A, 0x5F, 0xA8);  // #1A5FA8, waiting for a reset or retry
-        internal static readonly Color Warning       = Color.FromArgb(0x9A, 0x4A, 0x06);  // #9A4A06, needs a decision soon
-        internal static readonly Color Danger        = Color.FromArgb(0xB4, 0x23, 0x18);  // #B42318, stopped or failed
+        internal static readonly Color Success       = Color.FromArgb(0x01, 0x71, 0x3A);  // #01713A, recovered
+        internal static readonly Color Waiting       = Color.FromArgb(0x02, 0x64, 0x8C);  // #02648C, waiting for a reset or retry
+        internal static readonly Color Warning       = Color.FromArgb(0x94, 0x4E, 0x00);  // #944E00, needs a decision soon
+        internal static readonly Color Danger        = Color.FromArgb(0xBD, 0x04, 0x15);  // #BD0415, stopped or failed
         internal static readonly Color Paused        = Color.FromArgb(0x55, 0x65, 0x7A);  // #55657A, deliberately quiet
-        internal static readonly Color AccentHover   = Color.FromArgb(0x13, 0x5D, 0xC5);  // #135DC5, the primary button under the pointer
-        internal static readonly Color AccentPressed = Color.FromArgb(0x12, 0x50, 0xA7);  // #1250A7, the primary button pressed
+        internal static readonly Color AccentHover   = Color.FromArgb(0x01, 0x57, 0xDC);  // #0157DC, the primary button under the pointer
+        internal static readonly Color AccentPressed = Color.FromArgb(0x03, 0x4B, 0xBB);  // #034BBB, the primary button pressed
         internal static readonly Color CardGround    = Color.FromArgb(0xF6, 0xF8, 0xFB);  // #F6F8FB, a card's own ground: surface lifted toward raised
 
         internal const int RadiusCard = 16;
@@ -88,8 +88,8 @@ namespace AntigravityAutoResume
         internal const double CaptionStroke = 1.3;
         internal const bool WindowSquircle = true;
 
-        internal const string HexAccent = "#1257B8";
-        internal const string HexBrand = "#1257B8";
+        internal const string HexAccent = "#0151CE";
+        internal const string HexBrand = "#0151CE";
         internal const string DesignDefault = "soft";
 
         // The panel's sizes, in CSS px (brand.LAYOUT). A padding is written Top, Right, Bottom, Left.
@@ -765,24 +765,24 @@ namespace AntigravityAutoResume
             internal static readonly Color Line          = Color.FromArgb(0x2E, 0x3A, 0x4B);  // #2E3A4B, hairlines and card edges
             internal static readonly Color Surface       = Color.FromArgb(0x19, 0x1F, 0x29);  // #191F29, cards
             internal static readonly Color Canvas        = Color.FromArgb(0x0C, 0x11, 0x18);  // #0C1118, the window behind them
-            internal static readonly Color Accent        = Color.FromArgb(0x5C, 0xA2, 0xEE);  // #5CA2EE, anything to read or to click
+            internal static readonly Color Accent        = Color.FromArgb(0x66, 0x9E, 0xFE);  // #669EFE, anything to read or to click
             internal static readonly Color OnAccent      = Color.FromArgb(0x08, 0x11, 0x1C);  // #08111C, text drawn on the accent
-            internal static readonly Color Active        = Color.FromArgb(0x35, 0xB5, 0xCC);  // #35B5CC, fill only: running
+            internal static readonly Color Active        = Color.FromArgb(0x3D, 0xAF, 0xE8);  // #3DAFE8, fill only: running
             internal static readonly Color Idle          = Color.FromArgb(0x5F, 0x6E, 0x80);  // #5F6E80, fill only: stopped
             internal static readonly Color Raised        = Color.FromArgb(0x21, 0x28, 0x35);  // #212835, a control resting on a card
             internal static readonly Color Inset         = Color.FromArgb(0x12, 0x18, 0x20);  // #121820, pressed, selected, a well
             internal static readonly Color ShadowDark    = Color.FromArgb(0x05, 0x08, 0x0C);  // #05080C, shadow below and right of a raised surface
             internal static readonly Color ShadowLight   = Color.FromArgb(0x27, 0x30, 0x3D);  // #27303D, highlight above and left of it
-            internal static readonly Color AccentSoft    = Color.FromArgb(0x1B, 0x2D, 0x45);  // #1B2D45, a quiet accent ground
-            internal static readonly Color Focus         = Color.FromArgb(0x7D, 0xB6, 0xF5);  // #7DB6F5, keyboard focus ring
+            internal static readonly Color AccentSoft    = Color.FromArgb(0x1E, 0x2C, 0x45);  // #1E2C45, a quiet accent ground
+            internal static readonly Color Focus         = Color.FromArgb(0x86, 0xB3, 0xFF);  // #86B3FF, keyboard focus ring
             internal static readonly Color Attention     = Color.FromArgb(0xE0, 0x9B, 0x57);  // #E09B57, fill only: needs a person
-            internal static readonly Color Success       = Color.FromArgb(0x5C, 0xC9, 0x8E);  // #5CC98E, recovered
-            internal static readonly Color Waiting       = Color.FromArgb(0x7D, 0xB6, 0xF5);  // #7DB6F5, waiting for a reset or retry
-            internal static readonly Color Warning       = Color.FromArgb(0xE8, 0xA7, 0x65);  // #E8A765, needs a decision soon
-            internal static readonly Color Danger        = Color.FromArgb(0xF2, 0x87, 0x7C);  // #F2877C, stopped or failed
+            internal static readonly Color Success       = Color.FromArgb(0x4C, 0xCC, 0x7D);  // #4CCC7D, recovered
+            internal static readonly Color Waiting       = Color.FromArgb(0x34, 0xBE, 0xFF);  // #34BEFF, waiting for a reset or retry
+            internal static readonly Color Warning       = Color.FromArgb(0xFF, 0x9D, 0x4C);  // #FF9D4C, needs a decision soon
+            internal static readonly Color Danger        = Color.FromArgb(0xFF, 0x7F, 0x73);  // #FF7F73, stopped or failed
             internal static readonly Color Paused        = Color.FromArgb(0x9A, 0xAC, 0xBF);  // #9AACBF, deliberately quiet
-            internal static readonly Color AccentHover   = Color.FromArgb(0x62, 0xAD, 0xFF);  // #62ADFF, the primary button under the pointer
-            internal static readonly Color AccentPressed = Color.FromArgb(0x52, 0x90, 0xD3);  // #5290D3, the primary button pressed
+            internal static readonly Color AccentHover   = Color.FromArgb(0x6D, 0xA9, 0xFF);  // #6DA9FF, the primary button under the pointer
+            internal static readonly Color AccentPressed = Color.FromArgb(0x5A, 0x8C, 0xE1);  // #5A8CE1, the primary button pressed
             internal static readonly Color CardGround    = Color.FromArgb(0x1B, 0x21, 0x2C);  // #1B212C, a card's own ground: surface lifted toward raised
 
             // How far each dark elevation recipe reaches past its box, in CSS px (brand.reach).
@@ -890,24 +890,24 @@ namespace AntigravityAutoResume
             internal static readonly Color Line          = Color.FromArgb(0xDC, 0xE3, 0xEC);  // #DCE3EC, hairlines and card edges
             internal static readonly Color Surface       = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, cards
             internal static readonly Color Canvas        = Color.FromArgb(0xF2, 0xF5, 0xF9);  // #F2F5F9, the window behind them
-            internal static readonly Color Accent        = Color.FromArgb(0x12, 0x57, 0xB8);  // #1257B8, anything to read or to click
+            internal static readonly Color Accent        = Color.FromArgb(0x01, 0x51, 0xCE);  // #0151CE, anything to read or to click
             internal static readonly Color OnAccent      = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, text drawn on the accent
-            internal static readonly Color Active        = Color.FromArgb(0x06, 0xB6, 0xD4);  // #06B6D4, fill only: running
+            internal static readonly Color Active        = Color.FromArgb(0x00, 0xA8, 0xE8);  // #00A8E8, fill only: running
             internal static readonly Color Idle          = Color.FromArgb(0x94, 0xA3, 0xB8);  // #94A3B8, fill only: stopped
             internal static readonly Color Raised        = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, a control resting on a card
             internal static readonly Color Inset         = Color.FromArgb(0xF2, 0xF5, 0xF9);  // #F2F5F9, pressed, selected, a well
             internal static readonly Color ShadowDark    = Color.FromArgb(0xB7, 0xC4, 0xD4);  // #B7C4D4, shadow below and right of a raised surface
             internal static readonly Color ShadowLight   = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, highlight above and left of it
-            internal static readonly Color AccentSoft    = Color.FromArgb(0xE7, 0xEE, 0xF8);  // #E7EEF8, a quiet accent ground
-            internal static readonly Color Focus         = Color.FromArgb(0x12, 0x57, 0xB8);  // #1257B8, keyboard focus ring
+            internal static readonly Color AccentSoft    = Color.FromArgb(0xE6, 0xEE, 0xFA);  // #E6EEFA, a quiet accent ground
+            internal static readonly Color Focus         = Color.FromArgb(0x01, 0x51, 0xCE);  // #0151CE, keyboard focus ring
             internal static readonly Color Attention     = Color.FromArgb(0xB4, 0x53, 0x09);  // #B45309, fill only: needs a person
-            internal static readonly Color Success       = Color.FromArgb(0x15, 0x70, 0x45);  // #157045, recovered
-            internal static readonly Color Waiting       = Color.FromArgb(0x1A, 0x5F, 0xA8);  // #1A5FA8, waiting for a reset or retry
-            internal static readonly Color Warning       = Color.FromArgb(0x9A, 0x4A, 0x06);  // #9A4A06, needs a decision soon
-            internal static readonly Color Danger        = Color.FromArgb(0xB4, 0x23, 0x18);  // #B42318, stopped or failed
+            internal static readonly Color Success       = Color.FromArgb(0x01, 0x71, 0x3A);  // #01713A, recovered
+            internal static readonly Color Waiting       = Color.FromArgb(0x02, 0x64, 0x8C);  // #02648C, waiting for a reset or retry
+            internal static readonly Color Warning       = Color.FromArgb(0x94, 0x4E, 0x00);  // #944E00, needs a decision soon
+            internal static readonly Color Danger        = Color.FromArgb(0xBD, 0x04, 0x15);  // #BD0415, stopped or failed
             internal static readonly Color Paused        = Color.FromArgb(0x55, 0x65, 0x7A);  // #55657A, deliberately quiet
-            internal static readonly Color AccentHover   = Color.FromArgb(0x13, 0x5D, 0xC5);  // #135DC5, the primary button under the pointer
-            internal static readonly Color AccentPressed = Color.FromArgb(0x12, 0x50, 0xA7);  // #1250A7, the primary button pressed
+            internal static readonly Color AccentHover   = Color.FromArgb(0x01, 0x57, 0xDC);  // #0157DC, the primary button under the pointer
+            internal static readonly Color AccentPressed = Color.FromArgb(0x03, 0x4B, 0xBB);  // #034BBB, the primary button pressed
             internal static readonly Color CardGround    = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, a card's own ground: surface lifted toward raised
 
             /// The check box's fill (brand.CHECKBOX): the well unchecked, the accent checked, the surface
@@ -943,24 +943,24 @@ namespace AntigravityAutoResume
                 internal static readonly Color Line          = Color.FromArgb(0x2E, 0x3A, 0x4B);  // #2E3A4B, hairlines and card edges
                 internal static readonly Color Surface       = Color.FromArgb(0x19, 0x1F, 0x29);  // #191F29, cards
                 internal static readonly Color Canvas        = Color.FromArgb(0x0C, 0x11, 0x18);  // #0C1118, the window behind them
-                internal static readonly Color Accent        = Color.FromArgb(0x5C, 0xA2, 0xEE);  // #5CA2EE, anything to read or to click
+                internal static readonly Color Accent        = Color.FromArgb(0x66, 0x9E, 0xFE);  // #669EFE, anything to read or to click
                 internal static readonly Color OnAccent      = Color.FromArgb(0x08, 0x11, 0x1C);  // #08111C, text drawn on the accent
-                internal static readonly Color Active        = Color.FromArgb(0x35, 0xB5, 0xCC);  // #35B5CC, fill only: running
+                internal static readonly Color Active        = Color.FromArgb(0x3D, 0xAF, 0xE8);  // #3DAFE8, fill only: running
                 internal static readonly Color Idle          = Color.FromArgb(0x5F, 0x6E, 0x80);  // #5F6E80, fill only: stopped
                 internal static readonly Color Raised        = Color.FromArgb(0x19, 0x1F, 0x29);  // #191F29, a control resting on a card
                 internal static readonly Color Inset         = Color.FromArgb(0x0C, 0x11, 0x18);  // #0C1118, pressed, selected, a well
                 internal static readonly Color ShadowDark    = Color.FromArgb(0x05, 0x08, 0x0C);  // #05080C, shadow below and right of a raised surface
                 internal static readonly Color ShadowLight   = Color.FromArgb(0x27, 0x30, 0x3D);  // #27303D, highlight above and left of it
-                internal static readonly Color AccentSoft    = Color.FromArgb(0x1B, 0x2D, 0x45);  // #1B2D45, a quiet accent ground
-                internal static readonly Color Focus         = Color.FromArgb(0x5C, 0xA2, 0xEE);  // #5CA2EE, keyboard focus ring
+                internal static readonly Color AccentSoft    = Color.FromArgb(0x1E, 0x2C, 0x45);  // #1E2C45, a quiet accent ground
+                internal static readonly Color Focus         = Color.FromArgb(0x66, 0x9E, 0xFE);  // #669EFE, keyboard focus ring
                 internal static readonly Color Attention     = Color.FromArgb(0xE0, 0x9B, 0x57);  // #E09B57, fill only: needs a person
-                internal static readonly Color Success       = Color.FromArgb(0x5C, 0xC9, 0x8E);  // #5CC98E, recovered
-                internal static readonly Color Waiting       = Color.FromArgb(0x7D, 0xB6, 0xF5);  // #7DB6F5, waiting for a reset or retry
-                internal static readonly Color Warning       = Color.FromArgb(0xE8, 0xA7, 0x65);  // #E8A765, needs a decision soon
-                internal static readonly Color Danger        = Color.FromArgb(0xF2, 0x87, 0x7C);  // #F2877C, stopped or failed
+                internal static readonly Color Success       = Color.FromArgb(0x4C, 0xCC, 0x7D);  // #4CCC7D, recovered
+                internal static readonly Color Waiting       = Color.FromArgb(0x34, 0xBE, 0xFF);  // #34BEFF, waiting for a reset or retry
+                internal static readonly Color Warning       = Color.FromArgb(0xFF, 0x9D, 0x4C);  // #FF9D4C, needs a decision soon
+                internal static readonly Color Danger        = Color.FromArgb(0xFF, 0x7F, 0x73);  // #FF7F73, stopped or failed
                 internal static readonly Color Paused        = Color.FromArgb(0x9A, 0xAC, 0xBF);  // #9AACBF, deliberately quiet
-                internal static readonly Color AccentHover   = Color.FromArgb(0x62, 0xAD, 0xFF);  // #62ADFF, the primary button under the pointer
-                internal static readonly Color AccentPressed = Color.FromArgb(0x52, 0x90, 0xD3);  // #5290D3, the primary button pressed
+                internal static readonly Color AccentHover   = Color.FromArgb(0x6D, 0xA9, 0xFF);  // #6DA9FF, the primary button under the pointer
+                internal static readonly Color AccentPressed = Color.FromArgb(0x5A, 0x8C, 0xE1);  // #5A8CE1, the primary button pressed
                 internal static readonly Color CardGround    = Color.FromArgb(0x19, 0x1F, 0x29);  // #191F29, a card's own ground: surface lifted toward raised
 
                 /// The check box's fill (brand.CHECKBOX): the well unchecked, the accent checked, the surface
@@ -1000,24 +1000,24 @@ namespace AntigravityAutoResume
             internal static readonly Color Line          = Color.FromArgb(0xE0, 0xE0, 0xE0);  // #E0E0E0, hairlines and card edges
             internal static readonly Color Surface       = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, cards
             internal static readonly Color Canvas        = Color.FromArgb(0xF3, 0xF3, 0xF3);  // #F3F3F3, the window behind them
-            internal static readonly Color Accent        = Color.FromArgb(0x12, 0x57, 0xB8);  // #1257B8, anything to read or to click
+            internal static readonly Color Accent        = Color.FromArgb(0x01, 0x51, 0xCE);  // #0151CE, anything to read or to click
             internal static readonly Color OnAccent      = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, text drawn on the accent
-            internal static readonly Color Active        = Color.FromArgb(0x06, 0xB6, 0xD4);  // #06B6D4, fill only: running
+            internal static readonly Color Active        = Color.FromArgb(0x00, 0xA8, 0xE8);  // #00A8E8, fill only: running
             internal static readonly Color Idle          = Color.FromArgb(0x94, 0xA3, 0xB8);  // #94A3B8, fill only: stopped
             internal static readonly Color Raised        = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, a control resting on a card
             internal static readonly Color Inset         = Color.FromArgb(0xF3, 0xF3, 0xF3);  // #F3F3F3, pressed, selected, a well
             internal static readonly Color ShadowDark    = Color.FromArgb(0xB7, 0xC4, 0xD4);  // #B7C4D4, shadow below and right of a raised surface
             internal static readonly Color ShadowLight   = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, highlight above and left of it
-            internal static readonly Color AccentSoft    = Color.FromArgb(0xDC, 0xE8, 0xF8);  // #DCE8F8, a quiet accent ground
+            internal static readonly Color AccentSoft    = Color.FromArgb(0xDA, 0xE8, 0xFF);  // #DAE8FF, a quiet accent ground
             internal static readonly Color Focus         = Color.FromArgb(0x1B, 0x1B, 0x1B);  // #1B1B1B, keyboard focus ring
             internal static readonly Color Attention     = Color.FromArgb(0xB4, 0x53, 0x09);  // #B45309, fill only: needs a person
-            internal static readonly Color Success       = Color.FromArgb(0x15, 0x70, 0x45);  // #157045, recovered
-            internal static readonly Color Waiting       = Color.FromArgb(0x1A, 0x5F, 0xA8);  // #1A5FA8, waiting for a reset or retry
-            internal static readonly Color Warning       = Color.FromArgb(0x9A, 0x4A, 0x06);  // #9A4A06, needs a decision soon
-            internal static readonly Color Danger        = Color.FromArgb(0xB4, 0x23, 0x18);  // #B42318, stopped or failed
+            internal static readonly Color Success       = Color.FromArgb(0x01, 0x71, 0x3A);  // #01713A, recovered
+            internal static readonly Color Waiting       = Color.FromArgb(0x02, 0x64, 0x8C);  // #02648C, waiting for a reset or retry
+            internal static readonly Color Warning       = Color.FromArgb(0x94, 0x4E, 0x00);  // #944E00, needs a decision soon
+            internal static readonly Color Danger        = Color.FromArgb(0xBD, 0x04, 0x15);  // #BD0415, stopped or failed
             internal static readonly Color Paused        = Color.FromArgb(0x55, 0x65, 0x7A);  // #55657A, deliberately quiet
-            internal static readonly Color AccentHover   = Color.FromArgb(0x13, 0x5D, 0xC5);  // #135DC5, the primary button under the pointer
-            internal static readonly Color AccentPressed = Color.FromArgb(0x12, 0x50, 0xA7);  // #1250A7, the primary button pressed
+            internal static readonly Color AccentHover   = Color.FromArgb(0x01, 0x57, 0xDC);  // #0157DC, the primary button under the pointer
+            internal static readonly Color AccentPressed = Color.FromArgb(0x03, 0x4B, 0xBB);  // #034BBB, the primary button pressed
             internal static readonly Color CardGround    = Color.FromArgb(0xFF, 0xFF, 0xFF);  // #FFFFFF, a card's own ground: surface lifted toward raised
 
             /// The check box's fill (brand.CHECKBOX): the well unchecked, the accent checked, the surface
@@ -1053,24 +1053,24 @@ namespace AntigravityAutoResume
                 internal static readonly Color Line          = Color.FromArgb(0x3D, 0x3D, 0x3D);  // #3D3D3D, hairlines and card edges
                 internal static readonly Color Surface       = Color.FromArgb(0x2B, 0x2B, 0x2B);  // #2B2B2B, cards
                 internal static readonly Color Canvas        = Color.FromArgb(0x20, 0x20, 0x20);  // #202020, the window behind them
-                internal static readonly Color Accent        = Color.FromArgb(0x5C, 0xA2, 0xEE);  // #5CA2EE, anything to read or to click
+                internal static readonly Color Accent        = Color.FromArgb(0x66, 0x9E, 0xFE);  // #669EFE, anything to read or to click
                 internal static readonly Color OnAccent      = Color.FromArgb(0x08, 0x11, 0x1C);  // #08111C, text drawn on the accent
-                internal static readonly Color Active        = Color.FromArgb(0x35, 0xB5, 0xCC);  // #35B5CC, fill only: running
+                internal static readonly Color Active        = Color.FromArgb(0x3D, 0xAF, 0xE8);  // #3DAFE8, fill only: running
                 internal static readonly Color Idle          = Color.FromArgb(0x5F, 0x6E, 0x80);  // #5F6E80, fill only: stopped
                 internal static readonly Color Raised        = Color.FromArgb(0x2B, 0x2B, 0x2B);  // #2B2B2B, a control resting on a card
                 internal static readonly Color Inset         = Color.FromArgb(0x1C, 0x1C, 0x1C);  // #1C1C1C, pressed, selected, a well
                 internal static readonly Color ShadowDark    = Color.FromArgb(0x05, 0x08, 0x0C);  // #05080C, shadow below and right of a raised surface
                 internal static readonly Color ShadowLight   = Color.FromArgb(0x27, 0x30, 0x3D);  // #27303D, highlight above and left of it
-                internal static readonly Color AccentSoft    = Color.FromArgb(0x1B, 0x2D, 0x45);  // #1B2D45, a quiet accent ground
+                internal static readonly Color AccentSoft    = Color.FromArgb(0x1E, 0x2C, 0x45);  // #1E2C45, a quiet accent ground
                 internal static readonly Color Focus         = Color.FromArgb(0xF3, 0xF3, 0xF3);  // #F3F3F3, keyboard focus ring
                 internal static readonly Color Attention     = Color.FromArgb(0xE0, 0x9B, 0x57);  // #E09B57, fill only: needs a person
-                internal static readonly Color Success       = Color.FromArgb(0x5C, 0xC9, 0x8E);  // #5CC98E, recovered
-                internal static readonly Color Waiting       = Color.FromArgb(0x7D, 0xB6, 0xF5);  // #7DB6F5, waiting for a reset or retry
-                internal static readonly Color Warning       = Color.FromArgb(0xE8, 0xA7, 0x65);  // #E8A765, needs a decision soon
-                internal static readonly Color Danger        = Color.FromArgb(0xF2, 0x87, 0x7C);  // #F2877C, stopped or failed
+                internal static readonly Color Success       = Color.FromArgb(0x4C, 0xCC, 0x7D);  // #4CCC7D, recovered
+                internal static readonly Color Waiting       = Color.FromArgb(0x34, 0xBE, 0xFF);  // #34BEFF, waiting for a reset or retry
+                internal static readonly Color Warning       = Color.FromArgb(0xFF, 0x9D, 0x4C);  // #FF9D4C, needs a decision soon
+                internal static readonly Color Danger        = Color.FromArgb(0xFF, 0x7F, 0x73);  // #FF7F73, stopped or failed
                 internal static readonly Color Paused        = Color.FromArgb(0x9A, 0xAC, 0xBF);  // #9AACBF, deliberately quiet
-                internal static readonly Color AccentHover   = Color.FromArgb(0x62, 0xAD, 0xFF);  // #62ADFF, the primary button under the pointer
-                internal static readonly Color AccentPressed = Color.FromArgb(0x52, 0x90, 0xD3);  // #5290D3, the primary button pressed
+                internal static readonly Color AccentHover   = Color.FromArgb(0x6D, 0xA9, 0xFF);  // #6DA9FF, the primary button under the pointer
+                internal static readonly Color AccentPressed = Color.FromArgb(0x5A, 0x8C, 0xE1);  // #5A8CE1, the primary button pressed
                 internal static readonly Color CardGround    = Color.FromArgb(0x2B, 0x2B, 0x2B);  // #2B2B2B, a card's own ground: surface lifted toward raised
 
                 /// The check box's fill (brand.CHECKBOX): the well unchecked, the accent checked, the surface
@@ -1306,7 +1306,7 @@ namespace AntigravityAutoResume
             {
                 if (state == "watching" || state == "recovering") return Color.FromArgb(0x2B, 0x78, 0xFF);
                 if (state == "attention") return Color.FromArgb(0xB4, 0x53, 0x09);
-                if (state == "failed") return Color.FromArgb(0xB4, 0x23, 0x18);
+                if (state == "failed") return Color.FromArgb(0xBD, 0x04, 0x15);
                 return Color.FromArgb(0x5F, 0x6E, 0x80);
             }
 

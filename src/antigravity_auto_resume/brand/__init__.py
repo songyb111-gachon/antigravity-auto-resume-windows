@@ -19,12 +19,12 @@ learned what the tool does.
 ## Reading the tokens
 
 `LIGHT` and `DARK` hold the same key set, so a surface themes by swapping one for the
-other. `RAMP` is the identity blues, darkest first, which the icon and any promotional
-surface draw from; it does not change with the theme, because a brand mark that changes
+other. `RAMP` is the identity: the app icon's ring colours in the ring's order, which every
+token takes its hue from and any promotional surface draws from; it does not change with the theme, because a brand mark that changes
 colour with the operating system is not a brand mark.
 
-`active` is a **fill-only** token: 2.4:1 against white, fine for a dot and not for text.
-`accent` is the token for anything a person reads - 6.8:1 on white, 6.7:1 on the dark
+`active` is a **fill-only** token: 2.7:1 against white, fine for a dot and not for text.
+`accent` is the token for anything a person reads - 6.8:1 on white, 6.2:1 on the dark
 surface - and text drawn *on* it takes `on_accent`, which differs between the themes.
 
 ## Two themes, three surfaces (v0.6.4)

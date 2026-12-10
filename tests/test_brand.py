@@ -166,7 +166,7 @@ class ThemeTests(unittest.TestCase):
             for state in ("monitoring", "attention", "failed", "paused", "idle", "unknown"):
                 self.assertEqual(brand.status_colour(state, theme),
                                  brand.palette(theme)[brand.status_fill(state)])
-        self.assertEqual(brand.status_colour("monitoring", "dark"), "#35B5CC")
+        self.assertEqual(brand.status_colour("monitoring", "dark"), "#3DAFE8")
 
     def test_the_card_ground_is_the_panels_color_mix(self):
         self.assertEqual(brand.card_ground("light"), brand.LIGHT["surface"])
@@ -278,14 +278,18 @@ class DesignTests(unittest.TestCase):
         self.assertIs(brand.palette("dark", "soft"), brand.DARK)
 
     def test_classic_is_what_v062_shipped(self):
+        # Amended by the maintainer on 2026-12-11 (the app's colours are the icon's): Classic keeps v0.6.2's
+        # neutrals and the text on its accent; its accent, its focus ring and its running light are Soft's.
         for theme, values in V062.items():
-            tokens = brand.palette(theme, "classic")
+            tokens, soft = brand.palette(theme, "classic"), brand.palette(theme)
             with self.subTest(theme):
-                self.assertEqual({key: tokens[key] for key in values}, values)
+                kept = {key: value for key, value in values.items() if key not in ("accent", "active")}
+                self.assertEqual({key: tokens[key] for key in kept}, kept)
+                self.assertEqual((tokens["accent"], tokens["active"]), (soft["accent"], soft["active"]))
                 # v0.6.2 filled a button with the surface and a field with the canvas, and ringed the
                 # keyboard's focus in the accent.
                 self.assertEqual((tokens["raised"], tokens["inset"], tokens["focus"]),
-                                 (values["surface"], values["canvas"], values["accent"]))
+                                 (values["surface"], values["canvas"], soft["accent"]))
         # What v0.6.2 had no token for is Soft's - but for the quiet accent ground, on which v0.6.2's muted
         # would not read: Classic's is the accent a tenth of the way from white.
         for key in ("accent_hover", "accent_pressed", "success", "waiting", "warning", "danger", "paused"):
@@ -864,11 +868,14 @@ class StatusLightTests(unittest.TestCase):
     of this size is built from: one symmetric cosine a cycle, taken in light and drawn through the screen's
     gamma, with the glow riding the brightness and reaching a share of the dot rather than a flat 3 px."""
 
-    def test_every_running_state_is_the_cyan_from_before_v063(self):
+    def test_every_running_state_is_the_icons_sky(self):
+        # Until 2026-12-11 the cyan from before v0.6.3; since then the icon ring's sky (the maintainer: the app's
+        # colours are the icon's), calmer in dark.
         for state in RUNNING_STATES:
             self.assertEqual(brand.status_fill(state), "active", state)
-        self.assertEqual(brand.LIGHT["active"], "#06B6D4")
-        self.assertEqual(brand.DARK["active"], "#35B5CC")
+        self.assertEqual(brand.LIGHT["active"], "#00A8E8")
+        self.assertEqual(brand.LIGHT["active"], dict(brand.ICON_RING_STOPS)[0.86])
+        self.assertEqual(brand.DARK["active"], "#3DAFE8")
 
     def test_stopped_unknown_and_paused_keep_their_greys_and_have_no_glow(self):
         self.assertEqual(brand.status_fill("idle"), "idle")
