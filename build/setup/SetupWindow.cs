@@ -84,13 +84,15 @@ namespace AntigravityAutoResumeSetup
         /// runs it (the switch is the window's answer from then on, so it shows the uninstall rather than dropping it),
         /// and the installation otherwise; -SkipStartup, -AllowEditionChange and -Purge as its first answers. Over its
         /// own version (`from`, the installed one), installed already in its edition, it asks Repair or Remove first,
-        /// as an ordinary program's installer does (v0.6.16, the owner); a newer version updates, as before. Pure.
+        /// as an ordinary program's installer does (v0.6.16, the owner); a newer version updates, as before.
+        /// "Run at Windows sign-in" starts as the uninstall that kept this home's data left it (InstallerFlow.SignInLeftAt),
+        /// on where nothing says otherwise. Pure but for that one record it reads.
         internal static InstallerFlow FlowFor(string[] arguments, string home, string edition, string installed, string version,
                                               string from)
         {
             string mode = InstallerFlow.Has(arguments, "-Uninstall") ? InstallerFlow.Uninstall : InstallerFlow.Install;
             var flow = new InstallerFlow(mode, home, edition, installed, version);
-            flow.StartAtSignIn = !InstallerFlow.Has(arguments, "-SkipStartup");
+            flow.StartAtSignIn = !InstallerFlow.Has(arguments, "-SkipStartup") && InstallerFlow.SignInLeftAt(home) != false;
             flow.ChangeEdition = InstallerFlow.Has(arguments, "-AllowEditionChange");
             flow.DeleteSavedAccounts = InstallerFlow.Has(arguments, "-DeleteSavedAccounts");
             flow.Purge = InstallerFlow.Has(arguments, "-Purge");

@@ -331,6 +331,29 @@ namespace AntigravityAutoResume
             catch (Exception) { return false; }
         }
 
+        /// The file an uninstall that kept the data leaves the "Run at Windows sign-in" choice in: `on` or `off`, beside
+        /// edition-left.txt. install.ps1 writes it (Save-SignInLeft) and removes it once an installation has been set up
+        /// again (Remove-SignInLeft).
+        internal const string SignInLeftFile = "sign-in-left.txt";
+
+        /// The sign-in choice the uninstall that kept `home`'s data left there: true for `on`, false for `off`, null where
+        /// there is no such record, it is a link or it says anything else. A reinstall over the kept data starts its switch
+        /// from it, so a choice that was off stays off. Reads only.
+        internal static bool? SignInLeftAt(string home)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(home)) return null;
+                var file = new FileInfo(Path.Combine(Path.Combine(home, "config"), SignInLeftFile));
+                if (!file.Exists || (file.Attributes & FileAttributes.ReparsePoint) != 0 || file.Length > 64) return null;
+                string said = File.ReadAllText(file.FullName).Trim();
+                if (said == "on") return true;
+                if (said == "off") return false;
+                return null;
+            }
+            catch (Exception) { return null; }
+        }
+
         /// The edition installed at `home`, as install.ps1 reads it before it moves anything: none where there is
         /// no app folder (a first installation), else the edition of app\src.
         internal static string InstalledAt(string home)

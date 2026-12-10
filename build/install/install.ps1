@@ -1225,6 +1225,41 @@ function Invoke-Precompile {
     }
 }
 
+# The record of the "Run at Windows sign-in" choice an uninstall that keeps the data leaves beside edition-left.txt
+# (gui/InstallerFlow.cs SignInLeftFile and SignInLeftAt read it).
+$SignInLeftName = 'sign-in-left.txt'
+
+function Save-SignInLeft {
+    <#
+        After an uninstall that keeps the data: whether this installation started at Windows sign-in, as `on` or `off`
+        in config\sign-in-left.txt, so the setup window of a reinstall over the kept data starts its switch from it
+        rather than on (the choice lived only in the Run value the uninstall removes). Read from what the engine's
+        uninstall said: its `removed:` line names the login autostart value only where the value was this
+        installation's; an uninstall that said no `removed:` line leaves no record, for nothing is known. Only into a
+        config folder inside the installation that is no link; one that cannot be written leaves no record, and the
+        switch starts on as before.
+    #>
+    param([string[]]$Said, [string]$Config)
+    $lines = @($Said | ForEach-Object { ([string]$_).Trim() })
+    $removed = @($lines | Where-Object { $_.StartsWith('removed: ') })
+    if ($removed.Count -eq 0) { return }
+    $folder = Get-Item -LiteralPath $Config -Force -ErrorAction SilentlyContinue
+    if (-not $folder -or -not $folder.PSIsContainer -or ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
+    if ($OwnedHome -and -not (Test-PathInside $folder.FullName $OwnedHome)) { return }
+    $on = @($removed | Where-Object { $_ -like '*login autostart value*' }).Count -gt 0
+    $word = if ($on) { 'on' } else { 'off' }
+    try { [IO.File]::WriteAllText((Join-Path $folder.FullName $SignInLeftName), ($word + "`r`n")) } catch { }
+}
+
+function Remove-SignInLeft {
+    <#
+        The sign-in record an earlier uninstall left (Save-SignInLeft), once an installation has been set up again: the
+        window that started this run has read it, and the next uninstall writes its own.
+    #>
+    $path = Join-Path (Join-Path $OwnedHome 'config') $SignInLeftName
+    if (Test-Path -LiteralPath $path -PathType Leaf) { $null = Remove-OwnedItem $path }
+}
+
 function Invoke-Setup {
     # The command's stdout must not leak into the return value: a bare call would make
     # the function return every printed line AND the exit code as an array, and any
@@ -1685,6 +1720,8 @@ if ($Uninstall) {
             Write-Host '       Close the ChatGPT/Codex app, wait a moment, and run this again.'
             exit 1
         }
+        # The data stays: so does the sign-in choice, for the reinstall's window (Save-SignInLeft).
+        if (-not $Purge) { Save-SignInLeft -Said @($script:SetupLines) -Config (Join-Path $OwnedHome 'config') }
     } else {
         Warn 'No installed runtime found; skipping watcher removal.'
     }
@@ -2499,6 +2536,8 @@ try {
 
     # After the change succeeded, never before: setup has finished, so the standard edition is what is installed.
     $null = Remove-SavedAccounts -Asked ([bool]$DeleteSavedAccounts) -EditionChange $editionChange -Edition $edition
+    # Set up again: the sign-in record a keep-data uninstall left has been read by the window that started this run.
+    Remove-SignInLeft
 
     Set-DesktopShortcut
 
