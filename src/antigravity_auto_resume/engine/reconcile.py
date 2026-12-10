@@ -261,9 +261,13 @@ class ReconcileMixin:
         queued = self.source.queued_rows(thread, marker)
         if queued:
             self._sighted(row["interruption_id"])
-            # Back in the queue, or never really gone: take it back again.
+            # Back in the queue, or never really gone: take it back again - and never release the row. The window
+            # below counts from the FIRST delete, so a release could follow this one by seconds while the item still
+            # runs, and the continuation would be sent twice. Unknown, never sent again; still watched for its marker.
             for item in queued:
                 self._delete(thread, item["id"])
+            self.transition(row, "submission_unknown", "withdraw_unconfirmed",
+                            delay=self.options["conservative_poll_seconds"])
             return
         # Looked at on every pass of the window, so a lag anywhere in it is known.
         self._projection_now(thread)
