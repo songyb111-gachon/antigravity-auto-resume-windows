@@ -261,8 +261,8 @@
   "inputs": {
     "<motion:card-en>": "8c18c0d3dd69a397afd1dd57e5c7d81a676346907c01e2db98679c756208f690",
     "<motion:card-ko>": "0ba24f6401bb2436d1b19e2952e1d32bbcba25a7a2daf1d6f094fac67d90d938",
-    "<motion:logo-dark>": "305a99ea40b1465d4f08fa76b966cb07e0116a07475d82456a2f585624fae9e7",
-    "<motion:logo-light>": "9a010d6e34ebe9a403f7b06eb19ce49348582743dc43e41ac3092f7e36df2d93",
+    "<motion:logo-dark>": "ecc9f8f8ee5008168d49d1e4f92856b638feb3d5f5e0f966538ac1c7ea0ff19d",
+    "<motion:logo-light>": "5c4281530dc8c74ef0e434ca5131e4958b3712f948c056422fa4cb81aff5a9f5",
     "<motion:popup-en>": "84a5600d6302c808a9450aa282d44b41011eb09a9b77ff3163db67a76536f3ce",
     "<motion:popup-ko>": "95ad3a34c851b22833aded494875c5dd4dd4664145927a21c5f7b8dcdab1e453",
     "<motion:readme-en>": "76c98de2a8bdb81bc004b3781734c869bbb11b2617f5c3da3f4a80e970112ae3",

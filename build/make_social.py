@@ -93,20 +93,20 @@ EDGE_CANDIDATES = tuple(
 TEMPLATE = """<style>
   html,body{margin:0;padding:0}
   body{width:1280px;height:640px;overflow:hidden;
-       background:radial-gradient(120%% 140%% at 18%% 30%%, #17457F 0%%, %(navy)s 55%%, #06182D 100%%);
-       font:16px/1.4 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#fff}
+       background:radial-gradient(120%% 140%% at 18%% 30%%, #FFFFFF 0%%, #F1F4F9 55%%, #E2E8F1 100%%);
+       font:16px/1.4 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#1F1F1F}
   .wrap{display:flex;align-items:center;justify-content:center;gap:60px;height:100%%;
         padding:0 76px;box-sizing:border-box}
   .mark{width:264px;height:264px;flex:none;
-        filter:drop-shadow(0 18px 46px rgba(3,12,26,.55))}
+        filter:drop-shadow(0 18px 46px rgba(60,64,67,.28))}
   .mark svg{width:100%%;height:100%%;display:block}
   h1{margin:0;font-size:56px;line-height:1.02;font-weight:700;letter-spacing:-.018em}
   .rule{width:104px;height:5px;border-radius:3px;margin:26px 0 22px;
-        background:linear-gradient(90deg,%(cyan)s,%(sky)s)}
-  p{margin:0;font-size:29px;line-height:1.34;color:#C3D4E8;max-width:730px}
+        background:linear-gradient(90deg,%(ring)s)}
+  p{margin:0;font-size:29px;line-height:1.34;color:#444746;max-width:730px}
   .tags{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
-  .tag{font-size:18px;letter-spacing:.02em;color:#9FC4E8;
-       border:1px solid rgba(159,196,232,.35);border-radius:999px;padding:6px 16px}
+  .tag{font-size:18px;letter-spacing:.02em;color:#5F6368;
+       border:1px solid rgba(95,99,104,.35);border-radius:999px;padding:6px 16px}
 </style>
 <div class="wrap">
   <div class="mark">%(svg)s</div>
@@ -188,9 +188,15 @@ def rasterise(page: Path) -> None:
         TARGET.write_bytes(raw)
 
 
+def ring_gradient() -> str:
+    """The rule under the title in the icon's own ring colours (brand.ICON_RING_STOPS), stop for stop."""
+    return ",".join("%s %g%%" % (colour, at * 100) for at, colour in brand.ICON_RING_STOPS)
+
+
 def page_text(svg: str) -> str:
-    """The card's page around a mark's SVG."""
-    return TEMPLATE % {"navy": brand.RAMP[0], "cyan": brand.RAMP[4], "sky": brand.RAMP[3], "svg": svg}
+    """The card's page around a mark's SVG: a light ground for the white tile and its many-coloured ring (the
+    maintainer, 2026-12-10: the light one of three renders), the rule in the ring's colours."""
+    return TEMPLATE % {"ring": ring_gradient(), "svg": svg}
 
 
 # ------------------------------------------------------------------ the mark, moving

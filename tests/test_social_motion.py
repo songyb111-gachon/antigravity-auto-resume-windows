@@ -516,5 +516,26 @@ class TheCommittedMotion(unittest.TestCase):
                 self.assertNotEqual(self.pixel(picture, *self.head), accent, "home is lit while the head is away")
 
 
+class TheCardIsTheIcons(unittest.TestCase):
+    """The card's colours come from the icon: a light ground for the white tile and its many-coloured ring (the
+    maintainer, 2026-12-10, chose the light one of three renders), and the rule under the title drawn in the ring's
+    own stops, so a change to the ring reaches the card."""
+
+    def test_the_rule_carries_every_stop_of_the_ring_in_order(self):
+        page = make_social.page_text("<svg></svg>")
+        rule = page.split(".rule{", 1)[1].split("}", 1)[0]
+        self.assertIn("linear-gradient(", rule)
+        places = [rule.find(colour) for _, colour in brand.ICON_RING_STOPS]
+        self.assertNotIn(-1, places, "a stop of the ring is missing from the rule")
+        self.assertEqual(places, sorted(places), "the rule does not run through the ring's stops in order")
+
+    def test_the_committed_card_stands_on_a_light_ground(self):
+        pixels = CARD["pixels"]
+        right, bottom = make_social.WIDTH - 1, make_social.HEIGHT - 1
+        for x, y in ((0, 0), (right, 0), (0, bottom), (right, bottom)):
+            at = (y * make_social.WIDTH + x) * 3
+            self.assertGreaterEqual(min(pixels[at:at + 3]), 0xD0, "the card's corner (%d, %d) is not light" % (x, y))
+
+
 if __name__ == "__main__":
     unittest.main()
