@@ -127,8 +127,8 @@ class SafetyTests(unittest.TestCase):
         first = self.text.index("'logs'")
         self.assertGreater(first, purge, "'logs' must only be removed under -Purge")
         # Before the purge, config is named only as the folder where an open Dashboard leaves its answer to an update
-        # (Test-DashboardAnswered, Close-OwnedDashboard: reopen-after-update-*.txt, update-unsaved-*.txt), and is
-        # never the thing removed.
+        # (Test-DashboardAnswered, Close-OwnedDashboard: reopen-after-update-*.txt, update-unsaved-*.txt) or an
+        # earlier uninstall its sign-in choice (Remove-SignInLeft: sign-in-left.txt), and is never the thing removed.
         for found in re.finditer(re.escape("'config'"), self.text[:purge]):
             line = self.text[self.text.rindex("\n", 0, found.start()) + 1:self.text.index("\n", found.start())]
             with self.subTest(line=line.strip()):

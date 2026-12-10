@@ -261,9 +261,8 @@ class ReconcileMixin:
         queued = self.source.queued_rows(thread, marker)
         if queued:
             self._sighted(row["interruption_id"])
-            # Back in the queue, or never really gone: take it back again - and never release the row. The window
-            # below counts from the FIRST delete, so a release could follow this one by seconds while the item still
-            # runs, and the continuation would be sent twice. Unknown, never sent again; still watched for its marker.
+            # Back in the queue, or never really gone: take it back again and never release the row (the window below
+            # counts from the FIRST delete, so a release could let it run twice). Unknown; still watched for its marker.
             for item in queued:
                 self._delete(thread, item["id"])
             self.transition(row, "submission_unknown", "withdraw_unconfirmed",

@@ -119,11 +119,13 @@ COMMANDS = {
 
 
 def _utf8_when_not_a_console() -> None:
-    """A pipe or a file gets UTF-8, so text in any language is not lost; a console keeps its own encoding."""
+    """A pipe or a file gets UTF-8, so text in any language is not lost; a console keeps its own encoding.
+    Said through controlcli.use_utf8, the one place a front end states its encoding."""
+    from .controlcli import use_utf8
     for stream in (sys.stdout, sys.stderr):
         try:
             if not stream.isatty():
-                stream.reconfigure(encoding="utf-8")
+                use_utf8(stream, newline=None)
         except (AttributeError, ValueError, OSError):
             pass                # a replaced stream (a test's StringIO) has no reconfigure
 

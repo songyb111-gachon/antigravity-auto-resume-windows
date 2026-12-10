@@ -301,14 +301,15 @@ class EnglishLookTests(ScratchSetup):
             code = self.bridge.COMMANDS[args.command](args)
         return code, output.getvalue().strip()
 
+    # A watcher that is not running answers 1 (EXIT_ERROR), 2 only when it cannot be told: the maintainer, 2026-12-11.
     def test_a_korean_pc_s_look_is_korean_unless_english_is_asked_for(self):
         code, said = self.look()
-        self.assertEqual((code, said), (self.bridge.EXIT_UNCONFIRMED, l10n.text("msg.watcher_stopped", "ko")))
+        self.assertEqual((code, said), (self.bridge.EXIT_ERROR, l10n.text("msg.watcher_stopped", "ko")))
         self.assertNotEqual(said, l10n.text("msg.watcher_stopped", "en"))
 
     def test_asked_for_english_the_same_look_is_english_with_the_same_answer(self):
         code, said = self.look(english=True)
-        self.assertEqual((code, said), (self.bridge.EXIT_UNCONFIRMED, l10n.text("msg.watcher_stopped", "en")))
+        self.assertEqual((code, said), (self.bridge.EXIT_ERROR, l10n.text("msg.watcher_stopped", "en")))
 
     def test_a_running_watcher_is_said_in_english_too(self):
         with patch.object(self.bridge, "watcher_seen", return_value=True):

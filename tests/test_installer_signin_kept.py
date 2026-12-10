@@ -45,6 +45,7 @@ foreach ($node in $ast.FindAll({ param($n) $n -is [System.Management.Automation.
 }
 $SignInLeftName = 'sign-in-left.txt'
 $OwnedHome = $env:CAR_HOME
+$InstallHome = $env:CAR_HOME
 """
 
 

@@ -6,15 +6,27 @@ other part of the store asks this one for a connection.
 from __future__ import annotations
 
 from contextlib import contextmanager
+import os
 from pathlib import Path
 import sqlite3
+import stat
 import time
 from typing import Any, Iterator
-from ..config import is_link
 from .errors import StateFromNewerVersion, StoreError, UpgradePending
 from .columns import NOTICE_SELECT, RECORD_SELECT
 from .schema import MARKED, SCHEMA_VERSION, _TABLES_V4, marked, readable_from
 from .validate import _flag, _timestamp, _uuid, _validated_notice, _validated_record, _validated_tier
+
+
+def is_link(path) -> bool:
+    """A symbolic link or any other reparse point, an NTFS junction above all (config.is_link's rule, kept here
+    because the store reaches nothing past the domain). False for a path that is not there."""
+    try:
+        if os.path.islink(path) or os.path.isjunction(path):
+            return True
+        return bool(getattr(os.lstat(path), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except (OSError, ValueError):
+        return False
 
 
 class SessionMixin:

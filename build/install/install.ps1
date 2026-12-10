@@ -1256,7 +1256,7 @@ function Remove-SignInLeft {
         The sign-in record an earlier uninstall left (Save-SignInLeft), once an installation has been set up again: the
         window that started this run has read it, and the next uninstall writes its own.
     #>
-    $path = Join-Path (Join-Path $OwnedHome 'config') $SignInLeftName
+    $path = Join-Path (Join-Path $InstallHome 'config') $SignInLeftName
     if (Test-Path -LiteralPath $path -PathType Leaf) { $null = Remove-OwnedItem $path }
 }
 
