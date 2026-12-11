@@ -42,6 +42,9 @@ namespace AntigravityAutoResume
 
         private TableLayoutPanel BuildCompatibility()
         {
+            // The skeleton: no view read yet - the first read's wait (LoadCompatibility, 0.7-1.5 s measured), begun
+            // before the card is built so its bars' room is laid out with it, and ended as an answer or a failure is written.
+            if (compatView == null && compatLive == null && !compatUnreadable) compatSkeleton.Begin();
             TableLayoutPanel card = MakeCard(S("compat.title", "Codex compatibility"));
             // The width of the page, under the two cards over it: no gap of its own beside them or under it.
             card.Margin = new Padding(0);
@@ -59,6 +62,7 @@ namespace AntigravityAutoResume
             compatServer = Fact(facts, S("compat.server", "Codex app's server"));
             compatChecked = Fact(facts, S("compat.checked", "Evaluated"));
             compatData = Fact(facts, S("compat.data", "Data in force"));
+            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatReported, compatServer, compatChecked, compatData);
             // What the view cannot vouch for - no report, one too old, an engine that changed, a watcher still acting on
             // what it found when it started, refreshed data that expired - each notice a callout of its own, as the
             // panel sets the same notices apart (SoftCallout, v0.6.10). Until then they were one block of help text in
@@ -189,6 +193,8 @@ namespace AntigravityAutoResume
             if (compatOverall == null) return;
             // v0.6.23: the page laid out once, after the card has been written (HoldPages).
             List<Control> held = HoldPages();
+            // The skeleton: a view, or a read that failed, written now - the first read's wait is over.
+            if (compatView != null || compatLive != null || compatUnreadable) compatSkeleton.End();
             // v0.6.24-beta.2 (M-CORNER re-check 8, odd item 1): and Diagnostics on screen too, as ShowPage shows a page -
             // its painting paused, everything in it that lays others out held while the card is written, let go innermost
             // first, then painted whole. Written line by line into the page on screen, each line laid the whole page out

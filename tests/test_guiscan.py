@@ -187,7 +187,9 @@ class SliceTests(unittest.TestCase):
         # names a file (gui/SettingsApp.cs).
         # 124 with HandOver (taken from Codex Auto Resume's v0.6.27 line): the ask-then-look-then-start of a Dashboard,
         # moved out of SettingsForm into gui/HostApp.cs so the setup program's Finish compiles it too.
-        self.assertEqual(len(set(declared)), 124, "the window's types")
+        # 127 with the skeleton (taken from Codex Auto Resume's v0.6.27 line): SkeletonWait, one wait's placeholder and its
+        # fade, ISkeletonFace, a control that draws it, and Skeleton, the shared sweep and its bars (gui/SoftSkeleton.cs).
+        self.assertEqual(len(set(declared)), 127, "the window's types")
         # v0.6.11: DashboardTools.cs, the Dashboard's own tools, an eleventh part in a twelfth source; and
         # SettingsOwn.cs, Custom... beside a drop-down's choices, a twelfth part in a thirteenth. v0.6.12:
         # DashboardVersions.cs, Install another version..., a thirteenth part in a fourteenth; and SettingsPower.cs,

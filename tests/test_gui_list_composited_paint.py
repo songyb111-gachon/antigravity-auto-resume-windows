@@ -72,7 +72,8 @@ class SourceTests(unittest.TestCase):
         self.assertIn("if (m.Msg == WM_PAINT && m.WParam == IntPtr.Zero && PaintsItself) PaintOwn(ref m);", proc)
         self.assertIn("else if (m.Msg == WM_ERASEBKGND && PaintsItself) m.Result = (IntPtr)1;", proc)
         # Properties, read from the type's body by their own lines.
-        self.assertIn("get { return IsHandleCreated && !IsDisposed && !RecreatingHandle && ComposedAround; }", body)
+        # ... or while its skeleton is on screen (tests/test_gui_skeleton.py).
+        self.assertIn("get { return IsHandleCreated && !IsDisposed && !RecreatingHandle && (ComposedAround || SkeletonOnScreen); }", body)
         around = body[body.index("internal bool ComposedAround"):body.index("private bool PaintsItself")]
         self.assertIn("for (Control up = Parent; up != null; up = up.Parent)", around)
         self.assertIn("WS_EX_COMPOSITED", around)

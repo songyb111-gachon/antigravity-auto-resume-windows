@@ -71,6 +71,7 @@ gui/SoftLayout.cs
 gui/SoftFields.cs
 gui/SoftCombo.cs
 gui/SoftList.cs
+gui/SoftSkeleton.cs
 gui/SoftMenu.cs
 gui/SoftEdit.cs
 gui/SoftCallout.cs

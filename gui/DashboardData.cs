@@ -601,6 +601,8 @@ namespace AntigravityAutoResume
             snapshot = reply;
             // v0.6.23: written with every page's layout held, and each page laid out once after (HoldPages).
             List<Control> held = HoldPages();
+            // The skeleton: the first snapshot is here - its skeleton goes as what it says is written.
+            snapshotSkeleton.End();
             try
             {
                 var status = Map(reply, "status");
@@ -779,6 +781,8 @@ namespace AntigravityAutoResume
             // list whose rows an action could be taken on. Keeping the last good snapshot on
             // screen said "watching, recovery on" for as long as the reads kept failing.
             snapshot = null;
+            // The skeleton: the first read failed - its skeleton goes, and the page says so.
+            snapshotSkeleton.End();
             shownEnabled = null;
             stateDot.State = "idle";
             lightBefore = "idle";

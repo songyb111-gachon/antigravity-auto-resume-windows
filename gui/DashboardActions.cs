@@ -1321,7 +1321,13 @@ namespace AntigravityAutoResume
                         if (Ok(reply)) ApplyStatistics(Map(reply, "result"));
                         else MarkStatisticsUnavailable();
                     }
-                    finally { LayOutHeld(held); }
+                    finally
+                    {
+                        // The skeleton: the first numbers written, or the read's failure - the wait is over.
+                        // And where writing them threw, too - the bars and their timer stop.
+                        statsSkeleton.End();
+                        LayOutHeld(held);
+                    }
                 };
                 try { if (IsHandleCreated && !IsDisposed) BeginInvoke(apply); }
                 catch (Exception) { loadingStats = false; statsAgain = false; }

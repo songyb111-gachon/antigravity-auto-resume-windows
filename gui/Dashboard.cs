@@ -754,7 +754,7 @@ namespace AntigravityAutoResume
     /// It paints the ground behind it, lifts included. A plain label paints a flat patch of its
     /// background colour, and the card below "Nothing is waiting" had no light along its top edge
     /// where the label covered it.
-    internal sealed class GroundLabel : Label
+    internal sealed class GroundLabel : Label, ISkeletonFace
     {
         internal GroundLabel()
         {
@@ -764,6 +764,53 @@ namespace AntigravityAutoResume
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             Ground.Paint(this, e);
+        }
+
+        // The skeleton: Pending's and History's line over their lists says Loading... until the first read has
+        // answered; while that wait is on it shows, after its first moments, a bar in its place (SkeletonWait). Its Text - what
+        // a screen reader says - stays Loading....
+        private SkeletonWait skeleton;
+
+        internal SkeletonWait Skeleton
+        {
+            get { return skeleton; }
+            set
+            {
+                skeleton = value;
+                if (value != null) value.Add(this);
+            }
+        }
+
+        /// How wide its bar is, in pixels.
+        internal int SkeletonWidth = Soft.Px(160);
+
+        Rectangle ISkeletonFace.SkeletonArea { get { return ClientRectangle; } }
+
+        void ISkeletonFace.SkeletonChanged() { }
+
+        /// Where its bar is: on its line, at its reading start, inside its padding.
+        internal Rectangle SkeletonBar()
+        {
+            int room = Math.Max(0, ClientSize.Width - Padding.Horizontal);
+            int wide = Math.Min(SkeletonWidth, room);
+            int line = Math.Min(Math.Max(1, ClientSize.Height - Padding.Vertical), Font.Height);
+            int high = Math.Min(AntigravityAutoResume.Skeleton.BarHeight(Font), line);
+            int x = Mirror.Of(this) ? ClientSize.Width - Padding.Right - wide : Padding.Left;
+            return new Rectangle(x, Padding.Top + (line - high) / 2, wide, high);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (skeleton == null)
+            {
+                base.OnPaint(e);
+                return;
+            }
+            bool waiting = skeleton.Waiting;
+            double strength = skeleton.Strength;
+            if (waiting && strength <= 0.0) return;
+            if (!waiting) base.OnPaint(e);
+            if (strength > 0.0) AntigravityAutoResume.Skeleton.PaintBar(e.Graphics, this, SkeletonBar(), Palette.Canvas, strength);
         }
     }
 
@@ -897,8 +944,43 @@ namespace AntigravityAutoResume
     }
 
     /// A small bar chart of how recoveries ended, drawn to the same scale for every bar.
-    internal sealed class OutcomeChart : Panel
+    internal sealed class OutcomeChart : Panel, ISkeletonFace
     {
+        // ---------------------------------------------------------------- the skeleton (gui/SoftSkeleton.cs)
+        /// The wait for the first statistics, whose skeleton the chart shows in place of "Nothing yet" (SkeletonWait): a
+        /// bar where each of three rows' words go and one where its bar goes, flat, fading over the chart as it comes.
+        internal SkeletonWait Skeleton;
+
+        /// How many rows its skeleton has.
+        internal const int SkeletonRows = 3;
+
+        Rectangle ISkeletonFace.SkeletonArea { get { return ClientRectangle; } }
+
+        void ISkeletonFace.SkeletonChanged() { }
+
+        /// Where the skeleton's bars are, in the chart's coordinates: per row, its words' bar and then its bar's.
+        internal List<Rectangle> SkeletonBars()
+        {
+            var bars = new List<Rectangle>();
+            bool mirrored = Mirror.Of(this);
+            int row = RowHeight();
+            int words = Px(84), high = AntigravityAutoResume.Skeleton.BarHeight(Font);
+            int track = Math.Max(Px(10), Width - words - Px(12) - TextRenderer.MeasureText("0000", Font).Width - Px(24));
+            for (int index = 0, y = 0; index < SkeletonRows; index++, y += row)
+            {
+                int top = y + Px(4) + (Font.Height - high) / 2;
+                int wide = (int)Math.Round(words * (0.6 + 0.4 * AntigravityAutoResume.Skeleton.Share(index, 0)));
+                int length = (int)Math.Round(track * (index == 0 ? 0.82 : index == 1 ? 0.46 : 0.24));
+                bars.Add(new Rectangle(mirrored ? Width - wide : 0, top, wide, high));
+                bars.Add(new Rectangle(mirrored ? Width - words - Px(12) - length : words + Px(12), top, length, high));
+            }
+            return bars;
+        }
+
+        private void PaintSkeleton(Graphics g, double strength)
+        {
+            foreach (Rectangle bar in SkeletonBars()) AntigravityAutoResume.Skeleton.PaintBar(g, this, bar, BackColor, strength);
+        }
         /// One bar: the outcome's words, its count, and its part in the success rate as the statistics answer gives it
         /// (outcome_groups: "success", "failure" or "other").
         internal sealed class Bar
@@ -1058,10 +1140,19 @@ namespace AntigravityAutoResume
             // v0.6.20: mirrored, each word at the right, its bar growing left from beside it and its number past the
             // bar's end (Mirror).
             bool mirrored = Mirror.Of(this);
+            // The skeleton: while the first numbers are on their way, the ground for the wait's first moments, then the
+            // skeleton - never "Nothing yet" before anything has been read.
+            double skeleton = Skeleton == null ? 0.0 : Skeleton.Strength;
+            if (Skeleton != null && Skeleton.Waiting)
+            {
+                if (skeleton > 0.0) PaintSkeleton(e.Graphics, skeleton);
+                return;
+            }
             if (max == 0)
             {
                 TextRenderer.DrawText(e.Graphics, EmptyText, Font, ClientRectangle, TextColor,
                                       Mirror.Words(mirrored, TextFormatFlags.Top | TextFormatFlags.WordBreak));
+                if (skeleton > 0.0) PaintSkeleton(e.Graphics, skeleton);
                 return;
             }
             int row = RowHeight();
@@ -1098,6 +1189,7 @@ namespace AntigravityAutoResume
                     TextRenderer.DrawText(e.Graphics, number, Font, new Point(labelWidth + Px(18) + length, y + Px(4)), TextColor);
                 }
             }
+            if (skeleton > 0.0) PaintSkeleton(e.Graphics, skeleton);
         }
 
         protected override AccessibleObject CreateAccessibilityInstance()
@@ -1255,6 +1347,49 @@ namespace AntigravityAutoResume
         // read answers (Reread): a page built later is handed the snapshot already held (PageFor),
         // and restarting it there made an old snapshot look new, so a first visit never read.
         private readonly Stopwatch snapshotAge = new Stopwatch();
+
+        // The skeleton (the maintainer, 2026-12-07): the waits for data the Dashboard shows a skeleton for
+        // (SkeletonWait) - the first snapshot (the Overview's facts, its count and its Recently finished line, Pending's and
+        // History's lines and lists, Diagnostics' health facts), the first statistics (the Statistics card's numbers and
+        // its chart) and the first compatibility view (that card's facts). Each begins before what shows it is built, so
+        // the bars' room is laid out with it, and ends as its answer is written - or as its read fails. Never while the
+        // window is a layout audit or a picture drawn at a pinned scale (Off).
+        private readonly SkeletonWait snapshotSkeleton = new SkeletonWait();
+        private readonly SkeletonWait statsSkeleton = new SkeletonWait();
+        private readonly SkeletonWait compatSkeleton = new SkeletonWait();
+
+        // The waits held off where the window is not a person's (an audit, a pinned picture), and let go with the window.
+        private void SetUpWaits()
+        {
+            Func<bool> off = delegate { return auditing || RenderPinned; };
+            foreach (SkeletonWait wait in new[] { snapshotSkeleton, statsSkeleton, compatSkeleton })
+            {
+                wait.Off = off;
+                SkeletonWait each = wait;
+                Disposed += delegate { each.Dispose(); };
+            }
+            if (snapshot == null) snapshotSkeleton.Begin();
+        }
+
+        /// `values` show `wait`'s skeleton: bars `width` px wide where their words go (CSS px, scaled).
+        private static void ShowWaiting(SkeletonWait wait, int width, params Label[] values)
+        {
+            foreach (Label value in values)
+            {
+                var words = value as WrapLabel;
+                if (words != null && !(words is VersionLabel))
+                {
+                    words.SkeletonWidth = Soft.Px(width);
+                    words.Skeleton = wait;
+                }
+                var line = value as GroundLabel;
+                if (line != null)
+                {
+                    line.SkeletonWidth = Soft.Px(width);
+                    line.Skeleton = wait;
+                }
+            }
+        }
         private const int FreshMilliseconds = 2000;
         private readonly Dictionary<string, Control> pages = new Dictionary<string, Control>();
         private readonly Dictionary<string, NavButton> navButtons = new Dictionary<string, NavButton>();
@@ -1452,6 +1587,8 @@ namespace AntigravityAutoResume
         // ----------------------------------------------------------------- chrome
         private void BuildDashboard()
         {
+            // The skeleton: the first snapshot's wait, begun before any page is built (SetUpWaits).
+            SetUpWaits();
             // `--page=<name>` opens on that page (`--settings` is the older spelling) and `--section=<name>`
             // on that Settings section; each is checked against the pages and sections there are
             // (ParseArguments), and anything else opens the Overview and General.
