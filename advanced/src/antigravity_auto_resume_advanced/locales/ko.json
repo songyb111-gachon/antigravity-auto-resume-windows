@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "워처가 시작될 때 이 기능이 꺼져 있었기 때문에 함께 제공된 버전으로 돌아갔습니다.",
   "page.confirm.python_use": "www.python.org에서 Python {version} 패키지를 내려받아 검사한 다음 그 Python에서 워처를 다시 시작할까요? 워처가 시작되지 않으면 스스로 돌아갑니다.",
   "page.confirm.python_back": "이 프로그램과 함께 제공된 Python으로 돌아가서, 그 Python에서 워처를 다시 시작할까요?",
-  "page.refused.python_busy": "이미 작업 중입니다. 끝날 때까지 기다리세요."
+  "page.refused.python_busy": "이미 작업 중입니다. 끝날 때까지 기다리세요.",
+  "page.confirm.keep_choice_off": "아래의 '켜 둔 채로 두기'가 선택 해제되어 있습니다. 기대는 것이 잘못될 때 스스로 꺼집니다. '켜 둔 채로 두기'를 선택하면 스스로 꺼지지 않습니다. 하는 일이 바뀌거나, 경고가 나타나거나, 일부가 실패하거나, 보낸 이어서 하기 메시지가 도착했는지 증명할 수 없거나, Codex가 업데이트되어도 켜진 채로 남고 이 페이지가 알려 줍니다."
 }

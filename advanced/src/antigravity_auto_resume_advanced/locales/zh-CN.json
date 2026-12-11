@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "监视程序启动时此功能是关闭的，因此已回到自带版本。",
   "page.confirm.python_use": "从 www.python.org 下载 Python {version}，检查后在它上面重启监视程序？如果监视程序在它上面无法启动，会自行回退。",
   "page.confirm.python_back": "回到随本程序附带的 Python，并在它上面重启监视程序？",
-  "page.refused.python_busy": "它已经在工作。请等它完成。"
+  "page.refused.python_busy": "它已经在工作。请等它完成。",
+  "page.confirm.keep_choice_off": "下方的“保持开启”未勾选：它依赖的东西出问题时，它会自行关闭。勾选“保持开启”后，它不会自行关闭：当它的作用改变、出现警告、它的某一部分失败、无法证明它发送的续接消息已送达，或 Codex 更新时，它都会保持开启，并由此页面告诉你。"
 }

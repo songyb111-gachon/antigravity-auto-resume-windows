@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Ez a funkció ki volt kapcsolva, amikor a figyelő elindult, ezért visszatért a mellékelt verzióhoz.",
   "page.confirm.python_use": "Letölti a Python {version} verziót a www.python.org címről, ellenőrzi, és újraindítja rajta a figyelőt? Ha a figyelő nem indul el rajta, magától visszatér.",
   "page.confirm.python_back": "Visszatér a programmal szállított Pythonhoz, és újraindítja rajta a figyelőt?",
-  "page.refused.python_busy": "Már dolgozik. Várja meg, amíg befejezi."
+  "page.refused.python_busy": "Már dolgozik. Várja meg, amíg befejezi.",
+  "page.confirm.keep_choice_off": "Az alábbi Bekapcsolva tartás nincs bejelölve: magától kikapcsol, amikor valami, amire támaszkodik, elromlik. Ha bejelöli a Bekapcsolva tartás jelölését, magától nem kapcsol ki: ha megváltozik, amit csinál, figyelmeztetés jelenik meg, egy része hibázik, egy általa küldött folytatás megérkezése nem bizonyítható, vagy a Codex frissül, bekapcsolva marad, és ez a lap jelzi."
 }

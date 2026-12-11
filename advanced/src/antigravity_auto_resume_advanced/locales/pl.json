@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Ta funkcja była wyłączona, gdy monitor się uruchamiał, więc wrócił do dołączonej wersji.",
   "page.confirm.python_use": "Pobrać wersję Python {version} z www.python.org, sprawdzić ją i uruchomić ponownie w niej monitor? Jeśli monitor nie uruchomi się w niej, sam wróci.",
   "page.confirm.python_back": "Wrócić do Pythona dołączonego do tego programu i uruchomić ponownie w nim monitor?",
-  "page.refused.python_busy": "Już pracuje. Poczekaj, aż skończy."
+  "page.refused.python_busy": "Już pracuje. Poczekaj, aż skończy.",
+  "page.confirm.keep_choice_off": "„Nie wyłączaj” poniżej jest niezaznaczone: funkcja sama się wyłączy, gdy coś, na czym się opiera, zawiedzie. Zaznacz „Nie wyłączaj”, a funkcja nie wyłączy się sama: gdy zmieni się to, co robi, pojawi się ostrzeżenie, zawiedzie jej część, nie da się dowieść, że wysłana przez nią kontynuacja dotarła, albo Codex zostanie zaktualizowany, pozostanie włączona, a ta strona Ci to powie."
 }

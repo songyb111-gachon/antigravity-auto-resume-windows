@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Questa funzione era disattivata quando il monitor si è avviato, quindi è tornato alla versione inclusa.",
   "page.confirm.python_use": "Scaricare Python {version} da www.python.org, controllarlo e riavviare il monitor con esso? Se il monitor non si avvia con esso, torna indietro da solo.",
   "page.confirm.python_back": "Tornare al Python fornito con questo programma e riavviare il monitor con esso?",
-  "page.refused.python_busy": "Sta già lavorando. Aspetta che finisca."
+  "page.refused.python_busy": "Sta già lavorando. Aspetta che finisca.",
+  "page.confirm.keep_choice_off": "«Tienila attiva», qui sotto, è deselezionato: si disattiverà da sola quando qualcosa su cui si basa va storto. Seleziona «Tienila attiva» e non si disattiverà da sola: quando cambia ciò che fa, compare un avviso, una sua parte fallisce, non si può provare che una continuazione che ha inviato sia arrivata o Codex viene aggiornato, resta attiva e questa pagina te lo dice."
 }

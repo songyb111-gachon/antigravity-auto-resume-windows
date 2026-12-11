@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Diese Funktion war beim Start des Watchers aus, deshalb ist er zur mitgelieferten Version zurückgekehrt.",
   "page.confirm.python_use": "Python {version} von www.python.org herunterladen, prüfen und den Watcher damit neu starten? Startet der Watcher damit nicht, kehrt er von selbst zurück.",
   "page.confirm.python_back": "Zu dem Python zurückkehren, das mit diesem Programm kam, und den Watcher damit neu starten?",
-  "page.refused.python_busy": "Es ist schon bei der Arbeit. Warten Sie, bis es fertig ist."
+  "page.refused.python_busy": "Es ist schon bei der Arbeit. Warten Sie, bis es fertig ist.",
+  "page.confirm.keep_choice_off": "„Eingeschaltet lassen“ unten ist nicht angehakt: Die Funktion schaltet sich selbst aus, wenn etwas, worauf sie sich stützt, schiefgeht. Setzen Sie den Haken bei „Eingeschaltet lassen“, schaltet sie sich nicht selbst aus: Ändert sich, was sie tut, erscheint eine Warnung, versagt ein Teil von ihr, lässt sich nicht belegen, dass eine von ihr gesendete Fortsetzung angekommen ist, oder wird Codex aktualisiert, bleibt sie eingeschaltet, und diese Seite sagt es Ihnen."
 }

@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Cette fonction était désactivée au démarrage du surveillant, il est donc revenu à la version fournie.",
   "page.confirm.python_use": "Télécharger Python {version} depuis www.python.org, le vérifier et redémarrer le surveillant avec ? Si le surveillant ne démarre pas avec, il revient tout seul.",
   "page.confirm.python_back": "Revenir au Python fourni avec ce programme et redémarrer le surveillant avec ?",
-  "page.refused.python_busy": "Il est déjà à l'œuvre. Attendez qu'il ait terminé."
+  "page.refused.python_busy": "Il est déjà à l'œuvre. Attendez qu'il ait terminé.",
+  "page.confirm.keep_choice_off": "La case « La garder activée », ci-dessous, est décochée : elle se désactive d'elle-même quand quelque chose dont elle dépend tourne mal. Cochez « La garder activée » et elle ne se désactivera pas d'elle-même : quand ce qu'elle fait change, qu'un avertissement apparaît, qu'une de ses parties échoue, qu'on ne peut pas prouver qu'une relance qu'elle a envoyée est arrivée ou que Codex est mis à jour, elle reste activée et cette page vous le dit."
 }

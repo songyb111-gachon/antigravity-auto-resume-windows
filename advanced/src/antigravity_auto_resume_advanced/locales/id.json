@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Fitur ini mati saat pemantau dimulai, jadi ia kembali ke versi bawaan.",
   "page.confirm.python_use": "Unduh Python {version} dari www.python.org, periksa, lalu mulai ulang pemantau di sana? Jika pemantau tidak mulai di sana, ia kembali sendiri.",
   "page.confirm.python_back": "Kembali ke Python yang disertakan program ini dan mulai ulang pemantau di sana?",
-  "page.refused.python_busy": "Proses ini sedang berjalan. Tunggu sampai selesai."
+  "page.refused.python_busy": "Proses ini sedang berjalan. Tunggu sampai selesai.",
+  "page.confirm.keep_choice_off": "\"Biarkan tetap aktif\" di bawah tidak dicentang: fitur ini mati dengan sendirinya bila sesuatu yang diandalkannya bermasalah. Centang \"Biarkan tetap aktif\" dan fitur ini tidak akan mati dengan sendirinya: saat yang dilakukannya berubah, muncul peringatan, sebagian darinya gagal, tidak bisa dibuktikan bahwa pesan lanjutan yang dikirimnya sampai, atau Codex diperbarui, fitur ini tetap aktif dan halaman ini memberi tahu Anda."
 }

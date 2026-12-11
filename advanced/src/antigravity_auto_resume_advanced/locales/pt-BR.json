@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Este recurso estava desligado quando o monitor iniciou, então voltou à versão incluída.",
   "page.confirm.python_use": "Baixar o Python {version} de www.python.org, verificá-lo e reiniciar o monitor nele? Se o monitor não iniciar nele, volta sozinho.",
   "page.confirm.python_back": "Voltar ao Python que veio com este programa e reiniciar o monitor nele?",
-  "page.refused.python_busy": "Já está trabalhando. Espere terminar."
+  "page.refused.python_busy": "Já está trabalhando. Espere terminar.",
+  "page.confirm.keep_choice_off": "\"Manter ligado\", abaixo, está desmarcado: ele se desliga sozinho quando algo de que depende dá errado. Marque \"Manter ligado\" e ele não se desligará sozinho: quando o que ele faz mudar, aparecer um aviso, uma parte dele falhar, não der para provar que uma continuação que ele enviou chegou ou o Codex for atualizado, ele continua ligado e esta página avisa você."
 }

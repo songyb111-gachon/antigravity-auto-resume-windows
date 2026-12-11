@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "Esta función estaba desactivada cuando se inició el monitor, así que volvió a la versión incluida.",
   "page.confirm.python_use": "¿Descargar Python {version} desde www.python.org, comprobarlo y reiniciar el monitor con él? Si el monitor no se inicia con él, vuelve por sí solo.",
   "page.confirm.python_back": "¿Volver al Python que venía con este programa y reiniciar el monitor con él?",
-  "page.refused.python_busy": "Ya está trabajando. Espera a que termine."
+  "page.refused.python_busy": "Ya está trabajando. Espera a que termine.",
+  "page.confirm.keep_choice_off": "«Mantenerla activada», abajo, está desmarcado: se desactivará sola cuando algo de lo que depende falle. Marca «Mantenerla activada» y no se desactivará sola: cuando cambie lo que hace, aparezca una advertencia, falle una parte de ella, no pueda demostrarse que llegó una continuación que envió o se actualice Codex, seguirá activada y esta página te lo dirá."
 }

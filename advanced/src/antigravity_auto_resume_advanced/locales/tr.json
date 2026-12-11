@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "İzleyici başlarken bu özellik kapalıydı, bu yüzden birlikte gelen sürüme döndü.",
   "page.confirm.python_use": "Python {version}, www.python.org'dan indirilsin, denetlensin ve izleyici onun üzerinde yeniden başlatılsın mı? İzleyici onun üzerinde başlamazsa kendiliğinden geri döner.",
   "page.confirm.python_back": "Bu programla birlikte gelen Python'a dönülsün ve izleyici onun üzerinde yeniden başlatılsın mı?",
-  "page.refused.python_busy": "Zaten çalışıyor. Bitmesini bekleyin."
+  "page.refused.python_busy": "Zaten çalışıyor. Bitmesini bekleyin.",
+  "page.confirm.keep_choice_off": "Aşağıdaki \"Açık tut\" işaretli değil: dayandığı bir şey ters gittiğinde kendiliğinden kapanır. \"Açık tut\" seçeneğini işaretlerseniz kendiliğinden kapanmaz: yaptığı şey değiştiğinde, bir uyarı çıktığında, bir parçası başarısız olduğunda, gönderdiği bir devam mesajının ulaştığı kanıtlanamadığında ya da Codex güncellendiğinde açık kalır ve bu sayfa size söyler."
 }

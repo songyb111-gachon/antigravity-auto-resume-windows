@@ -78,7 +78,9 @@ class QuestionTests(unittest.TestCase):
 
     def test_cancel_is_the_default(self):
         """AskAdvanced's question is the window's Dialog with Cancel as its `away` - what Enter presses."""
-        self.assertIn('return Dialog(question, affirm, S("action.cancel", "Cancel"), choice);', code(PAGE))
+        # Taken from Codex Auto Resume's v0.6.27 line: the same Dialog, Cancel its away and startOnDismiss false as the
+        # four-argument call passed, now with the words that follow the box (Dialog's `follow`).
+        self.assertIn('return Dialog(question, affirm, S("action.cancel", "Cancel"), choice, false, follow);', code(PAGE))
         dialog = DIALOG.read_text(encoding="utf-8")
         self.assertIn("wears the accent and is what Enter presses", dialog)
 

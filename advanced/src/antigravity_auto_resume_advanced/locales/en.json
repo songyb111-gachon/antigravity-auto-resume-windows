@@ -1230,5 +1230,6 @@
   "page.python.returned.off": "This feature was off when the watcher started, so it went back to the bundled version.",
   "page.confirm.python_use": "Download Python {version} from www.python.org, check it, and restart the watcher on it? If the watcher does not start on it, it goes back by itself.",
   "page.confirm.python_back": "Go back to the Python that came with this program, and restart the watcher on it?",
-  "page.refused.python_busy": "It is already at work. Wait for it to finish."
+  "page.refused.python_busy": "It is already at work. Wait for it to finish.",
+  "page.confirm.keep_choice_off": "Keep it on, below, is unticked: it turns itself off when something it relies on goes wrong. Tick Keep it on and it will not turn itself off: when what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Codex is updated, it stays on and this page tells you."
 }

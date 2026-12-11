@@ -934,6 +934,12 @@ class StatementTests(unittest.TestCase):
         self.assertEqual(catalogs.text(statement.title_key(Field.DOES), "fr"), "What it does")
 
 
+# Page words the window asks for that statement.PAGE_KEYS does not list, taken from Codex Auto Resume's v0.6.27 line: the
+# arming question's sentence for Keep it on unticked (advanced/tests/test_advanced_arming_keep_choice_follows.py). They are
+# served as every page.* word is (statement.Catalogs.words) and join the sets the two tests below compare.
+ADDED_PAGE_KEYS = {"page.confirm.keep_choice_off"}
+
+
 class ShippedCatalogTests(unittest.TestCase):
     """The words this edition ships now: held to core's catalog rules by core's reader."""
 
@@ -952,7 +958,7 @@ class ShippedCatalogTests(unittest.TestCase):
                          | {statement.title_key(field) for field in statement.FIELDS}
                          | {"state.off", "state.shadow", "state.armed"}
                          | set(statement.WARNING_KEYS)
-                         | set(statement.PAGE_KEYS)
+                         | set(statement.PAGE_KEYS) | ADDED_PAGE_KEYS
                          | set(statement.CONTINUATION_KEYS)
                          | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING}
                          | shipped_statements)
@@ -970,7 +976,7 @@ class ShippedCatalogTests(unittest.TestCase):
         capability the edition ships and the three states' words - in the person's language, each language's own - and
         (v0.6.20) the edition's own continuations, which See an example shows as what is sent."""
         english = statement.CATALOGS.words("en")
-        wanted = (set(statement.PAGE_KEYS) | {"state.off", "state.shadow", "state.armed"}
+        wanted = (set(statement.PAGE_KEYS) | ADDED_PAGE_KEYS | {"state.off", "state.shadow", "state.armed"}
                   | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING}
                   | set(statement.CONTINUATION_KEYS))
         self.assertEqual(set(english), wanted)

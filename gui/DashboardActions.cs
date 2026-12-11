@@ -76,6 +76,18 @@ namespace AntigravityAutoResume
         /// With `startOnDismiss` (ConfirmCarefully): the keyboard starts on the dismissal, and Enter presses it.
         private bool Dialog(string text, string affirm, string away, CheckBox choice, bool startOnDismiss)
         {
+            return Dialog(text, affirm, away, choice, startOnDismiss, null);
+        }
+
+        /// With `follow` (taken from Codex Auto Resume's v0.6.27 line): the words as they are for the choice's state - asked
+        /// with the box as it is now when the dialog opens, and again each time the person ticks or unticks it - so a
+        /// sentence about the box is true whatever the box shows. The dialog is made as tall and as wide as the taller
+        /// and the wider of the two readings, so switching never resizes it or cuts a line off.
+        private bool Dialog(string text, string affirm, string away, CheckBox choice, bool startOnDismiss,
+                            Func<bool, string> follow)
+        {
+            if (choice == null) follow = null;
+            if (follow != null) text = follow(choice.Checked);
             // The tests' answers to the window's questions, in place of the dialog (null for every window a person opens):
             // a test that drives a click through its handler must never show a dialog on anyone's desktop.
             if (DialogAnswers != null) return DialogAnswers(text, affirm);
@@ -100,6 +112,11 @@ namespace AntigravityAutoResume
                 // Korean wraps only between its words; Windows' own wrapping broke them inside a word (있/는, 그다/음).
                 WrapLabel words = QuestionWords(text);
                 Size measured = words.GetPreferredSize(new Size(Px(420), 0));
+                if (follow != null)
+                {
+                    Size other = QuestionWords(follow(!choice.Checked)).GetPreferredSize(new Size(Px(420), 0));
+                    measured = new Size(Math.Max(measured.Width, other.Width), Math.Max(measured.Height, other.Height));
+                }
                 int width = Math.Max(Px(300), measured.Width);
                 // And a height a dialog can be. A refusal carries the local service's own sentence
                 // under the translated one, and that sentence is whatever was raised - a path, a stack,
@@ -112,9 +129,10 @@ namespace AntigravityAutoResume
                 // v0.6.24-beta.2 (the owner's layout A, 2026-11-16): the words on the dialog's one card, which holds its
                 // buttons too (SoftDialog.Gather) - in a well where they scroll.
                 Control body;
+                SoftTextArea well = null;
                 if (scrolls)
                 {
-                    var well = new SoftTextArea();
+                    well = new SoftTextArea();
                     well.Dock = DockStyle.Fill;
                     well.Font = Font;
                     well.Box.Font = Font;
@@ -135,6 +153,13 @@ namespace AntigravityAutoResume
                     body = words;
                 }
                 dialog.Controls.Add(DialogBodyCard(body));
+                if (follow != null)
+                    choice.CheckedChanged += delegate
+                    {
+                        string now = follow(choice.Checked);
+                        words.Text = now;
+                        if (well != null) well.Box.Text = now;
+                    };
                 // Docked under the words, above the buttons (added after it, so docked first): in the card under the words,
                 // SoftDialog.LineGap below them.
                 int chosen = 0;
