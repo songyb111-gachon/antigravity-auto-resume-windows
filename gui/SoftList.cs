@@ -1576,40 +1576,50 @@ namespace AntigravityAutoResume
             if (header != IntPtr.Zero && !IsWindowVisible(header)) header = IntPtr.Zero;
             Rectangle headerBox = header == IntPtr.Zero ? Rectangle.Empty : HeaderBounds;
             IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
+            IntPtr dc = IntPtr.Zero;
             try
             {
-                IntPtr dc = BeginPaintWithChildren(paint);
+                // Zeroed first: a BeginPaint that fails leaves no device context in it for EndPaint to give back.
+                for (int at = 0; at < 128; at += 8) Marshal.WriteInt64(paint, at, 0);
+                dc = BeginPaintWithChildren(paint);
                 try
                 {
-                    if (header != IntPtr.Zero) ValidateRect(header, IntPtr.Zero);
-                    Size size = ClientSize;
-                    if (size.Width > 0 && size.Height > 0)
-                        using (Graphics screen = Graphics.FromHdc(dc))
-                        using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(screen, new Rectangle(Point.Empty, size)))
-                        {
-                            Graphics g = buffer.Graphics;
-                            g.FillRectangle(Soft.Fill(BackColor), 0, 0, size.Width, size.Height);
-                            IntPtr into = g.GetHdc();
-                            try
+                    // No device context (BeginPaint failed): Graphics.FromHdc would throw inside the list's WndProc. Nothing
+                    // is drawn, validated or counted here; the paint is ended as it was begun, and the list paints as
+                    // Windows has it paint (below).
+                    if (dc != IntPtr.Zero)
+                    {
+                        if (header != IntPtr.Zero) ValidateRect(header, IntPtr.Zero);
+                        Size size = ClientSize;
+                        if (size.Width > 0 && size.Height > 0)
+                            using (Graphics screen = Graphics.FromHdc(dc))
+                            using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(screen, new Rectangle(Point.Empty, size)))
                             {
-                                SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT);
-                                if (!headerBox.IsEmpty)
+                                Graphics g = buffer.Graphics;
+                                g.FillRectangle(Soft.Fill(BackColor), 0, 0, size.Width, size.Height);
+                                IntPtr into = g.GetHdc();
+                                try
                                 {
-                                    SetViewportOrgEx(into, headerBox.Left, headerBox.Top, IntPtr.Zero);
-                                    try { SendHeaderMessage(header, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
-                                    finally { SetViewportOrgEx(into, 0, 0, IntPtr.Zero); }
+                                    SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT);
+                                    if (!headerBox.IsEmpty)
+                                    {
+                                        SetViewportOrgEx(into, headerBox.Left, headerBox.Top, IntPtr.Zero);
+                                        try { SendHeaderMessage(header, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
+                                        finally { SetViewportOrgEx(into, 0, 0, IntPtr.Zero); }
+                                    }
                                 }
+                                finally { g.ReleaseHdc(into); }
+                                PaintSkeleton(g);
+                                buffer.Render(screen);
                             }
-                            finally { g.ReleaseHdc(into); }
-                            PaintSkeleton(g);
-                            buffer.Render(screen);
-                        }
-                    OwnPaints++;
+                        OwnPaints++;
+                    }
                 }
                 finally { EndPaint(Handle, paint); }
             }
             finally { Marshal.FreeHGlobal(paint); }
-            m.Result = IntPtr.Zero;
+            if (dc == IntPtr.Zero) base.WndProc(ref m);
+            else m.Result = IntPtr.Zero;
         }
 
         private const long WS_CLIPCHILDREN = 0x02000000;

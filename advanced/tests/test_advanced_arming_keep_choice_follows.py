@@ -151,6 +151,14 @@ class CatalogTests(unittest.TestCase):
                 self.assertIn(label, table[FAILED], "the failed-here sentence names the box")
                 self.assertIn(label, table[KEY], "the unticked sentence names the box")
 
+    def test_the_hungarian_tick_sentence_says_tick_once(self):
+        """'Ha bejeloli a Bekapcsolva tartas jeloleset' ticks the box's tick: the sentence ticks the box itself, as its pair
+        clears the box's tick ('Ha torli a Bekapcsolva tartas jeloleset')."""
+        table = self.tables()["hu"]
+        self.assertIn("Ha bejelöli a Bekapcsolva tartást,", table[KEY])
+        self.assertNotIn("jelölését", table[KEY])
+        self.assertIn("Ha törli a Bekapcsolva tartás jelölését,", table[TICKED])
+
     def test_the_key_is_in_the_page_s_words_and_every_translation_basis(self):
         for locale in l10n.LOCALES:
             with self.subTest(locale):
@@ -184,7 +192,7 @@ class DialogSourceTests(unittest.TestCase):
     def test_the_dialog_switches_the_words_when_the_box_changes_and_measures_both(self):
         body = self.dialog[self.dialog.index("Func<bool, string> follow)"):]
         body = body[:body.index("// A confirmation that names the conversation")]
-        self.assertIn("choice.CheckedChanged += delegate", body)
+        self.assertIn("choice.CheckedChanged += followed;", body)
         self.assertIn("words.Text = now;", body)
         self.assertIn("if (well != null) well.Box.Text = now;", body)
         self.assertIn("follow(!choice.Checked)", body, "the other reading is measured too")
@@ -192,6 +200,14 @@ class DialogSourceTests(unittest.TestCase):
         self.assertIn("Math.Max(measured.Width, other.Width)", body)
         # A dialog without a choice never follows anything.
         self.assertIn("if (choice == null) follow = null;", body)
+
+    def test_the_box_lets_go_of_the_words_as_the_dialog_closes(self):
+        """The caller reads the box after the dialog is gone; it keeps no handler that writes into the dialog's words."""
+        body = self.dialog[self.dialog.index("Func<bool, string> follow)"):]
+        body = body[:body.index("// A confirmation that names the conversation")]
+        self.assertIn("dialog.FormClosed += delegate { choice.CheckedChanged -= followed; };", body)
+        self.assertLess(body.index("choice.CheckedChanged += followed;"), body.index("choice.CheckedChanged -= followed;"))
+        self.assertLess(body.index("choice.CheckedChanged -= followed;"), body.index("dialog.ShowDialog(this);"))
 
 
 if __name__ == "__main__":

@@ -98,6 +98,19 @@ class SourceTests(unittest.TestCase):
         for forbidden in ("PrintWindow", "BitBlt", "CopyFromScreen", "DrawToBitmap"):
             self.assertNotIn(forbidden, own)
 
+    def test_a_paint_begun_without_a_device_context_is_ended_and_left_to_the_listview(self):
+        """A BeginPaint that fails gives no device context, and Graphics.FromHdc of none throws - inside the list's WndProc,
+        where nothing catches it. Then nothing is drawn, validated or counted; the paint is ended as it was begun (its
+        PAINTSTRUCT zeroed first, so EndPaint gives back no device context it was never given), and the ListView paints as
+        Windows has it paint."""
+        own = guiscan.member_body("SoftList", "PaintOwn")
+        self.assertLess(own.index("Marshal.WriteInt64(paint, at, 0)"), own.index("dc = BeginPaintWithChildren(paint);"))
+        self.assertLess(own.index("dc = BeginPaintWithChildren(paint);"), own.index("if (dc != IntPtr.Zero)"))
+        for guarded in ("ValidateRect(header, IntPtr.Zero)", "Graphics.FromHdc(dc)", "OwnPaints++;"):
+            self.assertLess(own.index("if (dc != IntPtr.Zero)"), own.index(guarded), guarded)
+        self.assertLess(own.index("finally { EndPaint(Handle, paint); }"), own.index("if (dc == IntPtr.Zero) base.WndProc(ref m);"))
+        self.assertIn("else m.Result = IntPtr.Zero;", own)
+
     def test_the_page_switch_still_paints_its_page_in_one_composited_pass(self):
         at_once = guiscan.member_body("SettingsForm", "PaintAtOnce")
         self.assertLess(at_once.index("style | WS_EX_COMPOSITED"), at_once.index("try { PaintNow(this); }"))

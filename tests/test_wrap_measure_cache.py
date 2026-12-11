@@ -13,6 +13,8 @@ Windows. WrapLabel now answers a question it has been asked before, by any label
   hand back the plain label's answer and be caught. A label asked twice answers alike. (v0.6.27) Read right to left
   (the "reading" variant), a label takes WrapLabel's own path too (Soft.BreaksItself: Windows' right-to-left wrapping
   counts the space a line ends at): those cases, and only those, never reach Label or its remembered answers.
+* LeftToRightTests - (v0.6.27) text with Hebrew or Arabic letters takes WrapLabel's own path in a label read left to
+  right too, and never asks Label.
 * AskedOnceTests - the same question from a second label does not reach Label again (WrapLabel.LabelMeasures), a
   different one does, and the remembered answers stay within WrapLabel.RememberedMost.
 
@@ -45,11 +47,18 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 LANGUAGES = ("en", "ja", "zh-CN", "ko")
 HANGUL = re.compile("[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]")
+# Hebrew, Arabic and their presentation forms, as Soft.BreaksItself tells them.
+RIGHT_TO_LEFT_LETTERS = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe]")
 # The widths asked: none (0 and 1, as a table asks), a narrow and a wide line, and unbounded.
 WIDTHS = (0, 1, 180, 420, 100000)
 # Each property Label.GetPreferredSize reads, changed from the plain label (the first, "plain").
 VARIANTS = ("plain", "padding", "maximum", "minimum", "border", "centred", "ellipsis", "mnemonic", "reading", "font",
             "system", "fixed")
+
+
+def left_to_right_texts() -> list:
+    """Arabic and Hebrew catalog texts, each with letters of its own language, to lay out in a label read left to right."""
+    return [text for locale in ("ar", "he") for text in texts(locale, 6) if RIGHT_TO_LEFT_LETTERS.search(text)]
 
 
 def texts(locale: str, count: int = 14) -> list:
@@ -154,6 +163,18 @@ for ($i = 0; $i -lt $limit + 500; $i++) {
     $highest = [Math]::Max($highest, [int]$count.GetValue($null, $null))
 }
 $out.bounded = @{ most = $limit; highest = $highest }
+# Read left to right, with Hebrew or Arabic letters (an Arabic conversation's name in an English window): its own lines too.
+$out.ltr = @()
+foreach ($text in $given.ltr) {
+    $wrap = [Activator]::CreateInstance($wrapType, $true)
+    Dress $wrap 'plain' $text
+    $before = [long]$measures.GetValue($null)
+    $size = $wrap.GetPreferredSize((New-Object Drawing.Size 180, 0))
+    $out.ltr += ,@{ text = [string]$text; reading = [string]$wrap.RightToLeft; width = $size.Width
+                   own = [bool]$breaksItself.Invoke($null, [object[]]@($text, $format.GetValue($wrap, $null)))
+                   asked = [long]$measures.GetValue($null) - $before }
+    $wrap.Dispose()
+}
 [IO.File]::WriteAllText($env:CAR_RESULT, (ConvertTo-Json $out -Depth 6 -Compress), $utf8)
 """
 
@@ -180,7 +201,8 @@ class WrapMeasureCase(unittest.TestCase):
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         data = work / "input.json"
         data.write_text(json.dumps({"languages": [{"locale": locale, "texts": texts(locale)} for locale in LANGUAGES],
-                                    "widths": list(WIDTHS), "variants": list(VARIANTS)}, ensure_ascii=False),
+                                    "widths": list(WIDTHS), "variants": list(VARIANTS),
+                                    "ltr": left_to_right_texts()}, ensure_ascii=False),
                         encoding="utf-8")
         probe = work / "probe.ps1"
         probe.write_text(PROBE, encoding="utf-8-sig")
@@ -230,6 +252,25 @@ class RememberedAnswerTests(WrapMeasureCase):
         per_variant = sum(len(texts(locale)) for locale in LANGUAGES) * len(WIDTHS)
         self.assertEqual(self.answer["own"], {"reading": per_variant})
         self.assertEqual(self.answer["ownAsked"], 0, "a label breaking its own lines asked Label")
+
+
+class LeftToRightTests(WrapMeasureCase):
+    def test_a_label_read_left_to_right_with_hebrew_or_arabic_letters_breaks_its_own_lines(self):
+        """v0.6.27 (Soft.BreaksItself): text with Hebrew or Arabic letters takes WrapLabel's own path in a label read left
+        to right too - an Arabic conversation's name in an English window - so the same words break the same way in either
+        reading (the mirrored layout's comparison, SettingsForm.MirrorCompare). It never asks Label, and its lines fit the
+        width asked."""
+        cases = self.answer["ltr"]
+        if isinstance(cases, dict):
+            cases = [cases]
+        self.assertEqual(len(cases), len(left_to_right_texts()))
+        self.assertGreaterEqual(len(cases), 6)
+        for case in cases:
+            with self.subTest(text=case["text"][:40]):
+                self.assertEqual(case["reading"], "No", "laid out left to right")
+                self.assertTrue(case["own"], "Soft.BreaksItself")
+                self.assertEqual(case["asked"], 0, "asked Label")
+                self.assertLessEqual(case["width"], 180)
 
 
 class AskedOnceTests(WrapMeasureCase):

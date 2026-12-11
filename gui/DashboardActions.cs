@@ -154,12 +154,18 @@ namespace AntigravityAutoResume
                 }
                 dialog.Controls.Add(DialogBodyCard(body));
                 if (follow != null)
-                    choice.CheckedChanged += delegate
+                {
+                    EventHandler followed = delegate
                     {
                         string now = follow(choice.Checked);
                         words.Text = now;
                         if (well != null) well.Box.Text = now;
                     };
+                    choice.CheckedChanged += followed;
+                    // Let go as the dialog closes: the caller reads the box after the dialog is gone, and the box keeps no
+                    // handler that writes into the dialog's words.
+                    dialog.FormClosed += delegate { choice.CheckedChanged -= followed; };
+                }
                 // Docked under the words, above the buttons (added after it, so docked first): in the card under the words,
                 // SoftDialog.LineGap below them.
                 int chosen = 0;
