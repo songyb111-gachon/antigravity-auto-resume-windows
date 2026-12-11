@@ -469,8 +469,15 @@ class Catalogs:
         self._cache = {}
 
     def own(self, locale) -> dict:
-        """One language's own entries, exactly as its file has them. Raises l10n.CatalogError."""
-        return l10n.read_catalog(self.directory / ("%s.json" % locale))
+        """One language's own entries, exactly as its file has them. Raises l10n.CatalogError -
+        for a file that is not UTF-8 too: it is a catalog that cannot be read, as an unreadable
+        one is, so English stands in and arming, the statement and the account switch go on.
+        (Taken from Codex Auto Resume's v0.6.27 line; core's `read_catalog` lets the decoding
+        error out of `read_text`, and nothing here caught it.)"""
+        try:
+            return l10n.read_catalog(self.directory / ("%s.json" % locale))
+        except UnicodeDecodeError as exc:
+            raise l10n.CatalogError("%s.json is not UTF-8 (%s)" % (locale, exc.reason)) from None
 
     def catalog(self, locale) -> dict:
         """Every key, in `locale` where it has one and in English where it does not. A catalog
