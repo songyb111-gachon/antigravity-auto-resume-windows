@@ -852,8 +852,16 @@ class Runtime:
         errands = []
         for definition in self.registry.at(Point.TICK):
             state = states.get(definition.id, ArmingState.OFF)
-            tend = (_own(self._code_of(definition), "tend")
-                    if state != ArmingState.ARMED and definition.id in TENDED else None)
+            tend = None
+            if state != ArmingState.ARMED and definition.id in TENDED:
+                try:
+                    tend = _own(self._code_of(definition), "tend")
+                except Exception:
+                    # Taken from Codex Auto Resume's v0.6.27 line: a `make` that raises fails this
+                    # capability's tend alone, as its tend's own raise does - never the whole tick,
+                    # which would stop every other run kind's clean-up. The make is asked again
+                    # on the next tick (nothing is kept of a raise).
+                    continue
             if tend is not None:
                 # v0.6.18: what a run kind turned off or watched still owes what it started - a live run's Stop
                 # handed on and its end written, a model put back (engine/headless.follow_up, engine/fallback.py):
