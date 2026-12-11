@@ -154,6 +154,24 @@ class RequestTests(unittest.TestCase):
                         http.post(url, b"x", {}, opener=Opener(Reply(status)))
                     self.assertEqual(raised.exception.word, word)
 
+    def test_a_reply_whose_status_is_no_number_is_a_failed_request_never_a_200(self):
+        """Taken from Codex Auto Resume's v0.6.27 line: it fails as an unreadable status line does,
+        so the notice stays in the outbox. A real status is read as before."""
+        url = "https://ntfy.sh/a-topic-nobody-guesses"
+        for status in (None, "200", 2.0):
+            with self.subTest(status=status):
+                with self.assertRaises(http.Failed) as raised:
+                    http.post(url, b"x", {}, opener=Opener(Reply(status)))
+                self.assertEqual((raised.exception.word, raised.exception.status), ("timeout", None))
+                with self.assertRaises(http.Failed) as raised:
+                    http.request(url, b"x", {}, opener=Opener(Reply(status)))
+                self.assertEqual(raised.exception.word, "timeout")
+        reply = Reply(None)
+        with self.assertRaises(http.Failed):
+            http.get(url, opener=Opener(reply))
+        self.assertTrue(reply.closed)
+        self.assertEqual(http.post(url, b"x", {}, opener=Opener(Reply(200))), "2xx")
+
     def test_the_real_opener_verifies_and_follows_no_redirect(self):
         made = http.make_opener()
         handlers = {type(handler) for handler in made.handlers}
