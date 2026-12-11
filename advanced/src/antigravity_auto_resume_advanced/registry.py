@@ -145,6 +145,11 @@ CORE_COOLDOWN_SECONDS = 900
 # (arming.py): what turns a capability off is never the capability's to hear first.
 CAPABILITY_POINTS = frozenset(Point) - {Point.CLAIM_LEDGER, Point.SURFACES, Point.MOVED}
 
+# The points whose answer leads to a send to Codex, as runtime.SENDING lists them (a test holds the two equal: the
+# runtime imports this module, so it cannot be read from there while the registry is made).
+SENDING_POINTS = frozenset({Point.GATES, Point.TEXT, Point.SENDER, Point.SCHEDULE, Point.OUTCOME, Point.DELIVERY,
+                            Point.UNLOADED, Point.ADMISSION})
+
 ID_SHAPE = re.compile(r"[a-z][a-z0-9_]{2,47}")
 PREFIX_SHAPE = re.compile(r"[a-z]{2,8}")
 CODE_SHAPE = re.compile(r"[a-z][a-z0-9_]{0,31}")
@@ -315,11 +320,25 @@ def problems(definition) -> list:
     if isinstance(points, frozenset) and Point.RESIDENT in points and not points <= {Point.TICK, Point.RESIDENT}:
         found.append("a resident answers at P8 and P22 alone: it sends nothing to Codex")
     requires = definition.requires
+    # Taken from Codex Auto Resume's v0.6.27 line: each required id has an id's shape too, not only the type of text.
     if (not isinstance(requires, tuple)
-            or not all(isinstance(other, str) for other in requires)
+            or not all(isinstance(other, str) and ID_SHAPE.fullmatch(other) for other in requires)
             or len(set(requires)) != len(requires)
             or definition.id in requires):
         found.append("requires")
+    # The same line: a wording key given twice is named (the wordings were not checked at all). Compared by `==` so an
+    # unhashable value is a finding too, never a raise.
+    wordings = definition.wordings
+    if (not isinstance(wordings, tuple)
+            or any(key in wordings[:at] for at, key in enumerate(wordings))):
+        found.append("wordings")
+    # The same line: `sends` must agree with the points. "Sends nothing" is wrong where a point other than P3 leads to a
+    # send (the answer at P3 alone only holds a record and pays for no send), and an action sends nothing to Codex.
+    # steer_send (P8 alone, sends) and usage_pause (P3 and P8, sends nothing) agree.
+    if definition.sends is not None and isinstance(points, frozenset):
+        if ((definition.sends is False and points & (SENDING_POINTS - {Point.GATES}))
+                or (definition.sends is True and action)):
+            found.append("sends")
     return found
 
 
