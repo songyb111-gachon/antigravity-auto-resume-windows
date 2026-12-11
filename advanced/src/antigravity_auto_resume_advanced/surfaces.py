@@ -319,8 +319,15 @@ def meter_view(runtime) -> dict:
         band = "none"
         acts = (bucket, minutes) in current
         for capability, word in ((usage.PAUSE, "pause"), (usage.WRAP_UP, "wrap_up"), (usage.METER, "warn")):
-            if (acts and minutes in on[capability] and states.get(capability) == ArmingState.ARMED
-                    and usage.reached(row, usage.percent(options[capability], capability, minutes), now)):
+            try:
+                hit = (acts and minutes in on[capability] and states.get(capability) == ArmingState.ARMED
+                       and usage.reached(row, usage.percent(options[capability], capability, minutes), now))
+            except Exception:
+                # Taken from Codex Auto Resume's v0.6.27 line: a damaged meter row (a percentage that is no number)
+                # leaves the meter out, as an unreadable state does, instead of raising out of the status's and the
+                # tray's surface.
+                return {}
+            if hit:
                 band = word
                 break
         shown.append({"bucket": bucket, "window_minutes": minutes, "used_percent": row["used_percent"],

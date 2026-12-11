@@ -264,6 +264,19 @@ class MeterTests(UsageCase):
         self.assertEqual((self.calls, self.rt.state.meter()), ([], {}))
         self.assertEqual(surfaces.meter_view(self.rt), {})
 
+    def test_a_damaged_row_leaves_the_meter_out_and_raises_nothing(self):
+        """A meter row whose percentage is no number (a damaged state) leaves the meter out of the status and the
+        tray, as an unreadable state does - it never raises out of the surface (ported from Codex Auto Resume's
+        v0.6.27 line)."""
+        self.on("usage_meter")
+        self.answer = reply(five=96, week=96)
+        self.look()
+        self.assertTrue(surfaces.meter_view(self.rt), "a sound row is shown")
+        rows = self.rt.state.meter()
+        damaged = {key: dict(row, used_percent="ninety") for key, row in rows.items()}
+        self.rt.state.meter = lambda: damaged
+        self.assertEqual(surfaces.meter_view(self.rt), {})
+
     def test_on_it_reads_at_the_spacing_the_person_chose_and_only_while_the_app_runs(self):
         self.on("usage_meter")
         self.look()
