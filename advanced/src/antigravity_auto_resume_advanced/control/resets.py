@@ -228,12 +228,17 @@ def go_on(runtime, rule, generation) -> dict:
         return _refused(Refusal.INVALID_REQUEST)
     if _stale(runtime, generation):
         return _refused(Refusal.STALE_GENERATION, runtime)
-    found = runtime.state.reset_rule(rule)
+    from ..state import StateError
+    try:
+        found = runtime.state.reset_rule(rule)
+    except StateError:
+        # Taken from Codex Auto Resume's v0.6.27 line: a state that cannot be read refuses as every
+        # other card does, instead of letting the error out of the bridge.
+        return _refused(Refusal.STATE_UNAVAILABLE, runtime)
     if found is None or found["state"] != RuleState.HELD:
         return _refused(Refusal.UNKNOWN_RULE, runtime)
     if not _on(runtime, found["capability"]):
         return _refused(Refusal.NOT_ON, runtime)
-    from ..state import StateError
     try:
         moved = runtime.state.change_rule(rule, expect=RuleState.HELD, state=RuleState.COUNTING, reason=None, base=None,
                                           adopted_at=None)

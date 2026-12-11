@@ -142,7 +142,9 @@ def _staged(runtime, images, prompt=None):
             copies.drop(runtime.paths, made)
             return None, Refusal.INVALID_REQUEST
         if "id" in image:
-            if image["id"] not in own or image["id"] in chosen:
+            # Taken from Codex Auto Resume's v0.6.27 line: an id that is a list or a dict is refused as any
+            # other wrong id is, with the copies made so far removed (set membership raised TypeError).
+            if isinstance(image["id"], (list, dict)) or image["id"] not in own or image["id"] in chosen:
                 copies.drop(runtime.paths, made)
                 return None, Refusal.INVALID_REQUEST
             chosen.append(image["id"])

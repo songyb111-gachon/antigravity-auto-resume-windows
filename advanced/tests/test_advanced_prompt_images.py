@@ -241,6 +241,22 @@ class EditTests(ImagesCase):
         self.assertEqual(self.edit(plug, prompt, [])["done"], True)
         self.assertEqual(self.listed(plug, prompt)["images"], [], "all removed by the person")
 
+    def test_an_id_that_is_a_list_or_a_dict_is_refused_and_the_copies_made_are_removed(self):
+        """Taken from Codex Auto Resume's v0.6.27 line: such an id is a wrong id like any other
+        (invalid_request), never an unhashable-type error out of the bridge."""
+        plug = self.on()
+        kept = self.add_with(plug, [self.picture()])["prompt"]
+        before = self.copies(plug)
+        for wrong in (["x"], {"x": 1}, []):
+            with self.subTest(wrong=wrong):
+                answer = self.add(plug, trigger="at_time", at=self.h.now + 7200,
+                                  images=[{"path": self.picture(GIF, "new.gif")}, {"id": wrong}])
+                self.assertEqual((answer["done"], answer["refusal"]), (False, Refusal.INVALID_REQUEST))
+                self.assertEqual(self.copies(plug), before, "the copy this save made is removed")
+                self.assertEqual(self.edit(plug, kept, [{"id": wrong}])["refusal"], Refusal.INVALID_REQUEST)
+                self.assertEqual(self.copies(plug), before)
+        self.assertEqual(len(plug.runtime.state.prompts(pending=None)), 1, "no message was added")
+
 
 class PrivacyTests(ImagesCase):
     def test_nothing_names_a_path_a_copy_or_a_picture_outside_the_dashboards_list(self):
