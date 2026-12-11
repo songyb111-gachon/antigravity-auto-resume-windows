@@ -1664,6 +1664,12 @@ namespace AntigravityAutoResume
         /// v0.6.24-beta.3: the window painted now (PaintNow), with `host` and everything in it painted offscreen first and
         /// put on the window's surface in one go (WS_EX_COMPOSITED, for this paint only: kept, every later paint of a
         /// control in it - a status light's breath, a countdown - would paint the whole host again).
+        /// Taken from Codex Auto Resume's v0.6.27 line: a list in `host` answers its paint in this pass itself
+        /// (SoftList.PaintOwn) - the ListView's own paint put nothing of its body into the pass, and every switch to History
+        /// or Pending showed that body black for 1-2 frames - and every list shown in `host` waits to be painted whole as
+        /// the pass begins (ListsWaitWhole). The pass paints only what waits; a list that waited for less than its body, or
+        /// for nothing - its header, a window of its own, still waiting - kept in the pass's buffer what nothing painted:
+        /// black under a header drawn whole (seen on the first switch to History on a Dashboard an update had opened).
         private void PaintAtOnce(Control host)
         {
             if (!host.IsHandleCreated || host.IsDisposed)
@@ -1674,10 +1680,25 @@ namespace AntigravityAutoResume
             long style = GetWindowLongPtr(host.Handle, GWL_EXSTYLE).ToInt64();
             bool already = (style & WS_EX_COMPOSITED) != 0;
             if (!already) SetWindowLongPtr(host.Handle, GWL_EXSTYLE, new IntPtr(style | WS_EX_COMPOSITED));
+            ListsWaitWhole(host);
             try { PaintNow(this); }
             finally
             {
                 if (!already && !host.IsDisposed) SetWindowLongPtr(host.Handle, GWL_EXSTYLE, new IntPtr(style));
+            }
+        }
+
+        /// Every list shown in `host` (and its header with it) made to wait to be painted whole, so the composited pass that
+        /// follows paints its body - rows or bare ground - whatever it waited for before. Pages not shown are passed over:
+        /// nothing of them is in the pass.
+        private static void ListsWaitWhole(Control host)
+        {
+            foreach (Control child in host.Controls)
+            {
+                if (!Soft.OwnVisible(child) || !child.IsHandleCreated || child.IsDisposed) continue;
+                var list = child as SoftList;
+                if (list != null) RedrawWindow(list.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+                else ListsWaitWhole(child);
             }
         }
 
