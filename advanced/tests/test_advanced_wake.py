@@ -394,6 +394,68 @@ class WakeTimerTests(unittest.TestCase):
                 return 5
         self.assertFalse(waketimer.WakeTimer(kernel=Kernel(), power=Broken()).allowed())
 
+    def test_a_scheme_handed_back_with_a_failing_code_is_freed_once_as_a_good_one_is(self):
+        """Taken from Codex Auto Resume's v0.6.27 line: returning before the free leaked the scheme."""
+        class Failing(Power):
+            def PowerGetActiveScheme(self, root, scheme):
+                super().PowerGetActiveScheme(root, scheme)           # a pointer is written, and the code fails
+                return 5
+
+        class Nothing(Power):
+            def PowerGetActiveScheme(self, root, scheme):
+                return 5                                              # nothing written: nothing to free
+
+        for power, allowed, freed in ((Power(1, 0), True, 1), (Failing(1, 0), False, 1), (Nothing(1, 0), False, 0)):
+            with self.subTest(power=type(power).__name__):
+                kernel = Kernel()
+                self.assertIs(waketimer.WakeTimer(kernel=kernel, power=power).allowed(), allowed)
+                self.assertEqual(kernel.calls.count(("free",)), freed)
+                self.assertEqual(power.calls, [("ac", waketimer.GUID_SLEEP_SUBGROUP.bytes_le,
+                                                waketimer.GUID_ALLOW_RTC_WAKE.bytes_le)] if allowed else [],
+                                 "a failing code reads no value")
+
+    def test_the_measurements_own_read_of_the_power_scheme_frees_it_whatever_the_code(self):
+        """measure._power_look reads the same scheme: a pointer that came back with a failing code is freed, and no
+        value is read from it. Windows' libraries are stand-ins here; nothing real is called."""
+        import ctypes
+        from unittest.mock import patch
+        from antigravity_auto_resume_advanced import measure
+
+        class Powrprof:
+            def __init__(self, code):
+                self.code, self.reads = code, 0
+
+            def PowerGetActiveScheme(self, root, scheme):
+                scheme._obj.value = 0x1000
+                return self.code
+
+            def _read(self, *arguments):
+                self.reads += 1
+                arguments[-1]._obj.value = 1
+                return 0
+
+            PowerReadACValueIndex = PowerReadDCValueIndex = _read
+
+            def GetPwrCapabilities(self, buffer):
+                return 0
+
+        class Kernel32:
+            def __init__(self):
+                self.freed = []
+
+            def LocalFree(self, pointer):
+                self.freed.append(pointer.value)
+
+            def GetSystemPowerStatus(self, status):
+                return 0
+
+        for code, reads, found in ((0, 2, {"wake_ac": 1, "wake_dc": 1}), (5, 0, {})):
+            with self.subTest(code=code):
+                powrprof, kernel = Powrprof(code), Kernel32()
+                with patch.object(ctypes, "WinDLL", lambda name, **unused: powrprof if name == "powrprof" else kernel):
+                    self.assertEqual(measure._power_look(), found)
+                self.assertEqual((kernel.freed, powrprof.reads), ([0x1000], reads))
+
     def test_no_power_setting_is_ever_written(self):
         """F1: Allow wake timers is read, never written; nothing machine-wide is changed."""
         text = (Path(waketimer.__file__)).read_text(encoding="utf-8")

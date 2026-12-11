@@ -109,7 +109,13 @@ class WakeTimer:
             battery = self.on_battery()
             power = self._p()
             scheme = C.POINTER(GUID)()
-            if power.PowerGetActiveScheme(None, C.byref(scheme)) != 0 or not scheme:
+            code = power.PowerGetActiveScheme(None, C.byref(scheme))
+            if not scheme:
+                return False
+            if code != 0:
+                # Taken from Codex Auto Resume's v0.6.27 line: a scheme Windows handed back with a failing code is
+                # freed too - returning before the free leaked it.
+                self._k().LocalFree(scheme)
                 return False
             try:
                 value = W.DWORD(0)
