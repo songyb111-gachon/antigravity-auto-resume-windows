@@ -630,7 +630,7 @@ namespace AntigravityAutoResume
         }
 
         /// One of the Welcome page's points: its number in a disc at the leading edge, its title in the name's weight and
-        /// one line under it, both in the disc's column.
+        /// one line under it, both in the disc's column; the disc centred on the two (Lay).
         private void Point(int number, string title, string help, int gap)
         {
             var disc = new StepMark(StepMark.Kinds.Number, number.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -1067,12 +1067,22 @@ namespace AntigravityAutoResume
             // v0.6.24-beta.3: where the last mark beside a row ends - a row outside its column starts below it.
             int held = 0;
             bool mirrored = Mirror.Of(this);
+            // Taken from Codex Auto Resume's v0.6.27 line (the maintainer, 2026-12-10: the numbers would be better centred):
+            // a Welcome point's number disc is centred on its whole block - the title's top to the last line under it - once
+            // the block's rows are laid.
+            StepMark disc = null;
+            int discTop = 0, discBottom = 0;
             foreach (KeyValuePair<Control, int> row in rows)
             {
                 Control control = row.Key;
                 control.Visible = Wanted(control);
                 StepMark column;
                 bool inColumn = columns.TryGetValue(control, out column);
+                if (disc != null && (column != disc || marks.ContainsKey(control)))
+                {
+                    held = Math.Max(held, Centre(disc, discTop, discBottom));
+                    disc = null;
+                }
                 if (!inColumn) y = Math.Max(y, held);
                 Control name;
                 if (besides.TryGetValue(control, out name) && Beside(control, name, width, mirrored, ref y)) continue;
@@ -1100,12 +1110,28 @@ namespace AntigravityAutoResume
                     mark.Visible = Wanted(control);
                     mark.SetBounds(Mirror.X(mirrored, width, 0, size), top, size, size);
                     held = Math.Max(held, top + size);
+                    if (mark.Kind == StepMark.Kinds.Number)
+                    {
+                        disc = mark;
+                        discTop = y;
+                    }
                 }
+                if (disc != null && column == disc) discBottom = y + height;
                 y += height;
                 // A row beside a mark taller than its words is as tall as the mark, so two marks never touch.
                 if (mark != null) y = Math.Max(y, mark.Bottom);
             }
+            if (disc != null) held = Math.Max(held, Centre(disc, discTop, discBottom));
             return Math.Max(y, held);
+        }
+
+        // A Welcome point's disc moved to the middle of its block, `top` to `bottom`, where the block is as tall as the disc
+        // at least (a shorter one keeps the disc beside its first line); where the disc ends.
+        private static int Centre(StepMark disc, int top, int bottom)
+        {
+            int size = disc.Height;
+            if (bottom - top >= size) disc.Top = top + (bottom - top - size) / 2;
+            return disc.Bottom;
         }
 
         /// A line beside the name it is said of, at the row's other end - where the two fit on one line with a medium space

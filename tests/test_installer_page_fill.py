@@ -279,7 +279,7 @@ class PageFillTests(unittest.TestCase):
                 yield case, snap
 
     def assertBeside(self, snap, mark, row, mirrored):
-        """The mark at the card's leading edge, the row in its column past it, the mark centred on the row's first line."""
+        """The mark at the card's leading edge, the row in its column past it, the mark beside the row."""
         width = snap["width"]
         x, y, w, h = mark["box"]
         rx, ry, rw, rh = row["box"]
@@ -319,8 +319,12 @@ class PageFillTests(unittest.TestCase):
                     self.assertEqual(title["box"][0], help_["box"][0], "a title and its line share the column")
                 numbers = sorted((mark for mark in snap["marks"] if mark["kind"] == "Number"), key=lambda mark: mark["box"][1])
                 self.assertEqual(len(numbers), 3, "a numbered disc beside each point")
-                for mark, title in zip(numbers, titles):
-                    self.assertBeside(snap, mark, title, locale in RIGHT_TO_LEFT)
+                # Taken from Codex Auto Resume's v0.6.27 line (the maintainer, 2026-12-10): each disc beside its whole block, the
+                # title's top to its line's bottom.
+                for mark, title, help_ in zip(numbers, titles, helps):
+                    top, bottom = title["box"][1], help_["box"][1] + help_["box"][3]
+                    block = dict(title, box=[title["box"][0], top, title["box"][2], bottom - top])
+                    self.assertBeside(snap, mark, block, locale in RIGHT_TO_LEFT)
                 # Below the guide's link, above the language's label.
                 guide_box, language_box = snap["rows"][guide]["box"], snap["rows"][language]["box"]
                 self.assertGreater(numbers[0]["box"][1], guide_box[1] + guide_box[3])
