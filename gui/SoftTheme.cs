@@ -1250,6 +1250,25 @@ namespace AntigravityAutoResume
             return false;
         }
 
+        /// Whether `text` drawn with `format` is broken into its lines here (Wrap) rather than by Windows: text with Korean
+        /// in it (SplitsWords), and (v0.6.27) text read right to left or with letters of a language written right to left.
+        /// Read right to left, Windows' own wrapping counts the space a line ends at, which left to right it lets hang past
+        /// the edge: a line that fits within a space of the edge loses its last word to the next line (measured: Persian
+        /// statement.goal_continuation.risks, a line of 535 px and its space of 3 at 537, one line more in the Advanced page's
+        /// About card than the same words read left to right; and Arabic help.theme, 590 px wide unbounded and a line
+        /// higher at 590). Broken here, a line ends where it fits without its space, whichever way it is read.
+        internal static bool BreaksItself(string text, TextFormatFlags format)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            if (SplitsWords(text) || (format & TextFormatFlags.RightToLeft) != 0) return true;
+            // Hebrew, Arabic and their presentation forms, as Mirror.Strong tells them: the same words break the same way
+            // laid out in a window read left to right (the mirrored layout's comparison, SettingsForm.MirrorCompare).
+            foreach (char c in text)
+                if ((c >= '\u0590' && c <= '\u08FF') || (c >= '\uFB1D' && c <= '\uFDFF') || (c >= '\uFE70' && c <= '\uFEFE'))
+                    return true;
+            return false;
+        }
+
         /// A character a line may end before or after: Chinese and Japanese are set without spaces - the ranges of
         /// tray_popup's _breaks_anywhere.
         private static bool BreaksAnywhere(char c)
@@ -1272,12 +1291,15 @@ namespace AntigravityAutoResume
         /// spaces (tray_popup.unbroken) and the panel keeps its words whole (word-break: keep-all). So text with
         /// Korean in it comes back with a line break where each line ends, and Windows, given the same format and
         /// width, has nothing left to break; a word wider than the whole line is left on a line of its own, for
-        /// Windows to break where it must, as the panel's overflow-wrap does. Anything without Korean comes back as
-        /// it is, and Windows breaks it as it always has - Chinese and Japanese between characters, as the popup does.
-        /// Measure and draw what this returns, never the text itself, or the two disagree.
+        /// Windows to break where it must, as the panel's overflow-wrap does. (v0.6.27) Text read right to left, or with
+        /// letters of a language written right to left, is broken here too (BreaksItself): Windows' right-to-left wrapping
+        /// counts the space a line ends at. A value embedded in it (Mirror.Embed) that a line ends inside is closed at the
+        /// end of that line and opened again at the start of the next, as one paragraph's embedding would carry on.
+        /// Anything else comes back as it is, and Windows breaks it as it always has - Chinese and Japanese between
+        /// characters, as the popup does. Measure and draw what this returns, never the text itself, or the two disagree.
         internal static string Wrap(string text, Font font, int width, TextFormatFlags format)
         {
-            if (!SplitsWords(text) || font == null || width <= 0 || width >= 1000000) return text;
+            if (!BreaksItself(text, format) || font == null || width <= 0 || width >= 1000000) return text;
             string key = width.ToString() + "|" + ((int)format).ToString() + "|" + font.Name + "|" +
                          font.SizeInPoints.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "|" +
                          ((int)font.Style).ToString() + "|" + text;
@@ -1383,7 +1405,27 @@ namespace AntigravityAutoResume
                 at = start;
             }
             if (start < text.Length || ended.Count == 0) ended.Add(text.Substring(start));
+            CarryEmbeddings(ended);
             lines.Append(string.Join("\n", ended.ToArray()));
+        }
+
+        /// A line break ends a paragraph, and with it every embedding open in it (LRE, RLE, LRO, RLO): a value embedded in
+        /// a sentence written right to left (Mirror.Embed) that a line ends inside - a version with a space in it - is
+        /// closed (PDF) at the end of that line and opened again where the next one starts, so its two halves keep their
+        /// own direction, as they did on one paragraph's lines. Each mark is drawn as nothing.
+        private static void CarryEmbeddings(List<string> ended)
+        {
+            var open = new List<char>();
+            for (int index = 0; index < ended.Count; index++)
+            {
+                string carried = new string(open.ToArray());
+                foreach (char c in ended[index])
+                {
+                    if (c == '\u202A' || c == '\u202B' || c == '\u202D' || c == '\u202E') open.Add(c);
+                    else if (c == '\u202C' && open.Count > 0) open.RemoveAt(open.Count - 1);
+                }
+                ended[index] = carried + ended[index] + (index < ended.Count - 1 ? new string('\u202C', open.Count) : "");
+            }
         }
     }
 

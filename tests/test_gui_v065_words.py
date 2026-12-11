@@ -353,9 +353,13 @@ class WordSourceTests(unittest.TestCase):
         box = self.method(self.window, "private static Rectangle TextBox(")
         self.assertIn("wrap.Lines(room)", box, "the audit places a label's words as they are drawn")
 
-    def test_windows_breaks_everything_that_is_not_korean(self):
+    def test_windows_breaks_everything_that_is_not_korean_nor_read_right_to_left(self):
+        """v0.6.27: read right to left, Windows' wrapping counts the space a line ends at, so text read right to left or in
+        a language written right to left is broken by Soft.Wrap too; everything else is Windows' to break."""
         wrap = self.method(self.controls, "internal static string Wrap(")
-        self.assertIn("if (!SplitsWords(text)", wrap)
+        self.assertIn("if (!BreaksItself(text, format)", wrap)
+        itself = self.method(self.controls, "internal static bool BreaksItself(")
+        self.assertIn("if (SplitsWords(text) || (format & TextFormatFlags.RightToLeft) != 0) return true;", itself)
 
 
 if __name__ == "__main__":

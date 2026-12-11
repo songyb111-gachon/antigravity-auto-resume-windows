@@ -10,7 +10,9 @@ Windows. WrapLabel now answers a question it has been asked before, by any label
   Chinese and Korean (the Korean catalog's texts without Hangul: text with Korean takes WrapLabel's own path, which this
   does not touch), at widths from none to unbounded, and for every property Label's measurement reads changed one at a
   time - each after the plain label has been measured at the same width, so a key that left that property out would
-  hand back the plain label's answer and be caught. A label asked twice answers alike.
+  hand back the plain label's answer and be caught. A label asked twice answers alike. (v0.6.27) Read right to left
+  (the "reading" variant), a label takes WrapLabel's own path too (Soft.BreaksItself: Windows' right-to-left wrapping
+  counts the space a line ends at): those cases, and only those, never reach Label or its remembered answers.
 * AskedOnceTests - the same question from a second label does not reach Label again (WrapLabel.LabelMeasures), a
   different one does, and the remembered answers stay within WrapLabel.RememberedMost.
 
@@ -68,6 +70,9 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $assembly = [Reflection.Assembly]::LoadFile($env:CAR_EXE)
 $static = [Reflection.BindingFlags]'Static,NonPublic,Public'
 $wrapType = $assembly.GetType('AntigravityAutoResume.WrapLabel', $true)
+$breaksItself = $assembly.GetType('AntigravityAutoResume.Soft', $true).GetMethod('BreaksItself', $static)
+$format = $wrapType.GetProperty('Format', [Reflection.BindingFlags]'Instance,NonPublic,Public')
+if (-not $breaksItself -or -not $format) { throw 'no Soft.BreaksItself or WrapLabel.Format' }
 $measures = $wrapType.GetField('LabelMeasures', $static)
 $count = $wrapType.GetProperty('RememberedCount', $static)
 $most = $wrapType.GetField('RememberedMost', $static)
@@ -93,7 +98,7 @@ function Dress($label, [string]$variant, [string]$text) {
     }
     $label.Text = $text
 }
-$out = @{ cases = 0; repeats = 0; wrong = @(); asked = @{}; bounded = @{} }
+$out = @{ cases = 0; repeats = 0; wrong = @(); own = @{}; ownAsked = 0; asked = @{}; bounded = @{} }
 foreach ($language in $given.languages) {
     foreach ($text in $language.texts) {
         foreach ($width in $given.widths) {
@@ -101,6 +106,7 @@ foreach ($language in $given.languages) {
             foreach ($variant in $given.variants) {
                 $wrap = [Activator]::CreateInstance($wrapType, $true)
                 Dress $wrap $variant $text
+                $before = [long]$measures.GetValue($null)
                 $first = $wrap.GetPreferredSize($asked)
                 $again = $wrap.GetPreferredSize($asked)
                 $plain = New-Object Windows.Forms.Label
@@ -108,7 +114,13 @@ foreach ($language in $given.languages) {
                 $fresh = $plain.GetPreferredSize($asked)
                 $out.cases++
                 if ($first -ne $again) { $out.repeats++ }
-                if ($first -ne $fresh -and $out.wrong.Count -lt 20) {
+                # Its own lines (Soft.BreaksItself): counted by variant, and never a question for Label.
+                $own = [bool]$breaksItself.Invoke($null, [object[]]@($text, $format.GetValue($wrap, $null)))
+                if ($own) {
+                    $out.own[$variant] = 1 + [int]$out.own[$variant]
+                    if ([long]$measures.GetValue($null) -ne $before) { $out.ownAsked++ }
+                }
+                elseif ($first -ne $fresh -and $out.wrong.Count -lt 20) {
                     $out.wrong += ,@{ language = [string]$language.locale; variant = $variant; width = [int]$width
                                      text = [string]$text; remembered = [string]$first; label = [string]$fresh }
                 }
@@ -211,6 +223,13 @@ class RememberedAnswerTests(WrapMeasureCase):
 
     def test_a_label_asked_twice_answers_alike(self):
         self.assertEqual(self.answer["repeats"], 0)
+
+    def test_only_a_label_read_right_to_left_breaks_its_own_lines(self):
+        """v0.6.27: read right to left, every case takes WrapLabel's own path (Soft.BreaksItself) and never asks Label;
+        every other variant is Label's, remembered - so the comparison above still covers every case the cache serves."""
+        per_variant = sum(len(texts(locale)) for locale in LANGUAGES) * len(WIDTHS)
+        self.assertEqual(self.answer["own"], {"reading": per_variant})
+        self.assertEqual(self.answer["ownAsked"], 0, "a label breaking its own lines asked Label")
 
 
 class AskedOnceTests(WrapMeasureCase):

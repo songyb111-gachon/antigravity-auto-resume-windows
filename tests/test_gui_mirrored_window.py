@@ -128,7 +128,7 @@ class MirrorSourceTests(unittest.TestCase):
             "SoftDropList": ("mirrored = Mirror.Of(combo);", "int left = scrolls ? TrackRect.Right + Soft.Px(Brand.SpaceXs) : pad;",
                              "mirrored ? field.Right + pad - width : field.X - pad"),
             "WrapLabel": ("return Mirror.Words(Mirror.Of(this), flags);",                          # aligned as Label is
-                          "return Mirror.Of(this) ? Agreed(proposedSize) : Remembered(proposedSize);"),  # its answers agree
+                          "if (!Soft.BreaksItself(Text, Format)) return Remembered(proposedSize);"),  # mirrored: its own lines, answers agree
             "VersionLabel": ("versionBox = Mirror.Box(mirrored, block.Width, versionBox);",),
             "NavButton": ("Mirror.Words(Mirror.Of(this),",),
             "GateList": ("row[1], Font, tone, ground, mirrored);",),
