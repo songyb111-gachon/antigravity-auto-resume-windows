@@ -47,6 +47,9 @@ class DiagnosticsTests(unittest.TestCase):
             target = diagnostics.write(self.control, Path(self.temporary.name) / "out" / "d.json")
         return target.read_text(encoding="utf-8")
 
+    def test_the_bundle_names_its_own_format(self):
+        self.assertEqual(json.loads(self.bundle_text())["format"], "antigravity-auto-resume-diagnostics/1")
+
     def test_nothing_identifying_survives(self):
         text = self.bundle_text()
         for secret in (THREAD, TURN, KEY, KEY[:12], "SomeoneElse", "someone@example.com", "tester",

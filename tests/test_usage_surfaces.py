@@ -43,7 +43,7 @@ class TooltipTests(unittest.TestCase):
         for snapshot in ({"waiting": 0}, {"waiting": 0, EXTRA: {"edition": "advanced", "on": 0}},
                          {"waiting": 0, EXTRA: {"meter": "nonsense"}}):
             with self.subTest(snapshot=snapshot):
-                self.assertEqual(words.tooltip(snapshot, {}, NOW), "Codex Auto Resume\nNothing waiting")
+                self.assertEqual(words.tooltip(snapshot, {}, NOW), "Antigravity Auto Resume\nNothing waiting")
 
 
 class PopupTests(unittest.TestCase):

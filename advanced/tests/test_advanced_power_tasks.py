@@ -290,6 +290,7 @@ class ArmTests(ac.AdvancedCase):
         self.assertIs(armed["tasks"], True)
         self.assertEqual((armed["repeat"], armed["carried"]), ("once", []))
         listed = powertasks.read(self.paths)
+        self.assertEqual(listed["format"], "antigravity-auto-resume/power-tasks/1")
         self.assertEqual(listed["nonce"], armed["nonce"])
         self.assertEqual(listed["tasks"], [{"thread_id": THREAD, "turn_id": TURN}])
         self.assertIs(listed["failed"], True)

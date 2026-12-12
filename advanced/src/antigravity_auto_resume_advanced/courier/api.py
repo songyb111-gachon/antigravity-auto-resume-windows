@@ -207,7 +207,7 @@ def route_of(path):
 
 class Handler(BaseHTTPRequestHandler):
     """One request, as the module says. `server.service` and `server.gate` answer it."""
-    server_version = "codex-auto-resume"
+    server_version = "antigravity-auto-resume"
     sys_version = ""
     protocol_version = "HTTP/1.0"
     timeout = TIMEOUT

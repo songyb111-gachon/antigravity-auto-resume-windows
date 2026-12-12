@@ -46,7 +46,7 @@ from antigravity_auto_resume.domain.plug import DEFER
 from ..vocabulary import OptionKey, WordingKey
 
 CAPABILITY = "fleet_view"
-FORMAT = "codex-auto-resume/fleet/1"
+FORMAT = "antigravity-auto-resume/fleet/1"
 EDITION = "advanced"
 # Exactly what leaves this PC, in the order it is written: statusfile.KEYS, with its alias and edition.
 KEYS = ("format", "alias", "edition") + statusfile.KEYS[1:]
@@ -391,7 +391,7 @@ def read_peers(folder, own, step=None) -> tuple:
 # call never waits on the synced folder (a drive that stopped answering, or online-only files a cloud tool must fetch
 # first). Written whole by the pass, on its own thread; read, and every file in it checked again, by the bridge.
 SEEN_NAME = "fleet-seen.json"
-SEEN_FORMAT = "codex-auto-resume/fleet-seen/1"
+SEEN_FORMAT = "antigravity-auto-resume/fleet-seen/1"
 SEEN_KEYS = ("format", "read_at", "ignored", "held", "peers")
 SEEN_LIMIT = (MOST + 1) * LIMIT
 

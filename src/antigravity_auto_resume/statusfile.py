@@ -10,7 +10,7 @@ It is written whole or not at all (a temporary file beside it, then a replace), 
 the keys below and nothing else - no conversation or record id, no label or title, no path, no text
 anyone wrote:
 
-    format          "codex-auto-resume/status/1"
+    format          "antigravity-auto-resume/status/1"
     written_at      when it was written, seconds since 1970
     version         this product's version
     watcher         running, or stopped (written as the watcher stops on purpose; a file that says
@@ -40,7 +40,7 @@ from .domain.vocabulary import EngineState
 
 FIELD = "status_file"
 NAME = "status.json"
-FORMAT = "codex-auto-resume/status/1"
+FORMAT = "antigravity-auto-resume/status/1"
 # Every key the file may hold, in the order it is written. Anything else is never written.
 KEYS = ("format", "written_at", "version", "watcher", "recovery", "engine", "pending", "states",
         "next_check_at", "usage")

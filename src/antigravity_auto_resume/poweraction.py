@@ -68,7 +68,7 @@ PHASES, WAITS, ENDS = tuple(PowerPhase), tuple(PowerWait), tuple(PowerEnd)
 CLASSES, UNAVAILABLE = tuple(PowerClass), tuple(PowerUnavailable)
 
 # The file's format, and what it may be at most: a few ids and times.
-FORMAT = "codex-auto-resume/power-action/1"
+FORMAT = "antigravity-auto-resume/power-action/1"
 FILE_LIMIT = 32 * 1024
 # How long the notice counts down, as a person chooses it in minutes, and as the file keeps it.
 GRACE_MINUTES = (2, 5, 10, 15, 30)

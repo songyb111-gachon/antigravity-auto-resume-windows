@@ -41,6 +41,7 @@ from antigravity_auto_resume import (config, edition, machine, managed, memguard
                                notify, settings, statusfile)
 from antigravity_auto_resume.app import EXIT_MEMORY_GUARD, App  # noqa: E402
 from antigravity_auto_resume.control import watcher as control_watcher  # noqa: E402
+from antigravity_auto_resume.domain import public  # noqa: E402
 from antigravity_auto_resume.domain.vocabulary import WatcherEnd  # noqa: E402
 from antigravity_auto_resume.runtime.health import Health  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
@@ -200,6 +201,13 @@ class MemoryTests(HealthCase):
         self.assertFalse(self.health.over(values(memory_guard="stop", memory_guard_limit="mb256")))
 
 
+class SelfCheckFormatTests(unittest.TestCase):
+    def test_the_note_names_its_format(self):
+        note = public.self_check_note(NOW, public.WORDS[0])
+        self.assertEqual(note["format"], "antigravity-auto-resume/selfcheck/1")
+        self.assertEqual(public.self_check(note, NOW)["blocked"], public.WORDS[0])
+
+
 class StatusFileTests(HealthCase):
     def write(self, **changes):
         self.health.status(self.store, values(**changes), running=True, engine="verified")
@@ -211,7 +219,7 @@ class StatusFileTests(HealthCase):
         self.assertTrue(self.paths.status_file.is_file())
         self.write()
         self.assertFalse(self.paths.status_file.exists())
-        self.paths.status_file.write_text('{"format": "codex-auto-resume/status/1"}', encoding="utf-8")
+        self.paths.status_file.write_text('{"format": "antigravity-auto-resume/status/1"}', encoding="utf-8")
         self.write()
         self.assertTrue(self.paths.status_file.exists(), "removed once, when it went off - not every tick")
 
@@ -225,6 +233,7 @@ class StatusFileTests(HealthCase):
         text = self.paths.status_file.read_text(encoding="utf-8")
         written = json.loads(text)
         self.assertEqual(tuple(written), statusfile.KEYS)
+        self.assertEqual(written["format"], "antigravity-auto-resume/status/1")
         self.assertEqual((written["watcher"], written["recovery"], written["engine"], written["pending"]),
                          ("running", "paused", "verified", 1))
         self.assertEqual(sum(written["states"].values()), 1)
@@ -247,6 +256,15 @@ class StatusFileTests(HealthCase):
             self.write(status_file=True)
         self.assertFalse(statusfile.remove(self.paths.status_file))
         self.assertEqual(self.paths.status_file.read_text(encoding="utf-8"), "somebody else's")
+
+    def test_a_codex_auto_resume_status_file_is_not_ours(self):
+        target = self.paths.status_file
+        foreign = '{"format": "codex-auto-resume/status/1"}'
+        target.write_text(foreign, encoding="utf-8")
+        with self.assertRaises(OSError):
+            self.write(status_file=True)
+        self.assertFalse(statusfile.remove(target))
+        self.assertEqual(target.read_text(encoding="utf-8"), foreign)
 
     def test_anything_but_the_allowlist_is_refused(self):
         good = statusfile.content(now=NOW, version="0.6.11", running=True, enabled=True, observe_only=False,

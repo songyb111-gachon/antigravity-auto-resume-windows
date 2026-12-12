@@ -53,7 +53,7 @@ from antigravity_auto_resume.win.kernel import NO_WINDOW
 from .codex.protocol import DECLINE_ANSWERS
 from .vocabulary import AutoResult, CheckGrade, CheckReach, Measurement, Verdict
 
-FORMAT = "codex-auto-resume-autocheck/1"
+FORMAT = "antigravity-auto-resume-autocheck/1"
 FILE = "autocheck.json"                        # in the advanced state folder (config.Paths.advanced_dir), whose files a purge takes
 # A new value asks every engine again: raise it when CHECKS changes what a row asks.
 REVISION = 1
@@ -624,7 +624,7 @@ def tend(paths, *, clock=time.time) -> bool:
         # Written before it starts, so that a check that hangs or a watcher that dies waits like one that answered.
         _write(paths, attempt)
         thread = threading.Thread(target=run_once, args=(paths, exe, attempt), kwargs={"clock": clock},
-                                  name="codex-auto-resume-autocheck", daemon=True)
+                                  name="antigravity-auto-resume-autocheck", daemon=True)
         _RUNNING[home] = thread
         thread.start()
     return True

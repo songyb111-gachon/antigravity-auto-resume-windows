@@ -57,7 +57,7 @@ CHOSEN_START_TIMEOUT = WATCHER_START_TIMEOUT + CHOSEN_ASK_SECONDS + INTERPRETER_
 # often to look. A stop is a request and never a kill: the watcher finishes the tick it is
 # in first, and a tick that is submitting a continuation must not be cut short, because a
 # watcher stopped mid-submission cannot prove whether it sent. Ten seconds is what
-# `codex-auto-resume stop` has always waited, and "still finishing" is an ordinary answer
+# `antigravity-auto-resume stop` has always waited, and "still finishing" is an ordinary answer
 # here rather than a failure.
 WATCHER_STOP_TIMEOUT = 10.0
 WATCHER_STOP_INTERVAL = 0.25

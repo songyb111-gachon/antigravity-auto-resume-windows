@@ -9,6 +9,6 @@
     "failed, neither, or both at once, so worked + failed - both + neither = reports: one",
     "report per GitHub login per Codex version, so these are reports, not machines."
   ],
-  "format": "codex-auto-resume-reported/1",
+  "format": "antigravity-auto-resume-reported/1",
   "versions": []
 }

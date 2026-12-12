@@ -7,7 +7,7 @@ set "OLDCP="
 for /f "tokens=2 delims=:." %%C in ('"%SystemRoot%\System32\chcp.com"') do set "OLDCP=%%C"
 if defined OLDCP set "OLDCP=%OLDCP: =%"
 "%SystemRoot%\System32\chcp.com" 65001 >nul
-title Codex Auto Resume - install
+title Antigravity Auto Resume - install
 rem -Silent (winget, a script): nothing is asked and nothing waits for a key. Every line, and
 rem every exit code, is as it is without it; it is passed on to install.ps1 with the rest.
 rem -DesktopShortcut adds a shortcut on the Desktop, and -NoDesktopShortcut removes this installation's; with neither,

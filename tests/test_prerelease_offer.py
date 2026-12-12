@@ -619,7 +619,7 @@ class ScriptRun(unittest.TestCase):
         (self.home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (self.home / "app" / "plugin").mkdir(parents=True)
         (self.home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
         (self.home / "app" / "scripts").mkdir()
         (self.home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         if edition == "advanced":
@@ -628,7 +628,7 @@ class ScriptRun(unittest.TestCase):
 
     def listing(self) -> list:
         found = [path for folder in (self.home, self.plugin) for path in folder.rglob("*")]
-        found += sorted(self.temp.glob("codex-auto-resume-*"))
+        found += sorted(self.temp.glob("antigravity-auto-resume-*"))
         return sorted(str(path.relative_to(self.root)) for path in found)
 
     def run_it(self, latest=None, listed=None, list_seconds=0, list_server=None, **arguments):
@@ -825,7 +825,7 @@ class VersionTests(ScriptRun):
         # its own upgrade branch is what keeps the state (tests/test_installer.py).
         self.assertEqual(json.loads(self.installed.read_text(encoding="utf-8-sig")),
                          {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [], "the download outlived the install")
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [], "the download outlived the install")
 
     def test_it_stays_in_the_installed_edition(self):
         self.installation("1.2.3", "advanced")
@@ -843,7 +843,7 @@ class VersionTests(ScriptRun):
         self.assertIn("does not match its published checksum", output)
         self.assertIn("Nothing was installed.", output)
         self.assertFalse(self.installed.exists(), "its installer ran")
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_an_archive_of_another_version_installs_nothing(self):
         self.installation("1.2.3")

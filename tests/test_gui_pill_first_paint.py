@@ -138,7 +138,7 @@ class PillFirstPaintTests(unittest.TestCase):
         cls.answers = {}
         # Two installations: one whose plugin.json names the version (the window's own folder is its root), and one with
         # none - a copy of the window anywhere else.
-        for name, manifest in (("installed", {"name": "codex-auto-resume", "version": "0.6.24"}), ("bare", None)):
+        for name, manifest in (("installed", {"name": "antigravity-auto-resume", "version": "0.6.24"}), ("bare", None)):
             folder = work / name
             folder.mkdir()
             for copied in ("strings.json", "scales.json"):

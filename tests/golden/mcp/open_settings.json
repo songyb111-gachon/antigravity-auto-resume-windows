@@ -1533,7 +1533,7 @@
             "system_language": "en"
           },
           "_meta": {
-            "openai/outputTemplate": "ui://codex-auto-resume/settings"
+            "openai/outputTemplate": "ui://antigravity-auto-resume/settings"
           }
         }
       }

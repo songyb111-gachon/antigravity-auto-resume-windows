@@ -136,7 +136,7 @@ class ShapeTests(ChannelCase):
         self.assertEqual(request.full_url, TOPIC)
         self.assertEqual(request.data.decode("utf-8"), "\n".join(channels.lines("recovered", "usage_limit", "task 3",
                                                                                 ac.NOW, "ko")))
-        self.assertEqual((request.get_header("Title"), request.get_header("Tags")), ("Codex Auto Resume", "recovered"))
+        self.assertEqual((request.get_header("Title"), request.get_header("Tags")), ("Antigravity Auto Resume", "recovered"))
 
     def test_the_webhook_posts_closed_keys_as_json_with_its_bearer_token(self):
         opener = Opener()
@@ -170,7 +170,7 @@ class ShapeTests(ChannelCase):
         self.assertEqual(server.calls, ["login", "send", "quit"])
         message = server.message
         self.assertEqual((message["From"], message["To"], message["Subject"]),
-                         ("me@example.com", "phone@example.com", "Codex Auto Resume: recovered"))
+                         ("me@example.com", "phone@example.com", "Antigravity Auto Resume: recovered"))
         self.assertEqual(set(message.keys()) - {"Content-Type", "Content-Transfer-Encoding", "MIME-Version"},
                          {"Subject", "From", "To"})
         self.secrets.kept["smtp"] = json.dumps(dict(SMTP, port=587))

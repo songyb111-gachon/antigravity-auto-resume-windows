@@ -64,7 +64,7 @@ PAIRS = [(scale, 1.0) for scale in SCALES] + [(1.0, text) for text in TEXT_SIZES
 TEST_ENTRIES = {"Install.cmd": b"@echo off\r\nexit /b 0\r\n",
                 "install/install.ps1": b"# never run\r\n",
                 "payload/app/src/antigravity_auto_resume/__init__.py": b"",
-                "payload/app/plugin/plugin.json": b'{"name": "codex-auto-resume", "version": "9.9.9"}\n'}
+                "payload/app/plugin/plugin.json": b'{"name": "antigravity-auto-resume", "version": "9.9.9"}\n'}
 
 # install.ps1's lines in the order a first installation prints them, the bootstrap's -Update before its own, and the
 # uninstall's: what the bar is read from (FlowTests), each one checked against the scripts (ScriptTests).
@@ -237,7 +237,7 @@ foreach ($case in $input_.trees.PSObject.Properties) { $out.edition_of[$case.Nam
 $out.installed_at = @{}
 foreach ($case in $input_.homes.PSObject.Properties) { $out.installed_at[$case.Name] = Call 'InstallerFlow' 'InstalledAt' @([string]$case.Value) }
 $entries = [string[]]@('payload/app/src/antigravity_auto_resume_advanced/__init__.py')
-$plain = [string[]]@('payload/app/src/Codex_Auto_Resume_Advanced/__init__.py')
+$plain = [string[]]@('payload/app/src/Antigravity_Auto_Resume_Advanced/__init__.py')
 $out.entries = @((Call 'InstallerFlow' 'EditionOfEntries' @(,$entries)), (Call 'InstallerFlow' 'EditionOfEntries' @(,$plain)))
 $out.home = @((Call 'InstallerFlow' 'HomeFrom' @('', 'C:\Users\ExampleUser')), (Call 'InstallerFlow' 'HomeFrom' @('D:\Elsewhere', 'C:\Users\ExampleUser')))
 $out.version = @((Call 'InstallerFlow' 'VersionOf' @('{"version": "1.2.3"}')), (Call 'InstallerFlow' 'VersionOf' @('not json')))
@@ -443,7 +443,7 @@ class FlowTests(unittest.TestCase):
         cls.work = Path(tempfile.mkdtemp(prefix="installer-flow-"))
         exe = _build(cls.work)
         trees = {}
-        for name, package in (("advanced", "antigravity_auto_resume_advanced"), ("other_case", "Codex_Auto_Resume_Advanced"),
+        for name, package in (("advanced", "antigravity_auto_resume_advanced"), ("other_case", "Antigravity_Auto_Resume_Advanced"),
                               ("no_init", None), ("standard", None)):
             src = cls.work / "trees" / name / "src"
             src.mkdir(parents=True)

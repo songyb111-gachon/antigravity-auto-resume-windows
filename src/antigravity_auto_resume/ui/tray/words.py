@@ -24,7 +24,7 @@ def tooltip_parts(snapshot: dict, strings: dict, now: float, edition: str | None
     None for the standard one or none (v0.6.14); `line` the state line as (text, is_countdown) pieces, the one piece
     that counts down to the next check marked; `meter` the advanced edition's usage windows (meter_rows), empty
     without them. An empty snapshot (before the first tick) has no line."""
-    title = strings.get("tray.title", "Codex Auto Resume")
+    title = strings.get("tray.title", "Antigravity Auto Resume")
     named = strings.get("edition." + edition, edition) if edition and edition != UNNAMED_EDITION else None
     parts = {"title": title, "edition": named, "line": [], "meter": []}
     if not snapshot:

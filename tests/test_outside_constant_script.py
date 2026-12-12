@@ -158,7 +158,7 @@ class ConstantOutsideScriptTests(unittest.TestCase):
             # installer's own folder names in its long form.
             self.assertTrue(os.path.samefile(Path(file).parent.parent, self.temp_folder),
                             "the run's own folder in TEMP: %s, not under %s" % (file, self.temp_folder))
-            self.assertTrue(Path(file).parent.name.startswith("CodexAutoResume-Outside-"), file)
+            self.assertTrue(Path(file).parent.name.startswith("AntigravityAutoResume-Outside-"), file)
             self.assertFalse(answer["left"], "the file goes with the run's folder")
             self.assertEqual(answer["source"], source, "the file holds the constant, unformatted")
             self.assertNotIn("EncodedCommand", line)
@@ -178,6 +178,13 @@ class ConstantOutsideScriptTests(unittest.TestCase):
                          for entry in answer["relay"]}
                 self.assertEqual(relay["SCRIPT"], run["script"])
                 self.assertEqual((relay["VALUE_NAME_0"], relay["VALUE_0"]), ("PluginName", run["plugin"]))
+
+    def test_both_scripts_call_the_host_app_type_they_define(self):
+        for name, path in SCRIPTS.items():
+            with self.subTest(script=name):
+                gate = outside_gate(path.read_text(encoding="utf-8"))
+                self.assertIn("namespace AntigravityAutoResumeInstall", gate)
+                self.assertIn("[AntigravityAutoResumeInstall.HostApp]::Open(", gate)
 
     def test_the_installers_outside_script_is_constant(self):
         self.check("install.ps1")

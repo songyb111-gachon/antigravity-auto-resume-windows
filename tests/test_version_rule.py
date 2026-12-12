@@ -115,7 +115,7 @@ foreach ($version in $input_.versions) {
     $version = [string]$version
     $answer = [ordered]@{}
     # Written as the manifest it would be read from, so the text reaches the check as JSON gives it.
-    [IO.File]::WriteAllText($manifest, (ConvertTo-Json @{ name = 'codex-auto-resume'; version = $version } -Compress),
+    [IO.File]::WriteAllText($manifest, (ConvertTo-Json @{ name = 'antigravity-auto-resume'; version = $version } -Compress),
                             (New-Object Text.UTF8Encoding($false)))
     try { $null = Get-PluginVersion; $answer.plugin = $true } catch { $answer.plugin = $false }
     try { $null = Get-VersionParts $version; $answer.parts = $true } catch { $answer.parts = $false }

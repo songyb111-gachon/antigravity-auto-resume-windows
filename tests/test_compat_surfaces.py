@@ -541,7 +541,7 @@ class ReportedTests(unittest.TestCase):
         self.counts(("codex-cli 0.153.4", 1, 0, 0, 0))
         self.assertEqual(self.view()["reported"]["state"], "none_yet", "counts, but none for this version")
         broken = self.folder / "broken.json"
-        broken.write_bytes(b'{"format": "codex-auto-resume-reported/1", "versions": [{"version": 7}]}')
+        broken.write_bytes(b'{"format": "antigravity-auto-resume-reported/1", "versions": [{"version": 7}]}')
         with patch.object(self.reported, "BUNDLED", broken):
             self.assertEqual(self.view()["reported"]["state"], "rejected")
         with patch.object(self.reported, "BUNDLED", self.folder / "absent.json"):

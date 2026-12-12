@@ -26,10 +26,10 @@
               }
             },
             "serverInfo": {
-              "name": "codex-auto-resume",
+              "name": "antigravity-auto-resume",
               "version": "<version>"
             },
-            "instructions": "Manage Codex Auto Resume, which recovers the exact Codex task an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
+            "instructions": "Manage Antigravity Auto Resume, which recovers the exact Antigravity conversation an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
           }
         }
       ]
@@ -60,10 +60,10 @@
               }
             },
             "serverInfo": {
-              "name": "codex-auto-resume",
+              "name": "antigravity-auto-resume",
               "version": "<version>"
             },
-            "instructions": "Manage Codex Auto Resume, which recovers the exact Codex task an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
+            "instructions": "Manage Antigravity Auto Resume, which recovers the exact Antigravity conversation an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
           }
         }
       ]
@@ -97,8 +97,8 @@
           "result": {
             "resources": [
               {
-                "uri": "ui://codex-auto-resume/settings",
-                "name": "Codex Auto Resume settings",
+                "uri": "ui://antigravity-auto-resume/settings",
+                "name": "Antigravity Auto Resume settings",
                 "description": "The settings panel shown by open_settings.",
                 "mimeType": "text/html+skybridge"
               }

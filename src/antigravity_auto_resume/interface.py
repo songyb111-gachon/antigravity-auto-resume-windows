@@ -22,7 +22,7 @@ Keys are stable identifiers and every key exists in every language; `tests/test_
 asserts that, so a missing string cannot reach a user as a blank label or an English word
 in the middle of a Korean sentence.
 
-Brand names are not translated: Codex, Codex Auto Resume, Windows, MCP. Korean particles
+Brand names are not translated: Codex, Antigravity Auto Resume, Windows, MCP. Korean particles
 attach to them normally.
 """
 from __future__ import annotations

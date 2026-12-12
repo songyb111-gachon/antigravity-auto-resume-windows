@@ -333,6 +333,7 @@ class RecordTests(ac.AdvancedCase):
 
     def test_the_answer_counts_only_for_exactly_that_engine_and_this_table(self):
         autocheck._write(self.paths, self.record())
+        self.assertEqual(autocheck.read_record(self.paths)["format"], "antigravity-auto-resume-autocheck/1")
         self.assertEqual(autocheck.results_for(self.paths, VERSION),
                          {Measurement.M6: AutoResult.PASS, Measurement.M7: AutoResult.FAIL})
         self.assertEqual(autocheck.results_for(self.paths, "codex-cli 0.166.0-alpha.7"), {})

@@ -386,7 +386,7 @@ class WholeScriptTests(unittest.TestCase):
         return sorted(str(path.relative_to(self.root)) for path in found)
 
     def workfolders(self) -> list:
-        return sorted(self.temp.glob("codex-auto-resume-*"))
+        return sorted(self.temp.glob("antigravity-auto-resume-*"))
 
     def run_it(self, latest=None, **arguments):
         # ANTIGRAVITY_AUTO_RESUME_OUTSIDE=1: never the repair branch outside through WMI (bootstrap.ps1, the outside gate).

@@ -1,5 +1,5 @@
-Codex Auto Resume for Windows
-=============================
+Antigravity Auto Resume for Windows
+===================================
 
 Double-click Install.cmd.
 
@@ -27,7 +27,7 @@ run it with -Purge.
 After installing, an icon sits in the notification area while the watcher runs.
 Its menu opens the window, pauses recovery and stops the watcher.
 
-To see what it is doing, or to change anything: Start Menu > Codex Auto Resume.
+To see what it is doing, or to change anything: Start Menu > Antigravity Auto Resume.
 Or ask Codex: open auto resume settings
 
 https://github.com/songyb111-gachon/antigravity-auto-resume-windows

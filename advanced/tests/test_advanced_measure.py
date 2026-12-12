@@ -804,7 +804,7 @@ class M2bTests(unittest.TestCase):
         self.assertNotIn("thread/resume", protocol.methods_for(Measurement.M2B))
 
 
-SETTINGS_UI = "ui://codex-auto-resume/settings"
+SETTINGS_UI = "ui://antigravity-auto-resume/settings"
 
 
 def settings_tool(entrypoints=({"type": "thread"},), template=SETTINGS_UI):

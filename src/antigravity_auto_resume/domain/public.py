@@ -240,7 +240,7 @@ DETECTION_RULES = ("engine_missing", "history_unreadable")
 RECOVERY_RULES = ("held_elsewhere", "locks_unread", "stale_database", "usage_protocol")
 WORDS = tuple("detection_blocked:" + rule for rule in DETECTION_RULES) + tuple(
     "recovery_blocked:" + rule for rule in RECOVERY_RULES)
-SELF_CHECK_FORMAT = "codex-auto-resume/selfcheck/1"
+SELF_CHECK_FORMAT = "antigravity-auto-resume/selfcheck/1"
 # A version this product names - Codex's, where it runs in a layout this version has not been tested on, or this
 # product's own it was updated from (#6, #11): letters, digits, dots and hyphens, at most this long.
 VERSION_MAX = 32

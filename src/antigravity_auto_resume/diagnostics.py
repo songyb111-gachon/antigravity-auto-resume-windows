@@ -223,7 +223,7 @@ def collect(control, *, now=None, redact=None, check=None, report=None) -> dict:
     redact = redact or Redactor()
     now = time.time() if now is None else now
     bundle = {
-        "format": "codex-auto-resume-diagnostics/1",
+        "format": "antigravity-auto-resume-diagnostics/1",
         "created_at": now,
         "note": ("Redacted: ids are aliases valid only inside this file; paths, the Windows user "
                  "name and e-mail addresses are removed. The logs never held prompts or replies. "

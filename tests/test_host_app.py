@@ -681,7 +681,7 @@ class BootstrapRepairTests(unittest.TestCase):
         (cls.home / "runtime").mkdir(parents=True)
         (cls.home / "app" / "plugin").mkdir(parents=True)
         (cls.home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": "9.9.9"}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": "9.9.9"}), encoding="utf-8")
         (cls.home / "app" / "scripts").mkdir()
         (cls.home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         source = cls.work / "fake.cs"

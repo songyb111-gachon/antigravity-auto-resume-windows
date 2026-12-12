@@ -262,7 +262,7 @@ def ended_by_itself(home: Path) -> bool:
     """Whether the watcher that is not running now ended in this sign-in of this start of Windows, unasked (v0.6.24).
 
     The heartbeat it wrote says how it ended (store watcher_status): every tick writes RUNNING, a watcher whose stop
-    event was signalled - Stop watcher on the Dashboard or in the Codex panel, the tray's Stop, `codex-auto-resume
+    event was signalled - Stop watcher on the Dashboard or in the Codex panel, the tray's Stop, `antigravity-auto-resume
     stop` - writes CLEAN as it exits, and the memory guard writes MEMORY_GUARD. A watcher ended from outside writes
     nothing: measured on this product's own PC (2026-11-12/13), a fast-startup shutdown logged the session off and
     ended the watcher with no stop line. An end with a restart, a shutdown or a sign-out is expected, not a fault (the
@@ -665,7 +665,7 @@ def passthrough(name: str):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="plugin_setup", description="Codex plugin control layer for codex-auto-resume.")
+    parser = argparse.ArgumentParser(prog="plugin_setup", description="Codex plugin control layer for antigravity-auto-resume.")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("setup", help="prepare the runtime, enable auto resume and start the watcher")
     p.add_argument("--no-startup", action="store_true", help="do not register Windows sign-in autostart")

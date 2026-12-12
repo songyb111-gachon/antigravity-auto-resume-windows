@@ -51,6 +51,12 @@ class Temp(unittest.TestCase):
 
 
 class DpapiTests(unittest.TestCase):
+    def test_a_blob_sealed_by_codex_auto_resume_does_not_open_here(self):
+        with patch.object(dpapi, "ENTROPY", b"codex-auto-resume/account_auto_switch/1"):
+            foreign = dpapi.protect(FIRST)
+        with self.assertRaises(dpapi.DpapiError):
+            dpapi.unprotect(foreign)
+
     def test_a_blob_opens_for_this_user_and_label_only(self):
         blob = dpapi.protect(FIRST)
         self.assertNotIn(b"first account", blob)

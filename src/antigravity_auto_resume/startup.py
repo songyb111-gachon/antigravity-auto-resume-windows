@@ -1,7 +1,7 @@
 """Per-user Windows registration: login autostart, and the toast button's URL protocol.
 
 Both are optional, both are HKCU only, and both need no administrator rights. The only
-things ever written are the single ``CodexAutoResume`` value under the current user's Run
+things ever written are the single ``AntigravityAutoResume`` value under the current user's Run
 key and the ``antigravity-auto-resume:`` protocol keys under the user's own class registrations -
 and, through read_key/write_key/delete_key at the foot of this module, the one key of
 addremove.py under the user's Uninstall key. Nothing system-wide, no services, no scheduled tasks.

@@ -133,6 +133,10 @@ class ServerCase(ac.AdvancedCase):
 
 
 class TableTests(unittest.TestCase):
+    def test_the_server_header_identifies_this_product(self):
+        handler = api.Handler.__new__(api.Handler)
+        self.assertEqual(handler.version_string().strip(), "antigravity-auto-resume")
+
     def test_every_route_is_the_designs_and_only_three_change_anything(self):
         """Fails when a route is added to the table without the design saying so."""
         self.assertEqual(api.ROUTES, DESIGN)
@@ -507,7 +511,7 @@ class HeaderTests(ServerCase):
             lowered = {name.lower(): value for name, value in headers.items()}
             self.assertEqual([name for name in lowered if name.startswith("access-control-")], [])
             self.assertNotIn("set-cookie", lowered)
-            self.assertEqual(lowered["server"], "codex-auto-resume")
+            self.assertEqual(lowered["server"], "antigravity-auto-resume")
             self.assertEqual(lowered["cache-control"], "no-store")
             self.assertEqual(lowered["x-content-type-options"], "nosniff")
             self.assertEqual(lowered["referrer-policy"], "no-referrer")

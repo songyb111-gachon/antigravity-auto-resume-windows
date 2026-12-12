@@ -7,7 +7,7 @@ set "OLDCP="
 for /f "tokens=2 delims=:." %%C in ('"%SystemRoot%\System32\chcp.com"') do set "OLDCP=%%C"
 if defined OLDCP set "OLDCP=%OLDCP: =%"
 "%SystemRoot%\System32\chcp.com" 65001 >nul
-title Codex Auto Resume - uninstall
+title Antigravity Auto Resume - uninstall
 rem -Silent (winget, a script): nothing waits for a key. It is passed on to install.ps1 with the rest.
 set "SILENT="
 for %%A in (%*) do if /i "%%~A"=="-Silent" set "SILENT=1"

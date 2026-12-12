@@ -110,7 +110,7 @@ class VersionTests(unittest.TestCase):
         self.manifest.write_bytes(content)
 
     def test_the_version_the_manifest_declares(self):
-        self.write(b'{"name": "codex-auto-resume", "version": "0.6.5"}')
+        self.write(b'{"name": "antigravity-auto-resume", "version": "0.6.5"}')
         self.assertEqual(config.version(), "0.6.5")
         self.assertEqual(config.read_version(self.manifest), "0.6.5")
 
@@ -131,7 +131,7 @@ class VersionTests(unittest.TestCase):
         cases = {
             b"{": "the plugin manifest is not JSON",
             b"[]": "the plugin manifest is not a JSON object",
-            b'{"name": "codex-auto-resume"}': "the plugin manifest has no version string",
+            b'{"name": "antigravity-auto-resume"}': "the plugin manifest has no version string",
             b'{"version": ""}': "the plugin manifest has no version string",
             b'{"version": 6}': "the plugin manifest has no version string",
             b'\xff\xfe{"version": "0.6.5"}': "the plugin manifest could not be read",

@@ -314,21 +314,21 @@ class IconTests(unittest.TestCase):
     def test_every_second_the_icon_asks_and_the_shell_is_told_what_it_found(self):
         told = []
         icon = self.icon(FakeControl(100.0))
-        icon.strings = {"tray.title": "Codex Auto Resume", "tray.failed": "A recovery failed"}
+        icon.strings = {"tray.title": "Antigravity Auto Resume", "tray.failed": "A recovery failed"}
         icon.update({"enabled": True, "waiting": 0, "running": 0, "next_at": None, "failures": marks(200.0, 150.0)})
         icon._notify = lambda action: told.append(tray.tooltip(icon._shown(), icon.strings, 0))
         icon._sync_motion = lambda: None
         icon._adopt_reduce_motion = lambda popup: None
         icon._refresh()
         self.assertTrue(icon._failed)
-        self.assertEqual(told, ["Codex Auto Resume\nA recovery failed"], "the shell's tip is the red one")
+        self.assertEqual(told, ["Antigravity Auto Resume\nA recovery failed"], "the shell's tip is the red one")
         icon._last_tip = told[-1]
         icon._refresh()
         self.assertEqual(len(told), 1, "and it is not told again every second")
         icon.control.seen_at = 300.0
         icon._refresh()
         self.assertFalse(icon._failed)
-        self.assertEqual(told[-1], "Codex Auto Resume\nNothing waiting")
+        self.assertEqual(told[-1], "Antigravity Auto Resume\nNothing waiting")
 
     def test_a_click_that_opens_the_popup_sees_the_failure(self):
         layer = FakeControl(100.0)
@@ -357,9 +357,9 @@ class IconTests(unittest.TestCase):
     def test_a_failure_turns_the_icon_red_and_says_so_when_hovered(self):
         self.assertEqual(tray.icon_state({"enabled": True}, failed=True), "failed")
         self.assertEqual(tray.icon_state({"enabled": False}, attention=True, failed=True), "failed")
-        strings = {"tray.title": "Codex Auto Resume", "tray.failed": "A recovery failed"}
-        self.assertEqual(tray.tooltip({"enabled": True, "failed": True}, strings, 0), "Codex Auto Resume\nA recovery failed")
-        self.assertEqual(tray.tooltip({"enabled": True}, strings, 0), "Codex Auto Resume\nNothing waiting")
+        strings = {"tray.title": "Antigravity Auto Resume", "tray.failed": "A recovery failed"}
+        self.assertEqual(tray.tooltip({"enabled": True, "failed": True}, strings, 0), "Antigravity Auto Resume\nA recovery failed")
+        self.assertEqual(tray.tooltip({"enabled": True}, strings, 0), "Antigravity Auto Resume\nNothing waiting")
 
     def test_opening_the_popup_sees_it_and_only_when_it_is_shown(self):
         layer = FakeControl(100.0)

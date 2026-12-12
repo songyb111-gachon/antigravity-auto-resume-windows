@@ -42,7 +42,7 @@ from .keep import (BAD_CODES, CAPABILITY, CODE, PAIR_SECONDS, NotSaved, digest, 
                    read as _read, saved, secrets_of)
 
 TELEGRAM_API = "https://api.telegram.org/bot"
-PRODUCT = "Codex Auto Resume"
+PRODUCT = "Antigravity Auto Resume"
 EDITION = "advanced"
 PAIR_POLL = 25                    # seconds Telegram is asked to hold one read open
 CONFLICT = 409                    # another reader of the same bot: telegram_remote's long poll, still held open

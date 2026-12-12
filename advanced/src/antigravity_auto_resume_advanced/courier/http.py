@@ -43,7 +43,7 @@ STREAM_PIECE = 65536               # bytes `stream` asks for at a time
 # answer in time (or no way there at all), or the secure connection refused - a certificate that does not verify, which
 # is never downgraded.
 STATUS_CLASSES = ("2xx", "4xx", "5xx", "timeout", "tls")
-USER_AGENT = "codex-auto-resume-advanced-courier"
+USER_AGENT = "antigravity-auto-resume-advanced-courier"
 
 
 class Failed(Exception):

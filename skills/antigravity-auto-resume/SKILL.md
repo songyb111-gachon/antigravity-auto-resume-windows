@@ -100,7 +100,7 @@ happens, and do not suggest turning either off.
 If they would rather do it themselves, the same archive is on the project's GitHub
 releases page and the ZIP contains `Install.cmd`. `Install.cmd` does not check the archive
 it came in, so tell them to verify the ZIP before extracting it, as described in
-https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md.
+https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md.
 Never state a digest yourself.
 
 If it reports that it could not download, say so and stop. Do not look for another
@@ -178,7 +178,7 @@ Report what the command actually printed. Useful fields from `status` and `pendi
   inside Codex; where Codex ends what its plugins start, as Codex 26.915 was measured to, it
   stops when Codex closes, if not sooner, and the reply reads that from the job each time. When
   the reply says so (`ends_with_codex`), pass it on with the way out it names: once Codex has
-  closed, open Codex Auto Resume from the Start menu and start it there, or turn on Run at
+  closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at
   Windows sign-in in the Dashboard. Not a Dashboard opened from that watcher's own icon: it is
   inside Codex's job too. `unknown` means the check itself could not answer; do not report it
   as running, and offer `doctor`.
@@ -324,7 +324,7 @@ validator, so a value set in one is the value the others show:
 - `open_settings` — the panel, in this conversation. Best when the user wants to look.
 - `update_settings` — one or more named settings. Only the named ones change, and it accepts
   only the settings described below.
-- **Start Menu → Codex Auto Resume** — a standalone window that works with Codex closed. It
+- **Start Menu → Antigravity Auto Resume** — a standalone window that works with Codex closed. It
   has six pages: Overview, Pending, History, Statistics, Diagnostics and Settings. Its
   Diagnostics page is where "Export diagnostics..." lives, which writes a redacted JSON file
   the user can read before sending it anywhere; no tool and none of the commands above do
@@ -399,7 +399,7 @@ be switched off on the Dashboard's Settings page.
 
 Do not offer to build any other interface. There is no checkbox inside the Codex usage-limit
 notice and none can be added through the Codex plugin API; see
-https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/PLUGIN.md if asked
+https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md if asked
 why.
 
 ## What it does and does not do
@@ -459,7 +459,7 @@ why.
 ## Removing it
 
 `codex plugin remove` removes this skill but does not stop a watcher that is already
-running, does not remove the `codex-auto-resume-windows` marketplace the setup script
+running, does not remove the `antigravity-auto-resume-windows` marketplace the setup script
 registered, and does not remove the installation the setup script made.
 
 To remove everything, in this order:
@@ -469,10 +469,10 @@ To remove everything, in this order:
    confirm the watcher stopped it removes nothing and says so; report that and stop. It also
    deletes its logs. Add `--purge` to delete settings and pending recoveries too; without it
    they are kept so a later setup picks them up.
-2. `codex plugin remove codex-auto-resume@codex-auto-resume-windows` - takes away this skill.
-3. Run `codex plugin marketplace list --json`. If `codex-auto-resume-windows` is listed and its
+2. `codex plugin remove codex-auto-resume@antigravity-auto-resume-windows` - takes away this skill.
+3. Run `codex plugin marketplace list --json`. If `antigravity-auto-resume-windows` is listed and its
    `root` is inside the installation folder, remove it with
-   `codex plugin marketplace remove codex-auto-resume-windows`. If it points anywhere else,
+   `codex plugin marketplace remove antigravity-auto-resume-windows`. If it points anywhere else,
    leave it and tell the user where it points.
 4. Tell the user to delete `%USERPROFILE%\.antigravity-auto-resume`, which still holds the
    application, the bundled Python and the settings window. If Windows reports a file in use,

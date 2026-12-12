@@ -219,7 +219,7 @@ def child_environment(workspace, base) -> dict:
     """The environment every command of the archive runs in.
 
     Every per-user folder the product writes to points into the workspace, and anything
-    the calling shell set for Codex Auto Resume itself - a home, an engine path - is left
+    the calling shell set for Antigravity Auto Resume itself - a home, an engine path - is left
     behind, so the run is the same on a developer's machine as on a clean runner.
     """
     workspace = Path(workspace)

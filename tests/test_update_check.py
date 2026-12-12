@@ -458,7 +458,7 @@ class NeverGoesBackwardsTests(unittest.TestCase):
         (home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (home / "app" / "plugin").mkdir(parents=True, exist_ok=True)
         (home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
         (home / "app" / "scripts").mkdir(parents=True, exist_ok=True)
         return home
 
@@ -579,7 +579,7 @@ class UnknownInstalledVersionTests(unittest.TestCase):
         (home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (home / "app" / "plugin").mkdir(parents=True)
         (home / "app" / "plugin" / "plugin.json").write_text(
-            json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+            json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
         (home / "app" / "scripts").mkdir()
         (home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         return home
@@ -612,7 +612,7 @@ class UnknownInstalledVersionTests(unittest.TestCase):
                 self.assertIn("cannot read", output)
                 self.assertIn("Add -Force to install v%s over it" % self.PLUGIN, output)
                 self.assertEqual(sorted(str(path) for path in home.rglob("*")), before)
-                self.assertEqual(list(self.temp.glob("codex-auto-resume-*")), [])
+                self.assertEqual(list(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_force_still_replaces_it(self):
         """Going back is allowed; it has to be asked for - and so does replacing what it cannot read."""
@@ -752,7 +752,7 @@ class DigestTests(unittest.TestCase):
     def test_it_is_lower_case_hex_because_the_pin_is_compared_as_text(self):
         with tempfile.TemporaryDirectory() as folder:
             sample = Path(folder) / "archive.zip"
-            sample.write_bytes(b"codex-auto-resume")
+            sample.write_bytes(b"antigravity-auto-resume")
             digest = self.digest_through_powershell(sample)
             self.assertRegex(digest, r"^[0-9a-f]{64}$")
 

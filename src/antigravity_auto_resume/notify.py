@@ -33,7 +33,7 @@ from .notice_uris import (OPEN_CODEX_FLAG, SCHEME, cancel_asks_open_codex, cance
                           with_open_codex_flag)
 
 # The toast is sent under our own AppUserModelID, so Windows attributes it to
-# "Codex Auto Resume" instead of to whatever process raised it. Measured on Windows 11:
+# "Antigravity Auto Resume" instead of to whatever process raised it. Measured on Windows 11:
 # an unpackaged application may claim an AUMID, and delivery succeeds even before the
 # identity is registered - registration supplies the display name and icon, not the
 # ability to notify. A missing registration therefore degrades to an unnamed sender,

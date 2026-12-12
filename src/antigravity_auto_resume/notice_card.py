@@ -6,7 +6,7 @@ card may not). It is the popup's card - the same width, radius, shadow family, p
 roles, chip and status light, every one of them read from `brand` and drawn by the popup's own
 renderer - laid out like one of the popup's task cards:
 
-    ( light ) Codex Auto Resume                      ( reason )
+    ( light ) Antigravity Auto Resume                      ( reason )
     +-------------------------------------------------------+
     | The conversation's name                                |
     | Why the card appeared, in the toast's own sentence     |
@@ -78,7 +78,7 @@ DEPTH_LEVELS = 6                               # shadow images kept per card, fr
 FLOAT_SHADOW_INK = "shadow_dark"
 FLOAT_SHADOW_THEME = "dark"                    # dark's shadow_dark: near-black with the brand's blue
 DARK_ENOUGH = 0.05
-HEADER_KEY = "tray.title"                      # "Codex Auto Resume": a name, never translated
+HEADER_KEY = "tray.title"                      # "Antigravity Auto Resume": a name, never translated
 
 FloatShadow = namedtuple("FloatShadow", "dx dy blur colour alpha")
 

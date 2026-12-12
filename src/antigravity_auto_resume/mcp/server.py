@@ -76,7 +76,7 @@ class UnknownName(LookupError):
 
 PROTOCOL_VERSION = "2025-06-18"
 SUPPORTED_PROTOCOLS = (PROTOCOL_VERSION, "2025-03-26", "2024-11-05")
-SERVER_NAME = "codex-auto-resume"
+SERVER_NAME = "antigravity-auto-resume"
 # How long a finished server waits for its start-with-Codex launch (control.start_for_codex),
 # and never more: the thread is a daemon, so once the grace is up the interpreter does not wait
 # for it at exit. Without that, the advanced WMI route's PowerShell runs on this thread under a
@@ -203,7 +203,7 @@ class Server:
                              "resources": {"subscribe": False, "listChanged": False}},
             "serverInfo": {"name": SERVER_NAME, "version": self._version()},
             "instructions": (
-                "Manage Codex Auto Resume, which recovers the exact Codex task an "
+                "Manage Antigravity Auto Resume, which recovers the exact Antigravity conversation an "
                 "interruption stopped. Use open_settings when the user wants to see or "
                 "change how it behaves. Identify a pending recovery only by the exact "
                 "interruption id from list_pending; never by title, project or recency. "
@@ -530,7 +530,7 @@ class Server:
 def main(argv=None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(prog="codex-auto-resume-mcp", add_help=True)
+    parser = argparse.ArgumentParser(prog="antigravity-auto-resume-mcp", add_help=True)
     parser.add_argument("--home", help="runtime home (default: the installed location)")
     args = parser.parse_args(argv)
     home = args.home or config.installed_home()

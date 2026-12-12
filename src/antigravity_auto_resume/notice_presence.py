@@ -21,7 +21,7 @@ What each probe asks, and why it keeps the card away:
   later), read through the WinRT ABI. Do not disturb and Focus answer PriorityOnly or AlarmsOnly
   here and nowhere in the call above. Only Unrestricted lets the card show.
 * `app_notifications` - `ToastNotifier.Setting` for the product's own AppUserModelID: Windows'
-  answer to "may this app notify at all". Somebody who switched Codex Auto Resume off under
+  answer to "may this app notify at all". Somebody who switched Antigravity Auto Resume off under
   Settings > System > Notifications, or switched all notifications off, or whose policy did,
   gets nothing from Windows - and so nothing from the card either: only Enabled lets it show.
   Neither call above says so; they are about the whole desktop, not about this app.

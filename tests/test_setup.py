@@ -73,7 +73,7 @@ RECORDER = (
 TEST_ENTRIES = {"Install.cmd": RECORDER.encode("ascii"),
                 "install/install.ps1": b"# never run: the test's Install.cmd does not call it\r\n",
                 "payload/app/src/antigravity_auto_resume/__init__.py": b"",
-                "payload/app/plugin/plugin.json": b'{"name": "codex-auto-resume", "version": "9.9.9"}\n',
+                "payload/app/plugin/plugin.json": b'{"name": "antigravity-auto-resume", "version": "9.9.9"}\n',
                 "payload/runtime/python.exe": b"MZ not a program"}
 VERSION = "9.9.9"
 FOLDER = re.compile(r"\AAntigravityAutoResume-Setup-[0-9a-f]{16}\Z")

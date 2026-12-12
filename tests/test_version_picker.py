@@ -788,7 +788,7 @@ class VersionsRunTests(PickerRun):
         self.assertEqual(asked, [["Get", PAGES.replace("{page}", "1")]] + POLICY_READS,
                          "one page and the two policy keys, and nothing else asked")
         self.assertNotIn("compatibility:", output)
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_a_policy_refuses_every_row_before_it_and_nothing_else(self):
         self.installation(INSTALLED)
@@ -1112,7 +1112,7 @@ class PickRunTests(PickerRun):
                          "the list, the policy keys and the archive, and nothing else")
         self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
         self.assertEqual(self.seen(), [], "a version on this schema needs no conversion")
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [], "the download outlived the install")
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [], "the download outlived the install")
 
     def test_the_checks_own_pre_release_is_checked_against_its_published_checksum(self):
         self.serve([entry("0.6.19-beta.2"), entry(INSTALLED), entry("0.6.11")])
@@ -1154,7 +1154,7 @@ class PickRunTests(PickerRun):
         self.assertEqual(self.seen(), [("convert", {"home": str(self.home), "to": 3, "unpacked": True, "installed": False,
                                                     "lock": "held"})])
         self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_a_state_already_old_enough_is_not_said_to_be_converted(self):
         self.serve(OLDER)
@@ -1179,7 +1179,7 @@ class PickRunTests(PickerRun):
                 self.assertEqual(self.answer_lines(output, "pick: "), ["pick: offered older,release,convert3"])
                 self.assertEqual(self.seen(), [], "the state was converted for an archive that did not pass")
                 self.assertIsNone(self.bound())
-                self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+                self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_a_watcher_that_did_not_stop_installs_nothing(self):
         self.serve(OLDER)
@@ -1190,7 +1190,7 @@ class PickRunTests(PickerRun):
                                                                 "pick: refused watcher-running"])
         self.assertEqual([word for word, _ in self.seen()], ["convert"], "the watcher was started again")
         self.assertIsNone(self.bound())
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_a_conversion_that_failed_installs_nothing_and_starts_the_watcher_again(self):
         self.serve(OLDER)
@@ -1222,7 +1222,7 @@ class PickRunTests(PickerRun):
                                                                 "pick: refused busy"])
         self.assertEqual(self.seen(), [])
         self.assertIsNone(self.bound())
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_an_installer_that_fails_says_no_installed_line(self):
         self.serve([entry("0.6.18"), entry(INSTALLED)])
@@ -1230,7 +1230,7 @@ class PickRunTests(PickerRun):
         code, output, _ = self.pick("0.6.18", installer_exit=7)
         self.assertEqual(code, 7, output[-2000:])
         self.assertEqual(self.answer_lines(output, "pick: "), ["pick: offered newer,release,kept,latest"])
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [])
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     # ------------------------------------------------------------- what is refused
     def test_an_older_version_without_force_asks_nothing(self):

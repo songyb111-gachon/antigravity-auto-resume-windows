@@ -31,7 +31,7 @@ import released  # noqa: E402
 
 THREAD = "0a1b2c3d-0001-7000-8000-000000000001"
 OTHER = "0a1b2c3d-0001-7000-8000-000000000002"
-NEWER_WORDS = "This state was written by a newer version of codex-auto-resume"
+NEWER_WORDS = "This state was written by a newer version of antigravity-auto-resume"
 
 
 def detection(index: int, thread: str = THREAD) -> dict:

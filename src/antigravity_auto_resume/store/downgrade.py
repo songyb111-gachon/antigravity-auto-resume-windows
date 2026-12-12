@@ -1,7 +1,7 @@
 """Putting the state back for an older release: schema 4 for v0.6.11 to v0.6.14, schema 3 for
 v0.6.0 to v0.6.10, schema 2 for v0.5.
 
-It is asked for by hand (`codex-auto-resume downgrade-state --to 4`, `--to 3` or `--to 2`) and never done on
+It is asked for by hand (`antigravity-auto-resume downgrade-state --to 4`, `--to 3` or `--to 2`) and never done on
 its own: the rows an older release cannot read are the ones it would misread, so they are left
 behind rather than translated - and what an older release could act on wrongly is made into
 something it will not act on at all.

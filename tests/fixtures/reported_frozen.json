@@ -7,7 +7,7 @@
     "CODEX_VERSION), so the Diagnostics card is photographed with its Reported row filled in.",
     "Nobody filed these: they show what the row looks like, not what anyone reported."
   ],
-  "format": "codex-auto-resume-reported/1",
+  "format": "antigravity-auto-resume-reported/1",
   "versions": [
     {
       "version": "codex-cli 0.153.4",

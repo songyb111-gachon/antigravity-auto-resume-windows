@@ -11,7 +11,7 @@ import ctypes
 from ctypes import wintypes
 
 # The label every blob is made with: a blob made by another program for the same user does not open with it.
-ENTROPY = b"codex-auto-resume/account_auto_switch/1"
+ENTROPY = b"antigravity-auto-resume/account_auto_switch/1"
 _UI_FORBIDDEN = 0x01
 
 

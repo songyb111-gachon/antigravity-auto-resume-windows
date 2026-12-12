@@ -2,7 +2,7 @@ r"""The setup handover (v0.6.26): a verified archive that names its own setup pr
 
 From v0.6.27 the product is not Python, so its archive need not be the shape Test-Archive requires. The last Python
 release's bootstrap learns one explicit way to install such a release: an archive that carries setup-handover.json at
-its root (format codex-auto-resume/setup-handover/1, with the version, the edition and the setup program's path inside
+its root (format antigravity-auto-resume/setup-handover/1, with the version, the edition and the setup program's path inside
 the archive) is checked, unpacked, and handed to that program, started with install.ps1's own switches after
 `-Handover <update|another|install> -Edition <edition>`, and waited for. The run says `update: handover <from> <version>
 <code>` or `pick: handover <version> <edition> <code>` and exits 17: neither failed nor installed by the bootstrap.
@@ -46,7 +46,7 @@ CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framewo
 RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
 TAG = "https://github.com/%s/%s/releases/tag/" % (RELEASE["owner"], RELEASE["repo"])
 NOWHERE = "https://127.0.0.1:1/releases"
-FORMAT = "codex-auto-resume/setup-handover/1"
+FORMAT = "antigravity-auto-resume/setup-handover/1"
 SETUP = "payload/app/bin/setup.exe"
 
 # The stand-in setup program. Every path through it ends with a code and nothing on the screen: no window is made, and
@@ -236,7 +236,7 @@ class HandoverRunTests(unittest.TestCase):
         return said
 
     def assertLeftNothing(self):
-        self.assertEqual(sorted(self.temp.glob("codex-auto-resume-*")), [], "the run's folder outlived it")
+        self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [], "the run's folder outlived it")
 
     def refused(self, path: Path, why: str, **arguments):
         code, output = self.run_it(ArchivePath=str(path), **arguments)
@@ -351,12 +351,16 @@ class HandoverRunTests(unittest.TestCase):
     # ----------------------------------------------------------------------------- 3. version, edition, format
     def test_another_version_edition_or_format_is_refused(self):
         cases = ({"version": "9.9.8"}, {"edition": "advanced"}, {"edition": "Standard"},
-                 {"format": "codex-auto-resume/setup-handover/2"}, {"format": None}, {"version": 9},
+                 {"format": "antigravity-auto-resume/setup-handover/2"}, {"format": None}, {"version": 9},
                  {"setup": None})
         for said in cases:
             with self.subTest(said):
                 self.handed.unlink(missing_ok=True)
                 self.refused(self.archive(**said), "setup handover")
+
+    def test_a_codex_auto_resume_setup_handover_is_refused(self):
+        self.refused(self.archive(format="codex-auto-resume/setup-handover/1"),
+                     "setup handover this copy does not know")
 
     def test_a_marker_in_another_casing_or_not_json_is_refused(self):
         self.refused(self.archive(marker="Setup-Handover.json"), "unexpected casing")

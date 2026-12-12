@@ -30,7 +30,7 @@ from ..domain.vocabulary import BundledState, ReportedState
 from .files import _read_capped, _stamp
 from .model import DocumentError, decode, parse_version, safe_version
 
-FORMAT = "codex-auto-resume-reported/1"
+FORMAT = "antigravity-auto-resume-reported/1"
 BUNDLED = Path(__file__).resolve().parent.parent / "data" / "reported.json"
 # 500 versions of five small counts each is under 60 KiB; the cap is checked before parsing.
 MAX_BYTES = 128 * 1024

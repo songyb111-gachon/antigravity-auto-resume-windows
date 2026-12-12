@@ -72,7 +72,7 @@ WORDS = {"unavailable": "UNAVAILABLE", "refused": "REFUSED:{reason}", "no_state"
          "row": "ROW:{version}|{counted}|{records}|{delivered}", "too_many": "TOOMANY:{version}",
          "left_out": "LEFT:{hidden}|{routed}|{unknown}|{unplaced}", "sha": "SHA:{sha}",
          "worked": "W", "failed": "F", "neither": "N", "both": "B"}
-TEXT = '{\n  "format": "codex-auto-resume-own-report/1"\n}\n'
+TEXT = '{\n  "format": "antigravity-auto-resume-own-report/1"\n}\n'
 
 
 def entry(version, **counted):

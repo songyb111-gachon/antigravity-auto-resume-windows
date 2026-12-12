@@ -188,7 +188,7 @@ PROMPT_COMMANDS = frozenset({BridgeCommand.ADVANCED_PROMPTS, BridgeCommand.ADVAN
 
 _NO_ARGUMENTS = {"type": "object", "properties": {}, "additionalProperties": False}
 _OFF_ONLY = ("Turning a capability on is not something any tool does: the user does it in the "
-             "Codex Auto Resume Dashboard, after reading what it does.")
+             "Antigravity Auto Resume Dashboard, after reading what it does.")
 
 TOOLS = [
     {"name": McpTool.LIST_ADVANCED_CAPABILITIES, "title": "List advanced capabilities",

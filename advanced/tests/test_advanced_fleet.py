@@ -243,7 +243,7 @@ class WriteTests(FleetCase):
         written = json.loads((self.folder / "laptop.json").read_text(encoding="utf-8"))
         self.assertEqual(tuple(written), ("format", "alias", "edition", "written_at", "version", "watcher", "recovery",
                                           "engine", "pending", "states", "next_check_at", "usage"))
-        self.assertEqual(written["format"], "codex-auto-resume/fleet/1")
+        self.assertEqual(written["format"], "antigravity-auto-resume/fleet/1")
         self.assertEqual((written["alias"], written["edition"], written["pending"]), ("laptop", "advanced", 1))
         text = json.dumps(written)
         for private in (THREAD, SECRET_ROW["interruption_id"], "a title nobody may see", "ExampleUser", "secret-project",
@@ -421,7 +421,7 @@ HOSTILE_VALUES = {
     "a field too many": lambda: dict(peer(), title="a conversation title"),
     "a field missing": lambda: {key: value for key, value in peer().items() if key != "usage"},
     "the status file's format": lambda: dict(peer(), format=statusfile.FORMAT),
-    "a wrong format": lambda: dict(peer(), format="codex-auto-resume/fleet/2"),
+    "a wrong format": lambda: dict(peer(), format="antigravity-auto-resume/fleet/2"),
     "an alias with a path": lambda: dict(peer(), alias="..\\..\\desk"),
     "an alias with markup": lambda: dict(peer(), alias="<b>desk</b>"),
     "an alias with a control": lambda: dict(peer(), alias="desk\n"),

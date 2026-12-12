@@ -33,7 +33,7 @@ that the standard one holds nothing of the advanced edition, and that the advanc
 from it only there.
 
 Each archive also goes out as a one-file installer: right after writing it, main() compiles that very file
-into CodexAutoResume[-Advanced]-Setup-v<version>.exe beside it (build/make_setup.py), with a .sha256 of its
+into AntigravityAutoResume[-Advanced]-Setup-v<version>.exe beside it (build/make_setup.py), with a .sha256 of its
 own. The archive is written first and not touched again, so it is what it was without the setup program.
 """
 from __future__ import annotations

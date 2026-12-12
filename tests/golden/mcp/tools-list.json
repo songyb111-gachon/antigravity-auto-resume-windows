@@ -13,7 +13,7 @@
         {
           "name": "open_settings",
           "title": "Open Auto Resume settings",
-          "description": "Show the Codex Auto Resume settings panel, with the current status and every option. Read-only: opening it changes nothing.",
+          "description": "Show the Antigravity Auto Resume settings panel, with the current status and every option. Read-only: opening it changes nothing.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -27,7 +27,7 @@
             "openWorldHint": false
           },
           "_meta": {
-            "openai/outputTemplate": "ui://codex-auto-resume/settings",
+            "openai/outputTemplate": "ui://antigravity-auto-resume/settings",
             "openai/toolInvocation/invoking": "Opening Auto Resume settings",
             "openai/toolInvocation/invoked": "Auto Resume settings",
             "openai/ui": {
@@ -773,7 +773,7 @@
         {
           "name": "start_watcher",
           "title": "Start the background watcher",
-          "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Codex. Where Codex ends what its plugins start, as Codex 26.915 was measured to, it stops when Codex closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Codex is one started from Codex Auto Resume in the Start menu once Codex has closed, or at Windows sign-in.",
+          "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Codex. Where Codex ends what its plugins start, as Codex 26.915 was measured to, it stops when Codex closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Codex is one started from Antigravity Auto Resume in the Start menu once Codex has closed, or at Windows sign-in.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -1007,7 +1007,7 @@
         {
           "name": "preview_recovery_message",
           "title": "Preview the recovery message",
-          "description": "Show the exact text Codex Auto Resume would send to continue a task after an interruption of the given kind, under the current settings or the language and style given. Read-only: it saves nothing and sends nothing.",
+          "description": "Show the exact text Antigravity Auto Resume would send to continue a task after an interruption of the given kind, under the current settings or the language and style given. Read-only: it saves nothing and sends nothing.",
           "inputSchema": {
             "type": "object",
             "properties": {

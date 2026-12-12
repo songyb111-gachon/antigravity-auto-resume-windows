@@ -34,7 +34,7 @@ from antigravity_auto_resume.domain.power_vocabulary import PowerTasks
 
 CAPABILITY = "power_after_tasks"
 FILE_NAME = "power-tasks.json"
-FORMAT = "codex-auto-resume/power-tasks/1"
+FORMAT = "antigravity-auto-resume/power-tasks/1"
 FILE_LIMIT = 16 * 1024
 # How many tasks one arming waits for at most, and how many cut-offs one task is followed through (follow.STEPS).
 MOST = 16

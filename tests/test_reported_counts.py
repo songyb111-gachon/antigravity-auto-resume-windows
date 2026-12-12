@@ -83,7 +83,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(refused(counts(entry(), entry())), "invalid_field")
 
     def test_the_file_is_refused_whole(self):
-        self.assertEqual(refused(counts(format="codex-auto-resume-reported/2")), "unknown_format")
+        self.assertEqual(refused(counts(format="antigravity-auto-resume-reported/2")), "unknown_format")
         self.assertEqual(refused(counts(extra=1)), "invalid_field")
         self.assertEqual(refused(json.dumps({"format": reported.FORMAT}).encode()), "invalid_field")
         self.assertEqual(refused(counts(versions={})), "invalid_field")

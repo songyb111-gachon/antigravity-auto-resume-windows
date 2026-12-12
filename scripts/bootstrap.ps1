@@ -468,7 +468,7 @@ function Get-ProcessTable {
     $id = $Self
     for ($step = 0; $step -le 33 -and $parents.ContainsKey($id) -and -not $table.ContainsKey($id); $step++) {
         $package = $null
-        $created = [CodexAutoResumeInstall.HostApp]::Open($id, ($id -eq $Self), [ref]$package)
+        $created = [AntigravityAutoResumeInstall.HostApp]::Open($id, ($id -eq $Self), [ref]$package)
         $table[$id] = @{ Parent = $parents[$id]; Created = $created; Package = $package }
         if (-not $created) { break }
         $id = $parents[$id]
@@ -642,7 +642,7 @@ function Resolve-OutsideRun {
     $app = $null
     try { $app = Find-PackagedAncestor -Table (Get-ProcessTable -Self $PID) -Self $PID } catch { $app = $null }
     if (-not $app) { return $null }
-    $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('CodexAutoResume-Outside-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
+    $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('AntigravityAutoResume-Outside-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
     $code = $null
     try {
         $null = New-Item -ItemType Directory -Path $folder -ErrorAction Stop
@@ -672,7 +672,7 @@ function Release-PickLockForRunOutside {
     <#
         The install lock a pick holds, let go of just before the installer runs - where that installer will relaunch
         itself outside another app's private view (v0.6.23 audit, N6). The relaunched copy is another process, and its
-        WaitOne(0) on a mutex this process owns fails: "Another Codex Auto Resume installation is already running", so a
+        WaitOne(0) on a mutex this process owns fails: "Another Antigravity Auto Resume installation is already running", so a
         pick from inside the Codex app or Claude desktop could never succeed. Where the installer runs here, on this
         thread, it takes the lock again as its owner, and the lock is kept to the end as before. Returns whether the lock
         is still held.
@@ -2208,7 +2208,7 @@ function Read-SetupHandover {
             if ($null -eq $property -or $property.Value -isnot [string]) { throw ('The archive''s setup handover has no ' + $key + '.') }
             $field[$key] = $property.Value
         }
-        if ($field.format -cne 'codex-auto-resume/setup-handover/1') { throw ('The archive asks for a setup handover this copy does not know: ' + $field.format) }
+        if ($field.format -cne 'antigravity-auto-resume/setup-handover/1') { throw ('The archive asks for a setup handover this copy does not know: ' + $field.format) }
         if ($field.version -cne $Version) { throw ('The archive''s setup handover is for v' + $field.version + ', not v' + $Version + '.') }
         if ($field.edition -cne $Edition) { throw ('The archive''s setup handover is for the ' + $field.edition + ' edition, not the ' + $Edition + ' one.') }
         # Relative, '/'-separated segments of plain characters that neither begin nor end with a dot: no '..', no drive,
@@ -2953,7 +2953,7 @@ if ($null -ne $standing -and $standing -ge 0 -and -not $Force) {
 # the moment it would actually collide rather than at the moment it starts. The repair
 # branch above is the exception: it skips install.ps1, so it takes the lock itself.
 $started = $false
-$work = Join-Path ([IO.Path]::GetTempPath()) ('codex-auto-resume-' + [Guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-' + [Guid]::NewGuid().ToString('N'))
 try {
     [Net.ServicePointManager]::SecurityProtocol =
         [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13

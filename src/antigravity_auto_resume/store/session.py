@@ -54,7 +54,7 @@ class SessionMixin:
             version = self._connection.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION and readable_from(self._connection, version) > SCHEMA_VERSION:
                 raise StateFromNewerVersion(
-                    "This state was written by a newer version of codex-auto-resume")
+                    "This state was written by a newer version of antigravity-auto-resume")
             if 1 <= version < SCHEMA_VERSION:
                 if not migrate:
                     raise UpgradePending("Upgrade pending: an older watcher still owns the state")
@@ -78,7 +78,7 @@ class SessionMixin:
                     # this version knows there, nothing upgraded and its version and mark left alone.
                     if readable_from(connection, version) > SCHEMA_VERSION:
                         raise StateFromNewerVersion(
-                            "This state was written by a newer version of codex-auto-resume")
+                            "This state was written by a newer version of antigravity-auto-resume")
                     if not _TABLES_V4 <= tables:
                         raise StoreError("Unsupported or malformed state schema")
                 elif 1 <= version < SCHEMA_VERSION:

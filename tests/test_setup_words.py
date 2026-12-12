@@ -203,7 +203,7 @@ class CallersLookAgainTests(unittest.TestCase):
 
     def test_the_plugin_s_own_setup_does_not(self):
         """Run from Codex (the skill) nothing looks again: nothing there says the variable."""
-        for path in (ROOT / "skills" / "codex-auto-resume" / "SKILL.md", ROOT / "docs" / "PLUGIN.md"):
+        for path in (ROOT / "skills" / "antigravity-auto-resume" / "SKILL.md", ROOT / "docs" / "PLUGIN.md"):
             if path.is_file():
                 self.assertNotIn("ANTIGRAVITY_AUTO_RESUME_SETUP_WILL_LOOK_AGAIN", path.read_text(encoding="utf-8"), path.name)
 
@@ -345,7 +345,7 @@ def tree(root: Path, version) -> Path:
     manifest = root / "plugin" / "plugin.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     if version is not None:
-        manifest.write_text(json.dumps({"name": "codex-auto-resume", "version": version}), encoding="utf-8")
+        manifest.write_text(json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
     return root
 
 

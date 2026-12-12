@@ -30,7 +30,7 @@ from antigravity_auto_resume import compat, config
 
 from . import evidence
 
-FORMAT = "codex-auto-resume-own-report/1"
+FORMAT = "antigravity-auto-resume-own-report/1"
 # codex-compat-reporter's own sentence (codex_compat_report.py build, 1.5.0), word for word.
 RULE = ("a record counts for this version only when the product's engine reports before and after it - or "
         "the version installed now - name this version and no other")

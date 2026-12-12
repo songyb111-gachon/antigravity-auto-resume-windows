@@ -107,7 +107,7 @@ class RequestTests(unittest.TestCase):
         self.assertEqual((request.get_method(), request.full_url, request.data, timeout),
                          ("POST", "https://ntfy.sh/topic", b"hello", http.TIMEOUT))
         self.assertEqual(request.get_header("Title"), "T")
-        self.assertEqual(request.get_header("User-agent"), http.USER_AGENT)
+        self.assertEqual(request.get_header("User-agent"), "antigravity-auto-resume-advanced-courier")
         self.assertEqual(opener.reply.read_with, [http.MAX_REPLY])
         self.assertTrue(opener.reply.closed)
         self.assertEqual(len(http.get("https://status.example.com/s.json", opener=Opener(Reply(200, b"y" * 70000)))),

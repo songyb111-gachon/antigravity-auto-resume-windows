@@ -1,4 +1,4 @@
-"""Local Windows Codex auto-resume, limited to desktop-owned loaded threads.
+"""Local Windows auto-resume for Google Antigravity.
 
 `__version__` is read from the plugin manifest rather than written here. There used to be a
 literal in this file, and it sat at the first release's number through four more of them

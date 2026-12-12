@@ -9,7 +9,7 @@ command a person runs from Settings > Apps shows it in the installer window: the
 program with `--uninstall` and that kept script (gui/SettingsRemove.cs), which runs the script's uninstall with
 -Silent and shows how far it is; the quiet command still runs the script itself, with no window.
 
-One key per edition, by a fixed name (`CodexAutoResume`, and the advanced edition's with its word added), and only
+One key per edition, by a fixed name (`AntigravityAutoResume`, and the advanced edition's with its word added), and only
 one of them at a time: an edition change writes the new edition's and takes the other's away, a repair or an
 update writes the same key again. Nothing is ever written to HKLM, and no other key is written. This module
 decides what the key says and whose it is; startup.py, the one module that touches the registry, reads, writes
@@ -53,7 +53,7 @@ VALUE_NAMES = ("DisplayName", "DisplayVersion", "Publisher", "InstallLocation", 
 
 
 def key_name(edition: str) -> str:
-    """The standard edition's key is `CodexAutoResume`; another edition adds its word, capitalised."""
+    """The standard edition's key is `AntigravityAutoResume`; another edition adds its word, capitalised."""
     return BASE_NAME + ("" if edition == "standard" else edition.capitalize())
 
 

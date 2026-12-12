@@ -472,7 +472,7 @@ class UpdateFromTheDashboardTests(unittest.TestCase):
         with patch.dict(os.environ, environment), patch.object(startup, "_winreg", return_value=registry):
             if variable is None:
                 os.environ.pop(plugin_setup.ENV_RUNTIME_HOME, None)
-            return addremove.register(plugin_setup.runtime_home(), "standard", "0.6.17", "Codex Auto Resume")
+            return addremove.register(plugin_setup.runtime_home(), "standard", "0.6.17", "Antigravity Auto Resume")
 
     def spellings(self) -> dict:
         home = str(self.home)
@@ -798,13 +798,13 @@ class Entry(unittest.TestCase):
 @unittest.skipUnless(WINDOWS, "the registry is Windows'")
 class KeyTests(Entry):
     def test_one_key_with_the_values_windows_and_winget_read(self):
-        done = addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        done = addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         self.assertEqual(done, ["wrote AntigravityAutoResume"])
         self.assertEqual(list(self.registry.keys),
                          [r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityAutoResume"])
         values = self.values()
         self.assertEqual({key: values[key] for key in ("DisplayName", "DisplayVersion", "Publisher")},
-                         {"DisplayName": "Codex Auto Resume", "DisplayVersion": "1.2.3",
+                         {"DisplayName": "Antigravity Auto Resume", "DisplayVersion": "1.2.3",
                           "Publisher": "songyb111-gachon"})
         self.assertEqual(values["InstallLocation"], str(self.home))
         self.assertEqual((values["NoModify"], values["NoRepair"]), (1, 1))
@@ -819,21 +819,21 @@ class KeyTests(Entry):
         names the icon file the installer puts in the home, else the Dashboard program's own first icon; a home
         with neither gets no DisplayIcon rather than one naming nothing, and an update adds it to an entry written
         without it."""
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         self.assertNotIn("DisplayIcon", self.values(), "nothing there to name")
         (self.home / addremove.WINDOW).write_bytes(b"MZ not a program")
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume"),
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume"),
                          ["wrote AntigravityAutoResume"], "the icon is added to an entry that had none")
         self.assertEqual(self.values()["DisplayIcon"], str(self.home / "AntigravityAutoResumeSettings.exe") + ",0")
         (self.home / "antigravity-auto-resume.ico").write_bytes(b"\x00\x00\x01\x00")
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         self.assertEqual(self.values()["DisplayIcon"], str(self.home / "antigravity-auto-resume.ico"))
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume"), [],
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume"), [],
                          "a repeat writes nothing: the icon is read back with the rest")
         self.assertEqual(addremove.ICON, config.Paths(self.home).icon_file.name)
 
     def test_the_commands_run_the_kept_installer_by_full_paths_and_the_quiet_one_adds_the_switch(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         values = self.values()
         loud, quiet = startup.parse_command(values["UninstallString"]), startup.parse_command(values["QuietUninstallString"])
         self.assertEqual(loud[0].lower(), str(addremove.powershell()).lower())
@@ -847,7 +847,7 @@ class KeyTests(Entry):
         one winget runs, is the kept script itself with -Silent and no window, as it was. Either names the kept
         script, so the key is this installation's by the same rule."""
         (self.home / addremove.WINDOW).write_bytes(b"MZ not a program")
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         values = self.values()
         loud, quiet = startup.parse_command(values["UninstallString"]), startup.parse_command(values["QuietUninstallString"])
         self.assertEqual(loud, [str(self.home / "AntigravityAutoResumeSettings.exe"), "--uninstall",
@@ -866,7 +866,7 @@ class KeyTests(Entry):
         home = Path(self.temp.name) / "Example User" / ".antigravity-auto-resume"
         (home / "uninstall").mkdir(parents=True)
         (home / "uninstall" / "install.ps1").write_text("# kept", encoding="utf-8")
-        addremove.register(home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(home, "standard", "1.2.3", "Antigravity Auto Resume")
         argv = startup.parse_command(self.values()["QuietUninstallString"])
         self.assertIn(str(home / "uninstall" / "install.ps1"), argv)
         self.assertTrue(addremove.owned(self.registry.keys[addremove.key_path("standard")] and
@@ -876,25 +876,25 @@ class KeyTests(Entry):
     def test_the_other_editions_key_has_its_own_fixed_name(self):
         self.assertEqual((addremove.key_name("standard"), addremove.key_name("advanced")),
                          ("AntigravityAutoResume", "AntigravityAutoResumeAdvanced"))
-        addremove.register(self.home, "advanced", "1.2.3", "Codex Auto Resume Advanced")
+        addremove.register(self.home, "advanced", "1.2.3", "Antigravity Auto Resume Advanced")
         self.assertEqual(list(self.registry.keys), [addremove.key_path("advanced")])
-        self.assertEqual(self.values("advanced")["DisplayName"], "Codex Auto Resume Advanced")
+        self.assertEqual(self.values("advanced")["DisplayName"], "Antigravity Auto Resume Advanced")
 
     def test_an_update_rewrites_the_one_key_and_a_repeat_writes_nothing(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         writes = len(self.registry.writes)
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume"), [])
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume"), [])
         self.assertEqual(len(self.registry.writes), writes, "the same entry is not written again")
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.4", "Codex Auto Resume"), ["wrote AntigravityAutoResume"])
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.4", "Antigravity Auto Resume"), ["wrote AntigravityAutoResume"])
         self.assertEqual(self.values()["DisplayVersion"], "1.2.4")
         self.assertEqual(len(self.registry.keys), 1)
 
     def test_an_edition_change_leaves_exactly_one_key(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
-        done = addremove.register(self.home, "advanced", "1.2.3", "Codex Auto Resume Advanced")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
+        done = addremove.register(self.home, "advanced", "1.2.3", "Antigravity Auto Resume Advanced")
         self.assertEqual(done, ["wrote AntigravityAutoResumeAdvanced", "removed AntigravityAutoResume"])
         self.assertEqual(list(self.registry.keys), [addremove.key_path("advanced")])
-        done = addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        done = addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         self.assertEqual(list(self.registry.keys), [addremove.key_path("standard")])
         self.assertEqual(done, ["wrote AntigravityAutoResume", "removed AntigravityAutoResumeAdvanced"])
 
@@ -922,7 +922,7 @@ class KeyTests(Entry):
         shutil.rmtree(self.home / "uninstall")
         self.junction(self.home / "uninstall", outside)
         self.assertTrue(addremove.kept_script(self.home).is_file(), "is_file() follows it: the thing to refuse")
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume"), [])
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume"), [])
         self.assertEqual(self.registry.keys, {})
 
     def test_a_junction_in_the_place_of_the_kept_script_gets_no_entry_either(self):
@@ -930,7 +930,7 @@ class KeyTests(Entry):
         outside.mkdir()
         (self.home / "uninstall" / "install.ps1").unlink()
         self.junction(self.home / "uninstall" / "install.ps1", outside)
-        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume"), [])
+        self.assertEqual(addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume"), [])
         self.assertEqual(self.registry.keys, {})
 
     def test_an_ordinary_kept_folder_and_script_are_plain(self):
@@ -949,14 +949,14 @@ class ProvenanceTests(Entry):
     """Only a key that can be proved this installation's is overwritten or deleted."""
 
     def foreign(self, **changes):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         key = self.registry.keys[addremove.key_path("standard")]
         for name, value in changes.items():
             key[name] = (value, FakeWinreg.REG_SZ)
         return dict(key)
 
     def test_unregister_removes_this_installations_key(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         self.assertEqual(addremove.unregister(self.home), ["AntigravityAutoResume"])
         self.assertEqual(self.registry.keys, {})
         self.assertEqual(addremove.unregister(self.home), [], "nothing to remove is not an error")
@@ -984,15 +984,15 @@ class ProvenanceTests(Entry):
         other = Path(self.temp.name) / "other-home"
         self.registry.keys[addremove.key_path("standard")] = {
             "InstallLocation": (str(other), 1), "UninstallString": ("x", 1)}
-        addremove.register(self.home, "advanced", "1.2.3", "Codex Auto Resume Advanced")
+        addremove.register(self.home, "advanced", "1.2.3", "Antigravity Auto Resume Advanced")
         self.assertIn(addremove.key_path("standard"), self.registry.keys)
 
     def test_no_other_key_is_ever_touched(self):
         unrelated = {r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SomethingElse": {"DisplayName": ("x", 1)},
                      startup.RUN_KEY: {"AntigravityAutoResume": ("run", 1)}}
         self.registry.keys.update({key: dict(value) for key, value in unrelated.items()})
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
-        addremove.register(self.home, "advanced", "1.2.3", "Codex Auto Resume Advanced")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
+        addremove.register(self.home, "advanced", "1.2.3", "Antigravity Auto Resume Advanced")
         addremove.unregister(self.home)
         self.assertEqual(self.registry.keys, unrelated)
         self.assertEqual(set(self.registry.writes), {addremove.key_path("standard"), addremove.key_path("advanced")})
@@ -1004,7 +1004,7 @@ class WiringTests(Entry):
 
     def test_the_engines_uninstall_removes_the_entry_and_says_so(self):
         from antigravity_auto_resume import cli, shortcut
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         out = io.StringIO()
         with patch.object(shortcut, "uninstall", return_value=False), patch.dict(
                 os.environ, {"LOCALAPPDATA": str(Path(self.temp.name) / "none"),
@@ -1027,7 +1027,7 @@ class WiringTests(Entry):
         return code, out.getvalue()
 
     def test_asked_to_keep_the_entry_the_engines_uninstall_leaves_it_for_the_installer(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         code, out = self.uninstall(**{addremove.KEEP_ENTRY_ENV: "1"})
         self.assertEqual(code, 0, out)
         self.assertIn(addremove.key_path("standard"), self.registry.keys, "the engine removed it early")
@@ -1071,7 +1071,7 @@ class RemoveEntryTests(Entry):
         return code, out.getvalue().strip()
 
     def test_the_entry_and_the_kept_uninstaller_are_both_taken_away(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         code, out = self.remove()
         self.assertEqual((code, out), (0, "entry: removed"))
         self.assertEqual(self.registry.keys, {})
@@ -1079,7 +1079,7 @@ class RemoveEntryTests(Entry):
         self.assertEqual(self.remove(), (0, "entry: none"))
 
     def test_an_entry_of_another_installation_stays_and_so_does_what_is_not_ours(self):
-        addremove.register(self.home, "standard", "1.2.3", "Codex Auto Resume")
+        addremove.register(self.home, "standard", "1.2.3", "Antigravity Auto Resume")
         key = self.registry.keys[addremove.key_path("standard")]
         key["InstallLocation"] = (str(Path(self.temp.name) / "other"), 1)
         (self.home / "uninstall" / "notes.txt").write_text("not ours", encoding="utf-8")

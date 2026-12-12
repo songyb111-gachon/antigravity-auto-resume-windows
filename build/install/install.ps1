@@ -153,7 +153,7 @@ function Get-ProcessTable {
     $id = $Self
     for ($step = 0; $step -le 33 -and $parents.ContainsKey($id) -and -not $table.ContainsKey($id); $step++) {
         $package = $null
-        $created = [CodexAutoResumeInstall.HostApp]::Open($id, ($id -eq $Self), [ref]$package)
+        $created = [AntigravityAutoResumeInstall.HostApp]::Open($id, ($id -eq $Self), [ref]$package)
         $table[$id] = @{ Parent = $parents[$id]; Created = $created; Package = $package }
         if (-not $created) { break }
         $id = $parents[$id]
@@ -327,7 +327,7 @@ function Resolve-OutsideRun {
     $app = $null
     try { $app = Find-PackagedAncestor -Table (Get-ProcessTable -Self $PID) -Self $PID } catch { $app = $null }
     if (-not $app) { return $null }
-    $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('CodexAutoResume-Outside-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
+    $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('AntigravityAutoResume-Outside-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
     $code = $null
     try {
         $null = New-Item -ItemType Directory -Path $folder -ErrorAction Stop

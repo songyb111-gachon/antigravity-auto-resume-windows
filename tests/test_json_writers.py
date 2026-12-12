@@ -135,7 +135,7 @@ class DiagnosticsTests(unittest.TestCase):
         odd = Path("C:/Users/someone/secret/state.sqlite")
 
         def collect(control, *, now=None, redact=None):
-            return {"format": "codex-auto-resume-diagnostics/1", "odd": odd}
+            return {"format": "antigravity-auto-resume-diagnostics/1", "odd": odd}
 
         target = Path(temporary.name) / "d.json"
         with patch.object(diagnostics, "collect", side_effect=collect), \

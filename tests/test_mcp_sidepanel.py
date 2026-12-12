@@ -154,7 +154,7 @@ class DisplayModeTests(unittest.TestCase):
                          (tools.SETTINGS_UI, "text/html+skybridge", "<!doctype html>"))
         (reply,) = converse({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
         self.assertEqual(reply["result"]["resources"], [{
-            "uri": tools.SETTINGS_UI, "name": "Codex Auto Resume settings",
+            "uri": tools.SETTINGS_UI, "name": "Antigravity Auto Resume settings",
             "description": "The settings panel shown by open_settings.", "mimeType": "text/html+skybridge"}])
 
 

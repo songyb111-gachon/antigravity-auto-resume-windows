@@ -619,7 +619,7 @@ def serve(control: Control, stream_in, stream_out) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="codex-auto-resume-control", add_help=True)
+    parser = argparse.ArgumentParser(prog="antigravity-auto-resume-control", add_help=True)
     parser.add_argument("--home", help="runtime home (default: the installed location)")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in PLAIN + ("serve",):

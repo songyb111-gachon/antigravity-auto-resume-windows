@@ -16,7 +16,7 @@ import json
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'unsafe-inline'; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 # The page's words (`page.api.*`) and their English fallbacks.
-WORDS = {"title": ("page.api.title", "Codex Auto Resume - this PC"),
+WORDS = {"title": ("page.api.title", "Antigravity Auto Resume - this PC"),
          "watcher": ("page.api.watcher", "Watcher"),
          "recovery": ("page.api.recovery", "Recovery"),
          "pending": ("page.api.pending", "Waiting"),

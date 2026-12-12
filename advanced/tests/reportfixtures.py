@@ -192,7 +192,7 @@ class Home:
         self.codex.mkdir()
         manifest = self.paths.home / "app" / "plugin" / "plugin.json"
         manifest.parent.mkdir(parents=True)
-        manifest.write_text(json.dumps({"name": "codex-auto-resume", "version": PRODUCT_VERSION}), encoding="utf-8")
+        manifest.write_text(json.dumps({"name": "antigravity-auto-resume", "version": PRODUCT_VERSION}), encoding="utf-8")
         if state is not None:
             self.write_state(rows, state, enabled=enabled, columns=columns)
         if ledger is not None:
