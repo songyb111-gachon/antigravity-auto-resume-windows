@@ -33,7 +33,7 @@ def load_script(name, path):
 
 
 worker = load_script("run_antigravity_relay", SIDECAR / "run_relay.py")
-stop_hook = load_script("antigravity_stop_hook", PLUGIN / "scripts" / "stop_hook.py")
+stop_hook = load_script("antigravity_on_stop", PLUGIN / "scripts" / "on_stop.py")
 CONVERSATION = "00000000-0000-4000-8000-000000000012"
 TEXT = 'Line with "quotes", %PATH%, & and an emoji \N{ROCKET}\n[antigravity-auto-resume:0000000000000012]'
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -369,7 +369,7 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(set(group), {"Stop"})
             command, = group["Stop"]
             self.assertEqual(command, {"type": "command", "timeout": 10, "command": '"%s" -I -B "%s" "%s" "%s"' % (
-                python, plugin_home / "scripts" / "stop_hook.py", source, home)})
+                python, plugin_home / "scripts" / "on_stop.py", source, home)})
 
             version = "3.15.2"
             chosen = chosen_runtime.folder(home, version)
@@ -397,7 +397,7 @@ class PluginTests(unittest.TestCase):
             previous = 0
             for _ in range(3):
                 run = subprocess.run(
-                    [sys.executable, "-I", "-B", str(PLUGIN / "scripts" / "stop_hook.py"), str(ROOT / "src"),
+                    [sys.executable, "-I", "-B", str(PLUGIN / "scripts" / "on_stop.py"), str(ROOT / "src"),
                      str(home / "unused-default")],
                     input=json.dumps({"conversationId": CONVERSATION, "lastUserInput": TEXT}), capture_output=True,
                     env=environment, text=True, creationflags=NO_WINDOW, timeout=5, check=True,

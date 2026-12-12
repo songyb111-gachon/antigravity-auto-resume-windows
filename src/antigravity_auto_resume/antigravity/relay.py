@@ -183,7 +183,7 @@ def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | s
     product = relay_root(home).parent
     python = chosen_runtime.interpreter(product, windowless=True) or product / chosen_runtime.BUNDLED / "pythonw.exe"
     source = product / "app" / "src"
-    hook_script = plugin_home.resolve() / "scripts" / "stop_hook.py"
+    hook_script = plugin_home.resolve() / "scripts" / "on_stop.py"
     hook_paths = (python, hook_script, source, product)
     if any(re.search(r'[%!"\r\n]', str(path)) for path in hook_paths):
         raise ValueError("A path cannot be represented safely in the Stop hook command")
