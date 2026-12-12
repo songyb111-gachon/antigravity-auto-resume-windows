@@ -1,6 +1,8 @@
 """Local file protocol shared by the watcher and its Antigravity plugin sidecar."""
 from __future__ import annotations
 
+from contextlib import nullcontext
+import hashlib
 import json
 import math
 import os
@@ -12,6 +14,8 @@ from uuid import uuid4
 
 from .. import chosen_runtime, config
 from ..domain.ids import is_uuid
+from . import paths
+from .source import conversation_is_idle
 
 REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v1"
 RESULT_FORMAT = "antigravity-auto-resume-relay-result-v1"
@@ -112,28 +116,51 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
         return "refused:timestamp"
     if now >= expires:
         return "expired"
-    return _payload_problem(row.get("conversation_id"), row.get("text"))
+    problem = _payload_problem(row.get("conversation_id"), row.get("text"))
+    if problem or "relay_identity" not in row:
+        return problem
+    # A replacement sidecar must never claim a request addressed to its predecessor.
+    product_home = os.environ.get(config.ENV_HOME) or os.environ.get(ENV_RELAY_HOME)
+    _, identity = relay_status(home=product_home)
+    if identity is None or identity[0] != os.getpid() or row["relay_identity"] != list(identity):
+        return "refused:relay_changed"
+    try:
+        desktop = paths.default_home()
+        if row.get("target_home_key") != _home_key(desktop) or not conversation_is_idle(desktop, row["conversation_id"]):
+            return "refused:conversation_unavailable"
+    except (OSError, ValueError, RuntimeError):
+        return "refused:conversation_unavailable"
+    return None if relay_status(home=product_home)[1] == identity else "refused:relay_changed"
 
 
-def relay_state(*, home: Path | str | None = None) -> str:
+def _home_key(home: Path) -> str:
+    return hashlib.sha256(os.fsencode(os.path.normcase(home.resolve()))).hexdigest()
+
+
+def relay_status(*, home: Path | str | None = None) -> tuple[str, tuple[int, int | float] | None]:
     """No heartbeat means off. An old or invalid heartbeat cannot establish that the relay is on."""
     try:
         path = relay_directory(relay_root(home)) / "heartbeat.json"
         path.lstat()
     except FileNotFoundError:
-        return "off"
+        return "off", None
     except OSError:
-        return "stale"
+        return "stale", None
     row = read_json(path)
     started, last_beat, pid = row.get("started_at"), row.get("last_beat_at"), row.get("pid")
     if (row.get("format") == BEAT_FORMAT and type(pid) is int and pid > 0
             and _timestamp(started) and _timestamp(last_beat)
             and started <= last_beat <= time.time() <= last_beat + STALE_AFTER):
-        return "on"
-    return "stale"
+        return "on", (pid, started)
+    return "stale", None
 
 
-def request_send(conversation_id: str, text: str, *, timeout: float, home: Path | str | None = None) -> str:
+def relay_state(*, home: Path | str | None = None) -> str:
+    return relay_status(home=home)[0]
+
+
+def request_send(conversation_id: str, text: str, *, timeout: float, home: Path | str | None = None,
+                 launch_guard=None, app_identity=None, target_home: Path | None = None) -> str:
     """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
     if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
         raise ValueError("Relay timeout must be finite and nonnegative")
@@ -142,19 +169,33 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
         return problem
 
     request_id = uuid4().hex
-    # A current request can be picked up for only one lifetime and can run for only one child timeout.
-    deadline = time.monotonic() + min(timeout, MAX_REQUEST_AGE + SEND_TIMEOUT)
-    created = time.time()
-    row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text,
-           "created_at": created, "expires_at": created + min(timeout, MAX_REQUEST_AGE)}
+    row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text}
     try:
+        if app_identity is not None:
+            if target_home is None:
+                return "refused:conversation_unavailable"
+            row.update(relay_identity=app_identity, target_home_key=_home_key(target_home))
         root = relay_directory(relay_root(home), create=True)
         results = relay_directory(root / "results")
         requests = relay_directory(root / "requests", create=True)
         pending = requests / f"{request_id}.json"
-        atomic_json(pending, row)
-    except OSError:
+    except (OSError, ValueError, RuntimeError):
         return "refused:drop_folder"
+
+    publishing = False
+    try:
+        # Cancel and Pause are serialized with publication. Release the store before waiting for the reply.
+        with launch_guard if launch_guard is not None else nullcontext(True) as permitted:
+            if permitted is not True:
+                return "refused:consent"
+            deadline = time.monotonic() + min(timeout, MAX_REQUEST_AGE + SEND_TIMEOUT)
+            created = time.time()
+            row.update(created_at=created, expires_at=created + min(timeout, MAX_REQUEST_AGE))
+            publishing = True
+            atomic_json(pending, row)
+    except Exception:
+        # A guard exit or a file error after publication may leave a request the relay has already taken.
+        return "unanswered" if publishing else "refused:consent"
 
     path = results / f"{request_id}.json"
     while time.monotonic() < deadline:

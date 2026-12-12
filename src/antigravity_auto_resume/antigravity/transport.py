@@ -1,81 +1,114 @@
-"""Fail-closed Antigravity continuation send channel stub (waits for A-M4, A-M7, A-M8)."""
+"""Engine transport for the Antigravity desktop app's send relay."""
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
-from . import binary, paths, usage
-from .stubs import UnmeasuredCapabilityError
+from ..domain import ids
+from ..domain.errors import AdapterError
+from . import paths, relay, usage
+from .source import conversation_is_idle
 
-AWAITS_INTERFACE = ("A-M4", "A-M8")
-AWAITS_SEND = ("A-M4", "A-M7")
+_CURRENT_APP = object()
 
 
 class AntigravityBackend:
-    """Fail-closed transport backend adhering to Engine's backend contract until A-M4/A-M7/A-M8 settle."""
+    """Publish one request per engine send, then report what the relay can prove."""
+
+    codex_exe = None
+    codex_home = None
+    engine_version = None
+    named_engine = False
+    binds_app_identity = True
+    allows_uncertain_resend = False
 
     def __init__(
         self,
         home: Path | str | None = None,
         *,
-        local_app_data: Path | str | None = None,
+        product_home: Path | str | None = None,
     ):
         self.home = Path(home) if home is not None else paths.default_home()
-        self.local_app_data = Path(local_app_data) if local_app_data is not None else None
+        self.product_home = relay.relay_root(product_home).parent
 
     def check_interface(self) -> dict:
         """Report channel availability without spawning external binaries."""
-        return {
-            "available": False,
-            "state": "unavailable",
-            "reason": "unmeasured:A-M4,A-M8",
-            "awaits": AWAITS_INTERFACE,
-        }
+        state = relay.relay_state(home=self.product_home)
+        return {"available": state == "on", "state": state, "reason": None if state == "on" else f"relay_{state}"}
 
     def engine_checks(self) -> dict:
-        """Report overall backend readiness (fail-closed until A-M4 and A-M8 settle)."""
-        return {
-            "ok": False,
-            "state": "unavailable",
-            "interface": self.check_interface(),
-            "desktop": binary.desktop_binary_paths(self.local_app_data),
-            "awaits": AWAITS_INTERFACE,
-        }
+        """The heartbeat establishes relay availability, with no desktop version probe."""
+        interface = self.check_interface()
+        return {"ok": interface["available"], "state": interface["state"], "reason": interface["reason"],
+                "interface": interface}
+
+    def _compatible(self):
+        interface = self.check_interface()
+        if not interface["available"]:
+            raise AdapterError(interface["reason"])
 
     def usage(self) -> dict:
         """Return fail-closed two-pool quota snapshot pending A-M3, A-M9, and A-M10."""
         return usage.probe_usage(self.home)
 
     def app_identity(self):
-        """Return running desktop host identity (None until A-M4/A-M7 settle)."""
-        return None
+        """The heartbeat's pid and start time identify one desktop-managed relay."""
+        return relay.relay_status(home=self.product_home)[1]
 
     def loaded(self, thread_id: str, app_identity) -> str:
-        """Report thread loaded state without attaching to the real desktop host."""
-        _ = (thread_id, app_identity)
+        """A11 requires a live relay and an idle conversation, including one outside the app's view."""
+        state, identity = relay.relay_status(home=self.product_home)
+        if state == "off":
+            return "notLoaded"
+        if (identity is not None and identity == app_identity and conversation_is_idle(self.home, thread_id)
+                and self.app_identity() == identity):
+            return "loaded"
         return "unknown"
 
     def holder(self, thread_id: str):
-        """Return active holder metadata (None until A-M4/A-M7 settle)."""
-        _ = thread_id
-        return None
+        """A presence file cannot authorize an alternative send while the app is closed."""
+        return "unknown"
 
     def delete_queue(self, thread_id: str, queue_id: str) -> bool:
-        """Antigravity has no external Codex queue table to delete from."""
-        _ = (thread_id, queue_id)
+        """The relay has no take-back operation for an accepted send."""
         return False
+
+    @contextmanager
+    def _drop_guard(self, conversation_id, app_identity, launch_guard):
+        with launch_guard if launch_guard is not None else nullcontext(True) as permitted:
+            yield permitted is True and self.loaded(conversation_id, app_identity) == "loaded"
 
     def send(
         self,
         conversation_id: str,
         prompt: str,
         *,
-        blocked_pool: str | None = None,
+        launch_guard=None,
+        app_identity=_CURRENT_APP,
         **_kwargs,
     ) -> dict:
-        """Refuse fail-closed; never spawns processes, opens sockets, or writes transcripts."""
-        _ = (conversation_id, prompt, blocked_pool)
-        raise UnmeasuredCapabilityError(
-            AWAITS_SEND,
-            "Antigravity continuation send",
-            "Delivery channel and desktop coexistence are not measured yet",
-        )
+        """An accepted relay receipt still needs the transcript marker to prove delivery."""
+        markers = ids.find_markers(prompt)
+        short_length = len(ids.MARKER_PREFIX) + ids.SHORT_MARKER_DIGITS + 1
+        if not ids.is_uuid(conversation_id) or len(markers) != 1 or len(markers[0]) != short_length:
+            return {"outcome": "not_started", "error_code": "relay_preflight_failed"}
+        if app_identity is _CURRENT_APP:
+            app_identity = self.app_identity()
+        if self.loaded(conversation_id, app_identity) != "loaded":
+            return {"outcome": "not_started", "error_code": "queue_consent_refused"}
+        try:
+            outcome = relay.request_send(
+                conversation_id, prompt, timeout=relay.MAX_REQUEST_AGE + relay.SEND_TIMEOUT,
+                home=self.product_home, launch_guard=self._drop_guard(conversation_id, app_identity, launch_guard),
+                app_identity=app_identity, target_home=self.home,
+            )
+        except Exception:
+            outcome = "unanswered"
+        if outcome == "sent":
+            return {"outcome": "accepted"}
+        if outcome == "refused:consent":
+            return {"outcome": "not_started", "error_code": "queue_consent_refused"}
+        if isinstance(outcome, str) and (outcome in ("withdrawn", "expired") or outcome.startswith("refused:")):
+            return {"outcome": "not_started", "error_code": "relay_" + outcome.replace(":", "_")}
+        # No receipt, an unfamiliar result, or a launched child that failed can all hide a send.
+        return {"outcome": "unknown", "error_code": "relay_result_unknown"}

@@ -15,7 +15,6 @@ from antigravity_auto_resume.antigravity import (
     POOL_CLAUDE_GPT,
     POOL_GEMINI,
     POOL_UNKNOWN,
-    UnmeasuredCapabilityError,
     binary,
     cli_probe,
     delivery,
@@ -251,14 +250,6 @@ class DesktopBinaryAndStubTests(unittest.TestCase):
         self.assertFalse(pools.pool_ready(snap, POOL_GEMINI)[0])
         self.assertFalse(pools.pool_ready(snap, POOL_CLAUDE_GPT)[0])
 
-        backend = transport.AntigravityBackend()
-        iface = backend.check_interface()
-        self.assertIs(iface["available"], False)
-        self.assertEqual(iface["awaits"], ("A-M4", "A-M8"))
-        with self.assertRaises(UnmeasuredCapabilityError) as ctx:
-            backend.send(UUID_TOP_A, "continue")
-        self.assertEqual(ctx.exception.measurement_ids, ("A-M4", "A-M7"))
-
         with tempfile.TemporaryDirectory() as tmp:
             confirm = delivery.confirm_live_delivery(Path(tmp), UUID_TOP_A, SHORT_MARKER)
             self.assertIs(confirm["confirmed"], False)
@@ -431,18 +422,17 @@ class AntigravitySourceTests(unittest.TestCase):
             self.assertEqual(records[0]["category"], "usage_limit")
             self.assertEqual(records[0]["reset_at"], 1800000000)
 
-    def test_backend_engine_contract_methods_all_fail_closed(self):
+    def test_backend_engine_contract_when_the_relay_is_off(self):
         with tempfile.TemporaryDirectory() as tmp:
-            backend = transport.AntigravityBackend(Path(tmp) / "desktop", local_app_data=Path(tmp) / "local")
+            backend = transport.AntigravityBackend(Path(tmp) / "desktop", product_home=Path(tmp) / "product")
             checks = backend.engine_checks()
             self.assertIs(checks["ok"], False)
-            self.assertEqual(checks["state"], "unavailable")
-            self.assertEqual(checks["awaits"], ("A-M4", "A-M8"))
+            self.assertEqual(checks["reason"], "relay_off")
             snap = backend.usage()
             self.assertIs(snap["ai_credits_safe"], False)
             self.assertIsNone(backend.app_identity())
-            self.assertEqual(backend.loaded(UUID_TOP_A, None), "unknown")
-            self.assertIsNone(backend.holder(UUID_TOP_A))
+            self.assertEqual(backend.loaded(UUID_TOP_A, None), "notLoaded")
+            self.assertEqual(backend.holder(UUID_TOP_A), "unknown")
             self.assertIs(backend.delete_queue(UUID_TOP_A, "q1"), False)
 
 

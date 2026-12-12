@@ -74,7 +74,8 @@ class ResendMixin:
 
     def _resendable(self, row, now) -> bool:
         """resend_candidate, and never seen in Codex's queue by this watcher since it was sent."""
-        return (machine.resend_candidate(row, now, self.resend_window())
+        return (getattr(self.backend, "allows_uncertain_resend", True) is not False
+                and machine.resend_candidate(row, now, self.resend_window())
                 and row["interruption_id"] not in self._seen_queued
                 and self._seen_queued_cleared_at < row["submitted_at"])
 

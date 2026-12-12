@@ -1,0 +1,310 @@
+"""The watcher backend against a scratch conversation store and a file-only relay."""
+from __future__ import annotations
+
+from contextlib import closing, contextmanager, nullcontext
+from pathlib import Path
+import os
+import sqlite3
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+from antigravity_auto_resume import machine
+from antigravity_auto_resume.antigravity import AntigravitySource, paths, relay, transport
+from antigravity_auto_resume.domain.errors import AdapterError
+from antigravity_auto_resume.engine import Engine
+from antigravity_auto_resume.store import Store
+from test_antigravity_engine import BASE_TIME, CONV_GEMINI, SyntheticDesktopHome, _iso, _sim_classifier
+
+MARKER = "[antigravity-auto-resume:0123456789abcdef]"
+PROMPT = "Continue the test.\n\n" + MARKER
+
+
+class BackendTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.desktop = SyntheticDesktopHome(root / "desktop")
+        self.product = root / "product"
+        self.product.mkdir()
+        self.root = relay.relay_root(self.product)
+        self.root.mkdir()
+        self.backend = transport.AntigravityBackend(self.desktop.home, product_home=self.product)
+        self.desktop.add_conversation(CONV_GEMINI)
+        self.requests = []
+        self.enterContext(patch.dict(os.environ, {relay.config.ENV_HOME: str(self.product),
+                                                 paths.ENV_ANTIGRAVITY_HOME: str(self.desktop.home)}))
+        self.spawn = self.enterContext(patch.object(subprocess, "Popen", side_effect=AssertionError("unexpected process")))
+
+    def beat(self, *, pid=None, started=None, last_beat=None):
+        now = time.time()
+        if started is None:
+            started = now - 1
+        relay.atomic_json(self.root / "heartbeat.json", {
+            "format": relay.BEAT_FORMAT, "pid": pid if pid is not None else os.getpid(),
+            "started_at": started, "last_beat_at": last_beat if last_beat is not None else now,
+        })
+        return (pid if pid is not None else os.getpid(), started)
+
+    def status(self, status, not_fully_idle=0):
+        with closing(sqlite3.connect(paths.summaries_db(self.desktop.home))) as db, db:
+            db.execute("UPDATE conversation_summaries SET status=?, not_fully_idle=? WHERE conversation_id=?",
+                       (status, not_fully_idle, CONV_GEMINI))
+
+    def answer(self, outcome, *, before_claim=None, after_claim=None):
+        """Take exactly one file the same way the sidecar does, and publish a synthetic receipt."""
+        stop = threading.Event()
+        errors = []
+
+        def finish():
+            stop.set()
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+            if errors:
+                raise errors[0]
+
+        def work():
+            try:
+                while not stop.is_set():
+                    pending = next((self.root / "requests").glob("*.json"), None)
+                    if pending is None:
+                        stop.wait(0.01)
+                        continue
+                    request = relay.read_json(pending)
+                    if before_claim:
+                        before_claim()
+                    claimed = self.root / pending.name
+                    pending.rename(claimed)
+                    self.requests.append(request)
+                    result = relay.request_problem(request, pending.stem, time.time()) or outcome
+                    if after_claim:
+                        after_claim()
+                    if outcome != "unanswered" or result != outcome:
+                        receipts = self.root / "results"
+                        receipts.mkdir(exist_ok=True)
+                        relay.atomic_json(receipts / pending.name, {
+                            "format": relay.RESULT_FORMAT, "request_id": pending.stem,
+                            "finished_at": time.time(), "outcome": result,
+                        })
+                    return
+            except Exception as error:
+                errors.append(error)
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        return finish
+
+    def test_off_and_stale_wait_without_request_or_process(self):
+        for state, loaded in (("off", "notLoaded"), ("stale", "unknown")):
+            with self.subTest(state=state):
+                if state == "stale":
+                    old = time.time() - relay.STALE_AFTER - 1
+                    self.beat(started=old - 1, last_beat=old)
+                checks = self.backend.check_interface()
+                self.assertIs(checks["available"], False)
+                self.assertEqual(checks["reason"], "relay_" + state)
+                self.assertFalse(self.backend.engine_checks()["ok"])
+                self.assertIsNone(self.backend.app_identity())
+                self.assertEqual(self.backend.loaded(CONV_GEMINI, None), loaded)
+                with self.assertRaisesRegex(AdapterError, "^relay_" + state + "$"):
+                    self.backend._compatible()
+                with patch.object(relay, "request_send") as send:
+                    self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT)["outcome"], "not_started")
+                send.assert_not_called()
+        self.spawn.assert_not_called()
+        self.assertFalse((self.root / "requests").exists())
+
+    def test_identity_uses_pid_and_start_not_the_latest_beat(self):
+        identity = self.beat()
+        self.assertTrue(self.backend.engine_checks()["ok"])
+        self.assertEqual(self.backend.app_identity(), identity)
+        self.beat(started=identity[1])
+        self.assertEqual(self.backend.app_identity(), identity)
+        self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "loaded")
+        self.backend._compatible()
+        for field in ("pid", "started_at"):
+            with self.subTest(field=field):
+                if field == "pid":
+                    self.beat(pid=os.getpid() + 1, started=identity[1])
+                else:
+                    self.beat(started=identity[1] - 1)
+                self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "unknown")
+                with patch.object(relay, "request_send") as send:
+                    self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT, app_identity=identity)["outcome"],
+                                     "not_started")
+                send.assert_not_called()
+
+    def test_running_unknown_and_unreadable_states_never_drop_a_request(self):
+        identity = self.beat()
+        with patch.object(relay, "request_send") as send:
+            for status, idle in (("RUNNING", 1), ("IDLE", 1), ("OTHER", 0), (None, 0)):
+                with self.subTest(status=status, not_fully_idle=idle):
+                    self.status(status, idle)
+                    self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "unknown")
+                    self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT)["outcome"], "not_started")
+            paths.summaries_db(self.desktop.home).write_bytes(b"unreadable")
+            self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "unknown")
+            self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT)["outcome"], "not_started")
+        send.assert_not_called()
+
+    def test_wal_cannot_hide_a_running_turn_from_an_immutable_reader(self):
+        identity = self.beat()
+        with closing(sqlite3.connect(paths.summaries_db(self.desktop.home))) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("UPDATE conversation_summaries SET status='RUNNING'")
+            db.commit()
+            self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "unknown")
+
+    def test_missing_exact_id_and_marker_are_refused(self):
+        self.beat()
+        with patch.object(relay, "request_send") as send:
+            for thread, text in (("not-a-uuid", PROMPT), ("00000000-0000-4000-8000-000000000000", PROMPT),
+                                 (CONV_GEMINI, "ordinary text"), (CONV_GEMINI, MARKER.replace("f]", "ff]"))):
+                with self.subTest(thread=thread, text=text):
+                    self.assertEqual(self.backend.send(thread, text)["outcome"], "not_started")
+        send.assert_not_called()
+
+    def test_consent_and_readiness_are_checked_at_publication(self):
+        identity = self.beat()
+
+        @contextmanager
+        def running():
+            self.status("RUNNING", 1)
+            yield True
+
+        for guard in (nullcontext(False), running()):
+            response = self.backend.send(CONV_GEMINI, PROMPT, launch_guard=guard, app_identity=identity)
+            self.assertEqual(response, {"outcome": "not_started", "error_code": "queue_consent_refused"})
+            self.assertEqual(list((self.root / "requests").glob("*.json")), [])
+
+    def test_publication_releases_consent_before_waiting_for_a_receipt(self):
+        self.beat()
+        released = threading.Event()
+
+        @contextmanager
+        def guard():
+            yield True
+            released.set()
+
+        finish = self.answer("sent", after_claim=lambda: self.assertTrue(released.wait(2)))
+        try:
+            with patch.object(relay, "MAX_REQUEST_AGE", 3), patch.object(relay, "SEND_TIMEOUT", 0):
+                self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT, launch_guard=guard()), {"outcome": "accepted"})
+        finally:
+            finish()
+
+    def test_every_outcome_and_exact_payload(self):
+        self.beat()
+        cases = {"sent": "accepted", "withdrawn": "not_started", "expired": "not_started",
+                 "refused:launch": "not_started", "timeout": "unknown", "unanswered": "unknown",
+                 "failed:7": "unknown", "failed:-1": "unknown"}
+        before = {p: p.read_bytes() for p in self.desktop.home.rglob("*") if p.is_file()}
+        for outcome, expected in cases.items():
+            with self.subTest(outcome=outcome):
+                self.beat()
+                if outcome == "withdrawn":
+                    # No relay takes the file before the client's bounded wait.
+                    with patch.object(relay, "MAX_REQUEST_AGE", 0), patch.object(relay, "SEND_TIMEOUT", 0):
+                        response = self.backend.send(CONV_GEMINI, PROMPT)
+                else:
+                    finish = self.answer(outcome)
+                    try:
+                        if outcome == "unanswered":
+                            with patch.object(relay, "MAX_REQUEST_AGE", 1), patch.object(relay, "SEND_TIMEOUT", 0):
+                                response = self.backend.send(CONV_GEMINI, PROMPT)
+                        else:
+                            with patch.object(relay, "request_send", wraps=relay.request_send) as request:
+                                response = self.backend.send(CONV_GEMINI, PROMPT)
+                            request.assert_called_once()
+                            self.assertEqual(request.call_args.kwargs["timeout"],
+                                             relay.MAX_REQUEST_AGE + relay.SEND_TIMEOUT)
+                        self.assertEqual(self.requests[-1]["conversation_id"], CONV_GEMINI)
+                        self.assertEqual(self.requests[-1]["text"], PROMPT)
+                        self.assertNotIn("model", self.requests[-1])
+                    finally:
+                        finish()
+                self.assertEqual(response["outcome"], expected)
+                self.assertNotIn("queue_id", response)
+        self.assertEqual(len(self.requests), len(cases) - 1)
+        self.assertEqual({p: p.read_bytes() for p in self.desktop.home.rglob("*") if p.is_file()}, before)
+        self.spawn.assert_not_called()
+
+    def test_a_relay_restart_or_running_turn_before_claim_refuses_to_launch(self):
+        self.beat()
+        for change in (lambda: self.beat(started=time.time() - 2), lambda: self.status("RUNNING", 1)):
+            finish = self.answer("sent", before_claim=change)
+            try:
+                self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT)["outcome"], "not_started")
+            finally:
+                finish()
+        self.assertEqual(len(self.requests), 2)
+
+    def test_engine_never_resends_uncertain_delivery_and_follows_the_marker(self):
+        engine, store, now = self.engine_ready_to_send()
+        finish = self.answer("timeout")
+        try:
+            engine.tick()
+        finally:
+            finish()
+        row, = store.all_records()
+        self.assertEqual(row["state"], "submission_unknown")
+        self.assertEqual(len(self.requests), 1)
+        self.assertIn(row["marker"], self.requests[0]["text"])
+        resend_at = now[0] + engine.resend_window()[0]
+        self.assertTrue(machine.resend_candidate(row, resend_at, engine.resend_window()))
+        self.assertFalse(engine._resendable(row, resend_at))
+        for delay in (2, 900, 900):
+            now[0] += delay
+            engine.tick()
+            self.assertEqual(store.get(row["interruption_id"])["state"], "submission_unknown")
+        self.assertEqual(list((self.root / "requests").glob("*.json")), [])
+        self.desktop.append_step(CONV_GEMINI, {
+            "type": "USER_INPUT", "created_at": _iso(now[0]), "source": "USER_EXPLICIT", "status": "DONE",
+            "content": self.requests[0]["text"],
+        })
+        now[0] += 901
+        engine.tick()
+        self.assertEqual(store.get(row["interruption_id"])["state"], "turn_started")
+
+    def test_engine_carries_the_rechecked_identity_through_the_claim(self):
+        engine, store, _ = self.engine_ready_to_send()
+        real_presend = engine.presend_problem
+
+        def restart_after_recheck(claim):
+            problem = real_presend(claim)
+            self.beat(started=time.time() - 2)
+            return problem
+
+        with (patch.object(engine, "presend_problem", side_effect=restart_after_recheck) as preflight,
+              patch.object(relay, "request_send") as send):
+            engine.tick()
+        preflight.assert_called_once()
+        send.assert_not_called()
+        row, = store.all_records()
+        self.assertIsNone(row["submitted_at"])
+
+    def engine_ready_to_send(self):
+        self.beat()
+        self.desktop.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5),
+             "status": "DONE", "model": "gemini-2.5-pro", "content": "work"},
+            {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": _iso(BASE_TIME),
+             "status": "ERROR", "error": "quota"},
+        ])
+        store = Store(self.product / "state", migrate=False)
+        self.addCleanup(store.close)
+        now = [BASE_TIME + 10]
+        store.set_enabled(True, now[0])
+        source = AntigravitySource(self.desktop.home, classifier=_sim_classifier)
+        usage = {"ai_credits_safe": True, "pools": {"gemini": {"available": True, "reset_at": None}}}
+        self.enterContext(patch.object(self.backend, "usage", return_value=usage))
+        engine = Engine(store, source, self.backend, clock=lambda: now[0])
+        engine.tick()
+        self.assertEqual(self.requests, [])
+        self.assertEqual(len(store.all_records()), 1)
+        now[0] = BASE_TIME + 400
+        return engine, store, now

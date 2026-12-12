@@ -322,14 +322,14 @@ class DispatchMixin:
                 if once is not None and not self._spend_once_words(claim, once):
                     message = plain             # v0.6.16-beta.3: never sent twice (engine/delivery.py)
                 self.log(current["thread_id"], "queue_submission_started", None)
-                # Reservation is durable before any external process can accept the message.
-                # The conversation and the marker are the claimed row's, read back from the store
-                # after the claim - the row the pre-send look and the launch guard judged - and not
-                # the dict the plug's points were asked about before it. With no marker (P15), the
-                # client id that row holds goes with the words instead (engine/delivery.py).
+                # Reservation is durable before any external process can accept the message. The conversation and
+                # marker are the claimed row's as read back after the claim (what the pre-send look and the launch
+                # guard judged), not the plug's dict; with no marker (P15) its client id goes instead (delivery.py).
                 words, carrying = ((message, {"client_id": client}) if client is not None
                                    else (message + "\n\n" + claim["marker"], {}))
                 thread, launch_guard = claim["thread_id"], self.store.submission_guard(key)
+            if sender is self.backend and getattr(sender, "binds_app_identity", False) is True:  # relay: checked app
+                carrying["app_identity"] = app
             if self._launched(current, sender.send, thread, words, current.get("interruption_id"), carrying):
                 return                      # its receipt is waited for on a worker, and settled by the pool
             try:
