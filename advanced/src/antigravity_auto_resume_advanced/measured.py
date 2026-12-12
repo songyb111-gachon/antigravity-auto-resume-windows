@@ -160,4 +160,9 @@ MEASURED = {
 }
 
 # Exact agy version -> {measurement: verdict}. The measurement session supplies the records.
-AGY_MEASURED: dict[str, dict[Measurement, Verdict]] = {}
+# 2026-12-12 16:46Z, the measurement session (docs/evidence/live/measurement-am8.json): agy pinned by path and SHA-256,
+# only --version and --help, CREATE_NO_WINDOW - both exit 0, strict UTF-8, no console (AM8). agy had updated itself from
+# 1.5.29 during an ordinary `agy usage` just before, so the verdict is for 1.5.30 only.
+AGY_MEASURED: dict[str, dict[Measurement, Verdict]] = {
+    "1.5.30": {Measurement.AM8: Verdict.PASS},
+}
