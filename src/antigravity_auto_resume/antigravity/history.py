@@ -1,10 +1,12 @@
 """Read-only Antigravity desktop conversation summary reader (measured A-M1)."""
 from __future__ import annotations
 
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 
 from ..domain import ids
+from . import paths
 from .paths import assert_safe_read_path, conversation_db, summaries_db
 
 _OPTIONAL_SUMMARY_COLUMNS = (
@@ -111,3 +113,36 @@ def read_conversation_steps(home: Path, conversation_id: str) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def _summary_stamp(path: Path) -> tuple:
+    for suffix in ("-wal", "-journal"):
+        try:
+            side_file = path.with_name(path.name + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        if side_file.st_size:
+            raise OSError("Conversation status may be in a journal")
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def conversation_is_idle(home: Path, conversation_id: str) -> bool:
+    """Check the exact conversation's measured Check 5 status without taking SQLite locks."""
+    if not ids.is_uuid(conversation_id):
+        return False
+    try:
+        path = paths.assert_safe_read_path(paths.summaries_db(home))
+        path = paths.assert_safe_read_path(path.resolve(strict=True))
+        before = _summary_stamp(path)
+        # A normal read-only connection can still lock or create a shared-memory file.
+        # An immutable read skips the journal, so accept it only on a stable main file with no journal data.
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+            db.execute("PRAGMA trusted_schema = OFF")
+            rows = db.execute(
+                "SELECT status, not_fully_idle FROM conversation_summaries "
+                "WHERE conversation_id = ? COLLATE BINARY LIMIT 2", (conversation_id,),
+            ).fetchall()
+        return rows == [("IDLE", 0)] and before == _summary_stamp(path)
+    except (OSError, sqlite3.Error, ValueError, RuntimeError):
+        return False

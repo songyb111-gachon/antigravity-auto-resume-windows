@@ -121,6 +121,10 @@ ENGINE_TO_STORE = {
 # v0.6.16-beta.4: and who holds a conversation while the app is not running - asked only while the plug wants P16
 # (engine/routes.py), so never by the standard edition.
 ENGINE_TO_BACKEND = {"app_identity", "delete_queue", "holder", "loaded", "send", "usage",
+                     # 2026-12-12: what Antigravity's relay backend declares of itself - that its send is bound to the
+                     # app identity the engine re-checked (engine/dispatch.py), and that an uncertain send is never a
+                     # resend candidate (engine/resend.py) - read with getattr and a default, never set.
+                     "binds_app_identity", "allows_uncertain_resend",
                      # v0.6.16-beta.4: who holds a conversation loaded() said is "elsewhere" (pid, creation time), for
                      # the TO_SESSION re-check under the dispatch lock (engine/tosession.py) - read, never set.
                      "session_holder",

@@ -1,10 +1,8 @@
 """Read-only Antigravity 2.0 conversation source adapter over measured A-M1 storage."""
 from __future__ import annotations
 
-from contextlib import closing
 import json
 from pathlib import Path
-import sqlite3
 from typing import Callable
 from urllib.parse import unquote, urlparse
 import uuid
@@ -20,39 +18,6 @@ _STEP_TURN_NS = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:step
 def step_turn_id(conversation_id: str, step_index: int) -> str:
     """Derive a deterministic canonical UUID for one Antigravity step index."""
     return str(uuid.uuid5(_STEP_TURN_NS, f"{conversation_id}:{step_index}"))
-
-
-def _summary_stamp(path: Path) -> tuple:
-    for suffix in ("-wal", "-journal"):
-        try:
-            side_file = path.with_name(path.name + suffix).lstat()
-        except FileNotFoundError:
-            continue
-        if side_file.st_size:
-            raise OSError("Conversation status may be in a journal")
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
-
-
-def conversation_is_idle(home: Path, conversation_id: str) -> bool:
-    """Check the exact conversation's measured Check 5 status without taking SQLite locks."""
-    if not ids.is_uuid(conversation_id):
-        return False
-    try:
-        path = paths.assert_safe_read_path(paths.summaries_db(home))
-        path = paths.assert_safe_read_path(path.resolve(strict=True))
-        before = _summary_stamp(path)
-        # A normal read-only connection can still lock or create a shared-memory file.
-        # An immutable read skips the journal, so accept it only on a stable main file with no journal data.
-        with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
-            db.execute("PRAGMA trusted_schema = OFF")
-            rows = db.execute(
-                "SELECT status, not_fully_idle FROM conversation_summaries "
-                "WHERE conversation_id = ? COLLATE BINARY LIMIT 2", (conversation_id,),
-            ).fetchall()
-        return rows == [("IDLE", 0)] and before == _summary_stamp(path)
-    except (OSError, sqlite3.Error, ValueError, RuntimeError):
-        return False
 
 
 def _is_int(value: object) -> bool:

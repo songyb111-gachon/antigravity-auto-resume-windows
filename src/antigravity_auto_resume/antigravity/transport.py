@@ -7,7 +7,7 @@ from pathlib import Path
 from ..domain import ids
 from ..domain.errors import AdapterError
 from . import paths, relay, usage
-from .source import conversation_is_idle
+from .history import conversation_is_idle
 
 _CURRENT_APP = object()
 

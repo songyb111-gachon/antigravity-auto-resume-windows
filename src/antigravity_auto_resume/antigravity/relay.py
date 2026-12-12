@@ -15,7 +15,7 @@ from uuid import uuid4
 from .. import chosen_runtime, config
 from ..domain.ids import is_uuid
 from . import paths
-from .source import conversation_is_idle
+from .history import conversation_is_idle
 
 REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v1"
 RESULT_FORMAT = "antigravity-auto-resume-relay-result-v1"
