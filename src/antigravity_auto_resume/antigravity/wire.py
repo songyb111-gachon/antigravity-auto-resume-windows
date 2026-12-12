@@ -6,6 +6,9 @@ from dataclasses import dataclass
 # Check 4's error fields are small. Cap damaged or unexpectedly large records.
 MAX_BYTES = 1024 * 1024
 MAX_DEPTH = 8
+# Wire types 1 (64-bit) and 5 (32-bit). A step or summary may hold one anywhere, and every field must be skipped
+# correctly to reach the ones read. Groups (3, 4) are not proto3 and stay unreadable.
+_FIXED = {1: 8, 5: 4}
 
 
 def _varint(data: bytes, offset: int) -> tuple[int, int]:
@@ -48,7 +51,7 @@ class Message:
 
 
 def decode(data: object, *, depth: int = 0) -> Message | None:
-    """Decode varint and length-delimited fields, or return None on unreadable input."""
+    """Decode varint, fixed-width and length-delimited fields, or return None on unreadable input."""
     if not isinstance(data, bytes) or len(data) > MAX_BYTES or not 0 <= depth <= MAX_DEPTH:
         return None
     fields: dict[int, list[int | bytes]] = {}
@@ -59,6 +62,15 @@ def decode(data: object, *, depth: int = 0) -> Message | None:
             number, kind = tag >> 3, tag & 7
             if not 0 < number < (1 << 29):
                 return None
+            if kind in _FIXED:
+                # A double, float or fixed-width integer: kept as its unsigned value, so it never reads as bytes.
+                width = _FIXED[kind]
+                if width > len(data) - offset:
+                    return None
+                field = int.from_bytes(data[offset:offset + width], "little")
+                offset += width
+                fields.setdefault(number, []).append(field)
+                continue
             value, offset = _varint(data, offset)
             if kind == 0:
                 field = value

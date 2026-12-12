@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import time
 
+from .. import failures
 from . import errors, history, paths
 from .pools import KNOWN_POOLS
 
@@ -32,7 +33,8 @@ def _conversation_stops(home: Path, conversation_id: str) -> dict:
     for step in history.read_error_steps(home, conversation_id):
         error = errors.classify_error(step)
         pool = error["blocked_pool"]
-        if error["recoverable"] and pool in KNOWN_POOLS:
+        # Only a quota stop carries a reset; a temporary kind's pool says nothing of the quota.
+        if error["category"] == failures.USAGE_LIMIT and error["recoverable"] and pool in KNOWN_POOLS:
             latest.setdefault(pool, (error["stopped_at"], error["reset_at"]))
         if len(latest) == len(KNOWN_POOLS):
             break

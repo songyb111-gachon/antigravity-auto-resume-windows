@@ -45,7 +45,7 @@ def _any(name, value):
 
 def _stop(*, step=35, reset=RESET, model="gemini-4-hydrogen-low", reason="QUOTA_EXHAUSTED",
           code=429, status="RESOURCE_EXHAUSTED", encoding="protobuf", detail=None,
-          delay="40h21m54.626835658s"):
+          delay="40h21m54.626835658s", flattened=False):
     metadata = {"model": model}
     if reset is not None:
         metadata["quotaResetTimeStamp"] = reset
@@ -66,9 +66,11 @@ def _stop(*, step=35, reset=RESET, model="gemini-4-hydrogen-low", reason="QUOTA_
             {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "145314.626835658s"},
         ]))
     message = f"{status} (code {code}): Sample error."
-    error = (_field(2, message) + _field(5, 1) + _field(6, f"sample-trajectory-{step}")
+    error = (_field(2, message) + _field(6, f"sample-trajectory-{step}")
              + _field(7, code) + _field(9, message) + details)
-    return _field(24, error)
+    # Check 4 and Check 7: step field 24 is CortexStepErrorMessage; its field 3 holds CortexErrorDetails and
+    # field 5 (should_show_user) is 1.
+    return _field(24, (error if flattened else _field(3, error)) + _field(5, 1))
 
 
 def _classify(payload, step=35):
@@ -94,15 +96,20 @@ class QuotaClassifierTests(unittest.TestCase):
         self.assertIs(result["recoverable"], True)
         self.assertEqual(result["blocked_pool"], pools.POOL_UNKNOWN)
 
+    def test_the_details_are_read_inside_field_24_3_not_beside_it(self):
+        # Check 4's payload: 24 -> 3 -> CortexErrorDetails. The same details flattened into field 24 are not the shape.
+        self.assertIs(_classify(_stop())["recoverable"], True)
+        flattened = _classify(_stop(flattened=True))
+        self.assertIs(flattened["recoverable"], False)
+        self.assertEqual(flattened["reason"], "damaged_payload")
+
     def test_refusals_explain_which_evidence_is_missing(self):
+        # Other codes and reasons are classified, not refused (tests/test_antigravity_errors.py).
         cases = (
-            (_stop(code=503, status="UNAVAILABLE"), "transient_error"),
-            (_stop(reason="RATE_LIMIT_EXCEEDED"), "unknown_error_reason"),
             (_stop(reset=None), "missing_reset_time"),
             (_stop(reset="tomorrow"), "invalid_reset_time"),
             (_stop(reset="2026-12-14T11:41:40"), "invalid_reset_time"),
             (_stop(step=34), "error_id_step_mismatch"),
-            (_stop(code=403), "error_code_mismatch"),
             (_stop(status="UNAVAILABLE"), "error_status_mismatch"),
         )
         for payload, reason in cases:
@@ -166,7 +173,7 @@ class QuotaHistoryTests(unittest.TestCase):
         db = self._seed(UUID_TOP_A, stop=payload)
         before = db.read_bytes()
         self.assertEqual(history.read_error_steps(self.home, UUID_TOP_A),
-                         [{"step_index": 35, "step_payload": payload, "user_step_index": 34}])
+                         [{"step_index": 35, "step_status": 3, "step_payload": payload, "user_step_index": 34}])
         self.assertEqual(db.read_bytes(), before)
         self.assertFalse(db.with_name(db.name + "-wal").exists())
         self.assertFalse(db.with_name(db.name + "-shm").exists())

@@ -219,7 +219,8 @@ class AntigravitySource:
         timestamp = users[0]["created_at_epoch"]
         if timestamp is None or not math.isfinite(timestamp):
             return None
-        return {**step, "created_at_epoch": timestamp}
+        # A killed or interrupted summary is the classifier's to refuse by name (errors.classify_error).
+        return {**step, "created_at_epoch": timestamp, "summary_cut_off": bool(summary.get("cut_off"))}
 
     def _failure_record_for(
         self,
@@ -281,6 +282,8 @@ class AntigravitySource:
             "limit_type": classified.get("limit_type") or category or "unknown",
             "reset_at": classified.get("reset_at"),
             "uncertain": bool(classified.get("uncertain", False)),
+            # The server's RetryInfo as the least first wait of a temporary kind (domain/errors.normalize keeps it).
+            "retry_after": classified.get("retry_after"),
         }
 
     def latest(self, thread_id: str) -> dict | None:

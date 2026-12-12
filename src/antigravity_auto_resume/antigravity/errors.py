@@ -1,4 +1,13 @@
-"""Classify the quota stop measured by Check 4 on Desktop 2.38.0."""
+"""Classify an Antigravity error step (type 17) by the codes the app itself uses.
+
+Check 4 (Desktop 2.38.0) measured the quota stop. Check 7 read the app's own protobuf descriptors and the classifier
+that picks its stop banner: step field 24 is `CortexStepErrorMessage`, whose field 3 is `CortexErrorDetails` and field
+6 an `ErrorEffect`, and `error_code` (24.3.7) holds either an HTTP status or a gRPC code. Each kind below follows that
+classifier's order, mapped onto the engine's categories (failures.py) as Codex's classifier filled them. A kind whose
+shape those codes do not settle is `unknown`, which is never recovered.
+
+No error text leaves this module: callers receive a category, a pool, a reset or a wait, and a reason name.
+"""
 from __future__ import annotations
 
 from datetime import datetime
@@ -11,13 +20,49 @@ from .pools import POOL_UNKNOWN, pool_for_model
 from .wire import MAX_DEPTH, Message, decode
 
 AWAITS_MEASUREMENTS = ("A-M2",)
-_TRANSIENT_CODES = frozenset((408, 500, 502, 503, 504))
 _RESET_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
                          r"(?:\.[0-9]+)?(?:[Zz]|\+00:00)")
 _RESET_DELAY = re.compile(r"(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+(?:\.[0-9]+)?)s)?")
+# google.rpc.RetryInfo.retryDelay in proto3 JSON: a Duration is always written in seconds.
+_JSON_DURATION = re.compile(r"([0-9]{1,12})(?:\.([0-9]{1,9}))?s")
 _RESOURCE_EXHAUSTED = "RESOURCE_EXHAUSTED"
 _ERROR_INFO = "google.rpc.ErrorInfo"
 _RETRY_INFO = "google.rpc.RetryInfo"
+
+# The step: gemini_coder.Step field 1 `type`, field 4 `status` (CortexStepStatus), field 24 `error_message`.
+_ERROR_MESSAGE_STEP = 17
+_STEP_DONE, _STEP_ERROR, _STEP_INTERRUPTED = 3, 7, 12
+# CortexStepErrorMessage.effect (ErrorEffect). Unset, 0 or TERMINAL: the app has finished with the step. Each RETRY_*
+# means the app goes on by itself, so a continuation from here could be the second; INLINE is shown, not a stop.
+_FINISHED_EFFECTS = (0, 1)
+_EFFECT_REASONS = {2: "effect_retry_feedback", 3: "effect_retry_silent", 4: "effect_retry_transient",
+                   5: "effect_inline"}
+
+# gRPC codes (1-16) and HTTP statuses (100-599) never overlap, so one number names one of them.
+_GRPC_DEADLINE_EXCEEDED, _GRPC_RESOURCE_EXHAUSTED, _GRPC_INTERNAL, _GRPC_UNAVAILABLE, _GRPC_UNAUTHENTICATED = (
+    4, 8, 13, 14, 16)
+
+# ErrorInfo reasons, from the Desktop's classifier and the names in its language server (Check 7). Money first, as the
+# app checks prepaidBalanceExhausted first: a person must act, and a send could spend money.
+_MONEY_REASONS = frozenset({
+    "PREPAID_BALANCE_EXHAUSTED", "INSUFFICIENT_G1_CREDITS_BALANCE",
+    "BILLING_ACCOUNT_SPEND_LIMIT_EXCEEDED", "PROJECT_SPEND_CAP_EXCEEDED", "USER_SPEND_CAP_EXCEEDED",
+})
+_PERMISSION_REASONS = frozenset({
+    "VALIDATION_REQUIRED", "TOS_VIOLATION", "TOS_VIOLATION_CONTACT_SUPPORT", "WORKSPACE_TOS_VIOLATION_CONTACT_SUPPORT",
+})
+_PERMISSION_LINKS = ("appeal_url", "validation_url")
+_CAPACITY_REASONS = frozenset({"MODEL_CAPACITY_EXHAUSTED", "PREFILL_QUEUE_OVERLOADED"})
+_QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
+_RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
+
+
+class _Refused(Exception):
+    """A step the classifier will not place: its reason names the missing or contrary evidence."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:
@@ -38,28 +83,50 @@ def _check_json_depth(value: object, depth: int) -> None:
             _check_json_depth(item, depth + 1)
 
 
-def _json_error_info(raw: bytes, depth: int) -> list[dict]:
+def _json_delay(value: object) -> float:
+    match = _JSON_DURATION.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        raise ValueError("Invalid RetryInfo delay")
+    seconds, fraction = match.groups()
+    return int(seconds) + (int(fraction.ljust(9, "0")) / 1e9 if fraction else 0.0)
+
+
+def _json_details(raw: bytes, depth: int) -> tuple[list[dict], list[float]]:
     details = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     _check_json_depth(details, depth)
     entries = details if isinstance(details, list) else [details]
-    found = []
+    infos, delays = [], []
     for entry in entries:
         if not isinstance(entry, dict):
             raise ValueError("Invalid JSON error detail")
         kind = entry.get("@type", "")
         if not isinstance(kind, str):
             raise ValueError("Invalid JSON detail type")
-        if kind.rsplit("/", 1)[-1] == _ERROR_INFO or (not kind and "reason" in entry):
-            found.append(entry)
-    return found
+        name = kind.rsplit("/", 1)[-1]
+        if name == _ERROR_INFO or (not kind and "reason" in entry):
+            infos.append(entry)
+        elif name == _RETRY_INFO:
+            delays.append(_json_delay(entry.get("retryDelay")))
+    return infos, delays
 
 
-def _protobuf_error_info(detail: Message) -> dict | None:
+def _protobuf_delay(retry_info: Message) -> float:
+    # RetryInfo{1: Duration{1: seconds, 2: nanos}}. A negative int64 arrives as a huge varint and is refused.
+    duration = retry_info.child(retry_info.one(1, bytes) or b"")
+    seconds, nanos = duration.one(1, int) or 0, duration.one(2, int) or 0
+    if seconds >= 1 << 63 or nanos > 999_999_999:
+        raise ValueError("Invalid RetryInfo delay")
+    return seconds + nanos / 1e9
+
+
+def _protobuf_detail(detail: Message) -> tuple[str, object] | None:
     first = detail.text(1)
     if not first:
         raise ValueError("Missing protobuf detail type or reason")
     kind = first.rsplit("/", 1)[-1]
-    if kind == _RETRY_INFO or ("/" in first and kind != _ERROR_INFO):
+    if kind == _RETRY_INFO:
+        return "delay", _protobuf_delay(detail.child(detail.one(2, bytes) or b""))
+    if "/" in first and kind != _ERROR_INFO:
         return None
     if kind == _ERROR_INFO:
         detail = detail.child(detail.one(2, bytes))
@@ -73,21 +140,28 @@ def _protobuf_error_info(detail: Message) -> dict | None:
         if key is None or value is None or key in metadata:
             raise ValueError("Invalid ErrorInfo metadata")
         metadata[key] = value
-    return {"reason": reason, "metadata": metadata}
+    return "info", {"reason": reason, "metadata": metadata}
 
 
-def _detail(error: Message) -> dict:
-    found = []
+def _details(error: Message) -> tuple[dict, float | None]:
+    """The one ErrorInfo and the one RetryInfo delay in `rpc_error_details` (24.3.10), each or nothing."""
+    infos, delays = [], []
     for raw in error.fields.get(10, ()):
         if isinstance(raw, bytes) and raw.lstrip().startswith((b"{", b"[")):
-            found.extend(_json_error_info(raw, error.depth + 1))
+            found_infos, found_delays = _json_details(raw, error.depth + 1)
+            infos.extend(found_infos)
+            delays.extend(found_delays)
         else:
-            info = _protobuf_error_info(error.child(raw))
-            if info is not None:
-                found.append(info)
-    if len(found) > 1:
-        raise ValueError("Ambiguous ErrorInfo details")
-    return found[0] if found else {}
+            found = _protobuf_detail(error.child(raw))
+            if found is not None:
+                (infos if found[0] == "info" else delays).append(found[1])
+    if len(infos) > 1 or len(delays) > 1:
+        raise ValueError("Ambiguous error details")
+    info = infos[0] if infos else {}
+    reason, metadata = info.get("reason"), info.get("metadata", {})
+    if (reason is not None and not isinstance(reason, str)) or not isinstance(metadata, dict):
+        raise ValueError("Invalid ErrorInfo")
+    return info, delays[0] if delays else None
 
 
 def _stop_time(reset_at: float, value: object) -> float | None:
@@ -101,65 +175,148 @@ def _stop_time(reset_at: float, value: object) -> float | None:
     return reset_at - delay if math.isfinite(delay) else None
 
 
-def _classify_payload(payload: object, step: object) -> tuple[float | None, str, str, float | None]:
-    def refuse(reason: str) -> tuple[None, str, str, None]:
-        return None, POOL_UNKNOWN, reason, None
+def _check_step(envelope: Message, column_status: object) -> None:
+    """The app must have finished with the step: an ERROR_MESSAGE step, DONE or ERROR, never cut off."""
+    step_type = envelope.one(1, int)
+    if step_type is not None and step_type != _ERROR_MESSAGE_STEP:
+        raise _Refused("step_type_mismatch")
+    if column_status is not None and type(column_status) is not int:
+        raise _Refused("damaged_payload")
+    statuses = [status for status in (envelope.one(4, int), column_status) if status is not None]
+    # A step cut off by a quit or a crash may be resumed by the desktop itself after a restart
+    # (`enable-resume-conversations-from-restart`, Check 7). Until that is measured, a send could be the second.
+    if _STEP_INTERRUPTED in statuses:
+        raise _Refused("interrupted_unmeasured")
+    if any(status not in (_STEP_DONE, _STEP_ERROR) for status in statuses):
+        raise _Refused("step_not_finished")
 
-    envelope = decode(payload)
-    if envelope is None:
-        return refuse("damaged_payload")
+
+def _check_effect(error_message: Message) -> None:
+    effect = error_message.one(6, int)
+    if effect is not None and effect not in _FINISHED_EFFECTS:
+        raise _Refused(_EFFECT_REASONS.get(effect, "effect_unknown"))
+
+
+def _check_error_id(error: Message, step: object) -> None:
+    trajectory, separator, index = (error.text(6) or "").rpartition("-")
+    if type(step) is not int or step < 0 or not trajectory or not separator or index != str(step):
+        raise _Refused("error_id_step_mismatch")
+
+
+def _usage_limit(error: Message, metadata: dict) -> dict:
+    """Check 4's measured stop: 429, RESOURCE_EXHAUSTED and QUOTA_EXHAUSTED with the reset written in it."""
+    statuses = [status for field in (2, 9) if (status := error.text(field)) is not None]
+    if not statuses or not all(
+        status == _RESOURCE_EXHAUSTED or status.startswith(_RESOURCE_EXHAUSTED + " (code 429):")
+        for status in statuses
+    ):
+        raise _Refused("error_status_mismatch")
+    reset = metadata.get("quotaResetTimeStamp")
+    if reset is None or reset == "":
+        raise _Refused("missing_reset_time")
+    if not isinstance(reset, str) or not _RESET_TIME.fullmatch(reset):
+        raise _Refused("invalid_reset_time")
     try:
-        error = envelope.child(envelope.one(24, bytes))
+        reset_at = datetime.fromisoformat(reset.upper()).timestamp()
+    except (ValueError, OverflowError, OSError):
+        raise _Refused("invalid_reset_time") from None
+    return {"category": failures.USAGE_LIMIT, "reason": "quota_exhausted",
+            "blocked_pool": pool_for_model(metadata.get("model")), "reset_at": reset_at,
+            "stopped_at": _stop_time(reset_at, metadata.get("quotaResetDelay")),
+            "limit_type": "unknown", "uncertain": False}
+
+
+def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, str]:
+    """(category, reason) in the order of the Desktop's own classifier (Check 7), each never-recovered kind first."""
+    if reason in _MONEY_REASONS:
+        return "terminal_policy", "credits_or_spend"
+    if reason in _PERMISSION_REASONS or any(metadata.get(key) for key in _PERMISSION_LINKS):
+        return "terminal_permission", "verification_required"
+    if code in (_GRPC_UNAUTHENTICATED, 401):
+        return "terminal_auth", "unauthenticated"
+    if code == 429 and reason == _QUOTA_EXHAUSTED:
+        return failures.USAGE_LIMIT, "quota_exhausted"
+    if reason in _CAPACITY_REASONS:
+        return "server_5xx", "capacity_exhausted"
+    if code in (429, _GRPC_RESOURCE_EXHAUSTED) and reason == _RATE_LIMIT_EXCEEDED:
+        return "rate_limit_transient", "rate_limit_exceeded"
+    if reason is not None:
+        # Another quota name (MODEL_QUOTA_EXHAUSTED, a Workspace quota) or a reason no source names: the app's generic.
+        return failures.UNKNOWN, "unknown_error_reason"
+    if code is None:
+        return failures.UNKNOWN, "missing_error_code"
+    if code == _GRPC_RESOURCE_EXHAUSTED:
+        return "rate_limit_transient", "resource_exhausted"
+    if code in (_GRPC_INTERNAL, _GRPC_UNAVAILABLE) or 500 <= code <= 599:
+        return "server_5xx", "server_error"
+    if code == _GRPC_DEADLINE_EXCEEDED:
+        return "timeout", "deadline_exceeded"
+    if code == 429:
+        # Neither the long-term quota nor the short rate limit: the app shows its generic banner.
+        return failures.UNKNOWN, "quota_reason_missing"
+    return failures.UNKNOWN, "unknown_error_code"
+
+
+def _classify_payload(entry: dict, conversation_pool: str) -> dict:
+    envelope = decode(entry["step_payload"])
+    if envelope is None:
+        raise _Refused("damaged_payload")
+    try:
+        _check_step(envelope, entry.get("step_status"))
+        error_message = envelope.child(envelope.one(24, bytes))
+        _check_effect(error_message)
+        error = error_message.child(error_message.one(3, bytes))
+        _check_error_id(error, entry.get("step_index"))
         code = error.one(7, int)
-        if code in _TRANSIENT_CODES:
-            return refuse("transient_error")
-        if code != 429:
-            return refuse("error_code_mismatch")
-        statuses = [status for field in (2, 9) if (status := error.text(field)) is not None]
-        if not statuses or not all(
-            status == _RESOURCE_EXHAUSTED or status.startswith(_RESOURCE_EXHAUSTED + " (code 429):")
-            for status in statuses
-        ):
-            return refuse("error_status_mismatch")
-        trajectory, separator, index = (error.text(6) or "").rpartition("-")
-        if type(step) is not int or step < 0 or not trajectory or not separator or index != str(step):
-            return refuse("error_id_step_mismatch")
-        detail = _detail(error)
-        if detail.get("reason") != "QUOTA_EXHAUSTED":
-            return refuse("unknown_error_reason")
-        metadata = detail.get("metadata", {})
-        if not isinstance(metadata, dict):
-            return refuse("damaged_payload")
-        reset = metadata.get("quotaResetTimeStamp")
-        if reset is None or reset == "":
-            return refuse("missing_reset_time")
-        if not isinstance(reset, str) or not _RESET_TIME.fullmatch(reset):
-            return refuse("invalid_reset_time")
-        try:
-            reset_at = datetime.fromisoformat(reset.upper()).timestamp()
-        except (ValueError, OverflowError, OSError):
-            return refuse("invalid_reset_time")
+        info, delay = _details(error)
+        metadata = info.get("metadata", {})
+        category, reason = _kind(code, info.get("reason"), metadata)
+        if category == failures.USAGE_LIMIT:
+            return _usage_limit(error, metadata)
     except (ValueError, RecursionError):
-        return refuse("damaged_payload")
-    return (reset_at, pool_for_model(metadata.get("model")), "quota_exhausted",
-            _stop_time(reset_at, metadata.get("quotaResetDelay")))
+        raise _Refused("damaged_payload") from None
+    found = {"category": category, "reason": reason}
+    if category in failures.TRANSIENT:
+        # The server's RetryInfo is the least the first wait may be (ladder.py), as Codex's Retry-After was. A wait
+        # past what the engine keeps (a day) would be cut to the ladder's own: leave such a stop for a person.
+        wait = math.ceil(delay) if delay else None
+        if wait is not None and failures.wait_seconds(wait) is None:
+            return {"category": failures.UNKNOWN, "reason": "retry_delay_beyond_a_day"}
+        model_pool = pool_for_model(metadata.get("model"))
+        found.update(blocked_pool=model_pool if model_pool != POOL_UNKNOWN else conversation_pool,
+                     retry_after=wait, uncertain=False)
+    return found
 
 
 def classify_error(entry: dict | None, *, conversation_model: str | None = None) -> dict:
-    """Classify one type-17 step and expose only its scheduling facts."""
+    """Classify one type-17 step and expose only its scheduling facts.
+
+    `recoverable` is the category's own (failures.is_recoverable) once every guard passed. A refusal keeps
+    `category` None and names its reason; a kind that is never recovered keeps its category and an unknown pool.
+    `entry` is a history.read_error_steps row; the source sets `summary_cut_off` when the conversation's summary
+    says its turn was killed or interrupted.
+    """
+    conversation_pool = pool_for_model(conversation_model)
     result = {
         "recoverable": False,
         "category": None,
         "conversation_model": conversation_model,
-        "conversation_pool": pool_for_model(conversation_model),
+        "conversation_pool": conversation_pool,
         "blocked_pool": POOL_UNKNOWN,
         "reason": "unmeasured:A-M2",
         "awaits": AWAITS_MEASUREMENTS,
     }
-    if isinstance(entry, dict) and "step_payload" in entry:
-        reset_at, blocked_pool, reason, stopped_at = _classify_payload(entry["step_payload"], entry.get("step_index"))
-        result.update(reason=reason, awaits=())
-        if reset_at is not None:
-            result.update(recoverable=True, category=failures.USAGE_LIMIT, blocked_pool=blocked_pool,
-                          reset_at=reset_at, stopped_at=stopped_at, limit_type="unknown", uncertain=False)
+    if not isinstance(entry, dict) or "step_payload" not in entry:
+        return result
+    result["awaits"] = ()
+    try:
+        if entry.get("summary_cut_off"):
+            raise _Refused("interrupted_unmeasured")
+        found = _classify_payload(entry, conversation_pool)
+    except _Refused as refused:
+        result["reason"] = refused.reason
+        return result
+    result.update(found, recoverable=failures.is_recoverable(found["category"]))
+    if not result["recoverable"]:
+        result["blocked_pool"] = POOL_UNKNOWN
     return result

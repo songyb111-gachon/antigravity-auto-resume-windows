@@ -8,9 +8,11 @@ import sqlite3
 from ..domain import ids
 from . import paths
 from .paths import assert_safe_read_path, conversation_db, summaries_db
-from .wire import MAX_BYTES
+from .wire import MAX_BYTES, decode
 
 IDLE_STATUSES = ("IDLE", "CASCADE_RUN_STATUS_IDLE")
+# CascadeTrajectorySummary fields 23 `killed` and 25 `interrupted` (Check 7).
+_CUT_OFF_FIELDS = (23, 25)
 _OPTIONAL_SUMMARY_COLUMNS = (
     "title",
     "workspace_uris",
@@ -27,6 +29,25 @@ def _open_readonly(db_path: Path) -> sqlite3.Connection:
     connection.execute("PRAGMA query_only = ON")
     connection.execute("PRAGMA trusted_schema = OFF")
     return connection
+
+
+def _cut_off(row: sqlite3.Row) -> bool:
+    """Whether `raw_summary` (CascadeTrajectorySummary, Check 7) says the turn was killed (23) or interrupted (25).
+
+    No summary blob is no evidence either way. A blob that cannot be read counts as cut off: such a turn is never
+    recovered until the desktop's own resume after a restart is measured, so doubt must not open a send.
+    """
+    kind = row["raw_summary_type"]
+    if kind == "null":
+        return False
+    summary = decode(row["raw_summary"]) if kind == "blob" else None
+    if summary is None:
+        return True
+    try:
+        flags = [summary.one(number, int) for number in _CUT_OFF_FIELDS]
+    except ValueError:
+        return True
+    return any(flags)
 
 
 def list_conversations(home: Path, *, include_subagents: bool = False) -> list[dict]:
@@ -54,8 +75,15 @@ def list_conversations(home: Path, *, include_subagents: bool = False) -> list[d
             "killed",
             *present_optional,
         ]
+        if "raw_summary" in cols:
+            selected += [
+                "CASE WHEN typeof(raw_summary) = 'blob' AND length(raw_summary) <= ? "
+                "THEN raw_summary END AS raw_summary",
+                "typeof(raw_summary) AS raw_summary_type",
+            ]
         rows = connection.execute(
-            f"SELECT {', '.join(selected)} FROM conversation_summaries"
+            f"SELECT {', '.join(selected)} FROM conversation_summaries",
+            (MAX_BYTES,) if "raw_summary" in cols else (),
         ).fetchall()
     finally:
         connection.close()
@@ -77,6 +105,7 @@ def list_conversations(home: Path, *, include_subagents: bool = False) -> list[d
             "last_user_input_step_index": row["last_user_input_step_index"],
             "not_fully_idle": bool(row["not_fully_idle"]),
             "killed": bool(row["killed"]),
+            "cut_off": _cut_off(row) if "raw_summary" in cols else False,
         }
         for col in _OPTIONAL_SUMMARY_COLUMNS:
             entry[col] = row[col] if col in present_optional else None
@@ -126,7 +155,7 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
         return []
     path = assert_safe_read_path(path.resolve(strict=True))
     query = (
-        "SELECT idx, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
+        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
         "THEN step_payload END AS step_payload, "
         "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx < err.idx) AS user_step_index "
         "FROM steps AS err WHERE step_type = 17"
@@ -136,7 +165,7 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
         query += " AND idx = (SELECT MAX(idx) FROM steps WHERE step_type IN (14, 15, 17))"
     with closing(_open_readonly(path)) as db:
         rows = db.execute(query + " ORDER BY idx DESC", (MAX_BYTES,)).fetchall()
-    return [{"step_index": row["idx"], "step_payload": row["step_payload"],
+    return [{"step_index": row["idx"], "step_status": row["status"], "step_payload": row["step_payload"],
              "user_step_index": row["user_step_index"]} for row in rows]
 
 
