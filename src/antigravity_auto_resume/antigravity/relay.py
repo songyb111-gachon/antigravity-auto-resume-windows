@@ -48,7 +48,7 @@ def atomic_json(path: Path, row: dict) -> None:
     temporary = Path(stream.name)
     try:
         with stream:
-            stream.write(json.dumps(row).encode("ascii"))
+            stream.write(json.dumps(row, allow_nan=False).encode("ascii"))
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -71,7 +71,7 @@ def append_event(path: Path, row: dict) -> None:
     try:
         if not config.is_link(path):
             with path.open("ab", buffering=0) as stream:
-                stream.write((json.dumps(row) + "\n").encode("ascii"))
+                stream.write((json.dumps(row, allow_nan=False) + "\n").encode("ascii"))
     except OSError:
         pass
 

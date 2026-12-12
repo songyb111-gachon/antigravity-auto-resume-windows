@@ -77,7 +77,10 @@ class RelayTests(unittest.TestCase):
                "text": TEXT, "created_at": created, "expires_at": created + relay.MAX_REQUEST_AGE}
         row.update(changes)
         path = self.root / "requests" / f"{request_id}.json"
-        relay.atomic_json(path, row)
+        # Written as another program might, Infinity included: the product's own writer refuses NaN and Infinity,
+        # and the relay must refuse a request carrying one.
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(json.dumps(row).encode("ascii"))
         return path, row
 
     def result(self, path):
@@ -353,7 +356,8 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(manifest["displayName"], "Antigravity Auto Resume")
         self.assertEqual(manifest["version"], config.version())
         with tempfile.TemporaryDirectory(prefix="installed product ") as temporary:
-            home = Path(temporary)
+            # The long form: the runtime is found by resolving, and a runner's TEMP can be an 8.3 short name.
+            home = Path(temporary).resolve()
             plugin_home = home / "installed plugin"
             rendered = relay.render_plugin_commands(PLUGIN, plugin_home, home=home)
             sidecar = rendered["sidecars/relay/sidecar.json"]
@@ -400,7 +404,7 @@ class PluginTests(unittest.TestCase):
                     [sys.executable, "-I", "-B", str(PLUGIN / "scripts" / "on_stop.py"), str(ROOT / "src"),
                      str(home / "unused-default")],
                     input=json.dumps({"conversationId": CONVERSATION, "lastUserInput": TEXT}), capture_output=True,
-                    env=environment, text=True, creationflags=NO_WINDOW, timeout=5, check=True,
+                    env=environment, text=True, encoding="utf-8", creationflags=NO_WINDOW, timeout=5, check=True,
                 )
                 self.assertEqual(json.loads(run.stdout), {"decision": "stop"})
                 self.assertEqual(list(path.parent.iterdir()), [path])
