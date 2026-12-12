@@ -16,7 +16,9 @@ properties intact.
   installing a release needs a Python of their own. Adding a tested version never moves the
   bundled runtime. `tests/test_python_support.py` fails if the workflows, or the minimum this
   page and the README state, stop agreeing with that file.
-- The ChatGPT/Codex desktop app, if you want to run anything beyond the unit tests.
+- The Google Antigravity 2.0 desktop app is not needed for the unit tests, and nothing in them starts it.
+  If you run the product against a real installation, use a conversation of your own that you can
+  lose, and never point a test or a tool at your real Antigravity data under `.gemini`.
 - .NET Framework 4.8 (already on every supported Windows) to build the three C#
   programs — the window, the MCP launcher (`gui/McpLauncher.cs`) and the setup program (`build/setup/`, built by
   `build/make_setup.py`). The window is
@@ -40,9 +42,16 @@ python -m unittest discover -s tests
 
 Set `PYTHONPATH=src` first, or run from a checkout where `src` is importable.
 
-The suite uses fakes and temporary directories. It never contacts the ChatGPT app, never
-sends a message to a Codex conversation, and never writes to your real registry. The live
-read-only checks stay skipped unless you set `CODEX_AR_LIVE=1` on Windows.
+The suite uses fakes and temporary directories. A test that needs a conversation builds an
+Antigravity home of its own in a temporary folder - the summaries database, a conversation's
+step records and its transcript, in the layout the product reads (`SyntheticDesktopHome` in
+`tests/test_antigravity_engine.py`) - and the send relay's tests run it against a fake
+`agentapi` (`tests/test_antigravity_relay.py`). It never starts Antigravity or `agy`, never
+reads or writes your real Antigravity data under `.gemini`, never sends a prompt or a message
+into a conversation, and never writes to your real registry. The live read-only checks stay
+skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.
+<!-- TODO(port): tests/test_integration_live.py still reads the Codex home and `codex.exe`; the sentence above
+     about the live checks holds for Antigravity only once that module is ported. -->
 
 Other parts skip quietly when the tool they need is missing, so a green run is not always a
 full run. The schema-migration and downgrade tests build their databases from the store
@@ -52,13 +61,13 @@ a shallow clone has none, which is why CI checks out the full history).
 and `tests/test_gui_json.py` need the in-box C# compiler.
 
 What a green run does and does not establish is set out capability by capability in
-[`docs/FEATURE_MATRIX.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/FEATURE_MATRIX.md), and the checks
+[`docs/FEATURE_MATRIX.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/FEATURE_MATRIX.md), and the checks
 no suite can make - a real install, a real interruption, a real send - are the procedure in
-[`docs/LIVE_ACCEPTANCE.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/LIVE_ACCEPTANCE.md).
+[`docs/LIVE_ACCEPTANCE.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/LIVE_ACCEPTANCE.md).
 
 ### In parts
 
-The suite is long - a lane took 78 to 103 minutes on GitHub's runners in September 2026 - so CI runs
+The suite is long - a single lane takes well over an hour on one machine - so CI runs
 every lane in parts, one job each, and you can run it in parts on your own machine.
 `scripts/test_parts.py` is the one place the suite is split. It deals the test files into N parts,
 balanced by how long each file took in that lane when it was last measured (`tests/data/durations.json`),
@@ -72,7 +81,7 @@ python scripts/test_parts.py --lane advanced --parallel 8   # the advanced editi
 python scripts/test_parts.py                                # the whole suite: `unittest discover` itself
 ```
 
-It sets `PYTHONPATH` and `CODEX_AR_EDITION` for the lane itself - `standard`, `advanced`, or
+It sets `PYTHONPATH` and `ANTIGRAVITY_AR_EDITION` for the lane itself - `standard`, `advanced`, or
 `release` (the two suites the release runs before it builds) - gives each part of a parallel run its
 own `TEMP` and `TMP`, and starts every child with no console window. Parallel parts share the machine,
 so the speed-up is what your processor has to spare. The window tests
@@ -139,6 +148,9 @@ A failed run on `main` gets one more try: `.github/workflows/rerun-once.yml` rer
 once, on the first attempt only. A runner's hiccup then does not leave the README's badge saying
 failing, and a fault that comes back fails the second attempt too and stays on the badge. It checks
 nothing out and runs nothing of the repository's.
+<!-- TODO(port): only `.github/workflows/test.yml` is switched on in this repository so far; `durations.yml`,
+     `rerun-once.yml`, `release.yml`, `sync-ko.yml`, `ko-watch.yml` and the community workflows are held in
+     `.github/workflows-disabled/` until the first release. This page describes them as they will run. -->
 
 ## Measuring the window
 
@@ -154,38 +166,39 @@ py build/measure_window.py --tree <another checkout>
 
 Timings belong to a machine, so the suite asserts none of them; what it holds is the behaviour the
 speed comes from, such as `tests/test_gui_v069_idle.py`, which fails if an unchanged snapshot makes
-the window fill a list or rebuild the safety checks again. The v0.6.9 numbers are in that file's
-header and in the changelog.
+the window fill a list or rebuild the safety checks again.
 
 ## Validating plugin metadata
 
-The plugin manifest, the marketplace index and the MCP companion file are covered by
-`tests/test_plugin.py`. Run the suite after touching any of them; it checks the manifest
-against the fields Codex actually accepts, and it fails if the repository manifest starts
-declaring an MCP server (see below).
+The product's own Antigravity plugin - the folder `antigravity-plugin/` that the setup program copies
+into Antigravity's plugins folder, with its manifest, the send relay (`antigravity-plugin/sidecars/relay/`)
+and the hook script - is covered by `tests/test_antigravity_relay.py`. It runs the relay against a fake
+`agentapi` and holds it to the rules that make it safe: one request sends one untouched argument, a request
+that is not bound to the watcher's identity and the conversation home is refused before any child process
+starts, an uncertain send is never repeated, and the relay's logs hold no content. The repository manifest
+(`plugin/plugin.json`) and the MCP companion file are covered by `tests/test_plugin.py`. Run the suite after
+touching any of them; `tests/test_plugin.py` holds the manifest to a fixed set of top-level fields, and it
+fails if the repository manifest starts declaring an MCP server (see below).
 
 ## Building a release
 
-This section describes the release process as it is from v0.6.0. The split of the release
-workflow into build and publish jobs, the actions pinned to commits, Dependabot, the
-reproducible executables, the CRLF checkout and the executables' version resources are new in
-v0.6.0. Every archive from v0.5.0 through v0.5.7 was built by the earlier
-single-job workflow, which referred to its actions by floating tags, and with executables that
-cannot be reproduced.
+This section describes the release process: a release workflow split into build and publish jobs, its
+actions pinned to commits, Dependabot, reproducible executables, a CRLF checkout and version resources in
+the executables.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File build/make_gui.ps1
 python build/make_release.py
 python build/make_release.py --edition advanced
-python build/smoke_archive.py build/dist/CodexAutoResume-v<version>-win-x64.zip <version>
+python build/smoke_archive.py build/dist/AntigravityAutoResume-v<version>-win-x64.zip <version>
 ```
 
-The first builds `CodexAutoResumeSettings.exe` and `codex-auto-resume-mcp.exe`, makes them
+The first builds `AntigravityAutoResumeSettings.exe` and `antigravity-auto-resume-mcp.exe`, makes them
 reproducible (below), and prints the compiler it used and each executable's SHA-256; it
 needs `python` on `PATH` for that step. The second downloads the pinned embeddable Python
 (checksum-verified), assembles the payload, and writes the ZIP and its SHA-256 into
-`build/dist/`; with it comes each edition's setup program, `CodexAutoResume-Setup-v<version>.exe` and
-`CodexAutoResume-Advanced-Setup-v<version>.exe`, with their `.sha256` files.
+`build/dist/`; with it comes each edition's setup program, `AntigravityAutoResume-Setup-v<version>.exe` and
+`AntigravityAutoResume-Advanced-Setup-v<version>.exe`, with their `.sha256` files.
 
 What an archive takes from `assets/` and `scripts/` is named file by file in `build/make_release.py`
 (`SHIPPED_ASSETS`, `SHIPPED_SCRIPTS`), so a new picture or script stays out of the release until it
@@ -208,7 +221,7 @@ release exists: "the build works" and "what people download works" are different
 and only the second is a promise to anybody.
 
 Releases are published by the tagged GitHub Actions workflow, not from a developer machine.
-From v0.6.0 it has two jobs. `build` runs the repository's code - the tests and the build
+It has two jobs. `build` runs the repository's code - the tests and the build
 scripts - with a read-only token that checkout does not leave on disk. `publish` holds the
 rights to create the release and attest it, runs none of the repository's scripts or tests, and
 runs only on a tag push. Every action the workflows use is pinned to a full commit SHA.
@@ -229,8 +242,8 @@ pre-release carries says whether a person can notice what it brings:
   notice: a new feature, or a change they can see or feel. Once a version has had a beta, every
   later pre-release of it is a `-beta.N`; it never goes back to an alpha.
 - **No suffix** - the release - once every stage is done and live acceptance
-  ([`docs/LIVE_ACCEPTANCE.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/LIVE_ACCEPTANCE.md))
-  has passed in both editions.
+  ([`docs/LIVE_ACCEPTANCE.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/LIVE_ACCEPTANCE.md))
+  has passed in each edition the release ships.
 
 The plain word is its stage's first pre-release, so the second is `.2`: there is no `.0` or `.1`,
 and the number is written in ASCII digits, from 2 to 999, with no leading zero. The words are in
@@ -243,20 +256,12 @@ them to it. The release workflow builds each such tag and publishes it as a pre-
 becomes the latest release; the executables' file version is `X.Y.Z.0` for every one of them, and
 the product version beside it carries the whole name.
 
-A bootstrap reads only the words and numbers of its own day: the ones published before the
-numbered pre-releases read no number after `-alpha` or `-beta`, and cannot tell an installation at
-one from none. They cannot be changed, so a pre-release whose version the newest published
-bootstrap cannot read says so in its changelog entry, naming those copies
-(`tests/test_legacy_bootstraps.py` fails until it does).
-
 ### Making the build reproducible
 
 The build is designed so that, from a fresh clone, with the same build of the in-box
 compiler and the same Python build, the same source produces the same archive, byte for
 byte, and a rebuild of a tag can be compared with the published digest. How far that has
-been verified is set out below. It applies only to a tag whose source contains
-`build/normalize_pe.py`, and no release from v0.5.0 through v0.5.7 has one. What it
-relies on:
+been verified is set out below. What it relies on:
 
 - **The executables.** The in-box C# compiler has no `/deterministic` switch, and two builds
   of the same source differ, as measured, in exactly two fields: the COFF header's timestamp and the
@@ -273,7 +278,7 @@ relies on:
 - **The archive.** `build/make_release.py` fixes the file order, the entry timestamps and
   the compression level, and writes no build-host path. The `zipfile` and `zlib` modules
   that write it still come from the Python that runs it, so for a comparison use the
-  Python line the tag's release workflow used (3.14 from v0.6.19-beta.3 on, 3.13 before it), or at least the same zlib build: on
+  Python line the tag's release workflow used (`release_build` in `scripts/python_support.json`), or at least the same zlib build: on
   Windows, Python 3.14 and later use zlib-ng, which can compress the same files to
   different bytes.
 - **Line endings.** The archive packs source files, so their line endings are part of its
@@ -283,8 +288,8 @@ relies on:
   continue if the digests differ, and `tests/test_reproducible.py` compiles a real program
   twice with the real compiler and holds the normaliser to the two-field claim. It also
   compiles a program with a long string `switch` and checks the normaliser refuses it, and
-  holds the window's own source to having no such `switch`. That rule was learned from the
-  first v0.6.3 release run, whose two builds differed and which published nothing.
+  holds the window's own source to having no such `switch`. That rule was learned from a
+  release run whose two builds differed and which published nothing.
 
 How far that has been verified: two local builds, and a build from a separate clone,
 produced identical executables; the archive writer reproduced a published archive byte
@@ -294,111 +299,94 @@ compiler, which is why `make_gui.ps1` prints it, and on the Python that writes t
 
 ### Rebuilding a tag and comparing digests
 
-For a tag whose source contains `build/normalize_pe.py`, start from a fresh clone, so
-`.gitattributes` decides the line endings rather than an old checkout, and build with the
-Python line that tag's release workflow used - 3.14 from v0.6.19-beta.3 on, 3.13 before it:
+For a tag, start from a fresh clone, so `.gitattributes` decides the line endings rather
+than an old checkout, and build with the Python line that tag's release workflow used
+(`release_build` in `scripts/python_support.json`):
 
 ```powershell
-git clone --branch v<version> --depth 1 https://github.com/songyb111-gachon/codex-auto-resume-windows.git
-cd codex-auto-resume-windows
+git clone --branch v<version> --depth 1 https://github.com/songyb111-gachon/antigravity-auto-resume-windows.git
+cd antigravity-auto-resume-windows
 powershell -ExecutionPolicy Bypass -File build/make_gui.ps1
 python build/make_release.py
-Get-Content .\build\dist\CodexAutoResume-v<version>-win-x64.zip.sha256
+Get-Content .\build\dist\AntigravityAutoResume-v<version>-win-x64.zip.sha256
 ```
 
 Compare the digest with the published `.sha256` and with the version's entry in
-[`scripts/release.json` on `main`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/scripts/release.json).
+[`scripts/release.json` on `main`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/scripts/release.json).
 If they differ, compare the `compiler` line and the two executable digests `make_gui.ps1`
 printed with the same lines in the release run's log, while GitHub still retains that log,
 and compare the files inside the two archives;
-[`docs/VERIFY.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md)
+[`docs/VERIFY.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md)
 has a snippet that does that without extracting either. If every file matches and the
-archive digest still differs, look at the Python and zlib that wrote the archive. A tag
-whose source has no `build/normalize_pe.py` predates all of this - that is every release
-from v0.5.0 through v0.5.7 - and its executables will not match.
+archive digest still differs, look at the Python and zlib that wrote the archive.
 
 ### After a release is published: pin its digest
 
-The Codex plugin installs the release by downloading it, so it needs to know what the
+The setup program and the bootstrap install a release by downloading it, so they need to know what the
 archive should hash to. `scripts/release.json` maps a version to that digest, and a version
-has no entry there until its archive exists (the v0.5.2 to v0.5.4 tags carried a `null`
-placeholder, which the bootstrap treats the same as no entry; v0.5.0 and v0.5.1, published
-before the table existed, have none at all). The archive contains `release.json`
+has no entry there until its archive exists. The archive contains `release.json`
 itself, so it cannot carry its own digest, and the pin is taken from the published file
 rather than from a local rebuild because it has to describe the bytes people download - and
-a runner build matching a local one is the part that has not been verified. Absent and
-`null` mean the same thing to the bootstrap, so there is no placeholder to add before
+a runner build matching a local one is the part that has not been verified. A missing entry and
+a `null` one mean the same thing to the bootstrap, so there is no placeholder to add before
 tagging and none to find afterwards: publishing adds the key.
 
 So, once the release is up:
 
-1. Download the published `CodexAutoResume-v<version>-win-x64.zip`.
+1. Download the published `AntigravityAutoResume-v<version>-win-x64.zip`.
 2. `Get-FileHash <zip> -Algorithm SHA256` — and check it against the published `.sha256`.
 3. Put that digest in `scripts/release.json` under the version - under `sha256` for the standard archive, and
    under the `advanced` table's `sha256` for the advanced one - and commit.
 
-A planned pre-release - a suffixed tag such as `v0.6.9-alpha` - is not pinned at all. The
+A planned pre-release - a suffixed tag such as `v<version>-alpha` - is not pinned at all. The
 table's keys are releases, `releases/latest` never answers with a pre-release, and the check that
 a tagged version carries a pin is told about it by the `prerelease` list in `scripts/release.json`
-instead. From v0.6.11 the update check can offer a newer pre-release, and installs it only on a
+instead. The update check can offer a newer pre-release, and installs it only on a
 person's yes, against the `.sha256` published beside it - the weaker case below, said as such. That list may name the version under
 development and nothing else, so the next bump has to remove the entry
 (`tests/test_convergence.py` fails until it does).
 
-Until that commit exists, the plugin verifies against the published `.sha256` sidecar
+Until that commit exists, the bootstrap verifies against the published `.sha256` sidecar
 instead and says so when it runs. That is weaker — the sidecar comes from the same origin
-as the archive — so it is worth closing rather than leaving. The commit does not reach the
-plugin copy an install registers: that copy carries the archive's own `release.json`, so
+as the archive — so it is worth closing rather than leaving. The commit does not reach an
+installed copy: that copy carries the archive's own `release.json`, so
 for its own version it keeps falling back to the sidecar (or, with `-ArchivePath`, to no
 comparison) and says so.
 
 ### Do not change a published version
 
-`v0.5.4` is meant to name one archive, with one SHA-256, for as long as the release exists.
+A published `v<version>` is meant to name one archive, with one SHA-256, for as long as the release exists.
 There is no supported way to change the bytes behind a published version, and the release
-workflow, since v0.5.4, refuses to try: publishing stops if the version already has
-assets.
+workflow refuses to try: publishing stops if the version already has assets.
 
-This is not tidiness. The plugin's bootstrap pins a version's digest and refuses anything
+This is not tidiness. The bootstrap pins a version's digest and refuses anything
 else, so replacing a published archive either breaks every install of that version or -
 worse - succeeds with bytes the pinned digest does not describe. Two people installing
-"v0.5.4" a month apart have to get the same thing.
+the same version a month apart have to get the same thing.
 
 So a correction gets a new version. If a published archive turns out to be wrong, bump the
 version, tag, and publish that; the mistaken release stays as a record of what was actually
 released, which is the point of a release.
 
-That refusal is the workflow's rule, not GitHub's. The releases from v0.5.0 through v0.5.7
-are not GitHub "immutable releases" - a repository setting; GitHub reports each of them as
-not immutable - so someone with write access could still replace an asset by hand. What
+That refusal is the workflow's rule, not GitHub's: unless the repository's "immutable
+releases" setting is on, someone with write access could still replace an asset by hand. What
 would show it is the digest pinned on `main`, and the build provenance attestation checked
 against the release workflow and the tag, which is why
-[`docs/VERIFY.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md)
+[`docs/VERIFY.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md)
 tells users to check both.
 
-The manual dispatch still exists. From v0.6.0 it is a dry run: point it at any ref and it
+The manual dispatch is a dry run: point it at any ref and it
 builds, tests and verifies with a read-only token, then keeps the archive as a workflow
 artifact. The publish job runs only on a tag push, so a dispatch of the main-branch workflow
-cannot create or change a release. That is new in v0.6.0. In the earlier single-job workflow,
-which built every archive from v0.5.0 through v0.5.7, a dispatch ran with the workflow's write
-permissions. In its v0.5.2 and v0.5.3 versions, a dispatch given a tag rebuilt that tag and
-replaced the release's assets (`--clobber`). Those copies of the workflow remain at those tags,
-and someone with write access can still dispatch them. Dispatched on its own tag, such a copy
-first tries to create that version's release, which fails because the release exists, so it
-reaches the replace step only when run from a branch that holds it. In its v0.5.0 to v0.5.3
-versions, a dispatch started on a tag with no release yet could also create that release (in
-v0.5.2 and v0.5.3, from a build of the ref named in its `tag` input), with no attestation. In
-its versions from v0.5.4 on, a dispatch started on a tag, while that version had no assets yet,
-could publish and attest a build of any ref whose `plugin.json` declared that tag's version;
-the attestation records which event started the run.
+cannot create or change a release.
 
 > Actions → **release** → Run workflow → optionally set **ref**.
 
 ### Changing anything visual
 
 Colours, the icon and the generated files that carry them are covered in
-[`docs/BRAND.md`](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/BRAND.md).
-The short version: the palette lives in `src/codex_auto_resume/brand/`, `gui/Brand.cs`
+[`docs/BRAND.md`](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/BRAND.md).
+The short version: the palette lives in `src/antigravity_auto_resume/brand/`, `gui/Brand.cs`
 and `assets/brand/icon.svg` are generated from it, and `tests/test_brand.py` regenerates
 both and compares. Do not write a colour literal into the window or the panel stylesheet.
 `tests/test_gui_theme.py` refuses one - a literal, a named colour, or a light brand colour
@@ -415,15 +403,18 @@ real.
 The repository manifest declares only `skills`. The release build adds `mcpServers` to the
 copy it packs beside the bundled interpreter. That split is deliberate: the MCP server runs
 on the interpreter that ships in the release archive, so declaring it in the repository would
-make a marketplace install from GitHub register a command that is not there. Please do not
+make anything that reads the repository's manifest register a command that is not there. Please do not
 "fix" that by moving the declaration into the manifest — the build refuses to run if both
 declare it.
+<!-- TODO(port): the MCP server, its panel and this manifest are still the inherited Codex-era ones; PORT-MAP's row "Codex plugin +
+     MCP settings panel" has not decided what replaces them. Revisit this section and "Validating plugin
+     metadata" when it does. -->
 
 ## Translations
 
 The interface speaks twenty-two languages, and every word of it - the Dashboard, the popup and
-menu, notifications, the panel in Codex and the continuation message - comes from a catalog:
-`src/codex_auto_resume/locales/<locale>.json`, one per language. Arabic and Hebrew were held
+menu, notifications, the panel and the continuation message - comes from a catalog:
+`src/antigravity_auto_resume/locales/<locale>.json`, one per language. Arabic and Hebrew were held
 (`l10n.HELD`, empty now) until every surface mirrored right to left; a language added later can be
 held the same way, complete and audited but offered nowhere. English (`en.json`) is the
 source. Every other catalog is a translation of it, and at runtime English fills in any key a
@@ -487,21 +478,19 @@ Korean checks and main cannot grow a Korean file back. And dev is tested as main
 release's suite on what is left, so a test that reads a Korean page without asking `tests/languages.py`
 whether this checkout holds one fails on dev - not on main, or in the release.
 
-`ko` was an independent fork until v0.5.5, with its own copy of the engine, the installer,
-the workflows and the tests. It ended up three releases behind while still telling Korean
-readers that the tool made no network request and that installing meant downloading a
-release archive. That is what a second copy of a codebase does when somebody has to
-remember to merge it.
-
-So the code on `ko` is main's code, and the only difference is the language of the
-documents. To change something there:
+The code on `ko` is main's code, and the only difference is the language of the
+documents: a second copy of a codebase goes stale when somebody has to remember to merge it, and
+a stale Korean page would tell its readers about a tool that no longer exists. To change
+something there:
+<!-- TODO(port): this repository has only `main` so far (and no `*.ko.md` pages); the dev / main / ko split described
+     here is established before the first release (plans/HANDOFF Next 5). -->
 
 - **code, installer, workflows, tests** — change them on `dev`; they reach `main` at the
   next promotion and `ko` at the sync after it.
 - **Korean prose** — change the `.ko.md` file on `dev`, beside its English page.
   `scripts/ko_branch.json` maps each one to the English page it replaces. What stays English is listed there too, with the
-  reason: the licence, because a translated licence is a second licence, the Codex
-  skill, because it instructs Codex rather than a person, the maintainer's winget note, and the file the generator writes for ko.
+  reason: the licence, because a translated licence is a second licence, the
+  skill, because it instructs the agent rather than a person, the maintainer's winget note, and the file the generator writes for ko.
 
 `python scripts/ko_sync.py --check` on dev shows what a sync would do without writing anything.
 Adding a Korean page means adding the file and its mapping entry in the same commit;
@@ -521,7 +510,7 @@ records that somebody did.
 
 ## Screenshots
 
-`python build/make_screenshots.py` renders the whole set from the working tree - every Dashboard page, the Codex
+`python build/make_screenshots.py` renders the whole set from the working tree - every Dashboard page, the
 panel, the popup and the notification card, in English and Korean, and some of them also in Japanese,
 Simplified Chinese and German - into
 `assets/` with copies in `docs/images/`. The motion pictures, the social preview and the Advanced page's stills
@@ -560,7 +549,7 @@ process of its own: the windows' jobs all at once, and the others half the proce
 never more than eight (`--jobs N` says how many). Stopping a run - Ctrl+C, or a job the run cannot
 read - ends every job it started and starts no other, and a job ended so closes its windows with it;
 a run killed outright takes its jobs with it too, since they run in a Windows job of the run's.
-Since v0.6.20 the window's stills are drawn offscreen at a pinned 150 %, with nothing on the screen (BRAND.md, *Redrawing anything*). What follows holds for `--capture`, which photographs real windows and needs a monitor at 150 % as the primary.
+The window's stills are drawn offscreen at a pinned 150 %, with nothing on the screen (BRAND.md, *Redrawing anything*). What follows holds for `--capture`, which photographs real windows and needs a monitor at 150 % as the primary.
 The window is photographed as soon as it says that the page it opened on is drawn from the bridge's
 answers and holds still, rather than a fixed fifteen seconds after it started:
 `build/capture_window.ps1` hands it the name of an event to set, through a variable only the capture
@@ -578,14 +567,14 @@ while, and the foreground window's caption comes out active - and a picture whos
 all the same is taken again, and after five tries not kept.
 
 It needs Windows, Microsoft Edge (it is what renders the panel), and
-`build/CodexAutoResumeSettings.exe` already built — run
+`build/AntigravityAutoResumeSettings.exe` already built — run
 `powershell -ExecutionPolicy Bypass -File build/make_gui.ps1` first. The first run also
 downloads the pinned embeddable Python into `build/cache/`.
 
-They are pinned to light. The product follows the reader's Windows and Codex themes at
+They are pinned to light. The product follows the reader's Windows theme at
 runtime; the pictures do not, so that a gallery looks like one product and a build on a
-machine in dark mode produces the same bytes as a build on one in light mode. Since v0.6.6 that
-holds for the notification card as well, which until then was pictured in both themes. The Design
+machine in dark mode produces the same bytes as a build on one in light mode. That holds for the
+notification card as well. The Design
 is pinned the same way: every picture is Soft's but the designs' own.
 
 `assets/screenshots.json` records a digest of every input each image was rendered from.
@@ -624,9 +613,8 @@ python build/make_screenshots.py --cards
 ```
 
 Windows' own notification, which appears instead wherever a card must not, is not pictured. The
-shell draws it in the machine's theme, so a capture cannot be pinned, and the one this
-repository carried until v0.6.5 had fallen behind the product — no Open Dashboard button, the
-old identifier line — before anything noticed. If you photograph one for an issue, never
+shell draws it in the machine's theme, so a capture cannot be pinned, and a picture of one would
+fall behind the product before anything noticed. If you photograph one for an issue, never
 photograph a real conversation: it shows the conversation's identifier, and a screenshot of a
 real one publishes it permanently.
 
@@ -639,8 +627,7 @@ photographed, with the same offsets, because the bridge behind it runs on the re
 told, through a variable only the generator sets, to print that moment as the popup's and the
 panel's, in UTC: every date and time of day it prints, such as History's, is moved by as much. So a
 countdown, a chip, a count and a time of day say the same on all four pictures, a run on another day
-draws History again byte for byte, and its times do not depend on the PC's time zone; until
-v0.6.12-alpha History printed the day the pictures were drawn.
+draws History again byte for byte, and its times do not depend on the PC's time zone.
 
 **To audit the look, draw both themes side by side.** The committed pictures are the light theme's
 only. For a change to how the product looks, draw contact sheets of the window's Overview and
@@ -669,9 +656,11 @@ to them rather than working around it.
   account name.
 - **UUIDs in tracked files are obviously synthetic.** Use the project's fixture family,
   `0a1b2c3d-0001-7000-8000-000000000001` and friends, or a repeated-nibble value such as
-  `22222222-2222-7222-8222-222222222222`. Never a conversation id copied out of real Codex
-  state — real ones are UUIDv7 values with a timestamp prefix and are trivially recognisable.
-- **No copied runtime state.** Databases, logs and `config/` are never tracked. If you need
+  `22222222-2222-7222-8222-222222222222`. Never a conversation id copied out of a real Antigravity
+  conversation or its local data: a real id names a real conversation, and a fixture that carries one
+  publishes it.
+- **No copied runtime state.** Databases, logs and `config/` are never tracked, and nothing is copied out of
+  a real Antigravity home. If you need
   evidence that something behaves a certain way, write a fixture that shows the structure with
   synthetic values, the way `docs/evidence/` does.
 - **No real process ids, ports or machine-specific paths** in comments, docs or fixtures.
@@ -693,8 +682,17 @@ fail without it:
   worst a malformed settings file can do is make recovery more conservative;
 - the text of a Custom message is written only through the Dashboard's control layer, never
   through an MCP tool, and its placeholders stay a whitelist;
-- no front end - the Dashboard, the notification-area popup, the panel in Codex - gains a way
-  to put a continuation into Codex. The watcher is the only thing that sends.
+- a quota stop is the app's own "quota reached" error record, which carries the reset time - never the
+  "0% left" display - and nothing is sent before that reset time has passed;
+- a conversation is continued only once the quota pool that stopped it has reset: never because the
+  other pool is free, and never by switching the conversation's model;
+- delivery counts only when the product's marker appears in a new user turn of that exact
+  conversation, read from the conversation's own local record; the relay's "accepted" alone is not
+  delivery, and an uncertain send is never sent again;
+- the send relay sends one message into one conversation and does nothing else. The token Antigravity
+  gives it is used only to send and is never stored or logged, and no private interface is called;
+- no front end - the Dashboard, the notification-area popup, the panel - gains a way
+  to put a continuation into Antigravity. The watcher is the only thing that asks the relay to send.
 
 If you are unsure whether a change crosses one of those lines, open an issue first and say
 what you are trying to achieve — there is usually a way to get there that keeps the property.
@@ -721,102 +719,10 @@ in a commit like any other.
   the test above also requires the same ids in the same order, naming the same tests. Then record
   it with `python scripts/ko_sync.py --reviewed docs/STANDARDS.md`.
 
-## Sending a compatibility report
-
-A report about a Codex version is written on your own machine by
-[codex-compat-reporter](https://github.com/songyb111-gachon/codex-compat-reporter), from this
-installation's own records: counts, states and times, no conversation text and no identifiers. Read
-the file before you send it. It reaches GitHub only as a pull request you open, from a branch whose
-name starts with `compat-report/` - the reporter's `submit` opens it from
-`compat-report/codex-cli-<version>` - and that pull request adds exactly one new file, at
-
-    docs/evidence/community/<your GitHub login>/codex-cli-<version>.json
-
-where `<version>` is the report's own `codex_version` and the login is the one that opens the pull
-request (and the report's `reporter.github_login`). One opened by hand from another branch
-(`patch-1`, say, GitHub's name for an edit on the web) is refused by the check: the filer below
-answers for `compat-report/` branches only. Reports are add-only: one per GitHub login per
-Codex version, and a filed report is never edited. A pull request that changes anything else, adds
-a second file, or adds one at a path already filed on the base or on `main` is refused, and so is a
-folder that differs from a filed one only in letter case, since Windows opens the two as one.
-
-The pull request is judged by `.github/workflows/community-report.yml`, which runs `main`'s own
-check (`build/community_check.py`) on `pull_request_target`, so no pull request can change the check
-it is judged by. It checks out the base commit under a read-only token and no secret, and reads your
-commits as data with git plumbing only: nothing in them is checked out, merged or run
-([SECURITY.md](SECURITY.md) has the whole list). The file must be at most 1 MB, UTF-8 JSON in the
-report format with exactly its keys, read by `build/community_report.py`, the one reader of a
-report. Its fingerprint has to be a setup that could have written it - the Codex version in the
-grammar the product names engines by, a product version that is one of this repository's releases
-and was out before the report was written, a plain reporter release from 1.0.0 on, Windows 10 or
-later - and its times ones the machine could have recorded. A report with at least one record must
-not repeat the records of a report already filed for the same version; a report with no records is
-never refused as a copy. The levels and verdict a report claims are recomputed from what it
-measured and only ever lowered, so a hand-edited conclusion does not survive. The Codex version
-is written the one way the product writes it (no leading zero, no alpha `.0`), and the login may
-not be a name Windows keeps for a device (`con`, `nul`, `com1` and the rest), since no Windows
-checkout could hold that folder.
-
-A report that passes is filed with no step by the maintainer, by
-`.github/workflows/community-file.yml`: usually within minutes of the check finishing, and
-otherwise on its daily run. It judges the report again, against `main` as it is by then, with the
-same check, and files this project's own regeneration of it - never your bytes: every conclusion
-recomputed from your records and every sentence replaced by ours. Your pull request is then closed,
-not merged, with one comment that says where the file went. That one comment is edited, never
-repeated, whenever what it says changes. What a maintainer used to decide is now a rule, and a
-report that meets one waits rather than being refused:
-
-- the account has to be at least 30 days old; a younger one's pull request is closed, with the date
-  it can be sent again;
-- one open report pull request per account at a time; another is closed, and can be sent again
-  once the first is closed;
-- at most 3 reports are filed from one account, and 5 for one Codex version, in any 7 days; more
-  wait, with the date they are looked at again;
-- a Codex version older than those the project's own compatibility data names waits for the
-  maintainer; a newer one is filed while fewer than five such versions have reports;
-- a report that a recovery failed on a version this project's own evidence verifies waits for the
-  maintainer, who looks at that first;
-- nothing is filed while `main`'s own tests are failing, or while filing is paused.
-
-A waiting pull request's comment gives the reason and when it is looked at again; there is nothing
-for you to do. A refused one's says, line by line, what to do about each reason; a new commit on
-it is judged again, and one refused and left unchanged for 14 days is closed. One report pull
-request per account is open at a time, and the reporter's `submit` keeps to that, so sending the
-report again starts by closing the refused one - its comment says so. Filing is paused by the
-repository variable `COMMUNITY_AUTOFILE` (anything but unset or `on`), an account's reports are
-refused by listing its numeric id in `COMMUNITY_BLOCKED`, and the maintainer's own tool can still
-file a report that waits or is refused that way, or withdraw one; the pull request of a report it
-files is then closed as filed, with the same one comment.
-
-Once filed, a report counts towards *Reported by others* beside its Codex version on the
-Dashboard's Diagnostics page ([GUIDE.md](GUIDE.md#requirements) says how it is counted), from the
-next release on: the same commit that files it writes `docs/evidence/community/index.json`, the
-folder's README and the counts in `src/codex_auto_resume/data/reported.json` again, with the same
-code whoever files (`build/community_report.py`), and `tests/test_reported_data.py` holds the
-files, the index, the README and the shipped counts to each other. The commit names your login and
-your account's numeric id, which is what the weekly limits count. A report file the index does not
-list counts nowhere, which is why your pull request stays green under the ordinary tests. A report
-found to be wrong is withdrawn in the open, by removing its file and its index entry together, and
-the account and that Codex version are listed in `docs/evidence/community/withdrawn.json` (created at the first withdrawal), so the
-same report is not filed again; the account's reports on other Codex versions are judged like any
-other. No report enters the compatibility data, and none changes a tier.
-
-A report may also carry the records an advanced-edition feature carried by a route of its own, kept
-apart under a key of their own (codex-compat-reporter 1.5.4 on). They are held to the same rules as any
-record, counted by the same rule into the advanced edition's own Reported counts beside the version
-in the index and the folder's README, and never into the verdict, a level or the counts a release
-ships.
-
-**Credit, only if you ask for it.** A report written with `report --credit` (the reporter window's
-check box, unticked unless you tick it) says `"credit": true` and nothing more. When such a report
-is filed, the login of the pull request's author - as GitHub reports it for your account, never
-anything typed into the file - is added once to [CONTRIBUTORS.md](CONTRIBUTORS.md), at the end of the
-people who helped, in one fixed sentence ("reported compatibility on Codex" and the version), and to
-the README's thanks line. A login that is listed already is not added again, and a bot or the
-maintainer is never added. Whatever stops a filing stops its credit (the switch, a blocked account, a
-red `main`). A report withdrawn later leaves its credit as it is: you did report; the maintainer
-removes a credit by hand only if the report was abusive. Without `credit`, nothing about you is
-written anywhere outside your report's own folder.
+<!-- TODO(port): "Sending a compatibility report" was the Codex-version report flow (codex-compat-reporter and the
+     community-report / community-file workflows, now held in .github/workflows-disabled/). Antigravity has no
+     reporter yet, so the section is gone; its anchor #sending-a-compatibility-report is linked from GUIDE.md and
+     PRIVACY.md. Bring it back for Antigravity versions if the community reports are ported. -->
 
 ## How the code is layered
 
@@ -832,10 +738,11 @@ never up.
   The standard library only, and only the parts of it that touch no clock, file or process.
 - **Policy and translation** — the settings schema, the continuation builder, the catalogs,
   paths and the product version, and the log.
-- **Adapters** — everything that touches the outside: the store, Codex's files and processes,
-  Windows (the registry, the Start menu shortcut, PowerShell, notifications), and the
-  compatibility registry.
-- **The engine** — decides and schedules. It reaches Codex and the store through what it is
+- **Adapters** — everything that touches the outside: the store, Antigravity's local data
+  (read-only: the conversation summaries database and a conversation's step records and transcript)
+  and the send relay's request files, and Windows (the registry, the Start menu shortcut, PowerShell,
+  notifications).
+- **The engine** — decides and schedules. It reaches Antigravity and the store through what it is
   given rather than by importing them.
 - **Control** — the one layer a front end calls.
 - **Front ends** — the command line, the bridge the settings window talks to, the MCP server
@@ -845,7 +752,7 @@ never up.
 up, a module with no layer, and an import cycle. Where the code does not match the map yet,
 the test lists the real exceptions, and each one fails the test once it is gone, so those
 lists only shrink. A rule about a module holds for everything inside it once it is a package,
-and for the packages the split creates (`codex/`, `win/`, `ui/`, `mcp/`) before they exist, so
+and for the packages the split creates (`antigravity/`, `win/`, `ui/`, `mcp/`) before they exist, so
 moving code under a new name does not take it out of a rule. The same file lists every import
 made inside a function, with its reason; a new one needs a line there. `tests/test_sizes.py`
 gives every module a budget of 700 lines, and holds each module already over it to exactly the
@@ -877,13 +784,13 @@ refuses both shapes, and fails when a `.py` file under `src/` is not tracked, be
 untracked module is invisible to every scan while the suite still runs it.
 
 Some paths are contracts with programs outside the package and do not move:
-`src/auto_resume.py` (it is in users' sign-in entries) and `src/codex_auto_resume/cli.py` (an
-older launcher, already installed in a user's home, looks for both), and the module names
+`src/auto_resume.py` (it is in users' sign-in entries) and `src/antigravity_auto_resume/cli.py` (a
+launcher installed in a user's home looks for both), and the module names
 the settings window, the MCP launcher, the bootstrap and the release check call.
 `tests/test_structural_invariants.py` pins them.
 
 What the bridge and the MCP server answer is a contract too: the settings window and the
-panel in Codex read those answers by field name, and nothing else connects them to the Python.
+panel read those answers by field name, and nothing else connects them to the Python.
 `tests/golden/` holds one file per bridge command and per MCP tool, made by
 `tests/wiregolden.py` in a scratch installation with the clock, the paths and the machine
 pinned. `tests/test_wire_goldens.py` makes them again on every run and compares them byte for
@@ -893,7 +800,7 @@ means to alter an answer regenerates them with `python -X utf8 tests/wiregolden.
 and the diff is reviewed with the change.
 
 Some rules are stated in one place on purpose: which wait a record goes back to, what a claim
-costs its budgets, whether a record may be sitting in Codex's queue, how a command opens the
+costs its budgets, whether a record may have a send in flight, how a command opens the
 state, which settings are the user's own words, and a few more. `tests/test_single_rules.py`
 pins what every caller gets from each of them, and fails when a second implementation of one
 appears anywhere in the package. Call the one that exists - `machine.waiting_state`,
@@ -934,10 +841,10 @@ wrote a line.
 
 To read it by release instead:
 
-- from v0.6.5 on, each release arrives on `main` as one merge commit, so
+- each release arrives on `main` as one merge commit, so
   `git log --first-parent main` is one line per release;
-- for every release, including the older ones, the changelog entry links the commits it
-  contains, and `git log --oneline v0.6.3..v0.6.4` shows the same range in a clone;
+- for every release, the changelog entry links the commits it
+  contains, and `git log --oneline v<previous>..v<version>` shows the same range in a clone;
 - `git tag` lists the releases themselves.
 
 Nothing about the history is rewritten to make it shorter: the published tags, the digests

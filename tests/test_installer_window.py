@@ -643,7 +643,7 @@ class FlowTests(unittest.TestCase):
         # The words of one English sentence the old reading ran together; the generated ko branch's changelog is the
         # Korean one, which says it in its own words.
         if not languages.generated_ko_branch():
-            self.assertIn("Initial Antigravity 2.0 port", real.replace("\r\n", "\n"))
+            self.assertIn("The first release: Antigravity conversations continue", real.replace("\r\n", "\n"))
 
     def test_the_setup_window_opens_in_the_installations_own_look(self):
         """The acceptance's setup window was dark - Windows' app mode - while the Dashboard and the uninstall window

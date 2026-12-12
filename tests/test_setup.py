@@ -632,7 +632,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue(make_setup.NAMES[edition].endswith("-v{version}.exe"))
 
 
-RELEASES = "https://github.com/songyb111-gachon/codex-auto-resume-windows/releases"
+RELEASES = "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases"
 LATEST = RELEASES + "/latest"
 # The first release published with the setup programs.
 SETUP_SINCE = (0, 1, 0)
@@ -697,7 +697,7 @@ class DocsTests(unittest.TestCase):
                 if not korean:
                     # The guide names the release the setup programs start with; the README says instead where
                     # the setup program's link is, on every release page, which the check above keeps true.
-                    self.assertIn("at the top of every" if name.startswith("README") else "from v0.6.11 on",
+                    self.assertIn("at the top of every" if name.startswith("README") else "(every release",
                                   section, "where the setup program is, and since which release")
 
     def test_the_recommended_route_comes_first(self):

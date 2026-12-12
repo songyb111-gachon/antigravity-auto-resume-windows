@@ -400,7 +400,7 @@ class ScriptTests(unittest.TestCase):
         guide = (ROOT / "docs" / "GUIDE.md").read_text(encoding="utf-8")
         silent = guide.index("`-Silent` installs without a question")
         self.assertLess(silent, guide.index("`-DesktopShortcut`"))
-        self.assertLess(guide.index("`-DesktopShortcut`"), guide.index("From v0.6.16 an installation also appears"))
+        self.assertLess(guide.index("`-DesktopShortcut`"), guide.index("An installation also appears"))
         self.assertIn("`-NoDesktopShortcut`", guide)
 
 

@@ -11,51 +11,51 @@ ko-KR locale), schema 1.12.0:
 
 | Edition | Package identifier | Installer it points at |
 | --- | --- | --- |
-| Standard | `songyb111-gachon.CodexAutoResume` | `CodexAutoResume-Setup-vX.Y.Z.exe` |
-| Advanced | `songyb111-gachon.CodexAutoResume.Advanced` | `CodexAutoResume-Advanced-Setup-vX.Y.Z.exe` |
+| Standard | `songyb111-gachon.AntigravityAutoResume` | `AntigravityAutoResume-Setup-vX.Y.Z.exe` |
+| Advanced | `songyb111-gachon.AntigravityAutoResume.Advanced` | `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe` |
 
 Both are the release's one-file Setup programs, installer type `exe`, scope `user`, no elevation, x64. The ZIP
 archives do not fit: winget can run a nested installer of a known type from inside a ZIP, and `Install.cmd` is
 none of them. Nor is either a portable package: the installer registers a sign-in start, a Start Menu entry and
-the Codex plugin, none of which a portable layout carries.
+copies the product's Antigravity plugin into Antigravity's plugins folder, none of which a portable layout carries.
 
 `scripts/release.json` pins the archives, not the Setup programs, so each Setup program's SHA-256 comes from the
 `.sha256` file published beside it (the same `<sha256>  <name>` file every release asset has).
 
 ## What the installer gives winget
 
-From v0.6.16 both Setup programs meet what the community repository asks of an installer:
+Both Setup programs meet what the community repository asks of an installer:
 
-- **Silent install.** `CodexAutoResume-Setup-vX.Y.Z.exe -Silent` (and the Advanced one) asks nothing and waits for
+- **Silent install.** `AntigravityAutoResume-Setup-vX.Y.Z.exe -Silent` (and the Advanced one) asks nothing and waits for
   no key, and shows no window: without it the Setup program is the installer window, which winget never sees.
   The manifest's `Silent` and `SilentWithProgress` switches are both `-Silent`, which makes no Desktop shortcut and
-  leaves one that is there. Exit codes are the ones the
-  installer has always had; 14, the other edition being installed (nothing changed, nobody to ask), is listed under
+  leaves one that is there. Exit codes are the installer's own; 14, the other edition being installed (nothing changed, nobody to ask), is listed under
   `ExpectedReturnCodes` with a link to EDITIONS.md.
 - **An entry in Add or remove programs**, so `winget list`, `winget upgrade` and `winget uninstall` find the
-  installation: HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CodexAutoResume (the advanced edition:
-  CodexAutoResumeAdvanced), with `DisplayName` "Codex Auto Resume" ("Codex Auto Resume Advanced"), `DisplayVersion`,
+  installation: HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\AntigravityAutoResume (the advanced edition:
+  AntigravityAutoResumeAdvanced), with `DisplayName` "Antigravity Auto Resume" ("Antigravity Auto Resume Advanced"), `DisplayVersion`,
   `Publisher` "songyb111-gachon", `InstallLocation`, `UninstallString`, `QuietUninstallString` (with `-Silent`),
   `NoModify`, `NoRepair` and `DisplayIcon` (the installed program's icon). The manifest's `AppsAndFeaturesEntries` repeats the name, publisher and version, which is
   how winget matches them. Both uninstall commands run the installer's kept copy of itself in
-  `%USERPROFILE%\.codex-auto-resume\uninstall\`: the quiet one directly, with `-Silent` and no window, and the other
-  through the installation's Dashboard program (`CodexAutoResumeSettings.exe --uninstall <that script>`), which shows
-  it in the installer window. An installation under `CODEX_AUTO_RESUME_PLUGIN_HOME` has no
+  `%USERPROFILE%\.antigravity-auto-resume\uninstall\`: the quiet one directly, with `-Silent` and no window, and the other
+  through the installation's Dashboard program (`AntigravityAutoResumeSettings.exe --uninstall <that script>`), which shows
+  it in the installer window. An installation under `ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME` has no
   entry, and so is not one winget sees.
 
-`build/winget_manifests.py` writes nothing for an earlier version without `--draft` (`UNATTENDED_FROM` in it is
-0.6.16). The switch and the entry are held by `tests/test_add_remove.py` and `tests/test_winget_manifests.py`.
+`build/winget_manifests.py` writes nothing for a version before `UNATTENDED_FROM` without `--draft`.
+<!-- TODO(port): `UNATTENDED_FROM` in build/winget_manifests.py is still Codex Auto Resume's 0.6.16, so it refuses this product's first versions without --draft; the code, not this note, needs the change. -->
+The switch and the entry are held by `tests/test_add_remove.py` and `tests/test_winget_manifests.py`.
 
 ## Making the files, after a final release
 
 1. The release is published and its archives are pinned in `scripts/release.json` (CONTRIBUTING, "After a release
    is published: pin its digest"). The generator refuses a version whose archive has no pin, and a pre-release.
-2. Download the two small files `CodexAutoResume-Setup-vX.Y.Z.exe.sha256` and
-   `CodexAutoResume-Advanced-Setup-vX.Y.Z.exe.sha256` into an empty folder (the Setup programs themselves are
+2. Download the two small files `AntigravityAutoResume-Setup-vX.Y.Z.exe.sha256` and
+   `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe.sha256` into an empty folder (the Setup programs themselves are
    not needed), for instance with `gh release download vX.Y.Z --pattern "*Setup*.sha256" --dir <folder>`.
 3. `python build/winget_manifests.py --version X.Y.Z --from-dir <folder>` writes
-   `build/dist/winget/manifests/s/songyb111-gachon/CodexAutoResume/X.Y.Z/` and
-   `.../CodexAutoResume/Advanced/X.Y.Z/` (`--out` changes the base; `--sha256 standard=<hex>` gives a digest by
+   `build/dist/winget/manifests/s/songyb111-gachon/AntigravityAutoResume/X.Y.Z/` and
+   `.../AntigravityAutoResume/Advanced/X.Y.Z/` (`--out` changes the base; `--sha256 standard=<hex>` gives a digest by
    hand).
 
 ## Checking and submitting

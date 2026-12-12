@@ -2,24 +2,31 @@
 
 This is the current development direction for Antigravity Auto Resume from v0.1.0.
 
-This is a **planned roadmap, not a promise**. Details may change as Google Antigravity 2.0 evolves or as target measurements settle each interface.
+This is a **planned roadmap, not a promise**. Details may change as Google Antigravity 2.0 evolves or as measurements of it settle each interface.
 
 ---
 
-## v0.1.0 — Initial Antigravity 2.0 Windows port 🚧
+## v0.1.0 — The first release: the standard edition for the Antigravity desktop app 🚧
 
-Starts Antigravity Auto Resume at version 0.1.0 from the Codex Auto Resume v0.6.26 Python base:
+The first release, published as a pre-release after a live check on a real PC, with the final following if nothing is found wrong. Based on Codex Auto Resume v0.6.26, it carries the standard edition only:
 
-- isolated Windows product identity, install location, registry keys, mutexes, protocol scheme, and package names so it never collides with Codex Auto Resume;
-- safe public repository configuration with automated writing workflows disabled and no Codex release feeds active;
-- read-only Antigravity 2.0 desktop conversation and transcript readers for settled layout items (`A-M1`, `A-M8`), with fail-closed stubs refusing to send for unmeasured items (`A-M2` through `A-M10`).
+- a quota stop of a Google Antigravity 2.0 desktop conversation (the 5-hour or the weekly limit) is read from Antigravity's own local records, read-only, with the reset time the stop carries; the Gemini and the Claude/GPT quotas are kept apart, and a conversation is never continued because the other quota is free;
+- one continuation is sent into that exact conversation, by its UUID, only after that reset time, only while the desktop app runs and never during a running turn, through this product's own Antigravity plugin and its send relay;
+- delivery is proven by the product's marker in a new user turn of that conversation, and a send that cannot be confirmed is never repeated; AI credits are never spent on the product's own initiative;
+- its own Windows identity - install folder, registry keys, mutexes, URL protocol and names - so it runs beside an installed Codex Auto Resume and never touches it; the Dashboard, tray, notices, power action, start at sign-in, setup program, uninstall and languages as Codex Auto Resume has them.
 
 ---
 
-## v0.2.0 — Post-measurement live recovery and agy CLI support
+## v0.2.0 — The advanced edition and `agy` command-line conversations
 
-Planned once target measurements (`A-M2` through `A-M10`) are recorded and verified:
+Planned once the advanced edition's capabilities are judged again for Antigravity (most of Codex Auto Resume's are Codex-only):
 
-- quota-stop classification, reset-time extraction, AI-credit no-spend proof, and safe single-conversation send channel for the desktop app;
-- verified delivery confirmation in `transcript_full.jsonl`;
-- optional advanced-edition support for `agy` CLI conversations once measured on Windows.
+- the advanced edition, with the capabilities that carry over to Antigravity, each off until it is turned on;
+- `agy` command-line conversations, in the advanced edition only, once their behaviour on Windows is measured;
+- recovery of other stops Antigravity records, once each is measured and can be named.
+
+---
+
+## Later
+
+- Other operating systems than Windows, separately, after the Windows app.
