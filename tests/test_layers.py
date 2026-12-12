@@ -299,9 +299,6 @@ PURE_STDLIB = {"__future__", "abc", "collections", "contextlib", "copy", "datacl
 # Target rules that do not hold yet: the real edges that break them. Each fails the test the
 # day it no longer exists, so these only shrink.
 ENGINE_EXCEPTIONS = {
-    (_q("engine.detect"), _q("codex")): "source.detect() is imported and called directly rather than "
-                                          "reached through the source the engine is given "
-                                          "(engine/ports.py, step 8)",
 }
 UI_EXCEPTIONS = {
     (_q("ui.popup.model"), _q("reasons")): "the popup asks the reason registry for a label key, whether a "

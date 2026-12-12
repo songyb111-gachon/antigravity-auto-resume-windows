@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from .. import failures, guards, ladder, machine, needsyou
 from ..machine import OBSERVING, TERMINAL, WAITING, WATCHED
-from ..codex import HistoryNotYet, admissible as admissible_failure, detect
+from ..domain.errors import HistoryNotYet, admissible as admissible_failure, detect
 from ..domain import ids, skips
 from ..domain.plug import DEFER, PACED_AS, Alternative, Point
 from .compaction import COMPACTED
@@ -208,8 +208,7 @@ class DetectMixin:
             found = (self.source.latest_failures(since, needs_you=kinds, **extra) if kinds
                      else self.source.latest_failures(since, **extra))
         except HistoryNotYet:
-            # v0.6.26 final: a fresh home - its state holds no conversation, and Codex makes its history with the first
-            # one it saves - has nothing to detect yet: a detection that read nothing, not one that could not read.
+            # A fresh home only gains history with its first saved conversation. There is nothing to detect yet.
             return
         for raw in found:
             shape, admissible = raw.pop("shape", None), raw.pop("admissible", False)

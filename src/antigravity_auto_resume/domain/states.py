@@ -135,7 +135,8 @@ def plain_move_allowed(old: str, new: str) -> bool:
 # Each caller's window of a plausible time, in seconds since 1970. They do not agree, and
 # that is kept as it is - known drift, for v0.6.8 to settle: see epoch().
 EPOCH_STORE = (0, 253402300799)            # the store: the epoch to the last second of 9999
-EPOCH_CODEX = (946684800, 4102444800)      # Codex's history and the registry: 2000 to 2100
+EPOCH_HISTORY = (946684800, 4102444800)    # turn records: 2000 to 2100
+EPOCH_CODEX = EPOCH_HISTORY               # compatibility registry and legacy adapter
 EPOCH_USAGE = (1, 4102444800)              # the App Server's usage windows: to 2100
 
 

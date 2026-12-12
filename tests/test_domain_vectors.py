@@ -48,7 +48,7 @@ from test_store import failure, raw, raw_row  # noqa: E402
 from antigravity_auto_resume import (cli, control, diagnostics, logbook, machine, mcpserver,  # noqa: E402
                                codex, notify, settings, store as store_module, windows)
 from antigravity_auto_resume.control import ControlError  # noqa: E402
-from antigravity_auto_resume.domain import ids  # noqa: E402
+from antigravity_auto_resume.domain import errors, ids  # noqa: E402
 from antigravity_auto_resume.store import Store, StoreError  # noqa: E402
 
 THREAD = "0a1b2c3d-0000-4000-8000-00000000000a"
@@ -89,9 +89,8 @@ def detected(completed, ordinal) -> str:
     low, high = machine.EPOCH_CODEX
     if low <= completed <= high:
         return codex.detect(row)["interruption_id"]
-    # Patched where it is used, not where it is re-exported: `normalize` reads the time, and
-    # since v0.6.10-alpha it lives in `codex/values.py` and holds its own reference to `epoch`.
-    with patch.object(codex.values, "epoch", return_value=True):
+    # Open the range in the shared turn validator; these vectors exercise the id formula.
+    with patch.object(errors, "epoch", return_value=True):
         return codex.detect(row)["interruption_id"]
 
 

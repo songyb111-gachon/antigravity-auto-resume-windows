@@ -351,7 +351,7 @@ EDGES = {
     # the engine the question about the internet (win/power.py, win/network.py).
     ("watcher", "platform"),
 
-    ("engine", "codex"), ("engine", "machine"), ("engine", "policy"), ("engine", "scheduler"),
+    ("engine", "machine"), ("engine", "policy"), ("engine", "scheduler"),
     ("engine", "words"),
 
     ("scheduler", "machine"), ("scheduler", "policy"),

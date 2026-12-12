@@ -6,10 +6,9 @@ here, so two readers cannot disagree about what a value means.
 from __future__ import annotations
 
 import json
-import math
 
 from .. import failures, machine
-from ..domain import ids, pools
+from ..domain import errors
 
 
 MAX_SCAN_BYTES = 8 * 1024 * 1024
@@ -71,7 +70,7 @@ EXEC_FORK_ORIGINATORS = frozenset({"codex_exec"})
 # Nor is codex_exec: on the app's row it is a fork of an exec run (issue #66), and a standalone exec run's row says exec.
 NOT_DESKTOP_ORIGINATORS = frozenset({"codex_vscode"})
 
-KNOWN_STATUSES = machine.TURN_STATUSES - {"other"}      # Codex's own four; "other" is ours
+KNOWN_STATUSES = errors.KNOWN_STATUSES
 
 # Item types that count as a turn having produced something. Anything Codex adds later
 # does not count until it is added here on purpose.
@@ -100,28 +99,12 @@ def _json(value):
 
 
 def normalize(row) -> dict | None:
-    """Normalize just the required scalar fields, discarding raw error text."""
+    """Classify the Codex error and pass only scalar evidence to the turn contract."""
     if not isinstance(row, dict):
         return None
-    tid, turn = row.get("thread_id"), row.get("turn_id")
-    status = row.get("status")
-    ordinal = row.get("ordinal", row.get("rollout_ordinal"))
-    if (not ids.is_uuid(tid) or not ids.is_uuid(turn)
-            or not isinstance(status, str) or status not in KNOWN_STATUSES
-            or type(ordinal) is not int or ordinal < 0):
-        return None
-    started, completed = row.get("started_at"), row.get("completed_at")
-    if not epoch(started) or (completed is not None and not epoch(completed)):
-        return None
-    if completed is not None and completed < started:
-        return None
-    wait = None
-    if "category" in row:
-        # Already normalized once: keep the decision rather than reclassifying from
-        # fields that no longer exist, so normalize() stays idempotent.
-        category = row["category"] if row["category"] in failures.CATEGORIES else None
-        wait = failures.wait_seconds(row.get("retry_after"))
-    else:
+    record = dict(row, ordinal=row.get("ordinal", row.get("rollout_ordinal")))
+    # A row already normalized keeps its category, so it can be read again without raw evidence.
+    if "category" not in record:
         if "error_json" in row:
             err = _json(row["error_json"])
             info = err.get("codexErrorInfo") if isinstance(err, dict) else None
@@ -129,22 +112,12 @@ def normalize(row) -> dict | None:
         else:
             info = row.get("error_info", row.get("codexErrorInfo"))
             text = row.get("message")
-        # The raw error is classified here and then dropped: only the category name
-        # continues past this point, so no error text can reach state, logs or a toast.
-        category = failures.classify(info, text) if status == "failed" else None
-        # v0.6.11: a Retry-After the structured error names, kept as a number of seconds for a
-        # temporary failure only - the least its first wait may be (ladder.py) - and nothing else.
-        wait = failures.retry_after(info) if category in failures.TRANSIENT else None
-    found = {"thread_id": tid, "turn_id": turn, "status": status,
-             "started_at": started, "completed_at": completed,
-             "ordinal": ordinal, "category": category}
-    if wait is not None and category in failures.TRANSIENT:
-        found["retry_after"] = wait
-    for key in ("conversation_pool", "blocked_pool"):
-        pool = row.get(key)
-        if isinstance(pool, str) and pool and pool in pools.STORED_POOLS:
-            found[key] = pool
-    return found
+        # Only the category continues past this point, so no error text reaches state, logs or notices.
+        # The structured Retry-After is the least the first wait may be (ladder.py), for temporary errors only.
+        category = failures.classify(info, text) if row.get("status") == "failed" else None
+        record["category"] = category
+        record["retry_after"] = failures.retry_after(info) if category in failures.TRANSIENT else None
+    return errors.normalize(record)
 
 
 def error_shape(row) -> dict:

@@ -441,15 +441,13 @@ class NotARecoveryEngineTests(ControlTestCase):
                        "antigravity_auto_resume/rescan.py",
                        # v0.6.26: the watch loop's judge of its own looks (engine/impossible.py), pure.
                        "antigravity_auto_resume/runtime/loop.py"},
-            # Since v0.6.10-alpha the engine is a package, and the one module of it that reads
-            # Codex directly is `engine/detect.py` - the exception `tests/test_layers.py`
-            # names, in the place it now lives.
+            # The engine's detection reads the shared contract and has no Codex imports.
             # `windows` is the front of the Codex adapter since v0.6.10-alpha and imports the
             # package it re-exports; it holds no logic of its own.
             # The registry's io half reads Codex's databases for its local checks: compat/cache.py,
             # evaluator.py and views.py since v0.6.10-alpha, which compatio.py was.
             "codex": {package % name for name in ("controlcli", "windows")}
-                      | {"antigravity_auto_resume/engine/detect.py", "antigravity_auto_resume/runtime/app.py",
+                      | {"antigravity_auto_resume/runtime/app.py",
                          "antigravity_auto_resume/compat/cache.py", "antigravity_auto_resume/compat/evaluator.py",
                          "antigravity_auto_resume/compat/views.py",
                          # v0.6.16-beta.3: and the check reads each Codex home it knows (checkup.py).

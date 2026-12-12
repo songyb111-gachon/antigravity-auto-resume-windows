@@ -11,36 +11,16 @@ import math
 import re
 
 from .. import failures
-from ..domain import ids
+from ..domain import errors, ids
 from .values import _json, _turn_status, epoch, error_shape, normalize
 
 
 def detect(row) -> dict | None:
-    """A failed turn this tool is willing to recover, or None.
-
-    `unknown` and every terminal category stop here: they are never registered, so
-    they can never be retried by a later change somewhere else in the pipeline.
-    """
-    normalized = normalize(row)
-    if (normalized is None or normalized["status"] != "failed"
-            or not failures.is_recoverable(normalized["category"] or "")
-            or normalized["completed_at"] is None):
-        return None
-    normalized["interruption_id"] = ids.interruption_id(
-        *(normalized[k] for k in ("thread_id", "turn_id", "completed_at", "ordinal")))
-    return normalized
+    return errors.detect(normalize(row))
 
 
 def _needing(row, kinds):
-    """A failed turn whose category is one of `kinds`, normalized as `detect` normalizes one and with
-    the id it would have - or None. Never passed to `detect`, and never registered."""
-    normalized = normalize(row)
-    if (normalized is None or normalized["status"] != "failed"
-            or normalized["category"] not in kinds or normalized["completed_at"] is None):
-        return None
-    normalized["interruption_id"] = ids.interruption_id(
-        *(normalized[k] for k in ("thread_id", "turn_id", "completed_at", "ordinal")))
-    return normalized
+    return errors.needing(normalize(row), kinds)
 
 
 def judge(row, needs_you=frozenset(), admissible=False, shapes=False) -> dict | None:
@@ -98,7 +78,7 @@ def admissible(row) -> dict | None:
     """A failed turn of a kind the standard edition never recovers alone and the edition's plug may
     take up (failures.ADMISSIBLE, domain/plug.py P17), as `detect` has a failure, or None. Registered
     only once the plug took it up, and checked again with this, never `detect`, before it is sent."""
-    return _needing(row, failures.ADMISSIBLE)
+    return errors.admissible(normalize(row))
 
 
 def _content_has_marker(content, marker):

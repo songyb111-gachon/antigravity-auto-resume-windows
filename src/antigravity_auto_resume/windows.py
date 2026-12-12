@@ -12,7 +12,7 @@ where the behaviour quietly changes. Everything is re-exported here, so nothing 
 from __future__ import annotations
 
 from .codex.appserver import PROTOCOL_METHODS, Protocol
-from .codex.errors import AdapterError
+from .domain.errors import AdapterError
 from .codex.pairing import app_engines, desktop_pair, inventory, official_engine, package_engines
 from .codex.transport import (Backend, FAIL, PASS, REQUIRED_QUEUE_FLAGS, UNAVAILABLE,
                               canonical_uuid, verified_versions)
