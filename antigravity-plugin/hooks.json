@@ -1,0 +1,11 @@
+{
+  "antigravity-auto-resume-passive-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "@STOP_COMMAND@",
+        "timeout": 10
+      }
+    ]
+  }
+}

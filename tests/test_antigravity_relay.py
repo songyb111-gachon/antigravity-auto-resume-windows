@@ -1,0 +1,411 @@
+"""The Antigravity sidecar and watcher share a local protocol, exercised with a fake agentapi."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from antigravity_auto_resume import chosen_runtime, config
+from antigravity_auto_resume.antigravity import relay
+
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = ROOT / "antigravity-plugin"
+SIDECAR = PLUGIN / "sidecars" / "relay"
+
+
+def load_script(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+worker = load_script("run_antigravity_relay", SIDECAR / "run_relay.py")
+stop_hook = load_script("antigravity_stop_hook", PLUGIN / "scripts" / "stop_hook.py")
+CONVERSATION = "00000000-0000-4000-8000-000000000012"
+TEXT = 'Line with "quotes", %PATH%, & and an emoji \N{ROCKET}\n[antigravity-auto-resume:0000000000000012]'
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+FAKE_AGENTAPI = '''\
+import json
+from pathlib import Path
+import sys
+import time
+
+events, mode, *arguments = sys.argv[1:]
+with Path(events).open("a", encoding="utf-8") as stream:
+    stream.write(json.dumps(arguments) + "\\n")
+print(json.dumps(arguments))
+print(json.dumps(arguments), file=sys.stderr)
+if mode == "hang":
+    time.sleep(30)
+if mode == "fail":
+    sys.exit(7)
+'''
+
+
+class RelayTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+        self.root = relay.relay_root(self.home)
+        self.events = self.home / "fake-events.jsonl"
+        self.fake = self.home / "fake_agentapi.py"
+        self.fake.write_text(FAKE_AGENTAPI, encoding="utf-8")
+
+    def make_worker(self, mode="success"):
+        return worker.Relay(relay, self.root, (sys.executable, "-I", "-B", str(self.fake), str(self.events), mode),
+                            threading.Event())
+
+    def request(self, **changes):
+        created = time.time()
+        request_id = uuid4().hex
+        row = {"format": relay.REQUEST_FORMAT, "request_id": request_id, "conversation_id": CONVERSATION,
+               "text": TEXT, "created_at": created, "expires_at": created + relay.MAX_REQUEST_AGE}
+        row.update(changes)
+        path = self.root / "requests" / f"{request_id}.json"
+        relay.atomic_json(path, row)
+        return path, row
+
+    def result(self, path):
+        return json.loads((self.root / "results" / path.name).read_text(encoding="utf-8"))
+
+    def calls(self):
+        if not self.events.exists():
+            return []
+        return [json.loads(line) for line in self.events.read_text(encoding="utf-8").splitlines()]
+
+    def test_watcher_and_relay_send_one_untouched_argument_and_keep_logs_content_free(self):
+        sidecar = self.make_worker()
+        other_receipt = sidecar.results / f"{uuid4().hex}.json"
+        relay.atomic_json(other_receipt, {"outcome": "sent"})
+        expected = ["send-message", "--as-user", CONVERSATION, TEXT]
+        with patch.object(worker.subprocess, "run", wraps=subprocess.run) as run:
+            with ThreadPoolExecutor(max_workers=1) as threads:
+                live = threads.submit(sidecar.serve, config.version())
+                try:
+                    outcome = relay.request_send(CONVERSATION, TEXT, timeout=5, home=self.home)
+                finally:
+                    sidecar.stop.set()
+                live.result(timeout=5)
+        self.assertEqual(outcome, "sent")
+        self.assertEqual(self.calls(), [expected])
+        run.assert_called_once()
+        self.assertIsInstance(run.call_args.args[0], list)
+        self.assertFalse(run.call_args.kwargs["shell"])
+        self.assertEqual(run.call_args.kwargs["creationflags"], NO_WINDOW)
+        self.assertEqual(run.call_args.kwargs["timeout"], relay.SEND_TIMEOUT)
+        for stream in ("stdin", "stdout", "stderr"):
+            self.assertEqual(run.call_args.kwargs[stream], subprocess.DEVNULL)
+        self.assertEqual(list(sidecar.requests.iterdir()), [])
+        claim, = sidecar.claims.iterdir()
+        self.assertEqual(claim.read_bytes(), b"")
+        self.assertEqual(list(sidecar.results.iterdir()), [other_receipt])
+        logged = (self.root / "relay.jsonl").read_text(encoding="utf-8")
+        row = json.loads(logged)
+        self.assertEqual(set(row), {"format", "request_id", "outcome", "finished_at"})
+        self.assertEqual(row["request_id"], claim.name)
+        self.assertNotIn(CONVERSATION, logged)
+        self.assertNotIn("quotes", logged)
+
+    def test_duplicate_and_already_claimed_requests_cannot_send(self):
+        sidecar = self.make_worker()
+        path, row = self.request()
+        sidecar.handle(path)
+        self.assertEqual(self.result(path)["outcome"], "sent")
+
+        restarted = self.make_worker()
+        relay.atomic_json(path, row)
+        restarted.handle(path)
+        self.assertFalse(path.exists())
+
+        pending, _ = self.request()
+        (restarted.claims / pending.stem).touch()  # Earlier relay died before it could publish a result.
+        restarted.handle(pending)
+        self.assertFalse(pending.exists())
+        self.assertFalse((restarted.results / pending.name).exists())
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_two_relays_race_for_the_same_request(self):
+        first, second = self.make_worker(), self.make_worker()
+        path, _ = self.request()
+        barrier = threading.Barrier(2)
+        rename = Path.rename
+
+        def racing_rename(source, target):
+            if source == path:
+                barrier.wait(timeout=5)
+            return rename(source, target)
+
+        with patch.object(type(path), "rename", racing_rename), ThreadPoolExecutor(max_workers=2) as threads:
+            jobs = [threads.submit(sidecar.handle, path) for sidecar in (first, second)]
+            for job in jobs:
+                job.result(timeout=5)
+        self.assertEqual(self.result(path)["outcome"], "sent")
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_failed_result_write_does_not_make_a_claim_sendable_again(self):
+        sidecar = self.make_worker()
+        path, row = self.request()
+        with patch.object(relay, "atomic_json", side_effect=OSError), self.assertRaises(OSError):
+            sidecar.handle(path)
+        self.assertFalse((sidecar.results / path.name).exists())
+        relay.atomic_json(path, row)
+        self.make_worker().handle(path)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_expired_requests_and_bad_ids_do_not_start_a_child(self):
+        sidecar = self.make_worker()
+        expired = time.time() - 1
+        cases = (
+            ({"created_at": expired - relay.MAX_REQUEST_AGE, "expires_at": expired}, "expired"),
+            ({"format": "other"}, "refused:format"),
+            ({"request_id": "../wrong"}, "refused:request_id"),
+            ({"request_id": uuid4().hex}, "refused:request_id"),
+            ({"conversation_id": "--model=other"}, "refused:conversation_id"),
+            ({"created_at": True}, "refused:timestamp"),
+            ({"expires_at": float("inf")}, "refused:timestamp"),
+            ({"text": "\0"}, "refused:text"),
+            ({"text": " "}, "refused:text"),
+            ({"text": "x" * (relay.MAX_TEXT + 1)}, "refused:text"),
+            ({"text": "--model=other"}, "refused:text"),
+        )
+        with patch.object(worker.subprocess, "run") as run:
+            for changes, expected in cases:
+                with self.subTest(expected=expected):
+                    path, _ = self.request(**changes)
+                    sidecar.handle(path)
+                    self.assertEqual(self.result(path)["outcome"], expected)
+        run.assert_not_called()
+
+    def test_client_withdraws_its_request_when_the_relay_is_off(self):
+        with patch.dict(os.environ, {config.ENV_HOME: str(self.home)}):
+            self.assertEqual(relay.request_send(CONVERSATION, TEXT, timeout=0.05), "withdrawn")
+        self.assertEqual(list((self.root / "requests").iterdir()), [])
+        self.assertEqual(self.calls(), [])
+
+    def test_client_wait_ends_while_agentapi_is_still_running(self):
+        sidecar = self.make_worker("hang")
+        entered = threading.Event()
+        run = subprocess.run
+        unlink = Path.unlink
+        withdrawal_attempts = []
+
+        def launch(*args, **kwargs):
+            entered.set()
+            return run(*args, **kwargs)
+
+        def track_unlink(path, *args, **kwargs):
+            if path.parent == sidecar.requests and path.suffix == ".json":
+                withdrawal_attempts.append(path)
+            return unlink(path, *args, **kwargs)
+
+        with (patch.object(relay, "SEND_TIMEOUT", 2), patch.object(worker.subprocess, "run", launch),
+              patch.object(type(self.root), "unlink", track_unlink), ThreadPoolExecutor(max_workers=1) as threads):
+            live = threads.submit(sidecar.serve, config.version())
+            try:
+                outcome = relay.request_send(CONVERSATION, TEXT, timeout=0.75, home=self.home)
+                self.assertTrue(entered.is_set())
+                self.assertEqual(outcome, "unanswered")
+                self.assertEqual(list(sidecar.results.iterdir()), [])
+            finally:
+                sidecar.stop.set()
+            live.result(timeout=5)
+        self.assertEqual(len(withdrawal_attempts), 1)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_withdrawal_io_failure_stays_unanswered(self):
+        unlink = Path.unlink
+        attempted = []
+
+        def deny_unlink(path, *args, **kwargs):
+            if path.parent == self.root / "requests" and path.suffix == ".json":
+                attempted.append(path)
+                raise PermissionError
+            return unlink(path, *args, **kwargs)
+
+        with patch.object(type(self.root), "unlink", deny_unlink):
+            self.assertEqual(relay.request_send(CONVERSATION, TEXT, timeout=0, home=self.home), "unanswered")
+        self.assertEqual(list((self.root / "requests").glob("*.json")), attempted)
+        self.assertEqual(len(attempted), 1)
+
+    def test_client_refuses_option_like_text_before_dropping_a_file(self):
+        self.assertEqual(relay.request_send(CONVERSATION, "--model=other", timeout=1, home=self.home), "refused:text")
+        self.assertFalse(self.root.exists())
+
+    def test_cleanup_discards_old_receipts_and_claims_but_keeps_recent_ones(self):
+        sidecar = self.make_worker()
+        now = time.time()
+        old_receipt = sidecar.results / f"{uuid4().hex}.json"
+        recent_receipt = sidecar.results / f"{uuid4().hex}.json"
+        pending, _ = self.request(created_at=now - 4000, expires_at=now - 3970)
+        old_claim = sidecar.claims / pending.stem
+        recent_claim = sidecar.claims / uuid4().hex
+        for target, age in ((old_receipt, 86500), (recent_receipt, 86300), (old_claim, 3700), (recent_claim, 3500)):
+            target.touch()
+            os.utime(target, (now - age, now - age))
+
+        sidecar.cleanup()
+
+        self.assertEqual(list(sidecar.results.iterdir()), [recent_receipt])
+        self.assertEqual(list(sidecar.claims.iterdir()), [recent_claim])
+        sidecar.handle(pending)  # A duplicate still carries its original timestamps after the claim is forgotten.
+        self.assertEqual(self.result(pending)["outcome"], "expired")
+        self.assertEqual(self.calls(), [])
+
+    def test_crash_payloads_are_removed_at_start_and_periodically_without_sending(self):
+        sidecar = self.make_worker()
+        first, request = self.request()
+        initial = first.rename(sidecar.claims / f"{first.stem}-{uuid4().hex}.part")
+        followup = sidecar.claims / f"{first.stem}-{uuid4().hex}.part"
+        fresh = sidecar.claims / f"{first.stem}-{uuid4().hex}.part"
+        relay.atomic_json(fresh, request)
+        old = time.time() - relay.MAX_REQUEST_AGE - 1
+        os.utime(initial, (old, old))
+        sweeps = []
+        cleanup = sidecar.cleanup
+
+        def add_late_payload():
+            cleanup()
+            sweeps.append((initial.exists(), followup.exists(), fresh.exists()))
+            if len(sweeps) == 1:
+                relay.atomic_json(followup, request)
+                os.utime(followup, (old, old))
+            else:
+                sidecar.stop.set()
+
+        with (patch.object(worker, "CLEANUP_INTERVAL", 0.01), patch.object(sidecar, "cleanup", add_late_payload),
+              ThreadPoolExecutor(max_workers=1) as threads):
+            live = threads.submit(sidecar.serve, config.version())
+            try:
+                live.result(timeout=5)
+            finally:
+                sidecar.stop.set()
+        self.assertEqual(sweeps, [(False, False, True), (False, False, True)])
+        self.assertEqual(self.calls(), [])
+
+    def test_agentapi_timeout_is_reported_and_never_retried(self):
+        sidecar = self.make_worker("hang")
+        path, row = self.request()
+        with patch.object(relay, "SEND_TIMEOUT", 0.75), patch.object(worker.subprocess, "run", wraps=subprocess.run) as run:
+            sidecar.handle(path)
+            relay.atomic_json(path, row)
+            sidecar.handle(path)
+        self.assertEqual(self.result(path)["outcome"], "timeout")
+        run.assert_called_once()
+
+    def test_nonzero_exit_retains_the_code_only(self):
+        sidecar = self.make_worker("fail")
+        path, _ = self.request()
+        sidecar.handle(path)
+        self.assertEqual(self.result(path)["outcome"], "failed:7")
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_heartbeat_off_on_and_stale(self):
+        self.assertEqual(relay.relay_state(home=self.home), "off")
+        sidecar = self.make_worker()
+        sidecar.beat(config.version())
+        self.assertEqual(relay.relay_state(home=self.home), "on")
+        path = self.root / "heartbeat.json"
+        row = relay.read_json(path)
+        self.assertEqual(set(row), {"format", "pid", "started_at", "last_beat_at", "version"})
+        with patch.object(relay.time, "time", return_value=row["last_beat_at"] + relay.STALE_AFTER + 1):
+            self.assertEqual(relay.relay_state(home=self.home), "stale")
+        relay.atomic_json(path, {**row, "format": "other"})
+        self.assertEqual(relay.relay_state(home=self.home), "stale")
+
+    def test_fresh_heartbeat_from_another_product_version_is_on(self):
+        self.make_worker().beat("0.0.1")
+        self.assertEqual(relay.relay_state(home=self.home), "on")
+
+    def test_windows_wrapper_is_located_but_only_its_executable_is_run(self):
+        executable = self.home / "Programs/Antigravity/resources/bin/language_server.exe"
+        executable.parent.mkdir(parents=True)
+        executable.touch()
+        with (patch.dict(os.environ, {"LOCALAPPDATA": str(self.home), "ANTIGRAVITY_LS_ADDRESS": "test"}),
+              patch.object(sys, "platform", "win32"),
+              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT")) as which):
+            self.assertEqual(worker.agentapi_command(), (str(executable), "agentapi"))
+            which.assert_called_once_with("agentapi")
+            which.return_value = str(self.home / "agentapi.cmd")
+            self.assertEqual(worker.agentapi_command(), ())
+
+
+class PluginTests(unittest.TestCase):
+    def test_measured_manifest_shapes_and_plugin_version(self):
+        manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(manifest), {"$schema", "name", "displayName", "description", "version"})
+        self.assertEqual(manifest["$schema"], "https://antigravity.google/schemas/v1/plugin.json")
+        self.assertEqual(manifest["name"], "antigravity-auto-resume")
+        self.assertEqual(manifest["displayName"], "Antigravity Auto Resume")
+        self.assertEqual(manifest["version"], config.version())
+        with tempfile.TemporaryDirectory(prefix="installed product ") as temporary:
+            home = Path(temporary)
+            plugin_home = home / "installed plugin"
+            rendered = relay.render_plugin_commands(PLUGIN, plugin_home, home=home)
+            sidecar = rendered["sidecars/relay/sidecar.json"]
+            self.assertEqual(set(sidecar), {"command", "args", "restart_policy", "display_name", "description", "env"})
+            python = home / "runtime" / "pythonw.exe"
+            self.assertEqual(sidecar["command"], str(python))
+            source = home / "app" / "src"
+            self.assertEqual(sidecar["args"], ["-I", "-B", "run_relay.py", str(source)])
+            self.assertTrue((SIDECAR / sidecar["args"][2]).is_file())
+            self.assertEqual(sidecar["restart_policy"], "on-failure")
+            self.assertEqual(sidecar["env"], {relay.ENV_RELAY_HOME: str(home)})
+            group, = rendered["hooks.json"].values()
+            self.assertEqual(set(group), {"Stop"})
+            command, = group["Stop"]
+            self.assertEqual(command, {"type": "command", "timeout": 10, "command": '"%s" -I -B "%s" "%s" "%s"' % (
+                python, plugin_home / "scripts" / "stop_hook.py", source, home)})
+
+            version = "3.15.2"
+            chosen = chosen_runtime.folder(home, version)
+            chosen.mkdir(parents=True)
+            for name in chosen_runtime.required(version):
+                (chosen / name).touch()
+            (chosen.parent / "chosen.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+            rendered = relay.render_plugin_commands(PLUGIN, plugin_home, home=home)
+            self.assertEqual(rendered["sidecars/relay/sidecar.json"]["command"], str(chosen / "pythonw.exe"))
+
+    def test_stop_hook_drains_stdin_with_a_bound(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            body = io.BytesIO(b"x" * (2 * 1024 * 1024))
+            with (patch.object(sys, "stdin", SimpleNamespace(buffer=body)), patch.object(sys, "stdout", io.StringIO()),
+                  patch.object(sys, "path", sys.path.copy()), patch.dict(os.environ, {config.ENV_HOME: temporary})):
+                self.assertEqual(stop_hook.main(str(ROOT / "src"), temporary), 0)
+            self.assertEqual(body.tell(), 1024 * 1024)
+
+    def test_stop_hook_keeps_one_latest_record_and_still_allows_stop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            environment = {name: os.environ[name] for name in ("SystemRoot", "TEMP", "TMP") if name in os.environ}
+            environment[config.ENV_HOME] = str(home)
+            path = relay.relay_root(home) / "stop.json"
+            previous = 0
+            for _ in range(3):
+                run = subprocess.run(
+                    [sys.executable, "-I", "-B", str(PLUGIN / "scripts" / "stop_hook.py"), str(ROOT / "src"),
+                     str(home / "unused-default")],
+                    input=json.dumps({"conversationId": CONVERSATION, "lastUserInput": TEXT}), capture_output=True,
+                    env=environment, text=True, creationflags=NO_WINDOW, timeout=5, check=True,
+                )
+                self.assertEqual(json.loads(run.stdout), {"decision": "stop"})
+                self.assertEqual(list(path.parent.iterdir()), [path])
+                row = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(set(row), {"event", "at"})
+                self.assertEqual(row["event"], "stop")
+                self.assertGreater(row["at"], previous)
+                previous = row["at"]

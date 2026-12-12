@@ -172,7 +172,7 @@ LAYER = {_q(name): layer for layer, names in {
                  # Step 6: Antigravity 2.0 adapters (A-M1/A-M8 desktop + two-pool tracking) and fail-closed stubs (A-M2..A-M10).
                  "antigravity", "antigravity.binary", "antigravity.cli_probe", "antigravity.delivery",
                  "antigravity.errors", "antigravity.history", "antigravity.hooks", "antigravity.paths",
-                 "antigravity.pools", "antigravity.source", "antigravity.stubs", "antigravity.transcript", "antigravity.transport",
+                 "antigravity.pools", "antigravity.relay", "antigravity.source", "antigravity.stubs", "antigravity.transcript", "antigravity.transport",
                  "antigravity.usage"),
     "engine": ("engine", "engine.announce", "engine.detect", "engine.dispatch",
                "engine.freshness", "engine.options", "engine.outcome", "engine.reconcile",

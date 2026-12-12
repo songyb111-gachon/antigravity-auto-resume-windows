@@ -1,0 +1,199 @@
+"""Local file protocol shared by the watcher and its Antigravity plugin sidecar."""
+from __future__ import annotations
+
+import json
+import math
+import os
+from pathlib import Path
+import re
+import tempfile
+import time
+from uuid import uuid4
+
+from .. import chosen_runtime, config
+from ..domain.ids import is_uuid
+
+REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v1"
+RESULT_FORMAT = "antigravity-auto-resume-relay-result-v1"
+BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v1"
+ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
+REQUEST_ID = re.compile(r"[0-9a-f]{32}")
+OUTCOME = re.compile(r"sent|timeout|expired|withdrawn|refused:[a-z_]+|failed:-?[0-9]+")
+# Allow a 2,000-character continuation with extra words and the marker, within the Windows command-line limit.
+MAX_TEXT = 4096
+MAX_RECORD = 64 * 1024  # Enough for the JSON escapes of MAX_TEXT non-BMP characters.
+# Check 6 took 7.53 s to accept a send. Allow a slow start while bounding unattended work.
+SEND_TIMEOUT = 20
+MAX_REQUEST_AGE = 30
+POLL_INTERVAL = 0.1
+BEAT_INTERVAL = 2
+STALE_AFTER = 4 * BEAT_INTERVAL  # Allow a few missed writes while the files are being read.
+
+
+def relay_root(home: Path | str | None = None) -> Path:
+    """Use the watcher's product home, which is separate from the conversation store."""
+    return config.Paths(home or os.environ.get(config.ENV_HOME) or config.installed_home()).home / "relay"
+
+
+def relay_directory(path: Path, *, create: bool = False) -> Path:
+    if config.is_link(path):
+        raise OSError("Refusing a link in the relay drop folder")
+    if create:
+        path.mkdir(exist_ok=True)
+    return path
+
+
+def atomic_json(path: Path, row: dict) -> None:
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, suffix=".part", delete=False, mode="wb")
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(json.dumps(row).encode("ascii"))
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_json(path: Path) -> dict:
+    try:
+        if config.is_link(path) or not path.is_file():
+            return {}
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_RECORD + 1)
+        row = json.loads(raw.decode("utf-8")) if len(raw) <= MAX_RECORD else None
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return row if isinstance(row, dict) else {}
+
+
+def append_event(path: Path, row: dict) -> None:
+    """An unavailable log must never affect a request."""
+    try:
+        if not config.is_link(path):
+            with path.open("ab", buffering=0) as stream:
+                stream.write((json.dumps(row) + "\n").encode("ascii"))
+    except OSError:
+        pass
+
+
+def record_stop(home: Path) -> None:
+    try:
+        root = relay_directory(relay_root(home), create=True)
+        atomic_json(root / "stop.json", {"event": "stop", "at": time.time()})
+    except OSError:
+        pass
+
+
+def _timestamp(value) -> bool:
+    # Comparisons exclude non-finite values without converting unchecked JSON integers to float.
+    return type(value) in (int, float) and 0 < value < math.inf
+
+
+def _payload_problem(conversation_id, text) -> str | None:
+    if not is_uuid(conversation_id):
+        return "refused:conversation_id"
+    # The engine's continuation text never starts with a dash. The measured command has no option terminator,
+    # so a leading dash could be parsed as an agentapi option.
+    if (not isinstance(text, str) or len(text) > MAX_TEXT or not text.strip() or text.startswith("-")
+            or "\0" in text or re.search(r"[\ud800-\udfff]", text)):
+        return "refused:text"
+    return None
+
+
+def request_problem(row: dict, request_id: str, now: float) -> str | None:
+    if row.get("format") != REQUEST_FORMAT:
+        return "refused:format"
+    if not REQUEST_ID.fullmatch(request_id) or row.get("request_id") != request_id:
+        return "refused:request_id"
+    created, expires = row.get("created_at"), row.get("expires_at")
+    if not _timestamp(created) or not _timestamp(expires) or not created <= expires <= created + MAX_REQUEST_AGE:
+        return "refused:timestamp"
+    if created > now:
+        return "refused:timestamp"
+    if now >= expires:
+        return "expired"
+    return _payload_problem(row.get("conversation_id"), row.get("text"))
+
+
+def relay_state(*, home: Path | str | None = None) -> str:
+    """No heartbeat means off. An old or invalid heartbeat cannot establish that the relay is on."""
+    try:
+        path = relay_directory(relay_root(home)) / "heartbeat.json"
+        path.lstat()
+    except FileNotFoundError:
+        return "off"
+    except OSError:
+        return "stale"
+    row = read_json(path)
+    started, last_beat, pid = row.get("started_at"), row.get("last_beat_at"), row.get("pid")
+    if (row.get("format") == BEAT_FORMAT and type(pid) is int and pid > 0
+            and _timestamp(started) and _timestamp(last_beat)
+            and started <= last_beat <= time.time() <= last_beat + STALE_AFTER):
+        return "on"
+    return "stale"
+
+
+def request_send(conversation_id: str, text: str, *, timeout: float, home: Path | str | None = None) -> str:
+    """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
+    if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
+        raise ValueError("Relay timeout must be finite and nonnegative")
+    problem = _payload_problem(conversation_id, text)
+    if problem:
+        return problem
+
+    request_id = uuid4().hex
+    # A current request can be picked up for only one lifetime and can run for only one child timeout.
+    deadline = time.monotonic() + min(timeout, MAX_REQUEST_AGE + SEND_TIMEOUT)
+    created = time.time()
+    row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text,
+           "created_at": created, "expires_at": created + min(timeout, MAX_REQUEST_AGE)}
+    try:
+        root = relay_directory(relay_root(home), create=True)
+        results = relay_directory(root / "results")
+        requests = relay_directory(root / "requests", create=True)
+        pending = requests / f"{request_id}.json"
+        atomic_json(pending, row)
+    except OSError:
+        return "refused:drop_folder"
+
+    path = results / f"{request_id}.json"
+    while time.monotonic() < deadline:
+        result = read_json(path)
+        outcome = result.get("outcome")
+        if (result.get("format") == RESULT_FORMAT and result.get("request_id") == request_id
+                and _timestamp(result.get("finished_at")) and isinstance(outcome, str) and OUTCOME.fullmatch(outcome)):
+            try:
+                path.unlink()
+            except OSError:
+                pass  # The relay's retention sweep can remove a receipt we could not delete.
+            return outcome
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(POLL_INTERVAL, remaining))
+    # Unlink and the relay's rename compete for the same entry. Only a successful unlink proves it was unclaimed.
+    try:
+        pending.unlink()
+    except OSError:
+        return "unanswered"
+    return "withdrawn"
+
+
+def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | str | None = None) -> dict:
+    """Render the manifest templates for an installed copy before exposing it to Antigravity."""
+    product = relay_root(home).parent
+    python = chosen_runtime.interpreter(product, windowless=True) or product / chosen_runtime.BUNDLED / "pythonw.exe"
+    source = product / "app" / "src"
+    hook_script = plugin_home.resolve() / "scripts" / "stop_hook.py"
+    hook_paths = (python, hook_script, source, product)
+    if any(re.search(r'[%!"\r\n]', str(path)) for path in hook_paths):
+        raise ValueError("A path cannot be represented safely in the Stop hook command")
+
+    sidecar = json.loads((templates / "sidecars" / "relay" / "sidecar.json").read_text(encoding="utf-8"))
+    sidecar["command"] = str(python)
+    sidecar["args"] = [str(source) if arg == "@APP_SRC@" else arg for arg in sidecar["args"]]
+    sidecar["env"][ENV_RELAY_HOME] = str(product)
+    hooks = json.loads((templates / "hooks.json").read_text(encoding="utf-8"))
+    hooks["antigravity-auto-resume-passive-stop"]["Stop"][0]["command"] = (
+        '"%s" -I -B "%s" "%s" "%s"' % hook_paths
+    )
+    return {"sidecars/relay/sidecar.json": sidecar, "hooks.json": hooks}

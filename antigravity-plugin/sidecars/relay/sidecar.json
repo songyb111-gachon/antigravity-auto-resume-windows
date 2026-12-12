@@ -1,0 +1,10 @@
+{
+  "command": "@PYTHONW@",
+  "args": ["-I", "-B", "run_relay.py", "@APP_SRC@"],
+  "restart_policy": "on-failure",
+  "display_name": "Auto Resume relay",
+  "description": "Waits for a continuation request from the local watcher.",
+  "env": {
+    "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME": "@PRODUCT_HOME@"
+  }
+}
