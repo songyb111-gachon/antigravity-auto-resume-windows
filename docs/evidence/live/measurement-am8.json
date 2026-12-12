@@ -1,0 +1,21 @@
+{
+  "format": "antigravity-auto-resume-measurement/1",
+  "step": "am8",
+  "verdict": "pass",
+  "recorded_at": "2026-12-12T16:46Z",
+  "product_version": "0.1.0",
+  "target": "agy",
+  "target_version": "1.5.30",
+  "windows_build": "10.0.26300",
+  "observed": {
+    "version_exit_zero": true,
+    "version_parsed": true,
+    "version_on_stdout": true,
+    "help_exit_zero": true,
+    "help_on_stderr": true,
+    "output_strict_utf8": true,
+    "no_console_flag_set": true
+  },
+  "note": null,
+  "completion": null
+}
