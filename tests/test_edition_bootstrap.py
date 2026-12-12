@@ -320,7 +320,7 @@ exit $LASTEXITCODE
 # Stands in for the archive's installer: the real one's parameters, and nothing but a record of
 # how the bootstrap bound them.
 RECORD = r"""
-$bound = @{}
+$bound = @{ PluginName = $PluginName }
 foreach ($key in $PSBoundParameters.Keys) { $bound[$key] = [string]$PSBoundParameters[$key] }
 Set-Content -LiteralPath $env:CAR_INSTALLED -Value (ConvertTo-Json $bound -Compress) -Encoding UTF8
 exit 0
@@ -491,7 +491,7 @@ class WholeScriptTests(unittest.TestCase):
         self.installation("0.6.0", "standard")
         code, output, requests = self.run_it(ArchivePath=str(self.archive("standard")), NoStartup=True)
         self.assertEqual(code, 0, output[-1500:])
-        self.assertEqual(self.bound(), {"SkipStartup": "True"})
+        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
         self.assertEqual(requests, [])
 
     def test_only_an_asked_for_change_is_passed_on_as_allowed(self):
@@ -499,7 +499,7 @@ class WholeScriptTests(unittest.TestCase):
         code, output, _ = self.run_it(ArchivePath=str(self.archive("advanced")), Edition="Advanced",
                                       Force=True)
         self.assertEqual(code, 0, output[-1500:])
-        self.assertEqual(self.bound(), {"Force": "True", "AllowEditionChange": "True"})
+        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume", "AllowEditionChange": "True"})
         self.assertLess(output.index("Standard edition -> Advanced edition"),
                         output.index("Using the archive you provided"))
 
@@ -507,7 +507,7 @@ class WholeScriptTests(unittest.TestCase):
         self.installation("0.6.0", "advanced")
         code, output, _ = self.run_it(ArchivePath=str(self.archive("advanced")))
         self.assertEqual(code, 0, output[-1500:])
-        self.assertEqual(self.bound(), {})
+        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
         self.assertNotIn(" -> ", output)
 
     def test_an_archive_of_the_other_edition_is_never_unpacked(self):

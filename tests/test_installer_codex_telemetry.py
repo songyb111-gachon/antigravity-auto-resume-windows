@@ -1,4 +1,16 @@
-"""The installer runs the bundled plugin helper with narrowly scoped arguments and environment."""
+"""The installer's calls to codex run with telemetry off, as the watcher's own calls do (standard C10).
+
+docs/STANDARDS.md C10 says every codex process this product starts runs with its telemetry off. The watcher's
+app-server and queue calls carry OTEL_SDK_DISABLED=true and the `-c` overrides (codex/transport.py, Backend._environment
+and Backend._argv); install.ps1's `codex plugin ...` calls (Invoke-Codex: the plugin probe, marketplace add, upgrade
+and remove, plugin add and remove, the two lists) carried neither (the v0.6.18 docs audit, REAL #1). Measured before
+the change against a scratch CODEX_HOME on codex-cli 0.163.0-alpha.11: `codex -c analytics.enabled=false ... plugin
+list --json` exits 0 and prints the list; a wrong value for the same key fails to load the configuration, so the
+override is really read.
+
+Invoke-Codex is lifted out of install.ps1 with Start-Process stood in for, so no codex runs here: the stand-in writes
+down the command line and the variable Invoke-Codex hands it, and the test reads the line back the way Windows does.
+"""
 from __future__ import annotations
 
 import ctypes
@@ -7,7 +19,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
+
+from antigravity_auto_resume.codex.transport import Backend
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL_PS1 = (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
@@ -18,8 +33,7 @@ STAND_IN = """
 function Start-Process {
     param($FilePath, $ArgumentList, [switch]$NoNewWindow, [switch]$Wait, [switch]$PassThru,
           $RedirectStandardOutput, $RedirectStandardError)
-    [IO.File]::WriteAllText($seen, (@($FilePath, $ArgumentList, [string]$NoNewWindow,
-        [string]$env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES, [string]$env:OTEL_SDK_DISABLED) -join "`n"))
+    [IO.File]::WriteAllText($seen, ([string]$ArgumentList + "`n" + 'otel=' + [string]$env:OTEL_SDK_DISABLED))
     return [pscustomobject]@{ ExitCode = 0 }
 }
 """
@@ -46,45 +60,44 @@ def split_command_line(line: str) -> list[str]:
 
 
 @unittest.skipUnless(sys.platform == "win32", "the installer is Windows PowerShell")
-class InstallerPluginProcessTests(unittest.TestCase):
+class InstallerCodexTelemetryTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
         self.seen = self.folder / "seen.txt"
 
-    def invoke(self, action) -> tuple[list[str], list[str], str]:
+    def invoke(self, before: str) -> tuple[list[str], str, str]:
         source = ("Set-StrictMode -Version 2.0\n$ErrorActionPreference = 'Stop'\n" +
-                  function_text("Quote-Argument") + "\n" + function_text("Invoke-AntigravityPlugin") + "\n" +
-                  STAND_IN + "\n$script:ProgressLines = $true\n"
-                  "$seen = '%s'\n$env:OTEL_SDK_DISABLED = 'kept'\n" % str(self.seen).replace("'", "''") +
-                  "$done = Invoke-AntigravityPlugin 'bundled python.exe' 'path with spaces\\plugin_setup.py' '%s' -Force\n"
-                  % action +
-                  "Write-Host ('code=' + $done)\n"
-                  "Write-Host ('after=[' + [string]$env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES + ']')\n")
+                  function_text("Quote-Argument") + "\n" + function_text("Invoke-Codex") + "\n" + STAND_IN +
+                  "$seen = '%s'\n%s\n" % (str(self.seen).replace("'", "''"), before) +
+                  "$done = Invoke-Codex 'codex.exe' @('plugin', 'list', '--json')\n"
+                  "Write-Host ('code=' + $done.Code)\nWrite-Host ('after=[' + [string]$env:OTEL_SDK_DISABLED + ']')\n")
         path = self.folder / "probe.ps1"
         path.write_text(source, encoding="utf-8-sig")
         done = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                               "-File", str(path)], capture_output=True, encoding="locale", errors="replace",
-                              timeout=120, creationflags=NO_WINDOW)
+                               "-File", str(path)],
+                              capture_output=True, encoding="locale", errors="replace", timeout=120, creationflags=NO_WINDOW)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("code=0", done.stdout)
-        executable, line, *environment = self.seen.read_text(encoding="utf-8").split("\n")
-        self.assertEqual(executable, "bundled python.exe")
-        return split_command_line(line), environment, done.stdout
+        line, otel = self.seen.read_text(encoding="utf-8").split("\n")
+        return split_command_line(line), otel, done.stdout
 
-    def test_plugin_setup_uses_the_bundled_runtime_with_remote_debugging_disabled(self):
-        arguments, options, _ = self.invoke("install")
-        self.assertEqual(arguments, ["-X", "disable-remote-debug", "-I", "-B",
-                                     "path with spaces\\plugin_setup.py", "antigravity-plugin", "install", "--force"])
-        self.assertEqual(options[0], "True", "must not open a console window")
+    def test_each_call_carries_the_watchers_flags_before_its_own_arguments(self):
+        arguments, _, _ = self.invoke("$env:OTEL_SDK_DISABLED = $null")
+        watcher = Backend._argv(types.SimpleNamespace(codex_exe="codex.exe"))[1:]
+        self.assertEqual(arguments, watcher + ["plugin", "list", "--json"])
 
-    def test_progress_is_scoped_to_plugin_install_and_telemetry_is_untouched(self):
-        for action, progress in (("install", "1"), ("check", ""), ("remove", "")):
-            with self.subTest(action=action):
-                _, options, said = self.invoke(action)
-                self.assertEqual(options[1:], [progress, "kept"])
-                self.assertIn("after=[]", said)
+    def test_each_call_runs_with_the_watchers_variable(self):
+        _, otel, _ = self.invoke("$env:OTEL_SDK_DISABLED = $null")
+        expected = Backend._environment(types.SimpleNamespace(codex_home="home"))["OTEL_SDK_DISABLED"]
+        self.assertEqual(otel, "otel=" + expected)
+
+    def test_the_variable_is_set_for_the_call_alone(self):
+        _, _, said = self.invoke("$env:OTEL_SDK_DISABLED = $null")
+        self.assertIn("after=[]", said)
+        _, _, said = self.invoke("$env:OTEL_SDK_DISABLED = 'kept'")
+        self.assertIn("after=[kept]", said)
 
 
 if __name__ == "__main__":

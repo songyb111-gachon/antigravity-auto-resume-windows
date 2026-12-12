@@ -326,11 +326,12 @@ class ProcessOwnershipTests(unittest.TestCase):
         """A live process under our executable name, that stays alive to be asked about.
 
         `cmd.exe` with a redirected stdin reads end-of-file and exits immediately, so the
-        fixture keeps its input pipe open so it stays alive without network traffic.
+        first version of this fixture was dead before the question was asked and the test
+        passed for the wrong reason. Waiting on a ping keeps it running.
         """
         process = subprocess.Popen(
-            [str(executable), "/d", "/q", "/k"],
-            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            [str(executable), "/c", "ping", "-n", "60", "127.0.0.1"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.addCleanup(self.stop, process)
         for _ in range(50):
@@ -347,8 +348,6 @@ class ProcessOwnershipTests(unittest.TestCase):
             process.wait(timeout=30)
         except subprocess.TimeoutExpired:
             pass
-        finally:
-            process.stdin.close()
 
     def owned_process_ids(self, roots) -> list:
         joined = ", ".join(ps_literal(r) for r in roots)
@@ -627,7 +626,7 @@ class InstallerDeletionRoutingTests(unittest.TestCase):
                  for number, line in enumerate(self.source().splitlines(), 1)
                  if "Remove-Item" in line and not line.strip().startswith("#")]
         # One is inside `Remove-OwnedItem` itself; one removes the two temporary files
-        # `Invoke-AntigravityPlugin` created moments earlier under $env:TEMP; and one (v0.6.17) the folder
+        # `Invoke-Codex` created moments earlier under $env:TEMP; and one (v0.6.17) the folder
         # `Resolve-OutsideRun` made moments earlier under the temporary folder, for the output and
         # the exit code of the run outside another app's view.
         self.assertEqual([line for _, line in lines], [
@@ -655,10 +654,10 @@ class InstallerDeletionRoutingTests(unittest.TestCase):
                         "deleting the proof before a step that can abort makes the "
                         "advised retry refuse the half-deleted installation")
 
-    def test_a_failed_plugin_removal_is_not_reported_as_a_removal(self):
+    def test_a_removal_codex_refused_is_not_reported_as_a_removal(self):
         text = self.source()
         branch = text[text.index("if ($Uninstall) {"):text.index("# ---", text.index("if ($Uninstall) {"))]
-        self.assertIn("-Action remove) -ne 0", branch,
+        self.assertNotIn("$null = Invoke-Codex", branch,
                          "an unexamined exit code prints Removed. over a refusal")
         self.assertIn("if ($script:Failed) {", branch,
                       "the branch must not end on an unqualified success")

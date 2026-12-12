@@ -71,8 +71,7 @@ PYTHON_SHA256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea415
 
 # Everything the installed product needs, and nothing else. Listed explicitly rather
 # than filtered, so a stray file in the working tree cannot reach a release.
-# antigravity-plugin: the plugin the setup program renders and copies into Antigravity's plugin folder (A-M11).
-APP_TREES = ("src", "scripts", "skills", "plugin", "antigravity-plugin", "assets")
+APP_TREES = ("src", "scripts", "skills", "plugin", "assets")
 # Of those trees, the two that hold things for the repository as well as for the product: what ships from them is
 # named here, file by file, and a new picture or a new script stays out until someone names the program that reads it
 # (tests/test_release_size.py holds both). The assets are the icon (the tray, the installer and the payload's root) and

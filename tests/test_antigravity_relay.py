@@ -423,7 +423,7 @@ class PluginTests(unittest.TestCase):
                 (chosen / name).touch()
             (chosen.parent / "chosen.json").write_text(json.dumps({"version": version}), encoding="utf-8")
             rendered = relay.render_plugin_commands(PLUGIN, plugin_home, home=home)
-            self.assertEqual(rendered["sidecars/relay/sidecar.json"]["command"], str(home / "runtime" / "pythonw.exe"))
+            self.assertEqual(rendered["sidecars/relay/sidecar.json"]["command"], str(chosen / "pythonw.exe"))
 
     def test_stop_hook_drains_stdin_with_a_bound(self):
         with tempfile.TemporaryDirectory() as temporary:

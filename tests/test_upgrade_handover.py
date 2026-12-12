@@ -94,7 +94,7 @@ class UpgradeHandoverTests(unittest.TestCase):
 
     def test_only_this_installations_watcher_counts(self):
         start = self.source.index("function Get-OwnedWatcherProcess")
-        body = self.source[start:self.source.index("function Invoke-AntigravityPlugin", start)]
+        body = self.source[start:self.source.index("function Invoke-Codex", start)]
         self.assertIn("Test-PathInside $exe $RunDir", body)
         self.assertIn("watcher-launcher", body)
 
@@ -163,7 +163,7 @@ class DashboardAfterUpdateTests(unittest.TestCase):
         asked = self.block("$dashboardsOpen = $upgrade -and (Get-OwnedDashboardProcess).Count -gt 0",
                            "$pairs = @(@{ src = 'app'")
         self.assertIn("$closed = Close-OwnedDashboard", asked)
-        close = self.block("function Close-OwnedDashboard {", "function Invoke-AntigravityPlugin {")
+        close = self.block("function Close-OwnedDashboard {", "function Invoke-Codex {")
         self.assertIn("[void]$closeEvent.Set()", close)
         self.assertIn("[void]$closeEvent.Reset(); $closeEvent.Dispose()", close)
         self.assertIn("param([int]$AnswerSeconds = 10, [int]$CloseSeconds = 20)", close)
@@ -435,7 +435,7 @@ class DashboardAfterUpdateTests(unittest.TestCase):
             source += block(self.text, "function Resolve-Canonical {", "function Get-Edition {")
             source += block(self.text, "function Get-UpdateEventName {", "function Get-OwnedWatcherProcess {")
             source += block(self.text, "function Remove-OwnedItem {", "function Invoke-Setup {")
-            source += block(self.text, "function Get-DashboardPage {", "function Invoke-AntigravityPlugin {")
+            source += block(self.text, "function Get-DashboardPage {", "function Invoke-Codex {")
             fakes = ", ".join("@{ ProcessId = %d; CommandLine = %s; Kind = %s; Alive = $true }"
                               % (pid, ps_literal(line), ps_literal(kind)) for pid, line, kind in windows)
             script = [
@@ -649,7 +649,7 @@ class WatcherLookedAtAgainTests(unittest.TestCase):
     word is now decided after one more look (plugin_setup.py watcher-running). Lifted verbatim from the health check
     to the last word and run with setup stubbed: the look's answer is the only thing the cases change."""
 
-    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change settings"
+    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change anything"
 
     def finish(self, probe_code, previous_running=False):
         import subprocess

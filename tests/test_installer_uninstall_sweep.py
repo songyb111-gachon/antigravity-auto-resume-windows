@@ -22,15 +22,15 @@ def tail(home: Path, folder: Path, purge: bool):
     source += block("function Remove-OwnUninstallEntry", "function Write-CopyJournal")
     source += ("\nfunction Read-UninstallEntry { param([string]$Name) return $null }\n"
                "function Remove-UninstallEntry { param([string]$Name) throw 'the registry was asked' }\n"
-               "function Invoke-AntigravityPlugin { return 0 }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
+               "function Get-CodexCli { return $null }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
     source += ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome 'app'\n"
                "$RunDir = Join-Path $OwnedHome 'runtime'\n$Python = Join-Path $RunDir 'python.exe'\n"
-               "$interpreter = $Python\n$verifier = Join-Path $AppDir mock.py\n$script:Failed = $false\n$Purge = $%s\n"
+               "$PluginCacheRoot = Join-Path $OwnedHome 'cache'\n$script:Failed = $false\n$Purge = $%s\n"
                "$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n"
                % (ps_literal(home), "true" if purge else "false"))
     branch = block("# ----------------------------------------------------------------------- uninstall",
                    "# -------------------------------------------------------------------------- install")
-    source += "if ($true) {\n" + branch[branch.index("    Step 'Removing the Antigravity plugin'"):]
+    source += "if ($true) {\n" + branch[branch.index("    $codex = Get-CodexCli"):]
     return run_probe(folder, source)
 
 

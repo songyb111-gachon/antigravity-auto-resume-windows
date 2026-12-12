@@ -24,15 +24,22 @@ param(
     [switch]$Silent,             # for Install.cmd and Uninstall.cmd, which ask nothing and wait for no key with it
     [switch]$DesktopShortcut,    # make this installation's shortcut on the Desktop; with neither, it is left as it is
     [switch]$NoDesktopShortcut,  # remove it, if it is this installation's
-    [switch]$Force,              # allow replacing a newer Antigravity plugin
-    [Parameter(Position = 0)]
-    [ValidateSet('-SkipStartup')]
-    [string]$LegacySwitch
+    [string]$PluginName      = 'codex-auto-resume',
+    [string]$MarketplaceName = 'antigravity-auto-resume-windows'
 )
 
-# Published bootstraps through v0.6.10 splatted '-SkipStartup' by position.
-# Read it as the sign-in choice the person made.
-if ($LegacySwitch) { $SkipStartup = [switch]$true }
+# Every published bootstrap from v0.5.2 to v0.6.10 passes its -NoStartup in an array splatted
+# into this script: `$arguments += '-SkipStartup'; & $installer @arguments`. An array binds by
+# position, so the word lands in the first positional parameter, $PluginName, and -SkipStartup
+# stays off. Those bootstraps are still installed, and `-Update -NoStartup` makes one of them
+# download this release and run this script that way: without this, the update registered the
+# sign-in start the person had asked it not to, and gave Codex a plugin named -SkipStartup.
+# The word is read back as the switch it meant. Not refused: a refusal here would fail every
+# such update outright, for a word whose meaning is not in doubt.
+if ($PluginName -ieq '-SkipStartup') {
+    $SkipStartup = [switch]$true
+    $PluginName = 'codex-auto-resume'
+}
 
 $ErrorActionPreference = 'Stop'
 $script:Failed = $false
@@ -352,10 +359,11 @@ if ($DesktopShortcut -and $NoDesktopShortcut) {
 }
 
 $outsideSwitches = @(foreach ($name in 'SkipStartup', 'Uninstall', 'Purge', 'AllowEditionChange', 'Silent',
-                                       'DesktopShortcut', 'NoDesktopShortcut', 'DeleteSavedAccounts', 'Force') {
+                                       'DesktopShortcut', 'NoDesktopShortcut', 'DeleteSavedAccounts') {
     if (Get-Variable -Name $name -ValueOnly) { $name }
 })
-$outsideCode = Resolve-OutsideRun -Script $PSCommandPath -Switches $outsideSwitches
+$outsideCode = Resolve-OutsideRun -Script $PSCommandPath -Switches $outsideSwitches `
+                                  -Values @{ PluginName = $PluginName; MarketplaceName = $MarketplaceName }
 if ($null -ne $outsideCode) { exit $outsideCode }
 
 # The setup window's progress lines (Progress), read once - after the outside gate, so a run outside gets the variable
@@ -366,8 +374,9 @@ $script:ProgressLines = $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES -ceq '1'
 $script:ProgressSaid = @{}
 $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = $null
 
-# One installation at a time: the setup program, upgrades and the bootstrap repair
-# share the program files and the Antigravity plugin directory.
+# One installation at a time. There are three routes in - a double-clicked Install.cmd,
+# an upgrade, and the Codex plugin's bootstrap - and two of them running together would
+# copy over each other's half-written payload and race on the same plugin cache.
 #
 # The mutex is not released explicitly. This script has many exit points, and Windows
 # releases a mutex when the owning process ends, which for an installer is moments after
@@ -395,6 +404,11 @@ if ([string]::IsNullOrWhiteSpace($InstallHome)) {
 $AppDir      = Join-Path $InstallHome 'app'
 $RunDir      = Join-Path $InstallHome 'runtime'
 $ChosenRuntimes = Join-Path $InstallHome 'runtimes'
+# Where Codex keeps its copy of this plugin. The MCP launcher runs from there rather than
+# from the installation, so recognising our own process needs both roots.
+$codexHomeDir = $env:CODEX_HOME
+if ([string]::IsNullOrWhiteSpace($codexHomeDir)) { $codexHomeDir = Join-Path $env:USERPROFILE '.codex' }
+$PluginCacheRoot = Join-Path (Join-Path (Join-Path $codexHomeDir 'plugins') 'cache') $MarketplaceName
 $Payload     = Join-Path (Split-Path -Parent $PSScriptRoot) 'payload'
 $Python      = Join-Path $RunDir 'python.exe'
 # What a run that does not finish leaves behind, so the next one can tell a program
@@ -408,9 +422,13 @@ function Quote-Argument {
     <#
         Quote one argument the way CommandLineToArgvW will read it back.
 
-        Start-Process joins -ArgumentList with single spaces and quotes nothing. Each
-        argument needs quoting so a product or profile path containing a space arrives
-        as one argument to the bundled interpreter.
+        Start-Process joins -ArgumentList with single spaces and quotes nothing, so an
+        installation home containing a space - `C:\Users\Example User\...`, or a profile
+        under a folder like `OneDrive - Company` - arrives at codex as two arguments, so
+        the marketplace path is wrong and the plugin is never registered. The registry
+        side has had this exactly right since v0.5.0 (startup.quote_argument, with the
+        same backslash rule); this side had not, and warned rather than failing, so the
+        run still ended with "Installed and running."
 
         The backslash rule is the documented one: a run of backslashes matters only
         immediately before a quote, where it has to be doubled.
@@ -438,7 +456,8 @@ function Resolve-Canonical {
 
         Ownership is decided by comparing paths, so the comparison has to survive the
         several names Windows will hand out for the same directory: an 8.3 short name, a
-        different case, a junction or a `\\?\` extended-length prefix. `GetFullPath` alone
+        different case, a junction, a `\\?\` extended-length prefix (which `codex plugin
+        list --json` returns and `marketplace list --json` does not). `GetFullPath` alone
         normalises separators and nothing else, so a junction pointing out of the
         installation would still read as inside it.
 
@@ -483,8 +502,8 @@ function Test-PathInside {
         True when Child is Parent, or lives under it, after both are canonicalised.
 
         Used for every destructive decision in this file: which directories may be
-        deleted and which running processes may be stopped. The comparison must be
-        based on the canonical paths.
+        deleted, which running processes may be stopped, which marketplace may be
+        removed. One implementation, so there is one thing to be right about.
     #>
     param([string]$Child, [string]$Parent)
     $c = Resolve-Canonical $Child
@@ -562,6 +581,28 @@ function Get-EditionStatement {
     return $line + 'the advanced features go, and their code with them'
 }
 
+function Write-PluginNotUpdated {
+    <#
+        What a failed `codex plugin add` leaves, said as it is. The watcher, its settings and the
+        plugin's tools do not depend on it: the tools' launcher runs this installation's own program
+        (gui/McpLauncher.cs runs <home>\app\src), so they are already whatever this archive is. What
+        Codex keeps in its own copy of the plugin is the skill's text and that launcher, and it replaces
+        the copy only once nothing holds it open. After an edition change that copy is still the old
+        edition's - said here, and in the Dashboard's Diagnostics until it is replaced.
+    #>
+    param([string]$From, [string]$To)
+    $words = @{ standard = 'Standard edition'; advanced = 'Advanced edition' }
+    if ($From -and $To -and $From -ne $To) {
+        Warn ('Could not update the Codex plugin, so Codex still has the ' + $words[$From] + '''s copy of it.')
+        Write-Host ('       Its tools already run the ' + $words[$To] + ' installed here; only the skill''s text')
+        Write-Host '       is still the old one. Close the ChatGPT/Codex app and run this installer again to'
+        Write-Host '       update it. The watcher and its settings work meanwhile.'
+        return
+    }
+    Warn 'Could not update the Codex plugin; the watcher and its settings still work.'
+    Write-Host '       Close the ChatGPT/Codex app and run this installer again to finish it.'
+}
+
 function Get-OwnedMcpProcess {
     <#
         Running MCP launchers that belong to an installation we are managing.
@@ -569,6 +610,10 @@ function Get-OwnedMcpProcess {
         A process name is not ownership. This used to match `Name='antigravity-auto-resume-mcp.exe'`
         and force-stop every hit, so a build, a test fixture or a second installation
         running an executable with the same filename was killed by an unrelated install.
+
+        The launcher normally runs from the Codex plugin cache rather than from the
+        installation, so both roots count - and the cache path has to name *this* plugin,
+        not merely be somewhere under the cache.
 
         A process whose ExecutablePath cannot be read is skipped: not being able to tell
         is not permission to kill.
@@ -793,7 +838,7 @@ function Get-InstallationHolder {
         $all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
         # Each list taken whole first: the two hand back one array (their leading comma).
         $watchers = Get-OwnedWatcherProcess
-        $launchers = Get-OwnedMcpProcess -Roots @($OwnedHome)
+        $launchers = Get-OwnedMcpProcess -Roots @($OwnedHome, $PluginCacheRoot)
         $spared = @($watchers | ForEach-Object { [int]$_.ProcessId }) + @($launchers | ForEach-Object { [int]$_.ProcessId })
         # And what each of those started, however deep.
         $grew = $true
@@ -872,28 +917,133 @@ function Get-UninstallBlocker {
     return ,$blockers
 }
 
-function Invoke-AntigravityPlugin {
-    param([string]$Interpreter, [string]$SetupScript, [string]$Action, [switch]$Force)
-    $argv = @('-X', 'disable-remote-debug', '-I', '-B', $SetupScript, 'antigravity-plugin', $Action)
-    if ($Force) { $argv += '--force' }
-    $line = (($argv | ForEach-Object { Quote-Argument $_ }) -join ' ')
-    $out = [IO.Path]::GetTempFileName()
-    $err = [IO.Path]::GetTempFileName()
+function Invoke-Codex {
+    # Native stderr must not become a terminating error: PowerShell 5.1 wraps it in an
+    # ErrorRecord, and `codex` writes ordinary progress there. Capture to files instead
+    # of using 2>&1, and judge the result by the exit code alone.
+    #
+    # Telemetry off, as every codex process this product starts (standard C10): the variable and the `-c` overrides the
+    # watcher's own calls carry (src/antigravity_auto_resume/codex/transport.py, Backend._environment and Backend._argv),
+    # before this call's own arguments; the variable for this call alone. `codex -c ... plugin ...` measured on
+    # codex-cli 0.163.0-alpha.11 against a scratch CODEX_HOME (tests/test_installer_codex_telemetry.py).
+    param([string]$Exe, [string[]]$Arguments)
+    $telemetryOff = @('-c', 'analytics.enabled=false', '-c', 'otel.exporter="none"', '-c', 'otel.trace_exporter="none"',
+                      '-c', 'otel.metrics_exporter="none"', '-c', 'otel.log_user_prompt=false',
+                      '-c', 'chatgpt_base_url="https://chatgpt.com/backend-api/"')
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    $line = ((@($telemetryOff) + @($Arguments) | ForEach-Object { Quote-Argument $_ }) -join ' ')
+    $otelBefore = $env:OTEL_SDK_DISABLED
     try {
-        if ($script:ProgressLines -and $Action -ceq 'install') { $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = '1' }
-        $process = Start-Process -FilePath $Interpreter -ArgumentList $line -NoNewWindow -Wait -PassThru `
-                   -RedirectStandardOutput $out -RedirectStandardError $err
-        foreach ($log in @($out, $err)) {
-            Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Write-Host ('    ' + $_) }
-        }
-        return $process.ExitCode
-    } catch {
-        Warn ('Could not run Antigravity plugin setup: ' + $_.Exception.Message)
-        return 1
+        $env:OTEL_SDK_DISABLED = 'true'
+        $p = Start-Process -FilePath $Exe -ArgumentList $line -NoNewWindow -Wait -PassThru `
+             -RedirectStandardOutput $out -RedirectStandardError $err
+        # A native program writes UTF-8 to the file its output is redirected to, and Windows PowerShell 5.1 reads a file
+        # without a byte-order mark in the ANSI code page (949 on a Korean PC): a path with Korean letters in codex's
+        # JSON came back wrong, the parse failed, and an uninstall left the plugin registered saying there was nothing
+        # to remove (v0.6.23 audit, N1). The files are named literally, as a folder with a bracket in its name needs (N7).
+        return @{ Code = $p.ExitCode
+                  Out  = (Get-Content -LiteralPath $out -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)
+                  Err  = (Get-Content -LiteralPath $err -Raw -Encoding UTF8 -ErrorAction SilentlyContinue) }
     } finally {
-        $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = $null
+        $env:OTEL_SDK_DISABLED = $otelBefore
         Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $out, $err
     }
+}
+
+function Get-CodexCli {
+    param([string]$RuntimePython, [string]$RuntimeSource)
+    # The desktop app may keep its engine in a content-addressed directory or in its own Store package (#58).
+    # Keep the existing bin preference. Every path is literal (v0.6.23 audit, N7).
+    $root = Join-Path $env:LOCALAPPDATA 'OpenAI\Codex\bin'
+    if (Test-Path -LiteralPath $root -PathType Container) {
+        $found = @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { Join-Path $_.FullName 'codex.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            Sort-Object { (Get-Item -LiteralPath $_).LastWriteTime } -Descending)
+        if ($found.Count -gt 0) { return $found[0] }
+    }
+
+    # Ask Windows for the registered package of this user, not PATH, a disk search or a guessed version.
+    # Its bundled engine can be present even when bin has never been provisioned.
+    try {
+        $packages = @(Get-AppxPackage -Name 'OpenAI.Codex' -ErrorAction Stop |
+            Where-Object { $_.PackageFamilyName -ceq 'OpenAI.Codex_2p2nqsd0c76g0' -and
+                $_.Status -eq 'Ok' -and $_.SignatureKind -eq 'Store' -and -not $_.IsDevelopmentMode -and
+                -not [string]::IsNullOrWhiteSpace($_.InstallLocation) })
+        if ($packages.Count -ne 1) { return $null }
+        $engine = Join-Path $packages[0].InstallLocation 'app\resources\codex.exe'
+        if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) { return $null }
+        # The ordinary caller still supplies no arguments. Use the same shipped source as the
+        # installation, or the interpreter and verifier already checked by the uninstall path.
+        if (-not $PSBoundParameters.ContainsKey('RuntimePython') -and -not $PSBoundParameters.ContainsKey('RuntimeSource')) {
+            if (-not $Uninstall) {
+                $RuntimePython = Join-Path $Payload 'runtime\python.exe'
+                $RuntimeSource = Join-Path $Payload 'app\src'
+            } else {
+                $RuntimePython = $interpreter
+                $RuntimeSource = Join-Path (Split-Path -Parent (Split-Path -Parent $verifier)) 'src'
+            }
+        }
+        if (-not $RuntimePython -or -not $RuntimeSource -or
+            -not (Test-Path -LiteralPath $RuntimePython -PathType Leaf) -or
+            -not (Test-Path -LiteralPath $RuntimeSource -PathType Container)) { return $null }
+
+        # Use the watcher's existing offline WinVerifyTrust check (C2), including the exact OpenAI signer.
+        # Do not launch a candidate unless that check succeeds. The caller still probes plugin support.
+        $probe = "import sys;sys.path.insert(0,sys.argv[1]);from antigravity_auto_resume.codex.pairing import official_engine;sys.exit(0 if official_engine(sys.argv[2]) == (True,'openai_signature') else 1)"
+        $ErrorActionPreference = 'Continue'
+        $global:LASTEXITCODE = 1
+        $null = & $RuntimePython -X disable-remote-debug -I -B -c $probe $RuntimeSource $engine 2>$null
+        if ($LASTEXITCODE -eq 0) { return $engine }
+    } catch {
+        # No trustworthy answer: leave the existing install/uninstall refusal in place.
+    }
+    return $null
+}
+
+function Get-MarketplaceRoot {
+    <#
+        Where a configured marketplace currently points, or $null if unknown.
+
+        `codex plugin marketplace list --json` is a supported interface and returns
+        `{"marketplaces":[{"name","root"}]}` - verified against codex-cli 0.153.4. No
+        text scraping, and if the shape is not what we expect we return $null and the
+        caller leaves the marketplace alone.
+    #>
+    param([string]$Exe, [string]$Name)
+    $result = Invoke-Codex $Exe @('plugin', 'marketplace', 'list', '--json')
+    if ($result.Code -ne 0 -or [string]::IsNullOrWhiteSpace($result.Out)) { return $null }
+    try { $parsed = $result.Out | ConvertFrom-Json } catch { return $null }
+    if (-not $parsed.PSObject.Properties.Match('marketplaces').Count) { return $null }
+    foreach ($entry in $parsed.marketplaces) {
+        if ($entry.name -eq $Name) { return $entry.root }
+    }
+    return $null            # not configured at all: nothing to remove
+}
+
+function Get-InstalledPluginSource {
+    <#
+        Where the installed plugin was installed from, or $null if it cannot be told.
+
+        `codex plugin list --json` returns installed entries carrying `source.path`.
+        Note that the sibling `marketplaceSource.source` arrives with a `\\?\` prefix;
+        Resolve-Canonical strips it, but `source.path` is the field this reads.
+    #>
+    param([string]$Exe, [string]$Plugin, [string]$Marketplace)
+    $result = Invoke-Codex $Exe @('plugin', 'list', '--json')
+    if ($result.Code -ne 0 -or [string]::IsNullOrWhiteSpace($result.Out)) { return $null }
+    try { $parsed = $result.Out | ConvertFrom-Json } catch { return $null }
+    if (-not $parsed.PSObject.Properties.Match('installed').Count) { return $null }
+    foreach ($entry in $parsed.installed) {
+        if ($entry.name -eq $Plugin -and $entry.marketplaceName -eq $Marketplace) {
+            if ($entry.PSObject.Properties.Match('source').Count -and $entry.source) {
+                return $entry.source.path
+            }
+            return $null
+        }
+    }
+    return ''               # configured marketplace, but this plugin is not installed
 }
 
 function Remove-OwnedItem {
@@ -1480,7 +1630,7 @@ function Restore-InterruptedCopy {
         } catch {
             Warn ('Could not put ' + $aside + ' back as ' + $target + ': ' + $_.Exception.Message)
             Write-Host '       It was left exactly where it is and nothing will sweep it up.'
-            Write-Host '       Close Antigravity and run this installer again.'
+            Write-Host '       Close the ChatGPT/Codex app and run this installer again.'
         }
     }
     return ,$claimed
@@ -1548,8 +1698,7 @@ if ($Uninstall) {
     if ($blockers.Count -gt 0) {
         Fail 'Antigravity Auto Resume is still in use here, so nothing was removed:'
         foreach ($line in $blockers) { Write-Host ('       ' + $line) }
-        Write-Host '       Close the program holding the files, then run this uninstaller again.'
-        Write-Host '       If it is the relay, close Antigravity to stop it.'
+        Write-Host '       Close it, and run this uninstaller again.'
         exit 1
     }
     if (Test-Path -LiteralPath $Python) {
@@ -1568,7 +1717,7 @@ if ($Uninstall) {
         try { $code = Invoke-Setup $setupArgs } finally { $env:ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY = $null }
         if ($code -ne 0) {
             Fail 'The watcher could not be stopped, so nothing was removed.'
-            Write-Host '       Close Antigravity, wait a moment, and run this again.'
+            Write-Host '       Close the ChatGPT/Codex app, wait a moment, and run this again.'
             exit 1
         }
         # The data stays: so does the sign-in choice, for the reinstall's window (Save-SignInLeft).
@@ -1576,10 +1725,52 @@ if ($Uninstall) {
     } else {
         Warn 'No installed runtime found; skipping watcher removal.'
     }
-    Step 'Removing the Antigravity plugin'
-    if ((Invoke-AntigravityPlugin -Interpreter $interpreter -SetupScript $verifier -Action remove) -ne 0) {
-        Fail 'The Antigravity plugin could not be removed.'
-        Write-Host '       Close Antigravity and run this uninstaller again.'
+    $codex = Get-CodexCli
+    if ($codex) {
+        # Remove the plugin and the marketplace only while they still point at this
+        # installation. A user may repoint the same marketplace name at a fork of their
+        # own; removing it by name would take their configuration with ours.
+        $pluginSource = Get-InstalledPluginSource $codex $PluginName $MarketplaceName
+        if ($null -eq $pluginSource) {
+            Warn 'Could not tell where the installed Codex plugin came from; leaving it alone.'
+        } elseif ($pluginSource -eq '') {
+            Step 'The Codex plugin is not installed; nothing to remove'
+        } elseif (Test-PathInside $pluginSource $AppDir) {
+            Step 'Removing the Codex plugin'
+            # Not `$null =`. Codex refuses this while it holds the plugin cache open - the
+            # same os error 5 the install path handles by name - and throwing the code away
+            # printed "Removed." over the top of a plugin that is still registered and now
+            # points at a directory being deleted.
+            $gone = Invoke-Codex $codex @('plugin', 'remove', ($PluginName + '@' + $MarketplaceName))
+            if ($gone.Code -ne 0) {
+                Fail ("Codex could not remove the plugin '" + $PluginName + "'.")
+                Write-Host '       Close the ChatGPT/Codex app and run this again.'
+            }
+        } else {
+            Warn ("The installed plugin '" + $PluginName + "' now comes from a different source;")
+            Write-Host ('       leaving it installed. Source: ' + $pluginSource)
+        }
+
+        $marketplaceRoot = Get-MarketplaceRoot $codex $MarketplaceName
+        if ($null -eq $marketplaceRoot) {
+            Step ("Marketplace '" + $MarketplaceName + "' is not configured; nothing to remove")
+        } elseif (Test-PathInside $marketplaceRoot $AppDir) {
+            Step 'Removing the marketplace this installation registered'
+            $gone = Invoke-Codex $codex @('plugin', 'marketplace', 'remove', $MarketplaceName)
+            if ($gone.Code -ne 0) {
+                Fail ("Codex could not remove the marketplace '" + $MarketplaceName + "'.")
+                Write-Host '       Close the ChatGPT/Codex app and run this again.'
+            }
+        } else {
+            Warn ("Marketplace '" + $MarketplaceName + "' now points to a different source.")
+            Write-Host '       Leaving it configured because this installation no longer owns it.'
+            Write-Host ('       Source: ' + $marketplaceRoot)
+        }
+    }
+    # Registration failures must leave a runnable uninstaller behind. Deleting the
+    # runtime here used to make the requested retry fail at the initial runtime check,
+    # while Codex still held a registration pointing at the deleted application.
+    if ($script:Failed) {
         Write-Host 'The installed runtime was kept so this uninstall can be retried.'
         exit 1
     }
@@ -1596,9 +1787,12 @@ if ($Uninstall) {
         }
     }
     Step 'Removing program files'
-    # The legacy tool launcher can hold the bundled runtime's DLLs open. Release only the
-    # launchers whose executable path belongs to this installation.
-    $ours = Get-OwnedMcpProcess -Roots @($OwnedHome)
+    # Codex keeps this plugin's MCP server running, and that holds the bundled
+    # interpreter's DLLs open; a loaded image cannot be deleted. The install path has
+    # been hardened against exactly this since v0.5.1 and the uninstall path had not, so
+    # removal half-failed in silence and still reported success. Stopping only our own
+    # launchers is enough - nothing else has a reason to run them.
+    $ours = Get-OwnedMcpProcess -Roots @($OwnedHome, $PluginCacheRoot)
     if ($ours.Count -gt 0) {
         Step 'Releasing the files this installation is holding open'
         foreach ($process in $ours) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -1654,7 +1848,7 @@ if ($Uninstall) {
         Write-Host ''
         Fail 'Some program files are still in use and could not be removed:'
         foreach ($dir in $stuck) { Write-Host ('       ' + $dir) }
-        Write-Host '       Close Antigravity and run this again. The watcher is'
+        Write-Host '       Close the ChatGPT/Codex app and run this again. The watcher is'
         Write-Host '       already stopped and unregistered, so nothing is running now.'
         if (Test-Path -LiteralPath $Python) { Write-Host 'The installed runtime was kept so this uninstall can be retried.' }
         exit 1
@@ -1664,7 +1858,7 @@ if ($Uninstall) {
     # A purge has already taken the other two: the Python step deletes `config/`'s marker
     # and always unlinks `runtime.json`, so the root marker is the only route left through
     # `owns_home()`. Deleting it before the check below - which can still stop the run and
-    # ask the user to close the program holding the DLL and try again - made that retry impossible: the second
+    # ask the user to close Codex and try again - made that retry impossible: the second
     # run finds no proof and refuses to remove the half-deleted installation, permanently.
     # So the check comes first, and the proof only goes when there is nothing left to do.
     # The copy journal is ours too, and an installation being removed has nothing left to
@@ -1725,8 +1919,9 @@ if ($Uninstall) {
             Write-Host 'Uninstall again with the settings deleted (-Purge) to remove them.'
         }
     }
-    Write-Host 'Your Antigravity conversations were kept.'
-    # `Fail` records rather than exits, so a step that could not finish has to be answered for here. The
+    Write-Host 'Your Codex conversations were not touched.'
+    # `Fail` records rather than exits, so a step that could not finish - a plugin Codex
+    # would not let go of, a file it could not delete - has to be answered for here. The
     # install path has read $script:Failed at the end since v0.1; this branch exited 0
     # regardless, which is how a refused removal came to be reported as a removal.
     if ($script:Failed) {
@@ -1744,6 +1939,18 @@ if (-not (Test-Path -LiteralPath $Payload)) { Fail 'This installer is missing it
 # the bootstrap, an update - passes here, so every install says it.
 $edition = Get-Edition -Src (Join-Path $Payload 'app\src')
 Write-Host ('edition: ' + $edition)
+
+$codex = Get-CodexCli
+if ($null -eq $codex) {
+    Fail 'The ChatGPT/Codex desktop app was not found.'
+    Write-Host '       Install it and run it once, then run this installer again.'
+    exit 1
+}
+Ok 'Found Codex'
+
+if ((Invoke-Codex $codex @('plugin', '--help')).Code -ne 0) {
+    Fail 'This Codex build has no plugin support. Update Codex and try again.'; exit 1
+}
 
 # Nothing under this root is destroyed unless the installation can claim it.
 #
@@ -1929,11 +2136,6 @@ try {
         Ok ('Replacing the ' + $previousEdition + ' edition with the ' + $edition + ' edition, as asked')
     }
 
-    if ((Invoke-AntigravityPlugin -Interpreter $claimPython -SetupScript $claimer -Action check -Force:$Force) -ne 0) {
-        Fail 'The Antigravity plugin could not be prepared; the program files were not replaced.'
-        exit 1
-    }
-
     if ($upgrade) { Step 'Updating program files' } else { Step 'Installing program files' }
 
     # Sweep up copies moved aside by an earlier upgrade. They are only removable once
@@ -2020,8 +2222,11 @@ try {
     # Replace only the program directories. Settings, state and logs sit beside them and are
     # deliberately not in this list, so an upgrade cannot lose a pending recovery.
     #
-    # Move the old program directories aside. A running program can hold a bundled DLL
-    # open, so deleting in place can fail part way through and leave a broken installation.
+    # Moved aside, never deleted in place. Codex keeps this plugin's MCP server running, and
+    # that holds the bundled interpreter's DLLs open; a loaded DLL cannot be deleted, so
+    # `Remove-Item` failed part-way through and left the installation half-replaced. Windows
+    # does allow renaming the directory that contains an open file - the running process
+    # keeps working - so the old copy is moved out of the way and swept up next time.
     $pairs = @(@{ src = 'app'; dst = $AppDir }, @{ src = 'runtime'; dst = $RunDir })
     # The files the payload carries at its root, by name - the settings window and its icon,
     # which is exactly what build/make_release.py puts there. Named rather than enumerated:
@@ -2054,7 +2259,6 @@ try {
         $plan += @{ src = $pair.src; dst = $pair.dst; aside = $aside }
     }
     $moved = @()
-    $created = @()
     # Its own line, so the installer window's step follows the copy rather than staying on what came before it.
     Step 'Copying the program files into place'
     try {
@@ -2069,7 +2273,6 @@ try {
         $copying = @()
         foreach ($pair in $pairs) {
             New-Item -ItemType Directory -Force -Path $pair.dst | Out-Null
-            $created += $pair.dst
             # Join-Path takes two paths in Windows PowerShell; a third argument is a
             # parameter-binding error, not a longer path.
             $copying += @(Get-PayloadTree -Source (Join-Path $Payload $pair.src) -Destination $pair.dst)
@@ -2091,30 +2294,15 @@ try {
             $copied++
             Progress 'files' $copied $copyFiles
         }
-        Invoke-Precompile -Pythons $compilePythons -Source $compileSource -Sources $compileSources -Before $copied `
-                          -Total $copyFiles
-        # The plugin can start using these program files as soon as it is published.
+        # Every file is in place: the journal now says so, so a run cut short from here on keeps the trees (N9).
         if ($plan.Count -gt 0) { Write-CopyJournal -Path $Journal -Root $OwnedHome -Entries $plan -Copied }
-        Step 'Installing the Antigravity plugin'
-        $pluginSetup = Join-Path $AppDir 'scripts\plugin_setup.py'
-        if ((Invoke-AntigravityPlugin -Interpreter $Python -SetupScript $pluginSetup -Action install -Force:$Force) -ne 0) {
-            if ($plan.Count -gt 0) { Write-CopyJournal -Path $Journal -Root $OwnedHome -Entries $plan }
-            throw 'The Antigravity plugin could not be installed.'
-        }
     } catch {
         Warn ('Could not replace the installation: ' + $_.Exception.Message)
         $notBack = @()
-        $notCleared = @()
-        $movedTargets = @($moved | ForEach-Object { $_.to })
-        foreach ($directory in $created) {
-            if ($movedTargets -notcontains $directory -and -not (Remove-OwnedItem $directory)) {
-                $notCleared += $directory
-            }
-        }
         foreach ($undo in $moved) {
             if (Test-Path -LiteralPath $undo.to) { $null = Remove-OwnedItem $undo.to }
             # Moved back only where the half-copied tree is gone: moved onto a folder that is still there, it went INTO
-            # it (app\app.old-<stamp>), and a later run swept it with the rest (v0.6.18 installer audit, M5). Left
+            # it (apppp.old-<stamp>), and a later run swept it with the rest (v0.6.18 installer audit, M5). Left
             # aside under its own name, the journal below keeps it from every sweep.
             if (Test-Path -LiteralPath $undo.to) { $notBack += $undo; continue }
             Move-Item -LiteralPath $undo.from -Destination $undo.to -Force -ErrorAction SilentlyContinue
@@ -2122,16 +2310,15 @@ try {
         }
         # The journal is deliberately left where it is. The undo above is best-effort, and if
         # any part of it did not take, that file is the only record of where the tree went.
-        if ($notBack.Count -gt 0 -or $notCleared.Count -gt 0) {
-            Fail 'The installation could not be put back completely:'
-            foreach ($directory in $notCleared) { Write-Host ('       Could not clear ' + $directory) }
+        if ($notBack.Count -gt 0) {
+            Fail 'The existing installation could not be put back completely:'
             foreach ($undo in $notBack) { Write-Host ('       ' + $undo.from + ' could not be put back at ' + $undo.to) }
             Write-Host '       It is kept under that name until an installation completes.'
-            Write-Host '       Close Antigravity and run this installer again.'
+            Write-Host '       Close the ChatGPT/Codex app and run this installer again.'
             exit 1
         }
         Fail 'The existing installation was put back; nothing was changed.'
-        Write-Host '       Close Antigravity and run this installer again.'
+        Write-Host '       Close the ChatGPT/Codex app and run this installer again.'
         exit 1
     }
     # Both trees are in place, so nothing is waiting to be put back and the copies moved
@@ -2164,6 +2351,8 @@ try {
         $null = Remove-OwnedItem $stale.FullName
     }
     if (-not (Test-Path -LiteralPath $Python)) { Fail 'The bundled Python runtime is missing from the payload.'; exit 1 }
+    Invoke-Precompile -Pythons $compilePythons -Source $compileSource -Sources $compileSources -Before $copied `
+                      -Total $copyFiles
     # Under 'Stop' a line the interpreter writes to stderr is, run outside another app (streams merged, `*>&1`), a
     # terminating NativeCommandError that ended the update after the program trees were replaced (v0.6.23 audit, N4).
     # For this call alone it is only written, and the version is the text it printed.
@@ -2187,10 +2376,65 @@ try {
         }
     }
 
-    # Release any tool launchers still using the previous version, by executable path.
-    $stale = Get-OwnedMcpProcess -Roots @($OwnedHome)
+    # The payload is itself a valid local marketplace, so the plugin installs from the bytes
+    # already on disk rather than from GitHub, with no network access. Nothing *here*
+    # verifies those bytes: on the plugin route the bootstrap checked the archive before
+    # unpacking it, and a hand-extracted download carries only the assurance whoever
+    # downloaded it obtained for themselves.
+    Step 'Registering the Codex plugin'
+    $added = Invoke-Codex $codex @('plugin', 'marketplace', 'add', $AppDir)
+    if ($added.Code -ne 0) {
+        # A previous install may have registered the same marketplace name from GitHub.
+        # Repointing it at the payload is the upgrade path, so replace rather than fail.
+        if (($added.Err + $added.Out) -match 'already added from a different source') {
+            Step 'Repointing the existing marketplace at this installation'
+            $null = Invoke-Codex $codex @('plugin', 'marketplace', 'remove', $MarketplaceName)
+            $added = Invoke-Codex $codex @('plugin', 'marketplace', 'add', $AppDir)
+        }
+    }
+    if ($added.Code -ne 0) { Warn 'Could not register the local marketplace; the Codex skill may be unavailable.' }
+    # Three commands to Codex - add the marketplace, upgrade it, add the plugin - each counted once done (Progress).
+    Progress 'plugin' 1 3
+    # Ours, by name - never the no-name form. Without a name, Codex refreshes every Git
+    # marketplace the user has configured and reinstalls those vendors' plugins: an action on
+    # other people's software that nobody asked this installer to take, and a network fetch on
+    # the route that promises none. Measured in an isolated CODEX_HOME: for the local
+    # marketplace registered above, the named form is a no-op ("not configured as a Git
+    # marketplace"); it only does anything when a GitHub registration survived the repoint.
+    $null = Invoke-Codex $codex @('plugin', 'marketplace', 'upgrade', $MarketplaceName)
+    Progress 'plugin' 2 3
+    $installed = Invoke-Codex $codex @('plugin', 'add', ($PluginName + '@' + $MarketplaceName))
+    if ($installed.Code -ne 0 -and (($installed.Err + $installed.Out) -match 'os error 5|back up plugin cache')) {
+        # Codex replaces the plugin by backing up its cache directory, and it cannot while
+        # a file inside that directory is open. The open file is ours: Codex starts this
+        # plugin's MCP launcher, which lives in the plugin, so the plugin cannot be updated
+        # while Codex is using it. Stopping only our own launchers is enough - Codex starts
+        # a fresh one the next time it needs the server.
+        $ours = Get-OwnedMcpProcess -Roots @($InstallHome, $PluginCacheRoot)
+        if ($ours.Count -gt 0) {
+            Step 'Releasing the plugin files this installation is holding open'
+            foreach ($process in $ours) {
+                Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Milliseconds 800
+            $installed = Invoke-Codex $codex @('plugin', 'add', ($PluginName + '@' + $MarketplaceName))
+        }
+    }
+    if ($installed.Code -ne 0) {
+        # After an edition change, what is and is not the new edition yet (Write-PluginNotUpdated).
+        if ($editionChange) { Write-PluginNotUpdated -From $previousEdition -To $edition }
+        else { Write-PluginNotUpdated }
+    } else { Ok 'Codex plugin installed' }
+    Progress 'plugin' 3 3
+
+    # Every run, not only when a locked file forced it: a tool server Codex started before the
+    # files were replaced is still running the previous version's code, and that code may not
+    # read the state the new version writes. It holds no state of its own, so ending it only
+    # costs a restart - Codex starts a fresh one, from the new files, when it next needs the
+    # tools. Only this installation's own launchers are touched, found by path, never by name.
+    $stale = Get-OwnedMcpProcess -Roots @($InstallHome, $PluginCacheRoot)
     if ($stale.Count -gt 0) {
-        Step 'Releasing tool processes still using the previous version'
+        Step 'Restarting the plugin tools on the new version'
         foreach ($process in $stale) {
             Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
         }
@@ -2361,7 +2605,8 @@ try {
         Write-Host $nothingElse
     }
     Write-Host ''
-    Write-Host 'To change settings, open Start Menu > Antigravity Auto Resume.'
+    Write-Host 'To change anything: open Codex and ask "open auto resume settings",'
+    Write-Host 'or use Start Menu > Antigravity Auto Resume.'
     exit 0
 } finally {
     # Every way out before the setup step - a put-back installation, a stop, an error - starts the stopped watcher again.

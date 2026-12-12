@@ -223,7 +223,7 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
 def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | str | None = None) -> dict:
     """Render the manifest templates for an installed copy before exposing it to Antigravity."""
     product = relay_root(home).parent
-    python = product / chosen_runtime.BUNDLED / "pythonw.exe"
+    python = chosen_runtime.interpreter(product, windowless=True) or product / chosen_runtime.BUNDLED / "pythonw.exe"
     source = product / "app" / "src"
     hook_script = plugin_home.resolve() / "scripts" / "on_stop.py"
     hook_paths = (python, hook_script, source, product)

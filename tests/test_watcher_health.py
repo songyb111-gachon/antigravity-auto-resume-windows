@@ -26,6 +26,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -56,6 +57,8 @@ THREAD = "0a1b2c3d-0001-7000-8000-00000000c0de"
 TURN = "0a1b2c3d-0002-7000-8000-00000000c0de"
 RECORD = "c0de" * 16
 SIGN_IN = "00000000000a1b2c"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+POWERSHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
 
 
 def values(**changes) -> dict:
@@ -525,12 +528,47 @@ class PluginCopyTests(ControlTestCase):
         self.assertEqual(self.answer(codex)["copy"], None)
 
 
+@unittest.skipUnless(POWERSHELL.is_file(), "the installer is PowerShell on Windows")
 class InstallerTests(unittest.TestCase):
-    def test_a_plugin_refusal_precedes_watcher_handover(self):
+    """What a failed `codex plugin add` says, lifted out of build/install/install.ps1 and run alone."""
+
+    SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+$errors = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_INSTALLER, [ref]$null, [ref]$errors)
+if ($errors -and $errors.Count) { throw 'install.ps1 does not parse' }
+foreach ($node in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
+    if ($node.Name -in @('Warn', 'Write-PluginNotUpdated')) { Invoke-Expression $node.Extent.Text }
+}
+Write-PluginNotUpdated -From 'standard' -To 'advanced'
+Write-Host '--'
+Write-PluginNotUpdated -From 'advanced' -To 'standard'
+Write-Host '--'
+Write-PluginNotUpdated
+"""
+
+    def test_after_an_edition_change_it_says_what_is_new_already_and_what_waits(self):
+        done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                               "-Command", self.SCRIPT], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              encoding="utf-8", errors="replace", timeout=120, creationflags=NO_WINDOW,
+                              env=dict(os.environ, CAR_INSTALLER=str(ROOT / "build" / "install" / "install.ps1")))
+        self.assertEqual(done.returncode, 0, done.stdout)
+        up, down, same = [" ".join(part.split()) for part in done.stdout.split("--")]
+        self.assertIn("Codex still has the Standard edition's copy of it.", up)
+        self.assertIn("Its tools already run the Advanced edition installed here", up)
+        self.assertIn("only the skill's text is still the old one", up)
+        self.assertIn("Close the ChatGPT/Codex app and run this installer again", up)
+        self.assertIn("Codex still has the Advanced edition's copy of it.", down)
+        self.assertIn("Its tools already run the Standard edition installed here", down)
+        self.assertIn("Could not update the Codex plugin; the watcher and its settings still work.", same)
+        self.assertNotIn("edition", same)
+
+    def test_the_installer_says_it_where_the_edition_changed(self):
         text = (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
-        refused = text.index("Fail 'The Antigravity plugin could not be prepared")
-        self.assertIn("exit 1", text[refused:text.index("Stopping the running watcher", refused)])
-        self.assertLess(refused, text.index("Step 'Setting up the watcher'"))
+        # Found whatever the block it stands in indents it by.
+        failed = text[re.search(r"if \(\$installed\.Code -ne 0\) \{\n[ ]*# After an edition change", text).start():]
+        self.assertIn("if ($editionChange) { Write-PluginNotUpdated -From $previousEdition -To $edition }",
+                      failed[:400])
 
 
 # ------------------------------------------------------------------------------ what each reaches

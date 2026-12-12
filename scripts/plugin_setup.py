@@ -13,11 +13,9 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "antigravity-auto-resume"
@@ -79,152 +77,6 @@ SETUP_STEPS = 7
 # seen takes the whole of it. Where a choice of Python is recorded, the launcher asks first: control.start_timeout adds
 # that question's time (v0.6.23).
 WATCHER_WAIT = control.WATCHER_START_TIMEOUT
-PLUGIN_FILES = ("plugin.json", "hooks.json", "scripts/on_stop.py",
-                "sidecars/relay/sidecar.json", "sidecars/relay/run_relay.py")
-PLUGIN_VERSION = re.compile(r"([0-9]{1,6})\.([0-9]{1,6})\.([0-9]{1,6})(?:-(alpha|beta)(?:\.([2-9]|[1-9][0-9]{1,2}))?)?")
-
-
-def plugin_version(value) -> tuple[int, ...]:
-    """The same release order as bootstrap.ps1's Compare-ProductVersion."""
-    match = PLUGIN_VERSION.fullmatch(value) if isinstance(value, str) else None
-    if match is None:
-        raise ValueError("The Antigravity plugin manifest has an unrecognized version")
-    major, minor, patch, stage, number = match.groups()
-    return int(major), int(minor), int(patch), ("alpha", "beta", None).index(stage), int(number or 1)
-
-
-def plugin_manifest(folder: Path) -> dict:
-    manifest = folder / "plugin.json"
-    if config.is_link(manifest) or not manifest.is_file():
-        return {}
-    try:
-        row = json.loads(manifest.read_text(encoding="utf-8-sig"))
-    except (ValueError, RecursionError):
-        return {}
-    return row if isinstance(row, dict) else {}
-
-
-def plugin_destination(root: Path) -> Path:
-    # A link in any of these app-owned directories could redirect setup outside the plugin store.
-    for directory in (root.parent.parent, root.parent, root):
-        if config.is_link(directory) or (directory.exists() and not directory.is_dir()):
-            raise ValueError("The Antigravity plugin store contains a link or a non-directory")
-    return root / PLUGIN_NAME
-
-
-def installed_plugin_manifest(target: Path) -> dict | None:
-    if config.is_link(target) or target.exists():
-        row = plugin_manifest(target) if not config.is_link(target) and target.is_dir() else {}
-        if row.get("name") != PLUGIN_NAME:
-            raise ValueError("The Antigravity plugin path is occupied by a folder or file this installer does not own")
-        return row
-    return None
-
-
-def plugin_templates(templates: Path, target: Path, *, force: bool) -> None:
-    for name in PLUGIN_FILES:
-        file = templates / name
-        if not file.is_file() or any(config.is_link(path) for path in (file, *file.parents)
-                                    if path == templates or templates in path.parents):
-            raise ValueError(f"The payload is missing a regular Antigravity plugin file: {name}")
-    incoming = plugin_manifest(templates)
-    if incoming.get("name") != PLUGIN_NAME:
-        raise ValueError("The payload's Antigravity plugin manifest names a different plugin")
-    new_version = plugin_version(incoming.get("version"))
-    current = installed_plugin_manifest(target)
-    if current is not None and not force:
-        if new_version < plugin_version(current.get("version")):
-            raise ValueError("A newer Antigravity plugin is installed. Pass -Force to replace it with this version")
-
-
-def discard_plugin_work(work: Path) -> None:
-    try:
-        shutil.rmtree(work)
-    except OSError:
-        print(f"Could not clear temporary Antigravity plugin files at {work}")
-
-
-def install_antigravity_plugin(templates: Path, target: Path, rendered: dict, *, force: bool) -> None:
-    progress("plugin", 1, 3)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    # The app discovers immediate children with a manifest. Keep both copies one level deeper
-    # until publication so it can only discover a complete plugin under its real name.
-    work = Path(tempfile.mkdtemp(prefix=f".{PLUGIN_NAME}-", dir=target.parent))
-    staged, previous = work / "new", work / "previous"
-    keep_previous = False
-    try:
-        for name in PLUGIN_FILES:
-            path = staged / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if name in rendered:
-                path.write_text(json.dumps(rendered[name], indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            else:
-                shutil.copyfile(templates / name, path)
-        progress("plugin", 2, 3)
-        # Check ownership again after staging. A folder added while we were copying is never taken over.
-        plugin_templates(templates, target, force=force)
-        if installed_plugin_manifest(target) is not None:
-            target.rename(previous)
-        try:
-            staged.rename(target)
-        except OSError:
-            if previous.exists():
-                try:
-                    previous.rename(target)
-                except OSError as exc:
-                    keep_previous = True
-                    raise OSError(f"The previous Antigravity plugin could not be restored and was kept at {previous}") from exc
-            raise
-    finally:
-        if not keep_previous:
-            discard_plugin_work(work)
-    print("Antigravity plugin installed")
-    progress("plugin", 3, 3)
-
-
-def remove_antigravity_plugin(target: Path, antigravity_home: Path) -> None:
-    try:
-        current = installed_plugin_manifest(target)
-    except ValueError as exc:
-        print(f"{exc}. It was left in place.")
-        return
-    if current is not None:
-        work = Path(tempfile.mkdtemp(prefix=f".{PLUGIN_NAME}-", dir=target.parent))
-        try:
-            target.rename(work / "removed")
-        finally:
-            discard_plugin_work(work)
-        print("Antigravity plugin removed")
-    else:
-        print("The Antigravity plugin is not installed; nothing to remove")
-    # Antigravity owns everything in sidecar_data. Its Remove can leave an empty directory.
-    data = antigravity_home / "sidecar_data" / PLUGIN_NAME
-    if not any(config.is_link(path) for path in (data, data.parent, antigravity_home)):
-        try:
-            data.rmdir()
-        except OSError:
-            pass
-
-
-def cmd_antigravity_plugin(args) -> int:
-    from antigravity_auto_resume.antigravity import paths
-
-    try:
-        target = plugin_destination(paths.plugins_root())
-        if args.action == "remove":
-            remove_antigravity_plugin(target, paths.default_home())
-        else:
-            from antigravity_auto_resume.antigravity.relay import render_plugin_commands
-
-            templates = PLUGIN_ROOT / "antigravity-plugin"
-            plugin_templates(templates, target, force=args.force)
-            rendered = render_plugin_commands(templates, target, home=runtime_home())
-            if args.action == "install":
-                install_antigravity_plugin(templates, target, rendered, force=args.force)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        print(f"Could not {args.action} the Antigravity plugin: {exc}")
-        return EXIT_ERROR
-    return EXIT_OK
 
 
 def words(key: str) -> str:
@@ -506,10 +358,6 @@ def cmd_setup(args) -> int:
         say("conflict")
         print("  %s" % conflict)
         return EXIT_ERROR
-    if getattr(args, "repair_antigravity_plugin", False):
-        code = cmd_antigravity_plugin(argparse.Namespace(action="install", force=False))
-        if code != EXIT_OK:
-            return code
     install_launcher(home, "plugin" if installed_as_plugin() else "local")
     progress("setup", 1, SETUP_STEPS)
     # Both are reported when they fail. Ignoring them is how a setup that never prepared
@@ -825,8 +673,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--keep-state", action="store_true",
                    help="repair registrations only; never change the pause state or add a "
                         "sign-in autostart that is not already there")
-    p.add_argument("--repair-antigravity-plugin", action="store_true",
-                   help="replace the Antigravity plugin before repairing the watcher")
     p.add_argument("--edition-from", choices=edition.EDITIONS, metavar="EDITION",
                    help="the edition the installer replaced (standard or advanced)")
     p.add_argument("--watcher-was-stopped", action="store_true",
@@ -844,9 +690,6 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("verify-home", help="exit 0 only if the install root is provably ours")
     sub.add_parser("claim-home",
                    help="exit 0 only if the install root is ours or holds nothing of ours")
-    p = sub.add_parser("antigravity-plugin", help="manage the local Antigravity plugin folder")
-    p.add_argument("action", choices=["check", "install", "remove"])
-    p.add_argument("--force", action="store_true", help="allow replacing a newer plugin version")
     p = sub.add_parser("uninstall", help="remove the watcher, autostart and registrations")
     p.add_argument("--purge", action="store_true",
                    help="also delete settings, pending recoveries and logs")
@@ -869,7 +712,6 @@ COMMANDS = {
     "disable": cmd_disable, "cancel": cmd_cancel, "uninstall": cmd_uninstall,
     "verify-home": cmd_verify_home, "watcher-running": cmd_watcher_running,
     "claim-home": cmd_claim_home, "downgrade-state": cmd_downgrade_state, "remove-entry": cmd_remove_entry,
-    "antigravity-plugin": cmd_antigravity_plugin,
     "desktop-shortcut": cmd_desktop_shortcut,
     "stop": passthrough("stop"), "doctor": passthrough("doctor"), "logs": passthrough("logs"),
 }

@@ -1,8 +1,16 @@
 <#
-    Fetch and install a verified Antigravity Auto Resume release.
+    Turn a Codex plugin into a working installation.
 
-    The release carries the bundled runtime, Dashboard and Antigravity plugin templates.
-    Its installer renders and publishes the plugin locally.
+    The Codex plugin is a source tree: skills, Python and a manifest. It is what a user
+    gets from `codex plugin add`, and on its own it cannot recover anything, because the
+    parts that do the work are a bundled Python runtime, a settings window and an MCP
+    launcher - a runtime and two compiled binaries that have no business in a source
+    repository. Codex has no install hook to put them there either; the plugin system
+    offers skills, MCP servers, hosted app connectors and lifecycle hooks, and not one
+    of them runs a command when a plugin is installed.
+
+    So the plugin fetches its own release and installs it. That is a download and an
+    execution, which means the interesting part of this script is what it refuses.
 
     What it will fetch
       * Exactly one URL shape, built from constants in scripts/release.json and a
@@ -116,7 +124,7 @@
       package being there is the fact, for the product and for this script alike. A run
       installs the edition -Edition names; without it, the edition already installed, so a
       repair or an update never leaves it; with nothing installed, this plugin tree's own -
-      the standard edition for a checkout, whose tree has no advanced package.
+      the standard edition for a plugin added from GitHub, whose tree has no advanced package.
       The edition only ever chooses between the two constant archive names in release.json.
 
       Moving between editions is a reinstall, never an update. -Update refuses -Edition. A run
@@ -1988,11 +1996,6 @@ function Test-Archive {
                   'payload/app/.mcp.json',
                   'payload/app/plugin/plugin.json',
                   'payload/app/scripts/plugin_setup.py',
-                  'payload/app/antigravity-plugin/plugin.json',
-                  'payload/app/antigravity-plugin/hooks.json',
-                  'payload/app/antigravity-plugin/scripts/on_stop.py',
-                  'payload/app/antigravity-plugin/sidecars/relay/sidecar.json',
-                  'payload/app/antigravity-plugin/sidecars/relay/run_relay.py',
                   'payload/AntigravityAutoResumeSettings.exe',
                   'install/install.ps1',
                   'Install.cmd')
@@ -2043,7 +2046,7 @@ function Test-Archive {
         # And the edition this run asked for. The advanced package in app\src is what makes an
         # installation advanced (Get-Edition below), so an advanced archive has to carry it, and a
         # standard one may carry nothing of that edition: not the package, and not its skill,
-        # which ships beside the standard skill. Names are compared as the extraction will
+        # which Codex would read from the plugin tree. Names are compared as the extraction will
         # write them: either separator, no '.' or empty segment, and no '.' or ' ' at the end of
         # a segment, which Windows drops - the extraction below puts 'src/./x', 'src//x' and
         # 'src/x./y' into src\x, which the raw name hid from this check. A standard
@@ -2109,7 +2112,7 @@ function Get-InstalledEdition {
 
 function Get-TreeEdition {
     # The edition of the plugin tree this script came in. Main's tree on GitHub has no advanced
-    # package in `src`, so a checkout is the standard edition; the copy inside
+    # package in `src`, so a plugin added from there is the standard edition; the copy inside
     # an advanced installation, which its settings window runs, is the advanced one.
     param([string]$Root)
     return Get-Edition -Src (Join-Path $Root 'src')
@@ -2854,8 +2857,8 @@ if ($CheckOnly -or $Update) {
 # Every copy published before the numbered pre-releases (-beta.2) cannot read those either.
 #
 # The "newer" case is the one -Update creates and nothing else did: an update leaves the
-# machine ahead of the plugin tree it was started from, because a bootstrap in an older source tree
-# still declares that tree's version. Without this, the next ordinary run of this script
+# machine ahead of the plugin tree it was started from, because Codex's copy of the plugin
+# is still whatever version it fetched. Without this, the next ordinary run of this script
 # would see a version it does not have and install it - over a newer one, silently. An
 # installation is only ever replaced by an older one on purpose, which is what -Force is.
 #
@@ -2915,7 +2918,7 @@ if ($null -ne $standing -and $standing -ge 0 -and -not $Force) {
     # `setup` runs the engine's `enable` and re-registers the sign-in entry, which would
     # switch recovery back on for someone who paused it and put back a sign-in entry they
     # removed - a decision, taken while claiming to check the installation over.
-    $arguments = @('-X', 'disable-remote-debug', $setup, 'setup', '--keep-state', '--repair-antigravity-plugin')
+    $arguments = @('-X', 'disable-remote-debug', $setup, 'setup', '--keep-state')
     if ($NoStartup) { $arguments += '--no-startup' }
     # This branch looks at the watcher again below (watcher-running) and says the last word, so a watcher setup could
     # not confirm within its wait is "not confirmed yet" in setup's own line (v0.6.17). Said as a variable for this
@@ -3038,7 +3041,6 @@ try {
         if ($Pick) { $mode = 'another' } elseif ($Update -or $Version) { $mode = 'update' }
         $handed = @('-Handover', $mode, '-Edition', $targetEdition)
         if ($NoStartup) { $handed += '-SkipStartup' }
-        if ($Force -and $handover.Python) { $handed += '-Force' }
         if ($plan.Verdict -eq 'change') { $handed += '-AllowEditionChange' }
         if ($DeleteSavedAccounts -and (Test-DeleteSavedAccounts -Pick ([bool]$Pick) -Verdict $plan.Verdict -Edition $targetEdition -Target $target)) {
             $handed += '-DeleteSavedAccounts'
@@ -3127,10 +3129,10 @@ try {
     Step 'Installing'
     Write-Host ''
     $installer = Join-Path $unpacked 'install\install.ps1'
-    # Splat named switches so PowerShell binds them as switches and preserves the person's choices.
+    # By name, never as a list. A list is bound by position, so '-SkipStartup' in one reached
+    # the installer as the plugin's name, and the switch it meant stayed off.
     $arguments = @{}
     if ($NoStartup) { $arguments['SkipStartup'] = $true }
-    if ($Force) { $arguments['Force'] = $true }
     # Only a change this run was asked for, with -Edition and -Force. The installer refuses an
     # edition change nobody told it about.
     if ($plan.Verdict -eq 'change') { $arguments['AllowEditionChange'] = $true }
@@ -3149,7 +3151,7 @@ try {
     # otherwise on its way out.
     $started = $true
     if ($Pick) { $pickHeld = Release-PickLockForRunOutside -Lock $pickLock -Held $pickHeld }
-    # A throw out of the installer, such as an unreadable journal, is a failed installer like a
+    # A throw out of the installer - an unreadable journal, a codex.exe that cannot start - is a failed installer like a
     # non-zero code, so a pick below puts back what it changed in either case (v0.6.23 audit, N2); it used to cross
     # this line into the catch at the end, which only reports, and left the watcher off and the state converted.
     try {
