@@ -1,4 +1,4 @@
-"""Read-only Antigravity desktop conversation summary reader (measured A-M1)."""
+"""Read-only Antigravity desktop conversation history (A-M1 and Check 4)."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -8,7 +8,9 @@ import sqlite3
 from ..domain import ids
 from . import paths
 from .paths import assert_safe_read_path, conversation_db, summaries_db
+from .wire import MAX_BYTES
 
+IDLE_STATUSES = ("IDLE", "CASCADE_RUN_STATUS_IDLE")
 _OPTIONAL_SUMMARY_COLUMNS = (
     "title",
     "workspace_uris",
@@ -115,6 +117,29 @@ def read_conversation_steps(home: Path, conversation_id: str) -> list[dict]:
     ]
 
 
+def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = False) -> list[dict]:
+    """Read type-17 payloads newest first, optionally requiring the latest turn step."""
+    if not ids.is_uuid(conversation_id):
+        raise ValueError("conversation_id must be a canonical lowercase UUID")
+    path = assert_safe_read_path(conversation_db(home, conversation_id))
+    if not path.is_file():
+        return []
+    path = assert_safe_read_path(path.resolve(strict=True))
+    query = (
+        "SELECT idx, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
+        "THEN step_payload END AS step_payload, "
+        "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx < err.idx) AS user_step_index "
+        "FROM steps AS err WHERE step_type = 17"
+    )
+    if latest_only:
+        # The error and the absence of a later user turn must be read from the same snapshot.
+        query += " AND idx = (SELECT MAX(idx) FROM steps WHERE step_type IN (14, 15, 17))"
+    with closing(_open_readonly(path)) as db:
+        rows = db.execute(query + " ORDER BY idx DESC", (MAX_BYTES,)).fetchall()
+    return [{"step_index": row["idx"], "step_payload": row["step_payload"],
+             "user_step_index": row["user_step_index"]} for row in rows]
+
+
 def _summary_stamp(path: Path) -> tuple:
     for suffix in ("-wal", "-journal"):
         try:
@@ -143,6 +168,7 @@ def conversation_is_idle(home: Path, conversation_id: str) -> bool:
                 "SELECT status, not_fully_idle FROM conversation_summaries "
                 "WHERE conversation_id = ? COLLATE BINARY LIMIT 2", (conversation_id,),
             ).fetchall()
-        return rows == [("IDLE", 0)] and before == _summary_stamp(path)
+        return (len(rows) == 1 and rows[0][0] in IDLE_STATUSES and rows[0][1] == 0
+                and before == _summary_stamp(path))
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         return False

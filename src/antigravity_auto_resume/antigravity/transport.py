@@ -48,7 +48,7 @@ class AntigravityBackend:
             raise AdapterError(interface["reason"])
 
     def usage(self) -> dict:
-        """Return fail-closed two-pool quota snapshot pending A-M3, A-M9, and A-M10."""
+        """Each pool is available only once its newest quota stop's own reset time has passed."""
         return usage.probe_usage(self.home)
 
     def app_identity(self):

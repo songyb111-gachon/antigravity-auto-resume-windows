@@ -240,14 +240,14 @@ class DesktopBinaryAndStubTests(unittest.TestCase):
         self.assertEqual(err["awaits"], ("A-M2",))
 
         safe, safe_reason = usage.ai_credits_spend_prevented()
-        self.assertIs(safe, False)
-        self.assertIn("A-M9", safe_reason)
+        self.assertIs(safe, True)
+        self.assertEqual(safe_reason, usage.AFTER_RESET_REASON)
         snap = usage.probe_usage()
-        self.assertIs(snap["ai_credits_safe"], False)
+        # Credit safety rests on the reset rule, so with no stop on record no pool is available and nothing opens.
         self.assertIsNone(snap["pools"][POOL_GEMINI]["available"])
         self.assertIsNone(snap["pools"][POOL_CLAUDE_GPT]["available"])
-        self.assertEqual(snap["awaits"], ("A-M3", "A-M9", "A-M10"))
         self.assertFalse(pools.pool_ready(snap, POOL_GEMINI)[0])
+        self.assertFalse(pools.pool_ready(snap, POOL_CLAUDE_GPT)[0])
         self.assertFalse(pools.pool_ready(snap, POOL_CLAUDE_GPT)[0])
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -429,7 +429,7 @@ class AntigravitySourceTests(unittest.TestCase):
             self.assertIs(checks["ok"], False)
             self.assertEqual(checks["reason"], "relay_off")
             snap = backend.usage()
-            self.assertIs(snap["ai_credits_safe"], False)
+            self.assertFalse(pools.pool_ready(snap, POOL_GEMINI)[0])
             self.assertIsNone(backend.app_identity())
             self.assertEqual(backend.loaded(UUID_TOP_A, None), "notLoaded")
             self.assertEqual(backend.holder(UUID_TOP_A), "unknown")

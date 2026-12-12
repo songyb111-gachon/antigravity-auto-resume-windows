@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
+import sqlite3
 from typing import Callable
 from urllib.parse import unquote, urlparse
 import uuid
@@ -119,8 +121,8 @@ def _slice_status(slice_turns: list[dict], slice_errors: list[dict]) -> str:
 class AntigravitySource:
     """Read-only adapter exposing Antigravity desktop conversations and Engine source hooks.
 
-    All file reads pass through `paths.assert_safe_read_path` (B11 secret guard), and
-    failure classification remains fail-closed via `errors.classify_error` until A-M2 settles.
+    File readers apply the B11 secret guard. Check 4 quota stops come from the
+    conversation database, and the transcript supplies turn timing and delivery proof.
     """
 
     widened = frozenset()
@@ -189,18 +191,54 @@ class AntigravitySource:
             return self._classifier
         return errors.classify_error
 
+    def _latest_error_step(self, conversation_id: str, parsed: dict, summary: dict | None) -> dict | None:
+        if (summary is None or summary["status"] not in history.IDLE_STATUSES
+                or summary["not_fully_idle"] or summary["killed"]):
+            return None
+        try:
+            steps = history.read_error_steps(self.home, conversation_id, latest_only=True)
+        except (OSError, sqlite3.Error, RuntimeError):
+            return None
+        if len(steps) != 1:
+            return None
+        step = steps[0]
+        err_index = step["step_index"]
+        user_index = step["user_step_index"]
+        if (not _is_int(err_index) or not _is_int(user_index) or not 0 <= user_index < err_index
+                or user_index != summary["last_user_input_step_index"]):
+            return None
+        last_index = parsed["last_step_index"]
+        if last_index is not None and last_index > err_index:
+            return None
+        users = [turn for turn in parsed["user_inputs"]
+                 if _is_int(turn["step_index"]) and turn["step_index"] == user_index]
+        if len(users) != 1:
+            return None
+        # Check 4 has no transcript row for the error. A stable time for its identity
+        # and age is the timestamp of the USER_INPUT that started the stopped turn.
+        timestamp = users[0]["created_at_epoch"]
+        if timestamp is None or not math.isfinite(timestamp):
+            return None
+        return {**step, "created_at_epoch": timestamp}
+
     def _failure_record_for(
         self,
         conversation_id: str,
         parsed: dict,
         classify: Callable[..., dict],
+        summary: dict | None = None,
     ) -> dict | None:
-        if not parsed["exists"] or not parsed["errors"]:
+        if not parsed["exists"]:
             return None
-        latest_err = max(
-            parsed["errors"],
-            key=lambda item: item["step_index"] if _is_int(item.get("step_index")) else -1,
-        )
+        if classify is errors.classify_error:
+            latest_err = self._latest_error_step(conversation_id, parsed, summary)
+        else:
+            latest_err = max(
+                parsed["errors"], default=None,
+                key=lambda item: item["step_index"] if _is_int(item.get("step_index")) else -1,
+            )
+        if latest_err is None:
+            return None
         err_step = latest_err.get("step_index")
         if _is_int(err_step):
             superseded = any(
@@ -247,13 +285,14 @@ class AntigravitySource:
 
     def latest(self, thread_id: str) -> dict | None:
         """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption."""
-        if not self.taken(thread_id):
+        summary = self._conversation_row(thread_id)
+        if summary is None or summary["killed"]:
             return None
         parsed = self.read_conversation(thread_id)
         if not parsed["exists"]:
             return None
         classify = self._effective_classifier(None)
-        failure = self._failure_record_for(thread_id, parsed, classify)
+        failure = self._failure_record_for(thread_id, parsed, classify, summary)
         if failure is not None:
             return failure
         turns = [turn for turn in parsed["turns"] if _is_int(turn.get("step_index")) and turn["step_index"] >= 0]
@@ -282,7 +321,7 @@ class AntigravitySource:
         admissible: bool = False,
         shapes: bool = False,
     ) -> list[dict]:
-        """Return recoverable non-superseded failures; fails closed with default `errors.classify_error`."""
+        """Return recoverable failures that are still the latest turn of their conversation."""
         _ = (needs_you, admissible, shapes)
         classify = self._effective_classifier(classifier)
         found = []
@@ -291,7 +330,7 @@ class AntigravitySource:
                 continue
             conversation_id = conv["conversation_id"]
             parsed = self.read_conversation(conversation_id)
-            record = self._failure_record_for(conversation_id, parsed, classify)
+            record = self._failure_record_for(conversation_id, parsed, classify, conv)
             if record is None:
                 continue
             if since is not None:
@@ -302,13 +341,15 @@ class AntigravitySource:
         return found
 
     def reset_hint(self, thread_id: str, turn_id: str) -> dict:
-        """Return reset timestamp and blocking pool limit type for a classified interruption."""
+        """Return the reset of the exact interruption if it is still current."""
         fallback = {"reset_at": None, "limit_type": "unknown", "uncertain": True}
         if not ids.is_uuid(thread_id) or not ids.is_uuid(turn_id):
             return fallback
         parsed = self.read_conversation(thread_id)
         classify = self._effective_classifier(None)
-        record = self._failure_record_for(thread_id, parsed, classify)
+        summary = (self._conversation_row(thread_id, include_subagents=True)
+                   if classify is errors.classify_error else None)
+        record = self._failure_record_for(thread_id, parsed, classify, summary)
         if record is None or record.get("turn_id") != turn_id:
             return fallback
         return {
@@ -539,6 +580,30 @@ class AntigravitySource:
         parsed = self.read_conversation(thread_id)
         if not parsed["exists"]:
             return "unreadable"
+        classify = self._effective_classifier(None)
+        if classify is errors.classify_error:
+            summary = self._conversation_row(thread_id)
+            failure = self._failure_record_for(thread_id, parsed, classify, summary)
+            if failure is not None and failure["turn_id"] == turn_id:
+                return "still_latest"
+            try:
+                for step in history.read_error_steps(self.home, thread_id):
+                    idx = step["step_index"]
+                    if not _is_int(idx) or step_turn_id(thread_id, idx) != turn_id:
+                        continue
+                    if not classify(step)["recoverable"]:
+                        break
+                    newest_user = summary["last_user_input_step_index"] if summary is not None else None
+                    if _is_int(newest_user) and newest_user > idx:
+                        return "superseded"
+                    if any(_is_int(turn["step_index"]) and turn["step_index"] > idx for turn in parsed["turns"]):
+                        return "superseded"
+                    if any(row["step_type"] in (14, 15, 17) and _is_int(row["idx"]) and row["idx"] > idx
+                           for row in self.conversation_steps(thread_id)):
+                        return "superseded"
+                    break
+            except (OSError, sqlite3.Error, RuntimeError):
+                pass  # Ordinary transcript turns can still be read if the steps schema is older.
         matched_idx: int | None = None
         for idx, turn in enumerate(parsed["turns"]):
             step_idx = turn.get("step_index")
