@@ -53,6 +53,7 @@ MEASUREMENT_METHODS = {
     Measurement.MH: ("thread/loaded/list",),
     Measurement.MA: ("account/read",),
     Measurement.MW: (),
+    Measurement.AM8: (),  # Checks agy's CLI without opening a Codex session.
     # MP1 lists the Codex home's MCP servers as the app does (`mcpServerStatus/list`), to see the
     # panel's tool still carry its side-panel entrypoint - a read, though Codex starts each server it
     # lists (measure._mp1 says what that does). MP2 and MP3 are what a person sees in the app, and

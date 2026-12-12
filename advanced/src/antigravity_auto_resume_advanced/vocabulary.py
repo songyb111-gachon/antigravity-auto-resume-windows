@@ -704,6 +704,7 @@ class Measurement(StrEnum):
     # the real engine on a scratch home: whether each answered, whether `--experimental` is taken behind core's `-c`
     # options, and the grade each capability would read. No capability rests on it: it is the check's own proof.
     MAUTO = "mauto"
+    AM8 = "am8"                              # Windows agy version, help, output encoding and launch flags
 
 
 class ObservedWord(StrEnum):

@@ -175,7 +175,9 @@ class RecordTests(unittest.TestCase):
                 path = Path(summary["recorded"])
                 self.assertTrue(path.is_file())
                 record = json.loads(path.read_text(encoding="utf-8"))
-                self.assertEqual(record["format"], evidence.MEASUREMENT_FORMAT)
+                expected_format = (evidence.AGY_MEASUREMENT_FORMAT if measurement == Measurement.AM8
+                                   else evidence.MEASUREMENT_FORMAT)
+                self.assertEqual(record["format"], expected_format)
                 self.assertEqual(record["step"], str(measurement))
                 self.assertIn(record["verdict"], {str(v) for v in Verdict})
                 self.assertEqual(record["product_version"], "0.6.11-alpha")
@@ -184,6 +186,7 @@ class RecordTests(unittest.TestCase):
 
     def test_the_format_tag_is_the_one_the_validator_skips(self):
         self.assertEqual(evidence.MEASUREMENT_FORMAT, live_evidence.MEASUREMENT_FORMAT)
+        self.assertEqual(evidence.AGY_MEASUREMENT_FORMAT, live_evidence.AGY_MEASUREMENT_FORMAT)
 
     def test_an_empty_queue_add_that_lists_is_a_pass(self):
         summary = self.run_one(Measurement.M3, session_factory=factory(
@@ -257,10 +260,11 @@ class RecordTests(unittest.TestCase):
 
     def test_a_record_written_here_is_skipped_by_the_validator_and_not_an_error(self):
         self.run_one(Measurement.M3, session_factory=factory())
+        self.run_one(Measurement.AM8)
         result = live_evidence.review(self.dir, product_version="0.6.11-alpha")
         self.assertEqual(result["refusals"], [])
         self.assertEqual(result["files"], [])            # not counted towards acceptance
-        self.assertEqual(len(result["measurements"]), 1)
+        self.assertCountEqual(result["measurements"], ["measurement-m3.json", "measurement-am8.json"])
 
 
 # What codex-cli 0.158.0-alpha.2.1's schema says each request's refusal is (ServerRequest.json and
@@ -1152,7 +1156,7 @@ class VerdictTests(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(self.dir, ignore_errors=True))
 
     def _blocked(self, measurement=Measurement.M1, codex_version="0.155.0"):
-        record = evidence.build(measurement, Verdict.BLOCKED, {"thread_given": False},
+        record = evidence.build(measurement, Verdict.BLOCKED, {"loaded_listed": True, "queue_listed": True},
                                 product_version="0.6.11-alpha", codex_version=codex_version,
                                 windows_build="10.0.26200", recorded_at="2026-09-26T09:00Z",
                                 note="open the thread and confirm, then set the verdict")
@@ -1228,6 +1232,16 @@ class VerdictBridgeTests(ac.AdvancedCase):
         self.assertTrue(reply["result"]["done"])
         record = json.loads((self.evidence_dir / "measurement-m1.json").read_text(encoding="utf-8"))
         self.assertEqual(record["completion"]["verdict"], "pass")
+
+    def test_am8_cannot_enter_through_the_codex_measurement_bridge(self):
+        requests = (("measure", {"measurement": "am8"}),
+                    ("measure-verdict", {"measurement": "am8", "verdict": "fail", "note": "not_as_expected"}))
+        for command, arguments in requests:
+            with self.subTest(command=command):
+                reply = self.bridge(command, arguments)
+                self.assertTrue(reply["ok"], reply)
+                self.assertEqual(reply["result"], {"done": False, "refusal": "invalid_request"})
+                self.assertFalse(evidence.path_for(Measurement.AM8, directory=self.evidence_dir).exists())
 
     def test_a_verdict_for_a_measurement_with_no_record_is_refused(self):
         reply = self.bridge("measure-verdict",

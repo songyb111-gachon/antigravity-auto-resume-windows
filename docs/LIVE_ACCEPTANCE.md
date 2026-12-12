@@ -768,6 +768,20 @@ those works, and no new item appears in the conversation; whether Codex asked fo
 written down as seen. Record each with `measure-verdict mp1`, `mp2` or `mp3`: `pass as_expected`,
 or `fail not_as_expected`.
 
+#### A-M8 · agy on Windows
+
+- **Pre** — From a source checkout, give the measurement session the absolute path of the verified
+  `agy.exe` and the expected SHA-256 from that verified copy. Keep both values local.
+- **Run** — Set `PYTHONPATH` to the checkout's `src` and `advanced/src` directories. In Python run
+  `from antigravity_auto_resume_advanced.measure import run` followed by
+  `run("am8", agy_path=agy_exe, agy_sha256=expected_sha256)` with the two local values.
+- **App** — The desktop app may be open or closed. The probe invokes only `--version` and `--help`: it opens no
+  conversation and sends nothing.
+- **See** — The probe checks exit 0 on both calls, a version number on stdout, help on stderr,
+  strict UTF-8 on both streams, and `CREATE_NO_WINDOW`. A missing binary or pin leaves a blocked verdict.
+- **Record** — The probe writes `docs/evidence/live/measurement-am8.json`. The executable path, digest,
+  and captured streams stay out of the record. Re-run the probe after correcting a blocked step.
+
 ## The power action's checklist
 
 From v0.6.12 the standard edition can sleep, hibernate or shut the PC down once every usage-limit

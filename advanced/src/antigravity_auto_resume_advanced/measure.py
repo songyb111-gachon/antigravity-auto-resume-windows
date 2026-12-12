@@ -22,7 +22,10 @@ Codex or starts a real process.
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+import re
+import subprocess
 import sys
 import time
 import uuid
@@ -32,6 +35,7 @@ from antigravity_auto_resume.codex.appserver import OVERSIZE
 from antigravity_auto_resume.codex.errors import AdapterError
 from antigravity_auto_resume.diagnostics import Redactor
 from antigravity_auto_resume.domain.ids import is_uuid
+from antigravity_auto_resume.win.kernel import NO_WINDOW
 
 from . import autocheck, evidence
 from .codex import credits, inuse
@@ -54,8 +58,12 @@ class Context:
     no test opens a real Codex or starts a real process.
     """
     def __init__(self, measurement, *, session_factory=None, launcher=None, backend=None,
-                 versions=None, redactor=None, thread=None, may_spend=False, cli=None, ipc=None, hands=None):
+                 versions=None, redactor=None, thread=None, may_spend=False, cli=None, ipc=None, hands=None,
+                 agy_path=None, agy_sha256=None):
         self.measurement = Measurement(measurement)
+        self.agy_path = agy_path
+        self.agy_sha256 = agy_sha256
+        self.target_version = None
         # v0.6.19: the run's other hands, each a callable by name - `open_link` (a conversation's link opened),
         # `power` (the power settings read), `wake_after` (a wake timer set and waited for) and `scratch_cli` (the
         # engine run on a scratch Codex home). Production wires live_hands; a test wires fakes; one not given does
@@ -2858,7 +2866,65 @@ def _mgave(ctx):
                     "after one", **observed)
 
 
+# A-M8 has no Codex session calls. These are the only agy invocations it makes.
+_AM8_COMMANDS = ("--version", "--help")
+_AM8_TIMEOUT = 10.0  # The 2026-12-10 sitting measured 0.6–0.8 s per call on agy 1.5.28.
+
+
+def _strict_utf8(data):
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _am8(ctx):
+    """Read the Windows CLI's version and help after checking the supplied binary pin."""
+    if not ctx.agy_path:
+        return _blocked("provide the absolute path to agy")
+    path = Path(ctx.agy_path)
+    if not path.is_absolute():
+        return _blocked("the path to agy must be absolute")
+    digest = ctx.agy_sha256
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+        return _blocked("provide the expected SHA-256 digest of agy")
+    try:
+        with path.open("rb") as binary:
+            actual = hashlib.file_digest(binary, "sha256").hexdigest()
+    except FileNotFoundError:
+        return _blocked("agy is missing at the supplied path")
+    except (OSError, ValueError):
+        return _blocked("agy could not be read to verify its SHA-256 digest")
+    if actual != digest.lower():
+        return _blocked("agy does not match the expected SHA-256 digest")
+
+    results = []
+    for command in _AM8_COMMANDS:
+        try:
+            done = subprocess.run([str(path), command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, shell=False, creationflags=NO_WINDOW, timeout=_AM8_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            results.append((False, None, None))
+        except OSError:
+            return _blocked("agy could not start for " + command)
+        else:
+            results.append((done.returncode == 0, _strict_utf8(done.stdout), _strict_utf8(done.stderr)))
+
+    (version_ok, version_out, version_err), (help_ok, help_out, help_err) = results
+    parsed = evidence.AGY_VERSION.match((version_out or "").strip())
+    ctx.target_version = parsed.group() if parsed else None
+    observed = {"version_exit_zero": version_ok, "version_parsed": parsed is not None,
+                "version_on_stdout": bool(version_out) and version_err == "",
+                "help_exit_zero": help_ok, "help_on_stderr": help_out == "" and bool(help_err and help_err.strip()),
+                "output_strict_utf8": None not in (version_out, version_err, help_out, help_err),
+                "no_console_flag_set": bool(NO_WINDOW & 0x08000000)}
+    if not evidence.contradicts_pass(Measurement.AM8, {"observed": observed}):
+        return Verdict.PASS, observed, None
+    return Verdict.FAIL, observed, "agy version or help did not match the expected Windows behavior"
+
+
 PROBES = {
+    Measurement.AM8: _am8,
     Measurement.M1: _m1, Measurement.M2: _m2, Measurement.M2B: _m2b, Measurement.M3: _m3,
     Measurement.M4: _m4, Measurement.M5: _m5, Measurement.M6: _m6, Measurement.M7: _m7,
     Measurement.MH: _mh, Measurement.MA: _ma, Measurement.MW: _mw,
@@ -3051,6 +3117,8 @@ def probe(ctx) -> tuple:
     verdict with a coded note rather than an exception. Whether the owner pointed it at a real
     conversation is added to the observation here, as a boolean, so every probe records it the
     same way and none has to carry the thread through."""
+    if ctx.measurement == Measurement.AM8:
+        return PROBES[ctx.measurement](ctx)
     try:
         verdict, observed, note = PROBES[ctx.measurement](ctx)
     except AdapterError as exc:
@@ -3067,7 +3135,8 @@ def probe(ctx) -> tuple:
 
 
 def run(measurement, *, session_factory=None, launcher=None, backend=None, versions=None,
-        clock=time.time, directory=None, thread=None, may_spend=False, cli=None, ipc=None, hands=None) -> dict:
+        clock=time.time, directory=None, thread=None, may_spend=False, cli=None, ipc=None, hands=None,
+        agy_path=None, agy_sha256=None) -> dict:
     """Run one measurement and write its record. Returns a small summary of what was recorded.
 
     `versions` is the build, Codex and Windows the record belongs to; when it is not given they
@@ -3082,20 +3151,26 @@ def run(measurement, *, session_factory=None, launcher=None, backend=None, versi
     A record that cannot say which Codex it measured is not written, and nothing is run for it:
     a measurement speaks for one Codex version - a pass counts only there, as the statement's
     warnings read it (arming.warnings_for) - and "unknown" would speak for every version at once.
+
+    A-M8 takes an explicit `agy_path` and `agy_sha256` and reads its version from the binary.
+    It needs no Codex backend or conversation. If it cannot read a version, the record has no
+    target version and settles nothing for any particular version.
     """
     measurement = Measurement(measurement)
+    agy = measurement == Measurement.AM8
     if thread is not None and not _threads_valid(measurement, thread):
         raise EvidenceUnavailable("the conversation id is not a Codex thread id")
-    versions = dict(versions or _versions(backend))
-    if versions.get("codex_version") in (None, "", "unknown"):
+    versions = dict(versions or _versions(None if agy else backend))
+    if not agy and versions.get("codex_version") in (None, "", "unknown"):
         raise EvidenceUnavailable("the Codex version this would measure could not be read")
     ctx = Context(measurement, session_factory=session_factory, launcher=launcher,
                   backend=backend, versions=versions, thread=thread, may_spend=may_spend, cli=cli, ipc=ipc,
-                  hands=hands)
+                  hands=hands, agy_path=agy_path, agy_sha256=agy_sha256)
     verdict, observed, note = probe(ctx)
     record = evidence.build(measurement, verdict, observed,
                             product_version=versions.get("product_version", "0.0.0"),
                             codex_version=versions.get("codex_version", "unknown"),
+                            target_version=ctx.target_version,
                             windows_build=versions.get("windows_build", "10.0.0"),
                             recorded_at=_iso(clock()), note=note)
     written = evidence.write(record, directory=directory)

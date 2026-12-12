@@ -936,6 +936,8 @@ def measure(runtime, measurement, thread=None, may_spend=False):
         which = Measurement(measurement)
     except ValueError:
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
+    if which == Measurement.AM8:  # The source probe takes a binary pin, which this Codex request does not take.
+        return {"done": False, "refusal": Refusal.INVALID_REQUEST}
     if (thread is not None and not isinstance(thread, str)) or type(may_spend) is not bool:
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
     try:
@@ -959,7 +961,7 @@ def measure_verdict(runtime, measurement, verdict, note):
         code = NoteCode(note)
     except ValueError:
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
-    if chosen not in (Verdict.PASS, Verdict.FAIL):
+    if which == Measurement.AM8 or chosen not in (Verdict.PASS, Verdict.FAIL):
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
     try:
         summary = runtime.complete_measurement(which, chosen, code)

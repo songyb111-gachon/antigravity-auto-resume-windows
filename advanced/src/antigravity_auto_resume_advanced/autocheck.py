@@ -104,6 +104,7 @@ _REFUSALS = (("CommandExecutionApprovalDecision", "decline"), ("FileChangeApprov
 # Every measurement, once (advanced/tests/test_advanced_autocheck.py). A measurement missing here would be NONE anyway,
 # but a new one has to be looked at, as every list of this edition's words has to be.
 CHECKS = {
+    Measurement.AM8: Row(),  # Codex's schema cannot answer for agy.
     Measurement.M1: Row(), Measurement.M2B: Row(), Measurement.M3: Row(), Measurement.M5: Row(),
     Measurement.MH: Row(), Measurement.MW: Row(), Measurement.MP1: Row(), Measurement.MP2: Row(),
     Measurement.MP3: Row(), Measurement.MQ: Row(), Measurement.ME: Row(), Measurement.MS: Row(),

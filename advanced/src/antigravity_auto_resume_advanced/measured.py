@@ -158,3 +158,6 @@ MEASURED = {
     Measurement.MTOK: (Verdict.PASS, CLI_0167_ALPHA_3_2),
     Measurement.MWAKE: (Verdict.FAIL, CLI_0167_ALPHA_3_2),
 }
+
+# Exact agy version -> {measurement: verdict}. The measurement session supplies the records.
+AGY_MEASURED: dict[str, dict[Measurement, Verdict]] = {}

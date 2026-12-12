@@ -28,7 +28,7 @@ RECORDS = ac.ROOT / "docs" / "evidence" / "live"
 
 def record(verdict, completion=None, **changes) -> dict:
     made = {"format": evidence.MEASUREMENT_FORMAT, "step": "m2", "verdict": verdict,
-            "codex_version": "codex-cli 0.158.0-alpha.2.1"}
+            "codex_version": "codex-cli 0.158.0-alpha.2.1", "observed": {"goal_read": True, "goal_set": True}}
     if completion is not None:
         made["completion"] = {"verdict": completion, "note": "as_expected", "recorded_at": "x"}
     made.update(changes)
@@ -99,12 +99,27 @@ class TableTests(unittest.TestCase):
         if not RECORDS.is_dir():
             self.skipTest("the records are the source tree's, and this is not one")
         found = {}
-        for path in sorted(RECORDS.glob("measurement-*.json")):
+        for path in sorted(RECORDS.glob("measurement-m*.json")):
             settled = evidence.outcome(json.loads(path.read_text(encoding="utf-8")))
             if settled is not None:
                 found[Measurement(path.stem.split("-", 1)[1])] = settled
         self.assertTrue(found, "no settled measurement read; the records moved")
         self.assertEqual(measured.MEASURED, found)
+
+    def test_the_agy_table_is_what_the_agy_records_settle(self):
+        if not RECORDS.is_dir():
+            self.skipTest("the records are the source tree's, and this is not one")
+        found = {}
+        for path in sorted(RECORDS.glob("measurement-am*.json")):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            measurement = Measurement(path.stem.split("-", 1)[1])
+            self.assertEqual(record["step"], measurement)
+            self.assertEqual(record["format"], evidence.AGY_MEASUREMENT_FORMAT)
+            settled = evidence.outcome(record)
+            if settled is not None:
+                verdict, version = settled
+                found.setdefault(version, {})[measurement] = verdict
+        self.assertEqual(measured.AGY_MEASURED, found)
 
     def test_every_entry_is_a_measurement_a_pass_or_a_fail_and_a_version(self):
         for measurement, entry in measured.MEASURED.items():
@@ -243,7 +258,7 @@ class TableTests(unittest.TestCase):
                           # v0.6.19's groundwork probe: its condition (M4 passing) is not there.
                           Measurement.M4B,
                           # v0.6.20: which code a turn kept at capacity through Codex's retries records.
-                          Measurement.MGAVE})
+                          Measurement.MGAVE, Measurement.AM8})
 
 
 if __name__ == "__main__":

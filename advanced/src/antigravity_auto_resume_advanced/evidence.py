@@ -3,8 +3,8 @@
 
 The measurement harness (measure.py) writes what it observed here, in the same JSON envelope
 `scripts/live_evidence.py` reads and holds every committed file to: a format tag, when it was
-recorded, which product build and which Codex and Windows it ran against, and the observation.
-The tag is this harness's own (`MEASUREMENT_FORMAT`), so the validator does not count these
+recorded, the product, target and Windows versions, and the observation. The harness's format
+tags identify its Codex and agy records, so the validator does not count these
 towards release acceptance and does not know their steps - but it still refuses any of them that
 names a person, a path or a conversation, and so does this writer, first, by construction: a
 record holds booleans, counts, the engine's own closed words, verdicts, and ids only as the
@@ -18,8 +18,10 @@ An installed copy has no such directory, and the writer says so rather than inve
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import re
+import tempfile
 
 from antigravity_auto_resume import failures, machine
 from antigravity_auto_resume.diagnostics import EMAIL_RE, KEY_RE, PATH_RE, UUID_RE
@@ -30,6 +32,8 @@ from .vocabulary import AutoResult, CheckGrade, Measurement, NoteCode, ObservedW
 # The same tag scripts/live_evidence.py skips these files by; tests/test_advanced_measure.py
 # keeps the two spellings identical, so neither can move without the other.
 MEASUREMENT_FORMAT = "codex-auto-resume-measurement/1"
+AGY_MEASUREMENT_FORMAT = "antigravity-auto-resume-measurement/1"
+AGY_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 # Where the records go, from the source tree: <repo>/docs/evidence/live/. This module sits at
 # advanced/src/antigravity_auto_resume_advanced/evidence.py, four parents below the repository root.
 DEFAULT_DIRECTORY = Path(__file__).resolve().parents[3] / "docs" / "evidence" / "live"
@@ -71,6 +75,98 @@ class EvidenceError(RuntimeError):
     reason only - never the value that was refused."""
 
 
+# Only observations the route relies on. For example, WMI may leave the watcher in a job
+# that allows it to survive, and MQG's goal may already have completed by the second read.
+_PREREQUISITES = {
+    Measurement.M1: (("loaded_listed", True), ("queue_listed", True)),
+    Measurement.M2: (("goal_read", True), ("goal_set", True)),
+    Measurement.M2B: (("goal_found", True), ("goal_set_active", True), ("queue_add_accepted", True),
+                      ("queued_turn_taken", True), ("goal_active_after", True)),
+    Measurement.M3: (("queue_add_accepted", True), ("correlatable", True)),
+    Measurement.M4: (("holders_read", True), ("held_before", False), ("turn_started", True), ("hook_noted", True)),
+    Measurement.M5: (("queue_listed", True),),
+    Measurement.M6: (("turn_ended_by_itself", True),),
+    Measurement.M7: (("queue_add_accepted", True),),
+    Measurement.MH: (("second_home_reached", True),),
+    Measurement.MA: (("account_read", True),),
+    Measurement.MW: (("wmi_started", True), ("kill_on_close", True), ("survived_codex_close", True),
+                     ("job_kills_on_close", False)),
+    Measurement.MP1: (("server_listed", True), ("template_kept", True), ("entrypoint_kept", True)),
+    Measurement.MU: (("windows_read", True), ("count_read", True), ("details_with_full_read", True),
+                     ("details_left_out", True)),
+    Measurement.MN: (("count_read", True), ("has_credits", False), ("count_unchanged", True)),
+    Measurement.MR: (("may_spend", True), ("limit_reached", True), ("has_credits", True),
+                     ("count_down_by_one", True), ("count_unchanged_on_retry", True)),
+    Measurement.MQ: (("loaded_listed", True),),
+    Measurement.ME: (("history_read", True), ("turn_found", True), ("completed", True), ("final_agent", False),
+                     ("empty_kinds_only", True)),
+    Measurement.MS: (("edges_read", True), ("edge_present", True), ("child_classified", True)),
+    Measurement.MK: (("plan_read", True), ("plan_found", True)),
+    Measurement.MT: (("loaded_listed", True),),
+    Measurement.MIPC: (("pipe_exists", True), ("pipe_opened", True)),
+    Measurement.MAWS: (("help_read", True),),
+    Measurement.MCLOUD: (("cloud_help_read", True), ("cloud_command_present", True), ("state_read_present", True)),
+    Measurement.M6B: (("turn_ended_by_itself", True),),
+    Measurement.MO: (("row_read", True), ("first_line_read", True)),
+    Measurement.MX: (("compact_accepted", True), ("turn_ended", True), ("latest_compaction_only", True)),
+    Measurement.MXA: (("history_read", True), ("compaction_only", True), ("user_item_present", False)),
+    Measurement.MF: (("default_found", True), ("default_differs", True)),
+    Measurement.M3B: (("turn_started", True), ("turn_ended_by_itself", True), ("client_id_recorded", True),
+                      ("turn_in_history", True)),
+    Measurement.MB: (("write_accepted", True), ("read_back", True), ("removal_restores", True),
+                     ("version_conflict_refused", True), ("scratch_home", True)),
+    Measurement.MC1: (("add_accepted", True), ("taken", True), ("turn_started", True), ("client_id_on_user_item", True)),
+    Measurement.MC2: (("history_read", True), ("reply_item_ready_at_final", True)),
+    Measurement.MQO: (("holders_read", True), ("held_before", False), ("add_accepted", True),
+                      ("queued_while_not_held", True), ("taken", True), ("client_id_on_user_item", True)),
+    Measurement.MQG: (("holders_read", True), ("held_before", False), ("goal_found", True), ("goal_set_active", True),
+                      ("add_accepted", True), ("queued_while_not_held", True), ("taken", True),
+                      ("client_id_on_user_item", True)),
+    Measurement.MTOK: (("rollout_read", True), ("keys_present", True), ("totals_monotone", True)),
+    Measurement.MOPEN: (("holders_read", True), ("held_before", False), ("link_opened", True)),
+    Measurement.MAL: (("account_read", True), ("signed_in_before", True), ("signed_out_seen", True),
+                      ("signed_in_again_seen", True)),
+    Measurement.MALR: (("account_read", True), ("signed_in_before", True), ("signed_out_seen", True),
+                       ("signed_in_again_seen", True), ("busy_turn_running", False), ("busy_queued", False),
+                       ("busy_unknown", False), ("signed_in_after_restart", True)),
+    Measurement.MWAKE: (("timer_set", True), ("timer_fired", True), ("slept", True), ("woke_on_time", True)),
+    Measurement.MHK: (("features_read", True), ("schema_read", True), ("plugin_hooks_listed", True), ("stop_event", True)),
+    Measurement.M4B: (("declared", True),),
+    Measurement.MANCHOR: (("windows_read", True), ("idle_before", True), ("request_exit_zero", True),
+                          ("window_started", True), ("reset_near_five_hours", True), ("folder_empty_after", True)),
+    Measurement.MIMG: (("taken", True), ("turn_started", True), ("client_id_on_user_item", True)),
+    Measurement.MSTEER: (("history_read", True), ("turn_in_progress", True)),
+    Measurement.MSTEER2: (("history_read", True), ("turn_in_progress", True), ("pipe_reached", True),
+                          ("owner_found", True), ("app_refused", False), ("version_mismatch", False)),
+    Measurement.MGAVE: (("history_read", True),),
+    Measurement.MB2: (("scratch_home", True), ("override_in_force", True), ("retries_read", True),
+                      ("nothing_written", True), ("signed_in_chatgpt", True), ("turn_completed", True),
+                      ("thread_kept_openai", True), ("listed_after", True)),
+    Measurement.MPROFILE: (("profile_given", True), ("account_read", True), ("own_account", True), ("usage_read", True),
+                           ("real_file_unchanged", True), ("app_unchanged", True), ("real_still_signed_in", True)),
+    Measurement.MSWAP: (("profiles_given", True), ("swapped", True), ("signed_in_as_target", True),
+                        ("target_usage_read", True), ("swapped_back", True), ("signed_in_as_first", True),
+                        ("first_usage_read", True)),
+    Measurement.MAUTO: (("engine_accepted", True), ("experimental_taken", True), ("schema_whole", True),
+                        ("features_answered", True)),
+    Measurement.AM8: (("version_exit_zero", True), ("version_parsed", True), ("version_on_stdout", True),
+                      ("help_exit_zero", True), ("help_on_stderr", True), ("output_strict_utf8", True),
+                      ("no_console_flag_set", True)),
+}
+
+
+def prerequisites(measurement) -> tuple[tuple[str, bool], ...]:
+    """The observed booleans that must agree with a PASS for this measurement."""
+    return _PREREQUISITES.get(Measurement(measurement), ())
+
+
+def contradicts_pass(measurement, record) -> bool:
+    observed = record.get("observed")
+    observed = observed if isinstance(observed, dict) else {}
+    # Identity also refuses missing keys and integers such as 0 or 1.
+    return any(observed.get(key) is not wanted for key, wanted in prerequisites(measurement))
+
+
 def _content_free(value) -> bool:
     """Whether one observed value is one a committed record may hold: a boolean, a count, an
     alias, or one of the engine's own closed words. A free string is not, whatever it says."""
@@ -91,8 +187,8 @@ def _no_content(text: str) -> bool:
                 or EMAIL_RE.search(text) or "\\" in text)
 
 
-def build(measurement, verdict, observed, *, product_version, codex_version, windows_build,
-          recorded_at, note=None) -> dict:
+def build(measurement, verdict, observed, *, product_version, windows_build, recorded_at,
+          codex_version=None, target_version=None, note=None) -> dict:
     """The record for one measurement, refused unless every part of it is content-free.
 
     `observed` is what the probe saw, in closed words, counts, booleans and aliases; `verdict`
@@ -108,19 +204,27 @@ def build(measurement, verdict, observed, *, product_version, codex_version, win
         if not _content_free(value):
             raise EvidenceError("an observed value is not a boolean, a count, an alias or a "
                                 "closed word; the record holds nothing else")
-    record = {"format": MEASUREMENT_FORMAT, "step": str(measurement), "verdict": str(verdict),
-              "recorded_at": str(recorded_at), "product_version": str(product_version),
-              "codex_version": str(codex_version), "windows_build": str(windows_build),
-              "observed": dict(observed)}
+    agy = measurement == Measurement.AM8
+    record = {"format": AGY_MEASUREMENT_FORMAT if agy else MEASUREMENT_FORMAT,
+              "step": str(measurement), "verdict": str(verdict), "recorded_at": str(recorded_at),
+              "product_version": str(product_version)}
+    if agy:
+        if target_version is not None and not (isinstance(target_version, str) and AGY_VERSION.fullmatch(target_version)):
+            raise EvidenceError("the agy version must be a version number")
+        record.update(target="agy", target_version=target_version)
+    else:
+        record["codex_version"] = str(codex_version)
+    record.update(windows_build=str(windows_build), observed=dict(observed))
     if verdict != Verdict.PASS and not (isinstance(note, str) and note.strip()):
         raise EvidenceError("a verdict that is not a pass needs a note saying what happened")
     if note is not None:
         if not isinstance(note, str):
             raise EvidenceError("a note is text")
         record["note"] = note
-    for field in ("recorded_at", "product_version", "codex_version", "windows_build",
-                  record.get("note") and "note"):
-        if field and not _no_content(str(record[field])):
+    if agy:
+        record.update(note=note, completion=None)
+    for value in (recorded_at, product_version, record.get("codex_version"), windows_build, note):
+        if value is not None and not _no_content(str(value)):
             raise EvidenceError("a field holds something that identifies a person, a path or a "
                                 "conversation; a record never does")
     return record
@@ -133,7 +237,7 @@ def path_for(measurement, *, directory=None) -> Path:
     return directory / ("measurement-%s.json" % Measurement(measurement))
 
 
-def complete(measurement, verdict, note, *, codex_version, recorded_at, directory=None) -> Path:
+def complete(measurement, verdict, note, *, recorded_at, codex_version=None, target_version=None, directory=None) -> Path:
     """Append a person's completion to the blocked record of `measurement`, and return its file.
 
     After a probe leaves a verdict blocked - it saw what the harness could see and left the rest
@@ -143,7 +247,7 @@ def complete(measurement, verdict, note, *, codex_version, recorded_at, director
     reading sits next to it, not over it.
 
     It is refused unless the record is here, its verdict is blocked, and it was measured on this
-    same Codex version - a completion for another Codex is a different measurement, and there is
+    same target version - a completion for another version is a different measurement, and there is
     nothing here for it to complete. The completion is content-free by the same construction the
     rest of a record is: a verdict, a closed note code, and an ISO-8601 minute, and nothing else.
     """
@@ -162,39 +266,57 @@ def complete(measurement, verdict, note, *, codex_version, recorded_at, director
         record = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise EvidenceError("the record could not be read to complete it") from None
-    if not isinstance(record, dict) or record.get("format") != MEASUREMENT_FORMAT:
+    agy = measurement == Measurement.AM8
+    if not isinstance(record, dict) or record.get("format") != (AGY_MEASUREMENT_FORMAT if agy else MEASUREMENT_FORMAT):
         raise EvidenceError("the file is not a measurement record")
     if record.get("step") != str(measurement):
         raise EvidenceError("the record is of another measurement")
     if record.get("verdict") != str(Verdict.BLOCKED):
         raise EvidenceError("only a blocked record can be completed by hand")
-    if str(record.get("codex_version")) != str(codex_version):
+    if agy and (record.get("target") != "agy" or not isinstance(target_version, str)
+                or not AGY_VERSION.fullmatch(target_version) or record.get("target_version") != target_version):
+        raise EvidenceError("the blocked record was measured on another agy version; re-measure first")
+    if not agy and (codex_version is None or str(record.get("codex_version")) != str(codex_version)):
         raise EvidenceError("the blocked record was measured on another Codex; re-measure first")
+    if verdict == Verdict.PASS and contradicts_pass(measurement, record):
+        raise EvidenceError("the record's own observations contradict a pass; record a fail or measure again")
     completion = {"verdict": str(verdict), "note": str(note), "recorded_at": str(recorded_at)}
     for value in completion.values():
         if not _no_content(value):
             raise EvidenceError("a completion field holds something that identifies a person, a "
                                 "path or a conversation; a record never does")
     record["completion"] = completion
-    text = json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    target.write_text(text, encoding="utf-8")
+    _write_atomic(target, record)
     return target
 
 
 def outcome(record):
-    """(verdict, Codex version) that `record` settles, or None where it settles nothing.
+    """(verdict, target version) that `record` settles, or None where it settles nothing.
 
     A pass or a fail is what the probe found; a blocked probe settles only through a person's
     completion beside it (`complete`), whose verdict it then is. A blocked record nobody
     completed, or anything that is not a measurement record, is no verdict at all - which a
     capability's statement shows as a route not measured, never as a pass (arming.warnings_for)."""
-    if not isinstance(record, dict) or record.get("format") != MEASUREMENT_FORMAT:
+    if not isinstance(record, dict):
+        return None
+    try:
+        measurement = Measurement(record.get("step"))
+    except ValueError:
+        return None
+    if measurement == Measurement.AM8 and record.get("format") == AGY_MEASUREMENT_FORMAT:
+        version = record.get("target_version")
+        if record.get("target") != "agy" or not isinstance(version, str) or not AGY_VERSION.fullmatch(version):
+            return None
+    elif measurement != Measurement.AM8 and record.get("format") == MEASUREMENT_FORMAT:
+        version = record.get("codex_version")
+    else:
         return None
     verdict = record.get("verdict")
     completion = record.get("completion")
     if verdict == str(Verdict.BLOCKED) and isinstance(completion, dict):
         verdict = completion.get("verdict")
-    version = record.get("codex_version")
+        if verdict == str(Verdict.PASS) and contradicts_pass(measurement, record):
+            return None
     if verdict not in (str(Verdict.PASS), str(Verdict.FAIL)) or not isinstance(version, str):
         return None
     return Verdict(verdict), version
@@ -207,7 +329,25 @@ def write(record, *, directory=None) -> Path:
     if not directory.is_dir():
         raise EvidenceError("docs/evidence/live/ is not here; run the measurement from the "
                             "source tree, not an installed copy")
-    target = directory / ("measurement-%s.json" % record["step"])
-    text = json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    target.write_text(text, encoding="utf-8")
+    target = path_for(record["step"], directory=directory)
+    _write_atomic(target, record)
     return target
+
+
+def _write_atomic(target: Path, record: dict) -> None:
+    """Readers see the previous record until the complete replacement is on disk."""
+    text = json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                                         prefix=target.stem + ".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Windows requires the temporary file to be closed before replacing the target.
+        os.replace(temporary, target)
+    except BaseException:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+        raise

@@ -69,6 +69,8 @@ FORMAT = "codex-auto-resume-live-acceptance/1"
 # person, a path or a conversation. The advanced package writes the same tag; the standard
 # edition never writes one, and tests/test_live_evidence.py keeps the two spellings identical.
 MEASUREMENT_FORMAT = "codex-auto-resume-measurement/1"
+AGY_MEASUREMENT_FORMAT = "antigravity-auto-resume-measurement/1"
+MEASUREMENT_FORMATS = (MEASUREMENT_FORMAT, AGY_MEASUREMENT_FORMAT)
 EXIT_OK = 0
 EXIT_REFUSED = 1
 # Nothing was wrong, and nothing is accepted either. The two have to be told apart: a
@@ -417,7 +419,7 @@ def review(directory: Path, *, product_version: str) -> dict:
         if problem:
             found.append("%s: %s" % (name, problem))
             continue
-        if isinstance(document, dict) and document.get("format") == MEASUREMENT_FORMAT:
+        if isinstance(document, dict) and document.get("format") in MEASUREMENT_FORMATS:
             # The advanced measurement harness's own record. It is not a step of this
             # procedure, so it is not validated against STEPS or counted towards acceptance;
             # it is held only to the one rule every committed file here keeps.
