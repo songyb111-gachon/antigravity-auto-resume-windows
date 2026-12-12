@@ -173,7 +173,7 @@ LAYER = {_q(name): layer for layer, names in {
                  "antigravity", "antigravity.binary", "antigravity.cli_probe", "antigravity.delivery",
                  "antigravity.errors", "antigravity.history", "antigravity.hooks", "antigravity.paths",
                  "antigravity.pools", "antigravity.relay", "antigravity.source", "antigravity.stubs", "antigravity.transcript", "antigravity.transport",
-                 "antigravity.usage"),
+                 "antigravity.usage", "antigravity.wire"),
     "engine": ("engine", "engine.announce", "engine.detect", "engine.dispatch",
                "engine.freshness", "engine.options", "engine.outcome", "engine.reconcile",
                # v0.6.11: the waits and the two guards, as the engine asks them.
