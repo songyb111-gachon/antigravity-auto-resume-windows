@@ -18,7 +18,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from antigravity_auto_resume import chosen_runtime, config
-from antigravity_auto_resume.antigravity import relay
+from antigravity_auto_resume.antigravity import paths, relay
+from test_antigravity_engine import SyntheticDesktopHome
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "antigravity-plugin"
@@ -65,16 +66,33 @@ class RelayTests(unittest.TestCase):
         self.events = self.home / "fake-events.jsonl"
         self.fake = self.home / "fake_agentapi.py"
         self.fake.write_text(FAKE_AGENTAPI, encoding="utf-8")
+        desktop = SyntheticDesktopHome(self.home / "desktop")
+        desktop.add_conversation(CONVERSATION)
+        self.desktop = desktop.home
+        self.app_identity = (os.getpid(), time.time())
+        self.enterContext(patch.dict(os.environ, {config.ENV_HOME: str(self.home),
+                                                 paths.ENV_ANTIGRAVITY_HOME: str(self.desktop)}))
 
     def make_worker(self, mode="success"):
-        return worker.Relay(relay, self.root, (sys.executable, "-I", "-B", str(self.fake), str(self.events), mode),
-                            threading.Event())
+        sidecar = worker.Relay(relay, self.root,
+                               (sys.executable, "-I", "-B", str(self.fake), str(self.events), mode), threading.Event())
+        sidecar.beat(config.version())
+        self.app_identity = (os.getpid(), sidecar.started)
+        return sidecar
+
+    def request_binding(self):
+        return {"relay_identity": self.app_identity, "target_home_key": relay._home_key(self.desktop)}
+
+    def client_send(self, text=TEXT, *, timeout, home=None):
+        return relay.request_send(CONVERSATION, text, timeout=timeout, home=home, app_identity=self.app_identity,
+                                  target_home=self.desktop)
 
     def request(self, **changes):
         created = time.time()
         request_id = uuid4().hex
         row = {"format": relay.REQUEST_FORMAT, "request_id": request_id, "conversation_id": CONVERSATION,
-               "text": TEXT, "created_at": created, "expires_at": created + relay.MAX_REQUEST_AGE}
+               "text": TEXT, "created_at": created, "expires_at": created + relay.MAX_REQUEST_AGE,
+               **self.request_binding()}
         row.update(changes)
         path = self.root / "requests" / f"{request_id}.json"
         # Written as another program might, Infinity included: the product's own writer refuses NaN and Infinity,
@@ -100,7 +118,7 @@ class RelayTests(unittest.TestCase):
             with ThreadPoolExecutor(max_workers=1) as threads:
                 live = threads.submit(sidecar.serve, config.version())
                 try:
-                    outcome = relay.request_send(CONVERSATION, TEXT, timeout=5, home=self.home)
+                    outcome = self.client_send(timeout=5, home=self.home)
                 finally:
                     sidecar.stop.set()
                 live.result(timeout=5)
@@ -131,7 +149,8 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.result(path)["outcome"], "sent")
 
         restarted = self.make_worker()
-        relay.atomic_json(path, row)
+        # Keep the request valid after the restart so the existing claim is what blocks it.
+        relay.atomic_json(path, {**row, **self.request_binding()})
         restarted.handle(path)
         self.assertFalse(path.exists())
 
@@ -166,8 +185,10 @@ class RelayTests(unittest.TestCase):
         with patch.object(relay, "atomic_json", side_effect=OSError), self.assertRaises(OSError):
             sidecar.handle(path)
         self.assertFalse((sidecar.results / path.name).exists())
-        relay.atomic_json(path, row)
-        self.make_worker().handle(path)
+        restarted = self.make_worker()
+        relay.atomic_json(path, {**row, **self.request_binding()})
+        restarted.handle(path)
+        self.assertFalse((restarted.results / path.name).exists())
         self.assertEqual(len(self.calls()), 1)
 
     def test_expired_requests_and_bad_ids_do_not_start_a_child(self):
@@ -194,9 +215,29 @@ class RelayTests(unittest.TestCase):
                     self.assertEqual(self.result(path)["outcome"], expected)
         run.assert_not_called()
 
+    def test_unbound_requests_are_refused_without_starting_a_child(self):
+        sidecar = self.make_worker()
+        missing = (("relay_identity",), ("target_home_key",), ("relay_identity", "target_home_key"))
+        with patch.object(worker.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+            for fields in missing:
+                with self.subTest(missing=fields):
+                    path, row = self.request()
+                    for field in fields:
+                        del row[field]
+                    relay.atomic_json(path, row)
+                    sidecar.handle(path)
+                    self.assertEqual(self.result(path)["outcome"], "refused:unbound")
+        run.assert_not_called()
+
+    def test_client_requires_both_parts_of_the_binding_before_writing_any_file(self):
+        for binding in ({}, {"app_identity": self.app_identity}, {"target_home": self.desktop}):
+            with self.subTest(provided=tuple(binding)):
+                self.assertEqual(relay.request_send(CONVERSATION, TEXT, timeout=0, **binding), "refused:unbound")
+                self.assertFalse(self.root.exists())
+
     def test_client_withdraws_its_request_when_the_relay_is_off(self):
-        with patch.dict(os.environ, {config.ENV_HOME: str(self.home)}):
-            self.assertEqual(relay.request_send(CONVERSATION, TEXT, timeout=0.05), "withdrawn")
+        self.assertEqual(relay.relay_state(home=self.home), "off")
+        self.assertEqual(self.client_send(timeout=0.05), "withdrawn")
         self.assertEqual(list((self.root / "requests").iterdir()), [])
         self.assertEqual(self.calls(), [])
 
@@ -220,7 +261,7 @@ class RelayTests(unittest.TestCase):
               patch.object(type(self.root), "unlink", track_unlink), ThreadPoolExecutor(max_workers=1) as threads):
             live = threads.submit(sidecar.serve, config.version())
             try:
-                outcome = relay.request_send(CONVERSATION, TEXT, timeout=0.75, home=self.home)
+                outcome = self.client_send(timeout=0.75, home=self.home)
                 self.assertTrue(entered.is_set())
                 self.assertEqual(outcome, "unanswered")
                 self.assertEqual(list(sidecar.results.iterdir()), [])
@@ -241,12 +282,12 @@ class RelayTests(unittest.TestCase):
             return unlink(path, *args, **kwargs)
 
         with patch.object(type(self.root), "unlink", deny_unlink):
-            self.assertEqual(relay.request_send(CONVERSATION, TEXT, timeout=0, home=self.home), "unanswered")
+            self.assertEqual(self.client_send(timeout=0, home=self.home), "unanswered")
         self.assertEqual(list((self.root / "requests").glob("*.json")), attempted)
         self.assertEqual(len(attempted), 1)
 
     def test_client_refuses_option_like_text_before_dropping_a_file(self):
-        self.assertEqual(relay.request_send(CONVERSATION, "--model=other", timeout=1, home=self.home), "refused:text")
+        self.assertEqual(self.client_send("--model=other", timeout=1, home=self.home), "refused:text")
         self.assertFalse(self.root.exists())
 
     def test_cleanup_discards_old_receipts_and_claims_but_keeps_recent_ones(self):

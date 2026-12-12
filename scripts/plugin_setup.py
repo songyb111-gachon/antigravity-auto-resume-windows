@@ -157,7 +157,7 @@ def install_antigravity_plugin(templates: Path, target: Path, rendered: dict, *,
             path = staged / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if name in rendered:
-                path.write_text(json.dumps(rendered[name], indent=2) + "\n", encoding="utf-8")
+                path.write_text(json.dumps(rendered[name], indent=2, allow_nan=False) + "\n", encoding="utf-8")
             else:
                 shutil.copyfile(templates / name, path)
         progress("plugin", 2, 3)

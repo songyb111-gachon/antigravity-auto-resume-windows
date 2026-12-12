@@ -109,6 +109,8 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
         return "refused:format"
     if not REQUEST_ID.fullmatch(request_id) or row.get("request_id") != request_id:
         return "refused:request_id"
+    if row.get("relay_identity") is None or row.get("target_home_key") is None:
+        return "refused:unbound"
     created, expires = row.get("created_at"), row.get("expires_at")
     if not _timestamp(created) or not _timestamp(expires) or not created <= expires <= created + MAX_REQUEST_AGE:
         return "refused:timestamp"
@@ -117,7 +119,7 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
     if now >= expires:
         return "expired"
     problem = _payload_problem(row.get("conversation_id"), row.get("text"))
-    if problem or "relay_identity" not in row:
+    if problem:
         return problem
     # A replacement sidecar must never claim a request addressed to its predecessor.
     product_home = os.environ.get(config.ENV_HOME) or os.environ.get(ENV_RELAY_HOME)
@@ -126,7 +128,7 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
         return "refused:relay_changed"
     try:
         desktop = paths.default_home()
-        if row.get("target_home_key") != _home_key(desktop) or not conversation_is_idle(desktop, row["conversation_id"]):
+        if row["target_home_key"] != _home_key(desktop) or not conversation_is_idle(desktop, row["conversation_id"]):
             return "refused:conversation_unavailable"
     except (OSError, ValueError, RuntimeError):
         return "refused:conversation_unavailable"
@@ -164,6 +166,8 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
     """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
     if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
         raise ValueError("Relay timeout must be finite and nonnegative")
+    if app_identity is None or target_home is None:
+        return "refused:unbound"
     problem = _payload_problem(conversation_id, text)
     if problem:
         return problem
@@ -171,10 +175,7 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
     request_id = uuid4().hex
     row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text}
     try:
-        if app_identity is not None:
-            if target_home is None:
-                return "refused:conversation_unavailable"
-            row.update(relay_identity=app_identity, target_home_key=_home_key(target_home))
+        row.update(relay_identity=app_identity, target_home_key=_home_key(target_home))
         root = relay_directory(relay_root(home), create=True)
         results = relay_directory(root / "results")
         requests = relay_directory(root / "requests", create=True)
