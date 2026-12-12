@@ -409,3 +409,51 @@ class PluginTests(unittest.TestCase):
                 self.assertEqual(row["event"], "stop")
                 self.assertGreater(row["at"], previous)
                 previous = row["at"]
+
+
+class WhatTheRelayTouchesTests(unittest.TestCase):
+    """A31: what Antigravity gives its sidecar is used only to run agentapi.
+
+    The sidecar's environment carries the language server's address and its CSRF token, which agentapi reads for
+    itself. The relay's code may ask whether the address is there (outside a sidecar agentapi cannot send), but it
+    reads no value Antigravity put there, names no token, never opens daemon\\hub_*.json and calls no private RPC.
+    """
+    SOURCES = (ROOT / "src" / "antigravity_auto_resume" / "antigravity" / "relay.py", SIDECAR / "run_relay.py",
+               PLUGIN / "scripts" / "on_stop.py")
+    # The product's own folders: the only environment values the relay and its hook read.
+    READABLE = {config.ENV_HOME, relay.ENV_RELAY_HOME, "ENV_HOME", "ENV_RELAY_HOME"}
+
+    def test_no_token_file_or_private_call_is_named(self):
+        for path in self.SOURCES:
+            text = path.read_text(encoding="utf-8").lower()
+            for word in ("csrf", "token", "hub_", "retrieveuserquotasummary", "x-codeium"):
+                with self.subTest(path=path.name, word=word):
+                    self.assertNotIn(word, text)
+
+    def test_only_the_products_own_variables_are_read(self):
+        import ast
+        for path in self.SOURCES:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                name = None
+                if isinstance(node, ast.Subscript) and ast.unparse(node.value) == "os.environ":
+                    name = ast.unparse(node.slice)
+                elif (isinstance(node, ast.Call) and ast.unparse(node.func) in ("os.environ.get", "os.getenv")
+                      and node.args):
+                    name = ast.unparse(node.args[0])
+                if name is None:
+                    continue
+                with self.subTest(path=path.name, name=name):
+                    self.assertIn(name.split(".")[-1].strip("'\""), self.READABLE)
+
+    def test_the_server_address_is_only_asked_for_by_presence(self):
+        import ast
+        tree = ast.parse((SIDECAR / "run_relay.py").read_text(encoding="utf-8"))
+        uses = [node for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and node.value == "ANTIGRAVITY_LS_ADDRESS"]
+        self.assertEqual(len(uses), 1)
+        compares = [node for node in ast.walk(tree) if isinstance(node, ast.Compare)
+                    and any(isinstance(c, ast.Constant) and c.value == "ANTIGRAVITY_LS_ADDRESS"
+                            for c in [node.left, *node.comparators])]
+        self.assertEqual(len(compares), 1)
+        self.assertTrue(all(isinstance(op, (ast.In, ast.NotIn)) for op in compares[0].ops))

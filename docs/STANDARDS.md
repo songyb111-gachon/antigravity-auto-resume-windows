@@ -77,8 +77,8 @@ changed).
 **A10** Inside the dispatch lock the watcher re-checks the app process identity, the loaded state and live usage (from a reading at most 30 s old).  
 *code*
 
-**A11** The watcher sends only while the desktop app is running and the exact thread is loaded. notLoaded or unknown waits at waiting_for_loaded_thread, and nothing is queued on the off chance.  
-*tested*: `test_engine.py`
+**A11** The watcher sends only while the desktop app is running, into the exact conversation, and never while that conversation is still running a turn. With Antigravity, the conversation need not be open in the app's view: the send relay's message lands in exactly that conversation either way (Check 5). The app not running, or a state that cannot be told, waits, and nothing is sent on the off chance (amended by the owner on 2026-12-12; Codex's route required the thread to be loaded, and the tests hold that route until the relay is wired).  
+*tested partly*: `test_engine.py`
 
 **A12** The watcher never sends before the real reset time, and it re-checks live usage. The real reset is the newest one Codex reports, read when a recovery is due or when a person asks for it (Retry now). A reading that says the limit has not lifted, or cannot be told, or fails, changes nothing (amended by the owner on 2026-10-24).  
 *tested*: `test_engine.py`, `test_retry_now_usage.py`
@@ -140,6 +140,9 @@ changed).
 
 **A30** An engine is accepted only while `codex queue --help` still offers --thread and --message. Anything unproven is refused. There is no version pin.  
 *tested*: `test_windows.py`
+
+**A31** The send relay uses what Antigravity gives its sidecar only to run `agentapi send-message`: it never reads, stores or logs the app's CSRF token or `daemon\hub_*.json`, and the product never calls the language server's private RPC (no quota read through it) (added by the owner on 2026-12-12).  
+*tested*: `test_antigravity_relay.py`
 
 ## B. What it reads, and how
 
@@ -343,8 +346,8 @@ changed).
 **F7** One instance runs, held by a per-user, per-state-directory mutex, a stop event and a per-Codex-home lock. A second watcher exits, the send gate requires the lock, and a second installation is refused.  
 *tested*: `test_engine.py`, `test_surface_properties.py`, `test_plugin.py`
 
-**F8** The product has no resident helpers: one watcher process hosts the icon, popup and card, with no tray process, supervisor, service, web UI or second engine. Codex helpers are short-lived.  
-*tested partly*: `test_tray_popup.py`
+**F8** The product has no resident helpers: one watcher process hosts the icon, popup and card, with no tray process, supervisor, service, web UI or second engine. Codex helpers are short-lived. The one exception is the send relay: a sidecar in this product's Antigravity plugin, which Antigravity itself starts and stops with the desktop app once the person turns the plugin on. It holds no state and no schedule, sends only what the watcher asks for (one message, into the conversation it names), and never starts anything else (amended by the owner on 2026-12-12).  
+*tested partly*: `test_tray_popup.py`, `test_antigravity_relay.py`
 
 **F9** An upgrade or repair never switches recovery back on and never re-adds a removed sign-in entry (--keep-state). An older plugin never replaces a newer install without -Force.  
 *tested*: `test_installer.py`, `test_plugin.py`, `test_update_check.py`
@@ -361,7 +364,7 @@ changed).
 **F13** The product uses the standard library only, on the bundled Python. A system Python never sets up a second installation.  
 *tested partly*: `test_installer.py`, `test_layers.py`
 
-**F14** The standard edition does not offer starting the watcher when Codex starts. A watcher started from inside Codex ends when Codex closes (measured on Codex 26.915), so the setting exists and is not offered. The advanced edition's start-with-Codex does it outside Codex's job, through WMI.  
+**F14** The standard edition does not offer starting the watcher when Codex starts. A watcher started from inside Codex ends when Codex closes (measured on Codex 26.915), so the setting exists and is not offered. The advanced edition's start-with-Codex does it outside Codex's job, through WMI. With Antigravity the same holds: the watcher is never started from inside the app, and only the send relay (F8) runs there, doing nothing on its own (amended by the owner on 2026-12-12).  
 *tested*: `test_start_with_codex.py`, `test_settings.py`
 
 **F15** The power action is the watcher's own call of SetSuspendState or ExitWindowsEx(EWX_POWEROFF) with no force flag, after enabling SeShutdownPrivilege on its own token. It offers no action to an account that does not hold that privilege. It starts no process, task or service, needs no administrator, changes no Windows setting and never shuts down while another person is signed in.  
