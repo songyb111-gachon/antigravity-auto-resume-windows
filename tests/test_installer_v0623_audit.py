@@ -170,27 +170,27 @@ class N9InterruptedAdvancedUpdate(Scratch):
 
 
 @unittest.skipUnless(WINDOWS and POWERSHELL.is_file(), "the installer is PowerShell on Windows")
-class N1CodexJsonIsUtf8(Scratch):
-    """Codex writes UTF-8 to the file its output is redirected to; Windows PowerShell read it in the ANSI code page."""
+class N1PluginOutputIsUtf8(Scratch):
+    """Plugin setup writes UTF-8 to the file its output is redirected to; Windows PowerShell read it in the ANSI code page."""
 
     def test_a_path_with_korean_letters_comes_back_as_it_was_written(self):
         # Start-Process is stood in for: it writes what a native program writes to a redirected stdout, UTF-8 and no BOM.
         code, output = run_ps(
             "function Start-Process { param($FilePath, $ArgumentList, [switch]$NoNewWindow, [switch]$Wait, [switch]$PassThru,\n"
             "                              $RedirectStandardOutput, $RedirectStandardError)\n"
-            "    $json = '{\"marketplaces\":[{\"name\":\"m\",\"root\":\"' + $env:CAR_ROOT.Replace('\\', '\\\\') + '\"}]}'\n"
-            "    [IO.File]::WriteAllBytes($RedirectStandardOutput, (New-Object System.Text.UTF8Encoding $false).GetBytes($json))\n"
+            "    [IO.File]::WriteAllBytes($RedirectStandardOutput, (New-Object System.Text.UTF8Encoding $false).GetBytes($env:CAR_ROOT))\n"
             "    return [pscustomobject]@{ ExitCode = 0 } }\n"
-            "$root = Get-MarketplaceRoot -Exe 'codex.exe' -Name 'm'\n"
-            "@{ root = $root } | ConvertTo-Json -Compress\n",
-            CAR_ROOT="C:\\Users\\\uae40\ubbfc\uc218\\.antigravity-auto-resume\\app")
+            "function Write-Host { param($Line) $null = $script:Said.Add($Line.Trim()) }\n"
+            "$code = Invoke-AntigravityPlugin -Interpreter 'fixture.exe' -SetupScript 'fixture.py' -Action install\n"
+            "@{ code = $code; said = @($script:Said) } | ConvertTo-Json -Compress\n",
+            CAR_ROOT="C:\\Users\\Example User\\\ud55c\uae00")
         self.assertEqual(code, 0, output[-1500:])
-        self.assertEqual(last_json(output)["root"], "C:\\Users\\\uae40\ubbfc\uc218\\.antigravity-auto-resume\\app")
+        self.assertEqual(last_json(output), {"code": 0, "said": ["C:\\Users\\Example User\\\ud55c\uae00"]})
 
     def test_the_reads_name_the_file_and_its_encoding_and_the_cleanup_takes_it_literally(self):
-        body = block(INSTALL_PS1, "function Invoke-Codex", "function Get-CodexCli")
-        self.assertIn("Get-Content -LiteralPath $out -Raw -Encoding UTF8", body)
-        self.assertIn("Get-Content -LiteralPath $err -Raw -Encoding UTF8", body)
+        body = block(INSTALL_PS1, "function Invoke-AntigravityPlugin", "function Remove-OwnedItem")
+        self.assertIn("foreach ($log in @($out, $err))", body)
+        self.assertIn("Get-Content -LiteralPath $log -Encoding UTF8", body)
         self.assertIn("Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $out, $err", body)
 
 
@@ -417,15 +417,15 @@ class N7BracketsInFolderNames(Scratch):
         folder.mkdir()
         return folder
 
-    def test_the_engine_is_found_under_a_profile_with_brackets(self):
-        local = self.folder() / "Local"
-        engine = local / "OpenAI" / "Codex" / "bin" / "abc123"
-        engine.mkdir(parents=True)
-        (engine / "codex.exe").write_bytes(b"MZ")
-        code, output = run_ps("@{ found = [string](Get-CodexCli) } | ConvertTo-Json -Compress\n", LOCALAPPDATA=str(local))
+    def test_the_installer_reads_the_app_version_under_a_profile_with_brackets(self):
+        app = self.folder() / "app"
+        manifest = app / "plugin" / "plugin.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"version": "1.2.3"}', encoding="utf-8")
+        code, output = run_ps("@{ version = (Get-AppVersion -Root $env:CAR_APP) } | ConvertTo-Json -Compress\n",
+                              CAR_APP=str(app))
         self.assertEqual(code, 0, output[-1500:])
-        # Resolved both: PowerShell answers the long name, and a CI runner's TEMP is an 8.3 short name (RUNNER~1).
-        self.assertEqual(Path(last_json(output)["found"]).resolve(), (engine / "codex.exe").resolve())
+        self.assertEqual(last_json(output)["version"], "1.2.3")
 
     def test_the_bootstrap_hashes_and_reads_files_under_such_a_folder(self):
         folder = self.folder()

@@ -88,7 +88,7 @@ CHAIN = re.compile(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 # the property key `System.AppUserModel.ID`).
 CODE_NAMES = frozenset("""
 args.home arguments.home authfile.name autoresult.fail brand.design build.page chevron.to chooser.id copied.id
-credit.family dayart.fit definition.id dockstyle.top e.data each.id ended.code entry.name error.code exc.code gone.code
+credit.family dayart.fit definition.id dockstyle.top e.data each.id ended.code entry.name error.code exc.code
 handover.to helpnode.id keys.space made.host made.name marketplace.name mcpserverstatus.tools measurement.mk measurement.mq
 measurement.mr measurement.ms measurement.mu os.name outcomechart.bar ownprocess.id p.parts path.name paths.home
 pwsh.run refused.code reporter.windows righttoleft.no search.click self.code self.home self.id semibold.name
@@ -105,7 +105,9 @@ NOT_ADDRESSES = {"1.0.0.0": ("build/setup/setup.manifest", "gui/app.manifest"), 
                  # the advanced page's example of the web view's address from another device (as in test_privacy_claims)
                  "192.168.0.2": ("advanced/gui/AdvancedExamples.cs",)}
 ALLOWED = re.compile(r"^(?:(?:api|raw|objects|release-assets)\.)?github(?:usercontent)?\.com$|^(?:www\.)?python\.org$"
-                     r"|^chatgpt\.com$|^chcp\.com$|^agent-plugins\.org$|^(?:schemas|docs|learn)\.microsoft\.com$")
+                     r"|^chatgpt\.com$|^chcp\.com$|^agent-plugins\.org$|^(?:schemas|docs|learn)\.microsoft\.com$"
+                     # The Antigravity plugin manifest's $schema (antigravity-plugin/plugin.json), as Check 6 installed it.
+                     r"|^antigravity\.google$")
 COURIER_ONLY = re.compile(r"^(?:api\.telegram\.org|status\.openai\.com)$")
 ADVANCED = "advanced/src/"
 # Of the shipped trees, besides make_release's: every file of scripts/ (read whole, as before), the launcher's, the

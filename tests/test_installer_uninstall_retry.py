@@ -79,14 +79,14 @@ class HeldFileKeepsTheRetryTests(unittest.TestCase):
         source += block("function Remove-OwnUninstallEntry", "function Write-CopyJournal")
         source += ("\nfunction Read-UninstallEntry { param([string]$Name) return $null }\n"
                    "function Remove-UninstallEntry { param([string]$Name) throw 'the registry was asked' }\n"
-                   "function Get-CodexCli { return $null }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
+                   "function Invoke-AntigravityPlugin { return 0 }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
         source += ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome 'app'\n"
                    "$RunDir = Join-Path $OwnedHome 'runtime'\n$Python = Join-Path $RunDir 'python.exe'\n"
-                   "$PluginCacheRoot = Join-Path $OwnedHome 'cache'\n$script:Failed = $false\n$Purge = $false\n"
+                   "$interpreter = $Python\n$verifier = Join-Path $AppDir mock.py\n$script:Failed = $false\n$Purge = $false\n"
                    "$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n" % ps_literal(self.home))
         branch = block("# ----------------------------------------------------------------------- uninstall",
                        "# -------------------------------------------------------------------------- install")
-        source += "if ($true) {\n" + branch[branch.index("    $codex = Get-CodexCli"):]
+        source += "if ($true) {\n" + branch[branch.index("    Step 'Removing the Antigravity plugin'"):]
         return run_probe(self.folder, source)
 
     def test_a_held_file_under_app_keeps_the_runtime_and_the_verifier(self):
