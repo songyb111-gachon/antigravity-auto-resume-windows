@@ -494,7 +494,7 @@ class PowerShellTests(unittest.TestCase):
                         continue
                     if not re.search(r"-NoNewWindow\b|-WindowStyle\s+['\"]?Hidden\b", line, re.I):
                         offenders.append("%s: %s" % (name, line.strip()))
-        self.assertGreaterEqual(seen, 1, "install.ps1 starts codex.exe with Start-Process")
+        self.assertGreaterEqual(seen, 1, "install.ps1 starts the bundled plugin helper with Start-Process")
         self.assertEqual(offenders, [], "\n".join(offenders))
         self.assertEqual(windowed, set(self.GUI_STARTS), "a Windows program's start is no longer where it was named")
 
@@ -639,7 +639,7 @@ $python = $env:ANTIGRAVITY_AUTO_RESUME_ARG_PYTHON
 $leaf = $env:ANTIGRAVITY_AUTO_RESUME_ARG_LEAF
 $answers = $env:ANTIGRAVITY_AUTO_RESUME_ARG_ANSWERS
 & $python $leaf $answers 'python.exe by the call operator, as bootstrap.ps1 and install.ps1 run it'
-$line = '"{0}" "{1}" "python.exe by Start-Process -NoNewWindow, as install.ps1 runs codex.exe"' -f $leaf, $answers
+$line = '"{0}" "{1}" "python.exe by Start-Process -NoNewWindow, as install.ps1 runs the plugin helper"' -f $leaf, $answers
 Start-Process -FilePath $python -ArgumentList $line -NoNewWindow -Wait
 exit 0
 '''

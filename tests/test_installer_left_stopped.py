@@ -93,7 +93,7 @@ class LastWordTests(unittest.TestCase):
     """install.ps1's setup call and its last word, lifted verbatim, setup stubbed."""
 
     CALL = ("    $SETUP_UNCONFIRMED = 2", "    # After the change succeeded")
-    WORD = ("    Step 'Checking the installation'", "    Write-Host 'To change anything")
+    WORD = ("    Step 'Checking the installation'", "    Write-Host 'To change settings")
 
     def run_script(self, script):
         with tempfile.TemporaryDirectory() as folder:

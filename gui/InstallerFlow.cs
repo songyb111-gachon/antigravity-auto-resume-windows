@@ -1,4 +1,4 @@
-// Codex Auto Resume - the installer window's steps and choices, apart from any window.
+// Antigravity Auto Resume - the installer window's steps and choices, apart from any window.
 //
 // The setup programs (build/setup/Setup.cs), the Dashboard's update and the entry in Add or remove programs
 // all show one window (InstallerWindow). What it asks, which switches each answer becomes, how far along the
@@ -6,7 +6,7 @@
 // checked without a window (tests/test_installer_window.py).
 //
 // It asks only what the installer really has a choice about. install.ps1 decides everything else itself -
-// where it installs, that it adds the plugin to Codex, that an update keeps the settings and the sign-in
+// where it installs, that it copies the Antigravity plugin, that an update keeps the settings and the sign-in
 // choice - and the window says those as facts. The answers become the installer's own switches: -SkipStartup,
 // -AllowEditionChange and, for an uninstall, -Purge. -Silent is always passed, because the window is the one asking and
 // nothing may wait for a key in a console nobody sees. The shortcut on the Desktop is not among them: its box stands on the
@@ -787,10 +787,8 @@ namespace AntigravityAutoResume
         // install.ps1, in the order it prints them (build/install/install.ps1).
         private static readonly Milestone[] Installing =
         {
-            new Milestone("edition: ", 0.27, "codex"),
-            // Codex found, the folder claimed and the old payload set aside: a step of its own, so "Copying the program
-            // files" names only the copy (v0.6.18 acceptance: the label showed twice, the watcher and Dashboard between).
-            new Milestone("[ok] Found Codex", 0.30, "prepare"),
+            new Milestone("Checking the Antigravity plugin", 0.27, "plugin_check"),
+            // Preparing the files and copying them are separate steps, with the watcher and Dashboard between.
             new Milestone("Installing program files", 0.33, "prepare"),
             new Milestone("Updating program files", 0.33, "prepare"),
             new Milestone("Stopping the running watcher", 0.40, "watcher"),
@@ -798,8 +796,7 @@ namespace AntigravityAutoResume
             // the watcher through both, while the log went on).
             new Milestone("Closing the Dashboard", 0.45, "dashboard"),
             new Milestone("Copying the program files into place", 0.50, "files"),
-            new Milestone("[ok] Bundled Python", 0.60, "plugin"),
-            new Milestone("Registering the Codex plugin", 0.62, "plugin"),
+            new Milestone("Copying the Antigravity plugin", 0.62, "plugin"),
             new Milestone("Setting up the watcher", 0.78, "setup"),
             new Milestone("Checking the installation", 0.92, "check"),
         };
@@ -817,14 +814,15 @@ namespace AntigravityAutoResume
             new Milestone("[ok] SHA-256", 0.25, "verify"),
             new Milestone("[ok] Archive contents verified", 0.30, "verify"),
             new Milestone("Installing", 0.35, "prepare"),
-            new Milestone("[ok] Found Codex", 0.40, "prepare"),
+            // Part of preparing here, not a step of its own: one more listed step would make the update's pages taller
+            // than the window's 600 (tests/test_gui_v0624_setup_600.py), as finding Codex was in v0.6.26.
+            new Milestone("Checking the Antigravity plugin", 0.40, "prepare"),
             new Milestone("Updating program files", 0.45, "prepare"),
             new Milestone("Installing program files", 0.45, "prepare"),
             new Milestone("Stopping the running watcher", 0.50, "watcher"),
             new Milestone("Closing the Dashboard", 0.53, "dashboard"),
             new Milestone("Copying the program files into place", 0.57, "files"),
-            new Milestone("[ok] Bundled Python", 0.65, "plugin"),
-            new Milestone("Registering the Codex plugin", 0.68, "plugin"),
+            new Milestone("Copying the Antigravity plugin", 0.68, "plugin"),
             new Milestone("Setting up the watcher", 0.80, "setup"),
             new Milestone("Checking the installation", 0.92, "check"),
         };
@@ -834,9 +832,7 @@ namespace AntigravityAutoResume
         {
             new Milestone("Closing the Dashboard", 0.05, "dashboard"),
             new Milestone("Removing the watcher, autostart", 0.15, "unregister"),
-            new Milestone("Removing the Codex plugin", 0.40, "remove_plugin"),
-            new Milestone("The Codex plugin is not installed", 0.40, "remove_plugin"),
-            new Milestone("Removing the marketplace", 0.50, "remove_plugin"),
+            new Milestone("Removing the Antigravity plugin", 0.40, "remove_plugin"),
             new Milestone("Removing program files", 0.60, "remove_files"),
             new Milestone("Releasing the files", 0.70, "remove_files"),
             new Milestone("Removed", 0.95, "finishing"),
@@ -1057,19 +1053,19 @@ namespace AntigravityAutoResume
         {
             "verify_setup", "Checking the setup program",
             "unpack", "Unpacking the files",
-            "codex", "Looking for Codex",
+            "plugin_check", "Checking the Antigravity plugin",
             "prepare", "Preparing the program files",
             "files", "Copying the program files",
             "watcher", "Stopping the watcher that is running",
             "dashboard", "Closing the Dashboard",
-            "plugin", "Adding the plugin to Codex",
+            "plugin", "Copying the Antigravity plugin",
             "setup", "Setting up the watcher",
             "check", "Checking the installation",
             "ask", "Asking GitHub for the newest release",
             "download", "Downloading",
             "verify", "Verifying the download",
             "unregister", "Removing the watcher and what it registered",
-            "remove_plugin", "Removing the plugin from Codex",
+            "remove_plugin", "Removing the Antigravity plugin",
             "remove_files", "Removing the program files",
             "finishing", "Finishing",
         };
@@ -1079,19 +1075,19 @@ namespace AntigravityAutoResume
         private static readonly string[] StepNames =
         {
             "unpack", "Unpack the files",
-            "codex", "Find Codex",
+            "plugin_check", "Check the Antigravity plugin",
             "prepare", "Prepare the program files",
             "watcher", "Stop the running watcher",
             "dashboard", "Close the Dashboard",
             "files", "Copy the program files",
-            "plugin", "Add the plugin to Codex",
+            "plugin", "Copy the Antigravity plugin",
             "setup", "Set up the watcher",
             "check", "Check the installation",
             "ask", "Ask GitHub for the newest release",
             "download", "Download the release",
             "verify", "Verify the download",
             "unregister", "Remove the watcher and what it registered",
-            "remove_plugin", "Remove the plugin from Codex",
+            "remove_plugin", "Remove the Antigravity plugin",
             "remove_files", "Remove the program files",
             "finishing", "Finish",
         };

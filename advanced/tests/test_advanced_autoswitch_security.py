@@ -195,7 +195,12 @@ class SavedSignInsCanAlwaysGo(SwapCase):
         self.assertEqual(len(catalogs), 22)
         for catalog in catalogs:
             words = json.loads(catalog.read_text(encoding="utf-8"))
-            self.assertIn("Codex", words["installer.uninstall.saved_accounts"], catalog.name)
+            warning = words["installer.uninstall.saved_accounts"]
+            self.assertTrue(warning.strip(), catalog.name)
+            self.assertNotIn("Codex", warning, catalog.name)
+        self.assertEqual(json.loads((catalogs[0].parent / "en.json").read_text(encoding="utf-8"))[
+            "installer.uninstall.saved_accounts"],
+            "Ticked, the accounts you saved for switching are deleted too, with their sign-ins.")
 
     def test_the_card_stands_in_every_state_while_copies_are_kept(self):
         source = (self.ROOT / "advanced" / "gui" / "AdvancedAccounts.cs").read_text(encoding="utf-8")

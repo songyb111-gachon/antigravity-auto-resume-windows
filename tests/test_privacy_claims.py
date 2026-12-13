@@ -270,6 +270,8 @@ class CodePropertyTests(unittest.TestCase):
             for url in re.findall(r"https?://[^\s\"'`)\]]+", text):
                 if (not allowed.match(url) and not (courier and COURIER_HOSTS.match(url))
                         and not MANIFEST_NAMESPACE.match(url)
+                        and not (name == "antigravity-plugin/plugin.json"
+                                 and url == "https://antigravity.google/schemas/v1/plugin.json")
                         and not (name == EXAMPLE_ADDRESSES_IN and EXAMPLE_ADDRESSES.match(url))):
                     offenders.append("%s: %s" % (path.relative_to(ROOT), url))
                 if url.startswith("https://api.github.com"):

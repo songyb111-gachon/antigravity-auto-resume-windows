@@ -39,24 +39,24 @@ def full(*versions):
 CASES = {
     # The 150th release: five full pages, the fifth reaching below the floor. It is all of it.
     "a_full_fifth_page_past_the_floor": (
-        [full("0.6.%d" % (20 - page)) for page in range(1, 5)] + [full("0.6.3", "0.6.1")],
-        [kept("0.6.%d" % (20 - page)) for page in range(1, 5)] + [kept("0.6.3"), kept("0.6.1")], 5),
+        [full("0.6.%d" % (20 - page)) for page in range(1, 5)] + [full("0.1.1", "0.0.9")],
+        [kept("0.6.%d" % (20 - page)) for page in range(1, 5)] + [kept("0.1.1"), kept("0.0.9")], 5),
     # A full page past the floor ends the list: no second page is asked for (none is served).
-    "a_full_first_page_past_the_floor": ([full("0.6.5", "0.6.2", "0.5.0")],
-                                         [kept("0.6.5"), kept("0.6.2"), kept("0.5.0")], 1),
+    "a_full_first_page_past_the_floor": ([full("0.1.5", "0.1.0", "0.0.5")],
+                                         [kept("0.1.5"), kept("0.1.0"), kept("0.0.5")], 1),
     # A pre-release of the floor is older than the floor.
-    "the_floors_own_prerelease_is_past_it": ([full("0.6.2-beta")], [kept("0.6.2-beta")], 1),
+    "the_floors_own_prerelease_is_past_it": ([full("0.1.0-beta")], [kept("0.1.0-beta")], 1),
     # The floor itself is offered, so the list goes on after it.
-    "a_full_page_down_to_the_floor_goes_on": ([full("0.6.3", "0.6.2"), [entry("0.6.1")]],
-                                              [kept("0.6.3"), kept("0.6.2"), kept("0.6.1")], 2),
+    "a_full_page_down_to_the_floor_goes_on": ([full("0.1.1", "0.1.0"), [entry("0.0.9")]],
+                                              [kept("0.1.1"), kept("0.1.0"), kept("0.0.9")], 2),
     # What counts is the last release on the page, not one named out of its place.
-    "an_old_release_out_of_its_place_ends_nothing": ([full("0.6.1", "0.6.9"), [entry("0.6.8")]],
-                                                     [kept("0.6.1"), kept("0.6.9"), kept("0.6.8")], 2),
+    "an_old_release_out_of_its_place_ends_nothing": ([full("0.0.9", "0.6.9"), [entry("0.6.8")]],
+                                                     [kept("0.0.9"), kept("0.6.9"), kept("0.6.8")], 2),
     # Entries the reader passes over after the last release do not hide that it is past the floor.
     "passed_over_entries_after_the_last_release": (
-        [[entry("0.6.4"), entry("0.6.0")] + junk(28)], [kept("0.6.4"), kept("0.6.0")], 1),
+        [[entry("0.6.4"), entry("0.0.8")] + junk(28)], [kept("0.6.4"), kept("0.0.8")], 1),
     # A page with nothing that counts on it ends nothing either.
-    "a_full_page_of_nothing_that_counts": ([junk(30), [entry("0.6.0")]], [kept("0.6.0")], 2),
+    "a_full_page_of_nothing_that_counts": ([junk(30), [entry("0.0.8")]], [kept("0.0.8")], 2),
     # $PickMaxPages full pages still above the floor may not be all of it: never one more, and a throw.
     "five_full_pages_above_the_floor": ([full("0.6.%d" % (MAX_PAGES + 10 - page)) for page in range(1, MAX_PAGES + 2)],
                                         "THROWS", MAX_PAGES),
@@ -108,7 +108,8 @@ class FloorTests(unittest.TestCase):
                                  [PAGES.replace("{page}", str(page)) for page in range(1, asked + 1)])
 
     def test_the_floor_is_the_pickers_own(self):
-        self.assertEqual(self.answer["constants"]["PickFloor"], "0.6.2")
+        # This app's first release; 0.6.2 was Codex Auto Resume's floor and hid every 0.x release of this app.
+        self.assertEqual(self.answer["constants"]["PickFloor"], "0.1.0")
 
 
 @unittest.skipUnless(POWERSHELL.is_file(), "the bootstrap is PowerShell on Windows")

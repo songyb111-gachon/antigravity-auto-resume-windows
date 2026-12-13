@@ -53,6 +53,7 @@ class BracketHomeTests(unittest.TestCase):
     def test_an_update_over_a_home_with_brackets_moves_aside_and_copies(self):
         source = (VOICE + block("function Quote-Argument", "function Invoke-Setup") + "\n" +
                   block("function Write-CopyJournal", "function Restore-InterruptedCopy") + "\n" +
+                  "function Invoke-AntigravityPlugin { return 0 }\n$Force = $false\n" +
                   "$script:ProgressLines = $false\n$InstallHome = %s\n$OwnedHome = $InstallHome\n$Payload = %s\n"
                   "$AppDir = Join-Path $InstallHome 'app'\n$RunDir = Join-Path $InstallHome 'runtime'\n"
                   "$Journal = Join-Path $InstallHome '.antigravity-auto-resume-install-journal.json'\n"

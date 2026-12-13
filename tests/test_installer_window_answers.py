@@ -56,9 +56,8 @@ namespace AntigravityAutoResume
                                                         int milliseconds, out IntPtr answer);
 
         private static readonly string[] Lines = {
-            "Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
-            "  Copying the program files into place", "  [ok] Bundled Python 3.13 (no system Python needed)",
-            "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation" };
+            "Antigravity Auto Resume", "edition: standard", "  Checking the Antigravity plugin", "  Installing program files",
+            "  Copying the program files into place", "  Copying the Antigravity plugin", "  Setting up the watcher", "  Checking the installation" };
 
         [STAThread]
         internal static int Main(string[] argv)
@@ -219,7 +218,7 @@ class SetupWindowAnswersTests(unittest.TestCase):
         self.assertEqual(self.answer["code"], 0)
         box = self.answer["logBox"]
         last = -1
-        for line in ("unpacking Test-v9.9.9", "Found Codex", "Copying the program files", "Registering the Codex plugin",
+        for line in ("unpacking Test-v9.9.9", "Checking the Antigravity plugin", "Copying the program files", "Copying the Antigravity plugin",
                      "Checking the installation"):
             at = box.find(line)
             self.assertGreater(at, last, line)

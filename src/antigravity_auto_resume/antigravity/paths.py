@@ -31,6 +31,11 @@ def default_home(env: dict[str, str] | None = None) -> Path:
     return Path.home() / ".gemini" / "antigravity"
 
 
+def plugins_root(env: dict[str, str] | None = None) -> Path:
+    """Return the measured plugin directory beside the Antigravity data home (A-M11)."""
+    return default_home(env).parent / "config" / "plugins"
+
+
 def summaries_db(home: Path) -> Path:
     """Path to the desktop conversation summary index database (A-M1)."""
     return Path(home) / "conversation_summaries.db"

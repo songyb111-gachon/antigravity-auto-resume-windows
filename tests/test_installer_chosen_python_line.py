@@ -105,10 +105,17 @@ class ChosenPythonLineTests(unittest.TestCase):
         self.choose("3.15.2")
         self.assertEqual(self.log("standard"), ["[ok] Bundled Python 3.14 (no system Python needed)"])
 
-    def test_the_setup_windows_step_still_reads_the_bundled_line_first(self):
+    def test_the_setup_window_reads_neither_python_line_and_both_fall_in_the_plugin_step(self):
         flow = (ROOT / "gui" / "InstallerFlow.cs").read_text(encoding="utf-8")
-        self.assertEqual(flow.count('new Milestone("[ok] Bundled Python"'), 2)
+        self.assertNotIn("Bundled Python", flow)
         self.assertNotIn("Chosen Python", flow)
+        # Both lines come after the plugin copy's milestone and before setup's, so the window stays on that step.
+        script = (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
+        plugin = script.index("Step 'Copying the Antigravity plugin'")
+        setup = script.index("Step 'Setting up the watcher'")
+        for line in ("Ok ('Bundled Python '", "Ok ('Chosen Python '"):
+            self.assertLess(plugin, script.index(line), line)
+            self.assertLess(script.index(line), setup, line)
 
 
 if __name__ == "__main__":

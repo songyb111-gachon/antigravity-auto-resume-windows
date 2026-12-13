@@ -68,24 +68,24 @@ TEST_ENTRIES = {"Install.cmd": b"@echo off\r\nexit /b 0\r\n",
 
 # install.ps1's lines in the order a first installation prints them, the bootstrap's -Update before its own, and the
 # uninstall's: what the bar is read from (FlowTests), each one checked against the scripts (ScriptTests).
-INSTALLING = ["", "Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Updating program files",
+INSTALLING = ["", "Antigravity Auto Resume", "edition: standard", "  Checking the Antigravity plugin", "  Updating program files",
               "  Stopping the running watcher so the new version takes over", "  [ok] The previous watcher stopped",
               "  Closing the Dashboard so it opens again on the new version", "  [ok] The Dashboard closed",
               "  Copying the program files into place",
-              "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
-              "  [ok] Codex plugin installed", "  Setting up the watcher", "    (the setup step's words, in any language)",
+              "  Copying the Antigravity plugin",
+              "    Antigravity plugin installed", "  Setting up the watcher", "    (the setup step's words, in any language)",
               "  Checking the installation", "Installed and running."]
 UPDATING = ["Antigravity Auto Resume - setting up", "edition: standard",
             "  Asking github.com which release is newest. Nothing is uploaded, and no page is read.",
             "  Downloading v9.9.9 from github.com over HTTPS.", "  [ok] SHA-256 matches the digest pinned in this plugin",
             "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
-            "  [ok] Found Codex", "  Updating program files", "  Stopping the running watcher so the new version takes over",
+            "  Checking the Antigravity plugin", "  Updating program files", "  Stopping the running watcher so the new version takes over",
             "  Closing the Dashboard so it opens again on the new version", "  Copying the program files into place",
-            "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
+            "  Copying the Antigravity plugin",
             "  Setting up the watcher", "  Checking the installation", "Updated. Your settings and pending recoveries were kept."]
 REMOVING = ["Antigravity Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
             "  Removing the watcher, autostart, notification identity and Start Menu entry",
-            "  Removing the Codex plugin", "  Removing the marketplace this installation registered",
+            "  Removing the Antigravity plugin",
             "  Removing program files", "Removed. Settings and pending recoveries were kept."]
 
 # A changelog section as the release's are written: a title, a link line, wrapped paragraphs with emphasis, links
@@ -555,7 +555,7 @@ class FlowTests(unittest.TestCase):
                 self.assertGreater(places[-1], 0.9)
                 self.assertLess(places[-1], 1.0, "only the exit code says it is done")
         install = {line.strip(): (moved, step) for line, (moved, _, step) in zip(INSTALLING, self.answer["bar"]["install"])}
-        self.assertEqual(install["Registering the Codex plugin"], (True, "plugin"))
+        self.assertEqual(install["Copying the Antigravity plugin"], (True, "plugin"))
         self.assertEqual(install["Setting up the watcher"], (True, "setup"))
         self.assertFalse(install["(the setup step's words, in any language)"][0], "the localized lines move nothing")
         # The acceptance's step stayed on the watcher while the Dashboard closed and the files were copied: each
@@ -569,6 +569,8 @@ class FlowTests(unittest.TestCase):
         steps = {line.strip(): step for line, (_, _, step) in zip(UPDATING, update)}
         self.assertEqual(steps["Closing the Dashboard so it opens again on the new version"], "dashboard")
         self.assertEqual(steps["Copying the program files into place"], "files")
+        self.assertEqual(steps["Checking the Antigravity plugin"], "prepare", "an update lists no step of its own for it")
+        self.assertEqual(steps["Copying the Antigravity plugin"], "plugin")
         self.assertEqual(self.answer["bar"]["uninstall"][-1][2], "finishing")
         self.assertEqual(self.answer["bar"]["uninstall"][1][2], "dashboard", "the uninstall closes the Dashboard first")
         self.assertEqual(self.answer["unpacked"], [0.0, 0.125, 0.25, 0.0])
@@ -937,8 +939,11 @@ class SourceTests(unittest.TestCase):
     def test_the_uninstall_runs_only_this_installations_kept_script_and_tidies_only_its_own_folder(self):
         self.assertIn('Path.Combine(Path.Combine(home, "uninstall"), "install.ps1")', REMOVE)
         self.assertIn("if (KeptScript(home, named) == null) return Refuse(named, home);", REMOVE)
-        self.assertIn("'CodexAutoResume-Uninstall-*'", REMOVE)
-        self.assertIn('internal const string FolderPrefix = "CodexAutoResume-Uninstall-";', REMOVE)
+        # This app's own name: Codex Auto Resume, installed beside it on the same PC, copies its uninstaller into
+        # CodexAutoResume-Uninstall-*, and a tidy that matched that name would remove the other app's running copy.
+        self.assertIn("'AntigravityAutoResume-Uninstall-*'", REMOVE)
+        self.assertIn('internal const string FolderPrefix = "AntigravityAutoResume-Uninstall-";', REMOVE)
+        self.assertNotIn("CodexAutoResume", REMOVE)
         tidy = REMOVE[REMOVE.index("internal const string TidyScript ="):REMOVE.index("private static void Tidy(")]
         self.assertNotIn("+ folder", tidy, "the folder is given in the environment, never in the script")
         main = guiscan.member_body("Program", "Main")

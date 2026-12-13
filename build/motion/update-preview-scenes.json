@@ -13,11 +13,7 @@
    "hold": 300
   },
   {
-   "line": "edition: ${edition}",
-   "hold": 300
-  },
-  {
-   "line": "  [ok] Found Codex",
+   "line": "  Checking the Antigravity plugin",
    "hold": 300
   },
   {
@@ -53,11 +49,7 @@
    "hold": 100
   },
   {
-   "line": "  [ok] Bundled Python ${python} (no system Python needed)",
-   "hold": 300
-  },
-  {
-   "line": "  Registering the Codex plugin",
+   "line": "  Copying the Antigravity plugin",
    "hold": 300
   },
   {
@@ -109,7 +101,7 @@
     {
      "events": [
       1,
-      17
+      15
      ]
     }
    ]

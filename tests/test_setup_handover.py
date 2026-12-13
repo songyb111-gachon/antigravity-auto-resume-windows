@@ -411,7 +411,7 @@ class HandoverRunTests(unittest.TestCase):
         for word in ("setup program", "handover", "Handing over"):
             self.assertNotIn(word, output)
         self.assertEqual(json.loads(self.installed.read_text(encoding="utf-8-sig")),
-                         {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
+                         {"SkipStartup": "True"})
         self.assertFalse(self.handed.exists())
         self.assertLeftNothing()
 

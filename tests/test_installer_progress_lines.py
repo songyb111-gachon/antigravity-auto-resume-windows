@@ -56,11 +56,11 @@ PROGRESSED = [
 ]
 
 # A first installation with progress lines between its steps, as install.ps1 and setup print them for the window.
-COUNTED = ["Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
+COUNTED = ["Antigravity Auto Resume", "edition: standard", "  Checking the Antigravity plugin", "  Installing program files",
            "  Copying the program files into place", "  progress: files 1/4", "  progress: files 2/4",
-           "  progress: setup 1/7", "  progress: files 4/4", "  [ok] Bundled Python 3.13 (no system Python needed)",
-           "  Registering the Codex plugin", "  progress: plugin 1/3", "  progress: plugin 2/3", "  progress: plugin 3/3",
-           "  [ok] Codex plugin installed", "  Setting up the watcher", "    progress: setup 3/7",
+           "  progress: setup 1/7", "  progress: files 4/4", "  Copying the Antigravity plugin",
+           "    progress: plugin 1/3", "    progress: plugin 2/3", "    progress: plugin 3/3",
+           "    Antigravity plugin installed", "  Setting up the watcher", "    progress: setup 3/7",
            "    progress: setup 7/7", "  Checking the installation", "    progress: check 8/8", "Installed and running."]
 
 PROBE = r"""
@@ -227,7 +227,7 @@ class ProgressTests(unittest.TestCase):
 
     def test_the_next_milestone_is_the_nearest_place_beyond(self):
         install = {round(place, 2): following for place, following, _ in self.answer["within"]["install"]}
-        self.assertEqual(install[0.5], 0.6)
+        self.assertEqual(install[0.5], 0.62)
         self.assertEqual(install[0.62], 0.78)
         self.assertEqual(install[0.92], 1.0)
         remove = {round(place, 2): following for place, following, _ in self.answer["within"]["uninstall"]}
@@ -237,12 +237,12 @@ class ProgressTests(unittest.TestCase):
     def test_progress_moves_forward_only_and_only_for_the_step_under_way(self):
         files, check, remove = self.answer["progressed"]
         self.assertEqual([moved for moved, _ in files], [True, True, False, False, False, True])
-        self.assertAlmostEqual(files[0][1], 0.51)
-        self.assertAlmostEqual(files[1][1], 0.55)
-        self.assertAlmostEqual(files[2][1], 0.55, msg="a smaller count never moves it back")
-        self.assertAlmostEqual(files[3][1], 0.55, msg="another step's line is not this step's")
-        self.assertAlmostEqual(files[4][1], 0.55, msg="a line that is no progress line is not read here")
-        self.assertAlmostEqual(files[5][1], 0.60)
+        self.assertAlmostEqual(files[0][1], 0.512)
+        self.assertAlmostEqual(files[1][1], 0.56)
+        self.assertAlmostEqual(files[2][1], 0.56, msg="a smaller count never moves it back")
+        self.assertAlmostEqual(files[3][1], 0.56, msg="another step's line is not this step's")
+        self.assertAlmostEqual(files[4][1], 0.56, msg="a line that is no progress line is not read here")
+        self.assertAlmostEqual(files[5][1], 0.62)
         self.assertAlmostEqual(check[0][1], 0.96)
         self.assertAlmostEqual(check[1][1], self.answer["ceiling"], msg="the last step stops short of the whole bar")
         self.assertAlmostEqual(remove[0][1], 0.825)
@@ -260,12 +260,12 @@ class ProgressTests(unittest.TestCase):
 
     def test_the_window_follows_the_counts_and_a_milestone_still_begins_its_step(self):
         seen = {line.strip(): row for line, row in zip(COUNTED, self.answer["windows"]["install_counted"]["seen"])}
-        self.assertAlmostEqual(seen["progress: files 1/4"][0], 0.525)
-        self.assertAlmostEqual(seen["progress: files 2/4"][0], 0.55)
-        self.assertAlmostEqual(seen["progress: setup 1/7"][0], 0.55, msg="not the step under way")
-        self.assertAlmostEqual(seen["progress: files 4/4"][0], 0.60)
+        self.assertAlmostEqual(seen["progress: files 1/4"][0], 0.53)
+        self.assertAlmostEqual(seen["progress: files 2/4"][0], 0.56)
+        self.assertAlmostEqual(seen["progress: setup 1/7"][0], 0.56, msg="not the step under way")
+        self.assertAlmostEqual(seen["progress: files 4/4"][0], 0.62)
         # Counted to its end, the copy stands at the next milestone's place; that milestone's line still names its step.
-        self.assertEqual(seen["[ok] Bundled Python 3.13 (no system Python needed)"][:2], [0.6, "plugin"])
+        self.assertEqual(seen["Copying the Antigravity plugin"][:2], [0.62, "plugin"])
         self.assertAlmostEqual(seen["progress: plugin 2/3"][0], 0.62 + 0.16 * 2 / 3)
         self.assertEqual(seen["progress: plugin 3/3"][0], 0.78)
         self.assertEqual(seen["Setting up the watcher"][:2], [0.78, "setup"])
@@ -391,6 +391,8 @@ class ScriptTests(unittest.TestCase):
         functions = _lift("function Get-PayloadTree", "function Invoke-Setup")
         copy = _lift("        $copying = @()", "    } catch {")
         return (functions + "\n$Payload = '%s'\n" % payload +
+                "function Invoke-AntigravityPlugin { return 0 }\n$plan = @()\n$Force = $false\n"
+                "$AppDir = '%s'\n$Python = '%s'\n" % (home / "app", home / "runtime" / "python.exe") +
                 "$pairs = @(@{ src = 'app'; dst = '%s' }, @{ src = 'runtime'; dst = '%s' })\n"
                 % (home / "app", home / "runtime") + "try {\n" + copy + "} catch { Write-Host ('failed: ' + $_); exit 3 }\n")
 
@@ -406,7 +408,10 @@ class ScriptTests(unittest.TestCase):
                 self.assertEqual((home / "runtime" / "Lib" / "x.pyc").read_text(encoding="utf-8"), "runtime/Lib/x.pyc")
                 lines = _progress_lines(result.stdout)
                 if asked:
-                    self.assertEqual(lines, ["progress: files %d/6" % done for done in range(1, 7)])
+                    # Six files, then the two modules under app\src compiled once for the one Python, in one total.
+                    # The stand-in runtime cannot compile, so the compile says only that the step reached its end.
+                    self.assertEqual(lines, ["progress: files %d/8" % done for done in range(1, 7)]
+                                     + ["progress: files 8/8"])
                 else:
                     self.assertEqual(lines, [])
 
@@ -459,14 +464,13 @@ class ScriptTests(unittest.TestCase):
         for command in ("setup", "doctor", "stop", "watcher-running"):
             self.assertIn("%s -" % command, quiet.stdout)
 
-    def test_the_plugin_s_three_commands_are_counted_in_order(self):
-        step = _lift("    Step 'Registering the Codex plugin'", "    Step 'Setting up the watcher'")
-        marks = [step.index("Progress 'plugin' %d 3" % done) for done in (1, 2, 3)]
-        self.assertEqual(marks, sorted(marks))
-        self.assertLess(step.index("'marketplace', 'add'"), marks[0])
-        self.assertLess(step.index("'marketplace', 'upgrade'"), marks[1])
-        self.assertLess(marks[1], step.index("@('plugin', 'add'"))
-        self.assertLess(step.index("Ok 'Codex plugin installed'"), marks[2])
+    def test_the_plugin_copy_counts_staging_and_publication_in_order(self):
+        setup = (ROOT / "scripts" / "plugin_setup.py").read_text(encoding="utf-8")
+        step = setup[setup.index("def install_antigravity_plugin("):setup.index("def move_installed_plugin(")]
+        milestones = ['progress("plugin", 1, 3)', "shutil.copyfile(templates / name, path)",
+                      'progress("plugin", 2, 3)', "staged.rename(target)", 'progress("plugin", 3, 3)']
+        positions = [step.index(line) for line in milestones]
+        self.assertEqual(positions, sorted(positions))
 
     def test_the_variable_is_read_after_the_outside_gate_and_taken_out(self):
         gate = INSTALL_PS1.index("if ($null -ne $outsideCode) { exit $outsideCode }")

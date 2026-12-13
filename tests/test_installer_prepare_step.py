@@ -26,18 +26,17 @@ FLOW = (ROOT / "gui" / "InstallerFlow.cs").read_text(encoding="utf-8")
 LOCALES = ROOT / "src" / "antigravity_auto_resume" / "locales"
 
 # A first installation over an older one, and an update through the bootstrap, as the scripts print them.
-INSTALLING = ["edition: standard", "  [ok] Found Codex", "  Updating program files",
+INSTALLING = ["edition: standard", "  Checking the Antigravity plugin", "  Updating program files",
               "  Stopping the running watcher so the new version takes over",
               "  Closing the Dashboard so it opens again on the new version",
-              "  Copying the program files into place", "  [ok] Bundled Python 3.13 (no system Python needed)",
-              "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation"]
+              "  Copying the program files into place", "  Copying the Antigravity plugin", "  Setting up the watcher", "  Checking the installation"]
 UPDATING = ["  Asking github.com which release is newest", "  Downloading v9.9.9 from github.com over HTTPS.",
             "  [ok] SHA-256 matches the digest pinned in this plugin",
             "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
-            "  [ok] Found Codex", "  Updating program files",
+            "  Checking the Antigravity plugin", "  Updating program files",
             "  Stopping the running watcher so the new version takes over",
             "  Closing the Dashboard so it opens again on the new version",
-            "  Copying the program files into place", "  Registering the Codex plugin", "  Setting up the watcher",
+            "  Copying the program files into place", "  Copying the Antigravity plugin", "  Setting up the watcher",
             "  Checking the installation"]
 
 
@@ -86,25 +85,25 @@ def labels(name: str, lines: list) -> list:
 
 class PrepareStepTests(unittest.TestCase):
     def test_the_early_files_milestone_is_the_prepare_step(self):
-        for name in ("Installing", "Updating"):
+        for name, check in (("Installing", "plugin_check"), ("Updating", "prepare")):
             named = {starts: key for starts, _at, key in table(name)}
             with self.subTest(name):
                 self.assertEqual(named["Installing program files"], "prepare")
                 self.assertEqual(named["Updating program files"], "prepare")
-                self.assertEqual(named["[ok] Found Codex"], "prepare")
+                self.assertEqual(named["Checking the Antigravity plugin"], check)
                 self.assertEqual(named["Copying the program files into place"], "files")
         self.assertEqual(step_words()["prepare"], "Preparing the program files")
         self.assertEqual(step_words()["files"], "Copying the program files")
 
     def test_no_label_comes_twice_in_a_run(self):
         self.assertEqual(labels("Installing", INSTALLING),
-                         ["Looking for Codex", "Preparing the program files", "Stopping the watcher that is running",
-                          "Closing the Dashboard", "Copying the program files", "Adding the plugin to Codex",
+                         ["Starting", "Checking the Antigravity plugin", "Preparing the program files", "Stopping the watcher that is running",
+                          "Closing the Dashboard", "Copying the program files", "Copying the Antigravity plugin",
                           "Setting up the watcher", "Checking the installation"])
         self.assertEqual(labels("Updating", UPDATING),
                          ["Asking GitHub for the newest release", "Downloading", "Verifying the download",
                           "Preparing the program files", "Stopping the watcher that is running",
-                          "Closing the Dashboard", "Copying the program files", "Adding the plugin to Codex",
+                          "Closing the Dashboard", "Copying the program files", "Copying the Antigravity plugin",
                           "Setting up the watcher", "Checking the installation"])
         for name, lines in (("Installing", INSTALLING), ("Updating", UPDATING)):
             shown = labels(name, lines)

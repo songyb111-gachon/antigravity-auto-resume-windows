@@ -51,7 +51,7 @@ PUBLISHER = "songyb111-gachon"
 # The first version whose Setup program installs without anyone answering: its Install.cmd and Uninstall.cmd read
 # UNATTENDED_SWITCH and ask nothing and wait for no key, and the installation keeps the entry in Add or remove
 # programs that `winget list`, `upgrade` and `uninstall` find it by (src/antigravity_auto_resume/addremove.py).
-UNATTENDED_FROM = "0.6.16"
+UNATTENDED_FROM = "0.1.0"
 # The switch: the Setup program passes it to Install.cmd, which passes it to install.ps1, and the entry's
 # QuietUninstallString carries it.
 UNATTENDED_SWITCH = "-Silent"

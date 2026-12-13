@@ -143,8 +143,8 @@ namespace AntigravityAutoResume
             {
                 line("Antigravity Auto Resume setup: unpacking Test-v9.9.9-win-x64.zip into a folder");
                 for (int i = 1; i <= 200; i++) unpacked(i / 200.0);
-                foreach (string each in new[] { "  [ok] Found Codex", "  Installing program files",
-                                                "  Copying the program files into place", "  Registering the Codex plugin",
+                foreach (string each in new[] { "  Checking the Antigravity plugin", "  Installing program files",
+                                                "  Copying the program files into place", "  Copying the Antigravity plugin",
                                                 "  Setting up the watcher", "  Checking the installation" })
                 {
                     line(each);

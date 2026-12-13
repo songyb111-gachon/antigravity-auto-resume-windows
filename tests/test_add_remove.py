@@ -141,7 +141,8 @@ class InstallerSwitchTests(unittest.TestCase):
                 capture_output=True, encoding="locale", errors="replace", timeout=120, creationflags=NO_WINDOW,
                 # Run here, never again outside: a test run inside the Codex app or Claude would otherwise be
                 # relaunched through WMI, out of this test's reach (install.ps1, Resolve-OutsideRun; v0.6.17).
-                env=dict(os.environ, ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME=home, ANTIGRAVITY_AUTO_RESUME_OUTSIDE="1"))
+                env=dict(os.environ, OS="Windows_NT", ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME=home,
+                         ANTIGRAVITY_AUTO_RESUME_OUTSIDE="1"))
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("No installed runtime found here", done.stdout)
         self.assertNotIn("parameter", (done.stdout + done.stderr).lower())
@@ -264,7 +265,7 @@ class InstallerFlowTests(unittest.TestCase):
         self.assertIn("-not $keptItem.LinkType", branch)
 
     def uninstall_tail(self, home: Path, entries: dict | None = None, log: Path | None = None):
-        """The uninstall branch from "$codex = Get-CodexCli" on, in a scratch installation. `entries` is the fake
+        """The uninstall branch from plugin removal on, in a scratch installation. `entries` is the fake
         registry, name -> (install location, uninstall command), and `log` collects the names removed from it."""
         text = self.text
         source = installer.VOICE + installer.block(text, "function Quote-Argument", "function Invoke-Setup")
@@ -279,14 +280,14 @@ class InstallerFlowTests(unittest.TestCase):
         stub.append("function Remove-UninstallEntry { param([string]$Name) Add-Content -LiteralPath %s -Value $Name; "
                     "$global:Entries.Remove($Name) }" % installer.ps_literal(log or (home.parent / "removed.txt")))
         script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome app\n"
-                  "$RunDir = Join-Path $OwnedHome runtime\n$PluginCacheRoot = Join-Path $OwnedHome cache\n"
-                  "$PluginName = 'fixture-plugin'\n$MarketplaceName = 'fixture-market'\n$script:Failed = $false\n"
+                  "$RunDir = Join-Path $OwnedHome runtime\n"
+                  "$script:Failed = $false\n"
                   "$Purge = $false\n" % installer.ps_literal(home))
         script += "\n".join(stub) + "\n"
-        script += ("function Get-CodexCli { return $null }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
+        script += ("function Invoke-AntigravityPlugin { return 0 }\nfunction Get-OwnedMcpProcess { return ,@() }\n")
         branch = installer.block(text, "# ----------------------------------------------------------------------- uninstall",
                                  "# -------------------------------------------------------------------------- install")
-        script += "if ($true) {\n" + branch[branch.index("    $codex = Get-CodexCli"):]
+        script += "if ($true) {\n" + branch[branch.index("    Step 'Removing the Antigravity plugin'"):]
         return installer.run_probe(source, script)
 
     def installation(self, root: Path) -> Path:
@@ -584,15 +585,15 @@ class UninstallWithTheDashboardOpenTests(unittest.TestCase):
             "function Get-InstallationHolder { return ,@(%s) }" % held,
             "function Invoke-Setup { param([string[]]$Arguments) Add-Content -LiteralPath %s -Value ('setup ' + ($Arguments -join ' ')); "
             "return 0 }" % installer.ps_literal(log),
-            "function Get-CodexCli { return $null }",
+            "function Invoke-AntigravityPlugin { return 0 }",
             "function Get-OwnedMcpProcess { return ,@() }",
             "$PSDefaultParameterValues['Close-OwnedDashboard:AnswerSeconds'] = 1",
             "$PSDefaultParameterValues['Close-OwnedDashboard:CloseSeconds'] = 1",
         ]
         script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome app\n"
                   "$RunDir = Join-Path $OwnedHome runtime\n$Python = Join-Path $RunDir python.exe\n"
-                  "$PluginCacheRoot = Join-Path $OwnedHome cache\n$PluginName = 'fixture-plugin'\n"
-                  "$MarketplaceName = 'fixture-market'\n$script:Failed = $false\n$Purge = $false\n"
+                  ""
+                  "$script:Failed = $false\n$Purge = $false\n"
                   "$script:DashboardsAskedAt = $null\n$script:DashboardsFallback = @()\n" % installer.ps_literal(home))
         script += "\n".join(stub) + "\n"
         branch = installer.block(text, "# ----------------------------------------------------------------------- uninstall",
@@ -697,21 +698,21 @@ class UninstallWithTheDashboardOpenTests(unittest.TestCase):
     def test_a_program_running_from_the_installation_holds_it_but_the_watcher_and_its_children_do_not(self):
         """Get-InstallationHolder against real processes, read-only: a program started from a scratch installation's
         runtime folder holds it; spared as the watcher - or as what a spared process started - it does not."""
-        ping = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "PING.EXE"
-        if not ping.is_file():
-            self.skipTest("no ping.exe to stand in for a program")
+        cmd = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "cmd.exe"
+        if not cmd.is_file():
+            self.skipTest("no cmd.exe to stand in for a program")
         with tempfile.TemporaryDirectory() as name:
             home = InstallerFlowTests.installation(self, Path(name))
             program = home / "runtime" / "stand-in.exe"
-            shutil.copyfile(ping, program)
-            child = subprocess.Popen([str(program), "-n", "60", "127.0.0.1"], stdout=subprocess.DEVNULL,
+            shutil.copyfile(cmd, program)
+            child = subprocess.Popen([str(program), "/d", "/q", "/k"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
             try:
                 source = installer.VOICE + installer.block(self.text, "function Quote-Argument", "function Invoke-Setup")
                 results = {}
                 for case, watcher in (("held", "@()"), ("watcher", "@([pscustomobject]@{ ProcessId = %d })" % child.pid),
                                       ("parent", "@([pscustomobject]@{ ProcessId = %d })" % os.getpid())):
-                    script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$PluginCacheRoot = Join-Path $OwnedHome cache\n"
+                    script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n"
                               "function Get-OwnedWatcherProcess { return ,%s }\n"
                               "function Get-OwnedMcpProcess { return ,@() }\n"
                               "$found = Get-InstallationHolder -Seconds 0\n"
@@ -725,6 +726,7 @@ class UninstallWithTheDashboardOpenTests(unittest.TestCase):
                 self.assertEqual(results["parent"], "FOUND ", "what a spared process started is spared with it")
             finally:
                 child.kill()
+                child.stdin.close()
                 child.wait(30)
 
 
@@ -1140,28 +1142,29 @@ class HandOverTests(unittest.TestCase):
         return answer.group(1), calls.group(1).strip()
 
     def test_going_back_to_a_version_before_the_entry_removes_it_first(self):
-        for installed, target in (("0.6.16", "0.6.15"), ("0.6.17", "0.6.14"), ("0.6.16", "0.6.16-beta.3"),
-                                  ("0.6.16-beta.4", "0.6.12"), ("0.6.16", "0.6.2")):
+        # The entry begins with this app's first release, 0.1.0: the 0.0.x numbers stand for a version before it.
+        for installed, target in (("0.1.0", "0.0.9"), ("0.1.1", "0.0.8"), ("0.1.0", "0.1.0-beta.3"),
+                                  ("0.1.0-beta.4", "0.0.6"), ("0.1.0", "0.0.2")):
             with self.subTest(installed=installed, target=target):
                 self.assertEqual(self.decide(installed, target), ("removed", "remove-entry"))
 
     def test_any_other_pick_leaves_the_entry_alone(self):
-        for installed, target in (("0.6.16", "0.6.16"), ("0.6.17", "0.6.16"), ("0.6.16", "0.6.17"),
-                                  ("0.6.16", "0.6.18-beta.2")):
+        for installed, target in (("0.1.0", "0.1.0"), ("0.1.1", "0.1.0"), ("0.1.0", "0.1.1"),
+                                  ("0.1.0", "0.1.2-beta.2")):
             with self.subTest(installed=installed, target=target):
                 self.assertEqual(self.decide(installed, target), ("kept", ""))
 
     def test_an_installation_older_than_the_entry_has_no_such_command_to_run(self):
-        for installed, target in (("0.6.15", "0.6.12"), ("0.6.12", "0.6.11"), ("0.6.15", "0.6.16")):
+        for installed, target in (("0.0.9", "0.0.6"), ("0.0.6", "0.0.5"), ("0.0.9", "0.1.0")):
             with self.subTest(installed=installed, target=target):
                 self.assertEqual(self.decide(installed, target), ("none", ""))
 
     def test_a_removal_that_failed_says_so_and_an_engine_without_the_command_is_not_a_failure(self):
-        self.assertEqual(self.decide("0.6.16", "0.6.15", code=1), ("failed", "remove-entry"))
-        self.assertEqual(self.decide("0.6.16-beta.3", "0.6.15", code=2), ("none", "remove-entry"))
+        self.assertEqual(self.decide("0.1.0", "0.0.9", code=1), ("failed", "remove-entry"))
+        self.assertEqual(self.decide("0.1.0-beta.3", "0.0.9", code=2), ("none", "remove-entry"))
 
     def test_an_unreadable_version_runs_nothing(self):
-        self.assertEqual(self.decide("garbage", "0.6.15"), ("none", ""))
+        self.assertEqual(self.decide("garbage", "0.0.9"), ("none", ""))
 
     def test_it_runs_for_a_pick_after_the_state_is_converted_and_before_the_installer(self):
         text = self.text
@@ -1177,6 +1180,7 @@ class HandOverTests(unittest.TestCase):
         found = re.search(r"(?m)^\$EntryFrom = '([^']+)'$", self.text).group(1)
         self.assertEqual(found, module.FIRST_VERSION)
         self.assertEqual(found, winget_manifests.UNATTENDED_FROM)
+        self.assertEqual(found, "0.1.0", "this app's first release; 0.6.16 was Codex Auto Resume's")
 
 
 if __name__ == "__main__":

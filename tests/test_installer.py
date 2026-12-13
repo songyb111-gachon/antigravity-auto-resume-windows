@@ -169,7 +169,7 @@ class SafetyTests(unittest.TestCase):
     def test_uninstall_removes_the_watcher_before_the_plugin(self):
         # The watcher must be torn down while its runtime still exists.
         watcher = self.text.index("Removing the watcher")
-        plugin = self.text.index("Removing the Codex plugin")
+        plugin = self.text.index("Removing the Antigravity plugin")
         files = self.text.index("Removing program files")
         self.assertLess(watcher, plugin)
         self.assertLess(plugin, files)
@@ -179,10 +179,12 @@ class SafetyTests(unittest.TestCase):
         writes ordinary progress there."""
         code = [line for line in self.text.splitlines() if not line.strip().startswith("#")]
         self.assertNotIn("2>&1", "\n".join(code))
-        self.assertIn("Invoke-Codex", self.text)
+        self.assertIn("Invoke-AntigravityPlugin", self.text)
 
-    def test_an_existing_marketplace_is_repointed_not_fatal(self):
-        self.assertIn("already added from a different source", self.text)
+    def test_plugin_ownership_is_checked_before_program_files_are_replaced(self):
+        check = self.text.index("-Action check -Force:")
+        self.assertLess(check, self.text.index("Move-Item -LiteralPath $pair.dst"))
+        self.assertLess(check, self.text.index("Stopping the running watcher"))
 
 
 @unittest.skipUnless(shutil.which("powershell") or shutil.which("powershell.exe"),
@@ -319,7 +321,7 @@ class InPlaceUpgradeTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
     def test_it_tells_the_user_what_to_do_when_it_cannot_replace(self):
-        self.assertIn("Close the ChatGPT/Codex app and run this installer again", self.text)
+        self.assertIn("Close Antigravity and run this installer again", self.text)
 
     def test_leftovers_are_swept_up_on_a_later_run(self):
         # The moved-aside copy is only removable once the process using it has exited.
@@ -332,39 +334,22 @@ class InPlaceUpgradeTests(unittest.TestCase):
             self.assertFalse(replaced, name)
 
 
-class PluginUpgradeUnderUseTests(unittest.TestCase):
-    """Codex cannot replace the plugin while it is running the plugin.
-
-    Codex starts this plugin's MCP launcher, and the launcher lives inside the plugin -
-    it has to, because Codex accepts a plugin command only as a path contained in the
-    plugin. So `codex plugin add` fails to back up the cache directory with an access
-    error whenever Codex is open, which for most people is always.
-    """
-
+class PluginUpgradeTests(unittest.TestCase):
     def setUp(self):
         self.text = PS1.read_text(encoding="utf-8")
 
-    def test_the_access_error_is_recognised(self):
-        self.assertIn("os error 5", self.text)
-        self.assertIn("back up plugin cache", self.text)
-
-    def test_only_our_own_launchers_are_stopped(self):
-        # Never Codex, never the app-server, never anything else holding a file.
+    def test_the_legacy_sweep_is_limited_to_the_installation(self):
         self.assertIn("Name='antigravity-auto-resume-mcp.exe'", self.text)
-        for forbidden in ("Stop-Process -Name 'codex'", "Stop-Process -Name 'ChatGPT'",
-                          "Name='codex.exe'", "Name='ChatGPT.exe'"):
-            self.assertNotIn(forbidden, self.text)
+        sweeps = re.findall(r"Get-OwnedMcpProcess -Roots ([^\n]+)", self.text)
+        self.assertEqual(sweeps, ["@($OwnedHome)"] * 3)
+        self.assertNotIn("Stop-Process -Name", self.text)
 
-    def test_it_retries_once_after_releasing_the_files(self):
-        release = self.text.index("Releasing the plugin files")
-        retry = self.text.index("plugin", release)
-        self.assertGreater(retry, release)
-        self.assertEqual(self.text.count("Step 'Releasing the plugin files"), 1)
-
-    def test_a_still_failing_upgrade_says_what_to_do_and_does_not_stop_the_install(self):
-        self.assertIn("Close the ChatGPT/Codex app and run this installer again to finish it", self.text)
-        # The watcher is the product; a stale plugin skill must not fail the install.
-        self.assertIn("the watcher and its settings still work", self.text)
+    def test_plugin_failure_uses_the_program_copy_rollback(self):
+        transaction = block(self.text, "Step 'Copying the program files into place'",
+                            "# Both trees are in place")
+        self.assertLess(transaction.index("-Action install -Force:"),
+                        transaction.index("foreach ($undo in $moved)"))
+        self.assertIn("throw 'The Antigravity plugin could not be installed.'", transaction)
 
 
 class UninstallKeepsStateTests(unittest.TestCase):
@@ -567,7 +552,7 @@ class UpgradeKeepsTheOwnersChoiceTests(unittest.TestCase):
         # is by definition a repair and never a first install.
         repair = block(self.bootstrap, "if ($null -ne $standing -and $standing -ge 0",
                        "# No lock is taken")
-        self.assertIn("@('-X', 'disable-remote-debug', $setup, 'setup', '--keep-state')", repair)
+        self.assertIn("'setup', '--keep-state', '--repair-antigravity-plugin'", repair)
 
     def test_the_bootstrap_has_no_other_route_that_runs_setup_itself(self):
         # Every other route goes through install.ps1, which decides for itself - but one: a pick
@@ -582,8 +567,7 @@ class UpgradeKeepsTheOwnersChoiceTests(unittest.TestCase):
 class LegacyBootstrapArgumentTests(unittest.TestCase):
     """What a bootstrap still installed hands this installer, bound by the installer's own
     parameters. Every published bootstrap from v0.5.2 to v0.6.10 splats its -NoStartup in an
-    array, which binds by position: the word landed in $PluginName, the sign-in start was
-    registered, and Codex was told of a plugin named -SkipStartup."""
+    array, which binds by position. The installer interprets the positional word as the sign-in choice."""
 
     PROBE = r"""
 $ErrorActionPreference = 'Stop'
@@ -591,12 +575,11 @@ $text = [IO.File]::ReadAllText($env:CAR_INSTALLER)
 $first = $text.IndexOf('[CmdletBinding()]', [StringComparison]::Ordinal)
 $last = $text.IndexOf("`$ErrorActionPreference = 'Stop'", $first, [StringComparison]::Ordinal)
 $bound = [scriptblock]::Create($text.Substring($first, $last - $first) +
-    '; ([bool]$SkipStartup).ToString() + " " + $PluginName')
+    '; ([bool]$SkipStartup).ToString()')
 $legacy = @(); $legacy += '-SkipStartup'
 $shouting = @(); $shouting += '-SKIPSTARTUP'
 $named = @{ SkipStartup = $true }
-$other = @{ PluginName = 'another-plugin' }
-@((& $bound @legacy), (& $bound @shouting), (& $bound @named), (& $bound), (& $bound @other)) -join '|'
+@((& $bound @legacy), (& $bound @shouting), (& $bound @named), (& $bound)) -join '|'
 """
 
     def test_an_old_bootstraps_positional_word_is_the_switch_it_meant(self):
@@ -605,8 +588,7 @@ $other = @{ PluginName = 'another-plugin' }
                               timeout=120, env=dict(os.environ, CAR_INSTALLER=str(PS1)))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip().split("|"),
-                         ["True codex-auto-resume", "True codex-auto-resume", "True codex-auto-resume",
-                          "False codex-auto-resume", "False another-plugin"])
+                         ["True", "True", "True", "False"])
 
 
 class CrashDuringTheCopyTests(unittest.TestCase):
@@ -885,7 +867,7 @@ class UninstallRegistrationFailureTests(unittest.TestCase):
         self.state.parent.mkdir()
         self.state.write_text("{}", encoding="utf-8")
 
-    def uninstall_tail(self, plugin_code=0, marketplace_code=0):
+    def uninstall_tail(self, plugin_code=0):
         text = PS1.read_text(encoding="utf-8")
         source = VOICE + block(text, "function Quote-Argument", "function Invoke-Setup")
         source += ("\nfunction Fail { param([string]$m) "
@@ -897,28 +879,18 @@ class UninstallRegistrationFailureTests(unittest.TestCase):
                    "function Remove-UninstallEntry { param([string]$Name) throw 'the registry was asked' }\n")
         script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n"
                   "$AppDir = Join-Path $OwnedHome app\n$RunDir = Join-Path $OwnedHome runtime\n"
-                  "$PluginCacheRoot = Join-Path $OwnedHome cache\n"
-                  "$PluginName = 'fixture-plugin'\n$MarketplaceName = 'fixture-market'\n"
                   "$script:Failed = $false\n$Purge = $false\n"
-                  "$fixturePluginCode = %d\n$fixtureMarketplaceCode = %d\n"
-                  % (ps_literal(self.home), plugin_code, marketplace_code))
-        script += """
-function Get-CodexCli { return 'fixture-engine' }
-function Get-InstalledPluginSource { return $AppDir }
-function Get-MarketplaceRoot { return $AppDir }
+                  "$fixturePluginCode = %d\n"
+                  % (ps_literal(self.home), plugin_code))
+        script += '''
 function Get-OwnedMcpProcess { return ,@() }
-function Invoke-Codex {
-    param([string]$Exe, [string[]]$Arguments)
-    $code = $fixturePluginCode
-    if ($Arguments[1] -eq 'marketplace') { $code = $fixtureMarketplaceCode }
-    return @{ Code = $code; Out = ''; Err = '' }
-}
-"""
+function Invoke-AntigravityPlugin { return $fixturePluginCode }
+'''
         branch = block(text, "# ----------------------------------------------------------------------- uninstall",
                        "# -------------------------------------------------------------------------- install")
         # Begin after the watcher and ownership checks; the closing brace still belongs
         # to the installer's actual `if ($Uninstall)` branch.
-        script += "if ($true) {\n" + branch[branch.index("    $codex = Get-CodexCli"):]
+        script += "if ($true) {\n" + branch[branch.index("    Step 'Removing the Antigravity plugin'"):]
         return run_probe(source, script)
 
     def assert_retry_is_possible(self, done):
@@ -930,9 +902,6 @@ function Invoke-Codex {
 
     def test_failed_plugin_removal_keeps_the_runtime_for_retry(self):
         self.assert_retry_is_possible(self.uninstall_tail(plugin_code=1))
-
-    def test_failed_marketplace_removal_keeps_the_runtime_for_retry(self):
-        self.assert_retry_is_possible(self.uninstall_tail(marketplace_code=1))
 
     def test_a_locked_settings_window_keeps_the_runtime_for_retry(self):
         window = self.home / "AntigravityAutoResumeSettings.exe"
@@ -951,7 +920,7 @@ function Invoke-Codex {
         self.assertFalse(self.runtime.exists())
         self.assertFalse(self.marker.exists())
 
-    def test_successful_registration_removal_still_removes_program_files(self):
+    def test_successful_plugin_removal_still_removes_program_files(self):
         done = self.uninstall_tail()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertFalse(self.runtime.exists())
@@ -1016,6 +985,11 @@ class ArchiveContentsTests(unittest.TestCase):
                "payload/app/.mcp.json",
                "payload/app/plugin/plugin.json",
                "payload/app/scripts/plugin_setup.py",
+               "payload/app/antigravity-plugin/plugin.json",
+               "payload/app/antigravity-plugin/hooks.json",
+               "payload/app/antigravity-plugin/scripts/on_stop.py",
+               "payload/app/antigravity-plugin/sidecars/relay/sidecar.json",
+               "payload/app/antigravity-plugin/sidecars/relay/run_relay.py",
                "payload/AntigravityAutoResumeSettings.exe",
                "payload/antigravity-auto-resume.ico",
                "install/install.ps1",
@@ -1056,6 +1030,13 @@ class ArchiveContentsTests(unittest.TestCase):
         done = self.check(self.make_archive())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("accepted", done.stdout)
+
+    @unittest.skipUnless(WINDOWS and POWERSHELL, "the bootstrap is PowerShell on Windows")
+    def test_the_bootstrap_refuses_an_archive_missing_the_relay(self):
+        missing = "payload/app/antigravity-plugin/sidecars/relay/run_relay.py"
+        done = self.check(self.make_archive(omit=(missing,)))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("missing " + missing, done.stdout)
 
     @unittest.skipUnless(WINDOWS and POWERSHELL, "the bootstrap is PowerShell on Windows")
     def test_codex_auto_resumes_own_archive_is_refused(self):

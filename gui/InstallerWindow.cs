@@ -1,4 +1,4 @@
-// Codex Auto Resume - the installer window: a setup program's wizard, the Dashboard's update and the uninstall
+// Antigravity Auto Resume - the installer window: a setup program's wizard, the Dashboard's update and the uninstall
 // Add or remove programs runs, in the product's own material.
 //
 // One window, in the Dashboard's design - its cards on its ground, its buttons, switches and boxes, its light,
@@ -580,7 +580,7 @@ namespace AntigravityAutoResume
         private void BuildWelcome()
         {
             Row(Words(words.Say("installer.welcome.heading", "Welcome"), "title", Palette.Ink), 0);
-            Row(Words(words.Say("installer.welcome.what", "When a Codex conversation stops at a usage limit or a dropped connection, Antigravity Auto Resume carries it on by itself once it can."), null, Palette.Ink), 8);
+            Row(Words(words.Say("installer.welcome.what", "When an Antigravity conversation stops at a usage limit or a dropped connection, Antigravity Auto Resume carries it on by itself once it can."), null, Palette.Ink), 8);
             var guide = new SoftLink();
             guide.Text = words.Say("installer.welcome.guide", "Read the guide");
             guide.BackColor = Palette.Card;
@@ -656,11 +656,11 @@ namespace AntigravityAutoResume
                 // v0.6.22: leaving the advanced edition from an installation that keeps saved Codex sign-ins says what
                 // becomes of them and offers to delete them; off, they stay (InstallerFlow.OffersAccountDeletion).
                 if (flow.OffersAccountDeletion)
-                    Row(Words(words.Say("installer.options.saved_accounts", "The Codex accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them."), null, Palette.Ink), 16);
+                    Row(Words(words.Say("installer.options.saved_accounts", "The accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them."), null, Palette.Ink), 16);
                 Row(Choice(words.Say("installer.options.edition_confirm", "Change the edition"), flow.ChangeEdition, true,
                            delegate(bool on) { flow.ChangeEdition = on; forward.Enabled = flow.CanStart(); }), 10);
                 if (flow.OffersAccountDeletion)
-                    Row(Choice(words.Say("installer.options.delete_saved_accounts", "Also delete the Codex accounts you saved for switching"), flow.DeleteSavedAccounts, true,
+                    Row(Choice(words.Say("installer.options.delete_saved_accounts", "Also delete the accounts you saved for switching"), flow.DeleteSavedAccounts, true,
                                delegate(bool on) { flow.DeleteSavedAccounts = on; }), 10);
             }
             else if (flow.Upgrade)
@@ -668,7 +668,7 @@ namespace AntigravityAutoResume
             if (!flow.Upgrade)
                 Row(Choice(words.Say("field.startup", "Run at Windows sign-in"), flow.StartAtSignIn, false,
                            delegate(bool on) { flow.StartAtSignIn = on; }), 16);
-            Row(Words(words.Say("installer.options.plugin", "The plugin - its panel and its skill - is added to Codex as part of every installation."), null, Palette.Secondary), 16);
+            Row(Words(words.Say("installer.options.plugin", "Setup copies the Antigravity plugin into Antigravity's plugin folder."), null, Palette.Secondary), 16);
             // An update says what it updates to, as the Dashboard's does (BuildNotes).
             if (flow.Upgrade && !flow.EditionChange && flow.NotesText != null) WhatsNew(16);
             // v0.6.24-beta.3 (the owner's option A): a first installation says what it puts on this PC. An update and a change
@@ -689,8 +689,8 @@ namespace AntigravityAutoResume
                       words.Say("installer.options.watcher_help", "Watches for stopped conversations in the background"));
             Installed(words.Say("installer.options.dashboard", "Dashboard"),
                       words.Say("installer.options.dashboard_help", "Status, pending recoveries, history and settings"));
-            Installed(words.Say("installer.options.plugin_name", "Codex plugin"),
-                      words.Say("installer.options.plugin_help", "A panel and a skill inside Codex"));
+            Installed(words.Say("installer.options.plugin_name", "Antigravity plugin"),
+                      words.Say("installer.options.plugin_help", "Continues conversations through Antigravity"));
             if (flow.Edition == InstallerFlow.Advanced)
                 Installed(words.Say("installer.options.advanced", "Advanced features"),
                           words.Say("installer.options.advanced_help", "A Dashboard page and a skill; each feature starts off"));
@@ -771,7 +771,7 @@ namespace AntigravityAutoResume
         private void BuildConfirm()
         {
             Row(Words(words.Say("installer.uninstall.heading", "Remove Antigravity Auto Resume"), "title", Palette.Ink), 0);
-            Row(Words(words.Say("installer.uninstall.what", "The watcher, its sign-in start, its Start menu entry and the plugin in Codex are removed. Your Codex conversations are not touched."), null, Palette.Ink), 8);
+            Row(Words(words.Say("installer.uninstall.what", "Setup removes the watcher, its sign-in start, its Start menu entry and the Antigravity Auto Resume plugin folder."), null, Palette.Ink), 8);
             // Only where one of ours is there (InstallerFlow.KnowDesktopShortcut, read as the window opens).
             if (flow.DesktopShortcutThere)
                 Row(Words(words.Say("installer.uninstall.desktop_shortcut", "Its shortcut on the desktop is removed too."), null, Palette.Ink), 6);
@@ -781,7 +781,7 @@ namespace AntigravityAutoResume
                        delegate(bool on) { flow.Purge = on; }), 16);
             // v0.6.22: only where the advanced edition's saved Codex sign-ins are kept (InstallerFlow.SavedAccountsAt).
             if (flow.SavedAccountsThere)
-                Row(Words(words.Say("installer.uninstall.saved_accounts", "Ticked, the Codex accounts you saved for switching are deleted too, with their sign-ins."), null, Palette.Ink), 6);
+                Row(Words(words.Say("installer.uninstall.saved_accounts", "Ticked, the accounts you saved for switching are deleted too, with their sign-ins."), null, Palette.Ink), 6);
             InsideNote(16);
         }
 

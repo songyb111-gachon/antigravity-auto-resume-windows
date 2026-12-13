@@ -34,8 +34,8 @@ from test_version_picker import (BOOTSTRAP, GOOD_FINAL, INSTALLED, LIFT, PAGES, 
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 30
-# Ten releases published below the floor, oldest last: they count on a page as any other.
-BELOW = ["0.6.1", "0.6.0", "0.5.9", "0.5.8", "0.5.7", "0.5.6", "0.5.5", "0.5.4", "0.5.3", "0.5.2"]
+# Ten releases published below the floor (0.1.0), oldest last: they count on a page as any other.
+BELOW = ["0.0.10", "0.0.9", "0.0.8", "0.0.7", "0.0.6", "0.0.5", "0.0.4", "0.0.3", "0.0.2", "0.0.1"]
 
 
 def published(above):

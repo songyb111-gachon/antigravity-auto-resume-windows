@@ -31,7 +31,7 @@ namespace AntigravityAutoResume
     {
         internal const string Asked = "--uninstall";
         internal const string Copied = "--uninstall-from";
-        internal const string FolderPrefix = "CodexAutoResume-Uninstall-";
+        internal const string FolderPrefix = "AntigravityAutoResume-Uninstall-";
 
         /// Whether the command line asks for the uninstall window.
         internal static bool IsAsked(string[] argv)
@@ -261,7 +261,7 @@ namespace AntigravityAutoResume
         internal const string TidyScript =
             "$p = [int]$env:ANTIGRAVITY_AR_UNINSTALL_PID; try { Wait-Process -Id $p -Timeout 120 -ErrorAction Stop } catch { }; " +
             "$f = $env:ANTIGRAVITY_AR_UNINSTALL_FOLDER; $t = [IO.Path]::GetTempPath().TrimEnd('\\'); " +
-            "if ((Split-Path -Leaf $f) -like 'CodexAutoResume-Uninstall-*' -and (Split-Path -Parent $f) -eq $t) " +
+            "if ((Split-Path -Leaf $f) -like 'AntigravityAutoResume-Uninstall-*' -and (Split-Path -Parent $f) -eq $t) " +
             "{ Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }";
 
         private static void Tidy(string folder)

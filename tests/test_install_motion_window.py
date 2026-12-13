@@ -107,7 +107,7 @@ class ShimTests(unittest.TestCase):
         events = len(plan["events"])
         told = [index for index, event in enumerate(plan["events"], 1) if "line" in event
                 and not event["line"].lstrip().startswith("progress:")]
-        marks = [0, told[2], told[5], told[8], events]
+        marks = [0, told[1], told[3], told[5], events]
         frames = [{"index": 0, "page": "welcome", "light": 0}, {"index": 1, "page": "options", "light": 40}]
         frames += [{"index": 2 + number, "page": "progress", "progress": mark, "light": 80 + number}
                    for number, mark in enumerate(marks)]

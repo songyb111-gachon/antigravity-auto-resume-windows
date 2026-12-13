@@ -323,8 +323,9 @@ def row(version, expected, edition="standard", installed=INSTALLED, installed_ed
 
 
 VERDICT_CASES = [
-    # Below the floor, and the advanced edition before it existed: not shown at all.
-    row("0.6.1", "omitted"), row("0.5.7", "omitted"), row("0.6.10", "omitted", edition="advanced"),
+    # Below the floor (this app's first release, 0.1.0: the 0.0.x numbers stand for what is older), and the
+    # advanced edition before it existed: not shown at all.
+    row("0.0.9", "omitted"), row("0.0.7", "omitted"), row("0.6.10", "omitted", edition="advanced"),
     row("0.6.6-beta", "omitted", edition="advanced"),
     row("0.6.2", "offered older,release,convert3"),
     row(INSTALLED, "installed -"),
@@ -530,7 +531,7 @@ class ListingTests(unittest.TestCase):
 
     def test_the_versions_it_is_judged_by(self):
         c = self.answer["constants"]
-        self.assertEqual((c["PickFloor"], c["EditionsSince"], c["PolicySince"]), ("0.6.2", "0.6.11-alpha", "0.6.11-beta"))
+        self.assertEqual((c["PickFloor"], c["EditionsSince"], c["PolicySince"]), ("0.1.0", "0.6.11-alpha", "0.6.11-beta"))
         self.assertEqual(RELEASE["advanced"]["since"], "0.1.0")
         from antigravity_auto_resume.store import SCHEMA_VERSION
         # v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and v0.6.16-beta (both schema 5);
@@ -757,7 +758,7 @@ exit $LASTEXITCODE
 LISTED = [entry("0.6.12-beta.2"), entry(INSTALLED), entry("0.6.11", files=assets("0.6.11", sums=False)),
           entry("0.6.11-beta"), entry("0.6.10", files=assets("0.6.10", ("standard",))),
           entry("0.6.6-alpha", files=assets("0.6.6")), entry("0.6.2", files=assets("0.6.2", ("standard",), False)),
-          entry("0.6.1", files=assets("0.6.1", ("standard",))), entry("0.5.7", files=assets("0.5.7", ("standard",)))]
+          entry("0.0.9", files=assets("0.0.9", ("standard",))), entry("0.0.7", files=assets("0.0.7", ("standard",)))]
 ROWS = ["version: 0.6.12-beta.2 standard offered newer,prerelease,convert3",
         "version: 0.6.12-beta.2 advanced offered newer,prerelease,convert3,edition,advanced-off",
         "version: 0.6.12-beta standard installed -",
@@ -783,7 +784,7 @@ class VersionsRunTests(PickerRun):
         self.assertEqual(code, 0, output[-2000:])
         self.assertEqual(self.answer_lines(output, "version: "), ROWS)
         self.assertEqual(self.answer_lines(output, "versions: "),
-                         ["versions: listed 0.6.12-beta standard 0.6.11 v0.6.2 v0.6.11-alpha"])
+                         ["versions: listed 0.6.12-beta standard 0.6.11 v0.1.0 v0.6.11-alpha"])
         self.assertLess(output.index("version: "), output.index("versions: listed"))
         self.assertEqual(asked, [["Get", PAGES.replace("{page}", "1")]] + POLICY_READS,
                          "one page and the two policy keys, and nothing else asked")
@@ -838,7 +839,7 @@ class VersionsRunTests(PickerRun):
         list (tests/test_release_pages_floor.py), so the last page here stops at the floor itself, which is
         offered."""
         self.installation(INSTALLED)
-        above = [one for one in LISTED if one["tag_name"] not in ("v0.6.1", "v0.5.7")]
+        above = [one for one in LISTED if one["tag_name"] not in ("v0.0.9", "v0.0.7")]
         self.serve(*([junk(30)] * (MAX_PAGES - 1) + [junk(30 - len(above)) + above]))
         code, output, asked = self.run_it(Versions=True)
         self.assertEqual(code, 12, output[-2000:])
@@ -1110,7 +1111,7 @@ class PickRunTests(PickerRun):
         self.assertEqual(asked, [["Get", PAGES.replace("{page}", "1")]] + POLICY_READS
                          + [["", NOWHERE + "/download/v0.6.18/AntigravityAutoResume-v0.6.18-win-x64.zip"]],
                          "the list, the policy keys and the archive, and nothing else")
-        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
+        self.assertEqual(self.bound(), {})
         self.assertEqual(self.seen(), [], "a version on this schema needs no conversion")
         self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [], "the download outlived the install")
 
@@ -1124,7 +1125,7 @@ class PickRunTests(PickerRun):
         self.assertIn("SHA-256 matches the checksum published beside it", output)
         self.assertEqual(self.downloads(asked), ["AntigravityAutoResume-v0.6.19-beta.2-win-x64.zip",
                                                  "AntigravityAutoResume-v0.6.19-beta.2-win-x64.zip.sha256"])
-        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
+        self.assertEqual(self.bound(), {"SkipStartup": "True"})
 
     def test_an_edition_change_tells_the_installer_it_was_asked_for(self):
         self.serve([entry(INSTALLED), entry("0.6.11")])
@@ -1139,7 +1140,7 @@ class PickRunTests(PickerRun):
         self.assertIn("Standard edition -> Advanced edition", output)
         self.assertEqual(self.downloads(asked), ["AntigravityAutoResume-Advanced-v0.6.12-beta-win-x64.zip",
                                                  "AntigravityAutoResume-Advanced-v0.6.12-beta-win-x64.zip.sha256"])
-        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume", "AllowEditionChange": "True"})
+        self.assertEqual(self.bound(), {"Force": "True", "AllowEditionChange": "True"})
 
     def test_an_older_version_is_installed_after_the_state_is_converted(self):
         """After the archive passed and was unpacked, under the install lock, and before its installer ran."""
@@ -1153,7 +1154,7 @@ class PickRunTests(PickerRun):
         self.assertLess(output.index("Archive contents verified"), output.index("pick: state converted"))
         self.assertEqual(self.seen(), [("convert", {"home": str(self.home), "to": 3, "unpacked": True, "installed": False,
                                                     "lock": "held"})])
-        self.assertEqual(self.bound(), {"PluginName": "codex-auto-resume"})
+        self.assertEqual(self.bound(), {"Force": "True"})
         self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [])
 
     def test_a_state_already_old_enough_is_not_said_to_be_converted(self):
@@ -1275,7 +1276,7 @@ class PickRunTests(PickerRun):
                 ([entry(INSTALLED), entry("0.6.10")], "0.6.10", True, None, "Advanced"),
                 ([entry(INSTALLED), entry("0.6.6-alpha", files=assets("0.6.6"))], "0.6.6-alpha", True, None,
                  "Standard"),
-                ([entry(INSTALLED), entry("0.6.1")], "0.6.1", True, None, "Standard")):
+                ([entry(INSTALLED), entry("0.0.9")], "0.0.9", True, None, "Standard")):
             with self.subTest(version=version, policy=policy, edition=edition):
                 self.serve(listed)
                 pick = {"version": version, "policy": policy, "edition": edition}

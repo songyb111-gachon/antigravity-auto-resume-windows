@@ -148,12 +148,11 @@ class PrecompileScriptTests(unittest.TestCase):
 class PrecompilePlaceTests(unittest.TestCase):
     """Where the installer does it: after the copy, inside the copy's own step, with one total for the step."""
 
-    def test_it_runs_after_both_trees_and_the_window_are_in_place_and_before_the_next_step(self):
+    def test_it_runs_after_the_tree_copy_and_before_the_plugin_can_start(self):
         run = INSTALL_PS1.index("    Invoke-Precompile -Pythons $compilePythons -Source $compileSource -Sources")
-        self.assertLess(INSTALL_PS1.index("-Entries $plan -Copied"), run)
-        self.assertLess(INSTALL_PS1.index("foreach ($name in $rootFiles) {\n        $source"), run)
-        self.assertLess(INSTALL_PS1.index("Fail 'The bundled Python runtime is missing from the payload.'"), run)
-        self.assertLess(run, INSTALL_PS1.index("Ok ('Bundled Python '"), "before the window's next milestone")
+        self.assertLess(INSTALL_PS1.index("Progress 'files' $copied $copyFiles"), run)
+        self.assertLess(run, INSTALL_PS1.index("-Entries $plan -Copied", run))
+        self.assertLess(run, INSTALL_PS1.index("Step 'Copying the Antigravity plugin'"), "before the next milestone")
         self.assertLess(run, INSTALL_PS1.index("Step 'Setting up the watcher'"), "before the watcher starts on it")
 
     def test_the_steps_one_total_counts_the_copy_and_the_compile(self):
@@ -162,7 +161,7 @@ class PrecompilePlaceTests(unittest.TestCase):
         self.assertLess(INSTALL_PS1.index("$compilePythons = Get-CompilePythons -Edition ([string](Get-Variable -Name edition"),
                         total)
         self.assertLess(total, INSTALL_PS1.index("Progress 'files' $copied $copyFiles"))
-        self.assertIn("-Before $copied `\n                      -Total $copyFiles", INSTALL_PS1)
+        self.assertRegex(INSTALL_PS1, r"-Before \$copied `\n +-Total \$copyFiles")
 
 
 if __name__ == "__main__":

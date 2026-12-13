@@ -36,9 +36,9 @@ SAMPLE = {
     "repo": "example-repo",
     "download": "https://github.com/example-owner/example-repo/releases/download/v{version}/",
     "archive": "AntigravityAutoResume-v{version}-win-x64.zip",
-    "sha256": {"0.6.15": "1" * 64, "0.6.16": "3" * 64},
+    "sha256": {"0.0.9": "5" * 64, "0.1.0": "7" * 64, "0.6.15": "1" * 64, "0.6.16": "3" * 64},
     "advanced": {"archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip", "since": "0.6.11",
-                 "sha256": {"0.6.15": "2" * 64, "0.6.16": "4" * 64}},
+                 "sha256": {"0.0.9": "6" * 64, "0.1.0": "8" * 64, "0.6.15": "2" * 64, "0.6.16": "4" * 64}},
 }
 DIGESTS = {"standard": "ab" * 32, "advanced": "cd" * 32}
 
@@ -321,19 +321,21 @@ class RefusalTests(unittest.TestCase):
         self.assertTrue(self.build(release=release, draft=True))
 
     def test_a_setup_program_with_no_unattended_mode_makes_nothing_unless_drafted(self):
-        # 0.6.15 is the last release without it.
+        # Nothing older than 0.1.0 was published under this name: 0.0.9 stands for a version before the switch.
         with self.assertRaises(SystemExit) as raised:
-            self.build()
+            self.build("0.0.9")
         self.assertIn("unattended", str(raised.exception))
-        self.assertEqual(len(self.build(draft=True)), 8)
+        self.assertEqual(len(self.build("0.0.9", draft=True)), 8)
 
     def test_from_the_version_that_has_the_switch_the_manifests_are_made(self):
-        self.assertEqual(wm.UNATTENDED_FROM, "0.6.16")
-        self.assertEqual(len(self.build("0.6.16")), 8)
+        # This app's first release has the switch and the entry; 0.6.16 is Codex Auto Resume's number, not this app's.
+        self.assertEqual(wm.UNATTENDED_FROM, "0.1.0")
+        self.assertEqual(len(self.build("0.1.0")), 8)
+        self.assertEqual(len(self.build("0.6.15")), 8, "every release of this app is unattended")
         with patch.object(wm, "UNATTENDED_FROM", None), self.assertRaises(SystemExit):
-            self.build("0.6.16")
-        with patch.object(wm, "UNATTENDED_FROM", "0.6.17"), self.assertRaises(SystemExit):
-            self.build("0.6.16")
+            self.build("0.1.0")
+        with patch.object(wm, "UNATTENDED_FROM", "0.1.1"), self.assertRaises(SystemExit):
+            self.build("0.1.0")
 
     def test_the_switch_is_the_one_the_launchers_the_setup_program_and_the_entry_use(self):
         self.assertEqual(wm.UNATTENDED_SWITCH, "-Silent")

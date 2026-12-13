@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -619,6 +620,17 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(enabled, "a repair must not switch a paused installation back on")
         install.assert_not_called()                 # there was no entry of ours to repair
         self.assertNotIn(l10n.message("setup_autostart"), text)
+
+    def test_bootstrap_plugin_repair_keeps_the_recovery_and_sign_in_choices(self):
+        gemini = self.home.parent / ".gemini"
+        with patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(gemini / "antigravity")}):
+            code, install, commands, enabled, text = self.setup_paused(
+                ["setup", "--keep-state", "--repair-antigravity-plugin"], None)
+        self.assertEqual(code, self.bridge.EXIT_OK, text)
+        self.assertEqual(commands, ["install"])
+        self.assertFalse(enabled)
+        install.assert_not_called()
+        self.assertTrue((gemini / "config/plugins/antigravity-auto-resume/hooks.json").is_file())
 
     def test_keep_state_repairs_an_autostart_that_is_already_ours(self):
         # Ours, but stale: registered with a different interpreter.

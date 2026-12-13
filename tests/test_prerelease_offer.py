@@ -824,7 +824,7 @@ class VersionTests(ScriptRun):
         # Over the installation, in its edition: the installer is told of no edition change, and
         # its own upgrade branch is what keeps the state (tests/test_installer.py).
         self.assertEqual(json.loads(self.installed.read_text(encoding="utf-8-sig")),
-                         {"PluginName": "codex-auto-resume", "SkipStartup": "True"})
+                         {"SkipStartup": "True"})
         self.assertEqual(sorted(self.temp.glob("antigravity-auto-resume-*")), [], "the download outlived the install")
 
     def test_it_stays_in_the_installed_edition(self):

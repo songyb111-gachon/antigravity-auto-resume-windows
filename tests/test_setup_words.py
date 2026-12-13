@@ -175,7 +175,8 @@ class CallersLookAgainTests(unittest.TestCase):
 
     def test_the_bootstraps_check_over_tells_setup_it_will_look_again_and_does(self):
         text = BOOTSTRAP.read_text(encoding="utf-8")
-        start = text.index("$arguments = @('-X', 'disable-remote-debug', $setup, 'setup', '--keep-state')")
+        start = text.index("$arguments = @('-X', 'disable-remote-debug', $setup, 'setup', '--keep-state', "
+                           "'--repair-antigravity-plugin')")
         branch = text[start:text.index("exit $code", start)]
         self.assertIn("$lookAgain = @{ ANTIGRAVITY_AUTO_RESUME_SETUP_WILL_LOOK_AGAIN = '1' }", branch)
         self.assertIn("-Environment $lookAgain", branch, "the run outside gets it too")
@@ -393,7 +394,7 @@ class RepairIsToldFromUpdateTests(unittest.TestCase):
         decision = self.text.index("    $repair = $false")
         self.assertLess(decision, self.text.index("Step 'Updating program files'"))
 
-    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change anything"
+    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change settings"
 
     def last_words(self, repair, upgrade=True, unconfirmed=False, previous_running=False):
         """install.ps1's closing block, lifted from the health check to the last word, with setup stubbed."""

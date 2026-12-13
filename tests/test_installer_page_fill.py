@@ -190,15 +190,15 @@ def _lines(*lines):
 UNPACKING = [["unpack", 0.4], ["unpack", 1.0]]
 # install.ps1's lines as a first installation prints them (tests/test_installer_window.py's INSTALLING, without a
 # watcher to stop or a Dashboard to close: there is none yet), and one of the window's own progress lines among them.
-FIRST = UNPACKING + _lines("Antigravity Auto Resume", "edition: standard", "  [ok] Found Codex", "  Installing program files",
+FIRST = UNPACKING + _lines("Antigravity Auto Resume", "edition: standard", "  Checking the Antigravity plugin", "  Installing program files",
                            "  Copying the program files into place", "progress: files 3/10",
-                           "  [ok] Bundled Python 3.13 (no system Python needed)", "  Registering the Codex plugin",
+                           "  Copying the Antigravity plugin",
                            "  Setting up the watcher", "    (the setup step's words, in any language)",
                            "  Checking the installation")
 # An update over a watcher that was not running: install.ps1 never says it stops one, and closes the open Dashboard.
-OVER = UNPACKING + _lines("edition: standard", "  [ok] Found Codex", "  Updating program files",
+OVER = UNPACKING + _lines("edition: standard", "  Checking the Antigravity plugin", "  Updating program files",
                           "  Closing the Dashboard so it opens again on the new version", "  [ok] The Dashboard closed",
-                          "  Copying the program files into place", "  Registering the Codex plugin",
+                          "  Copying the program files into place", "  Copying the Antigravity plugin",
                           "  Setting up the watcher", "  Checking the installation")
 # The Dashboard's update: the bootstrap's lines, then install.ps1's, a running watcher stopped.
 UPDATING = _lines("Antigravity Auto Resume - setting up", "edition: standard",
@@ -206,21 +206,20 @@ UPDATING = _lines("Antigravity Auto Resume - setting up", "edition: standard",
                   "  Downloading v9.9.9 from github.com over HTTPS.",
                   "  [ok] SHA-256 matches the digest pinned in this plugin",
                   "  [ok] Archive contents verified as Antigravity Auto Resume v9.9.9", "  Installing", "edition: standard",
-                  "  [ok] Found Codex", "  Updating program files",
+                  "  Checking the Antigravity plugin", "  Updating program files",
                   "  Stopping the running watcher so the new version takes over",
                   "  Closing the Dashboard so it opens again on the new version",
-                  "  Copying the program files into place", "  [ok] Bundled Python 3.13 (no system Python needed)",
-                  "  Registering the Codex plugin", "  Setting up the watcher", "  Checking the installation")
+                  "  Copying the program files into place", "  Copying the Antigravity plugin", "  Setting up the watcher", "  Checking the installation")
 REMOVING = _lines("Antigravity Auto Resume", "  Closing the Dashboard so its files can be removed", "  [ok] The Dashboard closed",
                   "  Removing the watcher, autostart, notification identity and Start Menu entry",
-                  "  Removing the Codex plugin", "  Removing the marketplace this installation registered",
+                  "  Removing the Antigravity plugin",
                   "  Removing program files", "Removed. Settings and pending recoveries were kept.")
 # Each run, the steps it lists before it starts, and the steps that leave the list as the run passes them untaken.
 RUNS = [
     {"name": "first", "mode": "install", "edition": "standard", "installed": None, "from": "", "unpacks": True,
-     "events": FIRST, "listed": ["unpack", "codex", "prepare", "files", "plugin", "setup", "check"]},
+     "events": FIRST, "listed": ["unpack", "plugin_check", "prepare", "files", "plugin", "setup", "check"]},
     {"name": "over", "mode": "install", "edition": "standard", "installed": "standard", "from": "9.9.8", "unpacks": True,
-     "events": OVER, "listed": ["unpack", "codex", "prepare", "watcher", "dashboard", "files", "plugin", "setup", "check"],
+     "events": OVER, "listed": ["unpack", "plugin_check", "prepare", "watcher", "dashboard", "files", "plugin", "setup", "check"],
      "leaves": {"watcher": "  Closing the Dashboard so it opens again on the new version"}},
     {"name": "dashboard", "mode": "update", "edition": "standard", "installed": "standard", "from": "9.9.8",
      "unpacks": False, "events": UPDATING,

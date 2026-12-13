@@ -58,6 +58,9 @@ foreach ($node in $ast.FindAll({ param($n)
 # Nothing running belongs to a scratch installation. Said outright rather than asked of WMI, so
 # no process on this machine is ever a candidate for the handover.
 function Get-OwnedWatcherProcess { return ,@() }
+function Get-OwnedDashboardProcess { return ,@() }
+function Invoke-AntigravityPlugin { return 0 }
+function Invoke-Precompile {}
 $text = [IO.File]::ReadAllText($env:CAR_INSTALLER)
 function Get-Region {
     param([string]$From, [string]$To)

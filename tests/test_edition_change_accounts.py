@@ -395,13 +395,13 @@ class WordsTests(unittest.TestCase):
                     self.assertEqual(sorted(re.findall(r"\{[a-z_]+\}", words[key])), [])
                     if catalog.stem != "en":
                         self.assertNotEqual(words[key], ENGLISH[key], "translated")
-            self.assertIn("Codex", words[LINE])
-            self.assertIn("Codex", words[BOX])
+            self.assertNotIn("Codex", words[LINE])
+            self.assertNotIn("Codex", words[BOX])
 
     def test_english_says_what_it_must(self):
-        self.assertEqual(ENGLISH[LINE], "The Codex accounts you saved for switching stay on this PC, sealed for this Windows "
+        self.assertEqual(ENGLISH[LINE], "The accounts you saved for switching stay on this PC, sealed for this Windows "
                                         "user, and the standard edition does not use them.")
-        self.assertEqual(ENGLISH[BOX], "Also delete the Codex accounts you saved for switching")
+        self.assertEqual(ENGLISH[BOX], "Also delete the accounts you saved for switching")
 
     def test_the_setup_program_presets_the_box_from_its_command_line(self):
         self.assertIn('flow.DeleteSavedAccounts = InstallerFlow.Has(arguments, "-DeleteSavedAccounts");', SETUP)

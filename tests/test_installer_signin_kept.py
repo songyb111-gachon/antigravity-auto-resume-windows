@@ -103,7 +103,7 @@ class InstallerRecordTests(unittest.TestCase):
 class InstallerSourceTests(unittest.TestCase):
     def test_the_uninstall_keeps_the_choice_only_where_it_keeps_the_data(self):
         start = INSTALL_PS1.index("if ($Uninstall) {")
-        branch = INSTALL_PS1[start:INSTALL_PS1.index("$codex = Get-CodexCli", start)]
+        branch = INSTALL_PS1[start:INSTALL_PS1.index("Step 'Removing the Antigravity plugin'", start)]
         self.assertIn("if (-not $Purge) { Save-SignInLeft -Said @($script:SetupLines) -Config (Join-Path $OwnedHome 'config') }",
                       branch)
 

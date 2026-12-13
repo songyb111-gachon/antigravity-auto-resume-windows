@@ -35,7 +35,7 @@ PUBLISHER = "songyb111-gachon"
 DEFAULT_DISPLAY_NAME = "Antigravity Auto Resume"
 # The first version that writes the entry and keeps the uninstaller. The bootstrap, the winget manifests and the tests
 # hold their own copies of this number to it; a hand-over to an older version removes the entry first.
-FIRST_VERSION = "0.6.16"
+FIRST_VERSION = "0.1.0"
 # Set by install.ps1 around the engine's uninstall step: the installer removes the entry itself once every removal
 # has succeeded, so a failed uninstall stays listed and can be run again.
 KEEP_ENTRY_ENV = "ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY"

@@ -41,7 +41,7 @@ PLUGIN_SETUP = (ROOT / "scripts" / "plugin_setup.py").read_text(encoding="utf-8"
 STATUS_PY = (ROOT / "src" / "antigravity_auto_resume" / "commands" / "status.py").read_text(encoding="utf-8")
 COUNTED = {
     "files": (INSTALL_PS1, "Progress 'files' ", "Copying the program files into place", "  ", None),
-    "plugin": (INSTALL_PS1, "Progress 'plugin' ", "Registering the Codex plugin", "  ", 3),
+    "plugin": (PLUGIN_SETUP, 'progress("plugin", ', "Copying the Antigravity plugin", "    ", 3),
     "setup": (PLUGIN_SETUP, 'progress("setup", ', "Setting up the watcher", "    ",
               int(re.search(r"^SETUP_STEPS = (\d+)$", PLUGIN_SETUP, re.M).group(1))),
     "check": (STATUS_PY, 'progress("check", ', "Checking the installation", "    ",
@@ -219,7 +219,7 @@ class PlanTests(unittest.TestCase):
                 if shown[0][0] == "starting":
                     shown = shown[1:]
                 self.assertEqual([step for step, _ms in shown],
-                                 ["unpack", "codex", "prepare", "files", "plugin", "setup", "check"])
+                                 ["unpack", "plugin_check", "prepare", "files", "plugin", "setup", "check"])
                 for step, ms in shown:
                     self.assertGreaterEqual(ms, 900, step)
 
