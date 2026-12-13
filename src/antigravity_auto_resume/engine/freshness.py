@@ -37,7 +37,12 @@ class FreshnessMixin:
         engine named in Settings is not the one the app runs) and it is a reason this product writes."""
         if getattr(self.backend, "app_look", None) != "unmatched":
             return "desktop_app_unavailable"
-        named = getattr(self.backend, "app_unmatched_reason", None)
+        # Asked as an attribute, not spelled as a string: the standard edition's backend has no such answer and is
+        # asked nothing new; the advanced edition's Codex backend (codex/legacy/transport.py) declares it.
+        try:
+            named = self.backend.app_unmatched_reason
+        except AttributeError:
+            named = None
         return named if isinstance(named, str) and named in machine.REASONS and named.startswith(
             "app_server_unmatched") else "app_server_unmatched"
 
