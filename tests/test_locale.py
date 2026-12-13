@@ -337,9 +337,26 @@ class ReachTests(unittest.TestCase):
         # Nor check.held, a conversation's alias and a reason (v0.6.16-beta.3).
         # Nor installer.update.heading, two version numbers and an arrow between them (v0.6.16).
         # Nor ownreport.sha, a digest's name and the digest (v0.6.19).
-        self.assertEqual(sorted(same), ["check.held", "group.windows", "installer.update.heading", "ownreport.sha",
+        # Antigravity Desktop is the app's name, including in the card title.
+        self.assertEqual(sorted(same), ["check.held", "desktop.title", "group.windows", "installer.update.heading", "ownreport.sha",
                                         "tray.title"],
                          "these are identical in both languages")
+
+
+    def test_desktop_diagnostics_and_rescan_are_localized_in_every_catalog(self):
+        english = interface.STRINGS["en"]
+        keys = {name for name in english if name.startswith(("desktop.", "check.desktop"))}
+        keys.remove("desktop.title")  # The name of the app is the title in every language.
+        keys.update("check.reason." + reason for reason in (
+            "background_tasks", "conversation_not_idle", "interrupted_app_resumes",
+            "not_fully_idle", "projection_stale", "termination_not_error",
+        ))
+        for locale in l10n.LOCALES:
+            if locale == "en":
+                continue
+            with self.subTest(locale=locale):
+                words = interface.STRINGS[locale]
+                self.assertEqual([key for key in sorted(keys) if words[key] == english[key]], [])
 
 
 def _capture(argv, environ):

@@ -490,39 +490,82 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(relaunch.called, code == self.launcher.EXIT_SCHEMA_NEWER)
 
 
-# ------------------------------------------------------------------------------ Codex's copy of the plugin
+# --------------------------------------------------------------------- Antigravity's installed plugin copy
 class PluginCopyTests(ControlTestCase):
-    def copy(self, codex, version, edition_word, *, marketplace=edition.MARKETPLACE, when=None):
-        root = codex / "plugins" / "cache" / marketplace / edition.PLUGIN / version
-        (root / "src" / "antigravity_auto_resume").mkdir(parents=True)
-        if edition_word == "advanced":
-            (root / "src" / edition.ADVANCED_PACKAGE).mkdir()
-            (root / "src" / edition.ADVANCED_PACKAGE / "__init__.py").write_text("", encoding="utf-8")
-        if when is not None:
-            os.utime(root, (when, when))
-        return root
+    def copy(self, root, product, edition_word):
+        from antigravity_auto_resume.antigravity import relay
 
-    def answer(self, codex):
-        with patch.object(config, "codex_home", return_value=codex):
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "plugin.json").write_text(json.dumps({"name": "antigravity-auto-resume"}), encoding="utf-8")
+        sidecar = root / "sidecars" / "relay" / "sidecar.json"
+        sidecar.parent.mkdir(parents=True, exist_ok=True)
+        sidecar.write_text(json.dumps({"env": {relay.ENV_RELAY_HOME: str(product),
+                                              relay.ENV_RELAY_EDITION: edition_word}}), encoding="utf-8")
+
+    def answer(self, home):
+        from antigravity_auto_resume.antigravity import paths
+
+        with patch.dict(os.environ, {paths.ENV_ANTIGRAVITY_HOME: str(home)}):
             return self.control.plugin_copy()
 
-    def test_it_compares_the_newest_copy_and_does_nothing_about_it(self):
-        codex = self.home / "codex"
-        self.assertEqual(self.answer(codex), {"installed": "standard", "copy": None, "matches": True})
-        self.copy(codex, "0.6.10", "standard", when=NOW - 100)
-        self.assertEqual(self.answer(codex), {"installed": "standard", "copy": "standard", "matches": True})
-        newest = self.copy(codex, "0.6.11", "advanced", when=NOW)
-        before = sorted(str(path) for path in codex.rglob("*"))
-        self.assertEqual(self.answer(codex), {"installed": "standard", "copy": "advanced", "matches": False})
-        self.assertEqual(sorted(str(path) for path in codex.rglob("*")), before, "read only")
-        os.utime(newest, (NOW - 200, NOW - 200))
-        self.assertEqual(self.answer(codex)["copy"], "standard", "the newest by its time, as the launcher finds it")
+    def test_it_compares_the_installed_copy_and_does_nothing_about_it(self):
+        home = self.home / "desktop"
+        root = self.home / "config" / "plugins" / "antigravity-auto-resume"
+        installed = edition.name().value
+        self.assertEqual(self.answer(home), {"installed": installed, "copy": None, "matches": False, "state": "missing"})
+        self.copy(root, self.control.paths.home, installed)
+        self.assertEqual(self.answer(home), {"installed": installed, "copy": installed, "matches": True, "state": "present"})
+        other = "advanced" if installed == "standard" else "standard"
+        self.copy(root, self.control.paths.home, other)
+        def contents():
+            return {entry.relative_to(root): entry.read_bytes() if entry.is_file() else None
+                    for entry in root.rglob("*")}
+
+        before = contents()
+        self.assertEqual(self.answer(home), {"installed": installed, "copy": other, "matches": False, "state": "present"})
+        self.assertEqual(contents(), before, "read only")
 
     def test_only_this_products_copies_count(self):
-        codex = self.home / "codex"
-        self.copy(codex, "1.0.0", "advanced", marketplace="someone-else")
-        (codex / "plugins" / "cache" / edition.MARKETPLACE / edition.PLUGIN / "junk").mkdir(parents=True)
-        self.assertEqual(self.answer(codex)["copy"], None)
+        home = self.home / "desktop"
+        root = self.home / "config" / "plugins" / "antigravity-auto-resume"
+        self.copy(root.with_name("someone-else"), self.control.paths.home, "standard")
+        self.assertEqual(self.answer(home)["state"], "missing")
+        other = self.home / "another-installation"
+        other.mkdir()
+        self.copy(root, other, edition.name().value)
+        self.assertEqual(self.answer(home)["state"], "other_installation")
+        if os.name == "nt":
+            self.copy(root, Path(r"\\example\share\product"), edition.name().value)
+            with patch.object(Path, "samefile", side_effect=AssertionError) as compared:
+                self.assertEqual(self.answer(home)["state"], "other_installation")
+            compared.assert_not_called()
+
+    def test_the_installation_matches_an_equivalent_path(self):
+        actual = self.control.paths.home
+        nested = actual / "nested"
+        nested.mkdir()
+        home = self.home / "desktop"
+        root = self.home / "config" / "plugins" / "antigravity-auto-resume"
+        installed = edition.name().value
+        self.copy(root, nested / "..", installed)
+        self.assertTrue(self.answer(home)["matches"])
+
+    @unittest.skipUnless(os.name == "nt", "8.3 short names are Windows's")
+    def test_the_installation_matches_its_short_name(self):
+        import ctypes
+        from antigravity_auto_resume.antigravity import relay
+
+        product = self.home / "Auto Resume installed in a long folder"
+        product.mkdir()
+        buffer = ctypes.create_unicode_buffer(1024)
+        written = ctypes.windll.kernel32.GetShortPathNameW(str(product), buffer, len(buffer))
+        if not 0 < written < len(buffer) or os.path.normcase(buffer.value) == os.path.normcase(str(product)):
+            self.skipTest("this volume gives the folder no short name")
+        root = self.home / "config" / "plugins" / "antigravity-auto-resume"
+        installed = edition.name().value
+        self.copy(root, Path(buffer.value), installed)
+        self.assertEqual(relay.plugin_copy(self.home / "desktop", product, installed),
+                         {"installed": installed, "copy": installed, "matches": True, "state": "present"})
 
 
 class InstallerTests(unittest.TestCase):

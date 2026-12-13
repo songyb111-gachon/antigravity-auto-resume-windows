@@ -20,7 +20,7 @@ Dashboard about every half second after it was reopened, and saw two states that
 
 Both probes run the real compiled window in a frame far off the screen that is never activated, as the other GUI probes
 do, with a bridge rooted where nothing is: History filled from a snapshot of forty finished recoveries, every step of the
-list and its host noted; Settings shown on General and then Advanced, Save's and Restore defaults' every change noted.
+list and its host noted; Settings shown on General and the Desktop card shown on Diagnostics, with every Save and Restore defaults change noted.
 
     PYTHONPATH="src;tests" python -m unittest test_gui_one_frame      (a GUI module: gui_lock.sh)
 """
@@ -151,11 +151,11 @@ $save.add_EnabledChanged([EventHandler]{ param($s, $e) $null = $script:changes.A
 $restore.add_EnabledChanged([EventHandler]{ param($s, $e) $null = $script:changes.Add(@{ button = 'restore'; enabled = [bool]$s.Enabled }) })
 $out = @{ before = (Light); shown = @{ save = ([bool]$save.Visible -and [bool]$save.Enabled); restore = ([bool]$restore.Visible -and [bool]$restore.Enabled) } }
 # From here the window asks as a window on the screen does: the power action's card asks the bridge what Windows offers as
-# General is shown, the homes' card its suggestion as Advanced is.
+# General is shown. Diagnostics reads the Desktop facts as its card is shown.
 $type.GetField('auditing', $any).SetValue($script:window, $false)
-function Section([string]$name, [string]$flag) {
+function Read-Card([string]$method, [string]$name, [string]$flag) {
     $script:changes.Clear()
-    $null = Invoke-Window 'ShowSection' @($name)
+    $null = Invoke-Window $method @($name)
     $asked = [bool]$type.GetField($flag, $any).GetValue($script:window)
     $during = Light
     $waited = 0
@@ -164,8 +164,8 @@ function Section([string]$name, [string]$flag) {
     return @{ asked = $asked; during = $during; after = (Light); answered = -not [bool]$type.GetField($flag, $any).GetValue($script:window); changes = @($script:changes)
               save = [bool]$save.Enabled; restore = [bool]$restore.Enabled; visible = [bool]$save.Visible }
 }
-$out.general = Section 'general' 'powerReading'
-$out.advanced = Section 'advanced' 'homesSuggestReading'
+$out.general = Read-Card 'ShowSection' 'general' 'powerReading'
+$out.diagnostics = Read-Card 'ShowPage' 'diagnostics' 'loadingCompat'
 $type.GetField('auditing', $any).SetValue($script:window, $true)
 $script:frame.Close()
 $script:frame.Dispose()
@@ -312,15 +312,15 @@ class SettingsButtonsTests(unittest.TestCase):
         """Save and Restore defaults showed, able to act; each card asked the bridge as its section showed, and had its
         answer (the bridge, rooted where nothing is, refuses at once)."""
         self.assertEqual(self.answer["shown"], {"save": True, "restore": True})
-        for section in ("general", "advanced"):
+        for section in ("general", "diagnostics"):
             with self.subTest(section):
                 seen = self.answer[section]
                 self.assertTrue(seen["asked"], "the card did not ask the bridge as it showed")
                 self.assertTrue(seen["answered"])
-                self.assertTrue(seen["visible"])
+                self.assertEqual(seen["visible"], section == "general")
 
     def test_save_and_restore_defaults_stay_as_they_are_while_a_card_is_read(self):
-        for section in ("general", "advanced"):
+        for section in ("general", "diagnostics"):
             with self.subTest(section):
                 seen = self.answer[section]
                 self.assertEqual(seen["changes"], [], "Save or Restore defaults turned off and on around a card's read")
@@ -330,7 +330,7 @@ class SettingsButtonsTests(unittest.TestCase):
         """The owner's rule (a light that does not move while work runs reads as broken or idle): a card's read lights the
         header's working light while it is on its way, as an action does, and the watcher's own light comes back after."""
         self.assertNotEqual(self.answer["before"], "checking", "nothing was in flight before the sections were shown")
-        for section in ("general", "advanced"):
+        for section in ("general", "diagnostics"):
             with self.subTest(section):
                 seen = self.answer[section]
                 self.assertEqual(seen["during"], "checking", "the header's light did not show the card's read")
@@ -387,7 +387,7 @@ class SourceTests(unittest.TestCase):
                 self.assertIn("if (cardRead) SetCardRead(%s);" % on, call)
                 self.assertIn("else SetBusy(%s);" % on, call)
         self.assertIn("busy > 0 || cardReads > 0", guiscan.member_body("SettingsForm", "Hero"))
-        for member in ("LoadPower", "LoadHomeSuggestion"):
+        for member in ("LoadPower", "LoadCompatibility"):
             with self.subTest(member):
                 self.assertIn("}, CardRead);", guiscan.member_body("SettingsForm", member))
 

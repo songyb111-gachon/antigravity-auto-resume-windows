@@ -90,6 +90,8 @@ def answers(locale: str, stored: dict | None = None, paused: bool = False) -> li
     previous = os.environ.get(l10n.ENV_LANG)
     with tempfile.TemporaryDirectory() as name:
         workspace = Path(name)
+        # Resolve both spellings while the temporary folder still exists on Windows.
+        spellings = shots.workspace_spellings(workspace)
         with shots.pinned_installation(workspace) as surface:
             home = workspace / "home"
             if stored:
@@ -136,7 +138,7 @@ def answers(locale: str, stored: dict | None = None, paused: bool = False) -> li
     failed = [item["command"] for item in out if not item["reply"].get("ok")]
     if failed:
         raise RuntimeError("the pinned installation could not answer %s" % failed)
-    return out
+    return shots._canonical(out, spellings)
 
 
 def frame_state(frame: motion_plan.Frame, index: int, light_step: int = 0, clock_step: int = 0) -> dict:

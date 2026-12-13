@@ -83,6 +83,7 @@ class TheTimesShownMoveOn(unittest.TestCase):
     def test_the_answers_are_the_same_on_a_second_build(self):
         again = {item["command"]: item["reply"] for item in motion_window.answers("en")}
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(self.replies, sort_keys=True))
+        self.assertEqual(again["compatibility"]["compatibility"]["home"], "<scratch>" + str(Path("/desktop")))
 
     def at_each_tick(self, value):
         """value(now) at the first frame of each tick of the window's clock."""

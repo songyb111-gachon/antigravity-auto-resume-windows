@@ -112,20 +112,11 @@ namespace AntigravityAutoResume
             LoadStateAccess();
             LoadHostApp();
             loadingCompat = true;
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            CallAsync("compatibility", null, delegate(Dictionary<string, object> reply)
             {
-                Dictionary<string, object> reply;
-                try { reply = bridge.Call("compatibility", null); }
-                catch (Exception) { reply = null; }
-                MethodInvoker apply = delegate
-                {
-                    loadingCompat = false;
-                    var view = Ok(reply) ? Map(reply, "compatibility") : null;
-                    ApplyCompatibility(view);
-                };
-                try { if (IsHandleCreated && !IsDisposed) BeginInvoke(apply); }
-                catch (Exception) { loadingCompat = false; }
-            });
+                loadingCompat = false;
+                ApplyCompatibility(Ok(reply) ? Map(reply, "compatibility") : null);
+            }, CardRead);
         }
 
         private void LoadPluginCopy()

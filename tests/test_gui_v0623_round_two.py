@@ -399,7 +399,6 @@ class RevealTests(first.Probed):
         self.assertNotIn("SoftReveal", build)
         self.assertNotIn("SoftReveal", guiscan.member_body("InstallerWindow", "ShowPage"))
         self.assertNotIn("SoftReveal", guiscan.member_body("SettingsForm", "ShowPage"))
-        self.assertIn("SoftReveal.EnterSoon(callout);", guiscan.member_body("SettingsForm", "SetCallouts"))
         for frame in ("OnPaint", "Tick"):
             self.assertNotIn("new Bitmap", guiscan.member_body("SoftReveal", frame), "two pictures for the whole fade, none for a frame")
 

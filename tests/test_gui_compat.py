@@ -20,7 +20,7 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
 class DesktopCardTests(unittest.TestCase):
     def test_the_card_reads_local_facts_and_does_not_refresh_a_registry(self):
         source = (guiscan.sources()[0].parent / "DashboardCompat.cs").read_text(encoding="utf-8")
-        self.assertIn('bridge.Call("compatibility", null)', source)
+        self.assertIn('CallAsync("compatibility", null', source)
         self.assertIn('bridge.Call("plugin-copy", null)', source)
         self.assertNotIn('bridge.CallOnce(', source)
         self.assertNotIn('compat-refresh', source)

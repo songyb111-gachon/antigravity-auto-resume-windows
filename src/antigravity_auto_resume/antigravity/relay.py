@@ -270,6 +270,13 @@ def plugin_copy(home: Path | None, product: Path, installed: str) -> dict:
         return result
     copy = env[ENV_RELAY_EDITION]
     bound = env.get(ENV_RELAY_HOME)
-    if not isinstance(bound, str) or os.path.normcase(bound) != os.path.normcase(str(product)):
+    try:
+        # Windows can render the installed root with an 8.3 name and later open it by its long name.
+        candidate = Path(bound) if isinstance(bound, str) else None
+        binding_matches = (candidate is not None and candidate.is_absolute()
+                           and not candidate.drive.startswith("\\") and product.samefile(candidate))
+    except (OSError, ValueError):
+        binding_matches = False
+    if not binding_matches:
         return dict(result, copy=copy, state="other_installation")
     return dict(result, copy=copy, matches=copy == installed, state="present")

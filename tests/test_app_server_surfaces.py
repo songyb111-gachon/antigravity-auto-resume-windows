@@ -1,8 +1,7 @@
-"""#58's follow-up: every surface a record waiting app_server_unmatched reaches says so.
+"""The Desktop relay facts and rendering of historical App Server waits.
 
-The overlay every header's rule reads, the popup's row and light, the notification-area icon, the command line, the words in
-every language, and the panel in its own code. The window's are tests/test_light_parity.py's vectors (its header, its facts
-and its taskbar button, compiled) and tests/test_gui_compat.py (its Diagnostics card).
+The CLI and MCP card show the current relay. Records with the old unmatched-server reason still
+identify their wait in the popup, tray and panel header.
 """
 from __future__ import annotations
 
@@ -20,9 +19,10 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
         sys.path.insert(0, entry)
 
 from test_cli import _reset_logging, run_cli  # noqa: E402
-from test_mcpui_compat import NODE, page, summary, with_compat  # noqa: E402
+from test_mcpui_compat import NODE, page, with_desktop  # noqa: E402
 from test_mcpui_v063 import run_javascript  # noqa: E402
 from antigravity_auto_resume import l10n, machine, startup  # noqa: E402
+from antigravity_auto_resume.antigravity import relay  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
 from antigravity_auto_resume.ui import popup, tray  # noqa: E402
 from antigravity_auto_resume.ui.popup import model as popup_model  # noqa: E402
@@ -52,7 +52,7 @@ class CommandLineTests(unittest.TestCase):
             self.addCleanup(stub.stop)
 
     def test_a_live_relay_reports_its_identity_in_both_commands(self):
-        with patch.object(App, "relay_status", return_value=("on", (1234, NOW))):
+        with patch.object(relay, "relay_status", return_value=("on", (1234, NOW))):
             for command in ("status", "doctor"):
                 with self.subTest(command=command):
                     code, out, _err = run_cli("--home", str(self.home), command)
@@ -62,7 +62,7 @@ class CommandLineTests(unittest.TestCase):
 
     def test_an_off_or_stale_relay_has_no_identity_and_is_no_health_check_failure(self):
         for state in ("off", "stale"):
-            with patch.object(App, "relay_status", return_value=(state, None)):
+            with patch.object(relay, "relay_status", return_value=(state, None)):
                 for command in ("status", "doctor"):
                     with self.subTest(command=command, state=state):
                         code, out, _err = run_cli("--home", str(self.home), command)
@@ -147,18 +147,9 @@ class IconTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
-    KEYS = ("overlay." + OVERLAY, "compat.server", "compat.server.matched", "compat.server.not_matched",
-            "compat.server.not_checked", "compat.server.notice")
-
-    def test_every_language_says_each_of_them_its_own_way(self):
+    def test_the_historical_wait_overlay_still_has_words_in_every_language(self):
         for locale in l10n.LOCALES:
-            words = l10n.catalog(locale)
-            for key in self.KEYS:
-                self.assertTrue(words[key].strip(), (locale, key))
-            answers = [words["compat.server." + name] for name in ("matched", "not_matched", "not_checked")]
-            self.assertEqual(len(set(answers)), 3, locale)
-            if locale != l10n.DEFAULT:
-                self.assertNotEqual(words["compat.server.notice"], ENGLISH["compat.server.notice"], locale)
+            self.assertTrue(l10n.catalog(locale)["overlay." + OVERLAY].strip(), locale)
 
 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
@@ -166,23 +157,14 @@ class PanelCardTests(unittest.TestCase):
     ROW = {"interruption_id": "a" * 64, "thread_id": "0a1b2c3d-0001-7000-8000-000000000001", "state": "waiting_for_app",
            "code": "waiting_thread", "category": "usage_limit", "eligible_at": None, "overlays": [OVERLAY]}
 
-    def seen(self, *rows, **made):
-        data = with_compat(summary(**made))
-        data["pending"] = list(rows)
-        return page(data)
-
-    def test_a_task_waiting_for_it_is_said_as_a_callout_above_the_parts_that_read_as_compatible(self):
-        """The reverse-applied panel says Compatible and nothing else."""
-        seen = self.seen(self.ROW)
-        self.assertEqual(seen["callout"], [ENGLISH["compat.server.notice"]])
-        self.assertEqual(seen["chip"], ENGLISH["compat.state.COMPATIBLE"], "the registry's word stays what it is")
-
-    def test_nothing_is_said_without_one(self):
-        self.assertEqual(self.seen()["callout"], [])
-        self.assertEqual(self.seen(dict(self.ROW, overlays=["paused"]))["callout"], [])
-
-    def test_a_view_that_cannot_be_used_says_only_why(self):
-        self.assertNotIn(ENGLISH["compat.server.notice"], self.seen(self.ROW, status="stale")["callout"])
+    def test_the_desktop_relay_card_reports_live_facts_even_with_a_historical_wait(self):
+        for state, reachable in (("on", True), ("off", False), ("stale", False)):
+            with self.subTest(state=state):
+                data = with_desktop(relay=state, relay_reachable=reachable)
+                data["pending"] = [self.ROW]
+                seen = page(data)
+                self.assertEqual(seen["chip"], ENGLISH["desktop.relay." + state])
+                self.assertEqual(seen["callout"], [])
 
 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")

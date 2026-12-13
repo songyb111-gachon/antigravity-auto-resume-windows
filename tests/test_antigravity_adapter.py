@@ -126,7 +126,7 @@ class AntigravityPathsAndSecretGuardTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "8.3 short names are Windows's")
     def test_a_home_spelled_by_its_short_name_has_the_same_record_key(self):
-        # CI's TEMP is an 8.3 name (C:\Users\RUNNER~1\...): the pictures' records were keyed by the resolved
+        # CI can spell TEMP with a short parent name such as EXAMPL~1. The pictures' records were keyed by the resolved
         # folder and the reader by the folder as written, so no record matched and every name read None.
         import ctypes
 

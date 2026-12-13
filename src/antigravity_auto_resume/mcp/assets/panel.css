@@ -481,7 +481,6 @@ details.inner > .fold-body > .setting { border-top: 1px solid var(--line); }
 
 .compat-rows { list-style: none; padding: 0; margin: var(--space-s) 0 0; }
 .compat-rows .setting { flex-wrap: nowrap; }
-.compat-rows .chip { flex: none; }
 
 /* What is waiting, as soft rows rather than a table. Wide content wraps inside its row;
    the panel itself never scrolls sideways. */
@@ -517,6 +516,7 @@ details.inner > .fold-body > .setting { border-top: 1px solid var(--line); }
 .chip.warning { --chip: var(--warning); }
 .chip.danger { --chip: var(--danger); }
 .chip.paused { --chip: var(--paused); }
+.compat-rows .chip { flex: none; }
 
 /* Stored Custom text: shown in a well, never in a field. */
 .custom { display: grid; }
