@@ -200,7 +200,8 @@ class AntigravitySource:
     def _latest_error_step(self, conversation_id: str, parsed: dict, summary: dict | None) -> dict | None:
         # Not fully idle, a background task or a turn that did not end in ERROR is the classifier's to refuse by
         # name (history.stop_refusal, errors.classify_error).
-        if summary is None or summary["status"] not in history.IDLE_STATUSES or summary["killed"]:
+        if (not parsed["complete"] or summary is None or summary["status"] not in history.IDLE_STATUSES
+                or summary["killed"]):
             return None
         try:
             steps = history.read_error_steps(self.home, conversation_id, latest_only=True)
@@ -536,23 +537,49 @@ class AntigravitySource:
         """Return USER_INPUT turns carrying `marker` in `transcript_full.jsonl`."""
         if not ids.is_uuid(thread_id) or not ids.is_delivery_proof(marker):
             return []
-        parsed = self.read_conversation(thread_id)
+        return self._marker_rows(thread_id, marker, self.read_conversation(thread_id))
+
+    @staticmethod
+    def _marker_rows(thread_id, marker, parsed) -> list[dict]:
+        if not parsed["complete"]:
+            return []
         found = []
-        for turn in parsed["turns"]:
-            idx = turn.get("step_index")
-            if turn.get("type") != "USER_INPUT" or not _is_int(idx) or idx < 0:
+        for turn in parsed["user_inputs"]:
+            copies = turn["markers"].count(marker)
+            if not copies:
                 continue
-            if marker not in turn.get("markers", ()):
-                continue
+            idx = turn["step_index"]
             slice_turns, slice_errors, _ = _step_slice(parsed, idx)
-            found.append({
+            found.extend([{
                 "turn_id": step_turn_id(thread_id, idx),
                 "ordinal": idx,
                 "status": _slice_status(slice_turns, slice_errors),
                 "first_unset": False,
                 "starts_turn": True,
                 "client_id": None,
-            })
+            }] * copies)
+        return found
+
+    def delivery_rows(self, thread_id: str, marker: str, after_ordinal: int) -> list[dict]:
+        """Reconcile a marker only when the steps database agrees about user order through it."""
+        if not ids.is_uuid(thread_id) or not ids.is_marker(marker):
+            return []
+        parsed = self.read_conversation(thread_id)
+        found = self._marker_rows(thread_id, marker, parsed)
+        if len(found) != 1 or found[0]["ordinal"] <= after_ordinal:
+            return found
+        last = found[0]["ordinal"]
+        try:
+            steps = self.conversation_steps(thread_id)
+        except (OSError, sqlite3.Error, RuntimeError):
+            return []
+        if any(not _is_int(row["idx"]) for row in steps):
+            return []
+        indexed = [row["idx"] for row in steps if row["step_type"] == 14 and after_ordinal < row["idx"] <= last]
+        users = [row["step_index"] for row in parsed["user_inputs"] if after_ordinal < row["step_index"] <= last]
+        if indexed != users:
+            return []
+        found[0]["before_user_work"] = len(users) > 1
         return found
 
     def queued_rows(self, thread_id: str, marker: str) -> list[dict]:
@@ -572,7 +599,9 @@ class AntigravitySource:
 
     def marker_presence(self, thread_id: str, marker: str) -> dict:
         """Count delivery proof occurrences in `transcript_full.jsonl` (queue always 0)."""
-        return {"history": len(self.marker_rows(thread_id, marker)), "queue": 0}
+        parsed = self.read_conversation(thread_id)
+        # Even an ambiguous copy makes a new submission unsafe. Only marker_rows can prove delivery.
+        return {"history": int(marker in parsed["markers"]), "queue": 0}
 
     def turn_observation(self, thread_id: str, turn_id: str, marker: str) -> dict:
         """Inspect one USER_INPUT turn slice for Engine outcome tracking."""
@@ -580,7 +609,7 @@ class AntigravitySource:
         if not ids.is_uuid(thread_id) or not ids.is_uuid(turn_id):
             return {"found": False}
         parsed = self.read_conversation(thread_id)
-        if not parsed["exists"]:
+        if not parsed["complete"]:
             return {"found": False}
         matched_idx: int | None = None
         for turn in parsed["turns"]:
@@ -631,6 +660,9 @@ class AntigravitySource:
                     return [m for m in markers if ids.is_delivery_proof(m) and m in present]
         return []
 
+    def summary_problem(self) -> str | None:
+        return history.summary_problem(self.home)
+
     def projection(self, thread_id: str) -> dict:
         """Check whether `conversation_summaries.db` is present and caught up with `transcript_full.jsonl`."""
         if not ids.is_uuid(thread_id):
@@ -638,27 +670,42 @@ class AntigravitySource:
         db_path = paths.assert_safe_read_path(paths.summaries_db(self.home))
         if not db_path.is_file():
             return {"table": False, "fresh": None}
+        if self.summary_problem():
+            return {"table": True, "fresh": False}
         row = self._conversation_row(thread_id, include_subagents=False)
-        if row is None:
-            return {"table": True, "fresh": False}
-        parsed = self.read_conversation(thread_id)
-        if not parsed["exists"]:
-            return {"table": True, "fresh": False}
+        parsed = self.read_conversation(thread_id) if row is not None else None
+        return {"table": True, "fresh": self._projection_agrees(row, parsed)}
+
+    @staticmethod
+    def _projection_agrees(row, parsed) -> bool:
+        if row is None or not parsed["complete"]:
+            return False
         step_count = row.get("step_count")
-        fresh = _is_int(step_count) and step_count >= len(parsed["turns"])
-        return {"table": True, "fresh": fresh}
+        last_user = row.get("last_user_input_step_index")
+        users = parsed["user_inputs"]
+        # A summary that is ahead can hide a later user input just as a summary behind can hide a turn.
+        user_agrees = _is_int(last_user) and (last_user == users[-1]["step_index"] if users else last_user in (-1, 0))
+        return _is_int(step_count) and step_count >= len(parsed["turns"]) and user_agrees
+
+    def failure_matches(self, claim: dict) -> bool:
+        """The sidecar needs the same stopped turn and no trace of this submission."""
+        if self.summary_problem():
+            return False
+        thread = claim["thread_id"]
+        summary = self._conversation_row(thread)
+        parsed = self.read_conversation(thread)
+        if not self._projection_agrees(summary, parsed) or claim["marker"] in parsed["markers"]:
+            return False
+        found = self._failure_record_for(thread, parsed, self._effective_classifier(None), summary)
+        return found is not None and all(found[field] == claim[field] for field in ("turn_id", "ordinal", "completed_at"))
 
     def activity(self, threads=(), now=None, recent: float = 3600.0, booted=None) -> dict:
-        """Count active conversations from `not_fully_idle` and `presence/<uuid>.lock`."""
-        _ = (threads, now, recent, booted)
-        db_path = paths.assert_safe_read_path(paths.summaries_db(self.home))
-        if not db_path.is_file():
-            return {"history": None, "running": None, "queued": None}
-        running = 0
-        for conv in self.conversations(include_subagents=True):
-            if conv.get("not_fully_idle") or self.presence_locked(conv["conversation_id"]):
-                running += 1
-        return {"history": True, "running": running, "queued": 0}
+        """A11: the measured Desktop records cannot establish batch activity since this boot.
+
+        Presence means open in a view. Even a complete, idle summary gives no boot-scoped activity
+        or pending-input evidence. Until that evidence is measured the power action must wait.
+        """
+        return {"history": None, "running": None, "queued": None}
 
     def rescan_evidence(self, thread_id: str, turn_id: str) -> str:
         """Determine whether `turn_id` is still latest or superseded by later turns."""

@@ -40,6 +40,7 @@ class SyntheticDesktopHome:
         self.home = Path(root)
         self._conversations: dict[str, dict] = {}
         self._steps: dict[str, list[dict]] = {}
+        self._generated_db: set[str] = set()
 
     def add_conversation(
         self,
@@ -68,7 +69,11 @@ class SyntheticDesktopHome:
         self._steps[conversation_id] = list(steps or [])
         self._flush_conversation(conversation_id)
         if db_steps is not None:
+            self._generated_db.discard(conversation_id)
             self._write_conversation_db(conversation_id, db_steps)
+        else:
+            self._generated_db.add(conversation_id)
+            self._project_steps(conversation_id)
         if presence_lock:
             lock_path = paths.presence_lock(self.home, conversation_id)
             lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +85,15 @@ class SyntheticDesktopHome:
         entry = {"step_index": next_idx, **step}
         rows.append(entry)
         self._flush_conversation(conversation_id)
+        if conversation_id in self._generated_db:
+            self._project_steps(conversation_id)
         return next_idx
+
+    def _project_steps(self, conversation_id: str) -> None:
+        kinds = {"USER_INPUT": 14, "PLANNER_RESPONSE": 15, "ERROR_MESSAGE": 17}
+        rows = [(row["step_index"], kinds[row["type"]], 3, 0, None)
+                for row in self._steps[conversation_id] if row["type"] in kinds]
+        self._write_conversation_db(conversation_id, rows)
 
     def _flush_conversation(self, conversation_id: str) -> None:
         rows = self._steps[conversation_id]

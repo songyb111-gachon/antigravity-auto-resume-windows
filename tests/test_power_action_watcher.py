@@ -240,6 +240,36 @@ class DefaultTests(WatcherCase):
 
 # ------------------------------------------------------------------------------ the countdown
 class CountdownTests(WatcherCase):
+    def test_unknown_desktop_batch_activity_holds_and_ends_a_countdown(self):
+        from antigravity_auto_resume.antigravity import AntigravitySource
+        from antigravity_auto_resume.engine import Engine
+        from test_antigravity_engine import SyntheticDesktopHome
+
+        fake = SyntheticDesktopHome(self.paths.home / "desktop")
+        fake.add_conversation(OTHER_THREAD)
+        source = AntigravitySource(fake.home)
+        booted = self.now - 3600
+        self.store.watcher_status = lambda: {"booted_at": booted}
+        desktop = Engine(self.store, source, None, clock=lambda: self.now)
+        self.ready()
+        with patch.object(source, "activity", wraps=source.activity) as activity:
+            self.engine = desktop
+            self.look()
+            activity.assert_called_once_with((THREAD,), self.now, booted=booted)
+            self.assertFalse(self.work.counting)
+            self.assertEqual(self.stored()["shown"]["waiting_for"], "codex_unknown")
+            self.assertEqual(self.port.calls, [])
+
+        self.engine = FakeEngine()
+        self.look()
+        self.assertTrue(self.work.counting)
+        fake.add_conversation(THREAD, presence_lock=True)
+        self.engine = desktop
+        self.look(advance=15)
+        self.assertFalse(self.work.counting)
+        self.assertEqual(self.stored()["shown"]["waiting_for"], "codex_unknown")
+        self.assertNotIn("act", self.port.names())
+
     def test_a_ready_batch_counts_down_once_then_acts(self):
         self.ready()
         self.look()

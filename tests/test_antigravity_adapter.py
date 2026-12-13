@@ -208,7 +208,7 @@ class AntigravityHistoryAndTranscriptTests(unittest.TestCase):
                     "type": "USER_INPUT",
                     "step_index": 1,
                     "created_at": "2026-12-08T00:00:00Z",
-                    "source": "desktop",
+                    "source": "USER_EXPLICIT",
                     "status": "DONE",
                     "model": "claude-4-sonnet",
                     "content": "Continue please " + SHORT_MARKER,
@@ -254,6 +254,31 @@ class TranscriptCapAndDeliveryTests(unittest.TestCase):
                 with self.assertRaises(transcript.TranscriptTooLarge):
                     delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER)
 
+    def test_delivery_requires_exact_order_and_the_user_requests_body(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            row = {"type": "USER_INPUT", "source": "USER_EXPLICIT", "step_index": 4,
+                   "content": "<USER_REQUEST>\nContinue " + SHORT_MARKER + "\n</USER_REQUEST>"}
+            for label, records in (
+                ("before stop", [dict(row, step_index=2)]),
+                ("metadata", [dict(row, content="<USER_REQUEST>\nContinue\n</USER_REQUEST>\n"
+                                                "<ADDITIONAL_METADATA>\n" + SHORT_MARKER)]),
+                ("system", [dict(row, source="SYSTEM")]),
+                ("same index", [row, dict(row, content="another input")]),
+                ("reversed", [row, dict(row, step_index=3, content="earlier input")]),
+                ("two markers", [dict(row, content=SHORT_MARKER + " " + SHORT_MARKER)]),
+            ):
+                with self.subTest(label=label):
+                    self._write(home, UUID_TOP_A, records)
+                    self.assertFalse(delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER,
+                                                                    after_ordinal=2)["confirmed"])
+            path = self._write(home, UUID_TOP_A, [row])
+            self.assertTrue(delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER,
+                                                           after_ordinal=2)["confirmed"])
+            with path.open("ab") as stream:
+                stream.write(b'{"type":')
+            self.assertEqual(AntigravitySource(home).marker_rows(UUID_TOP_A, SHORT_MARKER), [])
+
     def test_the_default_cap_is_v0626s_whole_file_read(self):
         self.assertEqual(transcript.MAX_TRANSCRIPT_BYTES, 32 * 1024 * 1024)
 
@@ -286,7 +311,8 @@ class TranscriptCapAndDeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             self._write(home, UUID_TOP_A, [
-                {"type": "USER_INPUT", "step_index": 1, "content": "Continue " + SHORT_MARKER},
+                {"type": "USER_INPUT", "step_index": 1, "source": "USER_EXPLICIT",
+                 "content": "Continue " + SHORT_MARKER},
             ])
             confirm = delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER)
             self.assertEqual(confirm, {"confirmed": True, "marker_seen": True, "reason": delivery.CONFIRMED,
@@ -413,6 +439,7 @@ class AntigravitySourceTests(unittest.TestCase):
                         "step_index": 1,
                         "created_at": "2026-12-08T00:00:00Z",
                         "model": "gemini-2.5-pro",
+                        "source": "USER_EXPLICIT",
                         "content": "Resume " + SHORT_MARKER,
                     },
                     {
@@ -541,6 +568,15 @@ class AntigravitySourceTests(unittest.TestCase):
             with paths.transcript_full_path(sim.home, UUID_TOP_B).open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps({"type": "USER_INPUT", "step_index": 3, "content": "more"}) + "\n")
             self.assertEqual(src.projection(UUID_TOP_B), {"table": True, "fresh": False})
+
+    def test_a_summary_ahead_of_the_latest_projected_user_is_not_fresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            sim = SyntheticAntigravityHome(home)
+            sim.add_conversation(UUID_TOP_A, steps=[{"type": "USER_INPUT", "step_index": 1, "content": "work"}])
+            with closing(sqlite3.connect(paths.summaries_db(home))) as db, db:
+                db.execute("UPDATE conversation_summaries SET step_count = 3, last_user_input_step_index = 3")
+            self.assertEqual(AntigravitySource(home).projection(UUID_TOP_A), {"table": True, "fresh": False})
 
     def test_a_cut_off_turn_is_never_a_stalled_turn(self):
         """E6: a turn cut off when Antigravity closed (summary RUNNING, not fully idle, no app) is resumed by the app

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, nullcontext
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -19,7 +21,7 @@ from uuid import uuid4
 
 from antigravity_auto_resume import chosen_runtime, config
 from antigravity_auto_resume.antigravity import paths, relay
-from test_antigravity_engine import SyntheticDesktopHome
+from test_antigravity_adapter import _seed_summaries_db
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "antigravity-plugin"
@@ -66,16 +68,20 @@ class RelayTests(unittest.TestCase):
         self.events = self.home / "fake-events.jsonl"
         self.fake = self.home / "fake_agentapi.py"
         self.fake.write_text(FAKE_AGENTAPI, encoding="utf-8")
-        desktop = SyntheticDesktopHome(self.home / "desktop")
-        desktop.add_conversation(CONVERSATION)
-        self.desktop = desktop.home
+        self.desktop = self.home / "desktop"
+        _seed_summaries_db(self.desktop, [(CONVERSATION, None, 0, "IDLE", 0, 0, 0, 0)])
         self.app_identity = (os.getpid(), time.time())
         self.enterContext(patch.dict(os.environ, {config.ENV_HOME: str(self.home),
                                                  paths.ENV_ANTIGRAVITY_HOME: str(self.desktop)}))
 
-    def make_worker(self, mode="success"):
-        sidecar = worker.Relay(relay, self.root,
-                               (sys.executable, "-I", "-B", str(self.fake), str(self.events), mode), threading.Event())
+    def make_worker(self, mode="success", *, use_store=False):
+        with patch.object(worker, "desktop_liveness", return_value=lambda: True, create=True):
+            sidecar = worker.Relay(
+                relay, self.root, (sys.executable, "-I", "-B", str(self.fake), str(self.events), mode), threading.Event()
+            )
+        if not use_store:
+            sidecar._permit = lambda _request: nullcontext(None)
+            sidecar._plugin_enabled = lambda: True
         sidecar.beat(config.version())
         self.app_identity = (os.getpid(), sidecar.started)
         return sidecar
@@ -114,7 +120,7 @@ class RelayTests(unittest.TestCase):
         other_receipt = sidecar.results / f"{uuid4().hex}.json"
         relay.atomic_json(other_receipt, {"outcome": "sent"})
         expected = ["send-message", "--as-user", CONVERSATION, TEXT]
-        with patch.object(worker.subprocess, "run", wraps=subprocess.run) as run:
+        with patch.object(worker.subprocess, "Popen", wraps=subprocess.Popen) as run:
             with ThreadPoolExecutor(max_workers=1) as threads:
                 live = threads.submit(sidecar.serve, config.version())
                 try:
@@ -128,7 +134,6 @@ class RelayTests(unittest.TestCase):
         self.assertIsInstance(run.call_args.args[0], list)
         self.assertFalse(run.call_args.kwargs["shell"])
         self.assertEqual(run.call_args.kwargs["creationflags"], NO_WINDOW)
-        self.assertEqual(run.call_args.kwargs["timeout"], relay.SEND_TIMEOUT)
         for stream in ("stdin", "stdout", "stderr"):
             self.assertEqual(run.call_args.kwargs[stream], subprocess.DEVNULL)
         self.assertEqual(list(sidecar.requests.iterdir()), [])
@@ -161,8 +166,8 @@ class RelayTests(unittest.TestCase):
         self.assertFalse((restarted.results / pending.name).exists())
         self.assertEqual(len(self.calls()), 1)
 
-    def test_two_relays_race_for_the_same_request(self):
-        first, second = self.make_worker(), self.make_worker()
+    def test_two_claimers_race_for_the_same_request(self):
+        sidecar = self.make_worker()
         path, _ = self.request()
         barrier = threading.Barrier(2)
         rename = Path.rename
@@ -173,7 +178,7 @@ class RelayTests(unittest.TestCase):
             return rename(source, target)
 
         with patch.object(type(path), "rename", racing_rename), ThreadPoolExecutor(max_workers=2) as threads:
-            jobs = [threads.submit(sidecar.handle, path) for sidecar in (first, second)]
+            jobs = [threads.submit(sidecar.handle, path) for _ in range(2)]
             for job in jobs:
                 job.result(timeout=5)
         self.assertEqual(self.result(path)["outcome"], "sent")
@@ -207,7 +212,7 @@ class RelayTests(unittest.TestCase):
             ({"text": "x" * (relay.MAX_TEXT + 1)}, "refused:text"),
             ({"text": "--model=other"}, "refused:text"),
         )
-        with patch.object(worker.subprocess, "run") as run:
+        with patch.object(worker.subprocess, "Popen") as run:
             for changes, expected in cases:
                 with self.subTest(expected=expected):
                     path, _ = self.request(**changes)
@@ -215,10 +220,115 @@ class RelayTests(unittest.TestCase):
                     self.assertEqual(self.result(path)["outcome"], expected)
         run.assert_not_called()
 
+    def claimed_worker(self):
+        from antigravity_auto_resume.antigravity import AntigravitySource
+        from antigravity_auto_resume.domain import ids
+        from antigravity_auto_resume.store import Store
+        from test_antigravity_quota import QuotaHistoryTests, _stop
+
+        fake = SimpleNamespace(home=self.desktop, summaries=[])
+        database = QuotaHistoryTests._seed(fake, CONVERSATION, stop=_stop())
+        now = time.time()
+        source = AntigravitySource(self.desktop)
+        failure = source.latest(CONVERSATION)
+        self.assertIsNotNone(failure)
+        home_key = paths.record_home_key(self.desktop)
+        key = ids.interruption_id(CONVERSATION, failure["turn_id"], failure["completed_at"], failure["ordinal"],
+                                  home_key=home_key)
+        record = {field: failure[field] for field in ("thread_id", "turn_id", "started_at", "completed_at",
+                                                     "ordinal", "category", "limit_type", "uncertain")}
+        record.update(interruption_id=key, reset_at=now - 5)
+        store = Store(config.Paths(self.home).state_dir)
+        self.addCleanup(store.close)
+        store.set_enabled(True, now)
+        self.assertTrue(store.register(record, now, home_key=home_key, next_retry_at=now))
+        self.assertTrue(store.reserve(key, now))
+        plugin_settings = paths.plugins_root().parent / "config.json"
+        plugin_settings.parent.mkdir(parents=True, exist_ok=True)
+        relay.atomic_json(plugin_settings, {"plugins": {}})
+        return self.make_worker(use_store=True), store, key, database, plugin_settings
+
+    def after_request_check(self, sidecar, path, change):
+        check = relay.request_problem
+        called = False
+
+        def crossed(request, request_id, now, **binding):
+            nonlocal called
+            problem = check(request, request_id, now, **binding)
+            if not called:
+                self.assertIsNone(problem)
+                called = True
+                change()
+            return problem
+
+        with patch.object(relay, "request_problem", crossed):
+            sidecar.handle(path)
+        self.assertTrue(called)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_second_request_id_cannot_launch_the_same_durable_reservation(self):
+        sidecar, store, key, _, _ = self.claimed_worker()
+        prompt = "Continue\n\n" + store.get(key)["marker"]
+        first, _ = self.request(text=prompt)
+        sidecar.handle(first)
+        self.assertEqual(self.result(first)["outcome"], "sent")
+        restarted = self.make_worker(use_store=True)
+        second, _ = self.request(text=prompt)
+        restarted.handle(second)
+        self.assertEqual(self.result(second)["outcome"], "unanswered")
+        self.assertEqual(self.calls(), [["send-message", "--as-user", CONVERSATION, prompt]])
+
+    def test_missing_durable_claim_refuses_even_with_the_same_relay_and_home(self):
+        sidecar, store, key, _, _ = self.claimed_worker()
+        pending, _ = self.request(text=TEXT)  # A drop is not authority to run an unrelated message.
+        sidecar.handle(pending)
+        self.assertEqual(self.result(pending)["outcome"], "refused:consent")
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(store.get(key)["state"], "submitting")
+
+    def test_desktop_exit_after_request_check_leaves_the_heartbeat_but_never_launches(self):
+        sidecar, store, key, _, _ = self.claimed_worker()
+        pending, _ = self.request(text=store.get(key)["marker"])
+        def exit_app():
+            sidecar.app_alive = lambda: False
+        self.after_request_check(sidecar, pending, exit_app)
+        self.assertEqual(relay.relay_state(home=self.home), "on")
+        self.assertEqual(self.result(pending)["outcome"], "refused:app_exited")
+
+    def test_plugin_disable_after_request_check_prevents_a_child(self):
+        sidecar, store, key, _, plugin_settings = self.claimed_worker()
+        pending, _ = self.request(text=store.get(key)["marker"])
+        self.after_request_check(sidecar, pending, lambda: relay.atomic_json(
+            plugin_settings, {"plugins": {"antigravity-auto-resume": {"enabled": False}}}))
+        self.assertEqual(self.result(pending)["outcome"], "refused:disabled")
+
+    def test_recovery_disable_after_request_check_prevents_a_child(self):
+        sidecar, store, key, _, _ = self.claimed_worker()
+        pending, _ = self.request(text=store.get(key)["marker"])
+        self.after_request_check(sidecar, pending, lambda: store.set_enabled(False, time.time()))
+        self.assertEqual(self.result(pending)["outcome"], "refused:consent")
+
+    def test_replacement_after_request_check_prevents_the_old_child(self):
+        sidecar, store, key, _, _ = self.claimed_worker()
+        pending, _ = self.request(text=store.get(key)["marker"])
+        self.after_request_check(sidecar, pending, self.make_worker)
+        self.assertEqual(self.result(pending)["outcome"], "refused:relay_changed")
+
+    def test_user_step_after_request_check_refuses_even_while_both_projections_lag(self):
+        sidecar, store, key, database, _ = self.claimed_worker()
+        pending, _ = self.request(text=store.get(key)["marker"])
+
+        def input_arrives():
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("INSERT INTO steps (idx, step_type, status) VALUES (36, 14, 3)")
+
+        self.after_request_check(sidecar, pending, input_arrives)
+        self.assertEqual(self.result(pending)["outcome"], "refused:conversation_unavailable")
+
     def test_unbound_requests_are_refused_without_starting_a_child(self):
         sidecar = self.make_worker()
         missing = (("relay_identity",), ("target_home_key",), ("relay_identity", "target_home_key"))
-        with patch.object(worker.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+        with patch.object(worker.subprocess, "Popen", return_value=SimpleNamespace(returncode=0)) as run:
             for fields in missing:
                 with self.subTest(missing=fields):
                     path, row = self.request()
@@ -244,7 +354,7 @@ class RelayTests(unittest.TestCase):
     def test_client_wait_ends_while_agentapi_is_still_running(self):
         sidecar = self.make_worker("hang")
         entered = threading.Event()
-        run = subprocess.run
+        run = subprocess.Popen
         unlink = Path.unlink
         withdrawal_attempts = []
 
@@ -257,7 +367,7 @@ class RelayTests(unittest.TestCase):
                 withdrawal_attempts.append(path)
             return unlink(path, *args, **kwargs)
 
-        with (patch.object(relay, "SEND_TIMEOUT", 2), patch.object(worker.subprocess, "run", launch),
+        with (patch.object(relay, "SEND_TIMEOUT", 2), patch.object(worker.subprocess, "Popen", launch),
               patch.object(type(self.root), "unlink", track_unlink), ThreadPoolExecutor(max_workers=1) as threads):
             live = threads.submit(sidecar.serve, config.version())
             try:
@@ -344,7 +454,7 @@ class RelayTests(unittest.TestCase):
     def test_agentapi_timeout_is_reported_and_never_retried(self):
         sidecar = self.make_worker("hang")
         path, row = self.request()
-        with patch.object(relay, "SEND_TIMEOUT", 0.75), patch.object(worker.subprocess, "run", wraps=subprocess.run) as run:
+        with patch.object(relay, "SEND_TIMEOUT", 0.75), patch.object(worker.subprocess, "Popen", wraps=subprocess.Popen) as run:
             sidecar.handle(path)
             relay.atomic_json(path, row)
             sidecar.handle(path)
@@ -371,9 +481,42 @@ class RelayTests(unittest.TestCase):
         relay.atomic_json(path, {**row, "format": "other"})
         self.assertEqual(relay.relay_state(home=self.home), "stale")
 
+    def test_old_protocol_heartbeat_cannot_authorize_a_new_request(self):
+        self.make_worker()
+        path = self.root / "heartbeat.json"
+        row = relay.read_json(path)
+        relay.atomic_json(path, {**row, "format": "antigravity-auto-resume-relay-heartbeat-v1"})
+        self.assertEqual(relay.relay_status(home=self.home), ("stale", None))
+
     def test_fresh_heartbeat_from_another_product_version_is_on(self):
         self.make_worker().beat("0.0.1")
         self.assertEqual(relay.relay_state(home=self.home), "on")
+
+    def test_liveness_binds_the_desktop_and_language_server_against_pid_reuse(self):
+        from antigravity_auto_resume.antigravity import binary
+        from antigravity_auto_resume.domain.errors import AdapterError
+        from antigravity_auto_resume.win import kernel
+
+        desktop = self.home / "Antigravity.exe"
+        server = self.home / "language_server.exe"
+        parent = 301
+        pids = {parent: {"path": str(server), "created": 20},
+                201: {"path": str(desktop), "created": 10},
+                os.getpid(): {"path": "pythonw.exe", "created": 30}}
+        def identity(pid):
+            if pid not in pids:
+                raise AdapterError("process_exited")
+            return pids[pid]
+
+        with (patch.object(binary, "desktop_binary_paths", return_value={"desktop": desktop, "language_server": server}),
+              patch.object(worker.os, "getppid", return_value=parent),
+              patch.object(kernel, "processes_named", return_value=[{"pid": parent, "parent": 201}]),
+              patch.object(kernel, "process_identity", side_effect=identity)):
+            alive = worker.desktop_liveness()
+            self.assertTrue(alive())
+            pids[parent] = {**pids[parent], "created": 40}
+            self.assertFalse(alive())
+            self.assertFalse(worker.desktop_liveness()())
 
     def test_windows_wrapper_is_located_but_only_its_executable_is_run(self):
         executable = self.home / "Programs/Antigravity/resources/bin/language_server.exe"

@@ -447,9 +447,16 @@ class WatchLoop:
         now = time.time()
         try:
             missing = engine is None and getattr(self, "_settings_good", True) is not False
-            unreadable = getattr(engine, "detection_failed", None) is True
+            probe = getattr(getattr(engine, "source", None), "summary_problem", None)
+            problem = probe() if callable(probe) else None
+            unreadable = problem is not None or getattr(engine, "detection_failed", None) is True
             running = self.relay_status()[0] == "on" if missing or unreadable else False
             judge.tick(running, {"engine_missing": missing, "history_unreadable": unreadable})
+            reason = problem if running else None
+            if reason != getattr(self, "_self_check_history_reason", None):
+                self._self_check_history_reason = reason
+                if reason is not None:
+                    self.logger.info("self-check: %s", reason)
         except Exception:
             self._record_failure("the self-check")
         written = public.self_check_note(started, judge.word(now), None, None, None)

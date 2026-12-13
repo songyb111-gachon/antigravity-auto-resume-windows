@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing, contextmanager, nullcontext
+import json
 from pathlib import Path
 import os
 import sqlite3
@@ -10,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from uuid import uuid4
 from unittest.mock import patch
 
 from antigravity_auto_resume import machine
@@ -55,7 +57,7 @@ class BackendTests(unittest.TestCase):
             db.execute("UPDATE conversation_summaries SET status=?, not_fully_idle=? WHERE conversation_id=?",
                        (status, not_fully_idle, CONV_GEMINI))
 
-    def answer(self, outcome, *, before_claim=None, after_claim=None):
+    def answer(self, outcome, *, before_claim=None, after_claim=None, receipt_fields=None):
         """Take exactly one file the same way the sidecar does, and publish a synthetic receipt."""
         stop = threading.Event()
         errors = []
@@ -74,11 +76,11 @@ class BackendTests(unittest.TestCase):
                     if pending is None:
                         stop.wait(0.01)
                         continue
-                    request = relay.read_json(pending)
                     if before_claim:
                         before_claim()
                     claimed = self.root / pending.name
                     pending.rename(claimed)
+                    request = json.loads(claimed.read_bytes())
                     self.requests.append(request)
                     result = relay.request_problem(request, pending.stem, time.time()) or outcome
                     if after_claim:
@@ -89,6 +91,8 @@ class BackendTests(unittest.TestCase):
                         relay.atomic_json(receipts / pending.name, {
                             "format": relay.RESULT_FORMAT, "request_id": pending.stem,
                             "finished_at": time.time(), "outcome": result,
+                            "relay_identity": request["relay_identity"], "target_home_key": request["target_home_key"],
+                            **(receipt_fields or {}),
                         })
                     return
             except Exception as error:
@@ -243,6 +247,39 @@ class BackendTests(unittest.TestCase):
                 finish()
         self.assertEqual(len(self.requests), 2)
 
+    def test_durable_claim_precedes_consent_publish_and_the_relay_claim(self):
+        engine, store, _ = self.engine_ready_to_send()
+        events = []
+        guard = store.submission_guard
+        write = relay.atomic_json
+
+        @contextmanager
+        def consent(key):
+            row = store.get(key)
+            self.assertEqual(row["state"], "submitting")
+            self.assertIsNotNone(row["submitted_at"])
+            events.append("reserved")
+            with guard(key) as permitted:
+                self.assertIs(permitted, True)
+                events.append("consent")
+                yield permitted
+
+        def publish(path, record):
+            if path.parent.name == "requests":
+                events.append("published")
+            return write(path, record)
+
+        finish = self.answer("sent", after_claim=lambda: events.append("claimed"))
+        try:
+            with patch.object(store, "submission_guard", consent), patch.object(relay, "atomic_json", publish):
+                engine.tick()
+        finally:
+            finish()
+        self.assertEqual(events, ["reserved", "consent", "published", "claimed"])
+        row, = store.all_records()
+        self.assertEqual(row["state"], "queued")
+        self.assertIn(row["marker"], self.requests[0]["text"])
+
     def test_engine_never_resends_uncertain_delivery_and_follows_the_marker(self):
         engine, store, now = self.engine_ready_to_send()
         finish = self.answer("timeout")
@@ -270,6 +307,129 @@ class BackendTests(unittest.TestCase):
         engine.tick()
         self.assertEqual(store.get(row["interruption_id"])["state"], "turn_started")
 
+    def test_a_marker_waits_for_an_earlier_user_row_and_never_claims_the_latest_turn(self):
+        engine, store, now = self.engine_ready_to_send()
+        finish = self.answer("timeout")
+        try:
+            engine.tick()
+        finally:
+            finish()
+        row, = store.all_records()
+        user = {"type": "USER_INPUT", "source": "USER_EXPLICIT", "status": "DONE", "content": "user's work"}
+        self.desktop.append_step(CONV_GEMINI, user)
+        ours = self.desktop.append_step(CONV_GEMINI, dict(user, content=self.requests[0]["text"]))
+        self.desktop.append_step(CONV_GEMINI, user)
+        path = paths.transcript_full_path(self.desktop.home, CONV_GEMINI)
+        complete = path.read_bytes()
+        lines = complete.splitlines(keepends=True)
+        path.write_bytes(b"".join(lines[:2] + lines[3:]))  # The earlier user row has not been projected yet.
+        now[0] += 901
+        engine.tick()
+        self.assertEqual(store.get(row["interruption_id"])["state"], "submission_unknown")
+        path.write_bytes(complete)
+        now[0] += 901
+        engine.tick()
+        from antigravity_auto_resume.antigravity.source import step_turn_id
+        settled = store.get(row["interruption_id"])
+        self.assertEqual(settled["recovery_turn_id"], step_turn_id(CONV_GEMINI, ours))
+        self.assertTrue(settled["after_user_work"])
+        self.assertEqual(len(self.requests), 1)
+
+    def test_a_claimed_request_cannot_be_withdrawn_by_a_receipt_or_released_by_another_generation(self):
+        self.beat()
+        for outcome, fields in (("withdrawn", {}), ("refused:unknown_kind", {}),
+                                ("refused:launch", {"relay_identity": [os.getpid(), 1]}),
+                                ("refused:launch", {"target_home_key": "0" * 64})):
+            with self.subTest(outcome=outcome, fields=fields):
+                finish = self.answer(outcome, receipt_fields=fields)
+                try:
+                    with patch.object(relay, "MAX_REQUEST_AGE", 1.5), patch.object(relay, "SEND_TIMEOUT", 0):
+                        result = self.backend.send(CONV_GEMINI, PROMPT)
+                finally:
+                    finish()
+                self.assertEqual(result["outcome"], "unknown")
+        self.assertEqual(len(self.requests), 4)
+
+    def test_a_failed_child_or_missing_receipt_never_rearms_on_restart(self):
+        for outcome in ("failed:7", "unanswered"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as temporary:
+                # Use a separate store for each failed submission and a fresh watcher after the result.
+                root = Path(temporary)
+                source = self.measured_failure()
+                clock = [BASE_TIME + 10]
+                home_key = paths.record_home_key(source.home)
+                options = {"conservative_poll_seconds": 5}
+                with Store(root) as store:
+                    store.set_enabled(True, clock[0])
+                    engine = Engine(store, source, self.backend, home_key=home_key, options=options,
+                                    clock=lambda: clock[0])
+                    engine.tick()
+                    clock[0] = BASE_TIME + 400
+                    finish = self.answer(outcome)
+                    try:
+                        with patch.object(relay, "MAX_REQUEST_AGE", 1), patch.object(relay, "SEND_TIMEOUT", 0):
+                            engine.tick()
+                    finally:
+                        finish()
+                    row, = store.all_records()
+                    self.assertEqual(row["state"], "submission_unknown")
+                clock[0] += 900
+                with Store(root) as store:
+                    restarted = Engine(store, source, self.backend, home_key=home_key, options=options,
+                                       clock=lambda: clock[0])
+                    with patch.object(relay, "request_send", side_effect=AssertionError) as resend:
+                        restarted.tick()
+                        self.assertEqual(store.get(row["interruption_id"])["state"], "submission_unknown")
+                    resend.assert_not_called()
+        self.assertEqual(len(self.requests), 2)
+
+    def test_legacy_submitting_queued_and_unknown_records_are_outside_the_desktop_home(self):
+        with Store(self.product / "state") as store:
+            source = self.measured_failure()
+            now = BASE_TIME + 400
+            store.set_enabled(True, now)
+            from antigravity_auto_resume.domain import ids
+            for ordinal, state in enumerate(("submitting", "queued", "submission_unknown"), start=10):
+                thread = str(uuid4())
+                turn = str(uuid4())
+                key = ids.interruption_id(thread, turn, now, ordinal)
+                row = {"interruption_id": key, "thread_id": thread, "turn_id": turn, "ordinal": ordinal,
+                       "category": "usage_limit", "limit_type": "weekly", "started_at": now,
+                       "completed_at": now, "reset_at": now, "uncertain": False}
+                self.assertTrue(store.register(row, now, next_retry_at=now))
+                self.assertTrue(store.reserve(key, now))
+                if state != "submitting":
+                    store.update(key, state=state, at=now,
+                                 **({"queue_id": str(uuid4())} if state == "queued" else {}))
+            before = store.all_records()
+            engine = Engine(store, source, self.backend, home_key=paths.record_home_key(source.home),
+                            clock=lambda: now + 300)
+            with (patch.object(source, "latest_failures", return_value=[]),
+                  patch.object(source, "marker_rows", side_effect=AssertionError) as reconcile,
+                  patch.object(relay, "request_send", side_effect=AssertionError) as send):
+                engine.tick()
+                reconcile.assert_not_called()
+                send.assert_not_called()
+            self.assertEqual(store.all_records(), before)
+
+    def test_a_live_summary_journal_names_the_wait_and_stays_untouched(self):
+        engine, store, _ = self.engine_ready_to_send()
+        db_path = paths.summaries_db(self.desktop.home)
+        journal = db_path.with_name(db_path.name + "-wal")
+        with closing(sqlite3.connect(db_path)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("UPDATE conversation_summaries SET title = 'Changed title'")
+            db.commit()
+            before = journal.read_bytes()
+            self.assertTrue(before)
+            with patch.object(relay, "request_send", side_effect=AssertionError) as send:
+                engine.tick()
+            send.assert_not_called()
+            row, = store.all_records()
+            self.assertEqual((row["state"], row["last_error"]),
+                             ("waiting_for_loaded_thread", "summary_journal_present"))
+            self.assertEqual(journal.read_bytes(), before)
+
     def test_engine_carries_the_rechecked_identity_through_the_claim(self):
         engine, store, _ = self.engine_ready_to_send()
         real_presend = engine.presend_problem
@@ -287,7 +447,7 @@ class BackendTests(unittest.TestCase):
         row, = store.all_records()
         self.assertIsNone(row["submitted_at"])
 
-    def engine_ready_to_send(self):
+    def measured_failure(self):
         self.beat()
         self.desktop.add_conversation(CONV_GEMINI, steps=[
             {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5),
@@ -295,13 +455,16 @@ class BackendTests(unittest.TestCase):
             {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": _iso(BASE_TIME),
              "status": "ERROR", "error": "quota"},
         ])
+        usage = {"ai_credits_safe": True, "pools": {"gemini": {"available": True, "reset_at": None}}}
+        self.enterContext(patch.object(self.backend, "usage", return_value=usage))
+        return AntigravitySource(self.desktop.home, classifier=_sim_classifier)
+
+    def engine_ready_to_send(self):
+        source = self.measured_failure()
         store = Store(self.product / "state", migrate=False)
         self.addCleanup(store.close)
         now = [BASE_TIME + 10]
         store.set_enabled(True, now[0])
-        source = AntigravitySource(self.desktop.home, classifier=_sim_classifier)
-        usage = {"ai_credits_safe": True, "pools": {"gemini": {"available": True, "reset_at": None}}}
-        self.enterContext(patch.object(self.backend, "usage", return_value=usage))
         engine = Engine(store, source, self.backend, clock=lambda: now[0])
         engine.tick()
         self.assertEqual(self.requests, [])

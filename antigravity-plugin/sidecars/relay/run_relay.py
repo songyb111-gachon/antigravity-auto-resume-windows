@@ -1,6 +1,8 @@
 """Sidecar started by Antigravity. Only the local watcher's drop folder can ask it to send."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -41,6 +43,34 @@ def agentapi_command() -> tuple[str, ...]:
     return (str(executable), "agentapi") if executable.is_file() else ()
 
 
+def desktop_liveness():
+    """Bind the measured sidecar process tree and check it again at launch."""
+    from antigravity_auto_resume.antigravity.binary import desktop_binary_paths
+    from antigravity_auto_resume.win.kernel import process_identity, processes_named
+
+    expected = desktop_binary_paths()
+    parent = os.getppid()
+    try:
+        server = process_identity(parent)
+        entries = processes_named(("language_server.exe",))
+        app_pid = next(item["parent"] for item in entries if item["pid"] == parent)
+        app = process_identity(app_pid)
+        own = process_identity(os.getpid())
+        if (Path(server["path"]) != expected["language_server"] or Path(app["path"]) != expected["desktop"]
+                or not app["created"] <= server["created"] <= own["created"]):
+            return lambda: False
+    except (StopIteration, OSError, RuntimeError, ValueError):
+        return lambda: False
+
+    def alive():
+        try:
+            return process_identity(parent) == server and process_identity(app_pid) == app
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    return alive
+
+
 class Relay:
     def __init__(self, protocol, root: Path, command: tuple[str, ...], stop: threading.Event):
         self.protocol = protocol
@@ -51,10 +81,15 @@ class Relay:
         self.command = command
         self.stop = stop
         self.started = time.time()
+        self.app_alive = desktop_liveness()
 
     def beat(self, version: str) -> None:
         try:
-            self.protocol.atomic_json(self.root / "heartbeat.json", {
+            path = self.root / "heartbeat.json"
+            last = self.protocol.read_json(path).get("started_at")
+            if not self.app_alive() or (self.protocol._timestamp(last) and last > self.started):
+                return
+            self.protocol.atomic_json(path, {
                 "format": self.protocol.BEAT_FORMAT, "pid": os.getpid(), "started_at": self.started,
                 "last_beat_at": time.time(), "version": version,
             })
@@ -75,23 +110,107 @@ class Relay:
         _remove_older(markers, now - CLAIM_RETENTION)
         _remove_older(self.claims.glob("*.part"), now - self.protocol.MAX_REQUEST_AGE)
 
+    def _plugin_enabled(self):
+        # Check 6: Disable writes this plugin's enabled flag before it stops the sidecar.
+        paths = self.protocol.paths
+        config_path = paths.plugins_root().parent / "config.json"
+        try:
+            document = self.protocol.read_json(paths.assert_safe_read_path(config_path.resolve(strict=True)))
+        except (OSError, ValueError, RuntimeError):
+            return False
+        plugins = document.get("plugins", {})
+        if not document or not isinstance(plugins, dict):
+            return False
+        plugin = plugins.get("antigravity-auto-resume", {})
+        return isinstance(plugin, dict) and plugin.get("enabled", True) is True
+
+    @contextmanager
+    def _permit(self, request):
+        """Hold the durable claim's final consent through spawn, never through the child's wait."""
+        from antigravity_auto_resume.antigravity.source import AntigravitySource
+        from antigravity_auto_resume.domain import ids
+        from antigravity_auto_resume.store import Store
+
+        paths = self.protocol.paths
+        home = paths.resolve_home()
+        state = self.protocol.config.Paths(self.root.parent).state_dir
+        markers = ids.find_markers(request["text"])
+        if (home is None or request["target_home_key"] != self.protocol._home_key(home)
+                or len(markers) != 1 or not (state / "state.sqlite").is_file()):
+            yield "refused:consent"
+            return
+        thread, marker = request["conversation_id"], markers[0]
+        home_key = paths.record_home_key(home)
+        # A separate reader can verify the claim inside the consent transaction without nesting transactions.
+        with Store(state, check=False) as store, Store(state, check=False) as read:
+            rows = [row for row in read.claimed_on_thread(thread)
+                    if row["marker"] == marker and row["home_key"] == home_key
+                    and row["state"] == "submitting" and not row["legacy"]]
+            if len(rows) != 1:
+                yield "refused:consent"
+                return
+            row = rows[0]
+            key, submitted = row["interruption_id"], row["submitted_at"]
+            with store.submission_guard(key) as permitted:
+                if (not permitted or submitted is None or submitted > request["created_at"]
+                        or read.get(key) != row):
+                    yield "refused:consent"
+                    return
+                if not AntigravitySource(home).failure_matches(row):
+                    yield "refused:conversation_unavailable"
+                    return
+                # Even a second request ID for this reservation cannot start a second child.
+                attempt = hashlib.sha256(("attempt\0%s\0%r" % (key, submitted)).encode("ascii")).hexdigest()[:32]
+                try:
+                    (self.claims / attempt).touch(exist_ok=False)
+                except FileExistsError:
+                    yield "unanswered"
+                    return
+                yield None
+
+    def _request_problem(self, request, request_id):
+        problem = self.protocol.request_problem(request, request_id, time.time(), home=self.root.parent)
+        if problem is None and request["relay_identity"] != [os.getpid(), self.started]:
+            return "refused:relay_changed"
+        return problem
+
     def _send(self, request: dict) -> str:
         if not self.command:
             return "refused:agentapi_unavailable"
-        if self.stop.is_set():
-            return "refused:stopping"
+        child = None
+        guard_failed = False
         try:
-            run = subprocess.run(
-                [*self.command, "send-message", "--as-user", request["conversation_id"], request["text"]],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                shell=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                timeout=self.protocol.SEND_TIMEOUT,
-            )
+            with self._permit(request) as problem:
+                if problem is not None:
+                    return problem
+                problem = self._request_problem(request, request["request_id"])
+                if problem is not None:
+                    return problem
+                if self.stop.is_set():
+                    return "refused:stopping"
+                if not self.app_alive():
+                    return "refused:app_exited"
+                if not self._plugin_enabled():
+                    return "refused:disabled"
+                try:
+                    child = subprocess.Popen(
+                        [*self.command, "send-message", "--as-user", request["conversation_id"], request["text"]],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        shell=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                except OSError:
+                    return "refused:launch"
+        except Exception:
+            if child is None:
+                return "refused:consent"
+            guard_failed = True
+        try:
+            code = child.wait(timeout=self.protocol.SEND_TIMEOUT)
         except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
             return "timeout"
-        except OSError:
-            return "refused:launch"
-        return "sent" if run.returncode == 0 else f"failed:{run.returncode}"
+        return "unanswered" if guard_failed else ("sent" if code == 0 else f"failed:{code}")
 
     def handle(self, path: Path) -> None:
         request_id = path.stem
@@ -111,10 +230,15 @@ class Relay:
             (self.claims / request_id).touch(exist_ok=False)
         except FileExistsError:
             return
-        outcome = self.protocol.request_problem(request, request_id, time.time()) or self._send(request)
+        outcome = self._request_problem(request, request_id) or self._send(request)
         row = {"format": self.protocol.RESULT_FORMAT, "request_id": request_id, "outcome": outcome,
                "finished_at": time.time()}
-        self.protocol.atomic_json(result, row)
+        binding = {}
+        if self.protocol._identity_shape(request.get("relay_identity")):
+            binding["relay_identity"] = request["relay_identity"]
+        if self.protocol.is_digest(request.get("target_home_key")):
+            binding["target_home_key"] = request["target_home_key"]
+        self.protocol.atomic_json(result, {**row, **binding})
         self.protocol.append_event(self.root / "relay.jsonl", row)
 
     def serve(self, version: str) -> None:

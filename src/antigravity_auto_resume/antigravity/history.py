@@ -18,6 +18,13 @@ _NOT_FULLY_IDLE, _TERMINATION_REASON, _BACKGROUND_TASKS = 21, 28, 29
 # ExecutorTerminationReason 1 ERROR: the app's own stop banner needs it with IDLE (Check 7).
 TERMINATION_ERROR = 1
 NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR = "not_fully_idle", "background_tasks", "termination_not_error"
+SUMMARY_JOURNAL_PRESENT = "summary_journal_present"
+
+
+class SummaryJournalPresent(OSError):
+    """The immutable summary read cannot see committed data in a side file."""
+
+
 STOP_REFUSALS = (NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR)
 _NO_SUMMARY = {"cut_off": False, "summary_not_fully_idle": None, "termination_reason": None,
                "background_task_count": None}
@@ -207,9 +214,21 @@ def _summary_stamp(path: Path) -> tuple:
         except FileNotFoundError:
             continue
         if side_file.st_size:
-            raise OSError("Conversation status may be in a journal")
+            raise SummaryJournalPresent(SUMMARY_JOURNAL_PRESENT)
     stat = path.stat()
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def summary_problem(home: Path) -> str | None:
+    """Name the journal refusal without ever opening the database."""
+    try:
+        path = assert_safe_read_path(summaries_db(home).resolve(strict=True))
+        _summary_stamp(path)
+    except SummaryJournalPresent:
+        return SUMMARY_JOURNAL_PRESENT
+    except (OSError, ValueError, RuntimeError):
+        pass  # Unreadability is decided by the caller's read, not this specific probe.
+    return None
 
 
 def conversation_is_idle(home: Path, conversation_id: str) -> bool:
@@ -228,14 +247,18 @@ def conversation_is_idle(home: Path, conversation_id: str) -> bool:
             summary = ("CASE WHEN typeof(raw_summary) = 'blob' AND length(raw_summary) <= ? THEN raw_summary END, "
                        "typeof(raw_summary)" if "raw_summary" in cols else "NULL, 'null'")
             rows = db.execute(
-                f"SELECT status, not_fully_idle, {summary} FROM conversation_summaries "
+                f"SELECT status, not_fully_idle, {summary}, killed, parent_conversation_id, nesting_depth "
+                "FROM conversation_summaries "
                 "WHERE conversation_id = ? COLLATE BINARY LIMIT 2",
                 ((MAX_BYTES,) if "raw_summary" in cols else ()) + (conversation_id,),
             ).fetchall()
-        if len(rows) != 1 or rows[0][0] not in IDLE_STATUSES or rows[0][1] != 0:
+        if len(rows) != 1:
+            return False
+        status, not_idle, blob, kind, killed, parent, depth = rows[0]
+        if status not in IDLE_STATUSES or not_idle != 0 or killed != 0 or parent not in (None, "") or depth != 0:
             return False
         # Fully idle (Check 8): no background task (29) and field 21 clear, and a summary that can be read.
-        facts = _summary_facts(rows[0][3], rows[0][2])
+        facts = _summary_facts(kind, blob)
         return (not facts["cut_off"] and not facts["summary_not_fully_idle"] and not facts["background_task_count"]
                 and before == _summary_stamp(path))
     except (OSError, sqlite3.Error, ValueError, RuntimeError):

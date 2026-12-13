@@ -13,17 +13,31 @@ import time
 from uuid import uuid4
 
 from .. import chosen_runtime, config
-from ..domain.ids import is_uuid
+from ..domain.ids import is_digest, is_uuid
 from . import paths
 from .history import conversation_is_idle
 
-REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v1"
-RESULT_FORMAT = "antigravity-auto-resume-relay-result-v1"
-BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v1"
+# Older sidecars did not recheck consent at child launch. Mixed installs must refuse, not bypass that check.
+REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v2"
+RESULT_FORMAT = "antigravity-auto-resume-relay-result-v2"
+BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v2"
 ENV_RELAY_EDITION = "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"
 ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")
-OUTCOME = re.compile(r"sent|timeout|expired|withdrawn|refused:[a-z_]+|failed:-?[0-9]+")
+_PRELAUNCH_REFUSALS = frozenset({
+    "agentapi_unavailable", "app_exited", "consent", "conversation_id", "conversation_unavailable",
+    "disabled", "drop_folder", "format", "launch", "relay_changed", "request_id", "stopping",
+    "text", "timestamp", "unbound",
+})
+NOT_STARTED = frozenset({"expired", "withdrawn"}) | frozenset("refused:" + word for word in _PRELAUNCH_REFUSALS)
+# Withdrawal is proved by the client's own unlink, never by a receipt.
+_RECEIPT_OUTCOME = re.compile(r"sent|timeout|unanswered|failed:-?[0-9]+")
+
+
+def _receipt_outcome(value) -> bool:
+    return isinstance(value, str) and (
+        _RECEIPT_OUTCOME.fullmatch(value) is not None or (value in NOT_STARTED and value != "withdrawn")
+    )
 # Allow a 2,000-character continuation with extra words and the marker, within the Windows command-line limit.
 MAX_TEXT = 4096
 MAX_RECORD = 64 * 1024  # Enough for the JSON escapes of MAX_TEXT non-BMP characters.
@@ -105,12 +119,12 @@ def _payload_problem(conversation_id, text) -> str | None:
     return None
 
 
-def request_problem(row: dict, request_id: str, now: float) -> str | None:
+def request_problem(row: dict, request_id: str, now: float, *, home=None) -> str | None:
     if row.get("format") != REQUEST_FORMAT:
         return "refused:format"
     if not REQUEST_ID.fullmatch(request_id) or row.get("request_id") != request_id:
         return "refused:request_id"
-    if row.get("relay_identity") is None or row.get("target_home_key") is None:
+    if not _identity_shape(row.get("relay_identity")) or not is_digest(row.get("target_home_key")):
         return "refused:unbound"
     created, expires = row.get("created_at"), row.get("expires_at")
     if not _timestamp(created) or not _timestamp(expires) or not created <= expires <= created + MAX_REQUEST_AGE:
@@ -123,7 +137,7 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
     if problem:
         return problem
     # A replacement sidecar must never claim a request addressed to its predecessor.
-    product_home = os.environ.get(config.ENV_HOME) or os.environ.get(ENV_RELAY_HOME)
+    product_home = home or os.environ.get(config.ENV_HOME) or os.environ.get(ENV_RELAY_HOME)
     _, identity = relay_status(home=product_home)
     if identity is None or identity[0] != os.getpid() or row["relay_identity"] != list(identity):
         return "refused:relay_changed"
@@ -134,6 +148,11 @@ def request_problem(row: dict, request_id: str, now: float) -> str | None:
     except (OSError, ValueError, RuntimeError):
         return "refused:conversation_unavailable"
     return None if relay_status(home=product_home)[1] == identity else "refused:relay_changed"
+
+
+def _identity_shape(value) -> bool:
+    return (isinstance(value, (list, tuple)) and len(value) == 2 and type(value[0]) is int
+            and value[0] > 0 and _timestamp(value[1]))
 
 
 def _home_key(home: Path) -> str:
@@ -167,7 +186,7 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
     """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
     if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
         raise ValueError("Relay timeout must be finite and nonnegative")
-    if app_identity is None or target_home is None:
+    if not _identity_shape(app_identity) or target_home is None:
         return "refused:unbound"
     problem = _payload_problem(conversation_id, text)
     if problem:
@@ -203,8 +222,12 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
     while time.monotonic() < deadline:
         result = read_json(path)
         outcome = result.get("outcome")
+        generation = result.get("relay_identity")
         if (result.get("format") == RESULT_FORMAT and result.get("request_id") == request_id
-                and _timestamp(result.get("finished_at")) and isinstance(outcome, str) and OUTCOME.fullmatch(outcome)):
+                and _identity_shape(generation) and generation == list(app_identity)
+                and result.get("target_home_key") == row["target_home_key"]
+                and _timestamp(result.get("finished_at")) and result["finished_at"] >= row["created_at"]
+                and _receipt_outcome(outcome)):
             try:
                 path.unlink()
             except OSError:

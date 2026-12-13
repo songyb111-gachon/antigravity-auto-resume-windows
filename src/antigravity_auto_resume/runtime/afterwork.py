@@ -3,7 +3,7 @@
 Asked by the loop on the thread that ticks, right after it has kept this PC awake or let it go, so it
 runs after the tick has observed, collected and attempted everything. Each look follows poweraction's
 order: the file first - with none, or nothing armed, nothing else is read and Windows is asked nothing
-(H14) - then the records, then Codex's history and counts (engine.activity), then Windows: whether the
+(H14) - then the records, then the conversation activity (engine.activity), then Windows: whether the
 action is still available, whether anybody else is signed in for a shut down, and whether anybody has
 used this PC for two minutes. Only then does a countdown start, with its notice, and the loop looks
 every 15 seconds while it runs (`cap`).
@@ -21,7 +21,7 @@ An arming for tasks a person picked (v0.6.20, the advanced edition's) asks the e
 `_tasks`) where the records would decide - and only it does: an arming without `tasks` asks nothing new. Its notices
 say they are for those tasks.
 
-Nothing here sends anything to Codex, changes a record, or changes a setting of Windows'. A failure
+Nothing here sends a continuation, changes a record, or changes a setting of Windows'. A failure
 inside a look costs that look, as keeping awake's does: the loop records it and ends any countdown.
 """
 from __future__ import annotations

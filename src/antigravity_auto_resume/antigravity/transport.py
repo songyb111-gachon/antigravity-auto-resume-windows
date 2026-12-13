@@ -113,7 +113,7 @@ class AntigravityBackend:
             return {"outcome": "accepted"}
         if outcome == "refused:consent":
             return {"outcome": "not_started", "error_code": "queue_consent_refused"}
-        if isinstance(outcome, str) and (outcome in ("withdrawn", "expired") or outcome.startswith("refused:")):
+        if isinstance(outcome, str) and outcome in relay.NOT_STARTED:
             return {"outcome": "not_started", "error_code": "relay_" + outcome.replace(":", "_")}
         # No receipt, an unfamiliar result, or a launched child that failed can all hide a send.
         return {"outcome": "unknown", "error_code": "relay_result_unknown"}

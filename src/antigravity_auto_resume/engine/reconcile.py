@@ -32,7 +32,6 @@ SETTLED = {
 
 _UNDETERMINED = object()
 
-
 class ReconcileMixin:
     # --------------------------------------------------------------- the watch
     def watch_needed(self) -> bool:
@@ -84,7 +83,8 @@ class ReconcileMixin:
         now = self.clock()
         thread, marker = row["thread_id"], self.proof(row)
         self._no_trace.pop(row["interruption_id"], None)
-        found = self.source.marker_rows(thread, marker)
+        delivery = getattr(self.source, "delivery_rows", None)
+        found = delivery(thread, marker, row["ordinal"]) if callable(delivery) else self.source.marker_rows(thread, marker)
         if len(found) > 1:
             # Our unique marker in two places cannot be explained by one send, so no
             # turn is picked. Anything still queued is still taken back.
@@ -326,9 +326,9 @@ class ReconcileMixin:
             else:
                 self.transition(row, "submission_unknown", "ambiguous_receipt", delay=900)
             return
-        turns = self.source.later_turns(row["thread_id"], row["ordinal"], self.proof(row))
-        before_ours = any(self.foreign(row, turn) and turn["ordinal"] < found["ordinal"]
-                          for turn in turns)
+        turns = [] if "before_user_work" in found else self.source.later_turns(row["thread_id"], row["ordinal"], self.proof(row))
+        before_ours = found.get("before_user_work") or any(
+            self.foreign(row, turn) and turn["ordinal"] < found["ordinal"] for turn in turns)
         withdrawn = row["state"] == "withdrawn_unconfirmed"
         after_user = before_ours or row["withdraw_reason"] in machine.SUPERSEDE_WITHDRAWALS
         extra = None

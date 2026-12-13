@@ -160,11 +160,13 @@ class FreshnessMixin:
         is behind (projection_stale) or - v0.6.16-beta.4, only while the plug names a terminal's or VS Code's kind -
         where a newer Codex wrote the conversation than the engine here is (version_newer_than_engine, engine/kinds.py:
         it waits for Codex to be updated). False, the gate passed, otherwise."""
-        vector["identity"] = (machine.gate(machine.PASS) if fresh
-                              else machine.gate(machine.UNKNOWN, "projection_stale"))
         if not fresh:
-            self._wait(row, "waiting_for_loaded_thread", "projection_stale", poll, vector)
+            problem = getattr(self.source, "summary_problem", None)
+            reason = (problem() if callable(problem) else None) or "projection_stale"
+            vector["identity"] = machine.gate(machine.UNKNOWN, reason)
+            self._wait(row, "waiting_for_loaded_thread", reason, poll, vector)
             return True
+        vector["identity"] = machine.gate(machine.PASS)
         if self.newer_than_engine(row):
             vector["identity"] = machine.gate(machine.WAIT, "version_newer_than_engine")
             self._wait(row, "waiting_for_loaded_thread", "version_newer_than_engine", poll, vector)
@@ -217,13 +219,11 @@ class FreshnessMixin:
         return self._stale_seen.get(thread_id, float("-inf")) < since
 
     def activity(self, threads=()) -> dict:
-        """What may still run in Codex, for the power action (v0.6.12; LocalSource.activity): whether its
-        history has caught up - every conversation written in the last hour, and each of `threads`, the
-        batch's own - and then how many turns run and how many items are queued. Read only when the
-        power action has passed every check of its own, and never at the defaults. Anything the source
-        cannot say, or a source that cannot be asked, is None: the power action then waits (E1). v0.6.20 final: with
-        the boot time the watcher's heartbeat records (store.watcher_status, as a cut-off turn is judged), so a turn
-        or a queued item left from before Windows started holds nothing; without one the counts are None."""
+        """Ask the source for boot-scoped activity, including the batch's conversations.
+
+        The power action asks only after its own checks. Any evidence the source cannot establish
+        stays unknown, so a countdown cannot start or continue on it (E1).
+        """
         try:
             booted = (self.store.watcher_status() or {}).get("booted_at")
         except Exception:

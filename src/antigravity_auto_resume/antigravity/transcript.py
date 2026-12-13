@@ -29,7 +29,16 @@ def can_trust_compact_row(row: dict) -> bool:
     return not truncated
 
 
-def _extract_markers(content: object) -> list[str]:
+def _user_markers(row: dict) -> list[str]:
+    content = row.get("content")
+    if row.get("source") != "USER_EXPLICIT" or not isinstance(content, str) or not can_trust_compact_row(row):
+        return []
+    # Check 5: the app appends metadata after the request. It cannot prove what a person sent.
+    tag = "<USER_REQUEST>\n"
+    if content.startswith(tag):
+        content, end, _ = content[len(tag):].partition("\n</USER_REQUEST>")
+        if not end:
+            return []
     return ids.find_markers(content)
 
 
@@ -64,6 +73,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     if not path.is_file():
         return {
             "exists": False,
+            "complete": False,
             "user_inputs": [],
             "turns": [],
             "errors": [],
@@ -80,9 +90,12 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     last_step_index: int | None = None
     token_sum = 0
     saw_tokens = False
+    complete = True
     latest_model: str | None = None
-    with assert_safe_read_path(path.resolve(strict=True)).open("rb") as handle:
-        if os.fstat(handle.fileno()).st_size > MAX_TRANSCRIPT_BYTES:
+    path = assert_safe_read_path(path.resolve(strict=True))
+    with path.open("rb") as handle:
+        before = os.fstat(handle.fileno())
+        if before.st_size > MAX_TRANSCRIPT_BYTES:
             raise TranscriptTooLarge("Transcript larger than the read cap")
         taken = 0
         while True:
@@ -93,18 +106,22 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
             taken += len(raw)
             if taken > MAX_TRANSCRIPT_BYTES:
                 raise TranscriptTooLarge("Transcript larger than the read cap")
-            stripped = raw.decode("utf-8").strip()
-            if not stripped:
+            if not raw.strip():
                 continue
             try:
-                row = json.loads(stripped)
-            except ValueError:
+                row = json.loads(raw.decode("utf-8"))
+            except (ValueError, RecursionError):
+                complete = False
                 continue
             if not isinstance(row, dict):
+                complete = False
                 continue
             step_index = row.get("step_index")
-            if isinstance(step_index, int) and not isinstance(step_index, bool):
-                last_step_index = step_index if last_step_index is None else max(last_step_index, step_index)
+            if type(step_index) is not int or step_index < 0 or (
+                    last_step_index is not None and step_index <= last_step_index):
+                complete = False
+            else:
+                last_step_index = step_index
             for token_field in ("input_tokens", "output_tokens", "cache_read_tokens"):
                 tok = row.get(token_field)
                 if isinstance(tok, int) and not isinstance(tok, bool) and tok >= 0:
@@ -118,8 +135,9 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
             created_at_epoch = _parse_iso_epoch(created_at)
             if step_type == "USER_INPUT":
                 trusted = can_trust_compact_row(row)
-                row_markers = _extract_markers(row.get("content")) if trusted else []
-                markers.extend(row_markers)
+                row_markers = _user_markers(row)
+                if trusted:
+                    markers.extend(ids.find_markers(row.get("content")))
                 user_inputs.append({
                     "step_index": step_index,
                     "created_at": created_at,
@@ -158,8 +176,13 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "model": row_model,
                     "error": error_value if isinstance(error_value, str) else str(error_value or ""),
                 })
+        after = path.stat()
+        # There is no read lock. A file that grew or was replaced during the read may hide a later turn.
+        complete = complete and taken == before.st_size and os.path.samestat(before, after) and (
+            before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns)
     return {
         "exists": True,
+        "complete": complete,
         "user_inputs": user_inputs,
         "turns": turns,
         "errors": errors,

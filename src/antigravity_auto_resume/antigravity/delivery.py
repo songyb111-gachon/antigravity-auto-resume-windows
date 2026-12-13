@@ -14,20 +14,21 @@ AWAITS_MEASUREMENTS: tuple[str, ...] = ()
 CONFIRMED, NOT_SEEN = "marker_in_transcript", "marker_not_in_transcript"
 
 
-def check_marker_in_transcript(home: Path, conversation_id: str, marker: str) -> bool:
-    """Check whether `marker` appears on any USER_INPUT step in `transcript_full.jsonl` (A-M1)."""
+def check_marker_in_transcript(home: Path, conversation_id: str, marker: str, *, after_ordinal=-1) -> bool:
+    """Count only an unambiguous marker in a complete user request after the given step."""
     if not marker:
         return False
     parsed = read_transcript_full(home, conversation_id)
-    return marker in parsed["markers"]
+    hits = [row["step_index"] for row in parsed["user_inputs"] for proof in row["markers"] if proof == marker]
+    return parsed["complete"] and len(hits) == 1 and hits[0] > after_ordinal
 
 
-def confirm_live_delivery(home: Path, conversation_id: str, marker: str) -> dict:
+def confirm_live_delivery(home: Path, conversation_id: str, marker: str, *, after_ordinal=-1) -> dict:
     """Whether the continuation carrying `marker` reached the conversation, by the measured proof (A-M5).
 
     Confirmed only by the marker in a trusted USER_INPUT row; anything else is not confirmed, never "not sent".
     """
-    seen = check_marker_in_transcript(home, conversation_id, marker)
+    seen = check_marker_in_transcript(home, conversation_id, marker, after_ordinal=after_ordinal)
     return {
         "confirmed": seen,
         "marker_seen": seen,
@@ -39,6 +40,8 @@ def confirm_live_delivery(home: Path, conversation_id: str, marker: str) -> dict
 def user_input_after(parsed: dict, step_index: int) -> dict:
     """Trusted USER_INPUT rows for a read-only comparison to the Desktop's steps database."""
     users = {}
+    if not parsed["complete"]:
+        return users
     for row in parsed["user_inputs"]:
         index = row["step_index"]
         if type(index) is int and index > step_index:
