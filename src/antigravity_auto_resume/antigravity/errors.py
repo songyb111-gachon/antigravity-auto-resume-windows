@@ -26,6 +26,8 @@ _RESET_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]
 _RESET_DELAY = re.compile(r"(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+(?:\.[0-9]+)?)s)?")
 # google.rpc.RetryInfo.retryDelay in proto3 JSON: a Duration is always written in seconds.
 _JSON_DURATION = re.compile(r"([0-9]{1,12})(?:\.([0-9]{1,9}))?s")
+# E6: a turn cut off when Antigravity closed is resumed by the app itself (Check 8) and never sent into.
+CUT_OFF_REASON = "interrupted_app_resumes"
 _RESOURCE_EXHAUSTED = "RESOURCE_EXHAUSTED"
 _ERROR_INFO = "google.rpc.ErrorInfo"
 _RETRY_INFO = "google.rpc.RetryInfo"
@@ -184,10 +186,10 @@ def _check_step(envelope: Message, column_status: object) -> None:
     if column_status is not None and type(column_status) is not int:
         raise _Refused("damaged_payload")
     statuses = [status for status in (envelope.one(4, int), column_status) if status is not None]
-    # A step cut off by a quit or a crash may be resumed by the desktop itself after a restart
-    # (`enable-resume-conversations-from-restart`, Check 7). Until that is measured, a send could be the second.
+    # A step cut off by a quit is resumed by the desktop itself at its next start (Check 8, Desktop 2.38.0), so a
+    # continuation of ours would be the second: never sent into (E6).
     if _STEP_INTERRUPTED in statuses:
-        raise _Refused("interrupted_unmeasured")
+        raise _Refused(CUT_OFF_REASON)
     if any(status not in (_STEP_DONE, _STEP_ERROR) for status in statuses):
         raise _Refused("step_not_finished")
 
@@ -313,7 +315,7 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     result["awaits"] = ()
     try:
         if entry.get("summary_cut_off"):
-            raise _Refused("interrupted_unmeasured")
+            raise _Refused(CUT_OFF_REASON)
         refusal = entry.get("summary_refusal")
         if refusal is not None:
             # Check 8: the conversation is not fully idle, or its turn did not end in ERROR.

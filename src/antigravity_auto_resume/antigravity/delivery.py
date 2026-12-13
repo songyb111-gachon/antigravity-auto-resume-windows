@@ -1,11 +1,17 @@
-"""Fail-closed live delivery confirmation stub (waits for A-M5; uses A-M1 marker scan)."""
+"""Delivery proof: our marker in a person's turn of the conversation's full transcript (A-M5, A4).
+
+Check 5 (2026-12-11, Desktop 2.38.0) measured it: the relay's message lands verbatim in that conversation's
+`transcript_full.jsonl` as a USER_INPUT row, marker included. The relay's receipt only says the send was accepted;
+the marker in the transcript is what proves the message arrived. The compact `transcript.jsonl` is never trusted.
+"""
 from __future__ import annotations
 
 from pathlib import Path
 
 from .transcript import read_transcript_full
 
-AWAITS_MEASUREMENTS = ("A-M5",)
+AWAITS_MEASUREMENTS: tuple[str, ...] = ()
+CONFIRMED, NOT_SEEN = "marker_in_transcript", "marker_not_in_transcript"
 
 
 def check_marker_in_transcript(home: Path, conversation_id: str, marker: str) -> bool:
@@ -17,11 +23,14 @@ def check_marker_in_transcript(home: Path, conversation_id: str, marker: str) ->
 
 
 def confirm_live_delivery(home: Path, conversation_id: str, marker: str) -> dict:
-    """Report transcript marker visibility while failing closed on live send confirmation (A-M5)."""
+    """Whether the continuation carrying `marker` reached the conversation, by the measured proof (A-M5).
+
+    Confirmed only by the marker in a trusted USER_INPUT row; anything else is not confirmed, never "not sent".
+    """
     seen = check_marker_in_transcript(home, conversation_id, marker)
     return {
-        "confirmed": False,
+        "confirmed": seen,
         "marker_seen": seen,
-        "reason": "unmeasured:A-M5",
+        "reason": CONFIRMED if seen else NOT_SEEN,
         "awaits": AWAITS_MEASUREMENTS,
     }

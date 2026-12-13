@@ -805,11 +805,14 @@ class ActionTests(ac.AdvancedCase):
 
 class StandardsTests(unittest.TestCase):
     def test_the_ids_are_the_families_numbered_without_gaps(self):
-        self.assertEqual(len(standards.STANDARDS), 176)  # A31 added by the owner on 2026-12-12
-        self.assertEqual(len(set(standards.STANDARDS)), 176)
+        # A31 added by the owner on 2026-12-12; A32 (AI credits) and A33 (the two pools) on 2026-12-13.
+        self.assertEqual(len(standards.STANDARDS), 178)
+        self.assertEqual(len(set(standards.STANDARDS)), 178)
         self.assertEqual(standards.STANDARDS[:2], ("0.1", "0.2"))
         self.assertEqual(standards.STANDARDS[-1], "K8")
-        self.assertEqual(len(standards.DEPARTABLE), 168)
+        self.assertIn("A33", standards.STANDARDS)
+        self.assertNotIn("A34", standards.STANDARDS)
+        self.assertEqual(len(standards.DEPARTABLE), 170)
         self.assertEqual(standards.DEPARTABLE[-1], "J14")
 
     def test_they_are_exactly_the_ids_the_standards_file_numbers(self):

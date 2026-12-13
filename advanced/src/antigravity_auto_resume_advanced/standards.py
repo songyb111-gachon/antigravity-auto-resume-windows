@@ -33,7 +33,7 @@ BASIS = "docs/STANDARDS.md"
 # (prefix, how many) in the order the file has them.
 FAMILIES = (
     ("0.", 7),   # the edition boundary
-    ("A", 31),   # what it may send to Codex, and when
+    ("A", 33),   # what it may send to Antigravity, and when (A32, A33 added by the owner on 2026-12-13)
     ("B", 17),   # what it reads, and how
     ("C", 13),   # network
     ("D", 13),   # privacy and the data it keeps

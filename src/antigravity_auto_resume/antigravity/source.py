@@ -26,14 +26,19 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _clamp_label(value: object, limit: int = 80) -> str | None:
+# B8 and D6: a label is one line of at most 72 characters, the cut one included.
+MAX_LABEL_CHARS = 72
+
+
+def _clamp_label(value: object, limit: int = MAX_LABEL_CHARS) -> str | None:
     if not isinstance(value, str):
         return None
-    cleaned = "".join(ch for ch in value if ch >= " " or ch == " ").split()
+    # A line break or another control character becomes a space: one line, and no two words glued together.
+    cleaned = "".join(ch if ch >= " " else " " for ch in value).split()
     if not cleaned:
         return None
     text = " ".join(cleaned)
-    return text if len(text) <= limit else text[: limit - 1] + "..."
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
 
 
 def _first_workspace_path(workspace_uris: object) -> str | None:
@@ -335,7 +340,11 @@ class AntigravitySource:
             if conv.get("killed"):
                 continue
             conversation_id = conv["conversation_id"]
-            parsed = self.read_conversation(conversation_id)
+            try:
+                parsed = self.read_conversation(conversation_id)
+            except transcript.TranscriptTooLarge:
+                # B6: one transcript past the cap leaves its own conversation alone, not the scan of the others.
+                continue
             record = self._failure_record_for(conversation_id, parsed, classify, conv)
             if record is None:
                 continue
@@ -379,7 +388,8 @@ class AntigravitySource:
         return {"passed": [], "seen": 0}
 
     def stalled_turns(self, since: float, quiet_seconds: float, now: float) -> list[dict]:
-        """Stall detection waits for live Antigravity runtime measurements."""
+        """None, ever (E6): a turn cut off when Antigravity closed is resumed by the app itself at its next start
+        (Check 8), so it never needs the person and is never sent into (errors.CUT_OFF_REASON)."""
         _ = (since, quiet_seconds, now)
         return []
 

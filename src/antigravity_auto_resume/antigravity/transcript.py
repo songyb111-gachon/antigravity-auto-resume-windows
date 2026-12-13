@@ -3,11 +3,22 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 
 from ..domain import ids
+from ..domain.errors import SourceError
 from .paths import assert_safe_read_path, transcript_full_path
 from .pools import POOL_UNKNOWN, pool_for_model
+
+# B6: a transcript is read whole, a line at a time, only up to this size - v0.6.26's cap on a rollout read from start
+# to end. A larger one is not read at all: a decision made from part of a conversation could miss our marker or a later
+# turn of the person's, so its conversation is left alone rather than judged from what fitted.
+MAX_TRANSCRIPT_BYTES = 32 * 1024 * 1024
+
+
+class TranscriptTooLarge(SourceError):
+    """A transcript past MAX_TRANSCRIPT_BYTES, or one that grew past it while it was read: nothing of it is used."""
 
 
 def can_trust_compact_row(row: dict) -> bool:
@@ -45,6 +56,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
 
     Never raises or logs raw prompt content; extracts only delivery markers,
     error text on ERROR_MESSAGE steps, token counts, and per-step `model` -> `conversation_pool`.
+    A transcript past MAX_TRANSCRIPT_BYTES raises TranscriptTooLarge (B6), which the engine reads as a failed read.
     """
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
@@ -69,9 +81,19 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     token_sum = 0
     saw_tokens = False
     latest_model: str | None = None
-    with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            stripped = line.strip()
+    with path.open("rb") as handle:
+        if os.fstat(handle.fileno()).st_size > MAX_TRANSCRIPT_BYTES:
+            raise TranscriptTooLarge("Transcript larger than the read cap")
+        taken = 0
+        while True:
+            # Bounded even for one long line, and for a file that grows while it is read.
+            raw = handle.readline(MAX_TRANSCRIPT_BYTES - taken + 1)
+            if not raw:
+                break
+            taken += len(raw)
+            if taken > MAX_TRANSCRIPT_BYTES:
+                raise TranscriptTooLarge("Transcript larger than the read cap")
+            stripped = raw.decode("utf-8").strip()
             if not stripped:
                 continue
             try:

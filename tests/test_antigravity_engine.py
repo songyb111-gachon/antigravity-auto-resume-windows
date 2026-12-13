@@ -544,6 +544,29 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 history.read_conversation_steps(sim.home / "oauth_cache", CONV_GEMINI)
 
+    def test_labels_are_one_line_of_at_most_72_characters(self):
+        """B8 and D6: Antigravity's own title and the workspace folder's name, cut to 72 with the ellipsis counted."""
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = SyntheticDesktopHome(Path(tmp) / "desktop")
+            long_title = "Port the watcher\nto Antigravity " + "and keep every rule " * 6
+            folder = "f" * 90
+            sim.add_conversation(CONV_GEMINI, title=long_title,
+                                 workspace_uris='["file:///C:/Users/ExampleUser/%s"]' % folder,
+                                 steps=[{"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME),
+                                         "model": "gemini-2.5-pro", "content": "check"}])
+            exact = "x" * 72
+            sim.add_conversation(CONV_CLAUDE, title=exact,
+                                 steps=[{"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME),
+                                         "model": "claude-4-sonnet", "content": "check"}])
+            src = AntigravitySource(sim.home)
+            labels = src.identity(CONV_GEMINI)
+            for label in labels.values():
+                self.assertEqual(len(label), 72)
+                self.assertTrue(label.endswith("\u2026"))
+                self.assertNotIn("\n", label)
+            self.assertTrue(labels["name"].startswith("Port the watcher to Antigravity and keep"))
+            self.assertEqual(src.identity(CONV_CLAUDE)["name"], exact)
+
 
 if __name__ == "__main__":
     unittest.main()

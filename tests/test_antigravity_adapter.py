@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 from antigravity_auto_resume.antigravity import (
     AntigravitySource,
@@ -212,6 +213,78 @@ class AntigravityHistoryAndTranscriptTests(unittest.TestCase):
             self.assertTrue(delivery.check_marker_in_transcript(home, UUID_TOP_A, SHORT_MARKER))
 
 
+class TranscriptCapAndDeliveryTests(unittest.TestCase):
+    """B6's size cap on `transcript_full.jsonl` reads, and A4's delivery proof as Check 5 measured it."""
+
+    def _write(self, home: Path, conversation_id: str, rows: list[dict], padding: int = 0) -> Path:
+        log_path = paths.transcript_full_path(home, conversation_id)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        text = "".join(json.dumps(row) + "\n" for row in rows) + " " * padding
+        log_path.write_bytes(text.encode("utf-8"))
+        return log_path
+
+    def test_a_transcript_past_the_cap_is_not_read_at_all(self):
+        rows = [{"type": "USER_INPUT", "step_index": 1, "content": "Continue " + SHORT_MARKER}]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            size = self._write(home, UUID_TOP_A, rows).stat().st_size
+            with mock.patch.object(transcript, "MAX_TRANSCRIPT_BYTES", size):
+                self.assertEqual(transcript.read_transcript_full(home, UUID_TOP_A)["markers"], [SHORT_MARKER])
+            with mock.patch.object(transcript, "MAX_TRANSCRIPT_BYTES", size - 1):
+                with self.assertRaises(transcript.TranscriptTooLarge):
+                    transcript.read_transcript_full(home, UUID_TOP_A)
+                # Not even the marker that fitted is taken as proof.
+                with self.assertRaises(transcript.TranscriptTooLarge):
+                    delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER)
+
+    def test_the_default_cap_is_v0626s_whole_file_read(self):
+        self.assertEqual(transcript.MAX_TRANSCRIPT_BYTES, 32 * 1024 * 1024)
+
+    def test_one_large_transcript_leaves_only_its_own_conversation_out_of_the_scan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = SyntheticAntigravityHome(Path(tmp) / "desktop")
+            steps = [
+                {"type": "USER_INPUT", "step_index": 1, "model": "claude-4-sonnet", "content": "work"},
+                {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "error": "limit"},
+            ]
+            sim.add_conversation(UUID_TOP_A, steps=steps)
+            sim.add_conversation(UUID_TOP_B, steps=steps)
+            small = paths.transcript_full_path(sim.home, UUID_TOP_B).stat().st_size
+            self._write(sim.home, UUID_TOP_A, steps, padding=64)
+
+            def classify(err, *, conversation_model=None):
+                pool = pools.pool_for_model(conversation_model)
+                return {"recoverable": True, "category": "usage_limit", "conversation_model": conversation_model,
+                        "conversation_pool": pool, "blocked_pool": pool, "reset_at": 1800000000, "uncertain": False}
+
+            src = AntigravitySource(sim.home)
+            with mock.patch.object(transcript, "MAX_TRANSCRIPT_BYTES", small):
+                found = src.latest_failures(classifier=classify)
+                self.assertEqual([record["thread_id"] for record in found], [UUID_TOP_B])
+                # A read of that one conversation fails, so the engine treats it as unreadable, never as empty.
+                with self.assertRaises(transcript.TranscriptTooLarge):
+                    src.marker_rows(UUID_TOP_A, SHORT_MARKER)
+
+    def test_delivery_is_confirmed_by_the_marker_in_a_persons_turn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            self._write(home, UUID_TOP_A, [
+                {"type": "USER_INPUT", "step_index": 1, "content": "Continue " + SHORT_MARKER},
+            ])
+            confirm = delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER)
+            self.assertEqual(confirm, {"confirmed": True, "marker_seen": True, "reason": delivery.CONFIRMED,
+                                       "awaits": ()})
+            other = "[antigravity-auto-resume:ffffffffffffffff]"
+            self.assertEqual(delivery.confirm_live_delivery(home, UUID_TOP_A, other)["confirmed"], False)
+            # The same marker in a truncated row, or in a reply, proves nothing.
+            self._write(home, UUID_TOP_B, [
+                {"type": "USER_INPUT", "step_index": 1, "truncated_fields": ["content"], "content": SHORT_MARKER},
+                {"type": "PLANNER_RESPONSE", "step_index": 2, "content": SHORT_MARKER},
+            ])
+            refused = delivery.confirm_live_delivery(home, UUID_TOP_B, SHORT_MARKER)
+            self.assertEqual((refused["confirmed"], refused["reason"]), (False, delivery.NOT_SEEN))
+
+
 class DesktopBinaryAndStubTests(unittest.TestCase):
     """Measured A-M8 desktop verification and fail-closed stubs for A-M2..A-M10."""
 
@@ -253,9 +326,11 @@ class DesktopBinaryAndStubTests(unittest.TestCase):
         self.assertFalse(pools.pool_ready(snap, POOL_CLAUDE_GPT)[0])
 
         with tempfile.TemporaryDirectory() as tmp:
+            # A-M5 is measured (Check 5): with no transcript there is no proof, which is never read as "not sent".
             confirm = delivery.confirm_live_delivery(Path(tmp), UUID_TOP_A, SHORT_MARKER)
             self.assertIs(confirm["confirmed"], False)
-            self.assertEqual(confirm["awaits"], ("A-M5",))
+            self.assertEqual(confirm["reason"], delivery.NOT_SEEN)
+            self.assertEqual(confirm["awaits"], ())
 
         hook = hooks.hook_status()
         self.assertIs(hook["supported"], False)
@@ -423,6 +498,47 @@ class AntigravitySourceTests(unittest.TestCase):
             self.assertEqual(records[0]["step_index"], 2)
             self.assertEqual(records[0]["category"], "usage_limit")
             self.assertEqual(records[0]["reset_at"], 1800000000)
+
+    def test_projection_is_fresh_only_while_the_summary_has_caught_up_with_the_transcript(self):
+        """A18: a summary row behind the conversation's transcript blocks a new send; no summaries database blocks."""
+        with tempfile.TemporaryDirectory() as tmp:
+            src = AntigravitySource(Path(tmp) / "desktop")
+            self.assertEqual(src.projection("not-a-uuid"), {"table": None, "fresh": None})
+            self.assertEqual(src.projection(UUID_TOP_A), {"table": False, "fresh": None})
+            sim = SyntheticAntigravityHome(Path(tmp) / "desktop")
+            steps = [
+                {"type": "USER_INPUT", "step_index": 1, "content": "work"},
+                {"type": "PLANNER_RESPONSE", "step_index": 2},
+            ]
+            sim.add_conversation(UUID_TOP_A, steps=steps)
+            # step_count 2 against two transcript turns: caught up.
+            self.assertEqual(src.projection(UUID_TOP_A), {"table": True, "fresh": True})
+            # No row for it (a subagent's is never one), or no transcript: not fresh.
+            self.assertEqual(src.projection(UUID_TOP_B), {"table": True, "fresh": False})
+            sim.add_conversation(UUID_SUBAGENT, parent_id=UUID_TOP_A, nesting_depth=1, steps=steps)
+            self.assertEqual(src.projection(UUID_SUBAGENT), {"table": True, "fresh": False})
+            paths.transcript_full_path(sim.home, UUID_TOP_A).unlink()
+            self.assertEqual(src.projection(UUID_TOP_A), {"table": True, "fresh": False})
+            # The transcript has a turn the summary does not count yet: behind.
+            sim.add_conversation(UUID_TOP_B, steps=steps)
+            with paths.transcript_full_path(sim.home, UUID_TOP_B).open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps({"type": "USER_INPUT", "step_index": 3, "content": "more"}) + "\n")
+            self.assertEqual(src.projection(UUID_TOP_B), {"table": True, "fresh": False})
+
+    def test_a_cut_off_turn_is_never_a_stalled_turn(self):
+        """E6: a turn cut off when Antigravity closed (summary RUNNING, not fully idle, no app) is resumed by the app
+        itself (Check 8), so it never raises the stalled notice and never becomes a recovery."""
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = SyntheticAntigravityHome(Path(tmp) / "desktop")
+            sim.add_conversation(UUID_TOP_A, status="RUNNING",
+                                 steps=[{"type": "USER_INPUT", "step_index": 1, "created_at": "2026-12-08T00:00:00Z",
+                                         "content": "work"}])
+            sim.rows[-1] = sim.rows[-1][:6] + (1, 0)
+            _seed_summaries_db(sim.home, sim.rows)
+            src = AntigravitySource(sim.home)
+            self.assertEqual(src.stalled_turns(0.0, 60.0, 1800000000.0), [])
+            self.assertEqual(src.latest_failures(), [])
+            self.assertEqual(errors.CUT_OFF_REASON, "interrupted_app_resumes")
 
     def test_backend_engine_contract_when_the_relay_is_off(self):
         with tempfile.TemporaryDirectory() as tmp:

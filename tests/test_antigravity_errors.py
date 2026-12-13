@@ -201,10 +201,10 @@ class FinishedStepTests(unittest.TestCase):
                 self.assertIs(_classify(_step(code=503, effect=effect))["recoverable"], True)
 
     def test_an_interrupted_step_is_refused_by_name(self):
-        self.assertRefused(_classify(_step(code=503, status=12)), "interrupted_unmeasured")
-        self.assertRefused(_classify(_step(code=503), column_status=12), "interrupted_unmeasured")
-        self.assertRefused(_classify(_stop(), summary_cut_off=True), "interrupted_unmeasured")
-        self.assertRefused(_classify(_step(code=503), summary_cut_off=True), "interrupted_unmeasured")
+        self.assertRefused(_classify(_step(code=503, status=12)), "interrupted_app_resumes")
+        self.assertRefused(_classify(_step(code=503), column_status=12), "interrupted_app_resumes")
+        self.assertRefused(_classify(_stop(), summary_cut_off=True), "interrupted_app_resumes")
+        self.assertRefused(_classify(_step(code=503), summary_cut_off=True), "interrupted_app_resumes")
 
     def test_a_step_still_going_or_cancelled_is_refused(self):
         for status in (1, 2, 6, 8, 9, 11):
@@ -346,7 +346,7 @@ class ErrorHistoryTests(unittest.TestCase):
                 self.assertEqual(len(self.source.latest_failures()), 0 if cut_off else 1)
                 step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
                 self.assertEqual(errors.classify_error(step)["reason"],
-                                 "interrupted_unmeasured" if cut_off else "capacity_exhausted")
+                                 "interrupted_app_resumes" if cut_off else "capacity_exhausted")
 
     def test_a_summary_without_a_termination_reason_is_refused_by_name(self):
         # No blob is no evidence of a cut, but nor of a turn that ended in ERROR (Check 8: the startup row).

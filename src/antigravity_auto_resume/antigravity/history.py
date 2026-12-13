@@ -44,8 +44,8 @@ def _summary_facts(kind: object, blob: object) -> dict:
     """What `raw_summary` (CascadeTrajectorySummary, Check 7) says: cut off (23 `killed` or 25 `interrupted`), and
     fields 21, 28 and 29, each None where absent.
 
-    No summary blob is no evidence either way. A blob that cannot be read counts as cut off: such a turn is never
-    recovered until the desktop's own resume after a restart is measured, so doubt must not open a send.
+    No summary blob is no evidence either way. A blob that cannot be read counts as cut off: a cut-off turn is resumed
+    by the desktop itself at its next start (Check 8) and never sent into, so doubt must not open a send.
     """
     if kind == "null":
         return dict(_NO_SUMMARY)
