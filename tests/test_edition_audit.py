@@ -238,6 +238,25 @@ class CleanPairTests(unittest.TestCase):
             self.assertTrue(any(line.startswith("(b)") for line in found), found)
             self.assertTrue(any(line.startswith("(e)") for line in found), found)
 
+    def test_the_standard_archive_alone_is_held_to_every_check_but_the_comparison(self):
+        """A release of the standard edition alone (the maintainer, 2026-12-13) has no advanced archive: the
+        standard one is still read against the advanced tree in the repository, and rebuilt without it -
+        only (f), which compares the two archives, has nothing to compare."""
+        standard, _advanced = pair()
+        with tempfile.TemporaryDirectory() as work:
+            ours = write_zip(Path(work) / "standard.zip", standard)
+            self.assertEqual(audit.audit(ours, None, rebuild=lambda root, where: ours), [])
+            real = (ROOT / "advanced" / "src" / PACKAGE / "plug.py").read_bytes()
+            broken = write_zip(Path(work) / "broken.zip", dict(standard, **{
+                "payload/app/x.py": real, "payload/app/src/%s/y.py" % PACKAGE: b"y = 1\n"}))
+            found = audit.audit(broken, None, rebuild=lambda root, where: ours)
+            for finding in ("(a)", "(b)", "(e)"):
+                with self.subTest(finding):
+                    self.assertTrue(any(line.startswith(finding) for line in found), found)
+            self.assertFalse(any(line.startswith("(f)") for line in found), found)
+            with self.assertRaises(ValueError):
+                audit.audit(ours, None, rebuild=lambda root, where: ours, setups=(ours, ours))
+
 
 class FaultTests(unittest.TestCase):
     """One fault at a time, each caught by its own check and named."""
@@ -580,6 +599,26 @@ class SetupProgramTests(unittest.TestCase):
         self.assertEqual(audit.check_setup_rebuild(self.standard, self.work / "nothing.exe"),
                          ["(h) the rebuild made no nothing.exe"])
 
+    def test_h_the_standard_setup_program_alone(self):
+        """With no advanced archive and setup program (a release of the standard edition alone), the
+        standard setup program is held to everything it was, bar the advanced archive's digest."""
+        alone = lambda image: audit.check_setups(  # noqa: E731
+            self.standard_zip.read_bytes(), None, image, None, self.tree)
+        self.assertEqual(alone(self.standard.read_bytes()), [])
+        swapped = make_setup.build(self.advanced_zip, self.work / "swapped-alone", "standard", "0.6.11").read_bytes()
+        self.assertEqual(alone(swapped), [
+            "(h) the standard setup program does not carry the standard archive byte for byte",
+            "(h) the standard setup program does not hold the standard archive's SHA-256"])
+        self.assertEqual(alone(self.standard.read_bytes() + SKILL.encode("utf-8")),
+                         ["(h) the standard setup program holds %s" % SKILL])
+        with self.assertRaises(ValueError):
+            audit.check_setups(self.standard_zip.read_bytes(), self.advanced_zip.read_bytes(),
+                               self.standard.read_bytes(), None, self.tree)
+        rebuild = lambda root, where: self.standard_zip  # noqa: E731 - its folder holds the standard setup
+        self.assertEqual(audit.audit(self.standard_zip, None, rebuild=rebuild, setups=(self.standard,)), [])
+        found = audit.audit(self.standard_zip, None, rebuild=rebuild, setups=(self.advanced,))
+        self.assertTrue(found and all(line.startswith("(h)") for line in found), found)
+
     def test_h_the_whole_audit_reads_the_setup_programs(self):
         setups = (self.standard, self.advanced)
         rebuild = lambda root, where: self.standard_zip  # noqa: E731 - its folder holds the standard setup
@@ -603,6 +642,24 @@ class CommandLineTests(unittest.TestCase):
                 audit.main(["--dist", dist])
         self.assertIn(make_setup.setup_name("standard", release), str(refused.exception))
         self.assertIn("builds it beside its archive", str(refused.exception))
+
+    def test_standard_only_wants_the_standard_archive_and_setup_program_and_nothing_advanced(self):
+        """--standard-only, for a release of the standard edition alone (the maintainer, 2026-12-13): it
+        asks for the standard archive, then the standard setup program beside it, and never for an
+        advanced file - where the two-edition audit stops at the missing advanced archive."""
+        release = make_release.version()
+        with tempfile.TemporaryDirectory() as empty, self.assertRaises(SystemExit) as refused:
+            audit.main(["--standard-only", "--dist", empty])
+        self.assertIn("build the standard edition first", str(refused.exception))
+        with tempfile.TemporaryDirectory() as dist:
+            write_zip(Path(dist) / make_release.archive_name("standard", release), {"x": b""})
+            with self.assertRaises(SystemExit) as refused:
+                audit.main(["--dist", dist])
+            self.assertIn(make_release.archive_name("advanced", release), str(refused.exception))
+            with self.assertRaises(SystemExit) as refused:
+                audit.main(["--standard-only", "--dist", dist])
+            self.assertIn(make_setup.setup_name("standard", release), str(refused.exception))
+            self.assertNotIn("dvanced", str(refused.exception))
 
 
 if __name__ == "__main__":

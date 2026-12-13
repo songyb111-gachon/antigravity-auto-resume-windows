@@ -46,7 +46,7 @@ import legacy_bootstraps as legacy  # noqa: E402
 
 BOOTSTRAP = ROOT / "scripts" / "bootstrap.ps1"
 MAKE_GUI = ROOT / "build" / "make_gui.ps1"
-WORKFLOW = ROOT / ".github" / "workflows-disabled" / "release.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 

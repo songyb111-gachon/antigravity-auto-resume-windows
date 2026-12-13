@@ -221,25 +221,32 @@ class BuildScriptTests(unittest.TestCase):
         self.assertIn("-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)')", script)
 
     def test_the_release_build_proves_it_twice(self):
-        workflow = (ROOT / ".github" / "workflows-disabled" / "release.yml").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("Check the executables are reproducible", workflow)
-        build = workflow.index("Build each edition's settings window and the MCP launcher")
+        build = workflow.index("Build the standard edition's settings window and the MCP launcher")
         check = workflow.index("Check the executables are reproducible")
         archive = workflow.index("Build the release archive")
         self.assertLess(build, check)
         self.assertLess(check, archive)
 
-    def test_the_release_build_proves_both_editions_executables_twice(self):
-        """Each edition builds its own window, so each is built twice and compared: three
-        executables, known by folder as well as name, since the two windows share one."""
-        workflow = (ROOT / ".github" / "workflows-disabled" / "release.yml").read_text(encoding="utf-8")
-        start = workflow.index("- name: Build each edition's settings window and the MCP launcher")
+    def test_the_release_build_proves_the_published_editions_executables_twice(self):
+        """Each edition builds its own window, so each published edition's is built twice and compared,
+        known by folder as well as name, since the two windows share one. The first release carries the
+        standard edition alone (the maintainer, 2026-12-13): two executables, the standard window and the
+        launcher, and the advanced window's lines stay as comments - three executables when they come back."""
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        start = workflow.index("- name: Build the standard edition's settings window and the MCP launcher")
         steps = workflow[start:workflow.index("- name: Build the release archive")]
-        self.assertEqual(steps.count("./build/make_gui.ps1 -Edition advanced"), 2, "built once, then again")
-        self.assertEqual(len(re.findall(r"\./build/make_gui\.ps1(?! -Edition)", steps)), 2)
-        self.assertIn("Get-ChildItem build/advanced -Filter *.exe", steps)
-        self.assertIn("if ($first.Count -ne 3)", steps)
-        self.assertIn('"$($exe.Directory.Name)/$($exe.Name)"', steps)
+        running = "\n".join(line for line in steps.splitlines() if not line.lstrip().startswith("#"))
+        self.assertNotIn("-Edition advanced", running)
+        self.assertEqual(len(re.findall(r"\./build/make_gui\.ps1(?! -Edition)", running)), 2, "built once, then again")
+        self.assertNotIn("build/advanced", running)
+        self.assertIn("if ($first.Count -ne 2)", running)
+        self.assertIn('"$($exe.Directory.Name)/$($exe.Name)"', running)
+        # Easy to put back: the advanced edition's lines, commented out in their places.
+        self.assertEqual(steps.count("# ./build/make_gui.ps1 -Edition advanced"), 2)
+        self.assertIn("# @(Get-ChildItem build -Filter *.exe) + @(Get-ChildItem build/advanced -Filter *.exe)", steps)
+        self.assertIn("# if ($first.Count -ne 3) {", steps)
 
 
 @unittest.skipUnless(CSC.is_file() and POWERSHELL.is_file(),

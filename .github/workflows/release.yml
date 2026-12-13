@@ -23,13 +23,20 @@ name: release
 # `test` is the suite in parts, one job each (2026-09-28): the suite took about 80 minutes as one
 # step of `build`, and `build` now starts only once every part has passed.
 #
-# Two editions, one version, one release (v0.6.11). The standard archive is the one every
-# installed bootstrap updates to, under the name it has always had; the advanced archive is
-# that same build plus the advanced package, under a name of its own. Both are built,
-# audited and checked here, attested together, and published by the one release, so neither
-# edition can go out without the other or under a different version.
+# Two editions, one version, one release (Codex Auto Resume v0.6.11, which this app began from). The
+# standard archive is the one every installed bootstrap updates to, under the name it has always had; the
+# advanced archive is that same build plus the advanced package, under a name of its own.
 #
-# Each archive also goes out as a one-file installer, CodexAutoResume[-Advanced]-Setup-v<version>.exe,
+# The standard edition only, for now. The maintainer, 2026-12-13 (plans/DECISIONS.md): the first release
+# carries the standard edition only, and the advanced edition follows once its capabilities are re-judged
+# for Antigravity - "표준판만 먼저 (추천)". So this run builds, checks, audits, attests and publishes the
+# standard archive and the standard setup program alone. Every step that did the same for the advanced
+# edition is left here as a comment marked "Advanced edition (2026-12-13: standard only)", in its place,
+# and the edition audit runs with --standard-only; putting the advanced edition back is uncommenting those
+# lines, dropping that flag, and adding "advanced" to build/make_release.py's PUBLISHED_EDITIONS, which
+# the release notes' download links follow. tests/test_convergence.py holds the two together.
+#
+# Each archive also goes out as a one-file installer, AntigravityAutoResume[-Advanced]-Setup-v<version>.exe,
 # which carries that archive byte for byte and runs its Install.cmd (build/make_setup.py). make_release.py
 # builds it from the archive it has just written; it is checked, audited, attested and published with the
 # archives, and the archives, their names and every bootstrap that takes them are what they were.
@@ -196,35 +203,44 @@ jobs:
       # Each edition has a settings window of its own - the advanced one is the standard sources
       # and the overlay's, in build/advanced/ - and the MCP launcher is one file for both.
       # make_gui.ps1 throws on any failure, so a first build that fails stops the step there.
-      - name: Build each edition's settings window and the MCP launcher
+      - name: Build the standard edition's settings window and the MCP launcher
         shell: pwsh
         run: |
           ./build/make_gui.ps1
-          ./build/make_gui.ps1 -Edition advanced
+          # Advanced edition (2026-12-13: standard only):
+          # ./build/make_gui.ps1 -Edition advanced
 
       # Built a second time from the same source, and the digests compared. A release is
       # meant to be reproducible - anyone can rebuild the tag and get these bytes - and
       # this is where that stops being a claim: if the two builds on one machine differ,
       # nothing a reader rebuilds will match either, and the release does not go out.
       #
-      # All three: the standard window and the launcher in build/, the advanced window in
-      # build/advanced/. The two windows share a file name, so each is known by its folder too.
+      # Both: the standard window and the launcher in build/. With the advanced edition there were
+      # three, the advanced window in build/advanced/ too; the two windows share a file name, so
+      # each is known by its folder.
       - name: Check the executables are reproducible
         shell: pwsh
         run: |
           function Get-Built {
-            @(Get-ChildItem build -Filter *.exe) + @(Get-ChildItem build/advanced -Filter *.exe)
+            @(Get-ChildItem build -Filter *.exe)
+            # Advanced edition (2026-12-13: standard only):
+            # @(Get-ChildItem build -Filter *.exe) + @(Get-ChildItem build/advanced -Filter *.exe)
           }
           $first = @{}
           foreach ($exe in Get-Built) {
             $first["$($exe.Directory.Name)/$($exe.Name)"] = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
           }
-          if ($first.Count -ne 3) {
-            throw "expected three executables, two in build/ and one in build/advanced/; found $($first.Count)"
+          if ($first.Count -ne 2) {
+            throw "expected two executables in build/, the settings window and the MCP launcher; found $($first.Count)"
           }
+          # Advanced edition (2026-12-13: standard only):
+          # if ($first.Count -ne 3) {
+          #   throw "expected three executables, two in build/ and one in build/advanced/; found $($first.Count)"
+          # }
           Start-Sleep -Seconds 2
           ./build/make_gui.ps1 | Out-Null
-          ./build/make_gui.ps1 -Edition advanced | Out-Null
+          # Advanced edition (2026-12-13: standard only):
+          # ./build/make_gui.ps1 -Edition advanced | Out-Null
           foreach ($exe in Get-Built) {
             $name = "$($exe.Directory.Name)/$($exe.Name)"
             $second = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
@@ -239,8 +255,9 @@ jobs:
       - name: Build the release archive
         run: python build/make_release.py --edition standard
 
-      - name: Build the advanced edition's release archive
-        run: python build/make_release.py --edition advanced
+      # Advanced edition (2026-12-13: standard only):
+      # - name: Build the advanced edition's release archive
+      #   run: python build/make_release.py --edition advanced
 
       # make_release.py compiled each edition's setup program around the archive it had just written.
       # Built a second time here from that archive and compared, as the executables above are, and held
@@ -248,8 +265,9 @@ jobs:
       - name: Check the setup program carries the archive and is reproducible
         run: python build/make_setup.py --check --edition standard
 
-      - name: Check the advanced setup program carries its archive and is reproducible
-        run: python build/make_setup.py --check --edition advanced
+      # Advanced edition (2026-12-13: standard only):
+      # - name: Check the advanced setup program carries its archive and is reproducible
+      #   run: python build/make_setup.py --check --edition advanced
 
       # release_notes.py refuses a body over 100,000 characters (its BODY_MAX) and exits 1: notes that long stop the
       # release here, before anything is published, not at GitHub's own refusal at 125,000.
@@ -278,7 +296,8 @@ jobs:
           # holds these to the templates).
           $archives = [ordered]@{
             standard = "build/dist/AntigravityAutoResume-v$($env:VERSION)-win-x64.zip"
-            advanced = "build/dist/AntigravityAutoResume-Advanced-v$($env:VERSION)-win-x64.zip"
+            # Advanced edition (2026-12-13: standard only):
+            # advanced = "build/dist/AntigravityAutoResume-Advanced-v$($env:VERSION)-win-x64.zip"
           }
           foreach ($edition in $archives.Keys) {
             $zip = $archives[$edition]
@@ -327,8 +346,15 @@ jobs:
       # two setup programs' bytes - (e) builds the standard archive again from `git archive HEAD`
       # with advanced/ deleted and wants the same file, and (h) the standard setup program around
       # it. It runs before anything is kept, so a file it refuses never reaches the publish job.
+      #
+      # --standard-only while the release carries the standard edition alone (2026-12-13): every
+      # finding about the standard archive and setup program, read against the advanced tree in the
+      # repository as before - (a) to (e), (g) and (h) - and none of the two that need an advanced
+      # archive to compare with, (f) and the advanced half of (h).
       - name: Prove the standard archive holds none of the advanced edition
-        run: python build/edition_audit.py
+        run: python build/edition_audit.py --standard-only
+        # Advanced edition (2026-12-13: standard only):
+        # run: python build/edition_audit.py
 
       # An installed copy updates with the bootstrap it was installed with, never with this one:
       # that copy names the archive from its own release.json and checks what arrives with its
@@ -336,8 +362,16 @@ jobs:
       # are here, fetch-depth: 0 above - and run on the standard archive just built, and one that
       # knows the advanced edition on the advanced archive too. One that would not take it is a
       # release installed copies silently stop updating to, so it stops here.
+      #
+      # This app's own bootstraps, from v0.1.0, its first release (build/legacy_bootstraps.py, FIRST):
+      # building v0.1.0 or one of its pre-releases with no tag before it, there is none yet, and the step
+      # says so. --standard-only while no advanced edition of this app has been published (2026-12-13):
+      # a bootstrap that knows the edition is held to the standard archive alone, since no advanced
+      # installation exists to update.
       - name: Check every published bootstrap takes the archive
-        run: python build/legacy_bootstraps.py
+        run: python build/legacy_bootstraps.py --standard-only
+        # Advanced edition (2026-12-13: standard only):
+        # run: python build/legacy_bootstraps.py
 
       - name: Keep the archives even when nothing is published
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -357,7 +391,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         shell: pwsh
         run: |
-          Write-Host "Built and verified v$($env:VERSION), both editions."
+          Write-Host "Built and verified v$($env:VERSION), the standard edition."
           Write-Host "Nothing was published: a dispatch never reaches the publish job."
           Write-Host "The archives and setup programs are attached to this run as a workflow artifact."
 
@@ -382,10 +416,12 @@ jobs:
       # Each edition's archive, named as the build job named it. Values, not code: every step
       # reads them as variables, and the first step below refuses a version of any other shape.
       STANDARD_ZIP: dist/AntigravityAutoResume-v${{ needs.build.outputs.version }}-win-x64.zip
-      ADVANCED_ZIP: dist/AntigravityAutoResume-Advanced-v${{ needs.build.outputs.version }}-win-x64.zip
+      # Advanced edition (2026-12-13: standard only):
+      # ADVANCED_ZIP: dist/AntigravityAutoResume-Advanced-v${{ needs.build.outputs.version }}-win-x64.zip
       # And each edition's setup program, which the build job held to its archive byte for byte.
       STANDARD_SETUP: dist/AntigravityAutoResume-Setup-v${{ needs.build.outputs.version }}.exe
-      ADVANCED_SETUP: dist/AntigravityAutoResume-Advanced-Setup-v${{ needs.build.outputs.version }}.exe
+      # Advanced edition (2026-12-13: standard only):
+      # ADVANCED_SETUP: dist/AntigravityAutoResume-Advanced-Setup-v${{ needs.build.outputs.version }}.exe
 
     steps:
       # No checkout. Nothing in this job runs the repository's code.
@@ -401,7 +437,9 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)(\.([2-9]|[1-9][0-9]{1,2}))?)?$ ]] || { echo "bad version '$VERSION'"; exit 1; }
           [[ "$GITHUB_REF" == "refs/tags/v$VERSION" ]] || { echo "tag $GITHUB_REF does not match v$VERSION"; exit 1; }
-          for file in "$STANDARD_ZIP" "$ADVANCED_ZIP" "$STANDARD_SETUP" "$ADVANCED_SETUP"; do
+          for file in "$STANDARD_ZIP" "$STANDARD_SETUP"; do
+          # Advanced edition (2026-12-13: standard only):
+          # for file in "$STANDARD_ZIP" "$ADVANCED_ZIP" "$STANDARD_SETUP" "$ADVANCED_SETUP"; do
             recorded="$(cut -d' ' -f1 "$file.sha256")"
             actual="$(sha256sum "$file" | cut -d' ' -f1)"
             [[ "$recorded" == "$actual" ]] || { echo "checksum mismatch in $file: recorded $recorded, actual $actual"; exit 1; }
@@ -417,15 +455,21 @@ jobs:
       # read as the extraction writes it, with no '.' or empty segment and no '.' or ' ' at the
       # end of a segment, which Windows drops: 'src/./x', 'src//x' and 'src/x./y' all land in
       # src/x, and the raw name hid them from the grep.
+      #
+      # The standard archive alone while the release carries the standard edition alone (2026-12-13);
+      # the advanced archive's lines are kept as comments, in their places.
       - name: Check each archive is its own edition
         shell: bash
         run: |
           set -euo pipefail
           written='s#[. ]+(/|$)#\1#g; s#/+#/#g; s#^/##'
           standard="$(unzip -Z1 "$STANDARD_ZIP" | tr '\\' '/' | sed -E "$written")"
-          advanced="$(unzip -Z1 "$ADVANCED_ZIP" | tr '\\' '/' | sed -E "$written")"
+          # Advanced edition (2026-12-13: standard only):
+          # advanced="$(unzip -Z1 "$ADVANCED_ZIP" | tr '\\' '/' | sed -E "$written")"
           # A listing of nothing holds nothing of the advanced edition, and proves nothing.
-          for listing in "$standard" "$advanced"; do
+          for listing in "$standard"; do
+          # Advanced edition (2026-12-13: standard only):
+          # for listing in "$standard" "$advanced"; do
             grep -qx 'payload/runtime/python.exe' <<<"$listing" \
               || { echo "::error::An archive lists no payload/runtime/python.exe"; exit 1; }
           done
@@ -435,10 +479,12 @@ jobs:
             echo "$held"
             exit 1
           fi
-          grep -qx 'payload/app/src/antigravity_auto_resume_advanced/__init__.py' <<<"$advanced" \
-            || { echo "::error::The advanced archive has no payload/app/src/antigravity_auto_resume_advanced/__init__.py"; exit 1; }
+          # Advanced edition (2026-12-13: standard only):
+          # grep -qx 'payload/app/src/antigravity_auto_resume_advanced/__init__.py' <<<"$advanced" \
+          #   || { echo "::error::The advanced archive has no payload/app/src/antigravity_auto_resume_advanced/__init__.py"; exit 1; }
           echo "standard: $(wc -l <<<"$standard") entries, none of the advanced edition"
-          echo "advanced: $(wc -l <<<"$advanced") entries, the advanced package among them"
+          # Advanced edition (2026-12-13: standard only):
+          # echo "advanced: $(wc -l <<<"$advanced") entries, the advanced package among them"
 
       # The immutability gate. Publishing is refused outright if this version already
       # has assets, rather than replacing them - so the archive a `v0.5.4` download
@@ -466,17 +512,18 @@ jobs:
       # and the commit that produced it. Runs before publication: an archive that cannot
       # be attested should not become a release.
       #
-      # One attestation, naming both archives and both setup programs as its subjects: they come
-      # from one run of one commit, and `gh attestation verify` on any of them finds it. One step,
-      # so no file can be published unattested by a step that was skipped or left out.
+      # One attestation, naming the archive and the setup program as its subjects (with the advanced
+      # edition, both archives and both setup programs): they come from one run of one commit, and
+      # `gh attestation verify` on any of them finds it. One step, so no file can be published
+      # unattested by a step that was skipped or left out.
       - name: Attest the archives
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
+          # Advanced edition (2026-12-13: standard only): ${{ env.ADVANCED_ZIP }} and ${{ env.ADVANCED_SETUP }}
+          # go back into this list, each on its own line after its standard twin.
           subject-path: |
             ${{ env.STANDARD_ZIP }}
-            ${{ env.ADVANCED_ZIP }}
             ${{ env.STANDARD_SETUP }}
-            ${{ env.ADVANCED_SETUP }}
 
       - name: Publish the GitHub release
         env:
@@ -488,15 +535,18 @@ jobs:
           # installation's update check reads releases/latest, and none may be offered it.
           prerelease=()
           if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease --latest=false); fi
-          # Eight assets: each edition's archive and setup program, and the checksum beside each.
+          # Four assets: the standard archive and setup program, and the checksum beside each. With the
+          # advanced edition there were eight, each edition's archive and setup program and their checksums.
           # The pre-release flags above are the release's, so they apply to every file alike.
           # The title was written by the build job from the changelog entry; it must start with this version.
           title="$(cat dist/release-title.txt)"
           [[ "$title" == "v$VERSION "* ]] || { echo "bad release title '$title'"; exit 1; }
+          # Advanced edition (2026-12-13: standard only): after the standard archive's line,
+          #   "$ADVANCED_ZIP" "$ADVANCED_ZIP.sha256" \
+          # and after the standard setup program's,
+          #   "$ADVANCED_SETUP" "$ADVANCED_SETUP.sha256" \
           gh release create "v$VERSION" \
             "$STANDARD_ZIP" "$STANDARD_ZIP.sha256" \
-            "$ADVANCED_ZIP" "$ADVANCED_ZIP.sha256" \
             "$STANDARD_SETUP" "$STANDARD_SETUP.sha256" \
-            "$ADVANCED_SETUP" "$ADVANCED_SETUP.sha256" \
             --title "$title" \
             --notes-file dist/release-notes.md "${prerelease[@]}"

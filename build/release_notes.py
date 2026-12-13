@@ -28,6 +28,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 import make_setup  # noqa: E402  (the one place that names the setup programs)
+import make_release  # noqa: E402  (the one place that says which editions a release publishes)
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "docs" / "CHANGELOG.md"
@@ -150,8 +151,10 @@ def kinds(text: str, version: str) -> list:
 
 
 def download_block(version: str) -> str:
-    """The first lines of every release page: direct links to the tag's two setup programs, so
-    nobody has to scroll to Assets. The file names come from make_setup, which builds them."""
+    """The first lines of every release page: direct links to the tag's setup programs, so nobody
+    has to scroll to Assets. The file names come from make_setup, which builds them; the editions
+    linked are the ones the release publishes (make_release.PUBLISHED_EDITIONS) - the standard one
+    alone since 2026-12-13, so the page never links an advanced setup program it does not carry."""
     version = str(version).lstrip("v")
     tag = "v" + version
 
@@ -159,10 +162,15 @@ def download_block(version: str) -> str:
         return "[%s edition \u2014 Setup.exe](%s/releases/download/%s/%s)" % (
             label, REPO, tag, make_setup.setup_name(edition, version))
 
-    return ("**\u2b07 Download:** %s \u00b7 %s\n"
-            "<sub>Run the one you want. The ZIP archives and their SHA-256 files are under Assets below; "
-            "how to check them: [VERIFY.md](%s/blob/main/docs/VERIFY.md).</sub>\n"
-            % (link("Standard", "standard"), link("Advanced", "advanced"), REPO))
+    links = " \u00b7 ".join(link(make_setup.WORDS[edition], edition)
+                            for edition in make_release.EDITIONS if edition in make_release.PUBLISHED_EDITIONS)
+    if len(make_release.PUBLISHED_EDITIONS) > 1:
+        archives = "Run the one you want. The ZIP archives and their SHA-256 files are under Assets below"
+    else:
+        archives = "The ZIP archive and its SHA-256 file are under Assets below"
+    return ("**\u2b07 Download:** %s\n"
+            "<sub>%s; how to check them: [VERIFY.md](%s/blob/main/docs/VERIFY.md).</sub>\n"
+            % (links, archives, REPO))
 
 
 # The longest release body this project publishes (the car-release checklist's rule, held here since v0.6.26, audit4 F4):

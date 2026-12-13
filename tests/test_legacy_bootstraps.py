@@ -18,6 +18,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ import legacy_bootstraps as legacy  # noqa: E402
 import make_release  # noqa: E402
 
 BOOTSTRAP = ROOT / "scripts" / "bootstrap.ps1"
-WORKFLOW = ROOT / ".github" / "workflows-disabled" / "release.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 PACKAGE = make_release.ADVANCED_PACKAGE
 # Later than every tag, so every published bootstrap is one that could update to it.
 VERSION = "9.9.9"
@@ -177,6 +178,17 @@ class EditionAwareBootstrapTests(unittest.TestCase):
         self.assertEqual(found, ["this tree updates advanced installations, and no advanced archive "
                                  "was given to check it with"])
 
+    def test_a_release_of_the_standard_edition_alone_holds_every_one_to_the_standard_archive(self):
+        """--standard-only (the maintainer, 2026-12-13: the first release carries the standard edition only):
+        no advanced installation of this app exists to update, so a bootstrap that knows the edition is
+        asked about the standard archive alone - and still refuses one that holds the advanced edition."""
+        self.assertEqual(legacy.check([this_tree()], VERSION, self.standard, standard_only=True), [])
+        found = legacy.check([this_tree()], VERSION, self.advanced, standard_only=True)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("holds the advanced edition", found[0])
+        with self.assertRaises(ValueError):
+            legacy.check([this_tree()], VERSION, self.standard, self.advanced, standard_only=True)
+
     def test_each_is_asked_for_as_its_own_edition(self):
         found = legacy.check([this_tree()], VERSION, self.advanced, self.standard)
         self.assertEqual(len(found), 2, found)
@@ -263,6 +275,45 @@ class CopiesThatCannotReadThisVersionTests(unittest.TestCase):
                 self.assertTrue(said, "%s: the v%s entry does not say that the bootstraps published from %s "
                                       "to %s cannot read `%s`" % (path.name, self.version, wanted[0],
                                                                   wanted[1], self.version))
+
+
+class FirstReleaseTests(unittest.TestCase):
+    """This app's first release has no bootstrap before it to check, and says so; nothing else does."""
+
+    def test_the_first_release_is_this_apps_own(self):
+        # 0.1.0 starts this app's version line (plans/DECISIONS.md, 2026-12-08); Codex Auto Resume's v0.5.2 is not.
+        self.assertEqual(legacy.FIRST, (0, 1, 0))
+        self.assertTrue(legacy.first_release("0.1.0", [], shallow=False))
+        self.assertTrue(legacy.first_release("0.1.0-beta", [], shallow=False))
+        self.assertTrue(legacy.first_release("0.1.0-beta.2", [], shallow=False))
+        # A later version, a tag before it, or a checkout that may have left the tags behind: not the first.
+        self.assertFalse(legacy.first_release("0.1.1", [], shallow=False))
+        self.assertFalse(legacy.first_release("0.2.0-alpha", [], shallow=False))
+        self.assertFalse(legacy.first_release("0.1.0", ["v0.1.0-beta"], shallow=False))
+        self.assertFalse(legacy.first_release("0.1.0", [], shallow=True))
+
+    def run_main(self, version, tags, shallow):
+        with tempfile.TemporaryDirectory() as dist:
+            archive(Path(dist) / make_release.archive_name("standard", version), version=version)
+            with mock.patch.object(legacy.make_release, "version", return_value=version), \
+                    mock.patch.object(legacy, "published", return_value=tags), \
+                    mock.patch.object(legacy, "is_shallow", return_value=shallow), \
+                    mock.patch.object(legacy, "check", side_effect=AssertionError("nothing to check")):
+                return legacy.main(["--standard-only", "--dist", dist])
+
+    def test_building_the_first_release_with_no_tag_before_it_passes_and_nothing_else_does(self):
+        self.assertEqual(self.run_main("0.1.0", [], shallow=False), 0)
+        self.assertEqual(self.run_main("0.1.0-beta", [], shallow=False), 0)
+        for version, shallow in (("0.1.1", False), ("0.1.0", True)):
+            with self.subTest(version=version, shallow=shallow), self.assertRaises(SystemExit) as refused:
+                self.run_main(version, [], shallow)
+            self.assertIn("fetch the tags", str(refused.exception))
+            self.assertIn("v0.1.0", str(refused.exception))
+
+    def test_the_tags_are_read_from_v0_1_0_on(self):
+        with mock.patch.object(legacy, "_git", return_value=b"v0.0.9\nv0.1.0-beta\nv0.1.0\nv0.1.1\nv0.6.26\n"):
+            self.assertEqual(legacy.published(ROOT, "0.1.1"), ["v0.1.0-beta", "v0.1.0"])
+            self.assertEqual(legacy.published(ROOT, "0.1.0"), ["v0.1.0-beta"])
 
 
 class CommandLineTests(unittest.TestCase):

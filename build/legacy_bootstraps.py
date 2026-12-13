@@ -9,21 +9,27 @@ Test-Archive requires, or added one it refuses would be a release every installe
 updating to - and no test of this tree's bootstrap would notice, because this tree's bootstrap
 is not the one that runs.
 
-For every tag from v0.5.2, the first release whose bootstrap fetched an archive, up to the
-version being built, this takes out of git - no network, and nothing of the working tree - that
-tag's own
+For every tag from v0.1.0, this app's first release (FIRST), up to the version being built, this
+takes out of git - no network, and nothing of the working tree - that tag's own
 
   * statement that names the archive, run against that tag's release.json for this version:
     it has to be the name the build wrote;
   * Test-Archive, run on the archive the build wrote: it has to accept it.
 
-A tag whose release.json knows the advanced edition (v0.6.11 on) is held to the advanced archive
-the same way, with its Test-Archive asked for that edition: an advanced installation updates
-within its edition.
+A tag whose release.json knows the advanced edition (every one of this app's) is held to the
+advanced archive the same way, with its Test-Archive asked for that edition: an advanced installation
+updates within its edition. With --standard-only - a release that carries the standard edition alone,
+as the maintainer decided for the first ones on 2026-12-13, while no advanced edition of this app has
+been published and no advanced installation exists to update - each is held to the standard archive
+alone.
+
+The first release has no bootstrap before it: building a version of FIRST's line - v0.1.0 or one of
+its pre-releases - in a full checkout with no tag before it, there is nothing to check, and this says
+so. Any other version with no tag before it is a checkout without its tags, and fails.
 
 Run in the release build job after the archives are built, with the tags fetched:
 
-    python build/legacy_bootstraps.py [--dist build/dist]
+    python build/legacy_bootstraps.py [--standard-only] [--dist build/dist]
 
 The old code runs in Windows PowerShell 5.1, which is what the settings window starts it with.
 tests/test_legacy_bootstraps.py runs the same checks on archives made for the purpose.
@@ -48,9 +54,10 @@ if _HERE not in sys.path:
 import make_release  # noqa: E402
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # no console window under a parent with none
-# The first release whose bootstrap fetched an archive: v0.5.0 and v0.5.1 have no
-# scripts/bootstrap.ps1 at all.
-FIRST = (0, 5, 2)
+# This app's first release, whose bootstrap is the first that fetches an archive of it: 0.1.0 starts
+# its own version line (plans/DECISIONS.md, 2026-12-08). Codex Auto Resume, whose v0.6.26 this app
+# began from, counted from its v0.5.2; none of its tags is this app's, and none is in this repository.
+FIRST = (0, 1, 0)
 # How this project tags a release: vMAJOR.MINOR.PATCH, or a pre-release with -alpha or -beta
 # after it (v0.6.9-alpha, v0.6.11-beta) - the two words scripts/bootstrap.ps1 accepts - and a
 # stage's later pre-releases numbered from 2 to 999 with no leading zero (v0.6.11-beta.2), the
@@ -185,9 +192,13 @@ def lift(root: Path, tag: str) -> Bootstrap:
                      _git(root, "show", tag + ":scripts/release.json"))
 
 
-def check(bootstraps, version: str, standard: Path, advanced: Path | None = None) -> list:
+def check(bootstraps, version: str, standard: Path, advanced: Path | None = None,
+          standard_only: bool = False) -> list:
     """Every finding, as a sentence. None means each bootstrap given names the archive the build
-    wrote and accepts it - the advanced one too, for a bootstrap that knows that edition."""
+    wrote and accepts it - the advanced one too, for a bootstrap that knows that edition, unless
+    `standard_only` says the release carries no advanced edition (then none may be given)."""
+    if standard_only and advanced is not None:
+        raise ValueError("a release of the standard edition alone has no advanced archive to check")
     if not POWERSHELL.is_file():
         raise SystemExit("the published bootstraps are Windows PowerShell; %s is missing" % POWERSHELL)
     wanted = {"standard": (standard, make_release.archive_name("standard", version))}
@@ -201,7 +212,7 @@ def check(bootstraps, version: str, standard: Path, advanced: Path | None = None
             (folder / "bootstrap.ps1").write_bytes(bootstrap.script)
             (folder / "release.json").write_bytes(bootstrap.release)
             editions = ["standard"]
-            if bootstrap.knows_advanced():
+            if bootstrap.knows_advanced() and not standard_only:
                 if advanced is None:
                     found.append("%s updates advanced installations, and no advanced archive was "
                                  "given to check it with" % bootstrap.tag)
@@ -236,6 +247,17 @@ def check(bootstraps, version: str, standard: Path, advanced: Path | None = None
         if answer["stage"] != "accepted":
             found.append("%s refuses %s: %s" % (tag, archive.name, answer["error"]))
     return found
+
+
+def first_release(version: str, tags, shallow: bool) -> bool:
+    """Whether building `version` with `tags` (the published ones before it) has no bootstrap to check
+    because none was ever published: a version of FIRST's line, no tag before it, and a checkout that
+    is not shallow - a shallow one may simply have left the tags behind."""
+    return not tags and not shallow and order(version)[:3] == FIRST
+
+
+def is_shallow(root: Path) -> bool:
+    return _git(root, "rev-parse", "--is-shallow-repository").decode("utf-8").strip().lower() == "true"
 
 
 def readers(bootstraps, version: str) -> dict:
@@ -275,6 +297,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Prove every published bootstrap takes this release.")
     parser.add_argument("--dist", default=str(make_release.OUT),
                         help="where make_release.py wrote the archives (default: build/dist)")
+    parser.add_argument("--standard-only", action="store_true",
+                        help="hold every bootstrap to the standard archive alone, for a release that "
+                             "carries no advanced edition")
     args = parser.parse_args(argv)
     release = make_release.version()
     standard = Path(args.dist) / make_release.archive_name("standard", release)
@@ -283,11 +308,16 @@ def main(argv=None) -> int:
     advanced = Path(args.dist) / make_release.archive_name("advanced", release)
     tags = published(ROOT, release)
     if not tags:
+        if first_release(release, tags, is_shallow(ROOT)):
+            print("v%s is this app's first release: no bootstrap was published before it, so there is "
+                  "none to check" % release)
+            return 0
         # A check over no bootstraps would pass, and prove nothing.
-        raise SystemExit("no tag from v0.5.2 on is in this checkout; fetch the tags (fetch-depth: 0)")
+        raise SystemExit("no tag from v%d.%d.%d on is in this checkout; fetch the tags (fetch-depth: 0)" % FIRST)
     print("the published bootstraps of %s to %s, on v%s" % (tags[0], tags[-1], release))
     found = check([lift(ROOT, tag) for tag in tags], release, standard,
-                  advanced if advanced.is_file() else None)
+                  None if args.standard_only or not advanced.is_file() else advanced,
+                  standard_only=args.standard_only)
     for line in found:
         print("  " + line)
     if found:

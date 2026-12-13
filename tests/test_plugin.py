@@ -780,16 +780,24 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.notes.section(self.changelog, "9.9.9")
 
-    def test_the_notes_start_with_direct_links_to_both_setup_programs_of_that_tag(self):
+    def test_the_notes_start_with_direct_links_to_the_published_setup_programs_of_that_tag(self):
+        """Each setup program the release publishes, and no other: the first release carries the standard
+        edition alone (the maintainer, 2026-12-13, "표준판만 먼저 (추천)"), so its page links no advanced setup
+        program it does not carry - a link that would only ever answer 404."""
+        import re
         setup = _load("make_setup_for_notes", ROOT / "build" / "make_setup.py")
+        release = _load("make_release_for_notes", ROOT / "build" / "make_release.py")
+        self.assertEqual(release.PUBLISHED_EDITIONS, ("standard",))
         for version in ("0.6.15", "v0.6.16-beta.3", self.version):
             with self.subTest(version):
                 bare = version.lstrip("v")
                 body = self.notes.download_block(version)
                 self.assertTrue(body.startswith("**\u2b07 Download:**"))
                 first, second = body.split("\n")[:2]
-                for edition in ("standard", "advanced"):
-                    self.assertIn("/releases/download/v%s/%s)" % (bare, setup.setup_name(edition, bare)), first)
+                self.assertEqual(re.findall(r"/releases/download/v[^/]+/([^)]+)\)", first),
+                                 [setup.setup_name("standard", bare)])
+                self.assertNotIn(setup.setup_name("advanced", bare), body)
+                self.assertNotIn("Advanced", body)
                 self.assertTrue(second.startswith("<sub>"))
 
     def test_the_block_comes_first_then_a_blank_line_then_the_changelog_section(self):
@@ -835,7 +843,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
     """The release job is the only thing that publishes, so its guards are asserted."""
 
     def setUp(self):
-        self.text = (ROOT / ".github" / "workflows-disabled" / "release.yml").read_text(encoding="utf-8")
+        self.text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
 
     def test_it_runs_the_tests_before_publishing(self):
         # In parts, as jobs the build waits for; the publish job waits for the build.

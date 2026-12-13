@@ -33,7 +33,7 @@ import languages
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTES_SCRIPT = ROOT / "build" / "release_notes.py"
-WORKFLOW = ROOT / ".github" / "workflows-disabled" / "release.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 EN = ROOT / "docs" / "CHANGELOG.md"
 KO = ROOT / "docs" / "CHANGELOG.ko.md"
 
@@ -214,9 +214,10 @@ class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_release_workflow_is_disabled(self):
-        self.assertFalse((ROOT / ".github" / "workflows" / "release.yml").exists())
+    def test_release_workflow_is_enabled(self):
+        # Enabled for the first release (the maintainer, 2026-12-13), and nowhere else.
         self.assertTrue(WORKFLOW.is_file())
+        self.assertFalse((ROOT / ".github" / "workflows-disabled" / "release.yml").exists())
 
     def test_the_build_reads_the_title_from_the_changelog_beside_the_notes(self):
         self.assertRegex(self.text, r'python build/release_notes\.py "\$env:VERSION" --title --output '

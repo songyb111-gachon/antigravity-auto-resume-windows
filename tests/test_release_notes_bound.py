@@ -60,7 +60,7 @@ class BoundTests(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_the_workflow_makes_the_notes_with_it_before_it_publishes(self):
-        workflow = (ROOT / ".github" / "workflows-disabled" / "release.yml").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         made = workflow.index('python build/release_notes.py "$env:VERSION" --output build/dist/release-notes.md')
         self.assertLess(made, workflow.index("gh release create"))
 

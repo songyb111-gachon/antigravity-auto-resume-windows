@@ -33,6 +33,15 @@ Run in the release build job after both archives and both setup programs are bui
 
     python build/edition_audit.py [--dist build/dist]
 
+or, while a release carries the standard edition alone (the maintainer, 2026-12-13: the first release
+is the standard edition only), after the standard archive and setup program are built:
+
+    python build/edition_audit.py --standard-only [--dist build/dist]
+
+which finds (a) to (e), (g) and (h) about the standard archive and setup program as above, read
+against the advanced tree in the repository, and leaves out only what needs an advanced archive to
+compare with: (f), and (h) of the advanced setup program and of the advanced archive's digest.
+
 (e) builds the standard edition again, executables included, so it needs what a release build
 needs: Windows, the in-box C# compiler and Python. The tests (tests/test_edition_audit.py) hold
 every check to small archives made for the purpose, where each finding can be put in on
@@ -564,14 +573,22 @@ def _manifests(standard: bytes, advanced: bytes) -> list:
 
 
 # ------------------------------------------------------------------------------ the setup programs
-def check_setups(standard_zip: bytes, advanced_zip: bytes, standard_setup: bytes, advanced_setup: bytes,
-                 advanced: Inventory) -> list:
+def check_setups(standard_zip: bytes, advanced_zip: bytes | None, standard_setup: bytes,
+                 advanced_setup: bytes | None, advanced: Inventory) -> list:
     """(h) Each setup program carries its own edition's archive, byte for byte, with that archive's
     SHA-256 beside it; and the standard one holds nothing of the advanced edition outside the archive
-    it carries - whose bytes (a) to (g) have read already, as the standard archive."""
+    it carries - whose bytes (a) to (g) have read already, as the standard archive.
+
+    With no advanced archive and setup program (both None: a release of the standard edition alone),
+    the standard setup program is held to all of that, and the advanced archive's digest is the one
+    thing there is nothing to look for."""
+    if (advanced_zip is None) != (advanced_setup is None):
+        raise ValueError("the advanced archive and the advanced setup program come together, or neither")
     found = []
-    for label, image, archive in (("standard", standard_setup, standard_zip),
-                                  ("advanced", advanced_setup, advanced_zip)):
+    programs = [("standard", standard_setup, standard_zip)]
+    if advanced_setup is not None:
+        programs.append(("advanced", advanced_setup, advanced_zip))
+    for label, image, archive in programs:
         try:
             start, end = make_setup.carried_span(image)
         except ValueError as exc:
@@ -592,7 +609,7 @@ def check_setups(standard_zip: bytes, advanced_zip: bytes, standard_setup: bytes
         for literal in sorted(advanced.literals):
             if _holds(outside, literal, word=False):
                 found.append("(h) the standard setup program holds the literal %r" % literal)
-        if _holds(outside, hashlib.sha256(advanced_zip).hexdigest(), word=False):
+        if advanced_zip is not None and _holds(outside, hashlib.sha256(advanced_zip).hexdigest(), word=False):
             found.append("(h) the standard setup program holds the advanced archive's SHA-256")
     return found
 
@@ -648,12 +665,18 @@ def rebuild_standard(root: Path, work: Path) -> Path:
 
 
 # -------------------------------------------------------------------------------------- main
-def audit(standard: Path, advanced: Path, root: Path = ROOT, rebuild=rebuild_standard, setups=None) -> list:
+def audit(standard: Path, advanced: Path | None, root: Path = ROOT, rebuild=rebuild_standard, setups=None) -> list:
     """Every finding, (a) to (h), as a sentence each. None means the standard archive holds
     nothing of the advanced edition, and the advanced one adds only its own. (h) reads the two
-    setup programs when `setups` names them, standard first."""
+    setup programs when `setups` names them, standard first.
+
+    With `advanced` None - a release of the standard edition alone - `setups`, when given, names the
+    standard setup program alone, and (f), which compares the two archives, has nothing to compare."""
     tree = inventory(root)
-    ours, theirs = entries(standard), entries(advanced)
+    ours = entries(standard)
+    theirs = entries(advanced) if advanced is not None else None
+    if setups and len(setups) != (1 if advanced is None else 2):
+        raise ValueError("one setup program for each archive audited")
     opened = expand(ours)
     found = check_paths(opened) + check_digests(opened, tree)
     found += check_names(opened, tree)[0]
@@ -664,10 +687,14 @@ def audit(standard: Path, advanced: Path, root: Path = ROOT, rebuild=rebuild_sta
         found += check_rebuild(standard, rebuilt)
         if setups:
             found += check_setup_rebuild(setups[0], rebuilt.parent / setups[0].name)
-    found += check_superset(ours, theirs)
+    if theirs is not None:
+        found += check_superset(ours, theirs)
     if setups:
-        found += check_setups(standard.read_bytes(), advanced.read_bytes(), setups[0].read_bytes(),
-                              setups[1].read_bytes(), tree)
+        if advanced is None:
+            found += check_setups(standard.read_bytes(), None, setups[0].read_bytes(), None, tree)
+        else:
+            found += check_setups(standard.read_bytes(), advanced.read_bytes(), setups[0].read_bytes(),
+                                  setups[1].read_bytes(), tree)
     return found
 
 
@@ -675,9 +702,14 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Prove the standard archive holds no advanced code.")
     parser.add_argument("--dist", default=str(make_release.OUT),
                         help="where make_release.py wrote both archives (default: build/dist)")
+    parser.add_argument("--standard-only", action="store_true",
+                        help="audit the standard archive and setup program alone, for a release that "
+                             "carries no advanced edition")
     args = parser.parse_args(argv)
     release = make_release.version()
     standard = Path(args.dist) / make_release.archive_name("standard", release)
+    if args.standard_only:
+        return _main_standard_only(Path(args.dist), release, standard)
     advanced = Path(args.dist) / make_release.archive_name("advanced", release)
     for archive in (standard, advanced):
         if not archive.is_file():
@@ -695,6 +727,25 @@ def main(argv=None) -> int:
         print("the standard archive is not proven free of the advanced edition")
         return 1
     print("  (a)-(h) found nothing: the standard archive and setup program hold none of the advanced edition")
+    return 0
+
+
+def _main_standard_only(dist: Path, release: str, standard: Path) -> int:
+    """main() for a release of the standard edition alone: the same proof of the standard archive and its
+    setup program, with nothing of an advanced archive to compare them with."""
+    if not standard.is_file():
+        raise SystemExit("missing %s - build the standard edition first" % standard)
+    setup = dist / make_setup.setup_name("standard", release)
+    if not setup.is_file():
+        raise SystemExit("missing %s - build/make_release.py builds it beside its archive" % setup)
+    print("edition audit of %s and %s, the standard edition alone" % (standard.name, setup.name))
+    found = audit(standard, None, setups=(setup,))
+    for line in found:
+        print("  " + line)
+    if found:
+        print("the standard archive is not proven free of the advanced edition")
+        return 1
+    print("  (a)-(e), (g), (h) found nothing: the standard archive and setup program hold none of the advanced edition")
     return 0
 
 

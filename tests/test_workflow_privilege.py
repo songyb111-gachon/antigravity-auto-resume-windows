@@ -33,10 +33,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DISABLED_WORKFLOWS = ROOT / ".github" / "workflows-disabled"
-# Only read-only CI checks remain active; writing/publishing/scheduled workflows are archived.
-KNOWN = ["test.yml"]
+# Only read-only CI checks remain active, and the release: writing, publishing and scheduled workflows
+# are archived. The release was enabled for the first release, a 0.1.0 pre-release of the standard
+# edition (the maintainer, 2026-12-13); it is the one active workflow that writes, and only from its
+# publish job (test_active_workflows_never_write_publish_or_name_codex_repo).
+KNOWN = ["release.yml", "test.yml"]
 DISABLED = ["community-file.yml", "community-report.yml", "durations.yml", "ko-watch.yml",
-            "release.yml", "rerun-once.yml", "sync-ko.yml"]
+            "rerun-once.yml", "sync-ko.yml"]
+# The active workflow that publishes, and the one job of it that holds the rights to.
+PUBLISHING = ("release.yml", "publish")
 
 
 def text(name):
@@ -44,6 +49,23 @@ def text(name):
     if active.is_file():
         return active.read_text(encoding="utf-8")
     return (DISABLED_WORKFLOWS / name).read_text(encoding="utf-8")
+
+
+def _running(source):
+    """A workflow's text without its comment lines: what runs."""
+    return "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#"))
+
+
+def _published_editions():
+    """build/make_release.py's PUBLISHED_EDITIONS: the editions a release publishes."""
+    spec = importlib.util.spec_from_file_location("make_release_for_privilege", ROOT / "build" / "make_release.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "build"))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(ROOT / "build"))
+    return module.PUBLISHED_EDITIONS
 
 
 def job(source, name):
@@ -70,6 +92,13 @@ class WorkflowPrivilegeTests(unittest.TestCase):
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path.name):
+                if path.name == PUBLISHING[0]:
+                    # The release writes, and only from its publish job: everything outside that job is
+                    # held to the rule every other active workflow is held to.
+                    publishing = job(source, PUBLISHING[1])
+                    self.assertIn(publishing, source)
+                    self.assertRegex(publishing, r"(?m)^\s*contents:\s*write\s*$")
+                    source = source.replace(publishing, "")
                 self.assertNotRegex(source, r"(?m)^\s*[a-z-]+:\s*write\s*$")
                 self.assertNotIn("pull_request_target", source)
                 self.assertNotIn("schedule:", source)
@@ -176,15 +205,26 @@ class ReleaseAttestationTests(unittest.TestCase):
     the build job could not make one - and two editions are what made that worth closing: a
     second archive is a second subject, and a step naming only the first would publish the
     other unattested with every check green. The setup programs (build/make_setup.py) are two more.
+
+    The files are those of the editions the release publishes (build/make_release.py, PUBLISHED_EDITIONS):
+    the standard edition's alone since the maintainer's decision of 2026-12-13 ("표준판만 먼저 (추천)"), the
+    advanced lines left in the workflow as comments. The job is read without its comment lines, so a
+    commented-out line never passes for one that runs, and no advanced file is named by one that does.
     """
 
-    ARCHIVES = ("STANDARD_ZIP", "ADVANCED_ZIP")
-    SETUPS = ("STANDARD_SETUP", "ADVANCED_SETUP")
+    PUBLISHED = _published_editions()
+    ARCHIVES = tuple("%s_ZIP" % edition.upper() for edition in PUBLISHED)
+    SETUPS = tuple("%s_SETUP" % edition.upper() for edition in PUBLISHED)
     FILES = ARCHIVES + SETUPS
 
     def setUp(self):
         self.source = text("release.yml")
-        self.publish = job(self.source, "publish")
+        self.publish = _running(job(self.source, "publish"))
+
+    def test_the_first_release_carries_the_standard_edition_alone(self):
+        self.assertEqual(self.PUBLISHED, ("standard",))
+        self.assertEqual(self.FILES, ("STANDARD_ZIP", "STANDARD_SETUP"))
+        self.assertNotIn("ADVANCED_", self.publish)
 
     def step(self, name):
         start = self.publish.index("- name: %s\n" % name)
@@ -205,12 +245,14 @@ class ReleaseAttestationTests(unittest.TestCase):
 
     def test_one_step_attests_every_archive(self):
         self.assertEqual(self.source.count("uses: actions/attest-build-provenance@"), 1)
-        step = self.step("Attest the archives")
+        step = self.step("Attest the archives") + "\n"
         self.assertIn("uses: actions/attest-build-provenance@", step)
         subjects = re.search(r"subject-path: \|\n((?:            \S.*\n?)+)", step)
         self.assertIsNotNone(subjects, "the attestation names no list of subjects")
+        # Each edition's archive, then its setup program: the standard edition's alone for now.
         self.assertEqual([line.strip() for line in subjects.group(1).splitlines()],
-                         ["${{ env.%s }}" % name for name in self.FILES])
+                         ["${{ env.%s }}" % name for edition in self.PUBLISHED
+                          for name in ("%s_ZIP" % edition.upper(), "%s_SETUP" % edition.upper())])
 
     def test_only_the_publish_job_can_attest(self):
         for grant in ("id-token: write", "attestations: write"):
@@ -234,7 +276,7 @@ class ReleaseAttestationTests(unittest.TestCase):
                          [form % ("$" + name) for name in self.FILES for form in ("%s", "%s.sha256")])
 
     def test_every_file_is_checked_again_here(self):
-        self.assertIn('for file in "$STANDARD_ZIP" "$ADVANCED_ZIP" "$STANDARD_SETUP" "$ADVANCED_SETUP"; do',
+        self.assertIn('for file in %s; do' % " ".join('"$%s"' % name for name in self.FILES),
                       self.step("Check it again, here"))
 
 
@@ -663,7 +705,8 @@ class TagsAreFetchedWhereTheSuiteRunsTests(unittest.TestCase):
         return found
 
     def test_the_set_of_workflows_that_run_the_suite_is_known(self):
-        self.assertEqual([name for name, _ in self.workflows_that_run_the_suite()], ["test.yml"])
+        # The release runs it too, in its test job, since it was enabled for the first release (2026-12-13).
+        self.assertEqual([name for name, _ in self.workflows_that_run_the_suite()], ["release.yml", "test.yml"])
 
     def test_each_of_them_checks_out_the_tags(self):
         for name, text in self.workflows_that_run_the_suite():

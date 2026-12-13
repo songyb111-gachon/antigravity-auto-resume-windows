@@ -142,6 +142,13 @@ LAUNCHER_FILES = ("Install.cmd", "Uninstall.cmd", "README.txt", "install.ps1")
 # The editions (src/antigravity_auto_resume/domain/plug.py, Edition). The advanced one is the standard
 # one plus what follows, and nothing is ever taken away from either.
 EDITIONS = ("standard", "advanced")
+# The editions a release publishes: both are still built here on request, and only these go out. The
+# maintainer, 2026-12-13 (plans/DECISIONS.md): the first release carries the standard edition only, and
+# the advanced edition follows once its capabilities are re-judged for Antigravity - "표준판만 먼저 (추천)".
+# The release notes' download links follow this (build/release_notes.py); the release workflow's steps
+# for the advanced edition are commented out to match, and tests/test_convergence.py holds the two
+# together. Putting the advanced edition back is adding it here and undoing those comments.
+PUBLISHED_EDITIONS = ("standard",)
 # The advanced package and skill. Core takes the package only from beside itself, in the same
 # `src` directory (src/antigravity_auto_resume/edition.py), so that is where the payload puts it; the
 # skill goes beside the standard one, where Codex reads the plugin's skills.

@@ -406,7 +406,7 @@ class PinnedPathTests(unittest.TestCase):
         strings cache on five files by name, and hashes "-" for one that is missing -
         silently serving a stale language."""
         names = {
-            ".github/workflows-disabled/release.yml": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
+            ".github/workflows/release.yml": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
             "scripts/bootstrap.ps1": ["payload/app/src/antigravity_auto_resume/mcpserver.py",
                                       "antigravity_auto_resume\\controlcli.py"],
         }

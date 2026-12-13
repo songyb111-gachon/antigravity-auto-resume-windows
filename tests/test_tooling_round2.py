@@ -291,14 +291,18 @@ class StampedBuildTests(unittest.TestCase):
         self.assertLess(build.index("normalizer $exe"), build.index("$stamper"))
         self.assertLess(build.index("Remove-Item -LiteralPath ($exe + '.stamp')"), build.index("& $csc"))
 
-    def test_the_release_workflow_builds_both_editions_before_packing(self):
-        """CI makes the stamps itself: make_gui.ps1 for both editions in the build job, ahead of the
-        steps that run make_release, and a stamp is not an executable for the reproducibility step."""
+    def test_the_release_workflow_builds_the_published_editions_before_packing(self):
+        """CI makes the stamps itself: make_gui.ps1 for each edition it publishes in the build job, ahead of
+        the steps that run make_release, and a stamp is not an executable for the reproducibility step. The
+        standard edition alone for the first release (the maintainer, 2026-12-13); the advanced lines are
+        comments until it comes back."""
         release = _workflow_path("release.yml").read_text(encoding="utf-8")
-        built = release.index("./build/make_gui.ps1 -Edition advanced")
-        for packing in ("make_release.py --edition standard", "make_release.py --edition advanced"):
-            self.assertLess(built, release.index(packing))
-        self.assertIn("Get-ChildItem build -Filter *.exe", release)
+        running = "\n".join(line for line in release.splitlines() if not line.lstrip().startswith("#"))
+        built = running.index("./build/make_gui.ps1\n")
+        self.assertLess(built, running.index("make_release.py --edition standard"))
+        self.assertNotIn("-Edition advanced", running)
+        self.assertNotIn("make_release.py --edition advanced", running)
+        self.assertIn("Get-ChildItem build -Filter *.exe", running)
 
     def test_the_stamps_are_not_committed(self):
         self.assertIn("build/*.stamp", (ROOT / ".gitignore").read_text(encoding="utf-8"))

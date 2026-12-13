@@ -312,7 +312,7 @@ class WorkflowShapeTests(unittest.TestCase):
         tests = (WORKFLOWS / "test.yml").read_text(encoding="utf-8")
         counts = edition_parts(job(tests, "test"))
         counts["release"] = declared_parts(job(tests, "main-tree"))
-        self.assertEqual(declared_parts(job((DISABLED_WORKFLOWS / "release.yml").read_text(encoding="utf-8"), "test")),
+        self.assertEqual(declared_parts(job((WORKFLOWS / "release.yml").read_text(encoding="utf-8"), "test")),
                          counts["release"])
         self.assertEqual(parts.parse_parts(call[0].split("--parts ")[1].split(" ")[0]), counts)
 

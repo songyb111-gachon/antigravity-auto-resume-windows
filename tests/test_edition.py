@@ -694,7 +694,7 @@ class EditionLaneTests(unittest.TestCase):
         self.assertIn("python -m compileall -q src tests scripts advanced", self.text)
 
     def test_the_release_runs_the_advanced_tests_before_it_builds(self):
-        release = (ROOT / ".github" / "workflows-disabled" / "release.yml").read_text(encoding="utf-8")
+        release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         start = release.index("- name: Run the automated test suite, this part")
         step = release[start:release.index("\n\n", start)]
         self.assertIn("--lane release", step)
