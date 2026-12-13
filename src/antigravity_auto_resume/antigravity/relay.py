@@ -20,6 +20,7 @@ from .history import conversation_is_idle
 REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v1"
 RESULT_FORMAT = "antigravity-auto-resume-relay-result-v1"
 BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v1"
+ENV_RELAY_EDITION = "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"
 ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")
 OUTCOME = re.compile(r"sent|timeout|expired|withdrawn|refused:[a-z_]+|failed:-?[0-9]+")
@@ -233,9 +234,42 @@ def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | s
     sidecar = json.loads((templates / "sidecars" / "relay" / "sidecar.json").read_text(encoding="utf-8"))
     sidecar["command"] = str(python)
     sidecar["args"] = [str(source) if arg == "@APP_SRC@" else arg for arg in sidecar["args"]]
+    from .. import edition
+
     sidecar["env"][ENV_RELAY_HOME] = str(product)
+    sidecar["env"][ENV_RELAY_EDITION] = edition.name().value
     hooks = json.loads((templates / "hooks.json").read_text(encoding="utf-8"))
     hooks["antigravity-auto-resume-passive-stop"]["Stop"][0]["command"] = (
         '"%s" -I -B "%s" "%s" "%s"' % hook_paths
     )
     return {"sidecars/relay/sidecar.json": sidecar, "hooks.json": hooks}
+
+
+def plugin_copy(home: Path | None, product: Path, installed: str) -> dict:
+    """Read the installed plugin's rendered edition and its binding to this installation."""
+    result = {"installed": installed, "copy": None, "matches": False, "state": "unreadable"}
+    if home is None:
+        return result
+    root = paths.plugins_root({paths.ENV_ANTIGRAVITY_HOME: str(home)})
+    folder = root / "antigravity-auto-resume"
+    sidecar = folder / "sidecars" / "relay" / "sidecar.json"
+    try:
+        for path in (root.parent.parent, root.parent, root, folder, sidecar.parent.parent, sidecar.parent):
+            paths.assert_safe_read_path(path)
+            if config.is_link(path):
+                return result
+        folder.stat()
+    except FileNotFoundError:
+        return dict(result, state="missing")
+    except (OSError, ValueError):
+        return result
+    if read_json(folder / "plugin.json").get("name") != folder.name:
+        return result
+    env = read_json(sidecar).get("env")
+    if not isinstance(env, dict) or env.get(ENV_RELAY_EDITION) not in ("standard", "advanced"):
+        return result
+    copy = env[ENV_RELAY_EDITION]
+    bound = env.get(ENV_RELAY_HOME)
+    if not isinstance(bound, str) or os.path.normcase(bound) != os.path.normcase(str(product)):
+        return dict(result, copy=copy, state="other_installation")
+    return dict(result, copy=copy, matches=copy == installed, state="present")

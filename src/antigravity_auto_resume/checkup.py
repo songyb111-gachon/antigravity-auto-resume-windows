@@ -1,31 +1,21 @@
-"""The Diagnostics check (v0.6.16-beta.3): why a failed turn is not taken up, answered by the watcher itself.
+"""Read-only reasons why the watcher did or did not take up recent Desktop stops.
 
-It replaces the two one-click scripts issue #27 was diagnosed with. The second of those copied the watcher's
-rule for whose conversations count - an old one, 'user' only - and so told a person a conversation the
-watcher took up was not one it would. This copies no rule: every verdict is the watcher's own function,
-asked on the spot -
+The Desktop reader supplies each stop and its refusal reason. The engine supplies the
+remaining policy reasons, with matching records from the same Desktop home. Conversation
+identifiers in the result are aliases local to this report.
 
-* how Codex recorded each recent conversation's latest turn, and whether the failure scan brings it, and
-  why not (codex/history.py `passed_over`, the read and the order `latest_failures` decides in);
-* for one it brings, every other reason it is still not taken up - the engine's own (engine/detect.py
-  `not_taken_up`, `detection_since`) over the product's own records, with the Settings in force;
-* the conversations whose turns Codex records under another id (issue #30), each Codex home the watcher
-  knows with when its databases were last written, how many cloud tasks the app knows (they cannot be
-  recovered yet), the last usage reading, how notices reach the person now, the Codex version and its
-  compatibility, and the last skip lines the watcher wrote (logbook.skipped).
-
-Read only, everywhere: nothing is written, sent or started, and no process is asked anything (B12) - which
-home the app writes to now is told by its databases' last write times alone. Content-free: no title,
-message or prompt is read; conversation ids are aliases valid only in one result (diagnostics.Redactor);
-another home is a number, never its folder or the alias a person gave it.
+Read only, everywhere: nothing is written, sent or started, and no process is asked anything.
+Content-free: no title, message or prompt goes into the result; another home is a number, never its folder.
 """
 from __future__ import annotations
 
 import time
 
 from . import l10n, notice_presence, notify, settings as settings_module
+from .antigravity import AntigravitySource, paths as desktop
 from .domain.errors import HistoryNotYet
-from .diagnostics import Redactor, _compatibility
+from .runtime.homes import desktop_home
+from .diagnostics import Redactor
 from .domain import skips
 from .engine import Engine
 
@@ -124,21 +114,29 @@ def _conversations(control, sources, engine_for, now, redact):
             home = {"home": label, "state_written": None, "history_written": None, "current": False,
                     "readable": True, "cloud_tasks": None}
             try:
-                home.update(source.written())
-                home["cloud_tasks"] = source.cloud_tasks()
+                if isinstance(source, AntigravitySource):
+                    home["history_written"] = desktop.assert_safe_read_path(desktop.summaries_db(source.home)).stat().st_mtime
+                else:
+                    home.update(source.written())
+                    home["cloud_tasks"] = source.cloud_tasks()
             except Exception:
                 home["readable"] = False
             homes.append(home)
             engine = engine_for(store, source)
             since = engine.detection_since(stored)
             try:
-                read = source.passed_over(since, now - HOURS * 3600, every_status=True, newest=NEWEST,
-                                          deadline=deadline)
+                if isinstance(source, AntigravitySource):
+                    read = source.diagnostic_turns(since, now - HOURS * 3600, newest=NEWEST, deadline=deadline)
+                else:
+                    read = source.passed_over(since, now - HOURS * 3600, every_status=True, newest=NEWEST,
+                                              deadline=deadline)
             except HistoryNotYet:
                 continue        # v0.6.26 final: a fresh home, read and holding nothing yet - its history written "never"
             except Exception:
                 home["readable"] = False
                 continue
+            if read.get("unreadable"):
+                home["readable"] = False
             left["conversations"] += read["more"]
             left["unchecked"] += read["unchecked"]
             for entry in read["passed"]:
@@ -148,15 +146,16 @@ def _conversations(control, sources, engine_for, now, redact):
                        "turns_under": redact.alias(entry["turns_id"], "thread") if entry["turns_id"] else None,
                        "brought": entry["status"] == "failed" and entry["reason"] is None,
                        "remaining": [], "records": []}
+                row["records"] = [record["state"] for record in records
+                                  if record["thread_id"] == entry["thread_id"]
+                                  and record["turn_id"] == entry["turn_id"]
+                                  and record.get("home_key", "") == engine.home_key]
                 if row["brought"]:
                     if not stored["enabled"] or engine.managed.disable_auto_resume:
                         row["remaining"].append(skips.RECOVERY_OFF)
                     why = engine.not_taken_up(entry)
                     if why is not None:
                         row["remaining"].append(why[0])
-                    row["records"] = [record["state"] for record in records
-                                      if record["thread_id"] == entry["thread_id"]
-                                      and record["turn_id"] == entry["turn_id"]]
                 found.append(row)
     written = [home["history_written"] for home in homes if home["history_written"] is not None]
     for home in homes:
@@ -182,8 +181,9 @@ def _summary(rows, watcher_running, cloud):
 
 
 def sources_for(control) -> list:
-    """The retired Codex detection report has no Desktop reader until its surface is ported."""
-    return []
+    """Read the watcher's single Desktop home."""
+    home = desktop_home()
+    return [(None, AntigravitySource(home))] if home is not None else []
 
 
 def for_bundle(control):
@@ -197,7 +197,8 @@ def run(control, sources=None, *, now=None, redact=None, locale=None, presence=N
     Interface language by default), the summary first. `sources` are (label, LocalSource) for each Codex
     home the watcher knows (`sources_for`, the default)."""
     now = time.time() if now is None else now
-    sources = sources_for(control) if sources is None else sources
+    local = sources is None
+    sources = sources_for(control) if local else sources
     redact = redact or Redactor()
     if locale is None:
         try:
@@ -213,7 +214,8 @@ def run(control, sources=None, *, now=None, redact=None, locale=None, presence=N
     held = control.managed()
 
     def engine_for(store, source):
-        engine = Engine(store, source, None, clock=lambda: now)
+        key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else ""
+        engine = Engine(store, source, None, clock=lambda: now, home_key=key)
         engine.apply_policy(values, held)
         return engine
 
@@ -227,23 +229,20 @@ def run(control, sources=None, *, now=None, redact=None, locale=None, presence=N
         notices = (presence or _presence)()
     except Exception:
         notices = {"route": None, "do_not_disturb": None, "app_allowed": None}
-    codex = {"version": None, "tier": None, "engine_found": False}
-    if sources:
-        try:
-            compat = _compatibility(control)
-            engine_view = compat.get("engine") or {}
-            codex = {"version": engine_view.get("version"), "tier": compat.get("overall"),
-                     "engine_found": bool(engine_view.get("found"))}
-        except Exception:
-            pass
+    facts = {key: value for key, value in (status.get("desktop") or {}).items() if key not in ("home", "identity")}
+    if not local:
+        facts = None
     cloud = [home["cloud_tasks"] for home in homes if isinstance(home["cloud_tasks"], int)]
     # An unconnected reader has no evidence about the recent conversations.
     summary = _summary(rows, running, sum(cloud)) if sources else "unknown"
+    if local and not any(row["status"] == "failed" for row in rows) and (
+            left["unchecked"] or not all(home["readable"] for home in homes)):
+        summary = "unknown"
     result = {"summary": summary, "watcher_running": running,
               "conversations": rows, "left_out": left,
               "split": sorted({(row["thread"], row["turns_under"]) for row in rows if row["turns_under"]}),
               "homes": homes, "cloud_tasks": sum(cloud) if cloud else None,
-              "usage": _usage(status, now), "notices": notices, "codex": codex,
+              "usage": _usage(status, now), "notices": notices, "desktop": facts,
               "skips": _skip_lines(control, redact)}
     result["split"] = [{"thread": thread, "turns_under": other} for thread, other in result["split"]]
     result["lines"] = lines(result, now, locale)
@@ -285,7 +284,7 @@ def lines(result, now, locale) -> list:
                                category=" (%s)" % row["category"] if row["category"] else "", verdict=verdict))
     said.append("")
     said.append(t("check.part2"))
-    brought = [row for row in result["conversations"] if row["brought"]]
+    brought = [row for row in result["conversations"] if row["brought"] or row["records"]]
     if not brought:
         said.append("  " + t("check.part2_none"))
     for row in brought:
@@ -298,26 +297,32 @@ def lines(result, now, locale) -> list:
         for code in held:
             said.append("  " + t("check.held", thread=row["thread"], reason=_reason(code, None, locale)))
     said.append("")
-    said.append(t("check.split_title"))
-    if not result["split"]:
-        said.append("  " + t("check.split_none"))
-    for pair in result["split"]:
-        said.append("  " + t("check.split_row", thread=pair["thread"], other=pair["turns_under"]))
-    said.append("")
-    said.append(t("check.homes_title"))
+    desktop_check = result["desktop"] is not None
+    if not desktop_check:
+        said.append(t("check.split_title"))
+        if not result["split"]:
+            said.append("  " + t("check.split_none"))
+        for pair in result["split"]:
+            said.append("  " + t("check.split_row", thread=pair["thread"], other=pair["turns_under"]))
+        said.append("")
+    said.append(t("check.desktop_history" if desktop_check else "check.homes_title"))
     for home in result["homes"]:
-        name = t("check.home_default") if home["home"] is None else t("check.home_other", n=str(home["home"]))
+        name = (t("check.desktop_home") if desktop_check else t("check.home_default")
+                if home["home"] is None else t("check.home_other", n=str(home["home"])))
         if not home["readable"]:
             said.append("  " + t("check.home_unreadable", home=name))
             continue
-        said.append("  " + t("check.home_row", home=name,
-                               state=_ago(None if home["state_written"] is None else now - home["state_written"], locale),
-                               history=_ago(None if home["history_written"] is None
-                                            else now - home["history_written"], locale),
-                               current=t("check.home_current") if home["current"] else ""))
+        history = _ago(None if home["history_written"] is None else now - home["history_written"], locale)
+        if desktop_check:
+            said.append("  " + t("check.desktop_history_written", home=name, history=history))
+        else:
+            said.append("  " + t("check.home_row", home=name, history=history,
+                                  state=_ago(None if home["state_written"] is None else now - home["state_written"], locale),
+                                  current=t("check.home_current") if home["current"] else ""))
     said.append("")
     count = result["cloud_tasks"]
-    said.append(t("check.cloud", count=str(count)) if count else t("check.cloud_none"))
+    if not desktop_check:
+        said.append(t("check.cloud", count=str(count)) if count else t("check.cloud_none"))
     usage = result["usage"]
     if usage["read"]:
         # The share USED of each window, as Codex reported it - a diagnosis (the owner, 2026-11-18): the word "used" is
@@ -334,9 +339,10 @@ def lines(result, now, locale) -> list:
                   route=t("check.route." + notices["route"]) if notices["route"] else t("check.unknown"),
                   dnd=word(notices["do_not_disturb"], "check.on", "check.off"),
                   allowed=word(notices["app_allowed"], "check.allowed", "check.blocked")))
-    codex = result["codex"]
-    said.append(t("check.codex", version=codex["version"] or t("check.unknown"), tier=codex["tier"] or t("check.unknown"),
-                  found=t("check.found") if codex["engine_found"] else t("check.not_found")))
+    facts = result["desktop"] or {}
+    said.append(t("check.desktop", version=facts.get("version") or t("check.unknown"),
+                  relay=t("desktop.relay." + facts.get("relay", "unknown")),
+                  agy=word(facts.get("agy_found"), "check.found", "check.not_found")))
     said.append("")
     said.append(t("check.skips_title"))
     if not result["skips"]:

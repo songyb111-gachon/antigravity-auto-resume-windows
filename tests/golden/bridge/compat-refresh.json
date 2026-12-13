@@ -2,293 +2,48 @@
   "command": "compat-refresh",
   "cases": [
     {
-      "case": "the bootstrap refreshed the data",
+      "case": "the relay is off",
       "argument": {},
       "reply": {
         "ok": true,
         "result": {
           "answer": "refreshed",
-          "sequence": 2,
+          "sequence": null,
           "reason": null,
           "compatibility": {
-            "status": "absent",
-            "overall": "unknown",
-            "acting": null,
-            "checked_at": null,
-            "engine": {
-              "found": false,
-              "version": null
-            },
-            "data": null,
-            "checks": {
-              "official_location": "UNAVAILABLE",
-              "version_runs": "UNAVAILABLE",
-              "single_candidate": "UNAVAILABLE",
-              "queue_flags": "UNAVAILABLE",
-              "state_schema": "UNAVAILABLE",
-              "history_schema": "UNAVAILABLE",
-              "queue_schema": "UNAVAILABLE",
-              "projection_table": "UNAVAILABLE",
-              "sessions_directory": "UNAVAILABLE",
-              "lock_directory": "UNAVAILABLE",
-              "restart_manager": "UNAVAILABLE",
-              "protocol_usage_method": "UNAVAILABLE",
-              "protocol_delete_method": "UNAVAILABLE",
-              "app_server_matched": "UNAVAILABLE"
-            },
-            "capabilities": {
-              "engine_present": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "exact_thread_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_limit_detection": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_reset_hint": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_probe": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "thread_eligibility": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "loaded_state_detection": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "recovery_turn_tracking": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "queue_withdraw": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "outcome_observation": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "transient_classification": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "projection_freshness": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "empty_response_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "not_loaded_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "goal_continuation": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "subagent_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              }
-            },
-            "live": false,
-            "reported": {
-              "state": "unavailable",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
-              "both": 0
-            }
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "agy_found": false,
+            "home": "<scratch>\\desktop",
+            "identity": null
           }
         }
       }
     },
     {
-      "case": "the bootstrap's line and its exit code disagree",
+      "case": "the relay is reachable",
       "argument": {},
       "reply": {
         "ok": true,
         "result": {
-          "answer": "failed",
+          "answer": "refreshed",
           "sequence": null,
           "reason": null,
           "compatibility": {
-            "status": "absent",
-            "overall": "unknown",
-            "acting": null,
-            "checked_at": null,
-            "engine": {
-              "found": false,
-              "version": null
-            },
-            "data": null,
-            "checks": {
-              "official_location": "UNAVAILABLE",
-              "version_runs": "UNAVAILABLE",
-              "single_candidate": "UNAVAILABLE",
-              "queue_flags": "UNAVAILABLE",
-              "state_schema": "UNAVAILABLE",
-              "history_schema": "UNAVAILABLE",
-              "queue_schema": "UNAVAILABLE",
-              "projection_table": "UNAVAILABLE",
-              "sessions_directory": "UNAVAILABLE",
-              "lock_directory": "UNAVAILABLE",
-              "restart_manager": "UNAVAILABLE",
-              "protocol_usage_method": "UNAVAILABLE",
-              "protocol_delete_method": "UNAVAILABLE",
-              "app_server_matched": "UNAVAILABLE"
-            },
-            "capabilities": {
-              "engine_present": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "exact_thread_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_limit_detection": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_reset_hint": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "usage_probe": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "thread_eligibility": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "loaded_state_detection": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "recovery_turn_tracking": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "queue_withdraw": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "outcome_observation": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "transient_classification": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "projection_freshness": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "conservative"
-              },
-              "empty_response_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "not_loaded_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "goal_continuation": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              },
-              "subagent_recovery": {
-                "state": "UNKNOWN",
-                "reason": "report_absent",
-                "source": "local",
-                "tier": "unsupported"
-              }
-            },
-            "live": false,
-            "reported": {
-              "state": "unavailable",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
-              "both": 0
-            }
+            "home_found": true,
+            "relay": "on",
+            "relay_reachable": true,
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "agy_found": true,
+            "home": "<scratch>\\desktop",
+            "identity": [
+              1234,
+              1799999970.0
+            ]
           }
         }
       }

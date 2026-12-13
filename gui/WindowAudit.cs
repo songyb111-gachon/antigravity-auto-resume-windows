@@ -130,18 +130,9 @@ namespace AntigravityAutoResume
                     form.BuildEditors(schema, current);
                     // Held by the window, so each page is filled from it as the page is built (PageFor).
                     if (snapshot != null) form.ApplySnapshot(snapshot);
-                    // The Diagnostics page's Codex compatibility card with the most it shows: the view the reply carries
-                    // beside the dashboard's own parts, when it carries one (the bridge answers it on its own, so the card
-                    // keeps it for when it is built), and beside its button the longest answer a refresh can give.
+                    // The Desktop facts arrive separately from the Dashboard snapshot.
                     var compatibility = snapshot == null ? null : Map(snapshot, "compatibility");
-                    if (compatibility != null) form.ApplyCompatibility(compatibility, false);
-                    string longest = "";
-                    foreach (string outcome in new[] { "refreshed", "refused", "unavailable", "incomplete", "failed", "busy" })
-                    {
-                        string said = form.CompatibilitySaid(outcome, "1234", "unevidenced_verified");
-                        if (said.Length > longest.Length) longest = said;
-                    }
-                    form.SetCompatNote(longest);
+                    if (compatibility != null) form.ApplyCompatibility(compatibility);
                     foreach (string page in PageOrder)
                     {
                         form.ShowPage(page);

@@ -442,7 +442,9 @@ def fullest_snapshot(now: float) -> dict:
                                    "usage": fullest_usage(now),
                                    # and, before it on the same line, that the watcher has kept this PC awake since
                                    # a time on another day - said with its date too (WaitingLine).
-                                   "awake_since": now - 2 * 86400 - 3600}},
+                                   "awake_since": now - 2 * 86400 - 3600},
+                       # The Desktop's facts: Right now says the relay's state (DashboardData.cs ApplySnapshot).
+                       "desktop": fullest_compatibility(now)},
             "week": {"interruptions_detected": 128, "continuations_submitted": 117, "pending": len(waiting),
                      "outcomes": {"recovered": 96}, "success_rate": 0.82},
             "pending": waiting, "history": waiting + history,
@@ -462,23 +464,13 @@ def fullest_usage(now: float) -> dict:
 
 
 def fullest_compatibility(now: float) -> dict:
-    """A Compatibility Registry view, as the bridge's `compatibility` command answers, with the most the Diagnostics
-    page's card shows: every part the registry offers, in each of its four states, a long engine version, refreshed
-    data that has expired, and a watcher still acting on what it found when it started - every line the card adds."""
-    from antigravity_auto_resume import compat
-    capabilities = {}
-    for index, (name, (checks, tier)) in enumerate(compat.CAPABILITIES.items()):
-        state = ("VERIFIED", "COMPATIBLE", "INCOMPATIBLE", "UNKNOWN")[index % 4] if checks else "UNKNOWN"
-        capabilities[name] = {"state": state, "source": "cache" if state in ("VERIFIED", "INCOMPATIBLE") else "local",
-                              "tier": tier,
-                              "reason": {"VERIFIED": "registry_verified", "COMPATIBLE": "local_checks_passed",
-                                         "INCOMPATIBLE": "registry_incompatible",
-                                         "UNKNOWN": "local_check_unavailable"}[state] if checks else "not_implemented"}
-    return {"status": "ok", "overall": "incompatible", "acting": "structurally_compatible", "checked_at": now - 90,
-            "live": False, "engine": {"found": True, "version": "codex-cli 0.155.0-alpha.123456789.987654321"},
-            "data": {"bundled": "ok", "bundled_sequence": 1, "cache": "expired", "cache_sequence": 123456,
-                     "cache_origin": "main", "fetched_at": now - 200 * 86400, "source": "cache", "expired": True},
-            "checks": {name: "PASS" for name in compat.CHECKS}, "capabilities": capabilities}
+    """The Desktop's facts, as the bridge's `compatibility` command answers (wire.DesktopView), with the most the
+    Diagnostics page's card shows: a deep conversation folder, a version at its longest, the relay on and reachable -
+    the longest of the relay's words - and the quota CLI found."""
+    return {"home_found": True, "relay": "on", "relay_reachable": True, "app": "Antigravity",
+            "version": "2.38.123456789.987654321", "agy_found": True,
+            "home": r"C:\Users\Example User\AppData\Local\Some Very Long Folder Name\.gemini\antigravity",
+            "identity": [4242, now - 90]}
 
 
 def overview_states(now: float) -> list:
@@ -498,6 +490,11 @@ def overview_states(now: float) -> list:
         status["watcher_running"] = running
         status["watcher"].update(running=bool(running), ticking=ticking, engine_state=engine,
                                  last_tick_at=0 if ago is None else now - ago)
+        # Right now says the relay's state: off with no watcher, unknown when that cannot be told, stale when it stopped
+        # beating, on otherwise.
+        status["desktop"]["relay"] = ("unknown" if running is None else "off" if not running
+                                      else "stale" if not ticking else "on")
+        status["desktop"]["relay_reachable"] = status["desktop"]["relay"] == "on"
         return reply
 
     idle = copy.deepcopy(fullest)
@@ -1576,10 +1573,8 @@ class LayoutProbeCase(unittest.TestCase):
         # And a reopen note no save card could hold, which the audit shows at the window's narrowest.
         canary = dict(l10n.catalog("en"), **{"field.theme": "W" * 400,
                                               "note.reopen_pending": " ".join(["The window reopens."] * 60),
-                                              # The Diagnostics page's compatibility card, measured too.
-                                              "compat.source.cache": "V" * 400,
-                                              # And a callout on it (v0.6.10), which no card could hold.
-                                              "compat.cache.expired": "X" * 400})
+                                              # The Diagnostics page's Desktop card, measured too.
+                                              "desktop.agy": "V" * 400})
         (work / "strings-canary.json").write_text(json.dumps(reply("en", canary)), encoding="utf-8")
         cramped = dict(l10n.catalog("en"), **{"overview.waiting_count": " ".join(["{n} waiting"] * 60)})
         (work / "strings-cramped.json").write_text(json.dumps(reply("en", cramped)), encoding="utf-8")
@@ -1591,11 +1586,11 @@ class LayoutProbeCase(unittest.TestCase):
         (work / "snapshot-first.json").write_text(json.dumps(first_installation(now), ensure_ascii=False), encoding="utf-8")
         (work / "states.json").write_text(json.dumps(overview_states(now), ensure_ascii=False), encoding="utf-8")
         unheard = copy.deepcopy(fullest)
-        unheard["status"]["watcher"]["engine_state"] = " ".join(["a-state-this-window-has-no-word-for"] * 12)
+        unheard["status"]["desktop"]["relay"] = " ".join(["a-state-this-window-has-no-word-for"] * 12)
         (work / "states-canary.json").write_text(json.dumps([["the fullest", fullest], ["an unheard-of engine", unheard]]),
                                                  encoding="utf-8")
         longer = copy.deepcopy(fullest)
-        longer["status"]["watcher"]["engine_state"] = " ".join(["a-state-this-window-has-no-word-for"] * 2)
+        longer["status"]["desktop"]["relay"] = " ".join(["a-state-this-window-has-no-word-for"] * 2)
         (work / "states-line-canary.json").write_text(
             json.dumps([["the fullest", fullest], ["an engine state a line longer", longer]]), encoding="utf-8")
         (work / "heights.json").write_text(json.dumps([case for case, _ in HEIGHTS]), encoding="utf-8")
@@ -1700,11 +1695,9 @@ class LayoutAuditTests(LayoutProbeCase):
                       "the note shown before the window's new width reached the save card went unreported, "
                       "so a quiet report on that order proves nothing")
         self.assertRegex(self.answer["canary"], r"diagnostics/.*Label'VVVV",
-                         "the compatibility card's data in force, 400 characters wide, went unreported, so a quiet "
+                         "the Desktop card's fact, 400 characters wide, went unreported, so a quiet "
                          "report on the card proves nothing")
-        self.assertRegex(self.answer["canary"], r"diagnostics/.*SoftCallout'XXXX[^\n]* :: a word needs ",
-                         "a callout's notice, 400 characters wide, went unreported, so a quiet report on the "
-                         "callouts proves nothing")
+        # The Codex compatibility card's callouts (v0.6.10) went with the card; Diagnostics has no callout left to try.
 
     def test_the_save_card_holds_the_reopen_note_whichever_order_the_window_came_to_its_width(self):
         """The card's height is worked out when the note is shown, and a window that has just been made

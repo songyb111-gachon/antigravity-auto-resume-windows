@@ -2,38 +2,41 @@
   "command": "plugin-copy",
   "cases": [
     {
-      "case": "Codex keeps no copy of the plugin",
+      "case": "the Desktop plugin is missing",
       "argument": null,
       "reply": {
         "ok": true,
         "result": {
           "installed": "standard",
           "copy": null,
-          "matches": true
+          "matches": false,
+          "state": "missing"
         }
       }
     },
     {
-      "case": "Codex's copy is the same edition",
+      "case": "the Desktop copy is the same edition",
       "argument": null,
       "reply": {
         "ok": true,
         "result": {
           "installed": "standard",
-          "copy": null,
-          "matches": true
+          "copy": "standard",
+          "matches": true,
+          "state": "present"
         }
       }
     },
     {
-      "case": "Codex's copy is still the other edition's",
+      "case": "the Desktop copy is the other edition",
       "argument": null,
       "reply": {
         "ok": true,
         "result": {
           "installed": "standard",
-          "copy": null,
-          "matches": true
+          "copy": "advanced",
+          "matches": false,
+          "state": "present"
         }
       }
     }

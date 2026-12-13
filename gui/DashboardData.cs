@@ -637,8 +637,10 @@ namespace AntigravityAutoResume
                                        : S("diag.running", "running");
                     // Diagnostics says a stop with when; Right now without it (StoppedText).
                     string watcherFull = running != null && !Equals(running, true) ? StoppedText(watcher, true) : watcherText;
-                    string engine = Str(watcher, "engine_state") ?? "unknown";
-                    string engineText = S("engine." + engine, engine);
+                    var desktop = Map(status, "desktop");
+                    string relay = Str(desktop, "relay") ?? "unknown";
+                    // A relay word this window has no words for is said as itself, as the engine's state was.
+                    string relayText = S("desktop.relay." + relay, relay);
                     double last = Number(watcher, "last_tick_at");
                     // v0.6.11: under what is waiting, the last usage reading - and before it that the watcher keeps this PC
                     // awake while a task waits - in one line, whole in its tooltip and on Diagnostics (WaitingLine).
@@ -648,14 +650,13 @@ namespace AntigravityAutoResume
                     {
                         nowRecovery.Text = recovery;
                         nowWatcher.Text = watcherText;
-                        nowEngine.Text = engineText;
+                        nowEngine.Text = relayText;
                         nowLastCheck.Text = Ago(last);
                     }
                     if (diagVersion != null && Writes("diagnostics"))
                     {
                         ShowVersion(diagVersion, status);
                         diagWatcher.Text = watcherFull;
-                        diagEngine.Text = engineText;
                         diagLastCheck.Text = Ago(last);
                         // v0.6.11: the most private memory the watcher committed, in whole MB, rounded up (memguard.mib).
                         double peak = Number(watcher, "memory_peak");
@@ -794,7 +795,7 @@ namespace AntigravityAutoResume
             // placeholders, which say no more than these do.
             string unknown = S("diag.unknown", "unknown");
             foreach (Label label in new[] { nowRecovery, nowWatcher, nowEngine, nowLastCheck,
-                                            diagWatcher, diagEngine, diagLastCheck, diagRecovery })
+                                            diagWatcher, diagLastCheck, diagRecovery })
                 if (label != null) label.Text = unknown;
             string unreadable = S("pending.unavailable", "This cannot be read right now");
             if (pendingList != null) ShowUnreadableList(pendingList, pendingEmpty, unreadable);
@@ -1146,13 +1147,6 @@ namespace AntigravityAutoResume
             // v0.6.19 (the owner's decision of 2026-10-24): what the watcher read at a Retry now or a Rescan is said in Why it
             // is waiting (WithUsage), the one place on Pending for the usage readings; this note says what a click just did.
             string own = mine ? pendingNoteText ?? "" : "";
-            // v0.6.19 (the owner's decision of 2026-10-24): a Rescan's note goes on to say what its click did about Codex's
-            // usage - and, once the watcher has read it, what it read.
-            if (mine && pendingNoteFor == BulkNote && rescanNoteText != null && ReferenceEquals(pendingNoteText, rescanNoteText))
-            {
-                string usage = RescanReadText(rescanAskedAt - 5) ?? rescanUsageNote;
-                if (!string.IsNullOrEmpty(usage)) own = own.Length == 0 ? usage : own + " " + usage;
-            }
             SetNote(pendingNote, own);
         }
 
@@ -1379,7 +1373,6 @@ namespace AntigravityAutoResume
             if (versionsButton != null) versionsButton.Enabled = busy == 0 && !updatesManaged;
             UpdateWatcherButton();
             if (demoButton != null) demoButton.Enabled = busy == 0;
-            if (compatButton != null) compatButton.Enabled = busy == 0;
             if (saveButton != null) saveButton.Enabled = busy == 0;
             if (restoreButton != null) restoreButton.Enabled = busy == 0;
             // v0.6.12: and the header's Start watcher, which was live through every action. An install that has stopped

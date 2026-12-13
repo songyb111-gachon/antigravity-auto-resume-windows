@@ -153,6 +153,9 @@ class SettingsMixin:
         except ValueError as exc:
             raise settings.SettingsError(str(exc)) from None
 
+    def desktop_suggestion(self) -> dict:
+        return homefind.desktop_suggestion()
+
     def home_suggestion(self) -> dict:
         """v0.6.18: the Codex home Settings > Advanced offers to watch too (homefind.offer) - one this PC's Codex
         uses that is not watched yet and was not set aside - and whether it looks at all and every home is added.

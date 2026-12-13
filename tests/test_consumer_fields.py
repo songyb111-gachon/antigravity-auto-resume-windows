@@ -125,6 +125,8 @@ _RECEIVERS = {
         "windowPart": [("bridge:host-app", "result.bridge")],
         "hostPart": [("bridge:host-app", "result.watcher"), ("bridge:host-app", "result.bridge")],
     },
+    "gui/DashboardActions.cs": {"found": [("bridge:rescan", "result.records[]")]},
+    "gui/DashboardData.cs": {"desktop": [("bridge:status", "status.desktop"), ("bridge:dashboard", "status.desktop")]},
     "gui/SettingsApp.cs": {
         "reply": [("@", ""), REFUSAL],
         "result": [("@", "result")],
@@ -254,8 +256,6 @@ UNCHECKED = {
     ("gui/WindowRender.cs", "chrome", "key"): "the colours of the title bar round a dialog, by their names in the job "
                                                "(v0.6.20)",
     ("gui/DashboardData.cs", "map", "key"): "the accessor helpers themselves (Number, Str, Items, Map)",
-    ("gui/DashboardCompat.cs", "capabilities", "name"): "each capability the report carries, in the "
-                                                   "order the window lists them",
     ("gui/DashboardActions.cs", "gates", "name"): "each gate, in GateOrder, which "
                                             "tests/test_gui_decisions.py holds to machine.GATES",
     ("gui/SettingsPage.cs", "current", "name"): "each field the schema names, read back by that name",
@@ -304,16 +304,13 @@ KNOWN_DRIFT = {
 # the settings map, which the schema types instead - is simply not listed.
 from antigravity_auto_resume.control import wire  # noqa: E402
 
-_ROW, _COMPAT = wire.PendingRow, wire.CompatView
+_ROW = wire.PendingRow
 _TYPED = {
     "gui/Dashboard.cs": {
         "row": _ROW, "chosen": _ROW, "fresh": _ROW, "Tag": _ROW,
         "item": wire.TimelineEvent, "receipt": wire.Receipt,
         "status": wire.StatusSnapshot, "watcher": wire.WatcherView,
         "reading": wire.UsageReading, "window": wire.UsageWindow,
-        "view": _COMPAT, "live": _COMPAT, "report": _COMPAT, "compatLive": _COMPAT,
-        "engine": wire.CompatEngine, "data": wire.CompatData, "entry": wire.CompatCapability,
-        "reported": wire.CompatReported,
         "week": wire.Statistics, "stats": wire.Statistics, "outcomes": wire.Outcomes,
         "made": wire.DemoRow, "pending": wire.DemoRow, "demoHistory": wire.DemoRow, "line": wire.LogLine,
     },
@@ -326,6 +323,8 @@ _TYPED = {
         "offer": wire.PowerChoice, "choice": wire.PowerChoice, "powerView": wire.PowerView,
         "armed": wire.PowerArmed, "shown": wire.PowerShown, "last": wire.PowerLast,
     },
+    "gui/DashboardCompat.cs": {"view": wire.DesktopView},
+    "panel": {"view": wire.DesktopView},
     "gui/SettingsHomes.cs": {"view": wire.HomesView, "home": wire.HomeView, "suggestion": wire.HomeSuggestion},
 }
 TYPED = {(name, receiver): contract for name, table in _spread(_TYPED).items()
@@ -675,8 +674,8 @@ class ReadsAreFoundTests(unittest.TestCase):
                  for read in window_reads()}
         for expected in (("gui/Dashboard.cs", "row", "interruption_id"),
                          ("gui/Dashboard.cs", "watcher", "last_tick_at"),
-                         ("gui/Dashboard.cs", "reply", "result.answer"),
-                         ("gui/Dashboard.cs", "view", "data.cache_sequence"),
+                         ("gui/Dashboard.cs", "reply", "error_code"),
+                         ("gui/Dashboard.cs", "view", "relay"),
                          ("gui/SettingsApp.cs", "result", "refusal_code"),
                          ("gui/SettingsApp.cs", "field", "choices"),
                          ("gui/SettingsApp.cs", "status", "watcher_running"),
@@ -687,7 +686,7 @@ class ReadsAreFoundTests(unittest.TestCase):
     def test_the_panel_reads_are_found(self):
         found = {(read.receiver, ".".join(read.path + read.names)) for read in panel_reads()}
         for expected in (("payload", "settings"), ("payload", "error_code"), ("row", "thread_enabled"),
-                         ("DATA", "status.enabled"), ("view", "capabilities"), ("preview", "text")):
+                         ("DATA", "status.enabled"), ("view", "relay_reachable"), ("preview", "text")):
             self.assertIn(expected, found)
 
     def test_the_script_is_read_as_code(self):
@@ -705,7 +704,7 @@ class ReadsAreFoundTests(unittest.TestCase):
         # A helper handed a reply asks nothing itself, and is held to every reply.
         read = next(read for read in window_reads()
                     if read.file in ("gui/Dashboard.cs",) + HALVES["gui/Dashboard.cs"] and read.receiver == "reply"
-                    and read.path == ("result",) and read.names == ("answer",))
+                    and read.scope[0] == "Report" and read.names == ("error_code",))
         self.assertEqual(read.scope[1], ())
         # A script function is held to what the functions it calls ask too.
         read = next(read for read in panel_reads()

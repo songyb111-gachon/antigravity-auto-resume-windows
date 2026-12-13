@@ -189,17 +189,22 @@ class CheckNotices(TypedDict):
     app_allowed: bool | None
 
 
-class CheckCodex(TypedDict):
-    """The Codex engine as the Compatibility Registry's view has it."""
-    version: str | None
-    tier: str | None
-    engine_found: bool
-
-
 class CheckLeftOut(TypedDict):
     """What the check did not show: older conversations past its newest NEWEST, and those it had no time for."""
     conversations: int
     unchecked: int
+
+
+class DesktopView(TypedDict):
+    """Current Desktop facts. Home paths and relay identities are local-only."""
+    home_found: bool
+    relay: str
+    relay_reachable: bool
+    app: str | None
+    version: str | None
+    agy_found: bool
+    home: NotRequired[str | None]
+    identity: NotRequired[list[int | float] | None]
 
 
 class DetectionCheck(TypedDict):
@@ -214,7 +219,7 @@ class DetectionCheck(TypedDict):
     cloud_tasks: int | None
     usage: CheckUsage
     notices: CheckNotices
-    codex: CheckCodex
+    desktop: DesktopView | None
     skips: list[str]
     lines: list[str]
 
@@ -407,6 +412,7 @@ class StatusSnapshot(TypedDict):
     power_action: NotRequired[PowerView]
     # v0.6.15-beta: the Codex homes watched (homes.view); taken out of every MCP reply.
     codex_homes: HomesView
+    desktop: DesktopView
 
 
 class Outcomes(TypedDict):
@@ -552,8 +558,7 @@ class SchemaField(TypedDict):
 
 # Every contract, by name, for the test that holds each to the goldens.
 CONTRACTS = (RecordView, PendingRow, TimelineEvent, Receipt, UsageWindow, UsageReading, WatcherView,
-             StatusSnapshot, Outcomes, Statistics, CompatEngine, CompatData, CompatCapability,
-             CompatReported, CompatView, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
+             StatusSnapshot, DesktopView, Outcomes, Statistics, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
              StateAccessReply, HostAppPart, HostAppReply, PowerArmed, PowerShown, PowerLast, PowerView, PowerChoice, PowerOptions,
-             PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckNotices, CheckCodex, CheckLeftOut,
+             PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckNotices, CheckLeftOut,
              DetectionCheck)

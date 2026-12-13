@@ -34,3 +34,14 @@ def confirm_live_delivery(home: Path, conversation_id: str, marker: str) -> dict
         "reason": CONFIRMED if seen else NOT_SEEN,
         "awaits": AWAITS_MEASUREMENTS,
     }
+
+
+def user_input_after(parsed: dict, step_index: int) -> dict:
+    """Trusted USER_INPUT rows for a read-only comparison to the Desktop's steps database."""
+    users = {}
+    for row in parsed["user_inputs"]:
+        index = row["step_index"]
+        if type(index) is int and index > step_index:
+            # Two rows for an index make its sender and marker ambiguous.
+            users[index] = row if row["content_complete"] and index not in users else None
+    return users

@@ -259,18 +259,17 @@ class WatcherMixin:
                 # this version has not been tested on - or None: of no other watcher, and never of one not running.
                 "self_check": read_self_check(self.paths, status) if running is True else None}
 
+    def desktop_view(self, *, private: bool = True) -> dict:
+        from ..compat.views import desktop_view
+        from ..antigravity.paths import resolve_home
+
+        return desktop_view(self.paths, resolve_home(), private=private)
+
     def plugin_copy(self) -> dict:
-        """Which edition is installed here, and which edition the copy of this plugin Codex keeps is
-        (edition.cached_copy): what Diagnostics compares, on request, and says (v0.6.11). Read only, and
-        nothing is done about it: after an edition change the copy is replaced when the ChatGPT/Codex
-        app is closed and the installer runs again, and until then only the skill's text is the other
-        edition's - the tools run this installation's own program (gui/McpLauncher.cs). `copy` is None
-        where Codex keeps no copy, or it cannot be read; `matches` is False only for a copy of the other
-        edition."""
-        installed = edition.name().value
-        copy = edition.cached_copy(config.codex_home())
-        copy = copy.value if copy is not None else None
-        return {"installed": installed, "copy": copy, "matches": copy is None or copy == installed}
+        from ..antigravity import relay
+        from ..antigravity.paths import resolve_home
+
+        return relay.plugin_copy(resolve_home(), self.paths.home, edition.name().value)
 
     def startup_enabled(self) -> bool:
         try:
@@ -418,17 +417,8 @@ class WatcherMixin:
         return result
 
     def homes_view(self, configured, found) -> dict:
-        """The Codex homes as Settings show them (homes.view), with the Codex version in force read where the
-        Dashboard reads it (the compatibility report) - for whether watching more than one is unproven there."""
-        if not configured:
-            return homes.view(configured, found, None, asked=False)
-        try:
-            from .. import compatio
-            engine = compatio.reader_view(self.paths, settings=settings.load(self.settings_path())).get("engine")
-            version = engine.get("version") if isinstance(engine, dict) else None
-        except Exception:
-            version = None
-        return homes.view(configured, found, version)
+        """The historical homes response retained for older clients."""
+        return homes.view(configured, found, None, asked=False)
 
     def get_status(self) -> dict:
         held = self.managed()
@@ -479,6 +469,7 @@ class WatcherMixin:
             status["managed"] = held.codes()
         # Older Dashboard versions still expect this field. Avoid resolving historical home paths.
         status["codex_homes"] = homes.view([], None, None, asked=False)
+        status["desktop"] = self.desktop_view()
         # v0.6.12: the power action (poweraction.view), only while its file is there - so at the
         # defaults, where it has never been armed, the status is exactly what it was.
         power = self.power_view()

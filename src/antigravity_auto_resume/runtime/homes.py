@@ -32,21 +32,7 @@ from ..domain.vocabulary import HomeState
 from ..windows import AdapterError, HomeLock
 
 def desktop_home(home: Path | None = None) -> Path | None:
-    """Resolve a local data home before giving it to the watcher or to a reader."""
-    try:
-        candidate = desktop_paths.default_home() if home is None else Path(home)
-        if not _local_desktop_path(candidate):
-            return None
-        candidate = candidate.resolve()
-        return candidate if _local_desktop_path(candidate) else None
-    except (OSError, ValueError, RuntimeError):
-        return None
-
-
-def _local_desktop_path(candidate: Path) -> bool:
-    return (candidate.is_absolute() and not candidate.drive.startswith(("\\", "//"))
-            and {".codex", ".codex-auto-resume"}.isdisjoint(part.lower() for part in candidate.parts)
-            and not desktop_paths.is_forbidden_secret_path(candidate))
+    return desktop_paths.resolve_home(home)
 
 
 # How often a home that could not be watched is tried again, and how often a watched one is asked whether the

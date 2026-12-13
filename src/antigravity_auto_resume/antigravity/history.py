@@ -32,7 +32,7 @@ _OPTIONAL_SUMMARY_COLUMNS = (
 
 
 def _open_readonly(db_path: Path) -> sqlite3.Connection:
-    uri = db_path.resolve().as_uri() + "?mode=ro"
+    uri = assert_safe_read_path(db_path.resolve(strict=True)).as_uri() + "?mode=ro"
     connection = sqlite3.connect(uri, uri=True)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA query_only = ON")

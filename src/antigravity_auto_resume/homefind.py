@@ -188,3 +188,8 @@ def offer(values, default_home, named, identity=None) -> dict:
     offered = candidates(values, default_home, named, identity)
     full = len(homes.coerce(values.get(homes.FIELD), [])) >= homes.MAX_EXTRA
     return {"on": True, "path": offered[0] if offered else None, "full": full}
+
+
+def desktop_suggestion() -> dict:
+    """The Desktop runtime uses one folder, so there is no additional home to offer."""
+    return {"on": False, "path": None, "full": False}

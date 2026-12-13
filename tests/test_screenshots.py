@@ -59,8 +59,7 @@ if _HERE not in sys.path:
 import guiscan
 import srcscan  # noqa: E402
 from antigravity_auto_resume.domain import public as domain_public  # noqa: E402
-from antigravity_auto_resume.compat import (files as compat_files, probes as compat_probes,  # noqa: E402
-                                      reported as compat_reported)
+from antigravity_auto_resume.compat import probes as compat_probes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "assets" / "screenshots.json"
@@ -279,7 +278,7 @@ class ManifestTests(unittest.TestCase):
             self.assertIn("<bridge envelope:%s>" % locale, self.manifest["inputs"])
 
         from antigravity_auto_resume.control import records as control_records
-        from antigravity_auto_resume import (compatio, config, continuation, control, controlcli, l10n,
+        from antigravity_auto_resume import (config, continuation, control, controlcli, l10n,
                                        machine, settings, startup, windows)
         from antigravity_auto_resume.antigravity import AntigravitySource
         from antigravity_auto_resume.store import Store
@@ -342,17 +341,10 @@ class ManifestTests(unittest.TestCase):
             "build/make_screenshots.py - the synthetic Desktop summary titles":
                 lambda: patch.object(generator, "seed_desktop_names", lambda home, names: seed_names(
                     home, ((thread, name.upper()) for thread, name in names))),
-            # compat/probes.py and compat/files.py since v0.6.10-alpha: the registry's parts
-            # call these through the module that defines them, and the pictures read
-            # load_bundled through the compatio front too - so both, for that one.
-            "compat/probes.py - the local checks behind the Diagnostics card":
-                lambda: changed(compat_probes, "source_checks", lambda checks: dict(checks, queue_schema="FAIL")),
-            "tests/fixtures/codex_compat_frozen.json - the registry data the pictures are made with": several(
-                lambda: patch.object(compatio, "load_bundled", return_value=(None, "missing")),
-                lambda: patch.object(compat_files, "load_bundled", return_value=(None, "missing"))),
-            # v0.6.10: what others report, shown beside the version on the Diagnostics card.
-            "tests/fixtures/reported_frozen.json - the counts beside the version":
-                lambda: changed(compat_reported, "lookup", lambda answer: dict(answer, worked=answer["worked"] + 1)),
+            "compat/probes.py - the version on the Desktop card":
+                lambda: patch.object(compat_probes, "desktop_version", return_value="9.8.7"),
+            "control/watcher.py - the plugin copy shown in Diagnostics":
+                lambda: changed(control.Control, "plugin_copy", lambda view: dict(view, state="unreadable")),
         }
         if os.name == "nt":
             # Not acquired, so nothing holds it and the probe finds it free.
@@ -1434,52 +1426,16 @@ class EnvelopeTests(unittest.TestCase):
         self.assertIn("seed_window_state(home, codex, now)", capture)
         self.assertIn("ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK)", capture)
 
-    def test_the_diagnostics_card_reads_the_report_the_watcher_writes(self):
-        """Not "not checked yet", and no word the product cannot say. The Diagnostics card reads the
-        report the watcher's own evaluator writes for the synthetic Codex home, still bound to the
-        engine on disk; the status line says the word that evaluation gave; and the panel and the
-        popup say the same, because they are drawn from the same state."""
-        from antigravity_auto_resume import compat, compatio
-        generator = self.generator
+    def test_the_diagnostics_card_and_the_panel_use_current_desktop_facts(self):
         view = self.reply("compatibility")["compatibility"]
-        watcher = self.reply("status")["status"]["watcher"]
-        self.assertEqual((view["status"], view["live"]), ("ok", False), "the card would say why it cannot be used")
-        self.assertEqual(view["checked_at"], generator.ENVELOPE_NOW - 40)
-        self.assertEqual(view["engine"], {"found": True, "version": generator.CODEX_VERSION})
-        with generator.frozen_registry().frozen():
-            bundled, _state = compatio.load_bundled()
-        self.assertEqual((view["data"]["source"], view["data"]["bundled_sequence"], view["data"]["cache"]),
-                         ("bundled", bundled["sequence"], "absent"))
-        # The word the gate reads for this build with the bundled data - "verified" only if that
-        # data verifies it - in the report, the heartbeat and the popup alike.
-        self.assertEqual(view["overall"], generator.engine_word())
-        self.assertEqual(view["acting"], generator.engine_word())
-        self.assertEqual(watcher["engine_state"], generator.engine_word())
-        self.assertEqual(generator.popup_status()["watcher"]["engine_state"], generator.engine_word())
-        # Every local check passed: the synthetic home has what a Codex that has been used has,
-        # the folder of conversation locks included, so the picture shows what such a machine shows.
-        self.assertEqual(sorted(name for name, result in view["checks"].items() if result != "PASS"), [])
-        # Each part the card lists, with its state: the bundled data's entry for this build shows.
-        listed = {name: entry for name, entry in view["capabilities"].items()
-                  if entry["reason"] != "not_implemented"}
-        self.assertGreater(len(listed), 1)
-        restricted, _source, _why = compat.evidence_for("not_loaded_recovery", generator.CODEX_VERSION,
-                                                        [("bundled", bundled, True)])
-        if restricted == compat.INCOMPATIBLE:
-            self.assertEqual((listed["not_loaded_recovery"]["state"], listed["not_loaded_recovery"]["reason"]),
-                             (compat.INCOMPATIBLE, "registry_incompatible"))
-        # The panel's card: the MCP server's summary of the same report, at the same moment.
-        panel = generator.sample_panel_data()["status"]["watcher"]
-        self.assertEqual(panel["compatibility"], compat.mcp_view(view))
-        self.assertEqual(panel["engine_state"], watcher["engine_state"])
-        # What others report, beside the version (v0.6.10): the frozen stand-in's sample counts for
-        # this build, so the card is photographed with its row filled in - and never in the panel's
-        # summary, which is codes only.
-        with generator.frozen_registry().frozen():
-            expected = compat_reported.lookup(generator.CODEX_VERSION)
-        self.assertEqual(view["reported"]["state"], "reported")
-        self.assertEqual(view["reported"], dict(expected, state="reported"))
-        self.assertNotIn("reported", panel["compatibility"])
+        status = self.reply("status")["status"]
+        self.assertEqual(view, status["desktop"])
+        self.assertTrue(view["home_found"])
+        self.assertEqual((view["relay"], view["relay_reachable"]), ("off", False))
+        self.assertEqual(self.reply("plugin-copy")["result"]["state"], "missing")
+        panel = self.generator.sample_panel_data()["status"]["watcher"]
+        public = {key: item for key, item in view.items() if key not in ("home", "identity")}
+        self.assertEqual(panel["compatibility"], public)
 
     def test_the_reads_are_the_ones_the_window_makes(self):
         """Only questions the window's own code asks, and each photographed page's."""
@@ -1488,7 +1444,7 @@ class EnvelopeTests(unittest.TestCase):
         asked = set(re.findall(r'\b(?:Call|CallAsync|CallOnce|Send)\("([a-z-]+)"', window))
         commands = [line["command"] for line in self.lines]
         self.assertEqual(commands, ["strings", "describe", "settings", "status", "dashboard",
-                                    "statistics", "compatibility", "preview-continuation"])
+                                    "statistics", "compatibility", "plugin-copy", "preview-continuation"])
         self.assertEqual(sorted(set(commands) - asked), [])
         # The Statistics page opens on the first period its list offers.
         first = re.search(r'period\.Items\.Add\(new Choice\("(\d*)"', window).group(1)

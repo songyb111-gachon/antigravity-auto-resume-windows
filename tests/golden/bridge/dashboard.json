@@ -149,6 +149,16 @@
               }
             ],
             "unmeasured": false
+          },
+          "desktop": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "agy_found": false,
+            "home": "<scratch>\\desktop",
+            "identity": null
           }
         },
         "pending": [

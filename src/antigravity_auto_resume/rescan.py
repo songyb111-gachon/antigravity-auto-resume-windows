@@ -29,7 +29,9 @@ from __future__ import annotations
 
 import time
 
-from .antigravity import AntigravitySource, paths as desktop
+from .antigravity import AntigravitySource, delivery, paths as desktop
+from .antigravity.source import step_turn_id
+from .antigravity.transcript import TranscriptTooLarge
 from .codex import rollout
 from .domain import ids
 from .engine import Engine
@@ -95,23 +97,55 @@ def persons(engine, row, ours) -> tuple:
     return found, unprojected
 
 
+def _desktop_judge(engine, row) -> tuple:
+    source, thread, anchor = engine.source, row["thread_id"], row["ordinal"]
+    if not ids.is_uuid(thread) or type(anchor) is not int or anchor < 0:
+        return UNRESOLVED, "stop_step_missing"
+    if step_turn_id(thread, anchor) != row["turn_id"]:
+        return UNRESOLVED, "stop_step_missing"
+    steps = source.conversation_steps(thread)
+    if not any(step["idx"] == anchor and step["step_type"] == 17 for step in steps):
+        return UNRESOLVED, "stop_step_missing"
+    parsed = source.read_conversation(thread)
+    if not parsed["exists"]:
+        return UNRESOLVED, "transcript_missing"
+    newer = [step for step in steps if step["idx"] > anchor]
+    inputs = {step["idx"] for step in newer if step["step_type"] == 14}
+    users = delivery.user_input_after(parsed, anchor)
+    if inputs != users.keys() or any(user is None for user in users.values()):
+        return UNRESOLVED, UNPROJECTED
+    if inputs:
+        ours, _ = proofs([row])
+        matches = [idx for idx, user in users.items() if set(ours).intersection(user["markers"])]
+        if len(matches) == 1:
+            return RETIRED, delivery.CONFIRMED
+        if matches:
+            return UNRESOLVED, "duplicate_marker"
+        for user in users.values():
+            if (user["source"] == "USER_EXPLICIT" and user["status"] == "DONE"
+                    and not user["markers"]):
+                return RETIRED, LATER_TURN
+        return UNRESOLVED, "later_user_unproven"
+    if newer or (parsed["last_step_index"] is not None and parsed["last_step_index"] > anchor):
+        return UNRESOLVED, "later_user_unproven"
+    if not engine.fresh_throughout(thread, engine.clock()):
+        return UNRESOLVED, STALE
+    return (RECHECKED, None) if engine.valid_interruption(row) else (UNRESOLVED, CHANGED_LATEST)
+
+
 def judge(engine, row, kin, deadline=None) -> tuple:
-    """(outcome, reason) for one waiting record, by `engine` - the watcher's own rules, for the record's Codex home.
-    RETIRED only on proof; RECHECKED only with Codex's history exactly current; UNRESOLVED otherwise."""
+    """(outcome, reason) for one waiting record, by `engine` - the watcher's own rules, for the record's own home.
+    RETIRED only on proof; RECHECKED only with current history; UNRESOLVED otherwise."""
     if deadline is not None and time.monotonic() > deadline:
         return UNRESOLVED, OUT_OF_TIME
     thread = row["thread_id"]
     if isinstance(engine.source, AntigravitySource):
         try:
-            # A later step without proof of a later user turn cannot retire a record.
-            evidence = engine.source.rescan_evidence(thread, row["turn_id"])
-            if evidence != "still_latest" or not engine.fresh_throughout(thread, engine.clock()):
-                return UNRESOLVED, UNREADABLE if evidence == "unreadable" else STALE
-            if engine.valid_interruption(row):
-                return RECHECKED, None
+            return _desktop_judge(engine, row)
+        except TranscriptTooLarge:
+            return UNRESOLVED, TOO_LARGE
         except Exception:
             return UNRESOLVED, UNREADABLE
-        return UNRESOLVED, CHANGED_LATEST
     ours, free = proofs(kin)
     try:
         found, unprojected = persons(engine, row, ours)
@@ -151,7 +185,7 @@ def sources_for(control) -> dict:
 
 
 def judge_for(control, sources=None, *, now=None, seconds=SECONDS):
-    """judge(row, kin) for control.rescan_pending: each record judged by an engine of its own Codex home's - one that
+    """judge(row, kin) for control.rescan_pending: each record judged by an engine of its own home's - one that
     has no backend and no store, so it can read and nothing else - within `seconds` from the first record."""
     sources = sources_for(control) if sources is None else sources
     now = time.time() if now is None else now

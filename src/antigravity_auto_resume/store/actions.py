@@ -205,7 +205,8 @@ class ActionsMixin:
         _timestamp(now, "now")
         if outcome not in RESCAN_EVENTS:
             raise ValueError("not a rescan outcome")
-        reason = reason if reason in machine.REASONS else "later_turn_exists" if outcome == RETIRED else None
+        marker_seen = outcome == RETIRED and reason == "marker_in_transcript"
+        reason = reason if marker_seen or reason in machine.REASONS else "later_turn_exists" if outcome == RETIRED else None
         with self._transaction() as connection:
             row = self._row(connection, interruption_id)
             if row is None:
@@ -215,7 +216,10 @@ class ActionsMixin:
                 self._event(connection, now, RESCAN_CHANGED, record=row, from_state=row["state"],
                             to_state=row["state"], actor=actor)
                 return False
-            target = "superseded_by_user" if outcome == RETIRED else row["state"]
+            target = row["state"]
+            if outcome == RETIRED:
+                # This continuation's marker already reached the exact conversation.
+                target = "superseded" if marker_seen else "superseded_by_user"
             if outcome == RETIRED:
                 connection.execute(
                     "UPDATE interruptions SET state=?, last_error=?, outcome_at=?, next_retry_at=? "

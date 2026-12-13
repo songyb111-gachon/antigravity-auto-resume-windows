@@ -18,11 +18,8 @@ Two ways to call it, one set of commands:
 
 The surface is deliberately narrow and typed. There is no command that runs an arbitrary
 program, writes the registry directly or executes SQL, and every identifier is validated
-before it reaches the store. The programs it can start are fixed: the watcher, and - for the
-Diagnostics page's compatibility refresh, only when a person presses it - this installation's
-own `scripts/bootstrap.ps1 -Compatibility`. The one file it reads by name is a Compatibility
-Registry document handed to `compat-import`, which is size-capped, parsed by the hardened
-validator and never echoed: the answer is a code.
+before it reaches the store. The program it can start is the watcher. The historical
+`compat-import` command validates a local file and returns a code without echoing the file.
 
 A command the bridge has none of its own for is put to the edition's plug (P10), in the long-lived
 form only: the one-shot form's parser knows the bridge's own commands and nothing else. The
@@ -57,11 +54,10 @@ import sys
 import threading
 import time
 
-from . import config, edition, l10n
+from . import config, l10n, settings
 from .antigravity import AntigravitySource
 from .control import FALLBACK_CODE, Control, ControlError
 from .domain.plug import DEFER, Surface
-from .windows import WakeEvent
 
 # Commands with no argument, and commands that take one JSON object.
 PLAIN = ("status", "settings", "describe", "defaults", "pending", "pending-all", "start-watcher",
@@ -288,18 +284,9 @@ def _boolean(payload, name):
 
 
 def _compatibility(control: Control, payload: dict) -> dict:
-    """The Compatibility Registry as the window shows it.
-
-    Without `live` this is the watcher's report, validated and checked against the engine
-    on disk - UNKNOWN for everything when it cannot be used, with the reason. With `live`
-    it is a fresh check made here and returned, never written: the report has one writer,
-    and it is the watcher. A live check runs `codex --version` and `codex queue --help` and
-    reads Codex's schema, so the window asks for it only when a person does.
-    """
-    from . import compatio
-    # Keep the existing response format while no Codex verdict is active.
+    """Read current local Desktop facts. Older clients may still pass the live flag."""
     _boolean(payload, "live")
-    return compatio.reader_view(control.paths, settings=control.get_settings())
+    return control.desktop_view()
 
 
 def _compat_import(control: Control, payload: dict) -> dict:
@@ -317,33 +304,14 @@ def _compat_import(control: Control, payload: dict) -> dict:
     if origin not in ("main", "file"):
         raise ControlError("origin must be main or file")
     result = compatio.import_document(control.paths, target, origin=origin)
-    # Ask a running watcher to look now, so the report follows the new data within a tick
-    # rather than a poll. A lost wake only delays; the watcher also sees the file change.
-    woke = False
-    if result.get("imported"):
-        try:
-            woke = bool(WakeEvent(str(control.paths.state_dir)).signal())
-        except Exception:
-            woke = False
-    return dict(result, woke_watcher=woke)
+    return dict(result, woke_watcher=False)
 
 
 def _compat_refresh(control: Control) -> dict:
-    """The Diagnostics page's refresh: this installation's own bootstrap, asked to fetch the
-    registry data from its one constant address and import it through `compat-import`.
+    """Refresh the local Desktop facts without starting a process."""
+    return {"answer": "refreshed", "sequence": None, "reason": None,
+            "compatibility": control.desktop_view()}
 
-    Only ever started by a person pressing the button. It can take a minute on a slow
-    connection, so a window calls it on the one-shot bridge from a worker thread, never on
-    the long-lived pipe it paints from. The reply carries the fresh view as well, checked
-    live, because a watcher that is not running cannot have recomputed the report yet.
-    """
-    from . import compatio
-    outcome = compatio.run_refresh(control.paths.home)
-    try:
-        view = _compatibility(control, {"live": True})
-    except Exception:
-        view = compatio.reader_view(control.paths)
-    return dict(outcome, compatibility=view)
 
 
 def dispatch(control: Control, command: str, payload: dict) -> dict:
@@ -388,7 +356,7 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
             return {"ok": True, "result": control.acknowledge_failure()}
         if command == "plugin-copy":
             # Read only, and only when Diagnostics asks: nothing is done about what it says.
-            return {"ok": True, "result": {"installed": edition.name().value, "copy": None, "matches": True}}
+            return {"ok": True, "result": control.plugin_copy()}
         if command == "state-access":
             return {"ok": True, "result": control.state_access()}
         if command == "host-app":
@@ -407,12 +375,12 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
             return {"ok": True, "result": control.show_demo()}
         if command == "home-suggestion":
             # The watcher has one Desktop home; there are no additional homes to suggest.
-            return {"ok": True, "result": {"on": False, "path": None, "full": False}}
+            return {"ok": True, "result": control.desktop_suggestion()}
         if command == "home-dismiss":
             path = (payload or {}).get("path")
             if not isinstance(path, str) or not path.strip():
                 raise ControlError("name the folder to set aside", code="request_failed")
-            return {"ok": True, "result": {"on": False, "path": None, "full": False}}
+            return {"ok": True, "result": control.desktop_suggestion()}
         if command == "power-action":
             # Read only: Windows is asked whether each action is available, and nothing is done.
             return {"ok": True, "result": control.power_options()}
@@ -443,7 +411,7 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
                     reply[key + "_error"] = GENERIC_ERROR
             return reply
         if command == "update":
-            if "codex_homes" in payload:
+            if settings.LEGACY_HOME_FIELDS.intersection(payload):
                 raise ControlError("Only the Antigravity Desktop home can be watched")
             return {"ok": True, "settings": control.update_settings(payload)}
         if command == "enabled":
@@ -478,9 +446,8 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
             return {"ok": True, "result": control.cancel_all_pending(actor="gui")}
         if command == "rescan":
             from . import rescan            # the engine's own rules, loaded only when a person asks for this
-            # v0.6.19 (the owner, 2026-10-24): the Dashboard's Rescan reads Codex's usage once too ("check all"); only here.
             return {"ok": True, "result": control.rescan_pending(rescan.judge_for(control), actor="gui",
-                                                                 read_usage=True)}
+                                                                 wake=False)}
         if command == "postpone":
             return {"ok": True, "result": control.postpone(
                 payload.get("interruption_id"), payload.get("thread_id"), until=payload.get("until"),

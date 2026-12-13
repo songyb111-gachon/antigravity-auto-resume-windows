@@ -124,6 +124,23 @@ class AntigravityPathsAndSecretGuardTests(unittest.TestCase):
         self.assertEqual(fallback, Path(r"C:\Users\ExampleUser\.gemini\antigravity"))
         self.assertTrue(str(paths.agentapi_bat(fallback)).endswith(os.path.join("bin", "agentapi.bat")))
 
+    @unittest.skipUnless(os.name == "nt", "8.3 short names are Windows's")
+    def test_a_home_spelled_by_its_short_name_has_the_same_record_key(self):
+        # CI's TEMP is an 8.3 name (C:\Users\RUNNER~1\...): the pictures' records were keyed by the resolved
+        # folder and the reader by the folder as written, so no record matched and every name read None.
+        import ctypes
+
+        with tempfile.TemporaryDirectory() as scratch:
+            long_home = Path(scratch) / "a desktop home with a long name"
+            long_home.mkdir()
+            buffer = ctypes.create_unicode_buffer(1024)
+            written = ctypes.windll.kernel32.GetShortPathNameW(str(long_home), buffer, len(buffer))
+            short_home = Path(buffer.value) if written else None
+            if short_home is None or os.path.normcase(str(short_home)) == os.path.normcase(str(long_home)):
+                self.skipTest("this volume gives the folder no short name")
+            self.assertEqual(paths.record_home_key(short_home), paths.record_home_key(long_home.resolve()))
+            self.assertNotEqual(paths.record_home_key(short_home), paths.record_home_key(Path(scratch)))
+
     def test_b11_forbidden_secret_paths_are_rejected(self):
         base = Path(r"C:\Users\ExampleUser\.gemini\antigravity")
         forbidden = [

@@ -81,7 +81,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     token_sum = 0
     saw_tokens = False
     latest_model: str | None = None
-    with path.open("rb") as handle:
+    with assert_safe_read_path(path.resolve(strict=True)).open("rb") as handle:
         if os.fstat(handle.fileno()).st_size > MAX_TRANSCRIPT_BYTES:
             raise TranscriptTooLarge("Transcript larger than the read cap")
         taken = 0
@@ -125,6 +125,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "created_at": created_at,
                     "created_at_epoch": created_at_epoch,
                     "source": row.get("source"),
+                    "content_complete": trusted and isinstance(row.get("content"), str) and bool(row["content"].strip()),
                     "status": row.get("status"),
                     "markers": row_markers,
                 })

@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import sqlite3
+import time
 from typing import Callable
 from urllib.parse import unquote, urlparse
 import uuid
@@ -383,9 +384,79 @@ class AntigravitySource:
         newest=None,
         **_kwargs,
     ) -> dict:
-        """Report failed turns outside the active collection window (none built yet)."""
-        _ = (since, before, every_status, known, newest)
+        """The watcher does not open transcripts solely to explain a skipped turn."""
         return {"passed": [], "seen": 0}
+
+    def diagnostic_turns(self, since, before, *, newest, deadline) -> dict:
+        """Explain recent Desktop stops using the same classifier as the failure scan."""
+        if not paths.assert_safe_read_path(paths.summaries_db(self.home)).is_file():
+            raise FileNotFoundError("The conversation index is missing")
+        summaries = self.conversations()
+
+        def modified(row):
+            value = transcript._parse_iso_epoch(row.get("last_modified_time"))
+            return value if value is not None and math.isfinite(value) else None
+
+        recent = [(modified(row), row) for row in summaries]
+        recent = sorted(((at, row) for at, row in recent if at is None or at >= before),
+                        key=lambda item: item[0] or 0, reverse=True)
+        keep = len(recent) if newest is None else newest
+        found, unchecked, unreadable = [], 0, 0
+        for _, summary in recent[:keep]:
+            if deadline is not None and time.monotonic() > deadline:
+                unchecked += 1
+                continue
+            try:
+                row = self._diagnostic_turn(summary, since)
+            except (OSError, sqlite3.Error, ValueError, RuntimeError, transcript.TranscriptTooLarge):
+                unreadable += 1
+                continue
+            if row and row["completed_at"] >= before:
+                found.append(row)
+        return {"passed": found, "seen": len(recent), "more": max(0, len(recent) - keep),
+                "unchecked": unchecked + unreadable, "unreadable": unreadable}
+
+    def _diagnostic_turn(self, summary: dict, since: float) -> dict | None:
+        thread = summary["conversation_id"]
+        if not paths.assert_safe_read_path(paths.conversation_db(self.home, thread)).is_file():
+            raise FileNotFoundError("The conversation steps are missing")
+        parsed = self.read_conversation(thread)
+        if not parsed["exists"]:
+            raise FileNotFoundError("The full transcript is missing")
+        steps = history.read_error_steps(self.home, thread, latest_only=True)
+        kind = "desktop"
+        entry = {"thread_id": thread, "category": None, "kind": kind, "turns_id": None, "reason": None}
+        if not steps:
+            turns = [turn for turn in parsed["turns"] if _is_int(turn["step_index"])
+                     and turn["created_at_epoch"] is not None and math.isfinite(turn["created_at_epoch"])]
+            last = max(turns, default=None, key=lambda turn: turn["step_index"])
+            if last is None:
+                return None
+            return {**entry, "turn_id": step_turn_id(thread, last["step_index"]),
+                    "status": _map_turn_status(last["status"]), "completed_at": last["created_at_epoch"]}
+        step = steps[0]
+        ordinal = step["step_index"]
+        if not _is_int(ordinal) or ordinal < 0:
+            raise ValueError("The stop has no step index")
+        users = [turn for turn in parsed["user_inputs"] if turn["step_index"] == step["user_step_index"]]
+        if len(users) != 1 or users[0]["created_at_epoch"] is None:
+            raise ValueError("The stopped turn has no matching user step")
+        at = users[0]["created_at_epoch"]
+        if not math.isfinite(at):
+            raise ValueError("The stopped turn has no valid time")
+        classified = errors.classify_error(
+            {**step, "summary_cut_off": summary["cut_off"] or summary["killed"],
+             "summary_refusal": history.stop_refusal(summary)},
+            conversation_model=parsed["conversation_model"])
+        reason = classified.get("reason")
+        if classified["recoverable"]:
+            failure = self._failure_record_for(thread, parsed, errors.classify_error, summary)
+            if failure is not None:
+                return {**failure, "kind": kind, "turns_id": None,
+                        "reason": "before_window" if at < since else None}
+            reason = "conversation_not_idle" if summary["status"] not in history.IDLE_STATUSES else "projection_stale"
+        return {**entry, "turn_id": step_turn_id(thread, ordinal), "status": "failed", "completed_at": at,
+                "category": classified.get("category"), "reason": reason}
 
     def stalled_turns(self, since: float, quiet_seconds: float, now: float) -> list[dict]:
         """None, ever (E6): a turn cut off when Antigravity closed is resumed by the app itself at its next start

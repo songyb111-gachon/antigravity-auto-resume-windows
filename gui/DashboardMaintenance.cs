@@ -253,14 +253,11 @@ namespace AntigravityAutoResume
                 RunBootstrap(root, script, "-CheckOnly", CheckMilliseconds,
                              out answer, out current, out latest, out detail, out compatibility, out prerelease,
                              out releases);
-                Dictionary<string, object> live = CheckAfterRefresh(bridge, compatibility);
                 MethodInvoker finish = delegate
                 {
                     SetBusy(false);
                     diagUpdate.Text = UpdateFact(answer, current, latest);
-                    // The check's second request, once github.com had answered: the Codex compatibility data, said on its
-                    // card before the update's own answer is.
-                    ReportCompatibilityLine(compatibility, live);
+                    LoadCompatibility();
                     if (answer == "available") OfferUpdate(root, script, current, latest);
                     // v0.6.11: a pre-release newer than both, offered where there is no release to offer first - and
                     // installed only on a yes. Not now leaves the answer on the card as it stands.
@@ -378,11 +375,10 @@ namespace AntigravityAutoResume
             }
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Dictionary<string, object> live = CheckAfterRefresh(bridge, compatibility);
                 MethodInvoker finish = delegate
                 {
                     SetBusy(false);
-                    ReportCompatibilityLine(compatibility, live);
+                    LoadCompatibility();
                     if (answer == "installed") AfterUpdate(before, version, detail);
                     // The window has said what happened, with the log: the card keeps the one-line fact.
                     else diagUpdate.Text = UpdateFact(answer, from, to);

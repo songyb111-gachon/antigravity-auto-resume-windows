@@ -52,7 +52,8 @@ class SourceTests(unittest.TestCase):
         steps = guiscan.member_body("SettingsForm", "EditorSteps")
         # v0.6.23 (F2): the General cards a few to a step, the fields' slice the one the pages made ready ahead take.
         self.assertGreaterEqual(steps.count("yield return true;"), 10)
-        self.assertLess(steps.index("BuildHomes(sections[\"advanced\"]);"), steps.index("var slice = Stopwatch.StartNew();"))
+        # The Desktop has one home, so Settings builds no card of Codex homes to add or watch.
+        self.assertNotIn("BuildHomes(", steps)
         self.assertLess(steps.index("yield return true;"), steps.index("BuildPower(sections[\"general\"]);"))
         self.assertIn("if (slice.ElapsedMilliseconds >= PrepareSliceMilliseconds)", steps)
         # v0.6.23 (round 5): the page laid out a step before its section is shown, and the Continuation cards a card a step.

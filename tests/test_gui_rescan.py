@@ -121,10 +121,12 @@ class SourceTests(unittest.TestCase):
         body = guiscan.member_body("SettingsForm", "Rescan")
         confirm, call = body.index("Confirm("), body.index('CallAsync("rescan", null,')
         self.assertLess(confirm, call, "the person says yes before anything is asked of the bridge")
-        self.assertIn('S("confirm.rescan"', body[confirm:call])
+        self.assertIn('S("desktop.rescan.confirm"', body[confirm:call])
         self.assertIn('S("action.rescan"', body[confirm:call], "the dialog's button says what it does")
         self.assertIn("pendingNoteFor = BulkNote", body)
         self.assertIn('S("result.rescan"', body)
+        self.assertIn('S("desktop.rescan.reason." + Str(found, "reason")', body)
+        self.assertNotIn("usage_asked", body)
 
     def test_it_is_offered_exactly_when_cancel_all_is(self):
         body = guiscan.member_body("SettingsForm", "UpdatePendingButtons")
@@ -134,7 +136,7 @@ class SourceTests(unittest.TestCase):
     def test_every_fallback_is_the_catalogs_english(self):
         english = l10n.catalog("en")
         body = guiscan.member_body("SettingsForm", "Rescan")
-        for key in ("confirm.rescan", "action.rescan", "result.rescan"):
+        for key in ("desktop.rescan.confirm", "action.rescan", "result.rescan"):
             found = re.search(r'S\("%s",\s*"((?:[^"\\]|\\.)*)"' % re.escape(key), body)
             self.assertIsNotNone(found, key)
             fallback = found.group(1).encode("utf-8").decode("unicode_escape")

@@ -409,7 +409,10 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(sidecar["args"], ["-I", "-B", "run_relay.py", str(source)])
             self.assertTrue((SIDECAR / sidecar["args"][2]).is_file())
             self.assertEqual(sidecar["restart_policy"], "on-failure")
-            self.assertEqual(sidecar["env"], {relay.ENV_RELAY_HOME: str(home)})
+            from antigravity_auto_resume import edition
+
+            self.assertEqual(sidecar["env"], {relay.ENV_RELAY_HOME: str(home),
+                                              relay.ENV_RELAY_EDITION: edition.name().value})
             group, = rendered["hooks.json"].values()
             self.assertEqual(set(group), {"Stop"})
             command, = group["Stop"]

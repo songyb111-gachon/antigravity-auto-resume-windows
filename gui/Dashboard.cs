@@ -1477,8 +1477,6 @@ namespace AntigravityAutoResume
         private string pendingNoteFor, pendingNoteText = "";
         // v0.6.19 (the owner's decision of 2026-10-24): the Rescan note this belongs to, what its click did about Codex's
         // usage, and when it asked for the reading (0: none) - so the note says what was read once the watcher has read it.
-        private string rescanNoteText, rescanUsageNote;
-        private double rescanAskedAt;
         /// The tests' answers to the window's questions, in place of the dialog (Dialog): null for every window a person
         /// opens, as PersistentBridge.Answers is.
         internal static Func<string, string, bool> DialogAnswers;
@@ -1490,7 +1488,7 @@ namespace AntigravityAutoResume
         private OutcomeChart chart;
         // Diagnostics
         private VersionLabel diagVersion;
-        private Label diagWatcher, diagLastCheck, diagEngine, diagRecovery, diagStartup,
+        private Label diagWatcher, diagLastCheck, diagRecovery, diagStartup,
                       diagUpgrade, diagUpdate, diagMemory, diagPlugin, diagStateAccess, diagStateNote, diagWaiting;
         // v0.6.17: whether the watcher and this window's bridge run inside another app, and what that means.
         private Label diagHostApp, diagHostNote;
@@ -1499,22 +1497,10 @@ namespace AntigravityAutoResume
         // v0.6.11: Diagnostics' Show me what happens, which waits while an action runs.
         private Button demoButton;
         private Button exportButton, repairButton, stopButton, updateButton;
-        // Codex compatibility (v0.6.5; BuildCompatibility): its facts, what the view cannot vouch for - a callout each,
-        // since v0.6.10 - the parts in two lists, what each state word means, and the refresh with what it last answered.
-        // What others report of the Codex version (v0.6.10) is one muted fact under it, compatReported.
-        private Label compatOverall, compatEngine, compatReported, compatServer, compatChecked, compatData, compatLegend;
-        private TableLayoutPanel compatNotice;
-        private GateList compatLeft, compatRight;
-        private Control compatLists;
-        private NoteLabel compatNote;
-        private Button compatButton;
-        private string compatSaid = "";
-        // The watcher's report as last read; the live check a refresh brought, shown instead while it stands over the
-        // reports read after it (LiveStands); and whether the last read failed.
-        private Dictionary<string, object> compatView, compatLive;
-        // What the report said when the live check arrived (Reading): news the live check has already seen past.
-        private string compatLiveOver;
-        private bool compatUnreadable, loadingCompat, compatRefreshing;
+        // Current local facts beneath Diagnostics.
+        private Label compatOverall, compatEngine, compatServer, compatData;
+        private Dictionary<string, object> compatView;
+        private bool compatUnreadable, loadingCompat;
 
         // ------------------------------------------------------ the advanced edition
         // Where the advanced edition's window joins this one (v0.6.11). Each is a `partial void`

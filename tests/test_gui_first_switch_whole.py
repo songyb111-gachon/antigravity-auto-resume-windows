@@ -308,13 +308,12 @@ namespace AntigravityAutoResume
             said["view"] = view != null;
             // The first answer after a failed read, as the first answer after a first switch: every line of the card changes.
             form.compatView = null;
-            form.compatLive = null;
             form.compatUnreadable = true;
             form.ShowCompatibility();
             SwitchPump(200, null);
             layouts = 0;
             clock.Restart();
-            if (view != null) form.ApplyCompatibility(view, false);
+            if (view != null) form.ApplyCompatibility(view);
             said["card_ms"] = clock.Elapsed.TotalMilliseconds;
             said["card_layouts"] = (double)layouts;
             waiting = new List<object>();

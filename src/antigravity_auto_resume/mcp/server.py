@@ -309,27 +309,13 @@ class Server:
         raise ControlError(controlcli.GENERIC_ERROR)
 
     def _status(self) -> dict:
-        """The shared status, plus the Compatibility Registry's summary under `watcher`.
-
-        Read-only, and codes only: the coarse state and the one the watcher acts on, whether the
-        report could be used, where its data came from and its sequence number, the refreshed
-        data's standing, when it was checked, and each capability's state and reason from
-        closed sets - what the window's Diagnostics card shows, so the settings panel's card can
-        say the same. No version string, no path and no free text - this reply is part of what
-        Codex sends on - and there is deliberately no tool that refreshes or imports registry
-        data, so nothing a model reads can make this machine talk to GitHub. Nor what others
-        report of the version (v0.6.10): that is for a person, beside the version on the
-        Dashboard, and `compat.mcp_view` leaves it out.
-        """
+        """The shared status, with only public Desktop facts in the tool reply."""
         status = self.control.get_status()
-        try:
-            from .. import compat, compatio
-            summary = compat.mcp_view(compatio.reader_view(self.control.paths,
-                                                           settings=status.get("settings")))
-        except Exception:
-            summary = None
-        if isinstance(status.get("watcher"), dict) and summary is not None:
-            status = dict(status, watcher=dict(status["watcher"], compatibility=summary))
+        desktop = status.get("desktop")
+        if isinstance(desktop, dict):
+            public = {key: desktop[key] for key in ("home_found", "relay", "relay_reachable",
+                                                    "app", "version", "agy_found")}
+            status = dict(status, desktop=public, watcher=dict(status["watcher"], compatibility=public))
         return status
 
     def _snapshot(self) -> dict:

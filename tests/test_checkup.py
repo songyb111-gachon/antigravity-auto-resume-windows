@@ -135,11 +135,11 @@ class FactTests(CheckupCase):
         self.assertEqual(home["history_written"], NOW - 120)
         self.assertIn("The default Codex home: its state written", "\n".join(self.run_check()["lines"]))
 
-    def test_usage_notices_and_codex_are_said_even_when_unknown(self):
+    def test_usage_notices_and_desktop_are_said_even_when_unknown(self):
         said = "\n".join(self.run_check()["lines"])
         self.assertIn("No usage reading has worked yet.", said)
         self.assertIn("Notices are shown as Windows notifications. Do not disturb: off.", said)
-        self.assertIn("compatibility:", said)
+        self.assertIn("Antigravity Desktop unknown, relay unknown, quota CLI (agy) unknown.", said)
 
     def test_the_usage_line_says_what_is_used_as_codex_reported_it(self):
         """The owner, 2026-11-18: a diagnosis says what is USED of each window, as Codex reported it, with the word

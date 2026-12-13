@@ -2,20 +2,56 @@
   "command": "detection-check",
   "cases": [
     {
-      "case": "the recent conversations, the homes, usage, notices and Codex",
+      "case": "recent Desktop stops, what passed, and why a background task holds one",
       "argument": null,
       "reply": {
         "ok": true,
         "result": {
-          "summary": "unknown",
+          "summary": "ready",
           "watcher_running": true,
-          "conversations": [],
+          "conversations": [
+            {
+              "thread": "thread-03911268",
+              "home": null,
+              "status": "failed",
+              "category": null,
+              "completed_at": 1799999700.0,
+              "reason": "background_tasks",
+              "kind": "desktop",
+              "turns_under": null,
+              "brought": false,
+              "remaining": [],
+              "records": []
+            },
+            {
+              "thread": "thread-9e0171f8",
+              "home": null,
+              "status": "failed",
+              "category": "usage_limit",
+              "completed_at": 1799999880.0,
+              "reason": null,
+              "kind": "desktop",
+              "turns_under": null,
+              "brought": true,
+              "remaining": [],
+              "records": []
+            }
+          ],
           "left_out": {
             "conversations": 0,
             "unchecked": 0
           },
           "split": [],
-          "homes": [],
+          "homes": [
+            {
+              "home": null,
+              "state_written": null,
+              "history_written": 1799999970.0,
+              "current": true,
+              "readable": true,
+              "cloud_tasks": null
+            }
+          ],
           "cloud_tasks": null,
           "usage": {
             "read": true,
@@ -29,30 +65,31 @@
             "do_not_disturb": false,
             "app_allowed": true
           },
-          "codex": {
+          "desktop": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
             "version": null,
-            "tier": null,
-            "engine_found": false
+            "agy_found": false
           },
           "skips": [],
           "lines": [
-            "unknown",
+            "The latest failed turn would be taken up, and nothing holds it.",
             "",
             "Recent conversations (last 72 hours): how each one's latest turn is recorded, and whether it is taken up",
-            "  unknown",
+            "  5 min ago  thread-03911268: latest turn failed - not taken up: background tasks are still running (desktop)",
+            "  2 min ago  thread-9e0171f8: latest turn failed (usage_limit) - taken up",
             "",
             "For each one taken up above: what else holds it",
-            "  None is taken up above, so nothing more is checked.",
+            "  thread-9e0171f8: nothing holds it; the watcher takes it up on its next check.",
             "",
-            "Conversations whose turns Codex records under another id",
-            "  None.",
+            "Antigravity conversation history",
+            "  The Antigravity conversation folder: conversation index written 0 min ago.",
             "",
-            "Codex homes the watcher knows",
-            "",
-            "Cloud tasks the app knows: none.",
             "Last usage reading 2 min ago: 5-hour 100% used, weekly 62% used, next reset in 42 min.",
             "Notices are shown as Windows notifications. Do not disturb: off. This app's notifications: allowed.",
-            "Codex unknown, compatibility: unknown, engine not found.",
+            "Antigravity Desktop unknown, relay off, quota CLI (agy) not found.",
             "",
             "The watcher's last reasons for not taking a failed turn up",
             "  None in the log."

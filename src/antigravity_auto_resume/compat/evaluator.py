@@ -1,6 +1,4 @@
-"""The watcher's side: recompute when something changed, write the report, answer the
-gate's one word; and the refresh a person asks for.
-"""
+"""Historical Codex reports and cache tooling."""
 from __future__ import annotations
 
 import os

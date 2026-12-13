@@ -58,7 +58,7 @@ class SourceTests(unittest.TestCase):
         self.assertLess(load.index("finally"), load.index("statsSkeleton.End();"))
         self.assertLess(load.index("statsSkeleton.End();"), load.index("LayOutHeld(held);"))
         shown = declared("DashboardCompat.cs", "private void ShowCompatibility(")
-        self.assertIn("if (compatView != null || compatLive != null || compatUnreadable) compatSkeleton.End();", shown)
+        self.assertIn("if (compatView != null || compatUnreadable) compatSkeleton.End();", shown)
 
     def test_a_layout_audit_and_a_pinned_picture_never_show_a_skeleton(self):
         waits = declared("Dashboard.cs", "private void SetUpWaits(")

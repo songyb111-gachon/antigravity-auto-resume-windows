@@ -692,7 +692,9 @@ ROW_ACTION_FIELDS = frozenset({projects.ALWAYS, projects.NEVER, continuation.BY_
 # editor draws them and MCP's schema never offers them - and update_settings refuses them by name besides.
 # v0.6.19: and where a click on a notice goes (`notice_click`), which waited in NOT_YET_OFFERED from v0.6.16 until the
 # in-app chat came: the advanced edition's chat card writes it while the chat is on, and nothing else does.
-DASHBOARD_ONLY = frozenset({homes.FIELD, homefind.SWITCH, homefind.DISMISSED, "notice_click"})
+# Kept readable for installations upgraded with old settings files.
+LEGACY_HOME_FIELDS = frozenset({homes.FIELD, homefind.SWITCH, homefind.DISMISSED})
+DASHBOARD_ONLY = LEGACY_HOME_FIELDS | {"notice_click"}
 
 
 def describe() -> list:

@@ -5,6 +5,8 @@ import hashlib
 import os
 from pathlib import Path
 
+from ..config import LEGACY_PROFILE_DIRS
+
 ENV_ANTIGRAVITY_HOME = "ANTIGRAVITY_HOME"
 
 _FORBIDDEN_EXACT_NAMES = frozenset({
@@ -32,14 +34,40 @@ def default_home(env: dict[str, str] | None = None) -> Path:
     return Path.home() / ".gemini" / "antigravity"
 
 
+def resolve_home(home: Path | None = None) -> Path | None:
+    """Resolve a local data home before giving it to the watcher or to a reader."""
+    try:
+        candidate = default_home() if home is None else Path(home)
+        if not _local_desktop_path(candidate):
+            return None
+        candidate = candidate.resolve()
+        return candidate if _local_desktop_path(candidate) else None
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+def _local_desktop_path(candidate: Path) -> bool:
+    return (candidate.is_absolute() and not candidate.drive.startswith(("\\", "//"))
+            and not is_forbidden_secret_path(candidate))
+
+
 def plugins_root(env: dict[str, str] | None = None) -> Path:
     """Return the measured plugin directory beside the Antigravity data home (A-M11)."""
     return default_home(env).parent / "config" / "plugins"
 
 
 def record_home_key(home: Path) -> str:
-    """A separate namespace keeps old records out of the Desktop engine's work."""
-    return hashlib.sha256(b"antigravity-desktop\0" + os.fsencode(os.path.normcase(home))).hexdigest()
+    """A separate namespace keeps old records out of the Desktop engine's work.
+
+    The key is of the folder, not of how it was spelled: a reader handed the home as written (an 8.3
+    short name, as TEMP often is, or a junction) and a watcher handed it resolved must agree, or every
+    record looks foreign to the reader and loses its name. realpath expands what exists and leaves the
+    rest as written, so a key made of an already resolved path does not change."""
+    try:
+        canonical = os.path.realpath(home)
+    except (OSError, ValueError):
+        canonical = os.fspath(home)
+    return hashlib.sha256(b"antigravity-desktop\0" + os.fsencode(os.path.normcase(canonical))).hexdigest()
 
 
 def summaries_db(home: Path) -> Path:
@@ -80,7 +108,7 @@ def is_forbidden_secret_path(path: Path) -> bool:
     name = parts[-1]
     if name in _FORBIDDEN_EXACT_NAMES:
         return True
-    if any(part in _FORBIDDEN_EXACT_NAMES for part in parts):
+    if any(part in _FORBIDDEN_EXACT_NAMES or part in LEGACY_PROFILE_DIRS for part in parts):
         return True
     if len(parts) >= 2 and parts[-2] == "daemon" and name.startswith("hub_") and name.endswith(".json"):
         return True

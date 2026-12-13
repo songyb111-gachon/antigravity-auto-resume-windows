@@ -371,7 +371,7 @@ class OneNameTests(unittest.TestCase):
             "python": "\n".join(srcscan.read(path) for path in srcscan.package_files()),
         }
         found = set()
-        for key in self.NAMING + self.WINDOW_ONLY:
+        for key in self.NAMING + self.WINDOW_ONLY + ("desktop.title",):
             call = re.compile(r"""(["'])%s\1\s*,\s*((?:(?:%s)\s*\+?\s*)+)\)""" % (re.escape(key), self.LITERAL))
             for surface, text in sources.items():
                 calls = list(call.finditer(text))
@@ -388,7 +388,7 @@ class OneNameTests(unittest.TestCase):
         self.assertLessEqual({("window", "help.interface_language"), ("window", "help.theme"),
                               ("window", "help.reduce_motion"), ("window", "diag.update_reopen"),
                               ("panel", "help.interface_language"), ("panel", "custom.dashboard_only"),
-                              ("panel", "panel.readonly"), ("panel", "panel.compat_refresh"),
+                              ("panel", "panel.readonly"), ("panel", "desktop.title"), ("window", "desktop.title"),
                               ("python", "menu.open")}, found)
 
     # A call of the window's with a literal key and a literal fallback: S, Say and Named read core's catalog, Word and

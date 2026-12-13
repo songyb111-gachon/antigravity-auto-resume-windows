@@ -1,10 +1,12 @@
 """Run the Desktop watcher over scratch homes and an in-process relay."""
 from __future__ import annotations
 
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack, closing, redirect_stdout
 import io
+import json
 import logging
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -12,7 +14,7 @@ from unittest.mock import MagicMock, patch
 from antigravity_auto_resume import cli, config, controlcli, homes, settings, startup
 from antigravity_auto_resume.antigravity import paths, relay, usage
 from antigravity_auto_resume.control import Control
-from antigravity_auto_resume.domain.ids import interruption_id
+from antigravity_auto_resume.domain.ids import interruption_id, record_markers
 from antigravity_auto_resume.runtime.app import App
 from antigravity_auto_resume.runtime.homes import desktop_home
 from test_antigravity_adapter import UUID_TOP_A
@@ -102,12 +104,182 @@ class DesktopRuntimeTests(unittest.TestCase):
     def test_diagnostics_without_a_reader_do_not_claim_there_were_no_failures(self):
         from antigravity_auto_resume import checkup, l10n
 
-        with patch.object(checkup, "_compatibility", side_effect=AssertionError) as inspected:
+        with patch.object(checkup, "desktop_home", return_value=None):
             result = checkup.run(Control(self.product), locale="en")
         self.assertEqual(result["summary"], "unknown")
         self.assertEqual(result["lines"][0], l10n.text("check.unknown", "en"))
         self.assertNotIn(l10n.text("check.none_recent", "en", hours=str(checkup.HOURS)), "\n".join(result["lines"]))
-        inspected.assert_not_called()
+        self.assert_no_codex()
+
+    def test_detection_check_reports_the_desktop_stop_and_record(self):
+        self.desktop_record()
+        reply = controlcli.dispatch(Control(self.product), "detection-check", {})
+        result = reply["result"]
+        self.assertEqual(result["summary"], "taken")
+        row, = result["conversations"]
+        self.assertTrue(row["brought"])
+        self.assertEqual(row["category"], "usage_limit")
+        self.assertEqual(row["records"], ["waiting_reset"])
+        self.assertNotIn(UUID_TOP_A, json.dumps(result))
+
+    def test_detection_check_does_not_treat_an_unreadable_index_as_empty(self):
+        missing = self.home / "unused"
+        with patch.dict("os.environ", {paths.ENV_ANTIGRAVITY_HOME: str(missing)}):
+            reply = controlcli.dispatch(Control(self.product), "detection-check", {})
+        self.assertEqual(reply["result"]["summary"], "unknown")
+        self.assertEqual(reply["result"]["conversations"], [])
+        home, = reply["result"]["homes"]
+        self.assertFalse(home["readable"])
+
+    def desktop_record(self):
+        with self.app.open_store() as store:
+            old = store.get(self.old)
+            record = {name: old[name] for name in ("thread_id", "turn_id", "ordinal", "started_at", "completed_at",
+                                                  "reset_at", "limit_type", "uncertain", "category")}
+            key = paths.record_home_key(self.home)
+            record["interruption_id"] = interruption_id(
+                record["thread_id"], record["turn_id"], record["completed_at"], record["ordinal"], home_key=key)
+            self.assertTrue(store.register(record, self.now, home_key=key, next_retry_at=self.now + 3600))
+        return record["interruption_id"]
+
+    def test_rescan_rechecks_the_current_desktop_stop_without_waking(self):
+        key = self.desktop_record()
+        with patch("antigravity_auto_resume.control.actions.WakeEvent") as wake:
+            result = controlcli.dispatch(Control(self.product), "rescan", {})["result"]
+        found = next(row for row in result["records"] if row["interruption_id"] == key)
+        self.assertEqual(found["outcome"], "rechecked")
+        wake.assert_not_called()
+        with self.app.open_store() as store:
+            self.assertEqual(store.get(key)["next_retry_at"], self.now + 3600)
+        self.send.assert_not_called()
+
+    def seed_newer_step(self, step_type, content=None, *, transcript_type="USER_INPUT", truncated=False):
+        with closing(sqlite3.connect(paths.conversation_db(self.home, UUID_TOP_A))) as db:
+            db.execute("INSERT INTO steps (idx, step_type, status) VALUES (36, ?, 3)", (step_type,))
+            db.commit()
+        if content is not None:
+            with paths.transcript_full_path(self.home, UUID_TOP_A).open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"type": transcript_type, "step_index": 36, "status": "DONE",
+                                      "source": "USER_EXPLICIT", "content": content,
+                                      "truncated_fields": ["content"] if truncated else []}) + "\n")
+
+    def assert_rescan(self, key, outcome, reason, state):
+        control = Control(self.product)
+        result = controlcli.dispatch(control, "rescan", {})["result"]
+        found = next(row for row in result["records"] if row["interruption_id"] == key)
+        self.assertEqual((found["outcome"], found["reason"]), (outcome, reason))
+        with self.app.open_store() as store:
+            self.assertEqual(store.get(key)["state"], state)
+            self.assertEqual(store.usage_checks_asked(self.now), {})
+        self.send.assert_not_called()
+
+    def test_rescan_retires_only_a_proven_newer_user_turn(self):
+        key = self.desktop_record()
+        self.seed_newer_step(14)
+        self.assert_rescan(key, "unresolved", "message_not_projected", "waiting_reset")
+        with paths.transcript_full_path(self.home, UUID_TOP_A).open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"type": "USER_INPUT", "step_index": 36, "status": "DONE",
+                                  "source": "USER_EXPLICIT", "content": "new work"}) + "\n")
+        self.assert_rescan(key, "retired", "later_turn_exists", "superseded_by_user")
+
+    def test_rescan_retires_a_marker_as_delivery_and_never_as_user_work(self):
+        key = self.desktop_record()
+        marker = record_markers(key)[0]
+        self.seed_newer_step(14, "Continue " + marker)
+        self.assert_rescan(key, "retired", "marker_in_transcript", "superseded")
+
+    def test_rescan_ignores_a_marker_in_a_model_row(self):
+        key = self.desktop_record()
+        self.seed_newer_step(15, record_markers(key)[0], transcript_type="PLANNER_RESPONSE")
+        self.assert_rescan(key, "unresolved", "later_user_unproven", "waiting_reset")
+
+    def test_rescan_cannot_infer_a_person_from_truncated_content(self):
+        key = self.desktop_record()
+        self.seed_newer_step(14, record_markers(key)[0], truncated=True)
+        self.assert_rescan(key, "unresolved", "message_not_projected", "waiting_reset")
+
+    def test_detection_check_reports_the_measured_refusals(self):
+        from antigravity_auto_resume import checkup
+
+        for flag, value, reason in ((21, 1, "not_fully_idle"), (29, 2, "background_tasks"),
+                                    (25, 1, "interrupted_app_resumes")):
+            with self.subTest(reason=reason):
+                self.summaries.clear()
+                quota.QuotaHistoryTests._seed(self, UUID_TOP_A, stop=_stop(),
+                                              raw_summary=quota.MEASURED_SUMMARY + quota._field(flag, value))
+                result = checkup.run(Control(self.product), now=self.now, locale="en")
+                self.assertEqual(result["summary"], reason)
+                row, = result["conversations"]
+                self.assertEqual((row["status"], row["brought"], row["reason"]), ("failed", False, reason))
+
+    def test_plugin_copy_reads_the_rendered_edition_and_installation(self):
+        from antigravity_auto_resume import edition
+
+        folder = paths.plugins_root() / "antigravity-auto-resume"
+        templates = Path(__file__).resolve().parents[1] / "antigravity-plugin"
+        sidecar = folder / "sidecars" / "relay" / "sidecar.json"
+        sidecar.parent.mkdir(parents=True)
+        (folder / "plugin.json").write_bytes((templates / "plugin.json").read_bytes())
+        control = Control(self.product)
+
+        def check(rendered_edition, matches):
+            with patch.object(edition, "name", return_value=rendered_edition):
+                made = relay.render_plugin_commands(templates, folder, home=self.product.home)
+            sidecar.write_text(json.dumps(made["sidecars/relay/sidecar.json"]), encoding="utf-8")
+            reply = controlcli.dispatch(control, "plugin-copy", {})["result"]
+            self.assertEqual((reply["copy"], reply["matches"], reply["state"]),
+                             (rendered_edition.value, matches, "present"))
+
+        current = edition.name()
+        check(current, True)
+        other = next(value for value in type(current) if value != current)
+        check(other, False)
+        sidecar.write_text("{}", encoding="utf-8")
+        self.assertEqual(control.plugin_copy()["state"], "unreadable")
+
+    def test_missing_desktop_plugin_is_not_a_match(self):
+        reply = controlcli.dispatch(Control(self.product), "plugin-copy", {})
+        from antigravity_auto_resume import edition
+
+        self.assertEqual(reply["result"], {"installed": edition.name().value, "copy": None,
+                                          "matches": False, "state": "missing"})
+
+    def test_bridge_and_cli_report_current_desktop_facts(self):
+        control = Control(self.product)
+        view = controlcli.dispatch(control, "compatibility", {"live": True})["compatibility"]
+        self.assertEqual(Path(view["home"]), self.home)
+        self.assertEqual(view["relay"], "on")
+        self.assertTrue(view["relay_reachable"])
+        self.assertEqual(tuple(view["identity"]), (1234, self.now))
+        self.assertIsNone(view["version"])
+        self.assertFalse(view["agy_found"])
+        self.assertEqual(json.loads(self.command("compat", "--json"))["relay_reachable"], True)
+        self.assertIn("Antigravity app  :", self.command("status"))
+        self.assertIn("Quota CLI (agy)  :", self.command("doctor"))
+        self.assert_no_codex()
+
+    def test_desktop_facts_use_the_current_version_and_executable_presence(self):
+        from antigravity_auto_resume.compat import probes
+        from antigravity_auto_resume.mcp.server import Server
+
+        agy = self.home / "bin" / "agy.exe"
+        agy.parent.mkdir()
+        agy.touch()
+        with patch.object(probes, "desktop_version", return_value="2.38.0"), \
+                patch.dict("os.environ", {config.ENV_AGY_EXE: str(agy)}):
+            control = Control(self.product)
+            facts = controlcli.dispatch(control, "status", {})["status"]["desktop"]
+            self.assertEqual((facts["app"], facts["version"], facts["agy_found"]), ("Antigravity", "2.38.0", True))
+            self.assertIn("Antigravity 2.38.0", self.command("status"))
+            self.assertIn("Quota CLI (agy)  : found", self.command("doctor"))
+            public = Server(control)._status()
+            self.assertEqual(public["desktop"], public["watcher"]["compatibility"])
+            self.assertNotIn("home", public["desktop"])
+            self.assertNotIn("identity", public["desktop"])
+            self.assertEqual(public["desktop"]["version"], "2.38.0")
+        self.now += 30
+        view = control.desktop_view()
+        self.assertEqual((view["relay"], view["relay_reachable"], view["identity"]), ("stale", False, None))
         self.assert_no_codex()
 
     def test_bridge_status_ignores_an_old_configured_home(self):
@@ -131,6 +303,17 @@ class DesktopRuntimeTests(unittest.TestCase):
             self.assertEqual(store.get(self.old)["state"], "waiting_reset")
         self.assert_no_codex()
         self.send.assert_not_called()
+
+    def test_windows_version_resource_is_read_without_a_process(self):
+        import sys
+        from antigravity_auto_resume.compat import probes
+
+        if sys.platform != "win32":
+            self.skipTest("Windows version resources")
+        version = probes._file_version(Path(sys.executable))
+        self.assertIsNotNone(version)
+        self.assertEqual(version.split(".")[:2], [str(sys.version_info.major), str(sys.version_info.minor)])
+        self.process.assert_not_called()
 
     def test_legacy_and_remote_paths_are_refused_before_the_lookup(self):
         for name in (r"C:\Users\Example User\.codex", r"C:\Users\Example User\.codex-auto-resume",

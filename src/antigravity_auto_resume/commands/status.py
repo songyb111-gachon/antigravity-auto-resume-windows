@@ -8,10 +8,11 @@ from pathlib import Path
 from .. import compat, compatio, config, machine, startup
 from ..app import EXIT_ERROR, EXIT_OK
 from ..antigravity import paths as desktop, usage
+from ..compat.views import desktop_view
 from ..domain.plug import Surface
 from ..logbook import format_local
 from ..store import StoreError
-from ..windows import AdapterError, WakeEvent, resource_users
+from ..windows import AdapterError, resource_users
 from .base import _app, _now, _print, progress
 from .records import _record_view
 
@@ -73,10 +74,13 @@ def _desktop_lines(app):
     """The local Desktop home, relay and history. Neither the app nor the CLI is started."""
     home = app.desktop_home
     yield "Antigravity home : %s" % (home or "unavailable"), home is None
-    state, identity = app.relay_status()
-    yield "Desktop relay    : %s" % state, False
+    view = desktop_view(app.paths, home, relay_state=app.relay_status())
+    state, identity = view["relay"], view["identity"]
+    yield "Desktop relay    : %s (%s)" % (state, "reachable" if view["relay_reachable"] else "not reachable"), False
     identity_word = "pid %d, started %s" % (identity[0], format_local(identity[1])) if identity else "unavailable"
-    yield "relay identity   : " + identity_word, False
+    yield ("relay identity   : %s\nAntigravity app  : %s\nQuota CLI (agy)  : %s" %
+           (identity_word, "Antigravity " + view["version"] if view["version"] else "unavailable",
+            "found" if view["agy_found"] else "not found")), False
     if home is None or not desktop.summaries_db(home).is_file():
         yield "local history    : unavailable", False
     else:
@@ -239,23 +243,17 @@ def _capability_lines(view, *, only_problems=False) -> list:
 
 
 def cmd_compat(args) -> int:
-    """The Compatibility Registry, read-only; or an offline import into its cache."""
+    """Current Desktop facts, or an offline import for the historical cache."""
     app = _app(args)
     if args.import_file:
         result = compatio.import_document(app.paths, args.import_file, origin="file")
         if result["imported"]:
-            try:
-                WakeEvent(str(app.paths.state_dir)).signal()
-            except Exception:
-                pass
             _print("imported registry data #%d (cache %s)" % (result["sequence"], result["cache"]))
             return EXIT_OK
         _print("refused: %s; the existing cache was left as it was" % result["reason"])
         return EXIT_ERROR
     if args.json:
-        state, identity = app.relay_status()
-        view = {"home": str(app.desktop_home) if app.desktop_home is not None else None,
-                "relay": state, "identity": identity}
+        view = desktop_view(app.paths, app.desktop_home, relay_state=app.relay_status())
         _print(json.dumps(view, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line, _ in _desktop_lines(app):

@@ -135,25 +135,26 @@ class BridgeTests(unittest.TestCase):
     def dispatch(self, command, payload=None):
         return controlcli.dispatch(self.control, command, payload or {})
 
-    def test_the_report_view_before_any_watcher_ran(self):
+    def test_the_desktop_view_before_any_watcher_ran(self):
         reply = self.dispatch("compatibility")
         self.assertIs(reply["ok"], True)
         view = reply["compatibility"]
-        self.assertEqual((view["status"], view["overall"], view["live"]), ("absent", "unknown", False))
-        self.assertEqual(set(view["capabilities"]), set(compat.CAPABILITIES))
+        self.assertEqual((view["relay"], view["relay_reachable"], view["identity"]), ("off", False, None))
+        self.assertNotIn("capabilities", view)
 
-    def test_the_legacy_report_view_never_exposes_its_binding(self):
+    def test_the_desktop_view_ignores_a_saved_codex_report(self):
         self.fixture.backend()
-        view = self.dispatch("compatibility")["compatibility"]
-        self.assertEqual((view["status"], view["overall"]), ("ok", "structurally_compatible"))
+        with patch.object(compatio, "reader_view", side_effect=AssertionError) as read:
+            view = self.dispatch("compatibility")["compatibility"]
+        read.assert_not_called()
+        self.assertFalse(view["relay_reachable"])
         text = json.dumps(view)
         self.assertNotIn(str(self.fixture.exe), text)
         self.assertNotIn(compatio.path_digest(self.fixture.exe), text)
 
     def test_a_live_request_is_validated_without_starting_a_probe(self):
-        view = self.dispatch("compatibility", {"live": True})["compatibility"]
-        self.assertIs(view["live"], False)
-        self.assertEqual(view["status"], "absent")
+        plain = self.dispatch("compatibility")["compatibility"]
+        self.assertEqual(self.dispatch("compatibility", {"live": True})["compatibility"], plain)
         self.assertEqual(self.fixture.codex.calls, [])
         for bad in ("true", 1, None, []):
             self.assertIs(self.dispatch("compatibility", {"live": bad})["ok"], False, bad)
@@ -183,14 +184,13 @@ class BridgeTests(unittest.TestCase):
         for payload in ({}, {"path": 7}, {"path": str(download), "origin": "internet"}):
             self.assertIs(self.dispatch("compat-import", payload)["ok"], False, payload)
 
-    def test_the_refresh_reports_the_bootstrap_answer_and_a_read_only_view(self):
-        with patch.object(compatio, "run_refresh",
-                          return_value={"answer": "refreshed", "sequence": 7, "reason": None}) as run:
+    def test_the_refresh_rereads_desktop_facts_without_starting_a_process(self):
+        with patch.object(compatio, "run_refresh", side_effect=AssertionError) as run:
             reply = self.dispatch("compat-refresh")
-        run.assert_called_once_with(self.fixture.paths.home)
+        run.assert_not_called()
         result = reply["result"]
-        self.assertEqual((result["answer"], result["sequence"]), ("refreshed", 7))
-        self.assertIs(result["compatibility"]["live"], False)
+        self.assertEqual((result["answer"], result["sequence"]), ("refreshed", None))
+        self.assertEqual(result["compatibility"], self.dispatch("compatibility")["compatibility"])
 
     def test_every_new_command_is_reachable_the_same_two_ways(self):
         parser = controlcli.build_parser()
@@ -233,7 +233,9 @@ class CommandLineTests(unittest.TestCase):
     def test_compat_live_and_json(self):
         code, out = self.cli("compat", "--live", "--json")
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out), {"home": str(self.desktop), "relay": "off", "identity": None})
+        self.assertEqual(json.loads(out), {"home": str(self.desktop), "relay": "off", "identity": None,
+                                           "home_found": self.desktop.is_dir(), "relay_reachable": False,
+                                           "app": None, "version": None, "agy_found": False})
 
     def test_compat_import(self):
         download = Path(self.fixture.folder.name) / "d.json"
@@ -263,21 +265,15 @@ class McpTests(unittest.TestCase):
         mcpserver.Server(self.control, io.StringIO(line), out).serve()
         return json.loads(out.getvalue())["result"]
 
-    def test_get_status_carries_the_summary_codes_only(self):
+    def test_get_status_carries_desktop_facts_without_local_paths(self):
         self.fixture.backend()
         status = self.call("get_status")["structuredContent"]
         summary = status["watcher"]["compatibility"]
-        self.assertEqual(set(summary), {"status", "overall", "acting", "source", "sequence", "cache",
-                                        "checked_at", "capabilities"})
-        self.assertEqual((summary["status"], summary["overall"]), ("ok", "structurally_compatible"))
-        self.assertEqual((summary["source"], summary["sequence"]),
-                         ("bundled", compatio.load_bundled()[0]["sequence"]))
-        text = json.dumps(summary)
-        for leak in ("codex-cli", str(self.fixture.exe), compatio.path_digest(self.fixture.exe),
-                     str(self.fixture.paths.home)):
-            self.assertNotIn(leak, text)
-        for entry in summary["capabilities"].values():
-            self.assertIn(entry["reason"], compat.REASONS)
+        self.assertEqual(summary, status["desktop"])
+        self.assertEqual(set(summary), {"home_found", "relay", "relay_reachable", "app", "version", "agy_found"})
+        self.assertEqual((summary["relay"], summary["relay_reachable"]), ("off", False))
+        for leak in ("codex-cli", str(self.fixture.exe), str(self.fixture.paths.home)):
+            self.assertNotIn(leak, json.dumps(status))
 
     def test_no_tool_can_refresh_or_import_registry_data(self):
         names = [tool["name"] for tool in mcpserver.TOOLS]
@@ -296,19 +292,17 @@ class McpTests(unittest.TestCase):
         # `mcp/assets/`, and `srcscan.holders` reads those too - so `compat-refresh`, which is
         # the CSS class of a help paragraph, is found where it now lives rather than nowhere.
         for forbidden, holders in (("compat-import", {package % "controlcli"}),
-                                   ("compat-refresh", {package % "controlcli",
-                                                       "antigravity_auto_resume/mcp/assets/panel.css",
-                                                       "antigravity_auto_resume/mcp/assets/panel.js"}),
+                                   ("compat-refresh", {package % "controlcli"}),
                                    # compat/ holds the registry's io half since v0.6.10-alpha:
                                    # the refresh in evaluator.py, the one writer in cache.py, the
                                    # bootstrap's answers in files.py. compatio.py is their front.
-                                   ("run_refresh", {package % "compatio", package % "controlcli",
+                                   ("run_refresh", {package % "compatio",
                                                     "antigravity_auto_resume/compat/evaluator.py"}),
                                    ("import_document", {"antigravity_auto_resume/commands/status.py", package % "compatio",
                                                         package % "controlcli",
                                                         "antigravity_auto_resume/compat/cache.py",
                                                         "antigravity_auto_resume/compat/evaluator.py"}),
-                                   ("bootstrap.ps1", {package % "compatio", package % "controlcli",
+                                   ("bootstrap.ps1", {package % "compatio",
                                                       "antigravity_auto_resume/compat/evaluator.py",
                                                       "antigravity_auto_resume/compat/files.py"})):
             with self.subTest(forbidden):
@@ -390,8 +384,8 @@ class ReportedTests(unittest.TestCase):
         guard.start()
         self.addCleanup(guard.stop)
 
-    def view(self, **payload):
-        return controlcli.dispatch(self.control, "compatibility", payload)["compatibility"]
+    def view(self):
+        return compatio.read_view(self.fixture.paths)
 
     def test_a_usable_view_carries_the_counts_of_its_exact_version(self):
         self.counts((self.VERSION, 2, 1, 0, 1), ("codex-cli 0.153.4", 9, 9, 9, 0))
@@ -400,7 +394,7 @@ class ReportedTests(unittest.TestCase):
         self.assertEqual(view["status"], "ok")
         self.assertEqual(view["reported"], {"state": "reported", "reports": 2, "worked": 2, "failed": 1,
                                             "neither": 0, "both": 1})
-        self.assertEqual(self.view(live=True)["reported"], view["reported"], "a live check says the same")
+        self.assertNotIn("reported", controlcli.dispatch(self.control, "compatibility", {"live": True})["compatibility"])
 
     def test_each_state_it_can_be_in(self):
         self.fixture.backend()
@@ -453,8 +447,7 @@ class ReportedTests(unittest.TestCase):
                 content = result["structuredContent"]
                 status = content["status"] if tool == "open_settings" else content
                 summary = status["watcher"]["compatibility"]
-                self.assertEqual(set(summary), {"status", "overall", "acting", "source", "sequence", "cache",
-                                                "checked_at", "capabilities"})
+                self.assertEqual(summary, status["desktop"])
                 leaves = leaves_anywhere(summary)
                 numbers = [leaf for leaf in leaves if isinstance(leaf, (int, float)) and not isinstance(leaf, bool)]
                 words = [leaf for leaf in leaves if isinstance(leaf, str)] + sorted(keys_anywhere(summary))
@@ -483,12 +476,13 @@ class ReportedTests(unittest.TestCase):
         self.assertEqual(seen[1], seen[0])
         self.assertEqual(seen[2], seen[0])
 
-    def test_the_diagnostics_bundle_carries_it(self):
+    def test_the_diagnostics_bundle_leaves_out_historical_counts(self):
         self.counts((self.VERSION, 1, 0, 2, 0))
         self.fixture.backend()
         with patch.object(diagnostics, "_installation", return_value={}):
             bundle = diagnostics.collect(self.control)
-        self.assertEqual(bundle["compatibility"]["reported"]["neither"], 2)
+        self.assertEqual(self.view()["reported"]["neither"], 2)
+        self.assertNotIn("reported", bundle["compatibility"])
 
     def test_reading_the_view_again_costs_a_stat_not_a_parse(self):
         """The Diagnostics page reads the view on every poll (the v0.6.9 lag work): a thousand reads
@@ -514,7 +508,9 @@ class DiagnosticsTests(unittest.TestCase):
              patch.object(diagnostics, "_installation", return_value={}):
             bundle = diagnostics.collect(ctl)
         view = bundle["compatibility"]
-        self.assertEqual(view["overall"], "structurally_compatible")
+        self.assertFalse(view["relay_reachable"])
+        self.assertNotIn("identity", view)
+        self.assertNotIn("home", view)
         text = json.dumps(view)
         self.assertNotIn(compatio.path_digest(fixture.exe), text)
         self.assertNotIn(str(fixture.paths.home), text)

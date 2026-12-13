@@ -1924,41 +1924,6 @@ function changeThread(row, shown, enable, controls) {
   });
 }
 
-// The Codex Compatibility Registry (v0.6.5), read-only, as the Dashboard's Diagnostics page shows
-// it: for the Codex engine on this machine, which of the things this product does can be relied on, in
-// the registry's four words - each with what it means - with when that was checked and which data was in
-// force. Folded until it is opened; folded, its chip says the headline.
-//
-// What reaches this page is codes only (the status reply's `watcher.compatibility`): the state and the
-// reason of each part, where the data came from and its sequence number, what the watcher acts on, the
-// refreshed data's standing, one time - no version string, no path and no word from a registry document.
-// And nothing here refreshes the data: a refresh is a request to GitHub, and neither a model nor this
-// page may make one. The person is told where they can.
-var COMPAT_STATES = ['VERIFIED', 'CHECKED', 'COMPATIBLE', 'FAILED_HERE', 'INCOMPATIBLE', 'UNKNOWN'];
-// The refreshed data's standings that are more than "in force", each said as the window's card says it:
-// expired or dated ahead, its restrictions apply and its trust does not; the others, the bundled data applies.
-var COMPAT_CAVEATS = ['expired', 'from_the_future', 'rejected', 'superseded', 'from_newer_product'];
-// The parts, in the registry's own order; the four it does not offer yet are left out, as in the window.
-var COMPAT_ORDER = ['engine_present', 'exact_thread_recovery', 'usage_limit_detection', 'usage_reset_hint',
-                    'usage_probe', 'thread_eligibility', 'loaded_state_detection', 'recovery_turn_tracking',
-                    'queue_withdraw', 'outcome_observation', 'transient_classification', 'projection_freshness',
-                    'empty_response_recovery', 'not_loaded_recovery', 'goal_continuation', 'subagent_recovery'];
-
-// A registry state from either word a view carries one in - a part's state, or the overall's coarse word.
-// Anything else is UNKNOWN, as the registry reads it.
-var COMPAT_WORDS = {verified: 'VERIFIED', checked: 'CHECKED', structurally_compatible: 'COMPATIBLE',
-                    failed_here: 'FAILED_HERE', incompatible: 'INCOMPATIBLE'};
-function compatState(word) {
-  if (COMPAT_STATES.indexOf(word) >= 0) return word;
-  return Object.prototype.hasOwnProperty.call(COMPAT_WORDS, word) ? COMPAT_WORDS[word] : 'UNKNOWN';
-}
-
-// A state's chip: green for what can be relied on, red for what cannot, grey for what is not known - as
-// the window draws its checks. Always beside the word.
-function compatTone(state) {
-  return state === 'INCOMPATIBLE' || state === 'FAILED_HERE' ? 'danger' : state === 'UNKNOWN' ? 'paused' : 'success';
-}
-
 // A moment as a clock shows it, and its date when that is not today. Written out, as nextCheck writes a
 // time, rather than in the browser's own format and language.
 function clockTime(at) {
@@ -1973,88 +1938,29 @@ function clockTime(at) {
   return when.getFullYear() + '-' + pad(when.getMonth() + 1) + '-' + pad(when.getDate()) + ' ' + time;
 }
 
-function renderCompatibility(status, rows) {
+function renderCompatibility(status) {
   var view = status && status.watcher && status.watcher.compatibility;
-  if (!view || typeof view !== 'object') return null;
-  var overall = compatState(view.overall);
-  var chip = element('span', 'chip ' + compatTone(overall), t('compat.state.' + overall, overall.toLowerCase()));
-  var fold = folding('compat', t('compat.title', 'Codex compatibility'), false, null, chip);
+  if (!view || typeof view.relay_reachable !== 'boolean') return null;
+  var state = view.relay || 'unknown';
+  var relay = t('desktop.relay.' + state, state);
+  var chip = element('span', 'chip ' + (view.relay_reachable ? 'success' : 'paused'), relay);
+  var fold = folding('compat', t('desktop.title', 'Antigravity Desktop'), false, null, chip);
   fold.node.className += ' compat';
-  var body = fold.body;
-  // A report that cannot be used makes every part unknown, for that one reason: said once, not listed. It
-  // says nothing about the data in force either, which is '-' then, as in the window - never 'none'.
-  var usable = view.status === 'ok';
-  var source = (view.source === 'cache' || view.source === 'bundled') ? view.source : 'none';
-  // Which data, by its sequence number when there is data and a number: the window's words for both.
-  var data = t('compat.source.' + source, source);
-  var sequence = view.sequence;
-  if (source !== 'none' && typeof sequence === 'number' && isFinite(sequence) && sequence >= 0 &&
-      Math.floor(sequence) === sequence) {
-    data = fill('compat.source_sequence', '{source}, #{sequence}', {source: data, sequence: sequence});
-  }
-  var meta = element('div', 'prow-meta compat-meta');
-  [[t('compat.checked', 'Evaluated'), typeof view.checked_at === 'number' ? clockTime(view.checked_at) : t('time.never', 'never')],
-   [t('compat.data', 'Data in force'), usable ? data : '-']
-  ].forEach(function (pair) {
-    var fact = element('span', null, pair[0] + ' ');
-    fact.appendChild(element('b', null, pair[1]));
-    meta.appendChild(fact);
-  });
-  body.appendChild(meta);
-  // What the view cannot vouch for, as the window's card says it and in its order: why a report cannot be
-  // used; else a watcher still acting on what it found when it started, which the window tells a person
-  // to restart - from the window, which this page names; and refreshed data that is not simply in force.
-  var notices = [];
-  if (!usable) {
-    notices.push(t('compat.status.' + (typeof view.status === 'string' ? view.status : 'invalid'),
-      t('compat.status.invalid', 'The last check could not be read, so nothing in it is relied on.')));
-  }
-  if (usable && typeof view.acting === 'string' && view.acting !== view.overall) {
-    notices.push(t('panel.compat_acting_differs',
-      "The watcher is still acting on what it found when it started. Stop it and start it again on the Dashboard's Diagnostics page to check again."));
-  }
-  // #58's follow-up: a task waiting because the Codex app runs and no server of its could be matched, read from the rows
-  // this page already holds: the summary a model reads is handed nothing new for it. Every part below can still read as
-  // compatible, which is what misled #58's reporter.
-  if (usable && (rows || []).some(function (row) { return (row.overlays || []).indexOf('app_server_unmatched') >= 0; })) {
-    notices.push(t('compat.server.notice',
-      'The Codex app is running, but this product could not match its server, so recoveries wait and nothing is sent, even where the parts below read as compatible. Restart the Codex app; if this stays, Codex may have changed how it runs: check for an update of this product, or report it.'));
-  }
-  if (usable && COMPAT_CAVEATS.indexOf(view.cache) >= 0) {
-    notices.push(t('compat.cache.' + view.cache, view.cache.replace(/_/g, ' ')));
-  }
-  notices.forEach(function (text) { body.appendChild(element('p', 'callout', text)); });
-  // The words shown, explained - not for a report that cannot be used, which is unknown for the one reason
-  // the callout gives, and which the legend's reason would contradict.
-  var shown = usable ? [overall] : [];
-  var capabilities = (usable && view.capabilities && typeof view.capabilities === 'object') ? view.capabilities : {};
-  var rows = element('ul', 'toggles compat-rows');
-  rows.setAttribute('aria-label', t('compat.title', 'Codex compatibility'));
-  COMPAT_ORDER.forEach(function (name) {
-    var entry = capabilities[name];
-    if (!entry || typeof entry !== 'object' || entry.reason === 'not_implemented') return;
-    var state = compatState(entry.state);
-    if (shown.indexOf(state) < 0) shown.push(state);
+  var rows = element('ul', 'compat-rows');
+  var unknown = t('diag.unknown', 'unknown');
+  var found = function (value) { return value ? t('check.found', 'found') : t('check.not_found', 'not found'); };
+  [
+    [t('desktop.home', 'Conversation folder'), found(view.home_found)],
+    [t('desktop.version', 'Desktop version'), view.version || unknown],
+    [t('desktop.relay', 'Desktop relay'), relay],
+    [t('desktop.agy', 'Quota CLI (agy)'), found(view.agy_found)]
+  ].forEach(function (fact) {
     var row = element('li', 'setting');
-    var text = element('div', 'setting-text');
-    text.appendChild(element('span', 'setting-label', t('compat.capability.' + name, name.replace(/_/g, ' '))));
-    row.appendChild(text);
-    row.appendChild(element('span', 'chip compat-state ' + compatTone(state), t('compat.state.' + state, state.toLowerCase())));
+    row.appendChild(element('span', 'setting-label', fact[0]));
+    row.appendChild(element('span', 'chip', fact[1]));
     rows.appendChild(row);
   });
-  if (rows.children.length) body.appendChild(rows);
-  var legend = element('div', 'compat-legend');
-  COMPAT_STATES.forEach(function (state) {
-    if (shown.indexOf(state) >= 0) legend.appendChild(element('p', 'help', t('compat.meaning.' + state, state)));
-  });
-  if (legend.children.length) body.appendChild(legend);
-  // What others report of this Codex version (v0.6.10) is the Dashboard's to show, beside the version: this page is
-  // handed codes only - no version string, and no count of anyone's reports - so it says where to look instead, by
-  // the name the row has there (compat.reported, which each language's sentence carries word for word).
-  body.appendChild(element('p', 'help compat-reported', t('panel.compat_reported',
-    "What other people report about this Codex version is shown under Reported by others, beside the version on the Dashboard's Diagnostics page. It changes nothing here.")));
-  body.appendChild(element('p', 'help compat-refresh', t('panel.compat_refresh',
-    "This data changes only when you ask: with Refresh compatibility data on the Dashboard's Diagnostics page, or with Check for updates.")));
+  fold.body.appendChild(rows);
   return fold.node;
 }
 
@@ -2724,7 +2630,7 @@ function render() {
   HERO = hero;
   page.appendChild(hero.node);
   if (DAY) placeDayScene();
-  [renderPending(DATA.pending), renderCompatibility(status, DATA.pending), renderGeneral(byName), renderRecovery(status, schema, now),
+  [renderPending(DATA.pending), renderCompatibility(status), renderGeneral(byName), renderRecovery(status, schema, now),
    renderNotifications(schema), renderContinuation(byName), renderPreviewCard(), renderStarters(),
    renderAppearance(byName)
   ].forEach(function (section) { if (section) page.appendChild(section); });

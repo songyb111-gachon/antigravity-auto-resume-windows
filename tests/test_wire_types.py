@@ -50,13 +50,8 @@ WHERE = {
     wire.StatusSnapshot: [("bridge:status", "status"), ("bridge:dashboard", "status")],
     wire.Statistics: [("bridge:statistics", "result"), ("bridge:dashboard", "week")],
     wire.Outcomes: [("bridge:statistics", "result.outcomes"), ("bridge:dashboard", "week.outcomes")],
-    wire.CompatView: COMPAT,
-    wire.CompatEngine: [(source, path + ".engine") for source, path in COMPAT],
-    wire.CompatData: [(source, path + ".data") for source, path in COMPAT],
-    wire.CompatCapability: [(source, path + ".capabilities.*") for source, path in COMPAT],
-    # v0.6.10: what others report, beside the version. On the bridge only - the MCP summary
-    # never carries it (tests/test_compat_surfaces.py).
-    wire.CompatReported: [(source, path + ".reported") for source, path in COMPAT],
+    wire.DesktopView: COMPAT + [("bridge:status", "status.desktop"), ("bridge:detection-check", "result.desktop"),
+                                ("bridge:dashboard", "status.desktop")],
     wire.SchemaField: [("bridge:describe", "schema[]")],
     # v0.6.11: Custom... - what a drop-down takes of a person's own.
     wire.OwnValue: [("bridge:describe", "schema[].custom")],
@@ -75,7 +70,6 @@ WHERE = {
     wire.CheckHome: [("bridge:detection-check", "result.homes[]")],
     wire.CheckUsage: [("bridge:detection-check", "result.usage")],
     wire.CheckNotices: [("bridge:detection-check", "result.notices")],
-    wire.CheckCodex: [("bridge:detection-check", "result.codex")],
     wire.CheckLeftOut: [("bridge:detection-check", "result.left_out")],
     # v0.6.12: the power action after usage-limit recoveries - what the card draws, what an arming
     # answers, what the status carries while the file exists, and what turning it off says.

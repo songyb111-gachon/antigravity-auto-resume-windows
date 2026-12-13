@@ -477,23 +477,11 @@ details.inner > summary { padding: 12px 0; border-radius: var(--radius-small); }
 details.inner > summary h3 { font-size: var(--type-body); font-weight: 600; }
 details.inner > .fold-body { padding-bottom: 2px; }
 details.inner > .fold-body > .setting { border-top: 1px solid var(--line); }
-/* What a folded card says while it is folded - the Codex compatibility card's overall word - rides
-   beside its chevron, at the right of the title. */
 .fold-end { display: flex; flex: none; align-items: center; gap: var(--space-s); }
 
-/* The Codex compatibility card (v0.6.5): the parts the product relies on, as settings rows are drawn
-   - a hairline between each two, the state as a chip at the end of the row - as the window's
-   Diagnostics page lists them too. One column: at the panel's width two columns wrapped most names
-   onto a second line, where the window's wider page keeps them on one. Read-only. */
-.compat-meta { margin-top: var(--space-xs); }
-.compat-rows { list-style: none; padding: 0; margin: var(--space-s) 0 0; grid-template-columns: minmax(0, 1fr); }
+.compat-rows { list-style: none; padding: 0; margin: var(--space-s) 0 0; }
 .compat-rows .setting { flex-wrap: nowrap; }
-.compat-state { flex: none; }
-.compat-legend { display: grid; gap: var(--space-xs); margin-top: var(--space-m); }
-.compat .callout { margin: var(--space-m) 0 0; }
-/* Where what others report is shown (v0.6.10): muted help text like the refresh's, never a chip. */
-.compat-reported { margin-top: var(--space-m); }
-.compat-refresh { margin-top: var(--space-m); }
+.compat-rows .chip { flex: none; }
 
 /* What is waiting, as soft rows rather than a table. Wide content wraps inside its row;
    the panel itself never scrolls sideways. */

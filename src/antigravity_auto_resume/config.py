@@ -47,6 +47,8 @@ PROJECT_ROOT = _project_root(Path(__file__).resolve())
 ENV_HOME = "ANTIGRAVITY_AUTO_RESUME_HOME"
 ENV_AGY_EXE = "ANTIGRAVITY_AUTO_RESUME_AGY_EXE"
 ENV_CODEX_EXE = ENV_AGY_EXE
+# The original tool's profile directories must never be opened by the Desktop adapter.
+LEGACY_PROFILE_DIRS = frozenset({".codex", ".codex-auto-resume"})
 # Provenance marker: uninstall deletes ONLY inside a directory this tool created.
 # Without it, a name match alone could remove a user file that merely shares the name.
 OWNER_MARKER = ".owned-by-antigravity-auto-resume"

@@ -660,8 +660,8 @@ namespace AntigravityAutoResume
             TableLayoutPanel limits = NewGroup(S("group.limits", "Limits"), sections["advanced"]);
             limits.Controls.Add(HelpText(S("help.limits", "Sets how hard recovery tries before it stops and leaves the task to you.")));
             yield return true;
-            // v0.6.15-beta: the Codex homes watched, after the limits - never an editor (SettingsHomes.cs).
-            BuildHomes(sections["advanced"]);
+            // The Codex homes card (v0.6.15-beta, SettingsHomes.cs) is not built: the watcher reads the one Desktop home
+            // and refuses any other (settings.LEGACY_HOME_FIELDS). The step stays, so the build hands back as often.
             yield return true;
 
             var slice = Stopwatch.StartNew();

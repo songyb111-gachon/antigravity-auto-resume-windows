@@ -251,35 +251,43 @@ NIGHT = {"quiet_hours_start": "22:00", "quiet_hours_end": "07:00", "quiet_hours_
 
 @contextmanager
 def _check_pinned(workspace):
-    """What the Diagnostics check (v0.6.16-beta.3, checkup.py) asks of this machine, for this one case: how
-    Windows would show a notice, the aliases' key and when the Codex home's databases were written - each a
-    stand-in, so the answer is the same on every machine and every run. Nothing is asked of Windows."""
+    """Desktop stops and notice facts on the envelope's pinned clock."""
+    from types import SimpleNamespace
     from antigravity_auto_resume import checkup, diagnostics
+    from antigravity_auto_resume.antigravity import paths
+    from test_antigravity_quota import QuotaHistoryTests, MEASURED_SUMMARY, _field, _stop
 
     class Pinned(diagnostics.Redactor):
         def __init__(self):
             super().__init__()
             self._key, self._user = b"wire-golden-check", None
 
-    from test_continuation_split import SplitHome
-
-    # Golden-only, written as Codex writes them: the usage limit the waiting record 7 was taken up from, a
-    # subagent's failure, and a conversation Codex split (issue #30) whose failure is recorded under B.
     now = generator.ENVELOPE_NOW
-    sim = SplitHome.__new__(SplitHome)
-    sim.root, sim._items, sim.clock, sim.split, sim.current = workspace / "codex", 1000, lambda: now, {}, {}
-    sim.fail_usage(T1, "0a1b2c3d-0301-7000-8000-000000000007", completed=int(now - 25 * 60))
-    subagent = "0a1b2c3d-0305-7000-8000-000000000001"
-    sim.add_thread(subagent, thread_source="subagent")
-    sim.fail_transient(subagent, "0a1b2c3d-0305-7000-8000-000000000002", completed=int(now - 3600))
-    sim.rotate(T2, turns="0a1b2c3d-0304-7000-8000-000000000001")
-    sim.fail_transient(T2, "0a1b2c3d-0304-7000-8000-000000000002", completed=int(now - 120))
-    written = now - 300
-    for path in (workspace / "codex").iterdir():
-        if path.is_file() and (".sqlite" in path.name or path.name.endswith(".jsonl")):
-            os.utime(path, (written, written))
+    fixture = SimpleNamespace(home=workspace / "diagnostic-desktop", summaries=[])
+    QuotaHistoryTests._seed(fixture, T1, stop=_stop(), user_time=now - 120)
+    QuotaHistoryTests._seed(fixture, T2, stop=_stop(), user_time=now - 300,
+                            raw_summary=MEASURED_SUMMARY + _field(29, 1))
+    os.utime(paths.summaries_db(fixture.home), (now - 30, now - 30))
     presence = {"route": "toast", "do_not_disturb": False, "app_allowed": True}
-    with patch.object(checkup, "_presence", return_value=presence), patch.object(checkup, "Redactor", Pinned):
+    with patch.object(checkup, "_presence", return_value=presence), patch.object(checkup, "Redactor", Pinned), \
+            patch.dict(os.environ, {paths.ENV_ANTIGRAVITY_HOME: str(fixture.home)}):
+        yield
+
+
+@contextmanager
+def _desktop_online(workspace):
+    from antigravity_auto_resume import config
+    from antigravity_auto_resume.antigravity import relay
+    from antigravity_auto_resume.compat import probes
+
+    now = generator.ENVELOPE_NOW
+    relay_home = relay.relay_directory(workspace / "home" / "relay", create=True)
+    relay.atomic_json(relay_home / "heartbeat.json", {"format": relay.BEAT_FORMAT, "pid": 1234,
+                                                       "started_at": now - 30, "last_beat_at": now})
+    agy = workspace / "agy.exe"
+    agy.touch()
+    with patch.object(probes, "desktop_version", return_value="2.38.0"), \
+            patch.dict(os.environ, {config.ENV_AGY_EXE: str(agy)}):
         yield
 
 
@@ -378,24 +386,18 @@ def _logged(workspace):
 
 
 def _plugin_copy(edition_word):
-    """A copy of this plugin in the scratch Codex home's plugin cache, of `edition_word` - as `codex
-    plugin add` leaves one - for this one case (v0.6.11, edition.cached_copy). Written under the
-    envelope's own CODEX_HOME and removed after, so no real Codex home is ever read."""
+    """A rendered Desktop plugin in the envelope's scratch plugin directory."""
     @contextmanager
-    def using(_workspace):
-        import shutil
-        from antigravity_auto_resume import edition
+    def using(workspace):
+        from antigravity_auto_resume.antigravity import paths, relay
 
-        root = Path(os.environ["CODEX_HOME"]) / "plugins" / "cache" / edition.MARKETPLACE / edition.PLUGIN
-        copy = root / "0.0.0"
-        (copy / "src" / "antigravity_auto_resume").mkdir(parents=True)
-        if edition_word == "advanced":
-            (copy / "src" / edition.ADVANCED_PACKAGE).mkdir()
-            (copy / "src" / edition.ADVANCED_PACKAGE / "__init__.py").write_text("", encoding="utf-8")
-        try:
-            yield
-        finally:
-            shutil.rmtree(root.parent, ignore_errors=True)
+        folder = paths.plugins_root() / "antigravity-auto-resume"
+        sidecar = folder / "sidecars" / "relay" / "sidecar.json"
+        sidecar.parent.mkdir(parents=True, exist_ok=True)
+        (folder / "plugin.json").write_text(json.dumps({"name": folder.name}), encoding="utf-8")
+        sidecar.write_text(json.dumps({"env": {relay.ENV_RELAY_EDITION: edition_word,
+                                              relay.ENV_RELAY_HOME: str(workspace / "home")}}), encoding="utf-8")
+        yield
     return using
 
 
@@ -446,26 +448,6 @@ def _watcher_does_not_let_go(_workspace):
 
     with patch.object(control_watcher, "WATCHER_STOP_TIMEOUT", 0.0):
         yield
-
-
-def _bootstrap(line: str, code: int):
-    """The registry refresh's bootstrap as a stand-in that "printed" `line` and exited `code`.
-
-    `SystemRoot` points at a stand-in PowerShell in the scratch directory, so the answer does
-    not depend on where this machine keeps its own - which is never started either way."""
-    @contextmanager
-    def using(workspace):
-        shell = workspace / "windows" / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
-        shell.parent.mkdir(parents=True, exist_ok=True)
-        shell.write_bytes(b"")
-
-        def run(arguments, **_kwargs):
-            return subprocess.CompletedProcess(arguments, code, stdout=line, stderr=None)
-
-        with patch.dict(os.environ, {"SystemRoot": str(workspace / "windows")}), \
-                patch.object(subprocess, "run", run):
-            yield
-    return using
 
 
 def _registry_document(workspace, *, sequence_offset=1, name="codex_compat.json", **changes) -> str:
@@ -621,12 +603,12 @@ BRIDGE_CASES = {
                    Case("the pinned records, on the Codex the watcher's report names", engine=True,
                         using=_own_report_pinned)],
     # v0.6.16-beta.3: Diagnostics' check of why a failure was not taken up, read only (checkup.py).
-    "detection-check": [Case("the recent conversations, the homes, usage, notices and Codex", using=_check_pinned)],
+    "detection-check": [Case("recent Desktop stops, what passed, and why a background task holds one", using=_check_pinned)],
     # v0.6.11: Diagnostics compares the edition installed with Codex's copy of the plugin, read only.
     "plugin-copy": [
-        Case("Codex keeps no copy of the plugin"),
-        Case("Codex's copy is the same edition", using=_plugin_copy("standard")),
-        Case("Codex's copy is still the other edition's", using=_plugin_copy("advanced"))],
+        Case("the Desktop plugin is missing"),
+        Case("the Desktop copy is the same edition", using=_plugin_copy("standard")),
+        Case("the Desktop copy is the other edition", using=_plugin_copy("advanced"))],
     "update": [
         Case("one setting changed", {"notifications": False}),
         Case("a Korean Custom message, stored and answered as UTF-8",
@@ -714,11 +696,10 @@ BRIDGE_CASES = {
         Case("a string flag is refused",
              {"interruption_id": WAITING_RESET, "thread_id": T1, "enabled": "on"})],
     "compatibility": [
-        Case("the watcher's report, before any watcher has written one", {}),
-        Case("checked live, on a machine with no Codex engine", {"live": True}),
+        Case("the Desktop relay is off", {}),
+        Case("read current Desktop facts", {"live": True}, using=_desktop_online),
         Case("live must be true or false", {"live": "yes"}),
-        Case("the watcher's report on the pictures' Codex, with what others report of it", {},
-             engine=True)],
+        Case("a saved Codex report cannot change those facts", {}, engine=True)],
     "compat-import": [
         Case("a valid document becomes the cache",
              lambda workspace: {"path": _registry_document(workspace), "origin": "file"}),
@@ -851,10 +832,8 @@ BRIDGE_CASES = {
         Case("again: nothing left to turn off", {}, using=_power()),
         Case("an argument it does not take is refused", {"actor": "mcp"}, using=_power())],
     "compat-refresh": [
-        Case("the bootstrap refreshed the data", {},
-             using=_bootstrap("  Asking...\ncompatibility: refreshed 2\n", 0)),
-        Case("the bootstrap's line and its exit code disagree", {},
-             using=_bootstrap("compatibility: refreshed 2\n", 13))],
+        Case("the relay is off", {}),
+        Case("the relay is reachable", {}, using=_desktop_online)],
 }
 
 # What the `serve` loop answers before any command runs: the requests it refuses as requests.
@@ -878,7 +857,7 @@ FRAMING_CASES = [
 # Every MCP tool, and what each golden asks it, in order.
 MCP_CASES = {
     "open_settings": [Case("the panel's snapshot", {})],
-    "get_status": [Case("the status, with the registry's summary under watcher", {}),
+    "get_status": [Case("the status, with public Desktop facts under watcher", {}),
                    # v0.6.11: an administrator's policy keys in force, named.
                    Case("while an administrator's policy keys force observe only and cap the attempts", {},
                         using=_managed(force_observe_only=True, max_recovery_attempts=2))],
@@ -1041,6 +1020,8 @@ def installation(*, watching=True, mcp=False, engine=False):
             generator.pinned_installation(workspace, watching=watching, engine=engine))
         # Inside the pinned installation's environment, which is put back whole after it.
         os.environ[l10n.ENV_LANG] = "en"
+        from antigravity_auto_resume import config
+        os.environ[config.ENV_AGY_EXE] = str(workspace / "absent-agy.exe")
         if not engine:
             # A LOCALAPPDATA of its own, with no engine in it, so a live compatibility check finds
             # none on every machine. Named apart from the `LocalAppData` the envelope seeds an

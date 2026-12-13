@@ -360,9 +360,15 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("controlcli", "rescan"): ("cost", "Rescan and reconcile and the engines it asks, only when it runs"),
     # v0.6.24: what an update set aside, swept by the long-lived bridge on a thread of its own.
     ("controlcli", "setaside"): ("cost", "the set-aside sweep, only in the long-lived bridge, on its own thread"),
-    # v0.6.15-beta: the Codex version in force, read only while another Codex home is added (homes.unmeasured).
-    ("control.watcher", "compatio"): ("cost", "the compatibility report's Codex version, read only while another "
-                                              "Codex home is added"),
+    ("antigravity.relay", "edition"): ("cost", "the installed edition is needed only to render a plugin copy"),
+    ("compat.views", "antigravity"): ("cost", "load the Desktop adapters only for the local view"),
+    ("compat.views", "antigravity.quota"): ("cost", "the Desktop view checks executable presence"),
+    ("compat.views", "antigravity.relay"): ("cost", "the Desktop view reads the local heartbeat"),
+    ("control.watcher", "antigravity"): ("cost", "load the Desktop plugin reader only on request"),
+    ("control.watcher", "antigravity.relay"): ("cost", "read installed plugin metadata only on request"),
+    ("control.watcher", "compat"): ("cost", "load the compatibility package only for Desktop status"),
+    ("control.watcher", "compat.views"): ("cost", "read the Desktop facts when a status is requested"),
+    ("control.watcher", "antigravity.paths"): ("cost", "resolve the home only for Desktop read surfaces"),
     ("commands.watcher", "ui"): ("cost", "the package above the icon, loaded with it"),
     ("runtime.app", "ui.popup"): ("cost", "the popup's theme and motion, adopted only by a running watcher"),
     ("commands.install", "control"): ("cost", "the diagnostics command is the only one that goes through control"),
@@ -377,14 +383,11 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("controlcli", "compatio"): ("cost", "the three compatibility commands only"),
     ("controlcli", "diagnostics"): ("cost", "the diagnostics command only"),
     ("controlcli", "interface"): ("cost", "the strings request only: the window's catalogue"),
-    ("diagnostics", "compatio"): ("cost", "the compatibility section of the export only"),
-    ("mcp.server", "compat"): ("cost", "the compatibility summary in get_status only"),
     # v0.6.16-beta.4: the version skew guard, only for a terminal's or VS Code's conversation a plug names (P18).
     ("codex.eligibility", "compat"): ("cost", "a Codex version read as the compatibility data reads one, only for "
                                               "a kind of conversation a plug names"),
     ("codex.eligibility", "compat.model"): ("cost", "a Codex version read as the compatibility data reads one, only "
                                                     "for a kind of conversation a plug names"),
-    ("mcp.server", "compatio"): ("cost", "the compatibility summary in get_status only"),
     ("mcp.server", "mcp.panel"): ("cost", "the panel's page, only when Codex reads the resource"),
     ("notify", "reasons"): ("cost", "a reason's label, for a transient toast only"),
     ("notify", "startup"): ("cost", "the AUMID only: startup owns every per-user registration, and a "

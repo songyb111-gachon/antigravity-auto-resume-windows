@@ -47,7 +47,7 @@ namespace AntigravityAutoResume
             // (tests/test_gui_layout.py).
             nowRecovery = Fact(facts, S("overview.recovery", "Automatic recovery"));
             nowWatcher = Fact(facts, S("diag.watcher", "Watcher"));
-            nowEngine = Fact(facts, S("overview.engine", "Codex engine"));
+            nowEngine = Fact(facts, S("desktop.relay", "Desktop relay"));
             nowLastCheck = Fact(facts, S("overview.last_check", "Last check"));
             nowFacts = facts;
             toggleButton = MakeButton(S("action.pause", "Pause recovery"), false, delegate { TogglePause(); });
@@ -783,7 +783,6 @@ namespace AntigravityAutoResume
             diagVersion = Fact(facts, S("diag.version", "Version"), new VersionLabel());
             diagWatcher = Fact(facts, S("diag.watcher", "Watcher"));
             diagLastCheck = Fact(facts, S("diag.last_check", "Last check"));
-            diagEngine = Fact(facts, S("diag.engine", "Codex engine"));
             diagRecovery = Fact(facts, S("diag.recovery", "Automatic recovery"));
             diagStartup = Fact(facts, S("diag.startup", "Starts at sign-in"));
             // Blank until somebody asks. Nothing here contacts github.com on its own, so a
@@ -804,11 +803,11 @@ namespace AntigravityAutoResume
             diagHostApp = Fact(facts, S("diag.host_app", "Inside another app"));
             diagHostApp.Text = S("diag.state_access.unknown", "not checked");
             // The skeleton: what the first snapshot writes, bars until it has (snapshotSkeleton).
-            ShowWaiting(snapshotSkeleton, 112, diagWatcher, diagLastCheck, diagEngine, diagRecovery, diagStartup, diagMemory, diagWaiting);
+            ShowWaiting(snapshotSkeleton, 112, diagWatcher, diagLastCheck, diagRecovery, diagStartup, diagMemory, diagWaiting);
             // v0.6.11: each value stretched across its column, so one longer than the card - a watcher stopped by the
             // memory guard at a time on another day, a state folder other accounts can open - wraps under itself in every
             // language rather than being cut off. A value that fits is drawn where it always was.
-            foreach (Label value in new[] { diagVersion, diagWatcher, diagLastCheck, diagEngine, diagRecovery, diagStartup,
+            foreach (Label value in new[] { diagVersion, diagWatcher, diagLastCheck, diagRecovery, diagStartup,
                                             diagUpdate, diagMemory, diagStateAccess, diagWaiting, diagHostApp })
                 value.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             diagUpgrade = Value("");
@@ -887,27 +886,5 @@ namespace AntigravityAutoResume
             page.Controls.Add(grid);
         }
 
-        // ---------------------------------------------------------- compatibility
-        // The Codex Compatibility Registry, shown to people (v0.6.5): for the Codex engine on this machine, which of the
-        // things this product does can be relied on, in the four words the registry has - verified, compatible,
-        // incompatible, unknown - each with what it means; when that was checked; and which data was in force, the data
-        // bundled with this version or data refreshed from GitHub, by its sequence number. The panel in Codex shows the
-        // same view, read-only (mcpui.renderCompatibility).
-        //
-        // What is shown is the watcher's report, read on the long-lived bridge like every other fact on this page: the
-        // bridge validates it and checks it still describes the engine on disk, and says why when it cannot be used. It
-        // is never the live check, which runs Codex, except after a refresh: the one the refresh button's answer carries,
-        // and the one made after an update check's refresh (CheckAfterRefresh). Either stands in for the report until
-        // the watcher's own catches up, never longer than a report may be relied on, and not past a report that has
-        // since become unusable (LiveStands) - so a watcher that is not running cannot put the data before back on the
-        // card beside a note saying it is no longer in force.
-        //
-        // The refresh is the only thing here that reaches the network, and only when its button is pressed: the bridge
-        // runs this installation's own bootstrap, which asks raw.githubusercontent.com for the one document and hands it
-        // to the validator. It can take minutes, so it goes over the one-shot bridge from a worker thread - never over
-        // the long-lived pipe the page is painted from, which it would hold for all that time. Every answer is said as
-        // itself: refreshed, refused (and why), unavailable, incomplete, failed, and busy while an installation or a
-        // repair is replacing the files it runs. Check for updates refreshes the data too, and says so here in the same
-        // words (CheckForUpdates, CompatibilityLine).
     }
 }

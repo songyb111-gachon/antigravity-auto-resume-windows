@@ -548,7 +548,7 @@ class ActionsMixin:
         return {"requested": len(keys), "cancelled": cancelled,
                 "already_finished": finished, "failed": failed}
 
-    def rescan_pending(self, judge, *, actor: str = "gui", read_usage: bool = False) -> dict:
+    def rescan_pending(self, judge, *, actor: str = "gui", read_usage: bool = False, wake: bool = True) -> dict:
         """Rescan and reconcile (v0.6.16, issue #39): every waiting recovery looked at again, on a person's word, each
         by its own interruption id.
 
@@ -609,7 +609,7 @@ class ActionsMixin:
         read_usage = read_usage is True and actor == "gui"
         usage_check, asked = self._ask_usage_for_all() if read_usage else (None, [])
         woke = False
-        if counts[RECHECKED] or asked:
+        if (wake and counts[RECHECKED]) or asked:
             try:
                 woke = bool(WakeEvent(str(self.paths.state_dir)).signal())
             except Exception:

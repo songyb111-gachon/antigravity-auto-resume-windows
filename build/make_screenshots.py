@@ -278,7 +278,9 @@ def _read_fixture() -> dict:
         # installation's, never written.
         with patch.object(control_module.Control, "watcher_running", return_value=True), \
                 patch.object(time, "time", return_value=POPUP_NOW), \
-                patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve())}), \
+                patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve()),
+                                        "ANTIGRAVITY_HOME": str(workspace / "desktop"),
+                                        config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}), \
                 _registry_stand_in():
             os.environ.pop(config.ENV_CODEX_EXE, None)
             pending = surface.list_pending(source=AntigravitySource(workspace / "desktop"))
@@ -3345,7 +3347,7 @@ ENVELOPE_PID = 4242
 # the period it opens on, the Diagnostics page's compatibility report, and the Settings
 # page's Preview - which is built from the first two answers, see `preview_request`.
 WINDOW_READS = (("strings", None), ("describe", None), ("settings", None), ("status", None),
-                ("dashboard", None), ("statistics", {"days": 7}), ("compatibility", None))
+                ("dashboard", None), ("statistics", {"days": 7}), ("compatibility", None), ("plugin-copy", None))
 
 
 def preview_request(schema: list, stored: dict):
@@ -3558,7 +3560,8 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
         # Put back whole when the envelope is done, including the two removed here.
         stack.enter_context(patch.dict(os.environ, {"CODEX_HOME": str(codex),
                                                     "ANTIGRAVITY_HOME": str(workspace / "desktop"),
-                                                    "LOCALAPPDATA": str(local.resolve())}))
+                                                    "LOCALAPPDATA": str(local.resolve()),
+                                                    config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}))
         for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
             os.environ.pop(override, None)
         stack.enter_context(_registry_stand_in())
