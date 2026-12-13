@@ -1,4 +1,4 @@
-r"""A change to the standard edition says what becomes of the saved Codex sign-ins, and can delete them (v0.6.22).
+r"""A change to the standard edition says what becomes of the saved sign-ins, and can delete them (v0.6.22).
 
 The advanced edition keeps sealed copies of Codex's sign-in file in the installation's `accounts` folder. The standard
 edition shows no card for them, so after a change to it only an uninstall that deletes the settings could have taken
@@ -110,7 +110,7 @@ class ScriptTests(unittest.TestCase):
         self.assertIs(answer["answer"], True)
         self.assertFalse(accounts.exists(), "the saved accounts are still there")
         self.assert_others_kept()
-        self.assertTrue(any(line.startswith("ok: Deleted the Codex accounts") for line in answer["said"]), answer)
+        self.assertTrue(any(line.startswith("ok: Deleted the accounts saved for switching") for line in answer["said"]), answer)
 
     def test_not_asked_they_stay_whatever_the_change(self):
         accounts = sealed_accounts(self.home)
@@ -157,7 +157,7 @@ class ScriptTests(unittest.TestCase):
             answer = self.run_it(True, True, "standard")
         self.assertIs(answer["answer"], False)
         self.assertTrue((accounts / "one.dat").is_file())
-        self.assertTrue(any(line.startswith("warn: Some of the saved Codex accounts could not be deleted")
+        self.assertTrue(any(line.startswith("warn: Some of the saved accounts could not be deleted")
                             for line in answer["said"]), answer)
 
     def test_it_never_deletes_outside_the_verified_installation(self):

@@ -696,7 +696,7 @@ class PickerFloorTests(unittest.TestCase):
                 knows = "AllowEditionChange" in self.installer(tag)
                 self.assertEqual(knows, self.order(tag[1:]) >= self.order(self.editions))
         self.assertEqual(self.editions, json.loads((released.ROOT / "scripts" / "release.json").read_text(
-            encoding="utf-8"))["advanced"]["since"] + "-alpha", "the advanced edition began with its first alpha")
+            encoding="utf-8"))["advanced"]["since"], "this app has had both editions since its first release")
 
     def test_every_offered_tags_schema_is_the_one_the_table_says(self):
         self.assertEqual(self.schemas[0][1], SCHEMA_VERSION, "the table's first row is this version's schema")

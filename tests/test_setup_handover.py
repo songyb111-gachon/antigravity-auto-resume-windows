@@ -299,7 +299,7 @@ class HandoverRunTests(unittest.TestCase):
     def test_delete_saved_accounts_where_the_rule_refuses_it_is_said_and_not_passed_on(self):
         code, output = self.run_it(ArchivePath=str(self.archive()), DeleteSavedAccounts=True)
         self.assertEqual(code, 17, output[-2000:])
-        self.assertIn("so the saved Codex accounts were kept.", output)
+        self.assertIn("so the saved accounts were kept.", output)
         self.assertEqual(self.handed_over()["arguments"], ["-Handover", "install", "-Edition", "standard"])
 
     def test_a_second_entry_by_a_name_or_a_stream_name_is_refused(self):
@@ -478,7 +478,7 @@ class PickHandoverTests(picker.PickerRun):
         self.installation(picker.INSTALLED, "advanced")
         code, output = self.pick(Edition="Standard", Force=True, DeleteSavedAccounts=True)
         self.assertEqual(code, 17, output[-2000:])
-        self.assertNotIn("saved Codex accounts were kept", output)
+        self.assertNotIn("saved accounts were kept", output)
         self.assertEqual(self.handed_over()["arguments"],
                          ["-Handover", "another", "-Edition", "standard", "-AllowEditionChange", "-DeleteSavedAccounts"])
 

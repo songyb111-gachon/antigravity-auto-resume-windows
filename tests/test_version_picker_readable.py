@@ -7,6 +7,10 @@ reads its own schema alone, so a later schema is never `kept` for it; schemas 4 
 first, as before. Today the two rules agree (schema 5, readable from 5); a later schema marked
 readable from 5 is played here by giving the lifted verdict that version's table.
 
+This app's own history (scripts/bootstrap.ps1) is one schema from its first release on, and a store that reads the mark
+from then on too: OWN holds it there. The rules for older schemas and a mark read only from some version on run against
+tests/test_version_picker.py's stand-in history (STAND_IN), written over the shipped one in a scratch copy.
+
 Get-VersionVerdict is lifted out of scripts/bootstrap.ps1 by the PowerShell parser, as
 tests/test_version_picker.py lifts it, and run with no network and no registry.
 """
@@ -26,7 +30,7 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
         sys.path.insert(0, entry)
 
 from antigravity_auto_resume.store.schema import READABLE_FROM, SCHEMA_VERSION  # noqa: E402
-from test_version_picker import BOOTSTRAP, POWERSHELL, RELEASE, ROOT, row  # noqa: E402
+from test_version_picker import BOOTSTRAP, POWERSHELL, RELEASE, ROOT, row, stand_in_copy  # noqa: E402
 
 LIFT = r"""
 $ErrorActionPreference = 'Stop'
@@ -92,6 +96,27 @@ UNREADABLE = [case(version, expected, later=[LATER, 7], readable_from=7, install
                                         ("0.6.15", "offered older,release,convert3"))]
 CASES = TODAY + READABLE + UNREADABLE
 
+# This app's own: every version from 0.1.0 on is on schema 6 and reads the mark, so a later schema marked readable from 5
+# is kept for each of them, and one readable from 7 alone for none (a schema-6 state cannot be converted for it).
+OWN_TODAY = [case(version, expected, installed="0.2.0", latest="0.2.0") for version, expected in (
+    ("0.1.0", "offered older,release,kept"), ("0.1.5", "offered older,release,kept"), ("0.0.9", "omitted"))]
+OWN_READABLE = [case(version, expected, later=["0.3.0", 7], installed="0.3.0", latest="0.3.0") for version, expected in (
+    ("0.2.0", "offered older,release,kept"), ("0.1.0", "offered older,release,kept"))]
+OWN_UNREADABLE = [case(version, expected, later=["0.3.0", 7], readable_from=7, installed="0.3.0", latest="0.3.0")
+                  for version, expected in (("0.2.0", "omitted"), ("0.1.0", "omitted"))]
+OWN = OWN_TODAY + OWN_READABLE + OWN_UNREADABLE
+
+
+def lift(bootstrap: Path, cases: list, work: Path):
+    """The verdicts of `cases`, and the constants, as the script at `bootstrap` gives them; None where it did not run."""
+    (work / "cases.json").write_text(json.dumps([made for made, _ in cases]), encoding="utf-8")
+    done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", LIFT],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                          env=dict(os.environ, CAR_BOOTSTRAP=str(bootstrap), CAR_CASES=str(work / "cases.json"),
+                                   CAR_RELEASE=str(work / "release.json")))
+    return done, (json.loads(done.stdout) if done.returncode == 0 and done.stdout.strip() else None)
+
 
 @unittest.skipUnless(POWERSHELL.is_file(), "the bootstrap is PowerShell on Windows")
 class ReadableFromTests(unittest.TestCase):
@@ -101,37 +126,33 @@ class ReadableFromTests(unittest.TestCase):
         cls.folder = folder
         work = Path(folder.name)
         (work / "release.json").write_text(json.dumps(RELEASE), encoding="utf-8")
-        (work / "cases.json").write_text(json.dumps([made for made, _ in CASES]), encoding="utf-8")
-        done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", LIFT],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                              env=dict(os.environ, CAR_BOOTSTRAP=str(BOOTSTRAP), CAR_CASES=str(work / "cases.json"),
-                                       CAR_RELEASE=str(work / "release.json")))
-        cls.done = done
-        cls.answer = json.loads(done.stdout) if done.returncode == 0 and done.stdout.strip() else None
+        cls.done, cls.answer = lift(stand_in_copy(work / "bootstrap.ps1"), CASES, work)
+        cls.own_done, cls.own = lift(BOOTSTRAP, OWN, work)
 
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
 
     def setUp(self):
-        if self.answer is None:
-            self.fail("the probe did not run: " + (self.done.stderr or self.done.stdout)[-3000:])
+        for done, answer in ((self.done, self.answer), (self.own_done, self.own)):
+            if answer is None:
+                self.fail("the probe did not run: " + (done.stderr or done.stdout)[-3000:])
 
     def test_the_mark_the_picker_reads_is_the_stores(self):
-        c = self.answer["constants"]
+        c = self.own["constants"]
         self.assertEqual(c["StateReadableFrom"], READABLE_FROM)
         self.assertLessEqual(c["StateReadableFrom"], SCHEMA_VERSION)
         self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION)
-        # The first version whose store reads the mark is v0.6.18; this Antigravity port starts at 0.1.0 from that code.
-        version = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-        self.assertEqual(c["StateMarkSince"], "0.6.18")
-        self.assertTrue(version)
+        # This app's store reads the mark from its first release, 0.1.0: it began from v0.6.26's code, whose store has
+        # read it since v0.6.18 (the stand-in's $StateMarkSince).
+        self.assertEqual(c["StateMarkSince"], "0.1.0")
+        self.assertEqual(self.answer["constants"]["StateMarkSince"], "0.6.18")
 
     def verdicts(self, cases):
-        start = CASES.index(cases[0])
+        within, answer = (OWN, self.own) if cases[0] in OWN else (CASES, self.answer)
+        start = within.index(cases[0])
         return dict(zip([made["entry"]["version"] for made, _ in cases],
-                        self.answer["verdicts"][start:start + len(cases)]))
+                        answer["verdicts"][start:start + len(cases)]))
 
     def expected(self, cases):
         return {made["entry"]["version"]: answer for made, answer in cases}
@@ -144,6 +165,11 @@ class ReadableFromTests(unittest.TestCase):
 
     def test_a_later_schema_not_marked_readable_is_kept_nowhere_older(self):
         self.assertEqual(self.verdicts(UNREADABLE), self.expected(UNREADABLE))
+
+    def test_this_apps_own_versions_keep_the_state_and_read_the_mark(self):
+        for cases in (OWN_TODAY, OWN_READABLE, OWN_UNREADABLE):
+            with self.subTest(cases[0][0]["entry"]["version"], later=cases[0][0]["later"]):
+                self.assertEqual(self.verdicts(cases), self.expected(cases))
 
 
 if __name__ == "__main__":

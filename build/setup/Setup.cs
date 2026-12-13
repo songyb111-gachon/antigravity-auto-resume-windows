@@ -21,8 +21,10 @@
 // window, which says what it installs, asks what Install.cmd would ask - and only that - and shows how far
 // install.ps1 is from the lines it prints, then whether it finished and with which code, and its log. It is a
 // Windows program, so no console window opens at all; the window answers for Install.cmd, which it runs with
-// -Silent. With -Silent on its own command line (winget, a script) there is no window and nothing is asked:
-// it does what it did before v0.6.16, and ends with the same exit codes.
+// -Silent. What the window hears, and the code it ends with, also go into a fresh
+// %TEMP%\AntigravityAutoResume-Setup.log on every windowed run (SetupLog). With -Silent on its own command line
+// (winget, a script) there is no window, no log and nothing is asked: it does what it did before v0.6.16, and ends
+// with the same exit codes.
 // No network, no administrator rights (its manifest asks for none) and no Python of its own: the archive
 // carries the Python the installer uses.
 //
@@ -202,7 +204,8 @@ namespace AntigravityAutoResumeSetup
                                "with (its SHA-256 differs). The file is damaged - download it again.";
 
         // The window: the archive checked as above, then SetupWindow asks what Install.cmd would ask and runs
-        // InstallFrom with the answers, which are Install.cmd's own switches and -Silent.
+        // InstallFrom with the answers, which are Install.cmd's own switches and -Silent. Every line the window hears
+        // goes into a fresh log as well, and the exit code last (SetupLog).
         static int Windowed(string[] arguments)
         {
             byte[] archive = Carried.Read();
@@ -210,11 +213,16 @@ namespace AntigravityAutoResumeSetup
             {
                 return Say.Stopped(Codes.Damaged, Damaged, Waits(arguments));
             }
-            return SetupWindow.Run(archive, arguments, delegate(IList<string> switches, Action<string> heard,
-                                                                Action<double> unpacked)
+            using (SetupLog log = SetupLog.Fresh())
             {
-                return InstallFrom(archive, switches, heard, unpacked);
-            });
+                int code = SetupWindow.Run(archive, arguments, delegate(IList<string> switches, Action<string> heard,
+                                                                        Action<double> unpacked)
+                {
+                    return InstallFrom(archive, switches, log.Hearing(heard), unpacked);
+                });
+                log.Ended(code);
+                return code;
+            }
         }
 
         // What Started does with the archive, for the window: a fresh folder, the archive unpacked into it - its
@@ -388,6 +396,121 @@ namespace AntigravityAutoResumeSetup
                 }
             }
             return paths;
+        }
+    }
+
+    // Taken from Codex Auto Resume's v0.6.27 line: what a windowed run heard, kept where it can be read once the window
+    // has closed. Before, Repair, an uninstall or a reinstall from the window left no record anywhere: its lines lived
+    // only on the window's pages. Each windowed run writes a fresh %TEMP%\AntigravityAutoResume-Setup.log - every line
+    // the window hears but the progress counts (InstallerProgress.IsProgress), which move the window's bar and are kept
+    // out of its log too, then the exit code, last. A -Silent run writes none: its bytes go to its caller, which keeps
+    // them, and the temporary folder is left as it was found. A log that cannot be written is left unwritten, and the run
+    // goes on all the same. Lines come from two threads at once (Pass), so they are written one at a time.
+    internal sealed class SetupLog : IDisposable
+    {
+        internal const string Name = "AntigravityAutoResume-Setup.log";
+
+        readonly object gate = new object();
+        StreamWriter writer;
+
+        SetupLog(StreamWriter writer)
+        {
+            this.writer = writer;
+        }
+
+        // Where a windowed run writes it: the user's temporary folder, as the folder it unpacks into.
+        internal static string DefaultPath
+        {
+            get { return System.IO.Path.Combine(System.IO.Path.GetTempPath(), Name); }
+        }
+
+        public static SetupLog Fresh()
+        {
+            return Fresh(DefaultPath);
+        }
+
+        // Made new, whatever an earlier run left there, and readable while it is written; each line on its way at once,
+        // so what a run that ended badly heard is there all the same.
+        public static SetupLog Fresh(string path)
+        {
+            try
+            {
+                FileStream file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+                StreamWriter opened = new StreamWriter(file, new UTF8Encoding(false));
+                opened.NewLine = "\r\n";
+                opened.AutoFlush = true;
+                return new SetupLog(opened);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (NotSupportedException) { }
+            catch (ArgumentException) { }
+            return new SetupLog(null);
+        }
+
+        // `heard`, with each line written down first - but a progress count.
+        public Action<string> Hearing(Action<string> heard)
+        {
+            return delegate(string line)
+            {
+                if (!AntigravityAutoResume.InstallerProgress.IsProgress(line))
+                {
+                    Write(line ?? "");
+                }
+                heard(line);
+            };
+        }
+
+        // The run's exit code, last: nothing is written after it.
+        public void Ended(int code)
+        {
+            Write("exit code: " + code.ToString(CultureInfo.InvariantCulture));
+            Dispose();
+        }
+
+        void Write(string line)
+        {
+            lock (gate)
+            {
+                if (writer == null)
+                {
+                    return;
+                }
+                try
+                {
+                    writer.WriteLine(line);
+                }
+                catch (IOException)
+                {
+                    Close();
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+            {
+                Close();
+            }
+        }
+
+        void Close()
+        {
+            StreamWriter closing = writer;
+            writer = null;
+            if (closing == null)
+            {
+                return;
+            }
+            try
+            {
+                closing.Dispose();
+            }
+            catch (IOException)
+            {
+                // What could not be written is lost; the run is not.
+            }
         }
     }
 

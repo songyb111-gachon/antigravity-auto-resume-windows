@@ -20,7 +20,7 @@ param(
     [switch]$Uninstall,          # remove the program, keeping settings and pending state
     [switch]$Purge,              # with -Uninstall: also delete settings, state and logs
     [switch]$AllowEditionChange, # replace the installed edition with this archive's other one
-    [switch]$DeleteSavedAccounts, # with -AllowEditionChange to the standard edition: also delete the saved Codex accounts
+    [switch]$DeleteSavedAccounts, # with -AllowEditionChange to the standard edition: also delete the saved accounts
     [switch]$Silent,             # for Install.cmd and Uninstall.cmd, which ask nothing and wait for no key with it
     [switch]$DesktopShortcut,    # make this installation's shortcut on the Desktop; with neither, it is left as it is
     [switch]$NoDesktopShortcut,  # remove it, if it is this installation's
@@ -945,17 +945,17 @@ function Remove-SavedAccounts {
     param([bool]$Asked, [bool]$EditionChange, [string]$Edition)
     if (-not $Asked) { return $true }
     if (-not $EditionChange -or $Edition -ne 'standard') {
-        Warn '-DeleteSavedAccounts only goes with a change to the standard edition, so the saved Codex accounts were kept.'
+        Warn '-DeleteSavedAccounts only goes with a change to the standard edition, so the saved accounts were kept.'
         return $true
     }
     $dir = Join-Path $OwnedHome 'accounts'
     $item = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
     if (-not $item -or $item.LinkType) { return $true }
     if (Remove-OwnedItem $dir) {
-        Ok 'Deleted the Codex accounts saved for switching'
+        Ok 'Deleted the accounts saved for switching'
         return $true
     }
-    Warn ('Some of the saved Codex accounts could not be deleted: ' + $dir)
+    Warn ('Some of the saved accounts could not be deleted: ' + $dir)
     Write-Host '       Close what is using them, then delete that folder yourself.'
     return $false
 }
@@ -1697,7 +1697,7 @@ if ($Uninstall) {
         # Asked whether it worked: a held log file used to stay while this said it was removed (v0.6.18 audit, M3).
         $kept = @()
         $linkedKept = $false
-        # v0.6.22: and the advanced edition's saved Codex sign-ins (accounts\), never through a link or a junction there.
+        # v0.6.22: and the advanced edition's saved sign-ins (accounts\), never through a link or a junction there.
         foreach ($dir in @((Join-Path $OwnedHome 'config'), (Join-Path $OwnedHome 'logs'), (Join-Path $OwnedHome 'accounts'))) {
             $item = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
             if (-not $item) { continue }
@@ -1729,10 +1729,10 @@ if ($Uninstall) {
         Write-Host ''
         Write-Host 'Removed. Settings and pending recoveries were kept.'
         Write-Host ('They are in ' + $InstallHome + ' - re-installing picks them up again.')
-        # The advanced edition's saved Codex sign-ins stay too, and the closing text used to list only the settings and the
+        # The advanced edition's saved sign-ins stay too, and the closing text used to list only the settings and the
         # recoveries (v0.6.23 audit, N12).
         if (Test-Path -LiteralPath (Join-Path $OwnedHome 'accounts')) {
-            Write-Host 'The Codex accounts you saved for switching were kept too, sealed for this Windows user.'
+            Write-Host 'The accounts you saved for switching were kept too, sealed for this Windows user.'
             Write-Host 'Uninstall again with the settings deleted (-Purge) to remove them.'
         }
     }

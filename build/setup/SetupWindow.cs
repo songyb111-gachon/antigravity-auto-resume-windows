@@ -50,9 +50,17 @@ namespace AntigravityAutoResumeSetup
             Soft.ReduceMotionSetting = look[2] == "reduce";
             Palette.AdoptDesign(look[1]);
             Palette.Adopt(Theme.Current(look[0]));
+            // Taken from Codex Auto Resume's v0.6.27 line: drawn at the scale of the monitor it opens on - CenterScreen puts
+            // it on the pointer's - as the Dashboard and its uninstall window are (gui/SettingsRemove.cs, Look), not at the
+            // scale Windows had at sign-in: on a 100% monitor beside a 200% laptop it came out twice too big. And as far
+            // as that monitor's work area holds Windows' text size.
+            Rectangle opening = OpeningPlace();
+            SettingsForm.AdoptDisplayScale(SettingsForm.ScaleOfMonitor(opening));
+            SettingsForm.ScaleDefaultFont();
             double read = TextScale.Read();
-            SettingsForm.AdoptTextSize(TextScale.Fitting(read, Screen.PrimaryScreen.WorkingArea.Size, SettingsForm.SystemScale));
-            Font font = TextScale.Apply(SystemFonts.MessageBoxFont, read, SettingsForm.TextSize);
+            SettingsForm.AdoptTextSize(TextScale.Fitting(read, Screen.FromRectangle(opening).WorkingArea.Size,
+                                                         SettingsForm.DisplayScale));
+            Font font = SettingsForm.AtDisplayScale(TextScale.Apply(SystemFonts.MessageBoxFont, read, SettingsForm.TextSize));
 
             Archive carried = new Archive(archive);
             string installed = InstallerFlow.InstalledAt(home);
@@ -78,6 +86,17 @@ namespace AntigravityAutoResumeSetup
             Application.Run(window);
             if (window.OpenDashboard) OpenDashboard(flow.Home);
             return window.Code == int.MinValue ? Codes.Cancelled : window.Code;
+        }
+
+        /// Where the window opens, as a point on the virtual screen: the pointer, whose screen CenterScreen centres it on -
+        /// or, while a picture is taken (Soft.StillReady, build/capture_window.ps1), the middle of the primary screen, where
+        /// InstallerWindow puts it then, so a pointer on a monitor of another scaling never sets a picture's size (as
+        /// SettingsForm.OpeningPointer in gui/SettingsApp.cs).
+        internal static Rectangle OpeningPlace()
+        {
+            if (Soft.StillReady == null) return new Rectangle(Cursor.Position, new Size(1, 1));
+            Rectangle primary = Screen.PrimaryScreen.WorkingArea;
+            return new Rectangle(primary.Left + primary.Width / 2, primary.Top + primary.Height / 2, 1, 1);
         }
 
         /// What the window shows for the command line it was started with: the uninstall with -Uninstall, as Install.cmd
@@ -203,12 +222,25 @@ namespace AntigravityAutoResumeSetup
 namespace AntigravityAutoResume
 {
     /// The setup program's stand-in for the settings window's scale (SettingsForm.DpiScale in gui/SettingsApp.cs),
-    /// which the window's controls are drawn at: the display's, measured as the settings window measures it, times
-    /// the text size the window is drawn at. The setup program has no settings window, so this is the whole of it.
+    /// which the window's controls are drawn at: the scale of the monitor the window opens on, measured as the settings
+    /// window measures it (AdoptDisplayScale, ScaleOfMonitor), times the text size the window is drawn at. The setup
+    /// program has no settings window, so this is the whole of it.
     internal sealed partial class SettingsForm
     {
         [DllImport("user32.dll")]
         private static extern int GetDpiForSystem();
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromRect(ref NativeRect rect, int flags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint dpiX, out uint dpiY);
+
+        private const int MONITOR_DEFAULTTONEAREST = 2;
+        private const int MDT_EFFECTIVE_DPI = 0;
 
         internal static readonly double SystemScale = MeasureDpiScale();
         private static double scale = SystemScale;
@@ -217,11 +249,14 @@ namespace AntigravityAutoResume
 
         internal static double DpiScale { get { return scale; } }
 
-        /// The display's scale without the text size: the system's, or the one stood in (StandIn).
+        /// The display's scale without the text size: the monitor's the window opens on (AdoptDisplayScale), the
+        /// system's until one is adopted, or the one stood in (StandIn).
         internal static double DisplayScale { get { return displayScale; } }
 
         /// How much larger the controls' steps in points are drawn than Windows draws points (SettingsForm.FontFactor in
-        /// gui/SettingsApp.cs): 1, but in a picture drawn at a pinned scale (build/motion/InstallerRender.cs, v0.6.20).
+        /// gui/SettingsApp.cs): the monitor's scale over the sign-in's (AdoptDisplayScale) - Windows turns points into
+        /// pixels at the sign-in scale whatever monitor the window is on - and in a picture drawn at a pinned scale, that
+        /// scale's (build/motion/InstallerRender.cs, v0.6.20). 1 where the two are one.
         internal static float FontFactor = 1f;
 
         /// Whether this is such a picture (SettingsForm.RenderPinned in gui/WindowRender.cs): never in the setup program.
@@ -230,7 +265,68 @@ namespace AntigravityAutoResume
         internal static void AdoptTextSize(double drawn)
         {
             TextSize = Math.Max(1.0, drawn);
-            scale = SystemScale * TextSize;
+            scale = displayScale * TextSize;
+        }
+
+        /// Taken from Codex Auto Resume's v0.6.27 line: draws the window from here on at `monitor`, the scale of the
+        /// monitor it opens on (ScaleOfMonitor), in place of the one Windows had at sign-in (SystemScale), its fonts at
+        /// FontFactor with it - as the settings window's AdoptDisplayScale. Before AdoptTextSize, and before the window
+        /// is made (SetupWindow's Run, above).
+        ///
+        /// The manifest says per-monitor v2 (build/setup/setup.manifest), so Windows never stretches the window's pixels
+        /// for a monitor: drawn at the sign-in scale, the window was twice too big on a 100% monitor beside a 200%
+        /// laptop, and half size the other way. Moved to a monitor of another scale once it is open, it keeps the scale
+        /// it opened at: the installer window lays out its pages at one scale when it is made (InstallerWindow), and a
+        /// setup program, unlike the Dashboard (WindowReopen, WM_DPICHANGED), cannot open it again mid-run. Windows sends
+        /// it WM_DPICHANGED, which it leaves to Windows Forms; nothing is resized, as with the Dashboard's uninstall window
+        /// (gui/SettingsRemove.cs).
+        internal static void AdoptDisplayScale(double monitor)
+        {
+            displayScale = monitor >= 0.5 ? monitor : SystemScale;
+            scale = displayScale * TextSize;
+            FontFactor = (float)(displayScale / SystemScale);
+        }
+
+        /// The scale of the monitor most of `area` is on (1 at 96 DPI), as Windows has it now; SystemScale where it
+        /// cannot say (no shcore.dll before Windows 8.1, or a monitor that answers nothing).
+        internal static double ScaleOfMonitor(Rectangle area)
+        {
+            try
+            {
+                var rect = new NativeRect();
+                rect.Left = area.Left;
+                rect.Top = area.Top;
+                rect.Right = Math.Max(area.Right, area.Left + 1);
+                rect.Bottom = Math.Max(area.Bottom, area.Top + 1);
+                IntPtr monitor = MonitorFromRect(ref rect, MONITOR_DEFAULTTONEAREST);
+                uint x, y;
+                if (monitor != IntPtr.Zero && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out x, out y) == 0 && x >= 48)
+                    return x / 96.0;
+            }
+            catch (Exception) { /* no shcore.dll: the sign-in scale */ }
+            return SystemScale;
+        }
+
+        /// `font` at FontFactor: itself where that is 1 (SettingsForm.AtDisplayScale in gui/SettingsApp.cs).
+        internal static Font AtDisplayScale(Font font)
+        {
+            float factor = FontFactor;
+            if (font == null || Math.Abs(factor - 1f) < 0.001f) return font;
+            return new Font(font.FontFamily, font.SizeInPoints * factor, font.Style, GraphicsUnit.Point);
+        }
+
+        /// Control.DefaultFont, which an unparented control measures in, at FontFactor too (SettingsForm.ScaleDefaultFont
+        /// in gui/SettingsApp.cs). Once, before the window is made; nothing where the factor is 1.
+        internal static void ScaleDefaultFont()
+        {
+            if (Math.Abs(FontFactor - 1f) < 0.001f) return;
+            try
+            {
+                System.Reflection.FieldInfo fallback = typeof(Control).GetField("defaultFont",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                if (fallback != null) fallback.SetValue(null, AtDisplayScale(Control.DefaultFont));
+            }
+            catch (Exception) { /* measured in Windows' own size: a few pixels off, never a failure */ }
         }
 
         /// Stands another scaling in, for the layout audit (InstallerAudit).

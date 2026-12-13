@@ -46,7 +46,7 @@ namespace AntigravityAutoResume
         private string[] versionsListed;
         // The row Install... was pressed on, read once the dialog has closed.
         private string[] versionsPicked;
-        // The confirmation's box (ConfirmPick), read by InstallPick: also delete the saved Codex accounts with a change to
+        // The confirmation's box (ConfirmPick), read by InstallPick: also delete the saved accounts with a change to
         // the standard edition. Off until it is ticked.
         private bool pickDeletesAccounts;
         // Which listing is the latest, so the answer to one whose dialog was closed is dropped.
@@ -420,7 +420,7 @@ namespace AntigravityAutoResume
                 text.Add(row[1] == "standard"
                     ? S("pick.confirm.to_standard", "The advanced features go, and their code with them.")
                     : S("pick.confirm.to_advanced", "Every advanced feature starts off."));
-            // v0.6.22: leaving the advanced edition from an installation that keeps saved Codex accounts says what becomes
+            // v0.6.22: leaving the advanced edition from an installation that keeps saved accounts says what becomes
             // of them and offers to delete them, in the setup window's words and with its switch (InstallerFlow.
             // OffersAccountDeletion; InstallPick passes -DeleteSavedAccounts). Off, they stay.
             CheckBox deleteAccounts = null;
@@ -431,10 +431,10 @@ namespace AntigravityAutoResume
             if (ask.OffersAccountDeletion)
             {
                 var asked = new InstallerWords(strings, openedLanguage);
-                text.Add(asked.Say("installer.options.saved_accounts", "The Codex accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them."));
+                text.Add(asked.Say("installer.options.saved_accounts", "The accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them."));
                 // A version older than the switch has no installer that could take it.
                 if (CompareVersions(row[0], InstallerFlow.DeleteAccountsSince) >= 0)
-                    deleteAccounts = NewCheck(asked.Say("installer.options.delete_saved_accounts", "Also delete the Codex accounts you saved for switching"), false, true);
+                    deleteAccounts = NewCheck(asked.Say("installer.options.delete_saved_accounts", "Also delete the accounts you saved for switching"), false, true);
             }
             if (HasWord(row, "advanced-off"))
                 text.Add(S("pick.confirm.advanced_off", "That version cannot read this version's advanced settings: every advanced feature is off there, and the settings are kept for a later version."));
@@ -535,6 +535,8 @@ namespace AntigravityAutoResume
                     Heard = line;
                     try { ran = StartBootstrap(root, script, flag, UpdateMilliseconds, out printed, out errors, out code); }
                     finally { Heard = null; }
+                    // Ended: the next update's close is this window's to answer again, the Finish page still up.
+                    OwnRunEnded(ran);
                     releases = ran == "done" ? ReleasesLine(printed) : null;
                     outcome = ran;
                     if (ran == "done")
@@ -559,7 +561,11 @@ namespace AntigravityAutoResume
                 window.ShowDialog(this);
             }
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            // Cleared once the run ended (OwnRunEnded); here too for a run still going when its window closed.
             updatingHere = false;
+            // Closed for the next update while this pick's Finish page stood: that update opens the Dashboard again itself
+            // (InstallUpdate says why nothing more is done here).
+            if (IsDisposed || !IsHandleCreated) return;
             SetBusy(false);
             // The window stays until the run has ended (InstallerWindow.OnFormClosing); only Windows ending the session
             // closes it sooner, and then the bootstrap may still be at work: said so, never as a failure with nothing

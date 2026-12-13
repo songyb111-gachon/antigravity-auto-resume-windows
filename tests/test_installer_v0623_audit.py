@@ -622,7 +622,7 @@ class N12WhatAnUninstallLeaves(unittest.TestCase):
         self.fresh(accounts=True)
         done = self.uninstall(False)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("The Codex accounts you saved for switching were kept too", done.stdout)
+        self.assertIn("The accounts you saved for switching were kept too", done.stdout)
         self.assertTrue((self.home / "accounts" / "one.dat").is_file())
         self.assertTrue((self.home / "config" / "settings.json").is_file())
 

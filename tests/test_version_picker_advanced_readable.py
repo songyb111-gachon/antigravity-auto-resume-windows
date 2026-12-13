@@ -5,7 +5,9 @@ the readable-from mark ($AdvancedMarkSince, v0.6.17), or on a form older than th
 (advanced/tests/test_advanced_schema_v8.py runs their own code on one); v0.6.16 refuses it.
 
 The bootstrap's functions are lifted and run as tests/test_version_picker.py runs them (LIFT), with nothing but these
-rows; nothing is fetched and nothing installed.
+rows; nothing is fetched and nothing installed. The rows are Codex Auto Resume's v0.6.x history, so they run
+on a copy of the bootstrap that carries it (test_version_picker.STAND_IN): this app's own history starts at
+0.1.0 on one state schema.
 """
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
-from test_version_picker import BOOTSTRAP, LIFT, POWERSHELL, RELEASE, row  # noqa: E402
+from test_version_picker import LIFT, POWERSHELL, RELEASE, row, stand_in_copy  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLED = "0.6.19-beta"
@@ -53,9 +55,10 @@ class ReadableFromTests(unittest.TestCase):
         (work / "release.json").write_text(json.dumps(RELEASE), encoding="utf-8")
         cases = {"chosen": [], "pages": [], "policy": [], "verdicts": [case for case, _ in CASES], "tables": []}
         (work / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        bootstrap = stand_in_copy(work / "bootstrap.ps1")
         cls.done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", LIFT],
                                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
-                                  env=dict(os.environ, CAR_BOOTSTRAP=str(BOOTSTRAP), CAR_CASES=str(work / "cases.json"),
+                                  env=dict(os.environ, CAR_BOOTSTRAP=str(bootstrap), CAR_CASES=str(work / "cases.json"),
                                            CAR_RELEASE=str(work / "release.json"), CAR_WORK=str(work)),
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         cls.answer = json.loads(cls.done.stdout) if cls.done.returncode == 0 and cls.done.stdout.strip() else None

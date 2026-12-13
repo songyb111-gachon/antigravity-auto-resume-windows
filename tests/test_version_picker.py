@@ -55,6 +55,35 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
 RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
 STANDARD, ADVANCED = RELEASE["archive"], RELEASE["advanced"]["archive"]
 
+# This app's own history, as scripts/bootstrap.ps1 ships it: both editions and the policy keys from its first release on,
+# one state schema since then, and a store that reads the readable-from mark from the start. Under it every row the list
+# can show keeps the state, and none is refused for its edition or a policy (ListingTests.test_this_apps_own_history_...).
+# The picker's rules for what a longer history holds - an edition or a policy that came later, older schemas converted
+# first, a mark read only from some version on - are run against STAND_IN instead: the history Codex Auto Resume had
+# when this app began from its v0.6.26, the shape those rules were written for. It is written over the shipped one in a
+# scratch copy of the script (stand_in_copy); the script itself is never changed.
+SHIPPED = {"EditionsSince": "0.1.0", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
+STAND_IN = {"EditionsSince": "'0.6.11-alpha'", "PolicySince": "'0.6.11-beta'",
+            "StateSchemaSince": "@(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), "
+                                "@('0.6.11-beta', 4), @('0.6.0', 3))",
+            "StateMarkSince": "'0.6.18'"}
+
+
+def with_stand_in(text: str) -> str:
+    """The script's text with STAND_IN's history in place of its own, each constant's one assignment."""
+    for name, value in STAND_IN.items():
+        text, count = re.subn(r"(?m)^\$%s = .*$" % name, lambda _, name=name, value=value: "$%s = %s" % (name, value),
+                              text)
+        if count != 1:
+            raise AssertionError("bootstrap.ps1 has not one $%s" % name)
+    return text
+
+
+def stand_in_copy(path: Path) -> Path:
+    """The script with STAND_IN's history, written at `path` (over a copy already there)."""
+    path.write_text(with_stand_in(BOOTSTRAP.read_text(encoding="utf-8")), encoding="utf-8")
+    return path
+
 
 def _picker_release(release: dict) -> dict:
     updated = json.loads(json.dumps(release))
@@ -211,6 +240,34 @@ $out.verdicts = @(foreach ($case in $cases.verdicts) {
 })
 $PickNewerPrereleases = $constants.PickNewerPrereleases
 $PickOlderPrereleases = $constants.PickOlderPrereleases
+
+# The same, under the history the shipped script has (CAR_SHIPPED), where the one run is of a stand-in's.
+if ($env:CAR_SHIPPED) {
+    $shippedAst = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_SHIPPED, [ref]$null, [ref]$errors)
+    $out.shipped = [ordered]@{}
+    foreach ($name in @('$EditionsSince', '$PolicySince', '$StateSchemaSince', '$StateMarkSince')) {
+        $found = $shippedAst.FindAll({ param($n)
+            $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }, $true)
+        if (-not $found) { throw ('bootstrap.ps1 has no ' + $name) }
+        Invoke-Expression $found[0].Extent.Text
+        $out.shipped[$name.Substring(1)] = (Get-Variable -Name $name.Substring(1)).Value
+    }
+    $out.own = @(foreach ($case in $cases.own) {
+        $PickNewerPrereleases = [bool]$case.newer
+        $PickOlderPrereleases = [bool]$case.older
+        $listed = [pscustomobject]@{ Version = $case.entry.version; Prerelease = $case.entry.prerelease;
+                                     Assets = @($case.entry.assets) }
+        $row = Get-VersionVerdict -Entry $listed -Edition $case.edition -Installed $case.installed `
+                                  -InstalledEdition $case.installed_edition -Release $Release -Policy ([bool]$case.policy) `
+                                  -Offer $case.offer -Latest $case.latest
+        if ($null -eq $row) { 'omitted' } else { $row.Answer + ' ' + $row.Detail }
+    })
+    $PickNewerPrereleases = $constants.PickNewerPrereleases
+    $PickOlderPrereleases = $constants.PickOlderPrereleases
+    foreach ($name in @('EditionsSince', 'PolicySince', 'StateSchemaSince', 'StateMarkSince')) {
+        Set-Variable -Name $name -Value $constants[$name]
+    }
+}
 
 # Get-VersionTable over a whole list, with the two I12 switches as each list sets them.
 $out.tables = @(foreach ($case in $cases.tables) {
@@ -386,6 +443,26 @@ VERDICT_CASES = [
         newer=True),
 ]
 
+# Under this app's own history (SHIPPED): from its first release on, every row keeps the state, a policy refuses none
+# and an edition change reaches every installer. Below its first release nothing is shown, as under any history.
+OWN_INSTALLED = "0.1.1"
+
+
+def own(version, expected, **more):
+    return row(version, expected, **dict(dict(installed=OWN_INSTALLED, latest=OWN_INSTALLED), **more))
+
+
+OWN_CASES = [
+    own("0.0.9", "omitted"), own("0.0.9", "omitted", edition="advanced"),
+    own("0.1.0", "offered older,release,kept"),
+    own("0.1.0", "offered older,release,kept", policy=True),
+    own("0.1.0", "offered older,release,kept,edition", installed_edition="advanced"),
+    own("0.1.0-beta", "omitted", older=True),
+    own("0.1.1-beta", "offered older,prerelease,kept,edition", policy=True, installed_edition="advanced", older=True),
+    own("0.1.2-beta", "offered newer,prerelease,kept", newer=True),
+    own("0.2.0", "offered newer,release,kept,latest", latest="0.2.0"),
+]
+
 TABLE_CASES = [
     # The installed-0.6.12-beta case under I12 as written: the check offers 0.6.12 alone, so neither
     # 0.6.12-beta.2 nor 0.6.12-beta in the other edition is offered.
@@ -447,11 +524,14 @@ class ListingTests(unittest.TestCase):
             pages.append({"name": name, "folder": str(work / "pages" / name)})
         cases = {"chosen": ACCEPTED + REFUSED + ["01.2.3", "1.02.3", "1.2.03", "1.2.3.", "1234567.0.0"],
                  "pages": pages, "policy": [case for case, _ in POLICY_CASES],
-                 "verdicts": [case for case, _ in VERDICT_CASES], "tables": [case for case, _ in TABLE_CASES]}
+                 "verdicts": [case for case, _ in VERDICT_CASES], "tables": [case for case, _ in TABLE_CASES],
+                 "own": [case for case, _ in OWN_CASES]}
         (work / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        # The rules under the stand-in's history (STAND_IN), and this app's own verdicts under the shipped one.
         done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", LIFT],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
-                              env=dict(os.environ, CAR_BOOTSTRAP=str(BOOTSTRAP), CAR_CASES=str(work / "cases.json"),
+                              env=dict(os.environ, CAR_BOOTSTRAP=str(stand_in_copy(work / "bootstrap.ps1")),
+                                       CAR_SHIPPED=str(BOOTSTRAP), CAR_CASES=str(work / "cases.json"),
                                        CAR_RELEASE=str(work / "release.json"), CAR_WORK=str(work)))
         cls.done = done
         cls.cases = cases
@@ -514,6 +594,12 @@ class ListingTests(unittest.TestCase):
             with self.subTest(version=case["entry"]["version"], edition=case["edition"], expected=expected):
                 self.assertEqual(answer, expected)
 
+    def test_this_apps_own_history_keeps_every_row_and_refuses_none_for_its_edition_or_a_policy(self):
+        for (case, expected), answer in zip(OWN_CASES, listed(self.answer["own"])):
+            with self.subTest(version=case["entry"]["version"], edition=case["edition"], expected=expected):
+                self.assertEqual(answer, expected)
+        self.assertEqual(len(listed(self.answer["own"])), len(OWN_CASES))
+
     def test_the_table_is_newest_first_with_the_checks_own_offer(self):
         for (case, expected), answer in zip(TABLE_CASES, self.answer["tables"]):
             with self.subTest(installed=case["installed"]):
@@ -531,13 +617,19 @@ class ListingTests(unittest.TestCase):
 
     def test_the_versions_it_is_judged_by(self):
         c = self.answer["constants"]
-        self.assertEqual((c["PickFloor"], c["EditionsSince"], c["PolicySince"]), ("0.1.0", "0.6.11-alpha", "0.6.11-beta"))
-        self.assertEqual(RELEASE["advanced"]["since"], "0.1.0")
+        shipped = self.answer["shipped"]
+        self.assertEqual(c["PickFloor"], "0.1.0")
+        # This app's own history: both editions, the policy keys, schema 6 and the readable-from mark from its first
+        # release on - none of Codex Auto Resume's v0.6.x history, none of which was published under this app's name.
+        self.assertEqual(dict(shipped), SHIPPED)
+        self.assertEqual(RELEASE["advanced"]["since"], shipped["EditionsSince"])
         from antigravity_auto_resume.store import SCHEMA_VERSION
-        # v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and v0.6.16-beta (both schema 5);
-        # schema 6 begins with the Antigravity two-pool state columns.
+        self.assertEqual(shipped["StateSchemaSince"][0][1], SCHEMA_VERSION, "the first row is this version's own schema")
+        # The stand-in the rules are run against: v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and
+        # v0.6.16-beta (both schema 5); its first row is this version's schema too.
+        self.assertEqual((c["EditionsSince"], c["PolicySince"], c["StateMarkSince"]), ("0.6.11-alpha", "0.6.11-beta", "0.6.18"))
         self.assertEqual(c["StateSchemaSince"], [["0.6.27", 6], ["0.6.16-beta", 5], ["0.6.15", 4], ["0.6.15-beta", 5], ["0.6.11-beta", 4], ["0.6.0", 3]])
-        self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION, "the first row is this version's own schema")
+        self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION)
         # The advanced settings' form likewise: v0.6.15 is v0.6.14's (form 3) between two form-4 pre-releases.
         self.assertEqual(c["AdvancedStateSince"], [["0.6.20-beta.3", 9], ["0.6.19-beta", 8], ["0.6.16-beta.4", 7], ["0.6.16-beta.3", 5],
                                                    ["0.6.16-beta", 4],
@@ -718,6 +810,8 @@ exit $LASTEXITCODE
 
     def setUp(self):
         super().setUp()
+        # The rules run against the stand-in's history (STAND_IN), written over the shipped one in the scratch copy.
+        stand_in_copy(self.plugin / "scripts" / "bootstrap.ps1")
         written = self.plugin / "scripts" / "release.json"
         release = json.loads(written.read_text(encoding="utf-8"))
         written.write_text(json.dumps(_picker_release(release)), encoding="utf-8")

@@ -163,7 +163,7 @@
          Add -Versions to list the versions the Dashboard may install instead, and install nothing.
          Add -Pick <version> -Edition <edition> to install one of them (with -Force when it is older
          or of the other edition). Add -DeleteSavedAccounts to a pick from the advanced edition to the
-         standard one to delete the saved Codex accounts with the change.
+         standard one to delete the saved accounts with the change.
          Add -Edition Standard or -Edition Advanced to choose the edition; over the other
          edition, add -Force as well, which is what replacing it takes.
 #>
@@ -191,7 +191,7 @@ param(
     # rebuilds it from its integers, and it is installed only if the list still offers it.
     [string]$Pick,
     # With -Pick, a change from the advanced edition to the standard one, and a version whose installer has the switch
-    # (DeleteAccountsSince, below): also delete the saved Codex accounts, which the setup window's edition change offers
+    # (DeleteAccountsSince, below): also delete the saved accounts, which the setup window's edition change offers
     # the same way (v0.6.22). Never forwarded anywhere else; asked of any other pick it says so and deletes nothing.
     [switch]$DeleteSavedAccounts,
     # The Dashboard's update (v0.6.16): it shows what is new in the verified download before anything is installed,
@@ -293,16 +293,20 @@ $ExitOtherEdition = 14
 # none is offered. $PolicyValues are the values a version below $PolicySince would drop
 # (src/antigravity_auto_resume/managed.py, VALUES): a value that guards a feature no older version has
 # is not among them, since no older version could do what it holds back.
+# This app has had both editions and read the policy keys since its first release, so $EditionsSince and
+# $PolicySince are $PickFloor: no row this app's list can show is refused for either (edition-first,
+# managed-policy). Codex Auto Resume, whose v0.6.26 this app began from, gained them in v0.6.11; the checks stay for
+# a history that grows.
 $PickFloor = '0.1.0'
 # The first version that lists the installation in Add or remove programs and keeps an uninstaller for that entry
 # (src/antigravity_auto_resume/addremove.py, FIRST_VERSION). A pick of anything older removes both first, since that
 # version's own installer and uninstaller know neither and would leave an entry that says the wrong version and
 # points at an uninstaller nothing removes.
 $EntryFrom = '0.1.0'
-$EditionsSince = '0.6.11-alpha'
+$EditionsSince = '0.1.0'
 # The first version whose installer takes -DeleteSavedAccounts: an older one would stop on a parameter it does not know.
 $DeleteAccountsSince = '0.6.22-beta'
-$PolicySince = '0.6.11-beta'
+$PolicySince = '0.1.0'
 $PolicyKeys = @('HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER')
 $PolicyPath = 'Software\Policies\AntigravityAutoResume'
 $PolicyValues = @('DisableAutoResume', 'ForceObserveOnly', 'DisableUpdateCheck', 'DisableStatusFile',
@@ -310,14 +314,20 @@ $PolicyValues = @('DisableAutoResume', 'ForceObserveOnly', 'DisableUpdateCheck',
 # The state's schema from each version on, newest first; the first row is this version's own. A
 # target on schema 4 or 3 is offered with the state converted first (downgrade-state --to <its schema>,
 # the word `convert3` on its row, which has meant "converted first" since schema 3 was the only older
-# one); a target on any other is not offered at all.
-$StateSchemaSince = @(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), @('0.6.11-beta', 4), @('0.6.0', 3))
+# one); a target on any other is not offered at all. This app's history is one row: every version from its
+# first release, 0.1.0, writes schema 6 (src/antigravity_auto_resume/store/schema.py, SCHEMA_VERSION), so every
+# row it lists keeps the state as it is. A version that moves the schema adds its row at the top. Codex Auto Resume's
+# rows (schemas 3 to 5, v0.6.0 to v0.6.26) are not this app's: none of its versions was published under this name.
+# (The comma keeps one row a table of one row: @() would unroll it into its two values.)
+$StateSchemaSince = @(,@('0.1.0', 6))
 # The oldest schema whose reader may use this version's state (store/schema.py READABLE_FROM), and the first version
 # whose store reads that mark. A target on this version's own schema keeps the state as it is (`kept`), and so does one
 # from $StateMarkSince on whose schema is $StateReadableFrom or later: it reads a newer state so marked as its own. A
-# version before $StateMarkSince knows no mark and reads its own schema alone.
+# version before $StateMarkSince knows no mark and reads its own schema alone. This app's store has read the mark
+# since its first release (it began from Codex Auto Resume's v0.6.26, whose store has since v0.6.18), so a later
+# schema marked readable from $StateReadableFrom is kept for every version from 0.1.0 on.
 $StateReadableFrom = 5
-$StateMarkSince = '0.6.18'
+$StateMarkSince = '0.1.0'
 # The advanced settings' form from each version on, newest first; the first row is this version's
 # own. An advanced target on an older form cannot read them: every advanced feature is off there -
 # unless it reads the readable-from mark (from $AdvancedMarkSince on) and its form is at least the
@@ -3042,7 +3052,7 @@ try {
         if ($DeleteSavedAccounts -and (Test-DeleteSavedAccounts -Pick ([bool]$Pick) -Verdict $plan.Verdict -Edition $targetEdition -Target $target)) {
             $handed += '-DeleteSavedAccounts'
         } elseif ($DeleteSavedAccounts) {
-            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved Codex accounts were kept.'
+            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved accounts were kept.'
         }
         Step ('Handing over to the setup program of v' + $target + '. Its own window installs it.')
         $env:ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME = $installHome
@@ -3139,7 +3149,7 @@ try {
         if (Test-DeleteSavedAccounts -Pick ([bool]$Pick) -Verdict $plan.Verdict -Edition $targetEdition -Target $target) {
             $arguments['DeleteSavedAccounts'] = $true
         } else {
-            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved Codex accounts were kept.'
+            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved accounts were kept.'
         }
     }
     # From here on "nothing was installed" would be a lie: the installer moves the old
