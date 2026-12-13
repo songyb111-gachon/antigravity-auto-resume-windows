@@ -301,6 +301,8 @@ class ProcessTests(unittest.TestCase):
         # pairing's process inventory left subprocess in v0.6.24 final for one Toolhelp snapshot (win/kernel.py).
         "antigravity_auto_resume/codex/transport.py": "the Codex adapter: `codex --version` and `codex queue`",
         "antigravity_auto_resume/codex/appserver.py": "the Codex adapter: the App Server's finite stdio process",
+        "antigravity_auto_resume/antigravity/quota.py": "the Antigravity adapter: `agy usage --json`, a finite "
+                                                        "hidden read of the quota that starts no turn",
         # compatio.py's refresh became compat/evaluator.py in v0.6.10-alpha; the front imports
         # no process module at all.
         "antigravity_auto_resume/compat/evaluator.py": "`codex --version`, `codex queue --help`, and the "

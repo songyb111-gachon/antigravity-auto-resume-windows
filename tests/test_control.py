@@ -1380,10 +1380,13 @@ class StopWatcherTests(ControlTestCase):
         # an App Server it started), so a way to end a process appearing in any other file -
         # a control function moved there included - fails here.
         # One holder each, named: the App Server the adapter started, and the `codex queue`
-        # that outlived its timeout. Two files since v0.6.10-alpha split windows.py.
+        # that outlived its timeout. Two files since v0.6.10-alpha split windows.py. The
+        # Antigravity adapter adds one of the same kind: the `agy usage --json` it started
+        # for a quota reading, ended by its own handle when it outlives its timeout.
         for call, holders in (("os.kill", set()), ("taskkill", set()), ("TerminateProcess", set()),
                               (".terminate(", {"antigravity_auto_resume/codex/appserver.py"}),
-                              (".kill(", {"antigravity_auto_resume/codex/transport.py"})):
+                              (".kill(", {"antigravity_auto_resume/codex/transport.py",
+                                          "antigravity_auto_resume/antigravity/quota.py"})):
             with self.subTest(call):
                 self.assertEqual(srcscan.holders(call), holders, call)
         for path in srcscan.files_of("antigravity_auto_resume.control"):
