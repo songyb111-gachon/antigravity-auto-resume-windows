@@ -6,6 +6,10 @@ and a prompt waiting notLoaded, Codex changed and no word came. Now core keeps e
 the judge reads it beside its own (the standard lane's tests/test_self_check_handed.py holds the seam with a stand-in).
 The review's repro: prompt_queue on, T1 not loaded, a message added, ticks.
 
+On the Desktop runtime the writer-lock check is gone (it read Codex's lock folders), so a handed wait
+no longer turns into `locks_unread`: the judge still sees the handed waits and says nothing false about them,
+as the standard lane's test holds.
+
 Nothing reaches the real machine: the Restart Manager is a stub, and the homes are scratch ones.
 """
 from __future__ import annotations
@@ -31,7 +35,7 @@ class HandedPromptTests(prompt_queue.QueueCase):
             self.h.tick(advance=1)
         self.assertEqual(self.sends(), [])
         self.assertEqual(self.h.store.records_in(machine.WAITING, home_key=""), [], "no record of core's waits")
-        self.assertEqual(judged(self), "recovery_blocked:locks_unread")
+        self.assertIsNone(judged(self), "no history warning from a handed wait")
         self.assertEqual(getattr(self.h.engine, "handed_waits", None), {T1: "notLoaded"})
 
     def test_a_prompt_that_went_says_nothing(self):
