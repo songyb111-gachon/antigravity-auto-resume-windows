@@ -126,7 +126,9 @@ class SourceTests(unittest.TestCase):
         self.assertIn("pendingNoteFor = BulkNote", body)
         self.assertIn('S("result.rescan"', body)
         self.assertIn('S("desktop.rescan.reason." + Str(found, "reason")', body)
-        self.assertNotIn("usage_asked", body)
+        self.assertIn('Number(result, "usage_asked")', body)
+        self.assertIn('Str(result, "usage_check")', body)
+        self.assertIn("UsageAsked();", body)
 
     def test_it_is_offered_exactly_when_cancel_all_is(self):
         body = guiscan.member_body("SettingsForm", "UpdatePendingButtons")

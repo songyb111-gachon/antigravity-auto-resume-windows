@@ -656,12 +656,12 @@ namespace AntigravityAutoResume
             });
         }
 
-        /// Reconcile waiting recoveries with the Desktop's recorded steps and delivery markers.
+        /// Reconcile Desktop evidence and ask the watcher for one quota reading for the waiting recoveries.
         private void Rescan()
         {
             if (busy > 0 || pendingList.Items.Count == 0) return;
             if (!Confirm(S("desktop.rescan.confirm",
-                           "Check the Desktop history of each waiting recovery? A recovery is retired when the history proves you continued the conversation or its delivery marker is already there. Waiting recoveries keep their schedule."),
+                           "Check the Desktop history of each waiting recovery and read Antigravity's quota once for recoveries waiting for a quota reset? A recovery is retired when the history proves you continued the conversation or its delivery marker is already there. A recovery whose limit has lifted goes through every check. Nothing is sent now."),
                          S("action.rescan", "Rescan")))
                 return;
             CallAsync("rescan", null, delegate(Dictionary<string, object> reply)
@@ -687,9 +687,58 @@ namespace AntigravityAutoResume
                     if (!evidence.Contains(reason)) evidence.Add(reason);
                 }
                 if (evidence.Count > 0) pendingNoteText += " " + string.Join(" ", evidence);
+                string check = Str(result, "usage_check");
+                rescanNoteText = pendingNoteText;
+                rescanAskedAt = check == "asked" ? Now() : 0;
+                rescanUsageNote = RescanUsageText(check, Number(result, "usage_asked"));
+                // The advanced edition: with early_reset on, this reading counts as one of its two (AdvancedEarly.cs).
+                if (check == "asked")
+                {
+                    UsageAsked();
+                }
                 ShowPendingNote();
                 RefreshAfterChange();
             });
+        }
+
+        /// What a Rescan's click did about Antigravity's usage, in words: reading it now for so many, the watcher not running, or
+        /// why nothing was read (NotCheckedText) - nothing where nothing waits for a usage reset.
+        internal string RescanUsageText(string check, double asked)
+        {
+            if (string.IsNullOrEmpty(check)) return null;
+            if (check == "asked")
+                return S("rescan.usage_asked", "Reading Antigravity's usage once now for the recoveries waiting for a usage reset ({n}).")
+                    .Replace("{n}", Mirror.Embed(Count(asked)));
+            if (check == "not_running")
+                return S("retry.not_running", "The watcher is not running, so usage was not checked. It waits for the reset Codex gave.");
+            return NotCheckedText(check);
+        }
+
+        /// What the reading a Rescan asked for said, once the watcher has made it: the newest reading a Rescan asked for, at
+        /// or after the click, of any row the snapshot's Pending or History holds - one reading answers them all - or null before it.
+        internal string RescanReadText(double since)
+        {
+            if (snapshot == null || since <= 0) return null;
+            double at = 0;
+            string read = null;
+            var rows = new List<object>(Items(snapshot, "pending") ?? new List<object>());
+            rows.AddRange(Items(snapshot, "history") ?? new List<object>());
+            foreach (object listed in rows)
+            {
+                var row = listed as Dictionary<string, object>;
+                var check = Map(row, "usage_check");
+                if (check == null || Str(check, "source") != "rescan" || !(Get(check, "at") is double)) continue;
+                if (Str(check, "read") == "not_checked" || Number(check, "at") < since || Number(check, "at") <= at) continue;
+                at = Number(check, "at");
+                read = Str(check, "read");
+            }
+            if (read == null) return null;
+            string time = ClockTime(at);
+            return read == "available"
+                ? S("rescan.read_available", "Usage read at {time}: available. Each recovery it lifted goes on through every check.", "time", time)
+                : read == "still_limited"
+                ? S("rescan.read_limited", "Usage read at {time}: still limited. They wait for the reset Antigravity gave.", "time", time)
+                : S("rescan.read_unknown", "Usage read at {time}: it could not be told. Nothing changed.", "time", time);
         }
 
         /// The rescan's result line: each of its four counts in its place, each read by its own name and written as Count writes it (DashboardCompat.cs). Pure.

@@ -1475,8 +1475,9 @@ namespace AntigravityAutoResume
             "no_progress_budget", "thread_available", "no_newer_user_work", "usage" };
         private NoteLabel pendingNote, historyNote;
         private string pendingNoteFor, pendingNoteText = "";
-        // v0.6.19 (the owner's decision of 2026-10-24): the Rescan note this belongs to, what its click did about Codex's
-        // usage, and when it asked for the reading (0: none) - so the note says what was read once the watcher has read it.
+        // v0.6.19: keep the reading with the Rescan note that asked for it, until another action replaces the note.
+        private string rescanNoteText, rescanUsageNote;
+        private double rescanAskedAt;
         /// The tests' answers to the window's questions, in place of the dialog (Dialog): null for every window a person
         /// opens, as PersistentBridge.Answers is.
         internal static Func<string, string, bool> DialogAnswers;

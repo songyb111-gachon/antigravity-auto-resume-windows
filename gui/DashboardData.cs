@@ -1147,6 +1147,13 @@ namespace AntigravityAutoResume
             // v0.6.19 (the owner's decision of 2026-10-24): what the watcher read at a Retry now or a Rescan is said in Why it
             // is waiting (WithUsage), the one place on Pending for the usage readings; this note says what a click just did.
             string own = mine ? pendingNoteText ?? "" : "";
+            // v0.6.19 (the owner's decision of 2026-10-24): a Rescan's note goes on to say what its click did about Antigravity's
+            // usage - and, once the watcher has read it, what it read.
+            if (mine && pendingNoteFor == BulkNote && rescanNoteText != null && ReferenceEquals(pendingNoteText, rescanNoteText))
+            {
+                string usage = RescanReadText(rescanAskedAt - 5) ?? rescanUsageNote;
+                if (!string.IsNullOrEmpty(usage)) own = own.Length == 0 ? usage : own + " " + usage;
+            }
             SetNote(pendingNote, own);
         }
 

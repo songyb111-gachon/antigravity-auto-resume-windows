@@ -157,7 +157,7 @@ class OnlyThePersonsClickTests(RescanCase):
         self.h.tick(advance=1)
         self.assertEqual(self.reads, before)
 
-    def test_the_desktop_bridge_does_not_ask_or_wake(self):
+    def test_the_dashboard_bridge_requests_a_quota_read(self):
         seen = {}
 
         def rescan_pending(judge, **keywords):
@@ -168,7 +168,7 @@ class OnlyThePersonsClickTests(RescanCase):
                 mock.patch.object(surface, "rescan_pending", rescan_pending):
             reply = controlcli.dispatch(surface, "rescan", {})
         self.assertTrue(reply["ok"], reply)
-        self.assertEqual(seen, {"actor": "gui", "wake": False})
+        self.assertEqual(seen, {"actor": "gui", "read_usage": True})
 
 
 class NotReadTests(RescanCase):

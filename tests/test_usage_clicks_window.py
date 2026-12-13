@@ -140,6 +140,10 @@ try {
     $F.GetMethod('Rescan', $flags).Invoke($form, $null) | Out-Null
     Wait-For 'rescan' 1
     $out.rescanNote = [string]$F.GetField('pendingNote', $flags).GetValue($form).Text
+    $read = Parse 'dashboard-rescan-read.json'
+    $F.GetMethod('ApplySnapshot', $flags).Invoke($form, [object[]]@($read)) | Out-Null
+    $F.GetMethod('ShowPendingNote', $flags).Invoke($form, $null) | Out-Null
+    $out.rescanReadNote = [string]$F.GetField('pendingNote', $flags).GetValue($form).Text
     # And under a Pause: the reply says why no usage was read, and the note says it in words.
     [Recorder]::Replies['rescan'] = (Parse 'rescan-paused.json')
     $F.GetMethod('Rescan', $flags).Invoke($form, $null) | Out-Null
@@ -261,8 +265,14 @@ class CheckOneTests(unittest.TestCase):
         write("retry.json", {"ok": True, "result": {"interruption_id": cls.scene.key, "usage_check": "asked",
                                                     "eligible_at": cls.scene.h.now, "woke": True}})
         write("dashboard-rescan.json", cls.rescan_scene.ask("dashboard", {}))
-        counts = {"scanned": 2, "not_waiting": 0, "retired": 0, "rechecked": 2, "unresolved": 0, "changed": 0,
-                  "records": [], "woke": True}
+        after_read = cls.rescan_scene.ask("dashboard", {})
+        after_read["pending"][0]["usage_check"] = {
+            "at": cls.scene.h.now + 1, "read": "available", "lifted": True,
+            "why": None, "continued": False, "source": "rescan",
+        }
+        write("dashboard-rescan-read.json", after_read)
+        counts = {"scanned": 3, "not_waiting": 0, "retired": 0, "rechecked": 2, "unresolved": 1, "changed": 0,
+                  "records": [{"outcome": "unresolved", "reason": "message_not_projected"}], "woke": True}
         write("rescan-asked.json", {"ok": True, "result": dict(counts, usage_check="asked", usage_asked=2)})
         write("rescan-paused.json", {"ok": True, "result": dict(counts, usage_check="paused", usage_asked=0)})
         readings = cls.rescan_scene.ask("dashboard", {})
@@ -334,11 +344,18 @@ class CheckOneTests(unittest.TestCase):
         self.assertEqual(english["action.rescan"], "Rescan")
         self.assertTrue(self.answer["rescanEnabled"])
         dialogs = [call for call in self.answer["calls"] if call.startswith("dialog\n")]
-        self.assertTrue(dialogs and "read Codex's usage once" in dialogs[0], dialogs)
+        self.assertTrue(dialogs and "read Antigravity's quota once" in dialogs[0], dialogs)
         calls = [call for call in self.answer["calls"] if call.startswith("rescan\n")]
         self.assertEqual(calls, ["rescan\n", "rescan\n"], "the bridge's no-argument rescan, once a click")
         self.assertIn("Rechecked: 2", self.answer["rescanNote"])
         self.assertIn(english["rescan.usage_asked"].replace("{n}", "2"), self.answer["rescanNote"])
+
+    def test_completed_reading_replaces_the_request_and_keeps_the_desktop_reason(self):
+        english = l10n.catalog("en")
+        read = self.answer["rescanReadNote"]
+        self.assertIn(english["rescan.read_available"].split("{time}")[1], read)
+        self.assertIn(english["desktop.rescan.reason.message_not_projected"], read)
+        self.assertNotIn(english["rescan.usage_asked"].replace("{n}", "2"), read)
 
     def test_rescan_says_why_no_usage_was_read_under_a_pause(self):
         """Retry now is not offered under a Pause; Rescan is how the click says why nothing was read."""

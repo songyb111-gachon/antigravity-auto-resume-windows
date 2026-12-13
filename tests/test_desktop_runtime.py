@@ -131,26 +131,44 @@ class DesktopRuntimeTests(unittest.TestCase):
         home, = reply["result"]["homes"]
         self.assertFalse(home["readable"])
 
-    def desktop_record(self):
+    def desktop_record(self, *, reset_at=None):
         with self.app.open_store() as store:
             old = store.get(self.old)
             record = {name: old[name] for name in ("thread_id", "turn_id", "ordinal", "started_at", "completed_at",
                                                   "reset_at", "limit_type", "uncertain", "category")}
+            if reset_at is not None:
+                record["reset_at"] = reset_at
             key = paths.record_home_key(self.home)
             record["interruption_id"] = interruption_id(
                 record["thread_id"], record["turn_id"], record["completed_at"], record["ordinal"], home_key=key)
             self.assertTrue(store.register(record, self.now, home_key=key, next_retry_at=self.now + 3600))
         return record["interruption_id"]
 
-    def test_rescan_rechecks_the_current_desktop_stop_without_waking(self):
+    def test_rescan_wakes_after_rechecking_without_changing_the_schedule(self):
         key = self.desktop_record()
         with patch("antigravity_auto_resume.control.actions.WakeEvent") as wake:
             result = controlcli.dispatch(Control(self.product), "rescan", {})["result"]
         found = next(row for row in result["records"] if row["interruption_id"] == key)
         self.assertEqual(found["outcome"], "rechecked")
-        wake.assert_not_called()
+        wake.return_value.signal.assert_called_once_with()
+        self.assertTrue(result["woke"])
+        self.assertEqual((result["usage_check"], result["usage_asked"]), (None, 0))
         with self.app.open_store() as store:
             self.assertEqual(store.get(key)["next_retry_at"], self.now + 3600)
+        self.send.assert_not_called()
+
+    def test_rescan_requests_quota_for_the_waiting_desktop_stop(self):
+        key = self.desktop_record(reset_at=RESET_EPOCH)
+        with patch("antigravity_auto_resume.control.actions.WakeEvent") as wake, \
+                patch("antigravity_auto_resume.control.actions.network.internet", return_value=True):
+            wake.return_value.signal.return_value = True
+            result = controlcli.dispatch(Control(self.product), "rescan", {})["result"]
+        self.assertEqual((result["usage_check"], result["usage_asked"], result["woke"]), ("asked", 1, True))
+        wake.return_value.signal.assert_called_once_with()
+        with self.app.open_store() as store:
+            self.assertEqual(set(store.usage_checks_asked(self.now)), {key})
+            self.assertEqual(store.get(key)["next_retry_at"], self.now + 3600)
+        self.assert_no_codex()
         self.send.assert_not_called()
 
     def seed_newer_step(self, step_type, content=None, *, transcript_type="USER_INPUT", truncated=False):
