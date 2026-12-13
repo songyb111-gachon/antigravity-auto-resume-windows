@@ -172,6 +172,12 @@ ENGINE_TO_SOURCE = {
     # v0.6.16-beta.3: why each failed turn the failure scan did not bring was passed over, for a skip
     # line written once per turn (issue #27) - ids, lifecycle columns and kind words only.
     "passed_over",
+    # Antigravity port, runtime step 4: where a continuation's marker landed, taken as proof only once the steps
+    # database agrees about the order of user turns through it, past the record's own ordinal (engine/reconcile.py,
+    # which asks marker_rows instead of a source without this read), and whether a leftover journal keeps the history
+    # summary from being read, so the identity gate waits under that reason, not the generic projection_stale
+    # (engine/freshness.py). Both are reads; neither sends or writes.
+    "delivery_rows", "summary_problem",
 }
 # v0.6.11: what core asks the edition's plug, which it holds as `Guarded` (domain/plug.py). The
 # engine asks at the points of a tick, a dispatch and an ended turn; the claim asks the ledger,
