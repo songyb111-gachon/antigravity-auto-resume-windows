@@ -108,8 +108,6 @@ ITEM = {_q(name): item for item, names in {
                # v0.6.26: whether recovery cannot work here, judged of the watcher's own looks - pure.
                "engine.impossible"),
     "policy": ("failures", "reasons", "settings", "settings_schema", "continuation", "openstate", "domain.gates",
-               # what may be done at a tier, and with whose word: policy, not registry data
-               "compat.permits",
                # v0.6.11: what an edition may change about a decision, and which edition this
                # is - the "under which edition" of HOMELESS below, in code
                "domain.plug", "edition",
@@ -167,12 +165,13 @@ ITEM = {_q(name): item for item, names in {
               "store.plugclaims",
               # and a record made later, held and let go, out of store/actions.py.
               "store.schedule"),
-    "codex": ("codex", "codex.appserver", "codex.errors", "codex.history", "codex.labels",
-              "codex.pairing", "codex.paths", "codex.payload", "codex.schema", "codex.transport",
-              "codex.usage", "codex.values", "compat", "compatio", "windows",
-              "compat.model", "compat.standing", "compat.report", "compat.files", "compat.cache", "compat.probes", "compat.views", "compat.evaluator",
-              # v0.6.10: what others report, read beside the registry and never by it.
-              "compat.reported",
+    "codex": ("codex", "codex.errors", "codex.history", "codex.labels",
+              "codex.paths", "codex.payload", "codex.schema",
+              "codex.values", "compat", "compatio", "windows",
+              # The registry left with the Codex adapters (CLI, App Server, pairing, usage, layout: the advanced
+              # edition's codex/legacy/ since step 7); the Desktop's version and view stayed, and the registry's
+              # atomic JSON writer, which outlived it.
+              "compat.probes", "compat.views", "jsonfile",
               # v0.6.11: a conversation's folder's git HEAD, as a digest.
               "codex.workspace",
               # v0.6.16-beta.3: a conversation's rollout file, read no further than needed (issue #30),
@@ -180,8 +179,6 @@ ITEM = {_q(name): item for item, names in {
               "codex.rollout", "codex.chains",
               # v0.6.16-beta.4: which kinds of conversation are taken up (P18), pure.
               "codex.eligibility",
-              # v0.6.26: the Codex app's process layout counted by role, and the watcher's look when it changes.
-              "codex.layout",
               "antigravity",
               "antigravity.binary",
               "antigravity.cli_probe",
@@ -287,8 +284,6 @@ HOMELESS = {
 
 # Packages whose modules are not all one item. Only shrinks.
 STRADDLING = {
-    "compat": "compat/permits.py is the classifier's policy - what may be done at a tier - and "
-              "every other file of it is the registry the Codex adapter reads",
     "domain": "domain/gates.py is the classifier's policy, not the state machine's",
     "engine": "engine/reconcile.py is the scheduler's, not the recovery engine's",
     "ui": "ui/ holds the icon and the popup, which are two of the C# side's parts, and "

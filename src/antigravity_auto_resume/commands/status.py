@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from .. import compat, compatio, config, machine, startup
+from .. import config, machine, startup
 from ..app import EXIT_ERROR, EXIT_OK
 from ..antigravity import paths as desktop, usage
 from ..compat.views import desktop_view
@@ -156,102 +156,9 @@ def cmd_doctor(args) -> int:
     return EXIT_ERROR if failed else EXIT_OK
 
 
-# What `status` (short) and `doctor` (long) say about an engine that passed its local checks, in the
-# word the watcher's gate reads for it - so the engine line never contradicts the compatibility line.
-_ENGINE_WORDS = {
-    "verified": ("verified by the registry data in force: a real recovery on this build confirmed it",
-                 "verified: its local checks pass, and the registry data in force verifies this build"),
-    "checked": ("checked: local checks pass, and the maintainer's checks passed on this build",
-                "checked: its local checks pass, and the registry data in force records the maintainer's "
-                "checks passing on this build; no real recovery has verified it yet"),
-    "structurally_compatible": (
-        "compatible: local checks pass; the registry data in force does not verify this build",
-        "compatible: its local checks pass - `codex queue` still offers --thread/--message - "
-        "and the registry data in force does not verify this build"),
-    "incompatible": ("local checks pass, but the registry data in force marks this build incompatible",
-                     "its local checks pass, but the registry data in force marks this build incompatible; "
-                     "nothing is sent while that data is in force"),
-    "failed_here": ("a local check failed here, on a build the registry data in force vouches for",) * 2,
-}
-# When the registry data could not be read at all: only what the checks themselves showed.
-_ENGINE_CHECKS_ONLY = ("local checks pass",
-                       "its local checks pass - `codex queue` still offers --thread/--message")
-
-
-def _engine_words(app, backend):
-    try:
-        word = compatio.engine_word(app.paths, backend.engine_version)
-    except Exception:
-        word = None
-    return _ENGINE_WORDS.get(word, _ENGINE_CHECKS_ONLY)
-
-
-def _view_status(view) -> str:
-    status = view.get("status")
-    words = {"ok": "report ok", "absent": "no report yet - is the watcher running?",
-             "invalid": "report unreadable", "stale": "report too old - is the watcher ticking?",
-             "engine_changed": "the engine changed since the last check"}
-    text = words.get(status, "report unreadable")
-    if status == "ok" and view.get("checked_at"):
-        text += ", checked %s" % format_local(view["checked_at"])
-    if view.get("acting") and view.get("acting") != view.get("overall"):
-        text += "; the watcher is still acting on %s - restart it to re-check" % view["acting"]
-    return text
-
-
-# Said after every Reported line that says something, whichever state it is in.
-_REPORTED_QUALIFIER = " (others' reports; changes nothing)"
-
-
-def _reported_words(view) -> str:
-    """What other people's filed reports add up to for the Codex version a view names (v0.6.10), in
-    one line. Counts of reports, beside the version and never a verdict: nothing reads them to
-    decide, and the line says so.
-
-    The words are the Dashboard's (gui/DashboardCompat.cs, ReportedLine; compat.reported.* in the
-    catalogs): the counts, "none yet", "could not be read", or "-" where there is nothing to say -
-    a view that cannot be used or found no engine - and the dash, saying nothing, needs no
-    qualifier."""
-    reported = view.get("reported") if isinstance(view, dict) else None
-    reported = reported if isinstance(reported, dict) else {}
-    state = reported.get("state")
-    if state == "reported":
-        counts = {name: reported.get(name) if isinstance(reported.get(name), int) else 0
-                  for name in ("worked", "failed", "neither", "both")}
-        text = "worked %(worked)d, failed %(failed)d, neither %(neither)d" % counts
-        if counts["both"] > 0:
-            text += ", counted in both %(both)d" % counts
-        return text + _REPORTED_QUALIFIER
-    if state == "none_yet":
-        return "none yet" + _REPORTED_QUALIFIER
-    if state == "rejected":
-        return "could not be read" + _REPORTED_QUALIFIER
-    return "-"
-
-
-def _capability_lines(view, *, only_problems=False) -> list:
-    lines = []
-    for name, entry in view["capabilities"].items():
-        if entry["reason"] == "not_implemented":
-            continue
-        if only_problems and entry["state"] in (compat.COMPATIBLE, compat.CHECKED, compat.VERIFIED):
-            continue
-        detail = entry["reason"] + (" (%s)" % entry["registry_reason"]
-                                    if entry.get("registry_reason") else "")
-        lines.append("  %-26s %-12s %s" % (name, entry["state"], detail))
-    return lines
-
-
 def cmd_compat(args) -> int:
-    """Current Desktop facts, or an offline import for the historical cache."""
+    """Current Desktop facts: the home, the relay, the app's version and `agy`."""
     app = _app(args)
-    if args.import_file:
-        result = compatio.import_document(app.paths, args.import_file, origin="file")
-        if result["imported"]:
-            _print("imported registry data #%d (cache %s)" % (result["sequence"], result["cache"]))
-            return EXIT_OK
-        _print("refused: %s; the existing cache was left as it was" % result["reason"])
-        return EXIT_ERROR
     if args.json:
         view = desktop_view(app.paths, app.desktop_home, relay_state=app.relay_status())
         _print(json.dumps(view, indent=2, ensure_ascii=False, allow_nan=False))

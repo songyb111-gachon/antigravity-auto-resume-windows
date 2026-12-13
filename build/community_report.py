@@ -56,12 +56,16 @@ import re
 import sys
 import time
 
-_SRC = str(Path(__file__).resolve().parents[1] / "src")
-if _SRC not in sys.path:
-    sys.path.insert(0, _SRC)
+# The Codex Compatibility Registry, whose reports this reads and whose counts it writes, is the advanced edition's
+# since the runtime switch (advanced/src/.../codex/legacy/compat/): both trees are on the path.
+for _SRC in (str(Path(__file__).resolve().parents[1] / "src"),
+             str(Path(__file__).resolve().parents[1] / "advanced" / "src")):
+    if _SRC not in sys.path:
+        sys.path.insert(0, _SRC)
 
-from antigravity_auto_resume import compat, machine  # noqa: E402
-from antigravity_auto_resume.compat import reported as product_reported  # noqa: E402
+from antigravity_auto_resume import machine  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.compat import reported as product_reported  # noqa: E402
 from antigravity_auto_resume.ownreport import evidence as product_evidence  # noqa: E402
 from antigravity_auto_resume.domain import vocabulary as words  # noqa: E402
 
@@ -143,8 +147,10 @@ OURS = {
 }
 
 COUNTS_COMMENT = [
+    # The file ships in the advanced edition's package (codex/legacy/data/), whose every file says so at the top.
+    "ADVANCED-EDITION-" + "CODE: in the advanced edition's archive, never the standard one's.",
     "Reported: other people's filed compatibility reports, counted per Codex version.",
-    "src/antigravity_auto_resume/compat/reported.py reads this file only to show the counts. Nothing",
+    "codex/legacy/compat/reported.py (the advanced edition's) reads this file only to show the counts. Nothing",
     "that decides reads it, and it is not the compatibility data: codex_compat.json carries",
     "no counts. Written from docs/evidence/community/index.json by build/community_report.py",
     "project(), whether the filer or the maintainer's tool files, and",
@@ -572,7 +578,7 @@ def graded_of_entry(entry) -> dict:
 
 
 def project(index) -> dict:
-    """The counts file a release carries (src/antigravity_auto_resume/data/reported.json)."""
+    """The counts file a release carries (advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json)."""
     return {"_comment": list(COUNTS_COMMENT), "format": product_reported.FORMAT,
             "versions": [dict(version=version, **{name: held["reported"][name]
                                                   for name in product_reported.COUNTS})

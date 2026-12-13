@@ -35,7 +35,7 @@ from __future__ import annotations
 import uuid
 
 from antigravity_auto_resume import failures, ladder, machine
-from antigravity_auto_resume.codex.errors import AdapterError
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
 from antigravity_auto_resume.domain.plug import DEFER, Alternative
 
 from ..codex import credits

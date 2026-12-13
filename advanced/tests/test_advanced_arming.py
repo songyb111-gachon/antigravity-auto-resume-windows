@@ -728,7 +728,7 @@ class RemainingRefusalTests(WarningCase):
     def test_no_grade_and_no_measurement_is_ever_a_refusal(self):
         """Every grade the view can hold, with every reason, against every measurement outcome
         and a Codex version known or not: confirmed as shown, it is done."""
-        from antigravity_auto_resume.compat.model import STATES
+        from antigravity_auto_resume_advanced.codex.legacy.compat.model import STATES
         outcomes = ({}, {Measurement.M2: (Verdict.PASS, ac.ENGINE)},
                     {Measurement.M2: (Verdict.PASS, "0.1.0")}, {Measurement.M2: (Verdict.FAIL, ac.ENGINE)})
         for grade in STATES:

@@ -128,13 +128,13 @@ def handler_registered() -> bool:
 def app_running():
     """Whether the Codex app runs now - True, False, or None where the process list cannot be read (core's
     codex/pairing.py, the one PowerShell look core makes, with no window)."""
-    from antigravity_auto_resume.codex.pairing import app_running_now
+    from antigravity_auto_resume_advanced.codex.legacy.pairing import app_running_now
     return app_running_now()
 
 
 def open_link(thread_id) -> bool:
     """Codex's own link to `thread_id`, handed to Windows (core's codex_link.open_in_codex): whether it was handed."""
-    from antigravity_auto_resume import codex_link
+    from antigravity_auto_resume_advanced.codex.legacy import link as codex_link
     link = codex_link.codex_thread_uri(thread_id)
     return link is not None and codex_link.open_in_codex(link) is True
 

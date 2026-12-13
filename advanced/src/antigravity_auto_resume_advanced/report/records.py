@@ -107,8 +107,8 @@ def progress(codex_home, rows):
     newest generation only and refuses one whose schema moved. This is the one question that
     passes over a conversation: SQLite reads that turn's rows to count them, and only the counts
     come back."""
-    from antigravity_auto_resume.codex import LocalSource, SourceError
-    from antigravity_auto_resume.codex.paths import newest_generation
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource, SourceError
+    from antigravity_auto_resume_advanced.codex.legacy.paths import newest_generation
     nothing = [None] * len(rows)
     try:
         source = LocalSource(codex_home)

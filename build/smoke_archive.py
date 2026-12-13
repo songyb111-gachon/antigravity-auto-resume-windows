@@ -450,22 +450,19 @@ def main():
         code, out = cli("pending")
         check("pending answers", code == 0, out)
 
-        # The Compatibility Registry's bundled baseline, read by the bundled interpreter the
-        # way the product reads it. No engine directory exists here, so no Codex process is
-        # started: this proves the data shipped and validates, not what any engine is.
+        # The Desktop's compatibility facts, read by the bundled interpreter the way the product reads them. No
+        # Antigravity home exists here, so nothing is found and nothing is started. Since step 7 of the runtime
+        # switch the standard edition carries no Codex Compatibility Registry, and its baseline ships in the
+        # advanced edition's package alone.
         registry = payload / "app" / "src" / "antigravity_auto_resume" / "data" / "codex_compat.json"
-        check("the bundled compatibility data is in the payload", registry.is_file())
+        check("no Codex compatibility data is in the standard payload", not registry.is_file())
         code, out = cli("--quiet", "compat", "--live", "--json")
         try:
             view = json.loads(out[out.index("{"):])
         except ValueError:
             view = {}
-        capabilities = view.get("capabilities") or {}
-        check("the bundled interpreter accepts the bundled compatibility data",
-              code == 0 and (view.get("data") or {}).get("bundled") == "ok", out)
-        check("the bundled compatibility data verifies nothing without evidence",
-              bool(capabilities) and all(capability.get("state") != "VERIFIED"
-                                         for capability in capabilities.values()), out)
+        check("the bundled interpreter reads the Desktop's facts",
+              code == 0 and view.get("relay") == "off" and "capabilities" not in view, out)
 
         code, out = cli("--quiet", "uninstall")
         check("uninstall", code == 0, out)

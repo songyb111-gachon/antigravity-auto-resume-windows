@@ -236,7 +236,7 @@ jobs:
           mkdir -p "$scratch"
           # What a filing may put on main, word for word as the planner has it.
           report_add='^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/codex-cli-(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})(-alpha[.](0|[1-9][0-9]{0,8})([.][1-9][0-9]{0,8})?)?[.]json$'
-          regenerated='^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md|src/antigravity_auto_resume/data/reported[.]json)$'
+          regenerated='^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md|advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported[.]json)$'
           reserved='^(con|prn|aux|nul|com[0-9]|lpt[0-9])$'
           # A credit the sender chose (build/community_file.py CREDIT): main's two English documents and the reviewed
           # digests of their Korean twins in a filing, and dev's two Korean twins in dev's merge - each only in the

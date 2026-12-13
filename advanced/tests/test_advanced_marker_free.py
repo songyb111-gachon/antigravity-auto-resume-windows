@@ -32,8 +32,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from advancedcase import ENGINE  # noqa: E402
 from antigravity_auto_resume import config, settings  # noqa: E402
-from antigravity_auto_resume.codex import pairing, transport  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import discovery
+from antigravity_auto_resume_advanced.codex.legacy import pairing, transport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
 from antigravity_auto_resume.domain.plug import BACKEND, DEFER, Alternative, Point  # noqa: E402
 from antigravity_auto_resume.engine import Engine  # noqa: E402
@@ -285,8 +286,8 @@ class CodexInUseTests(MarkerFreeCase):
         environment = patch.dict(os.environ, {"CODEX_HOME": str(root / "elsewhere")})
         environment.start()
         self.addCleanup(environment.stop)
-        os.environ.pop(config.ENV_CODEX_EXE, None)
-        for target, name, value in ((config, "candidate_codex_exes", lambda: list(self.engines)),
+        os.environ.pop(discovery.ENV_CODEX_EXE, None)
+        for target, name, value in ((discovery, "candidate_codex_exes", lambda: list(self.engines)),
                                     (transport.Backend, "_compatible", lambda backend: {})):
             patcher = patch.object(target, name, value)
             patcher.start()
@@ -315,7 +316,7 @@ class CodexInUseTests(MarkerFreeCase):
 
     def test_discovery_alone_is_ambiguous_here(self):
         with self.assertRaises(config.ConfigError):
-            config.discover_codex_exe(None, lambda path: None)
+            discovery.discover_codex_exe(None, lambda path: None)
 
     def test_its_session_is_with_the_codex_and_home_the_watcher_told_it_of(self):
         plug = self.plug_here()
@@ -332,7 +333,7 @@ class CodexInUseTests(MarkerFreeCase):
 
     def test_told_and_pinned_nothing_it_is_the_codex_the_app_runs(self):
         """v0.6.13: with no setting either, it chooses as the watcher does - of the two that pass,
-        the one the ChatGPT app main runs as its Codex server (core's config.discover_codex_exe,
+        the one the ChatGPT app main runs as its Codex server (core's discovery.discover_codex_exe,
         `running`), from a process list of the test's own: paths and parents, as core reads it."""
         main = r"C:\Program Files\WindowsApps\OpenAI.Codex_26.930.2377.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe"
         rows = [{"pid": 10, "parent": 1, "path": main}, {"pid": 20, "parent": 10, "path": str(self.engines[1])}]

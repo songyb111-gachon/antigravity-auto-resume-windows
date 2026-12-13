@@ -26,7 +26,7 @@ from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, Arm
                                                    Verdict)
 from test_engine import T1  # noqa: E402
 from test_advanced_headless import THREAD, RouteCase  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine.fallback import RESTORE_EVERY  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import RunEnd  # noqa: E402

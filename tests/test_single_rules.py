@@ -41,7 +41,6 @@ from test_control_v3 import detection, legacy_store_module  # noqa: E402
 from test_store import QUEUE, _StoreCase  # noqa: E402
 
 from antigravity_auto_resume import (cli,
-                               compat,
                                config,
                                continuation,
                                control,
@@ -522,7 +521,8 @@ class EpochTests(unittest.TestCase):
     caller accepts. The store takes anything from the epoch to the year 9999; Codex's history
     and the registry take 2000 to 2100; the App Server's usage windows take whole seconds only,
     from 1 to 2100. The store and the registry take a subclass of int, the history and the App
-    Server do not."""
+    Server do not. The registry and the App Server's reading left with the Codex adapters (the advanced edition's
+    codex/legacy/, where their own tests hold them); the store's and the history's two are held here."""
 
     def test_the_store_accepts_the_epoch_to_the_year_9999(self):
         self.assertEqual(accepted_by(lambda value: store_module._timestamp(value, "at") is not None),
@@ -533,37 +533,13 @@ class EpochTests(unittest.TestCase):
         self.assertEqual(accepted_by(codex.epoch),
                          [946684800, 1700000000, 1.7e9, 1700000000.5, 4102444800])
 
-    def test_the_app_servers_usage_windows_accept_whole_seconds_to_2100(self):
-        """Read where the App Server's answer is read: a window's reset time outside this makes
-        the whole snapshot unknown, and one inside it is kept exactly as it came."""
-        def usage(value):
-            return windows.parse_usage({"rateLimitsByLimitId": {"codex": {"primary": {
-                "usedPercent": 100, "windowDurationMins": 300, "resetsAt": value}}}})
-
-        self.assertEqual(accepted_by(lambda value: value is not None
-                                     and usage(value)["reason"] != "usage_snapshot_unknown"),
-                         [1, 946684799, 946684800, 1700000000, 4102444800])
-        self.assertIs(type(usage(1700000000)["reset_at"]), int)
-        self.assertEqual(usage(1700000000)["windows"][0]["reset_at"], 1700000000)
-        self.assertIsNone(usage(None)["reset_at"], "no reset time is allowed, and stays none")
-
     def test_an_int_too_large_to_be_a_float_is_read_as_it_always_was(self):
         """Also drift, and kept: the callers that ask math.isfinite raise its OverflowError
         for a whole number past float range, where the App Server's reading only says no."""
         huge = 2 ** 1100
-        for check in (lambda: store_module._timestamp(huge, "at"), lambda: codex.epoch(huge),
-                      lambda: compat._epoch_or_none(huge)):
+        for check in (lambda: store_module._timestamp(huge, "at"), lambda: codex.epoch(huge)):
             with self.assertRaises(OverflowError):
                 check()
-        self.assertEqual(windows.parse_usage({"rateLimitsByLimitId": {"codex": {"primary": {
-            "usedPercent": 100, "windowDurationMins": 300, "resetsAt": huge}}}})["reason"],
-            "usage_snapshot_unknown")
-
-    def test_the_registry_accepts_2000_to_2100(self):
-        self.assertEqual(accepted_by(lambda value: value is not None and compat._epoch_or_none(value) is not None),
-                         [946684800, 1700000000, 1.7e9, 1700000000.5, 4102444800, Stamp(1700000000)])
-        self.assertIsNone(compat._epoch_or_none(None))
-        self.assertIs(type(compat._epoch_or_none(1700000000)), float)
 
 
 # ---------------------------------------------------------------- one implementation each
@@ -704,10 +680,10 @@ RULES = {
                                               and [getattr(e, "value", None) for e in node.elts] == [8, 4, 4, 4, 12]),
         {"domain/ids.py": ""}),
     "an interruption id's hex digits": (
-        # The registry's evidence digest (compat.HEX64_RE) is spelled alike and is another kind
-        # of thing: the SHA-256 of a document the registry cites, never a record's id.
+        # The registry's evidence digest (compat.HEX64_RE), spelled alike and another kind of thing, left with the
+        # registry (the advanced edition's codex/legacy/compat/model.py).
         spells("0123456789abcdef", "[0-9a-f]{64}", "[0-9a-fA-F]{64}"),
-        {"domain/ids.py": "", "compat/model.py": ""}),
+        {"domain/ids.py": ""}),
     "an interruption's identity": (
         lambda node: calls("hex")(node) and isinstance(node.func.value, ast.Call)
         and getattr(node.func.value.func, "id", None) == "float",

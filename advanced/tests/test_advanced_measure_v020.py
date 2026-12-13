@@ -23,7 +23,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase  # noqa: E402,F401  (puts src, advanced/src and tests on the path)
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume_advanced import images, measure, measured  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol, turns  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Measurement, Verdict  # noqa: E402

@@ -21,9 +21,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
-from antigravity_auto_resume import compat  # noqa: E402
-from antigravity_auto_resume.codex import appserver, transport  # noqa: E402
-from antigravity_auto_resume.compat import probes, standing as compat_standing  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import appserver, transport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.compat import probes, standing as compat_standing  # noqa: E402
 from antigravity_auto_resume_advanced import policy, registry  # noqa: E402
 from antigravity_auto_resume_advanced.arming import standing, warnings_for  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import ArmingState, OffReason  # noqa: E402

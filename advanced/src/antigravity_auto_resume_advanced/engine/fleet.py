@@ -41,6 +41,7 @@ import threading
 import time
 
 from antigravity_auto_resume import config, machine, statusfile
+from antigravity_auto_resume_advanced.codex.legacy import discovery
 from antigravity_auto_resume.domain.plug import DEFER
 
 from ..vocabulary import OptionKey, WordingKey
@@ -176,7 +177,7 @@ def _guarded(paths) -> list:
     """The folders it may never be inside: this product's home and the Codex homes it knows of."""
     from ..codex import inuse
     homes = [paths.home]
-    for finding in (lambda: inuse.home(paths), config.codex_home):
+    for finding in (lambda: inuse.home(paths), discovery.codex_home):
         try:
             homes.append(finding())
         except Exception:

@@ -110,7 +110,8 @@ def _yes(look) -> bool:
 
 def _view_of(paths):
     """The Compatibility Registry's view as every front end reads it (arming._view_of)."""
-    from antigravity_auto_resume import compatio, settings
+    from antigravity_auto_resume import settings
+    from antigravity_auto_resume_advanced.codex.legacy import compatio
     return compatio.reader_view(paths, settings=settings.load(paths.settings_file))
 
 

@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_advanced_keep_going import KeepCase  # noqa: E402
 from test_continuation_split import Restarted, SplitHome  # noqa: E402
 from test_engine import T1, Harness  # noqa: E402
-from antigravity_auto_resume.codex.rollout import SPAN  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.rollout import SPAN  # noqa: E402
 from antigravity_auto_resume_advanced.codex.turns import Turns  # noqa: E402
 
 

@@ -259,7 +259,7 @@ class OnTests(SuperviseCase):
     def test_with_no_usable_watcher_report_codex_is_checked_here_and_it_still_supervises(self):
         """At sign-in no watcher has run for a while, so its report of Codex is stale: P13 is read as P9 is (issue #31's
         lesson), with a check made here, or an armed crash restart would be held back at every start."""
-        from antigravity_auto_resume.compat.report import unusable_view
+        from antigravity_auto_resume_advanced.codex.legacy.compat.report import unusable_view
         self.on()
         checked = []
         self.rt.arming._live = lambda: checked.append(1) or ac.view(capability="engine_present")

@@ -21,7 +21,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
-from antigravity_auto_resume.codex import pairing  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import pairing  # noqa: E402
 from antigravity_auto_resume.domain import usage as usage_rule  # noqa: E402
 from antigravity_auto_resume_advanced import arming, surfaces  # noqa: E402
 from antigravity_auto_resume_advanced.engine import usage  # noqa: E402

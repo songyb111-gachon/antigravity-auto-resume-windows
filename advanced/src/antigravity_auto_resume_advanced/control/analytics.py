@@ -46,7 +46,7 @@ def _homes(runtime) -> list:
 
 def _source(home):
     """Core's read-only reader of one Codex home, for labels and lifetime totals."""
-    from antigravity_auto_resume.codex import LocalSource
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource
     return LocalSource(home)
 
 

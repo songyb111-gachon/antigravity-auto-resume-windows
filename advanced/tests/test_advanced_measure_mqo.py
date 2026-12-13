@@ -126,7 +126,7 @@ class ShapeTests(MqoCase):
                 found.append((thread, token))
                 return [object()]
         ctx = measure.Context(MQO, backend=Backend(home=self.dir), thread=THREAD)
-        with patch("antigravity_auto_resume.codex.LocalSource", Source):
+        with patch("antigravity_auto_resume_advanced.codex.legacy.LocalSource", Source):
             self.assertTrue(measure._client_recorded(ctx, measure._SAMPLE_MQO_CLIENT_ID))
         self.assertEqual(found, [(THREAD, measure._SAMPLE_MQO_CLIENT_ID)])
         reconcile = (Path(measure.__file__).resolve().parents[2].parent / "src" / "antigravity_auto_resume" / "engine"

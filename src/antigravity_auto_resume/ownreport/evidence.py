@@ -31,10 +31,10 @@ import math
 import re
 import time
 
-from antigravity_auto_resume import compat, machine
+from antigravity_auto_resume import machine
 from antigravity_auto_resume.domain import gates, ids
 from antigravity_auto_resume.domain import vocabulary as words
-from antigravity_auto_resume.domain.compat_vocabulary import Capability, ResolutionReason
+from antigravity_auto_resume.domain.compat_vocabulary import Capability, CompatState, ResolutionReason
 
 # The receiving side's limit (build/community_report.py MAX_RECORDS), which it refuses past.
 MAX_RECORDS = 500
@@ -66,7 +66,9 @@ TURN_STATUSES = frozenset(str(word) for word in words.TurnStatus)
 # rather than imported, so that nothing which writes a report reaches Codex's adapter package (B17: the Dashboard's
 # bridge never imports Codex's readers); tests/test_own_report.py holds the two equal.
 PROGRESS = ("agentMessage", "commandExecution", "fileChange", "mcpToolCall")
-GATE = tuple(str(name) for name in compat.SEND_GATE)
+# The two capabilities every send needed in the Codex Compatibility Registry's ladder (its send gate), written out
+# here since the registry left the standard edition with Codex.
+GATE = (str(Capability.ENGINE_PRESENT), str(Capability.EXACT_THREAD_RECOVERY))
 # An outcome the product observed; `outcome_unverified` says it could not observe one.
 OUTCOMES = frozenset(machine.OUTCOMES) - {str(words.RecordState.OUTCOME_UNVERIFIED)}
 # The reasons the watcher's own compatibility report gives a capability whose local checks passed
@@ -360,21 +362,21 @@ def body(version, rows, lines, watcher, progress) -> dict:
     for name in sorted(capabilities):
         entry = capabilities[name]
         if seen and entry["confirmed"] and not entry["missed"]:
-            entry["level"] = compat.VERIFIED
+            entry["level"] = CompatState.VERIFIED
         elif name in checked:
-            entry["level"] = compat.CHECKED
+            entry["level"] = CompatState.CHECKED
         else:
             entry["level"] = None
     # A recovery that did not clear the gate verifies nothing, as the maintainer's tool has it.
-    if seen and not all(capabilities[name]["level"] == compat.VERIFIED for name in GATE):
+    if seen and not all(capabilities[name]["level"] == CompatState.VERIFIED for name in GATE):
         for name, entry in capabilities.items():
-            if entry["level"] == compat.VERIFIED:
-                entry["level"] = compat.CHECKED if name in checked else None
+            if entry["level"] == CompatState.VERIFIED:
+                entry["level"] = CompatState.CHECKED if name in checked else None
     levels = [entry["level"] for entry in capabilities.values() if entry["level"]]
 
     return {
         "codex_version": version,
-        "verdict": "PASS" if compat.VERIFIED in levels else ("CHECKED" if levels else "NONE"),
+        "verdict": "PASS" if CompatState.VERIFIED in levels else ("CHECKED" if levels else "NONE"),
         "local_checks": {"reports": len(reports),
                          "first": iso(reports[0][0]) if reports else None,
                          "last": iso(reports[-1][0]) if reports else None,

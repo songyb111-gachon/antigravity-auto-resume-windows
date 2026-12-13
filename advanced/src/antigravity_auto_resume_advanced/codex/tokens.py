@@ -34,8 +34,8 @@ from typing import NamedTuple
 
 from antigravity_auto_resume import homes as configured
 from antigravity_auto_resume import projects
-from antigravity_auto_resume.codex.paths import _safe_path
-from antigravity_auto_resume.codex.rollout import session_meta
+from antigravity_auto_resume_advanced.codex.legacy.paths import _safe_path
+from antigravity_auto_resume_advanced.codex.legacy.rollout import session_meta
 from antigravity_auto_resume.domain import ids
 
 FILE_BYTES = 2 * 1024 * 1024          # read of one file in one pass, at most

@@ -22,8 +22,9 @@ import srcscan  # noqa: E402
 import antigravity_auto_resume  # noqa: E402
 from antigravity_auto_resume import engine  # noqa: E402
 # Not `windows`: it is a front since v0.6.10-alpha and defines nothing, so as a sample it
-# would prove nothing. The adapter's class and its methods are in codex/transport.py.
-from antigravity_auto_resume.codex import transport  # noqa: E402
+# would prove nothing. The adapter's class and its methods are in antigravity/transport.py (codex/transport.py's
+# until the Codex adapters left the standard edition).
+from antigravity_auto_resume.antigravity import transport  # noqa: E402
 from antigravity_auto_resume.ui import tray
 from antigravity_auto_resume.ui import popup as tray_popup
 from antigravity_auto_resume.ui.popup import model as popup_model, window as popup_window  # noqa: E402

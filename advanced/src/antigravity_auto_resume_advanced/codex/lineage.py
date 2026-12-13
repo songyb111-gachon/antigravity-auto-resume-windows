@@ -13,7 +13,7 @@ from __future__ import annotations
 import sqlite3
 from typing import NamedTuple
 
-from antigravity_auto_resume.codex.values import normalize
+from antigravity_auto_resume_advanced.codex.legacy.values import normalize
 from antigravity_auto_resume.domain import ids
 
 from .turns import TurnsUnavailable, connect

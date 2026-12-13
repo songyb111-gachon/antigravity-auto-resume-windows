@@ -97,15 +97,24 @@ class CardTests(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
 class FromTheServerTests(unittest.TestCase):
-    """What the MCP server really sends, drawn: the summary `open_settings` carries, from a report the
-    watcher's evaluator wrote for the fixture's own fake Codex."""
+    """What the MCP server really sends, drawn: the summary `open_settings` carries, of a scratch installation and a
+    scratch Desktop home no Antigravity ever wrote."""
 
     def test_the_card_draws_the_summary_open_settings_sends(self):
-        from test_compat_characterization import Fixture
+        import os
+        import tempfile
+        from antigravity_auto_resume import config
         from antigravity_auto_resume.compat import probes
 
-        fixture = Fixture(self)
-        ctl = control.Control(fixture.paths)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        paths = config.Paths(Path(folder.name) / "home")
+        paths.ensure()
+        guard = patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(Path(folder.name) / "desktop"),
+                                        config.ENV_AGY_EXE: str(Path(folder.name) / "absent-agy.exe")})
+        guard.start()
+        self.addCleanup(guard.stop)
+        ctl = control.Control(paths)
         with patch.object(control.Control, "watcher_running", return_value=True), \
              patch.object(control.Control, "startup_enabled", return_value=False), \
              patch.object(probes, "desktop_version", return_value="2.38.0"):

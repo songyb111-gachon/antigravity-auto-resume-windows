@@ -33,7 +33,7 @@ GOLDEN = ROOT / "tests" / "golden"
 ROW = [("bridge:pending", "pending[]"), ("bridge:pending-all", "pending[]"),
        ("bridge:history", "history[]"), ("bridge:dashboard", "pending[]"),
        ("bridge:dashboard", "history[]")]
-COMPAT = [("bridge:compatibility", "compatibility"), ("bridge:compat-refresh", "result.compatibility")]
+COMPAT = [("bridge:compatibility", "compatibility")]
 POWER = [("bridge:power-action", "result.view"), ("bridge:power-arm", "result"), ("bridge:status", "status.power_action")]
 
 # Every contract, and where on the wire its shape is found. The base RecordView has no place
@@ -210,40 +210,17 @@ class ContractTests(unittest.TestCase):
         built = next(node for node in ast.walk(tree) if isinstance(node, ast.Return)).value
         self.assertEqual({key.value for key in built.keys}, set(typing.get_type_hints(wire.RecordView)))
 
-    def test_reported_for_builds_exactly_a_compat_reported(self):
-        """The producer of `reported`, in every state it can be in, not only the one the goldens
-        happen to hold (no engine is found there, so each golden says `unavailable`)."""
-        import tempfile
-        from unittest.mock import patch
-        from antigravity_auto_resume import compat
-        from antigravity_auto_resume.compat import reported, views
-        self.assertEqual(set(typing.get_type_hints(wire.CompatReported)), {"state", *reported.COUNTS})
-        usable = {"status": "ok", "engine": {"found": True, "version": "codex-cli 0.153.4"}}
-        entry = {"version": "codex-cli 0.153.4", "reports": 2, "worked": 1, "failed": 1, "neither": 0, "both": 0}
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "reported.json"
-            for raw in (None, b"{", json.dumps({"format": reported.FORMAT, "versions": []}),
-                        json.dumps({"format": reported.FORMAT, "versions": [entry]})):
-                if raw is not None:
-                    (path.write_bytes if isinstance(raw, bytes) else path.write_text)(raw)
-                with patch.object(reported, "BUNDLED", path):
-                    for view in (usable, compat.unusable_view("absent")):
-                        answer = views.reported_for(view)
-                        with self.subTest(raw=raw, status=view["status"], state=answer["state"]):
-                            self.assertEqual(problems(wire.CompatReported, answer), [])
-                            self.assertIs(type(answer["state"]), str, "the word, not the enum")
-
     def test_the_checker_refuses_what_it_should(self):
         """Not vacuous: each rule, broken on purpose, is caught."""
         self.assertFalse(fits(True, int), "a bool is not an int")
         self.assertFalse(fits(None, float))
         self.assertTrue(fits(3, float), "a JSON integer is a float")
         self.assertFalse(fits(["a", 1], list[str]))
-        self.assertIn("missing name", problems(wire.CompatEngine, {"found": True, "version": None})
+        self.assertIn("missing text", problems(wire.LogLine, {"at": "2026-12-14 06:00:00"})
                       + problems(wire.SchemaField, {"type": "bool", "group": "g", "category": "c",
                                                     "default": False, "master": False}))
-        self.assertIn("undeclared extra", problems(wire.CompatEngine,
-                                                   {"found": True, "version": None, "extra": 1}))
+        self.assertIn("undeclared extra", problems(wire.LogLine,
+                                                   {"at": "2026-12-14 06:00:00", "text": "t", "extra": 1}))
 
 
 if __name__ == "__main__":

@@ -429,7 +429,6 @@ class NotARecoveryEngineTests(ControlTestCase):
         for name, found in sorted(importers.items()):
             with self.subTest(guarded=name):
                 self.assertEqual(sorted(found & control), [], "control imports the %s" % name)
-        package = "antigravity_auto_resume/%s.py"
         self.assertEqual(importers, {
             # The watcher's composition root, which is runtime/app.py since v0.6.10-alpha.
             "engine": {"antigravity_auto_resume/runtime/app.py",
@@ -441,14 +440,8 @@ class NotARecoveryEngineTests(ControlTestCase):
                        "antigravity_auto_resume/rescan.py",
                        # v0.6.26: the watch loop's judge of its own looks (engine/impossible.py), pure.
                        "antigravity_auto_resume/runtime/loop.py"},
-            # The engine's detection reads the shared contract and has no Codex imports.
-            # `windows` is the front of the Codex adapter since v0.6.10-alpha and imports the
-            # package it re-exports; it holds no logic of its own.
-            # The registry's io half reads Codex's databases for its local checks: compat/cache.py,
-            # evaluator.py and views.py since v0.6.10-alpha, which compatio.py was.
-            "codex": {package % "windows", "antigravity_auto_resume/compat/cache.py",
-                       "antigravity_auto_resume/compat/evaluator.py", "antigravity_auto_resume/compat/views.py",
-                       "antigravity_auto_resume/rescan.py", "antigravity_auto_resume/compat/probes.py"},
+            # No module reaches the Codex source any more: `windows` (its front), the registry's io half and
+            # rescan.py did, and the adapters and the registry left the standard edition with the runtime switch.
         }, "the set of modules that reach the engine or the source has changed")
 
 
@@ -579,13 +572,9 @@ class BridgeTests(ControlTestCase):
             "preview-continuation", "interruption-recovery", "cancel-all",
             # Writes a redacted local file the user chose; it sends nothing anywhere.
             "diagnostics",
-            # v0.6.5, the Compatibility Registry. A read of the report (or a live check that
-            # runs `codex --version` and `codex queue --help`, as `doctor` does); an import
-            # that validates one registry document into the local cache; and the Diagnostics
-            # refresh, which runs this installation's own bootstrap to fetch that document.
-            # None of them sends anything to a conversation, and registry data can only ever
-            # restrict what the watcher does - never widen it.
-            "compatibility", "compat-import", "compat-refresh",
+            # v0.6.5, the Compatibility Registry's read; since the runtime switch the Antigravity Desktop's
+            # facts (its home and relay), read only. The registry's import and refresh left with the registry.
+            "compatibility",
             # A read of several of the above at once, and the long-lived form of this
             # same command table - not a command of its own.
             "dashboard", "serve",
@@ -1365,18 +1354,15 @@ class StopWatcherTests(ControlTestCase):
             self.assertEqual(killer.call_count, 0, name)
 
     def test_the_layer_holds_no_way_to_end_a_process(self):
-        # Asked of every file in the package: the one place anything is ended is the Codex
-        # adapter stopping its own finite helper (a `codex queue` that outlived its timeout,
-        # an App Server it started), so a way to end a process appearing in any other file -
-        # a control function moved there included - fails here.
-        # One holder each, named: the App Server the adapter started, and the `codex queue`
-        # that outlived its timeout. Two files since v0.6.10-alpha split windows.py. The
-        # Antigravity adapter adds one of the same kind: the `agy usage --json` it started
-        # for a quota reading, ended by its own handle when it outlives its timeout.
+        # Asked of every file in the package: the one place anything is ended is the Antigravity
+        # adapter stopping its own finite helper - the `agy usage --json` it started for a quota
+        # reading, ended by its own handle when it outlives its timeout - so a way to end a process
+        # appearing in any other file - a control function moved there included - fails here.
+        # (The Codex adapter's two, the App Server it started and the `codex queue` that outlived
+        # its timeout, left the standard edition with it.)
         for call, holders in (("os.kill", set()), ("taskkill", set()), ("TerminateProcess", set()),
-                              (".terminate(", {"antigravity_auto_resume/codex/appserver.py"}),
-                              (".kill(", {"antigravity_auto_resume/codex/transport.py",
-                                          "antigravity_auto_resume/antigravity/quota.py"})):
+                              (".terminate(", set()),
+                              (".kill(", {"antigravity_auto_resume/antigravity/quota.py"})):
             with self.subTest(call):
                 self.assertEqual(srcscan.holders(call), holders, call)
         for path in srcscan.files_of("antigravity_auto_resume.control"):

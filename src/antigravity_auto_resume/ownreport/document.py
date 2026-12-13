@@ -26,7 +26,8 @@ import re
 import sys
 import time
 
-from antigravity_auto_resume import compat, config
+from antigravity_auto_resume import config
+from antigravity_auto_resume.domain.compat_vocabulary import CompatState
 
 from . import evidence
 
@@ -52,7 +53,7 @@ RECORD_KEYS = ("detected_at", "delivered_at", "outcome_at", "category", "state",
 CAPABILITY_KEYS = ("confirmed", "missed", "last_confirmed", "level")
 BODY_KEYS = ("codex_version", "verdict", "local_checks", "records", "capabilities")
 VERDICTS = ("PASS", "CHECKED", "NONE")
-LEVELS = (compat.VERIFIED, compat.CHECKED, None)
+LEVELS = (CompatState.VERIFIED, CompatState.CHECKED, None)
 COUNTED = ("worked", "failed", "neither", "both")
 TOP_KEYS = ("format", "recorded_at", "product_version", "windows", "engine", "rule", "counting", "left_out",
             "versions", "note")

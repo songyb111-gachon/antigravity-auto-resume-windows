@@ -37,7 +37,9 @@ class DesktopRuntimeTests(unittest.TestCase):
         stack.enter_context(patch.dict("os.environ", {paths.ENV_ANTIGRAVITY_HOME: str(self.home)}))
         stack.enter_context(patch.object(usage.time, "time", side_effect=lambda: self.now))
         self.lookup = stack.enter_context(patch.object(config, "codex_home", side_effect=AssertionError))
-        self.discovery = stack.enter_context(patch.object(config, "discover_codex_exe", side_effect=AssertionError))
+        # codex.exe discovery left the standard edition with the Codex adapters (config.discover_codex_exe is no
+        # more; test_structural_invariants holds that no standard module names codex.exe): the process guard below
+        # still fails any child started.
         self.process = stack.enter_context(patch("subprocess.Popen", side_effect=AssertionError))
         self.send = stack.enter_context(patch.object(relay, "request_send", return_value="sent"))
         for name in ("current_value", "protocol_value"):
@@ -84,7 +86,7 @@ class DesktopRuntimeTests(unittest.TestCase):
         return out.getvalue()
 
     def assert_no_codex(self):
-        for call in (self.lookup, self.discovery, self.process):
+        for call in (self.lookup, self.process):
             call.assert_not_called()
 
     def test_normal_entry_points_use_the_desktop(self):

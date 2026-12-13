@@ -168,7 +168,7 @@ class AllowListTests(ProbeCase):
                 self.assertEqual(self.sessions, [])
 
     def test_no_new_method_is_forbidden_or_one_of_cores_three(self):
-        from antigravity_auto_resume.codex.appserver import PROTOCOL_METHODS
+        from antigravity_auto_resume_advanced.codex.legacy.appserver import PROTOCOL_METHODS
         for measurement in STAGE4:
             methods = set(protocol.MEASUREMENT_METHODS[measurement])
             self.assertTrue(methods.isdisjoint(protocol.FORBIDDEN_METHODS), measurement)

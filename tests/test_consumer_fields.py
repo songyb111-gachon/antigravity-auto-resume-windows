@@ -59,8 +59,7 @@ Read = namedtuple("Read", "file receiver path names kind scope line")
 ROW = [("bridge:pending", "pending[]"), ("bridge:pending-all", "pending[]"),
        ("bridge:history", "history[]"), ("bridge:dashboard", "pending[]"),
        ("bridge:dashboard", "history[]")]
-COMPAT_VIEW = [("bridge:compatibility", "compatibility"),
-               ("bridge:compat-refresh", "result.compatibility")]
+COMPAT_VIEW = [("bridge:compatibility", "compatibility")]
 SETTINGS = [("bridge:settings", "settings"), ("bridge:update", "settings"),
             ("bridge:defaults", "settings"), ("bridge:status", "status.settings")]
 # v0.6.12: the power action as every surface is told it (poweraction.view): the card's own read, an arming's

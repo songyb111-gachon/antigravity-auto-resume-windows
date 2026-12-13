@@ -196,7 +196,7 @@ def package_roots(family) -> list:
     Raises AdapterError only off Windows.
 
     v0.6.26 final (live acceptance R2b): what a compatibility reader asks to name the Codex app's own engine while the
-    app is closed (codex/pairing.py package_engines); `WindowsApps` itself is not listed for an account."""
+    app is closed (codex/pairing.py's package engines); `WindowsApps` itself is not listed for an account."""
     k = _kernel()
     try:
         by_family, path_of = k.GetPackagesByPackageFamily, k.GetPackagePathByFullName

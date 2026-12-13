@@ -169,42 +169,6 @@ LISTS = {
     "l10n.CHOICES": ("tuple", 23, "6acc82fc1af7c688"),
     "l10n.SYSTEM": "system",
     "l10n.DEFAULT": "en",
-    "compat.STATES": ("tuple", 6, "17f36047142c2622"),
-    "compat.RESULTS": ("tuple", 4, "734fbec0fd7cd8f0"),
-    "compat.TIERS": ("tuple", 4, "c97af83c55d98a0e"),
-    "compat.COARSE": ("dict", 6, "516c60fa0957de72"),
-    "compat.ENGINE_STATES": ("tuple", 6, "36426170c5b3e61b"),
-    # #58's follow-up: app_server_matched - a server of the Codex app's found at the watcher's last look.
-    "compat.CHECKS": ("tuple", 14, "f3583b1bce186e3e"),
-    "compat.CAPABILITIES": ("dict", 16, "2ccc411f04f2d0eb"),
-    "compat.SEND_GATE": ("tuple", 2, "9f067781e177f778"),
-    "compat.RESOLUTION_REASONS": ("set", 8, "d1dc0426f2a468e1"),
-    "compat.VIEW_REASONS": ("set", 4, "9045e2f225c7f918"),
-    "compat.REASONS": ("set", 12, "b2bfabba4abedce6"),
-    "compat.REGISTRY_REASONS": ("set", 8, "636a07a2cfd0f395"),
-    "compat.SOURCES": ("tuple", 3, "fcc67bee7807d4f6"),
-    "compat.BUNDLED_STATES": ("tuple", 3, "e20d4920785e4c46"),
-    "compat.CACHE_STATES": ("tuple", 7, "b7014857f6846fe7"),
-    "compat.RESTRICTING_STATES": ("tuple", 3, "5e2634d654b72fc6"),
-    "compat.TRUSTING_STATES": ("tuple", 1, "a0f8264885403e66"),
-    "compat.DATA_SOURCES": ("tuple", 3, "a3ac64703823133c"),
-    "compat.VIEW_STATUSES": ("tuple", 5, "be7f4d53d1bdaeef"),
-    "compat.CACHE_ORIGINS": ("tuple", 2, "59bbca123a0129bb"),
-    "compat.IMPORT_REASONS": ("set", 18, "5e96319d7f426e99"),
-    "compat.PERMIT_REASONS": ("set", 7, "c91623c654ca27fc"),
-    "compat.VERIFIED": "VERIFIED",
-    "compat.COMPATIBLE": "COMPATIBLE",
-    "compat.INCOMPATIBLE": "INCOMPATIBLE",
-    "compat.UNKNOWN": "UNKNOWN",
-    "compat.PASS": "PASS",
-    "compat.FAIL": "FAIL",
-    "compat.UNAVAILABLE": "UNAVAILABLE",
-    "compat.NOT_APPLICABLE": "NOT_APPLICABLE",
-    "compatio.REFRESH_ANSWERS": ("tuple", 5, "4cda52986c543d8a"),
-    "compatio.REFRESH_EXIT": ("dict", 3, "bd6b85c278fb7567"),
-    "windows.PASS": "PASS",
-    "windows.FAIL": "FAIL",
-    "windows.UNAVAILABLE": "UNAVAILABLE",
     "ui.tray.ICON_STATES": ("tuple", 5, "e94d5138669400b3"),
     "ui.popup.STATES": ("tuple", 6, "b38c816dbd792bf5"),
     # v0.6.26: and codex_changed, which asks for a person as app_server_unmatched does.
@@ -250,11 +214,7 @@ LISTS = {
 # The words a function hands back: (qualified name, the key of the dict it returns - or None
 # for the value itself, or the first of a tuple) -> every word, found in its source.
 RETURNED = {
-    ("Backend.send", "outcome"): {"accepted", "not_started", "unknown"},
-    ("Backend.send", "error_code"): {"queue_preflight_failed", "queue_consent_refused", "queue_spawn_failed",
-                                     "queue_response_unconfirmed", "queue_timeout", "queue_result_unknown"},
-    # v0.6.16-beta.4: elsewhere - another Codex session (a terminal or VS Code) holds it.
-    ("Backend.loaded", None): {"loaded", "notLoaded", "unknown", "elsewhere"},
+    # The Codex adapter's Backend.send and Backend.loaded were here; they left the standard edition in step 7.
     ("WatcherMixin.start_watcher", "state"): {"already-running"},
     ("await_watcher", "state"): {"running", "exited", "unconfirmed"},
     ("WatcherMixin.stop_watcher", "state"): {"not-running"},
@@ -365,7 +325,7 @@ HOMES = {
     v.GateName: ("list", "machine.GATES"),
     v.GateResult: ("list", "machine.GATE_RESULTS"),
     v.FailureCategory: ("list", "failures.CATEGORIES"),
-    v.EngineState: ("list", "store.ENGINE_STATES", "compat.ENGINE_STATES"),
+    v.EngineState: ("list", "store.ENGINE_STATES"),
     v.WatcherStartState: ("returned", ("WatcherMixin.start_watcher", "state"), ("await_watcher", "state")),
     v.WatcherStopState: ("returned", ("WatcherMixin.stop_watcher", "state"), ("await_stopped", "state")),
     v.ErrorCode: ("list", "control.ERROR_CODES"),
@@ -396,30 +356,9 @@ HOMES = {
     # v0.6.11: who may open the state folder, as Diagnostics is told it.
     v.StateAccess: ("list", "win.acl.STATE_ACCESS"),
     v.Locale: ("list", "l10n.LOCALES"),
-    v.SendOutcome: ("returned", ("Backend.send", "outcome")),
-    v.SendError: ("returned", ("Backend.send", "error_code")),
-    v.LoadedState: ("returned", ("Backend.loaded", None)),
     v.ActivityState: ("list", "ui.popup.STATES"),
     v.IconState: ("list", "ui.tray.ICON_STATES"),
     v.NoticeKind: ("keys", "notifier.NOTICE_STATUS"),
-    v.CompatState: ("list", "compat.STATES"),
-    v.LocalResult: ("list", "compat.RESULTS"),
-    v.Tier: ("list", "compat.TIERS"),
-    v.CompatCheck: ("list", "compat.CHECKS"),
-    v.Capability: ("keys", "compat.CAPABILITIES"),
-    v.ResolutionReason: ("list", "compat.RESOLUTION_REASONS"),
-    v.ViewReason: ("list", "compat.VIEW_REASONS"),
-    v.RegistryReason: ("list", "compat.REGISTRY_REASONS"),
-    v.ImportReason: ("list", "compat.IMPORT_REASONS"),
-    v.PermitReason: ("list", "compat.PERMIT_REASONS"),
-    v.CompatSource: ("list", "compat.SOURCES"),
-    v.BundledState: ("list", "compat.BUNDLED_STATES"),
-    v.CacheState: ("list", "compat.CACHE_STATES"),
-    v.DataSource: ("list", "compat.DATA_SOURCES"),
-    v.ViewStatus: ("list", "compat.VIEW_STATUSES"),
-    v.CacheOrigin: ("list", "compat.CACHE_ORIGINS"),
-    v.RefreshAnswer: ("list", "compatio.REFRESH_ANSWERS"),
-    v.ReportedState: ("list", "compat.reported.STATES"),
     # v0.6.11: the plug interface's own words, which live beside it in domain/plug.py.
     p.Edition: ("list", "edition.EDITIONS"),
     p.PlugFailure: ("list", "edition.PLUG_FAILURES"),
@@ -499,9 +438,27 @@ class ListTests(unittest.TestCase):
             self.assertEqual(returned_words("f", None), {"d", "e"})
 
 
+# The vocabularies whose home left the standard edition with the Codex adapter and the Codex Compatibility Registry
+# (step 7 of the runtime switch): the registry's own words (domain/compat_vocabulary.py, whose tuples are the advanced
+# edition's codex/legacy/compat/ now, and are held by its tests), and what the Codex Backend's send and loaded
+# returned. TODO(port): the Desktop backend (antigravity/transport.py) returns its own send words (relay_*), which
+# these vocabularies have yet to adopt; that is the Antigravity adapter's seat, not this one.
+LEFT_WITH_CODEX = frozenset({cls.__name__ for cls in vars(c).values()
+                             if inspect.isclass(cls) and issubclass(cls, StrEnum) and cls is not StrEnum
+                             and cls.__module__ == c.__name__} - {"EngineState"}) | {"SendOutcome", "SendError",
+                                                                                      "LoadedState"}
+
+
 class HomeTests(unittest.TestCase):
     def test_every_vocabulary_has_a_home(self):
-        self.assertEqual(sorted(cls.__name__ for cls in enums()), sorted(cls.__name__ for cls in HOMES))
+        self.assertEqual(sorted(cls.__name__ for cls in enums() if cls.__name__ not in LEFT_WITH_CODEX),
+                         sorted(cls.__name__ for cls in HOMES))
+
+    def test_the_vocabularies_left_homeless_are_named_and_still_defined(self):
+        defined = {cls.__name__ for cls in enums()}
+        self.assertLessEqual(LEFT_WITH_CODEX, defined)
+        self.assertFalse(LEFT_WITH_CODEX & {cls.__name__ for cls in HOMES})
+        self.assertGreater(len(LEFT_WITH_CODEX), 10)
 
     def test_every_vocabulary_is_exactly_the_words_its_home_spells(self):
         for cls, (kind, *homes) in HOMES.items():
@@ -523,7 +480,6 @@ class HomeTests(unittest.TestCase):
 
     def test_the_words_spelled_beside_a_vocabulary_are_its_members(self):
         from antigravity_auto_resume import (brand,
-                                       compat,
                                        continuation,
                                        control,
                                        failures,
@@ -532,14 +488,12 @@ class HomeTests(unittest.TestCase):
                                        mcpserver,
                                        notifier,
                                        codex,
-                                       settings,
-                                       windows)
+                                       settings)
         from antigravity_auto_resume.ui import popup as tray_popup
         self.assertLessEqual(set(v.WithdrawReason), set(v.ReasonCode))
         # Every kind of notice is a word of one of the two lists, the power action's after the others (v0.6.12).
         self.assertEqual(list(notifier.STATUS), list(v.NoticeKind) + list(pw.PowerNotice))
         self.assertEqual(notifier.POWER_EVENTS, tuple(pw.PowerNotice))
-        self.assertEqual(list(compat.COARSE.values()), list(v.EngineState))
         self.assertEqual(list(mcpserver.Server.START_WORDING), ["running", "already-running", "exited", "unconfirmed"])
         self.assertEqual(set(mcpserver.Server.START_WORDING), set(v.WatcherStartState))
         self.assertLessEqual(tray_popup.ATTENTION_OVERLAYS, set(v.Overlay))
@@ -556,13 +510,7 @@ class HomeTests(unittest.TestCase):
                           (continuation.DEFAULT_STYLE, v.ContinuationStyle),
                           (continuation.DEFAULT_CUSTOM_MODE, v.CustomMode), (settings.DEFAULT_THEME, v.Theme),
                           (settings.DEFAULT_DESIGN, v.Design), (brand.DEFAULT_DESIGN, v.Design),
-                          (settings.DEFAULT_TIMING, v.RetryTiming), (l10n.DEFAULT, v.Locale),
-                          (compat.VERIFIED, v.CompatState), (compat.COMPATIBLE, v.CompatState),
-                          (compat.INCOMPATIBLE, v.CompatState), (compat.UNKNOWN, v.CompatState),
-                          (compat.PASS, v.LocalResult), (compat.FAIL, v.LocalResult),
-                          (compat.UNAVAILABLE, v.LocalResult), (compat.NOT_APPLICABLE, v.LocalResult),
-                          (windows.PASS, v.LocalResult), (windows.FAIL, v.LocalResult),
-                          (windows.UNAVAILABLE, v.LocalResult)):
+                          (settings.DEFAULT_TIMING, v.RetryTiming), (l10n.DEFAULT, v.Locale)):
             with self.subTest(word=word):
                 self.assertIn(word, frozenset(cls))
         for subset in (machine.WAITING, machine.CLAIMED, machine.IN_FLIGHT, machine.OBSERVING, machine.OUTCOMES,
@@ -571,12 +519,6 @@ class HomeTests(unittest.TestCase):
             self.assertLessEqual(subset, frozenset(v.RecordState))
         self.assertLessEqual(machine.WAITING_CODES, frozenset(v.PublicCode))
         self.assertLessEqual(machine.SUPERSEDE_WITHDRAWALS, frozenset(v.WithdrawReason))
-        self.assertLessEqual(set(compat.SEND_GATE), set(v.Capability))
-        self.assertLessEqual(set(compat.RESTRICTING_STATES) | set(compat.TRUSTING_STATES), set(v.CacheState))
-        self.assertEqual(set(compat.REASONS), set(v.ResolutionReason) | set(v.ViewReason))
-        self.assertLessEqual({tier for _checks, tier in compat.CAPABILITIES.values()}, set(v.Tier))
-        self.assertLessEqual({check for checks, _tier in compat.CAPABILITIES.values() for check in checks},
-                             set(v.CompatCheck))
 
     def test_every_state_and_every_category_is_in_exactly_one_group(self):
         """machine.STATES and failures.CATEGORIES are the whole vocabulary; the groups the rest of

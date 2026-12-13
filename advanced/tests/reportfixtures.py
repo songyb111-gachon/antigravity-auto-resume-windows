@@ -34,8 +34,10 @@ for entry in (ROOT / "tests", ROOT / "advanced" / "src", ROOT / "src"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from antigravity_auto_resume import compat, config  # noqa: E402
-from antigravity_auto_resume.codex.paths import DB_KINDS  # noqa: E402
+from antigravity_auto_resume import config  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import discovery
+from antigravity_auto_resume_advanced.codex.legacy.paths import DB_KINDS  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
 from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
@@ -319,7 +321,7 @@ def isolated(home: Home):
     values = {"CODEX_HOME": str(home.codex), "USERPROFILE": str(home.root / "profile"),
               "LOCALAPPDATA": str(home.root / "local"), "APPDATA": str(home.root / "roaming")}
     with mock.patch.dict(os.environ, values):
-        for name in (config.ENV_HOME, config.ENV_CODEX_EXE):
+        for name in (config.ENV_HOME, discovery.ENV_CODEX_EXE):
             os.environ.pop(name, None)
         yield
 

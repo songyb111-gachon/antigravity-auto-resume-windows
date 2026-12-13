@@ -428,7 +428,7 @@ class UsageWrapUp:
         """Core's own reader of the Codex home, judging a conversation as core does (codex/history._eligibility): a
         person's own - or, while Recover every conversation is on, P19's widening - and never a kind Codex makes for
         itself (a subagent, a review, a memory pass, an agent-made conversation). Its `latest` is None for any other."""
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume_advanced.codex.legacy import LocalSource
         source = LocalSource(self._codex_home())
         try:
             widened = self._scoped.armed(EVERY_CONVERSATION) is True

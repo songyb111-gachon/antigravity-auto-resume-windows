@@ -23,7 +23,7 @@ Pure: nothing is read here but the reply it is handed.
 from __future__ import annotations
 
 from antigravity_auto_resume import machine
-from antigravity_auto_resume.codex.usage import parse_usage
+from antigravity_auto_resume_advanced.codex.legacy.usage import parse_usage
 from antigravity_auto_resume.domain import usage as readings
 
 from ..vocabulary import SpendOutcome

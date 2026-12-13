@@ -19,7 +19,7 @@ UNMEASURED_COUNT are sent (the narrowed route). The ledger's fifteen minutes and
 """
 from __future__ import annotations
 
-from antigravity_auto_resume.codex.values import PROGRESS_ITEM_TYPES
+from antigravity_auto_resume_advanced.codex.legacy.values import PROGRESS_ITEM_TYPES
 from antigravity_auto_resume.domain.plug import DEFER
 
 from .. import statement

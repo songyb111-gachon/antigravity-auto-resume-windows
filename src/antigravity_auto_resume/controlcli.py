@@ -18,8 +18,7 @@ Two ways to call it, one set of commands:
 
 The surface is deliberately narrow and typed. There is no command that runs an arbitrary
 program, writes the registry directly or executes SQL, and every identifier is validated
-before it reaches the store. The program it can start is the watcher. The historical
-`compat-import` command validates a local file and returns a code without echoing the file.
+before it reaches the store. The program it can start is the watcher.
 
 A command the bridge has none of its own for is put to the edition's plug (P10), in the long-lived
 form only: the one-shot form's parser knows the bridge's own commands and nothing else. The
@@ -85,9 +84,8 @@ PLAIN = ("status", "settings", "describe", "defaults", "pending", "pending-all",
 WITH_ARGUMENT = ("update", "enabled", "startup", "cancel", "reset-budget", "retry-now",
                  "timeline", "statistics", "thread-enabled", "cancel-thread", "diagnostics",
                  "preview-continuation", "interruption-recovery",
-                 # The Compatibility Registry: read the report (or check live), import a
-                 # document the bootstrap downloaded, and the Diagnostics refresh.
-                 "compatibility", "compat-import", "compat-refresh",
+                 # The compatibility view: what can be told of the Antigravity Desktop here (compat/views.py).
+                 "compatibility",
                  # v0.6.11: a task's row menu - postpone it, let a held one continue, and how
                  # much its conversation asks first.
                  "postpone", "release-hold", "thread-tier",
@@ -289,31 +287,6 @@ def _compatibility(control: Control, payload: dict) -> dict:
     return control.desktop_view()
 
 
-def _compat_import(control: Control, payload: dict) -> dict:
-    """Validate one registry document and, only if it passes, make it the cache.
-
-    The bootstrap's download lands in a temporary file and comes here; this is the only
-    writer of `compat-cache.json`. A refusal is an answer, not an error: the command ran,
-    and what it found is one code from a closed set.
-    """
-    from . import compatio
-    target = payload.get("path")
-    origin = payload.get("origin", "file")
-    if not isinstance(target, str) or not target:
-        raise ControlError("choose a .json file to import")
-    if origin not in ("main", "file"):
-        raise ControlError("origin must be main or file")
-    result = compatio.import_document(control.paths, target, origin=origin)
-    return dict(result, woke_watcher=False)
-
-
-def _compat_refresh(control: Control) -> dict:
-    """Refresh the local Desktop facts without starting a process."""
-    return {"answer": "refreshed", "sequence": None, "reason": None,
-            "compatibility": control.desktop_view()}
-
-
-
 def dispatch(control: Control, command: str, payload: dict) -> dict:
     """One command, one reply. The whole typed surface of the bridge is this function."""
     try:
@@ -492,10 +465,6 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
                 payload.get("interruption_id"), payload.get("thread_id"), always, source=_labels())}
         if command == "compatibility":
             return {"ok": True, "compatibility": _compatibility(control, payload)}
-        if command == "compat-import":
-            return {"ok": True, "result": _compat_import(control, payload)}
-        if command == "compat-refresh":
-            return {"ok": True, "result": _compat_refresh(control)}
         if command == "diagnostics":
             from . import checkup, diagnostics, ownreport
             target = payload.get("path")
@@ -591,12 +560,6 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name)
         p.add_argument("json", nargs="?", default="",
                        help='JSON object argument, or "-" to read it from stdin')
-        if name == "compat-import":
-            # How the bootstrap calls it: a path as its own argument, which survives Windows
-            # PowerShell 5.1's native-argument quoting and a non-ASCII profile directory,
-            # where a JSON string on a command line or piped text does not.
-            p.add_argument("--file", help="the registry document to validate and import")
-            p.add_argument("--origin", choices=("main", "file"), default=None)
     return parser
 
 
@@ -645,10 +608,6 @@ def main(argv=None) -> int:
         return serve(control, sys.stdin, sys.stdout)
     try:
         payload = _payload(_argument(getattr(args, "json", ""), sys.stdin))
-        if args.command == "compat-import" and getattr(args, "file", None):
-            payload = dict(payload, path=args.file)
-            if args.origin:
-                payload["origin"] = args.origin
     except ControlError as exc:
         reply = _rejected(str(exc), exc.code)
     else:

@@ -207,7 +207,7 @@ def swc_codes(runtime):
 
 
 def stale_view():
-    from antigravity_auto_resume.compat.report import unusable_view
+    from antigravity_auto_resume_advanced.codex.legacy.compat.report import unusable_view
     return unusable_view("stale", engine={"found": True, "version": ENGINE})
 
 
@@ -255,7 +255,7 @@ class NoWatcherReportTests(StartWithCodexCase):
     def test_a_check_that_finds_nothing_known_still_holds_it_back_and_says_so(self):
         """The fresh check decides as the report would: a grade nobody knows holds an armed capability
         back. Now that is a journal line of its own, and core is told why."""
-        from antigravity_auto_resume.compat.report import unusable_view
+        from antigravity_auto_resume_advanced.codex.legacy.compat.report import unusable_view
         runtime = self.armed_runtime()
         self.compat = stale_view()
         self.live = unusable_view("absent", engine={"found": True, "version": ENGINE})
@@ -289,7 +289,7 @@ class NoWatcherReportTests(StartWithCodexCase):
     def test_the_installed_runtime_checks_codex_through_compatio_live_view(self):
         """Production wiring: an Arming given no view reads the watcher's report and, where that
         cannot be used, a live check - the same one the Dashboard's "Check now" makes."""
-        from antigravity_auto_resume import compatio
+        from antigravity_auto_resume_advanced.codex.legacy import compatio
         from antigravity_auto_resume_advanced.arming import Arming
         from antigravity_auto_resume_advanced.state import AdvancedState
         state = AdvancedState(self.paths, registry=Registry((START_WITH_CODEX,)), clock=lambda: self.now)

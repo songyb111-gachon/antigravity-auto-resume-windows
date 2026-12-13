@@ -29,8 +29,8 @@ import uuid
 
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import control, controlcli  # noqa: E402
-from antigravity_auto_resume.codex.appserver import PROTOCOL_METHODS  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.appserver import PROTOCOL_METHODS  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain.plug import Surface  # noqa: E402
 from antigravity_auto_resume_advanced import evidence, measure, plug as advanced  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol, wmi_escape  # noqa: E402
@@ -1384,7 +1384,7 @@ class InvocationTests(ac.AdvancedCase):
 
         live = advanced.AdvancedPlug(self.paths, evidence_dir=self.evidence_dir, **self.options())
         self.control = control.Control(self.paths, plug=live)
-        with patch("antigravity_auto_resume.codex.transport.Backend", Found), \
+        with patch("antigravity_auto_resume_advanced.codex.legacy.transport.Backend", Found), \
                 patch.object(measure.config, "discover_codex_exe", return_value=Path("codex.exe")), \
                 patch.object(measure, "Session", session):
             reply = self.bridge("measure", {"measurement": "m3"})

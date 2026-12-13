@@ -21,7 +21,7 @@ import re
 import sqlite3
 from typing import NamedTuple
 
-from antigravity_auto_resume.codex.paths import _safe_path
+from antigravity_auto_resume_advanced.codex.legacy.paths import _safe_path
 
 from ..vocabulary import GoalStatus
 

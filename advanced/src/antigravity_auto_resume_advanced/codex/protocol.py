@@ -31,8 +31,8 @@ import subprocess as S
 import threading
 import time
 
-from antigravity_auto_resume.codex.appserver import PROTOCOL_METHODS, SKIPPED, next_message
-from antigravity_auto_resume.codex.pairing import own_server, own_server_gone
+from antigravity_auto_resume_advanced.codex.legacy.appserver import PROTOCOL_METHODS, SKIPPED, next_message
+from antigravity_auto_resume_advanced.codex.legacy.pairing import own_server, own_server_gone
 from antigravity_auto_resume.win.kernel import NO_WINDOW
 
 from ..vocabulary import Measurement
@@ -301,7 +301,7 @@ def _refused_by_codex(method, code):
     method and Codex's numeric error code - nothing Codex wrote in words. M3 on codex-cli
     0.158.0-alpha.2.1 (2026-09-26) was the case: an empty thread/queue/add is refused with -32600,
     and the harness first recorded that as "not reached"."""
-    from antigravity_auto_resume.codex.errors import AdapterError
+    from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
 
     class RefusedByCodex(AdapterError):
         pass
@@ -396,7 +396,7 @@ class Session:
             self.reader = threading.Thread(target=self._read, daemon=True)
             self.reader.start()
             from antigravity_auto_resume.config import version as product_version
-            from antigravity_auto_resume.codex.errors import AdapterError
+            from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
             response = self.call("initialize", {"clientInfo": {"name": "antigravity_auto_resume",
                                                                "version": product_version()},
                                                 "capabilities": {"experimentalApi": True}})
@@ -454,7 +454,7 @@ class Session:
         core's errand guard, its answer awaited outside it - engine/credits.py)."""
         if method not in self.allowed:
             raise SessionRefused("method not permitted for this session")
-        from antigravity_auto_resume.codex.errors import AdapterError
+        from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
         self.sequence += 1
         sequence = self.sequence
         # Every request carries `params`, an empty object where there are none: codex-cli
@@ -472,7 +472,7 @@ class Session:
     def receive(self, method, sequence, params=None, seconds=25):
         """The answer to the request `submit` wrote as `sequence`, waited for up to `seconds`: its result,
         or Codex's refusal raised (`_refused_by_codex`), or AdapterError where none came."""
-        from antigravity_auto_resume.codex.errors import AdapterError
+        from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
         try:
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:

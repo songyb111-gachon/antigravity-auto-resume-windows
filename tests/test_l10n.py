@@ -299,8 +299,7 @@ class OneNameTests(unittest.TestCase):
     # Every sentence that names the window, on whichever surface shows it.
     NAMING = ("menu.open", "popup.open_dashboard", "msg.toast_button_open", "popup.more",
               "custom.dashboard_only", "help.interface_language", "help.theme", "help.reduce_motion",
-              "msg.setup_unconfirmed", "panel.compat_acting_differs", "panel.compat_refresh",
-              "panel.compat_reported", "panel.readonly")
+              "msg.setup_unconfirmed", "panel.readonly")
     # The window's own words, where "this window" is the window reading them.
     # v0.6.17: and the Diagnostics row that says this window runs inside another app.
     WINDOW_ONLY = ("diag.update_reopen", "pick.reopen", "diag.host_app.window", "diag.host_app.both")

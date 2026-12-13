@@ -35,7 +35,6 @@ if _HERE not in sys.path:
 import srcscan  # noqa: E402
 
 from antigravity_auto_resume import (brand,
-                               compat,
                                continuation,
                                control,
                                edition,
@@ -461,16 +460,8 @@ class CatalogTests(unittest.TestCase):
         "choice.": tuple(policy.RETRY_TIMING),
         "code.": tuple(machine.PUBLIC_CODES),
         "error.": tuple(control.ERROR_CODES),
-        # v0.6.5, the Codex compatibility card: every part the registry names, its four states and what
-        # each means, why a report cannot be used, and where the data in force came from.
-        "compat.capability.": tuple(compat.CAPABILITIES),
-        "compat.state.": compat.STATES,
-        "compat.meaning.": compat.STATES,
-        "compat.status.": tuple(status for status in compat.VIEW_STATUSES if status != "ok"),
-        "compat.source.": compat.DATA_SOURCES,
-        # The refreshed data's standings that are more than "in force", said as the window says them.
+        # The Desktop card (v0.6.5's Codex compatibility card until the runtime switch): the relay's states.
         "desktop.relay.": ("on", "off", "stale", "unknown"),
-        "compat.cache.": tuple(state for state in compat.CACHE_STATES if state not in ("absent", "ok")),
         # v0.6.11: the edition beside the version in the heading (edition.shown) - since v0.6.14 an advanced one's only.
         "edition.": tuple(str(name) for name in edition.EDITIONS if str(name) != "standard") + (edition.NOT_LOADED,),
         # v0.6.11: Custom... - the days, a count's words and a duration's units, as the schema names them.

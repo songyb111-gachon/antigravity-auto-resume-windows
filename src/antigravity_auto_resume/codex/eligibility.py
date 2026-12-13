@@ -13,6 +13,8 @@ Pure: nothing here reads or writes.
 """
 from __future__ import annotations
 
+import re
+
 from ..domain import ids, skips
 from .values import (ADOPTED_ORIGINATORS, DESKTOP_ORIGINATORS, EXEC_FORK_ORIGINATORS, NOT_DESKTOP_ORIGINATORS,
                      taken_thread_source)
@@ -106,13 +108,27 @@ def originator_taken(source, first, kinds=frozenset(), widened=frozenset()) -> b
             or (source == WIDENED[0] and widened_originator(originator, widened)))
 
 
+
+# `codex-cli MAJOR.MINOR.PATCH[-alpha.N[.M]]`, as the Codex Compatibility Registry read one (v0.6.26's
+# compat/model.py's version parser, which left with the registry): a pre-release sorts before its release.
+_CODEX_VERSION = re.compile(r"codex-cli (\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-alpha\.(\d{1,9})(?:\.(\d{1,9}))?)?")
+
+
+def _codex_version(text):
+    match = _CODEX_VERSION.fullmatch(text.strip()) if isinstance(text, str) else None
+    if match is None:
+        return None
+    major, minor, patch, alpha, sub = match.groups()
+    if alpha is None:
+        return (int(major), int(minor), int(patch), 1, 0, 0)
+    return (int(major), int(minor), int(patch), 0, int(alpha), int(sub or 0))
+
 def newer_than_engine(cli_version, engine_version) -> bool:
     """Whether the Codex a conversation's first line says wrote it (`cli_version`) is newer than the engine's own
-    `codex --version`, both read as the compatibility data reads a version (compat/model.parse_version); False where
-    either cannot be read - a guard that only ever holds back, never a refusal on a guess."""
-    from ..compat.model import parse_version
-    written = parse_version("codex-cli " + cli_version) if isinstance(cli_version, str) else None
-    engine = parse_version(engine_version)
+    `codex --version`, both read as the compatibility data read a version (_codex_version); False where either cannot
+    be read - a guard that only ever holds back, never a refusal on a guess."""
+    written = _codex_version("codex-cli " + cli_version) if isinstance(cli_version, str) else None
+    engine = _codex_version(engine_version)
     return written is not None and engine is not None and written > engine
 
 

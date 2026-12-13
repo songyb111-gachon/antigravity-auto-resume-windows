@@ -94,8 +94,9 @@ NOT_SHIPPED = ("src/antigravity_auto_resume/control/wire.py",)
 # capability would fall back to the local checks alone. Checked after the copy, and the
 # baseline is also parsed by the validator that will read it, so a build cannot ship data
 # the product would refuse.
-REQUIRED_APP_FILES = ("src/antigravity_auto_resume/data/codex_compat.json",
-                      # Without these the panel in Codex is an empty white rectangle.
+# Since step 7 of the runtime switch the registry baseline is the advanced edition's alone (REQUIRED_ADVANCED_FILES):
+# the standard edition carries no Codex Compatibility Registry.
+REQUIRED_APP_FILES = (# Without these the panel in Codex is an empty white rectangle.
                       "src/antigravity_auto_resume/mcp/assets/panel.css",
                       "src/antigravity_auto_resume/mcp/assets/panel.js")
 # Built, not copied from the working tree: see build/make_gui.ps1.
@@ -163,7 +164,10 @@ ADVANCED_TREES = (("advanced/src/" + ADVANCED_PACKAGE, "src/" + ADVANCED_PACKAGE
 # Without the package the archive is the standard edition under the advanced name, and without
 # its plug an installation of it runs as the standard edition with a badge that says so.
 REQUIRED_ADVANCED_FILES = ("src/%s/__init__.py" % ADVANCED_PACKAGE,
-                           "src/%s/plug.py" % ADVANCED_PACKAGE)
+                           "src/%s/plug.py" % ADVANCED_PACKAGE,
+                           # The Codex Compatibility Registry's baseline, which the advanced edition's Codex arming
+                           # reads (codex/legacy/); validated below as the product reads it.
+                           "src/%s/codex/legacy/data/codex_compat.json" % ADVANCED_PACKAGE)
 # The word the advanced edition adds to the name Codex shows for the plugin: the badge its plug
 # carries (advanced/src/antigravity_auto_resume_advanced/plug.py).
 ADVANCED_WORD = "Advanced"
@@ -434,18 +438,20 @@ def collect_advanced(stage: Path) -> int:
 
 
 def check_app_files(stage: Path, edition: str = "standard") -> None:
-    """Every required data file is in the payload, and the registry baseline validates."""
+    """Every required data file is in the payload, and the advanced edition's registry baseline validates."""
     app = stage / "payload" / "app"
     required = REQUIRED_APP_FILES + (REQUIRED_ADVANCED_FILES if edition == "advanced" else ())
     for name in required:
         if not (app / name).is_file():
             raise SystemExit("missing %s in the payload" % name)
-    source = str(ROOT / "src")
-    if source not in sys.path:
-        sys.path.insert(0, source)
-    from antigravity_auto_resume import compat
+    if edition != "advanced":
+        return
+    for source in (str(ROOT / "src"), str(ROOT / "advanced" / "src")):
+        if source not in sys.path:
+            sys.path.insert(0, source)
+    from antigravity_auto_resume_advanced.codex.legacy import compat
     try:
-        compat.parse_document((app / REQUIRED_APP_FILES[0]).read_bytes())
+        compat.parse_document((app / REQUIRED_ADVANCED_FILES[-1]).read_bytes())
     except compat.DocumentError as exc:
         raise SystemExit("the bundled compatibility data does not validate: %s" % exc.code)
 

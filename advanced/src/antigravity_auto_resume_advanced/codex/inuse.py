@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 
 from antigravity_auto_resume import config
+from antigravity_auto_resume_advanced.codex.legacy import discovery
 
 # {an installation's home: (codex.exe, Codex home)}, as its watcher told them, for the life of the
 # process - as core keeps one plug for each home (edition.plug).
@@ -73,7 +74,7 @@ def elsewhere(paths) -> frozenset:
 def home(paths=None) -> Path:
     """The Codex home: the watcher's, as told; else CODEX_HOME's, as the watcher finds it."""
     found = told(paths)
-    return found[1] if found is not None else config.codex_home()
+    return found[1] if found is not None else discovery.codex_home()
 
 
 def _pinned(paths):
@@ -92,14 +93,14 @@ def backend(paths=None):
     """Core's Backend for the Codex the installation at `paths` drives, checked, so that its
     `engine_version` is that Codex's: the one its watcher told, else the one the watcher would
     find. Raises as core's discovery and check do."""
-    from antigravity_auto_resume.codex.pairing import app_engines
-    from antigravity_auto_resume.codex.transport import Backend
+    from antigravity_auto_resume_advanced.codex.legacy.pairing import app_engines
+    from antigravity_auto_resume_advanced.codex.legacy.transport import Backend
     found = told(paths)
     if found is not None:
         exe, where = found
     else:
-        where = config.codex_home()
-        exe = config.discover_codex_exe(_pinned(paths), lambda path: Backend(where, path)._compatible(),
+        where = discovery.codex_home()
+        exe = discovery.discover_codex_exe(_pinned(paths), lambda path: Backend(where, path)._compatible(),
                                         running=app_engines, ask_app_if_none=True)
     made = Backend(where, exe)
     made._compatible()

@@ -1,5 +1,10 @@
 """The registry data that tests of behaviour, and the documentation's pictures, run against.
 
+Since the runtime switch the Codex Compatibility Registry is the advanced edition's alone (its
+codex/legacy/compat/, with the live documents in codex/legacy/data/): `frozen()` freezes that one where the
+advanced package can be imported, and freezes nothing in a standard run, which has no registry to read.
+What follows is v0.6.26's account, with its paths as they were.
+
 `src/antigravity_auto_resume/data/codex_compat.json` on main is live data: it changes whenever
 compatibility data is published, between releases, and a refresh serves it to installations as
 soon as it is merged. What the product does with a given document must not move with it - a
@@ -27,14 +32,18 @@ REPORTED = Path(__file__).resolve().parent / "fixtures" / "reported_frozen.json"
 def frozen():
     """Every read of the bundled document gets the frozen one, including the adapter's cached
     list of verified versions, which is read again on the way in and put back on the way out."""
-    from antigravity_auto_resume import compatio
-    # The cache is `codex/transport.py`'s; `windows` is the front, and setting a
-    # name on a front reaches nothing.
-    from antigravity_auto_resume.codex import transport
-    # Two places look `load_bundled` up since v0.6.10-alpha: compat/files.py, through which
-    # every part of the registry calls it, and the compatio front, through which the pictures
-    # and the tests read it. Both are replaced, or half the product reads the live data.
-    from antigravity_auto_resume.compat import files, reported
+    try:
+        from antigravity_auto_resume_advanced.codex.legacy import compatio
+        # The cache is `codex/transport.py`'s; `windows` is the front, and setting a
+        # name on a front reaches nothing.
+        from antigravity_auto_resume_advanced.codex.legacy import transport
+        # Two places look `load_bundled` up since v0.6.10-alpha: compat/files.py, through which
+        # every part of the registry calls it, and the compatio front, through which the pictures
+        # and the tests read it. Both are replaced, or half the product reads the live data.
+        from antigravity_auto_resume_advanced.codex.legacy.compat import files, reported
+    except ImportError:              # a standard run: no registry, nothing to freeze
+        yield FROZEN
+        return
     real = compatio.load_bundled
 
     def load_bundled(path=None, **options):

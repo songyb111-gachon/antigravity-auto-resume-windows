@@ -282,7 +282,7 @@ def _read_fixture() -> dict:
                                         "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                         config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}), \
                 _registry_stand_in():
-            os.environ.pop(config.ENV_CODEX_EXE, None)
+            os.environ.pop(config.ENV_AGY_EXE, None)
             pending = surface.list_pending(source=AntigravitySource(workspace / "desktop"))
             status = mcpserver.Server(surface, io.StringIO(), io.StringIO())._status()
     return {"pending": pending, "status": status}
@@ -471,7 +471,6 @@ CODEX_VERSION = "codex-cli 0.153.4"
 # one. From the fixture family, like every other identifier here.
 CODEX_BUILD = "0a1b2c3d"
 # All the engine checks read of `codex queue --help`: that it still offers the two flags sent.
-CODEX_QUEUE_HELP = "Usage: codex queue --thread <THREAD_ID> --message <MESSAGE>\n"
 
 
 class ProcessRefused(BaseException):
@@ -482,50 +481,16 @@ class ProcessRefused(BaseException):
     """
 
 
-class _CodexProcesses:
-    """`subprocess` as `windows.Backend` sees it while the report is made.
-
-    The stand-in engine answers the two questions the engine checks put to the official binary -
-    `--version` and `queue --help` - as that build answers them, and nothing is ever started.
-    """
-
-    def __init__(self, exe: Path):
-        self.exe = exe
-
-    def __getattr__(self, name):
-        return getattr(subprocess, name)
-
-    def run(self, argv, **_options):
-        argv = [str(part) for part in argv]
-        if argv and Path(argv[0]) == self.exe:
-            if argv[1:] == ["--version"]:
-                return subprocess.CompletedProcess(argv, 0, CODEX_VERSION + "\n")
-            if argv[1:] == ["queue", "--help"]:
-                return subprocess.CompletedProcess(argv, 0, CODEX_QUEUE_HELP)
-        raise ProcessRefused("the screenshot's Codex answers two questions and starts nothing: %r"
-                             % argv[1:])
-
-
 def place_codex(local: Path, at: float) -> Path:
     """A stand-in `codex.exe` where the official installer puts one, under `local`: the scratch
-    installation's own LOCALAPPDATA, never the user's. It is never run (`_CodexProcesses`); it is
-    there because a report is bound to the engine on disk - its path and its size and time, which
-    are pinned to `at` - and every reader looks for it where discovery does."""
+    installation's own LOCALAPPDATA, never the user's. It is never run; it is there because the
+    older watcher's report (`seed_compatibility`) was bound to the engine on disk - its path and its
+    size and time, which are pinned to `at`."""
     exe = local / "OpenAI" / "Codex" / "bin" / CODEX_BUILD / "codex.exe"
     exe.parent.mkdir(parents=True, exist_ok=True)
     exe.write_bytes(b"A stand-in for codex.exe in a screenshot's scratch installation; never run.\n")
     os.utime(exe, ns=(int(at) * 1_000_000_000,) * 2)
     return exe.resolve()
-
-
-def _checked_as_on_windows(backend) -> dict:
-    """`windows.Backend.engine_checks` for the stand-in, off Windows: what it answers on Windows,
-    where the official location is a Windows path. Only so the envelope can be recomputed off
-    Windows, as `_watcher_mutex_held` answers the mutex probe there; the pictures are made on it."""
-    status = backend.codex_exe.stat()
-    backend.engine_version = CODEX_VERSION
-    return {"official_location": "PASS", "version_runs": "PASS", "queue_flags": "PASS",
-            "version": CODEX_VERSION, "signature": (status.st_size, status.st_mtime_ns)}
 
 
 def frozen_registry():
@@ -541,65 +506,27 @@ def frozen_registry():
 
 
 def engine_word() -> str:
-    """The word the watcher's gate reads, and its heartbeat stores, for CODEX_VERSION once it
-    passed its checks, with the registry data the pictures are made with - for the popup, which
-    is drawn from a status rather than an installation. `seed_compatibility` checks that the
-    watcher's own evaluation gives the same word."""
-    from antigravity_auto_resume import compat, compatio
-    with frozen_registry().frozen():
-        bundled, _state = compatio.load_bundled()
-    return compat.accepted_word(CODEX_VERSION, [("bundled", bundled, True)])
+    """The word the watcher's gate read, and its heartbeat stored, for CODEX_VERSION once it passed its checks, with
+    the registry data the pictures were made with (v0.6.6's, frozen): `structurally_compatible`. The Codex
+    Compatibility Registry left the standard edition in step 7 of the runtime switch (it is the advanced edition's
+    codex/legacy/compat/ now), so the word is written here as that data gave it, and every picture keeps it."""
+    return "structurally_compatible"
 
 
 def seed_compatibility(home: Path, codex: Path, local: Path, now: float) -> str:
-    """The compatibility report the Diagnostics card is photographed showing, written the way a
-    watcher's tick writes it; returns the word the watcher's gate reads, which its heartbeat stores.
-
-    It is the product's code throughout. Discovery finds the engine where the official installer
-    puts one (`compatio.discover`, the watcher's own way), `windows.Backend` checks it, and
-    `compatio.Evaluator` - the watcher's side - adds the synthetic Codex home's schema, the APIs
-    and the bundled registry data in force, and writes `config/compatibility.json`. Only the
-    engine is a stand-in (`place_codex`), and it answers only its checks' two questions.
-
-    So the card says what an installation on CODEX_VERSION says: every part its local checks
-    establish is Compatible, since the frozen registry data verifies no build; not-loaded recovery is
-    Incompatible, from the bundled data's entry for this build; and loaded-state detection is
-    Unknown, because the synthetic home has no writer-lock directory for its check to find.
-
-    Checked forty seconds before `now`, on the tick that recorded the waiting rows' gates, and
-    read back as every reader reads it - validated, fresh and still bound to the engine on disk -
-    so the generator stops rather than photograph a card that says Codex changed.
-    """
-    from unittest.mock import patch
-
-    from antigravity_auto_resume import compatio, windows
+    """What an older installation's watcher left behind: the stand-in engine where the official installer puts one,
+    and a content-free `config/compatibility.json` about it. Until step 7 of the runtime switch this was the
+    registry's own evaluation, written for the Diagnostics card to be photographed; the standard edition's card shows
+    the Antigravity Desktop's facts since step 3 and never reads that file, which the bridge's goldens hold (a saved
+    Codex report cannot change those facts). Returns the word the heartbeat stores (`engine_word`)."""
     local.mkdir(parents=True, exist_ok=True)
-    exe = place_codex(local, now - 6 * 24 * 3600)
+    place_codex(local, now - 6 * 24 * 3600)
     paths = config.Paths(home)
-    with ExitStack() as stack:
-        stack.enter_context(frozen_registry().frozen())
-        stack.enter_context(patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve())}))
-        os.environ.pop(config.ENV_CODEX_EXE, None)
-        # Where Backend looks `S` up: codex/transport.py since v0.6.10-alpha. On the windows
-        # front the patch would reach nothing, and the pictures would run the real `codex`.
-        from antigravity_auto_resume.codex import transport
-        stack.enter_context(patch.object(transport, "S", _CodexProcesses(exe)))
-        if os.name != "nt":
-            stack.enter_context(patch.object(windows.Backend, "engine_checks", _checked_as_on_windows))
-            stack.enter_context(patch.object(windows, "restart_manager_available", return_value=True))
-        backend, discovery = compatio.discover(codex)
-        if backend is None:
-            raise RuntimeError("the stand-in Codex engine was not accepted: %r" % sorted(
-                (result or {}).get("official_location") for result in discovery.values()))
-        # The stand-in app's server, matched at the last look, as on a PC whose recoveries go on.
-        backend.app_look, backend.app_looked_at = "matched", time.monotonic()
-        word = compatio.Evaluator(paths, codex, clock=lambda: now - 40).tick(backend, discovery)
-        view = compatio.read_view(paths, now=now)
-    if view["status"] != "ok":
-        raise RuntimeError("the compatibility report reads as %r, not as written" % view["status"])
-    if word != engine_word():
-        raise RuntimeError("the watcher's evaluation says %r, the popup %r" % (word, engine_word()))
-    return word
+    paths.ensure()
+    report = {"format": "codex-auto-resume-compat-report/1", "written_at": now - 40,
+              "engine": {"found": True, "version": CODEX_VERSION}, "capabilities": {}}
+    paths.compat_report_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return engine_word()
 
 
 def write_heartbeat(paths, now: float, engine_state: str) -> None:
@@ -3072,7 +2999,7 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
                            ANTIGRAVITY_HOME=str(workspace / "desktop"),
                            ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK),
                            ANTIGRAVITY_AR_STILL_HOST="outside")
-        for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
+        for override in (config.ENV_HOME, config.ENV_AGY_EXE):
             environment.pop(override, None)
         holder = subprocess.Popen(
             [str(home / "runtime" / "python.exe"), "-c", HOLD_MUTEX,
@@ -3562,7 +3489,7 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
                                                     "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                                     "LOCALAPPDATA": str(local.resolve()),
                                                     config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}))
-        for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
+        for override in (config.ENV_HOME, config.ENV_AGY_EXE):
             os.environ.pop(override, None)
         stack.enter_context(_registry_stand_in())
         # v0.6.17: where the watcher and the bridge run (win/kernel.host_app) is read from the live process table - inside

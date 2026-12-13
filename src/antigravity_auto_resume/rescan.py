@@ -32,7 +32,6 @@ import time
 from .antigravity import AntigravitySource, delivery, paths as desktop
 from .antigravity.source import step_turn_id
 from .antigravity.transcript import TranscriptTooLarge
-from .codex import rollout
 from .domain import ids
 from .engine import Engine
 from .runtime.homes import desktop_home
@@ -49,6 +48,11 @@ STALE, CHANGED_LATEST, UNREADABLE, TOO_LARGE, MARKER_FREE, HOME_UNKNOWN, OUT_OF_
 UNPROJECTED = "message_not_projected"
 # The reason a retired record is stopped with: the engine's own, for a later turn (engine/detect.py).
 LATER_TURN = "later_turn_exists"
+# What a source's `rescan_evidence` answers for a failed turn its history could not settle (v0.6.26's words, from
+# the Codex rollout reader that is gone): a person's later message, a file too large or unreadable to tell, or a
+# rollback after the turn - and anything else, such as the Desktop's "still_latest", which proves nothing here.
+EVIDENCE_LATER_MESSAGE, EVIDENCE_TOO_LARGE, EVIDENCE_UNREADABLE, EVIDENCE_ROLLED_BACK = (
+    "later_message", "too_large", "unreadable", "rolled_back")
 
 
 def proofs(kin) -> tuple:
@@ -170,12 +174,12 @@ def judge(engine, row, kin, deadline=None) -> tuple:
     try:
         found = engine.source.rescan_evidence(thread, row["turn_id"])
     except Exception:
-        found = rollout.UNREADABLE
-    if found == rollout.LATER_MESSAGE:
+        found = EVIDENCE_UNREADABLE
+    if found == EVIDENCE_LATER_MESSAGE:
         return RETIRED, LATER_TURN
     # A rollback after the failed turn's end - which Codex's history, not the file, says the outcome of - proves nothing.
-    return UNRESOLVED, {rollout.TOO_LARGE: TOO_LARGE, rollout.UNREADABLE: UNREADABLE,
-                        rollout.ROLLED_BACK: ROLLED_BACK}.get(found, STALE)
+    return UNRESOLVED, {EVIDENCE_TOO_LARGE: TOO_LARGE, EVIDENCE_UNREADABLE: UNREADABLE,
+                        EVIDENCE_ROLLED_BACK: ROLLED_BACK}.get(found, STALE)
 
 
 def sources_for(control) -> dict:

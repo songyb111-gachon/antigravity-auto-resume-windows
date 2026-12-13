@@ -1144,7 +1144,7 @@ class StopHookBesideKeepGoingTests(unittest.TestCase):
     """A Stop hook on every normal stop would turn every turn into a loop: a turn that completed is keep_going's alone."""
 
     def test_a_turn_that_ended_normally_is_never_claimed(self):
-        from antigravity_auto_resume.codex.values import normalize
+        from antigravity_auto_resume_advanced.codex.legacy.values import normalize
         thread, turn = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
         claims = []
         hands = hook_handler.Hands(

@@ -87,7 +87,7 @@ class EmptyResponse:
         """Core's reader, judging a conversation as core does (v0.6.18) - a person's own, or P19's widening while
         Recover every conversation is on - never a subagent's, a review's or another kind Codex makes for itself, which
         core never recovers and whose record would wait for good (as the wrap-up and the forced stop judge one)."""
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume_advanced.codex.legacy import LocalSource
         source = LocalSource(self._codex_home())
         try:
             widened = self._scoped.armed(EVERY_CONVERSATION) is True

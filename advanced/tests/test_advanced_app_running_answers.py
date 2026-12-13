@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-from antigravity_auto_resume.codex import pairing
+from antigravity_auto_resume_advanced.codex.legacy import pairing
 from antigravity_auto_resume_advanced.codex import swap
 from antigravity_auto_resume_advanced.engine import opentarget, usage
 

@@ -175,7 +175,7 @@ class StepTests(RouteCase):
         answered = self.resume(refused)
         self.assertEqual(answered["outcome"], "not_started")
         self.assertTrue(answered.get("refused_by_codex"))
-        from antigravity_auto_resume.codex.errors import AdapterError
+        from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
         silent = self.route(replies={"turn/start": AdapterError("protocol_timeout")})
         self.assertEqual(self.resume(silent)["outcome"], "unknown")
 

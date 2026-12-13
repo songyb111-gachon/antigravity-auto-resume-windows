@@ -11,7 +11,6 @@ import re
 import unittest
 
 from antigravity_auto_resume import config
-from antigravity_auto_resume.compat.files import RELEASE_VERSION
 from antigravity_auto_resume.domain.ids import PRODUCT_RELEASE, PRODUCT_STAGE
 from antigravity_auto_resume.notify import UPDATE_VERSION
 from antigravity_auto_resume.ownreport.document import PRODUCT_VERSION
@@ -42,11 +41,11 @@ class VersionRuleCopies(unittest.TestCase):
 
 
 class VersionBoundsDifferOnPurpose(unittest.TestCase):
-    """An offered version (no leading zero, six digits), this installation's own (cut out of plugin.json, wider) and a
-    community report's (the receiver's four digits) are three questions; every version we publish answers all of them."""
+    """An offered version (no leading zero, six digits) and a community report's (the receiver's four digits) are two
+    questions; every version we publish answers both. (This installation's own version as the Codex Compatibility
+    Registry cut it out of plugin.json was a third, which left the standard edition with the registry.)"""
 
     def test_each_refuses_what_it_should_and_the_others_do_not(self):
-        self.assertIsNotNone(RELEASE_VERSION.fullmatch("00.6.1"))
         self.assertIsNone(UPDATE_VERSION.match("00.6.1"))
         self.assertIsNotNone(UPDATE_VERSION.match("12345.0.0"))
         self.assertIsNone(PRODUCT_VERSION.match("12345.0.0"))
@@ -59,7 +58,6 @@ class VersionBoundsDifferOnPurpose(unittest.TestCase):
         for version in ("0.6.22", "0.6.23-alpha", "0.6.23-beta.2", config.version()):
             with self.subTest(version):
                 self.assertIsNotNone(UPDATE_VERSION.match(version))
-                self.assertIsNotNone(RELEASE_VERSION.fullmatch(version))
                 self.assertIsNotNone(PRODUCT_VERSION.match(version))
 
 

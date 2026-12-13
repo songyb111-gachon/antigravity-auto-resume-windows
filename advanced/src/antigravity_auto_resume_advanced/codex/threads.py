@@ -18,8 +18,8 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 
-from antigravity_auto_resume.codex import eligibility
-from antigravity_auto_resume.codex.labels import _label
+from antigravity_auto_resume_advanced.codex.legacy import eligibility
+from antigravity_auto_resume_advanced.codex.legacy.labels import _label
 from antigravity_auto_resume.domain import ids
 
 from .turns import TurnsUnavailable, connect

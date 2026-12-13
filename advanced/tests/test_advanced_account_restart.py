@@ -33,7 +33,7 @@ from test_advanced_account_switch import CardCase  # noqa: E402
 from test_advanced_measure_mal import CachedSession, Disk, signed  # noqa: E402
 from test_advanced_measure_stage4 import THREAD, VERSIONS, Backend  # noqa: E402
 import codexsim  # noqa: E402
-from antigravity_auto_resume.codex import LocalSource  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import LocalSource  # noqa: E402
 from antigravity_auto_resume_advanced import measure, surfaces  # noqa: E402
 from antigravity_auto_resume_advanced.codex import account, protocol, restart  # noqa: E402
 from antigravity_auto_resume_advanced.control import account as card  # noqa: E402

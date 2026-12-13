@@ -29,8 +29,8 @@ window's C#):
   start Install.cmd, and the one program it starts - that archive's Install.cmd - shares its console.
 * LiveChainTests - under pythonw, two real chains: `pwsh.run` (PowerShell with CREATE_NO_WINDOW
   starting python.exe with `&` and with Start-Process -NoNewWindow, as the bootstrap and the
-  installer do), and the Codex adapter's own `codex queue --help`, with a stand-in that starts a
-  program plainly, as codex starts its tools. Every leaf must have a console and no window.
+  installer do), and the Antigravity adapter's own `agy usage --json`, with a stand-in that starts a
+  program plainly, as a CLI starts its tools. Every leaf must have a console and no window.
   Temporary folders only: nothing is installed or registered, and no real home is read.
 """
 from __future__ import annotations
@@ -249,13 +249,12 @@ class PythonStartTests(unittest.TestCase):
         cls.starts, cls.unfollowed = _scan()
 
     def test_the_scan_reaches_what_the_release_ships(self):
-        for name in ("src/antigravity_auto_resume/pwsh.py", "src/antigravity_auto_resume/codex/transport.py",
+        for name in ("src/antigravity_auto_resume/pwsh.py", "src/antigravity_auto_resume/antigravity/quota.py",
                      "scripts/plugin_setup.py", "scripts/watcher_launcher.py", "scripts/promote.py"):
             self.assertIn(name, SHIPPED_PY)
         found = {(start.file, start.qualname) for start in self.starts}
-        for site in (("src/antigravity_auto_resume/compat/evaluator.py", "run_refresh"),   # through `runner`
-                     ("src/antigravity_auto_resume/ui/tray/dashboard.py", "open_dashboard"),
-                     ("src/antigravity_auto_resume/codex/appserver.py", "Protocol.__enter__"),
+        for site in (("src/antigravity_auto_resume/ui/tray/dashboard.py", "open_dashboard"),
+                     ("src/antigravity_auto_resume/antigravity/quota.py", "run_agy"),
                      ("scripts/promote.py", "git")):
             self.assertIn(site, found)
         self.assertGreaterEqual(len(self.starts), 20)
@@ -623,15 +622,16 @@ with open(sys.argv[1], "a", encoding="utf-8") as answers:
                               "console_window": bool(window),
                               "visible": bool(window and user.IsWindowVisible(window))}) + "\n")
 '''
-# A console program as codex.exe is, run as `codex queue --help`: it answers for itself, starts a
-# program plainly, as codex starts git and its tools, and prints the flags the adapter looks for.
+# A console program as agy.exe is, run as `agy usage --json` (until step 7 it was codex.exe run as `codex queue
+# --help` by the Codex adapter, which left the standard edition): it answers for itself, starts a program plainly,
+# as a CLI starts its own tools, and prints an answer the adapter reads.
 STAND_IN = r'''
 import subprocess, sys
 python, leaf, answers = %r, %r, %r
-sys.argv = [leaf, answers, "codex queue --help, started by the Codex adapter"]
+sys.argv = [leaf, answers, "agy usage --json, started by the Antigravity adapter"]
 exec(compile(open(leaf, encoding="utf-8").read(), leaf, "exec"), {"__name__": "__main__"})
-subprocess.run([python, leaf, answers, "a program codex starts plainly"])
-print("--thread --message")
+subprocess.run([python, leaf, answers, "a program agy starts plainly"])
+print("{}")
 '''
 # Constant, as pwsh.run requires; the values arrive as environment variables.
 SCRIPT = r'''
@@ -648,7 +648,7 @@ import ctypes, json, os, pathlib, sys
 src, work, script, stand_in = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3], sys.argv[4]
 sys.path.insert(0, src)
 from antigravity_auto_resume import pwsh
-from antigravity_auto_resume.codex.transport import Backend
+from antigravity_auto_resume.antigravity import quota
 kernel = ctypes.windll.kernel32
 python = str(pathlib.Path(sys.executable).with_name("python.exe"))
 values = {"PYTHON": python, "LEAF": str(work / "leaf.py"), "ANSWERS": str(work / "answers.jsonl")}
@@ -657,13 +657,13 @@ try:
     done["pwsh"] = pwsh.run(pathlib.Path(script).read_text(encoding="utf-8"), values, timeout=60)
 except Exception as exc:
     done["pwsh"] = repr(exc)
-(work / "queue").write_text(pathlib.Path(stand_in).read_text(encoding="utf-8")
+(work / "usage").write_text(pathlib.Path(stand_in).read_text(encoding="utf-8")
                             % (python, values["LEAF"], values["ANSWERS"]), encoding="utf-8")
-os.chdir(work)      # `python.exe queue --help` runs work/queue
 try:
-    done["queue"] = Backend(work / "codex-home", python)._queue_interface_ok()
+    # `python.exe usage --json` in work runs work/usage, as the adapter runs `agy usage --json`.
+    done["usage"] = quota.run_agy(pathlib.Path(python), work).decode("ascii").strip()
 except Exception as exc:
-    done["queue"] = repr(exc)
+    done["usage"] = repr(exc)
 (work / "driver.json").write_text(json.dumps(done), encoding="utf-8")
 '''
 
@@ -737,7 +737,7 @@ class LiveChainTests(unittest.TestCase):
         # The host had no console: the case where a plain start would have opened a window.
         self.assertEqual(done["host"], {"console": False, "console_window": False})
         self.assertEqual(done["pwsh"], 0)
-        self.assertIs(done["queue"], True, "the adapter read the stand-in's flags")
+        self.assertEqual(done["usage"], "{}", "the adapter read the stand-in's answer")
         self.assertEqual(len(answers), 4, answers)
         for answer in answers:
             with self.subTest(chain=answer["chain"]):
@@ -762,6 +762,49 @@ class GuardTests(unittest.TestCase):
                                          for decorator in node.decorator_list)
         self.assertIs(guarded["LiveChainTests"], True)
         self.assertIs(guarded["SetupStartTests"], False)
+
+
+class NoCodexStartTests(unittest.TestCase):
+    """Step 7 of the runtime switch: nothing the standard edition ships starts Codex. The Codex adapters, the only
+    code that ran `codex --version`, `codex queue` and the App Server, left with it; a program name in an argument
+    list is a string of the code, so none of the shipped Python spells codex.exe outside a docstring or a comment."""
+
+    @staticmethod
+    def spelled(text):
+        """The program names in `text`'s code: a string naming codex.exe anywhere (a path, a name to look for), and
+        `codex` as the first word of an argument list handed to a call. `codex` alone elsewhere is a word of the
+        product's (a notice click's destination, a usage bucket), not a program to start."""
+        tree = ast.parse(text)
+        docstrings = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+                first = node.body[0]
+                if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                    docstrings.add(id(first.value))
+        found = [node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
+                 and isinstance(node.value, str) and id(node) not in docstrings
+                 and re.search(r"(?i)codex\.exe", node.value)]
+        found += [node.args[0].elts[0].value for node in ast.walk(tree) if isinstance(node, ast.Call) and node.args
+                  and isinstance(node.args[0], (ast.List, ast.Tuple)) and node.args[0].elts
+                  and isinstance(node.args[0].elts[0], ast.Constant) and isinstance(node.args[0].elts[0].value, str)
+                  and node.args[0].elts[0].value.lower() == "codex"]
+        return found
+
+    def test_no_shipped_standard_python_names_the_codex_program(self):
+        # TODO(port): the Codex reader under codex/ stays for the engine tests only and starts nothing.
+        standard = [name for name in SHIPPED_PY
+                    if name.startswith("src/antigravity_auto_resume/")
+                    and not name.startswith("src/antigravity_auto_resume/codex/")]
+        self.assertGreater(len(standard), 100, "the scan found too few files to mean anything")
+        found = sorted(name for name in standard if self.spelled(_read(name)))
+        self.assertEqual(found, [], "a shipped standard module names the codex program")
+
+    def test_the_rule_sees_an_argv_that_starts_codex(self):
+        self.assertEqual(self.spelled('import subprocess\nsubprocess.run(["codex", "queue"])\n'), ["codex"])
+        self.assertEqual(self.spelled('ARGV = [r"C:\\Codex\\bin\\codex.exe", "--version"]\n'),
+                         ["C:\\Codex\\bin\\codex.exe"])
+        self.assertEqual(self.spelled('"""Runs codex.exe."""\nCLICK = "codex"\nBUCKETS = ("codex", "other")\n'), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -42,14 +42,15 @@ class CompatCheck(StrEnum):
     None of them sends anything, starts `codex app-server`, or writes anywhere."""
     # E1 windows.Backend.engine_checks: the binary sits at the official, content-addressed
     #    %LOCALAPPDATA%\OpenAI\Codex\bin\<hex>\codex.exe - or, from v0.6.21 (#58), carries a valid
-    #    signature by OpenAI (codex/pairing.py official_engine), as the app's own package engine does.
+    #    signature by OpenAI (codex/pairing.py's official-engine check, now the advanced edition's codex/legacy/), as the app's own package engine does.
     OFFICIAL_LOCATION = "official_location"
     # E2 `codex --version` runs and exits 0.
     VERSION_RUNS = "version_runs"
-    # E5 config.discover_codex_exe: exactly one candidate passes (or one was named) - or, from
-    #    v0.6.13, of several that pass exactly one is the build the ChatGPT app main runs as its
-    #    Codex server (its codex.exe children's image paths, codex/pairing.py app_engines), which from
-    #    v0.6.21 are candidates too where none in bin passes. Anything else is ambiguous, and nothing is chosen.
+    # E5 the codex.exe discovery (config.py's; the advanced edition's codex/legacy/discovery.py since step 7):
+    #    exactly one candidate passes (or one was named) - or, from v0.6.13, of several that pass exactly one is
+    #    the build the ChatGPT app main runs as its Codex server (its codex.exe children's image paths,
+    #    codex/pairing.py's list of the app's engines), which from v0.6.21 are candidates too where none in bin
+    #    passes. Anything else is ambiguous, and nothing is chosen.
     SINGLE_CANDIDATE = "single_candidate"
     # E4 `codex queue --help` exits 0 and still offers the two flags the one interface
     #    windows.Backend.send drives needs.
@@ -102,7 +103,7 @@ class Capability(StrEnum):
 
 
 class ResolutionReason(StrEnum):
-    """Why a capability has the state it has (compat.RESOLUTION_REASONS)."""
+    """Why a capability has the state it has (the registry's resolution reasons)."""
     LOCAL_CHECK_FAILED = "local_check_failed"
     REGISTRY_INCOMPATIBLE = "registry_incompatible"
     LOCAL_CHECK_UNAVAILABLE = "local_check_unavailable"
@@ -114,7 +115,7 @@ class ResolutionReason(StrEnum):
 
 
 class ViewReason(StrEnum):
-    """Why a reader could not use the report, so every capability is UNKNOWN (compat.VIEW_REASONS)."""
+    """Why a reader could not use the report, so every capability is UNKNOWN (the registry's view reasons)."""
     REPORT_ABSENT = "report_absent"
     REPORT_INVALID = "report_invalid"
     REPORT_STALE = "report_stale"
@@ -122,7 +123,7 @@ class ViewReason(StrEnum):
 
 
 class RegistryReason(StrEnum):
-    """The reasons a registry document may give; anything else is `unspecified` (compat.REGISTRY_REASONS)."""
+    """The reasons a registry document may give; anything else is `unspecified` (the registry's document reasons)."""
     QUEUED_MESSAGE_NOT_DELIVERED_WHILE_UNLOADED = "queued_message_not_delivered_while_unloaded"
     QUEUE_RECEIPT_FORMAT_CHANGED = "queue_receipt_format_changed"
     QUEUE_INTERFACE_CHANGED = "queue_interface_changed"
@@ -134,7 +135,7 @@ class RegistryReason(StrEnum):
 
 
 class ImportReason(StrEnum):
-    """Why registry data was refused (compat.IMPORT_REASONS)."""
+    """Why registry data was refused (the registry's import reasons)."""
     TOO_LARGE = "too_large"
     NOT_JSON = "not_json"
     DUPLICATE_KEY = "duplicate_key"
@@ -174,14 +175,14 @@ class CompatSource(StrEnum):
 
 
 class BundledState(StrEnum):
-    """How the baseline shipped with the release stands (compat.BUNDLED_STATES)."""
+    """How the baseline shipped with the release stands (the registry's bundled states)."""
     OK = "ok"
     MISSING = "missing"
     REJECTED = "rejected"
 
 
 class CacheState(StrEnum):
-    """How refreshed registry data stands (compat.CACHE_STATES). Time may only withhold trust:
+    """How refreshed registry data stands (the registry's cache states). Time may only withhold trust:
     `expired` and `from_the_future` data still restricts and no longer grants VERIFIED."""
     ABSENT = "absent"                        # none imported
     OK = "ok"                                # in force
@@ -193,14 +194,14 @@ class CacheState(StrEnum):
 
 
 class DataSource(StrEnum):
-    """Which registry data the report was computed from (compat.DATA_SOURCES)."""
+    """Which registry data the report was computed from (the registry's data sources)."""
     CACHE = "cache"
     BUNDLED = "bundled"
     NONE = "none"
 
 
 class ViewStatus(StrEnum):
-    """Whether a reader could use the report (compat.VIEW_STATUSES)."""
+    """Whether a reader could use the report (the registry's view statuses)."""
     OK = "ok"
     ABSENT = "absent"
     INVALID = "invalid"
@@ -209,7 +210,7 @@ class ViewStatus(StrEnum):
 
 
 class CacheOrigin(StrEnum):
-    """Where refreshed registry data came from (compat.CACHE_ORIGINS)."""
+    """Where refreshed registry data came from (the registry's cache origins)."""
     MAIN = "main"
     FILE = "file"
 
@@ -226,7 +227,7 @@ class ReportedState(StrEnum):
 
 
 class RefreshAnswer(StrEnum):
-    """What a request to refresh the registry data came to (compatio.REFRESH_ANSWERS)."""
+    """What a request to refresh the registry data came to (the registry's refresh answers)."""
     REFRESHED = "refreshed"
     REFUSED = "refused"
     UNAVAILABLE = "unavailable"

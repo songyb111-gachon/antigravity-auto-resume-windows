@@ -448,64 +448,6 @@ class Statistics(TypedDict):
     outcome_groups: dict[str, str]
 
 
-class CompatEngine(TypedDict):
-    found: bool
-    version: str | None
-
-
-class CompatData(TypedDict):
-    """Which registry data is in force: the bundled baseline, a fetched copy, or neither."""
-    source: str
-    bundled: str
-    bundled_sequence: int
-    cache: str
-    cache_origin: str | None
-    cache_sequence: int | None
-    fetched_at: float | None
-    expired: bool
-
-
-class CompatCapability(TypedDict):
-    """One capability's standing. `registry_reason` is there only when registry data in force
-    marks the capability for this version, and names why (compat/standing.py); the reply has
-    always carried it, and no golden held a view with an engine found until v0.6.10."""
-    state: str
-    tier: str
-    source: str
-    reason: str
-    registry_reason: NotRequired[str]
-
-
-class CompatReported(TypedDict):
-    """What other people's filed reports add up to for the Codex version the view names
-    (`compat/views.py:reported_for`): shown beside that version, never a state of the ladder.
-
-    `state` is a ReportedState word - reported, none_yet, unavailable or rejected - and the counts
-    are 0 unless it is `reported`. They are counts of reports, one per GitHub login per version:
-    worked + failed - both + neither = reports. Only the bridge carries this; the summary a model
-    reads (`compat.mcp_view`) never does."""
-    state: str
-    reports: int
-    worked: int
-    failed: int
-    neither: int
-    both: int
-
-
-class CompatView(TypedDict):
-    """The Compatibility card's view: what is claimed of the engine in force, and why."""
-    status: str
-    overall: str
-    live: bool
-    checked_at: float | None
-    acting: str | None
-    engine: CompatEngine
-    data: CompatData | None
-    capabilities: dict[str, CompatCapability]
-    checks: dict[str, str]
-    reported: CompatReported
-
-
 class OwnValue(TypedDict):
     """v0.6.11: what a drop-down takes of a person's own besides its choices (ownvalues.published): the
     kind, the words' pattern, and where they mean something the bounds, the units, a count's prefix and

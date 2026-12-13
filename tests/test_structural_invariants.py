@@ -226,27 +226,21 @@ class OneSenderTests(unittest.TestCase):
                        and "inject_items" in path.read_text(encoding="utf-8", errors="replace"))
         self.assertEqual(named, [])
 
-    def test_exactly_one_place_spawns_the_queue_process(self):
-        """`codex queue` is started with a message in one function. The only other process
-        that names `queue` asks it for `--help`, to prove the flags still exist."""
+    def test_no_place_spawns_the_queue_process(self):
+        """`codex queue` was started with a message in one function (codex/transport.py's Backend.send) and asked
+        for `--help` in one more. Both left the standard edition with the Codex adapter in step 7 of the runtime
+        switch (the advanced edition's codex/legacy/transport.py, held by its own tests), so no process here names
+        `queue` at all."""
         spawns = calls(lambda node: getattr(node.func, "attr", getattr(node.func, "id", None)) in SPAWNERS
                        and "queue" in constants(node))
-        # v0.6.18: the message goes as one `--message=<text>` argument (tests/test_message_leading_hyphen.py).
-        sending = [(where, name, node) for where, name, node in spawns if "--message=" in constants(node)]
-        self.assertEqual([(where, name) for where, name, _ in sending],
-                         [("antigravity_auto_resume/codex/transport.py", "Backend.send")])
-        self.assertEqual(sending[0][2].func.attr, "Popen")
-        self.assertLessEqual({"--thread", "--message="}, constants(sending[0][2]))
-        for where, name, node in spawns:
-            with self.subTest(where=where, name=name):
-                self.assertTrue("--message=" in constants(node) or "--help" in constants(node),
-                                "a process names `queue` without being the send or the help probe")
+        self.assertEqual([(where, name) for where, name, _ in spawns], [])
 
     def test_every_function_that_starts_a_process_and_names_the_queue_is_known(self):
         """The spawn above, found by its literal, is only the shape it has today. An argv built
         in a variable first, or a whole command line in one string, has no `"queue"` inside
         the call; so every function that starts a process is read whole, and the ones that
-        spell `queue` anywhere - a token, a command line, an f-string - are exactly these."""
+        spell `queue` anywhere - a token, a command line, an f-string - are exactly these: none, since the Codex
+        adapter's send, help probe and queue withdrawal left the standard edition (step 7)."""
         found = set()
         for path, tree in srcscan.package_asts().items():
             names, texts = srcscan.qualnames(tree), spelled(tree)
@@ -256,26 +250,18 @@ class OneSenderTests(unittest.TestCase):
                     id(child) for child in ast.walk(tree) if names[child] == ""}
                 if any(id(text_node) in inside and QUEUE_WORD.search(text) for text_node, text in texts):
                     found.add((srcscan.relative(path), scope))
-        self.assertEqual(found, {
-            ("antigravity_auto_resume/codex/transport.py", "Backend.send"),                 # codex queue --thread --message
-            ("antigravity_auto_resume/codex/transport.py", "Backend._queue_interface_ok"),  # codex queue --help
-            # An App Server request (`client.call`), not a process: it withdraws a queued message.
-            ("antigravity_auto_resume/codex/transport.py", "Backend.delete_queue"),
-        })
+        self.assertEqual(found, set())
 
     def test_the_message_argument_is_spelled_only_where_the_queue_is_run(self):
         """However the argv reaches the process - built here, in a helper, in a constant -
-        it spells `--message`. The two places that do: the send, and the flags the help probe
-        requires to still exist."""
+        it spells `--message`. The two places that did - the Codex send and the flags its help probe required -
+        left the standard edition with the Codex adapter (step 7)."""
         found = set()
         for path, tree in srcscan.package_asts().items():
             names = srcscan.qualnames(tree)
             found |= {(srcscan.relative(path), names[node]) for node, text in spelled(tree)
                       if MESSAGE_ARGUMENT.search(text)}
-        self.assertEqual(found, {
-            ("antigravity_auto_resume/codex/transport.py", "Backend.send"),
-            ("antigravity_auto_resume/codex/transport.py", ""),                       # REQUIRED_QUEUE_FLAGS
-        })
+        self.assertEqual(found, set())
 
     def test_last_is_named_only_to_be_refused(self):
         """Exact conversation identity, never `--last`: the only place the package spells it is
@@ -299,14 +285,8 @@ class ProcessTests(unittest.TestCase):
     SUBPROCESS = {
         # v0.6.10-alpha: windows.py was these and codex/pairing.py, and the platform under them, in one file; the
         # pairing's process inventory left subprocess in v0.6.24 final for one Toolhelp snapshot (win/kernel.py).
-        "antigravity_auto_resume/codex/transport.py": "the Codex adapter: `codex --version` and `codex queue`",
-        "antigravity_auto_resume/codex/appserver.py": "the Codex adapter: the App Server's finite stdio process",
         "antigravity_auto_resume/antigravity/quota.py": "the Antigravity adapter: `agy usage --json`, a finite "
                                                         "hidden read of the quota that starts no turn",
-        # compatio.py's refresh became compat/evaluator.py in v0.6.10-alpha; the front imports
-        # no process module at all.
-        "antigravity_auto_resume/compat/evaluator.py": "`codex --version`, `codex queue --help`, and the "
-                                                 "bootstrap's -Compatibility fetch",
         "antigravity_auto_resume/pwsh.py": "the one place PowerShell is run",
         "antigravity_auto_resume/control/watcher.py": "starts the watcher, detached (a lazy import in start_watcher)",
         "antigravity_auto_resume/startup.py": "starts an entry point once more with remote debugging off, where Windows "
@@ -422,6 +402,71 @@ class PinnedPathTests(unittest.TestCase):
         self.assertEqual(stamped, ["interface.py", "l10n.py", "settings.py", "config.py", "controlcli.py"])
         for name in stamped:
             self.assertTrue((ROOT / "src" / "antigravity_auto_resume" / name).is_file(), name)
+
+
+# Step 7 of the runtime switch: the standard edition carries no Codex code. Each rule below is over every tracked
+# module, so a Codex adapter brought back anywhere - under any name, by a lazy import too - is seen.
+CODEX_PACKAGE = re.compile(r"^antigravity_auto_resume\.codex(\.|$)")
+# TODO(port): the Codex reader (LocalSource and what it reads) stays under codex/ only because the engine tests drive
+# the engine through codexsim's Codex home; no product module imports it (the first rule), and it goes when those
+# tests move to the Desktop's fakes.
+READER = "antigravity_auto_resume/codex/"
+# What still names Codex's home, and why. Both wait for the maintainer's decision on the extra Codex homes (Settings'
+# homes card, homes.py, homefind.py, win/userenv.py); config.py's LEGACY_PROFILE_DIRS also refuses `.codex` and
+# `.codex-auto-resume` as this product's home on purpose, so it never writes into Codex's folder or Codex Auto
+# Resume's.
+CODEX_HOME_HOLDERS = {"antigravity_auto_resume/config.py": "codex_home() and the profile folders refused as a home",
+                      "antigravity_auto_resume/win/userenv.py": "the account's CODEX_HOME, read for the extra homes"}
+
+
+def _code_strings(tree):
+    """Every string constant of the code, docstrings left out: a sentence about Codex is history, not a read."""
+    docstrings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                docstrings.add(id(first.value))
+    return [value for node, value in srcscan.string_constants(tree) if id(node) not in docstrings]
+
+
+def _names_codex_home(value):
+    return "CODEX_HOME" in value or re.search(r"(^|[\\/])\.codex$", value) is not None
+
+
+class NoCodexTests(unittest.TestCase):
+    def test_no_standard_module_imports_a_codex_package(self):
+        found = sorted({(srcscan.relative(path), entry.target) for path in srcscan.package_files()
+                        for entry in srcscan.imports(path)
+                        if CODEX_PACKAGE.match(entry.target) and not srcscan.relative(path).startswith(READER)})
+        self.assertEqual(found, [], "a standard module imports the Codex package")
+
+    def test_no_standard_module_names_codex_exe(self):
+        found = sorted(srcscan.relative(path) for path, tree in srcscan.package_asts().items()
+                       if not srcscan.relative(path).startswith(READER)
+                       and any("codex.exe" in value.lower() for value in _code_strings(tree)))
+        self.assertEqual(found, [], "a standard module names codex.exe in its code")
+
+    def test_only_the_extra_homes_read_codex_home(self):
+        found = {srcscan.relative(path) for path, tree in srcscan.package_asts().items()
+                 if not srcscan.relative(path).startswith(READER)
+                 and any(_names_codex_home(value) for value in _code_strings(tree))}
+        self.assertEqual(found, set(CODEX_HOME_HOLDERS), "CODEX_HOME or ~/.codex is read somewhere new, or "
+                                                          "left a holder this list still names")
+
+    def test_each_rule_sees_what_it_forbids(self):
+        """Not vacuous: each rule, given a module that breaks it, finds it."""
+        tree = ast.parse('"""A docstring naming codex.exe and CODEX_HOME is history."""\n'
+                         'import os\nPATH = os.environ.get("CODEX_HOME")\nEXE = "Codex.exe"\nHOME = "~/.codex"\n')
+        strings = _code_strings(tree)
+        self.assertNotIn("A docstring naming codex.exe and CODEX_HOME is history.", strings)
+        self.assertTrue(any("codex.exe" in value.lower() for value in strings))
+        self.assertEqual(sorted(value for value in strings if _names_codex_home(value)), ["CODEX_HOME", "~/.codex"])
+        self.assertFalse(_names_codex_home("~/.codex-auto-resume"))
+        for target in ("antigravity_auto_resume.codex", "antigravity_auto_resume.codex.transport"):
+            self.assertTrue(CODEX_PACKAGE.match(target), target)
+        for target in ("antigravity_auto_resume.codex_link", "antigravity_auto_resume.compat"):
+            self.assertFalse(CODEX_PACKAGE.match(target), target)
 
 
 if __name__ == "__main__":

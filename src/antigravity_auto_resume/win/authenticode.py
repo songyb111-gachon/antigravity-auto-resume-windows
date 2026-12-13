@@ -2,7 +2,7 @@
 
 The Codex app can run its engine from its own package rather than from the official folder, and
 where it does, the engine is known by its signature instead of its place (codex/pairing.py,
-official_engine). WinVerifyTrust is asked the one content-free question: is the signature this file
+official-engine check). WinVerifyTrust is asked the one content-free question: is the signature this file
 carries valid, does its chain end in a root this PC trusts, and whose certificate signed it. Nothing
 reaches the network: revocation is not checked (WTD_REVOKE_NONE, WTD_REVOCATION_CHECK_NONE) and any
 certificate the chain needs comes only from this PC's own caches (WTD_CACHE_ONLY_URL_RETRIEVAL). No

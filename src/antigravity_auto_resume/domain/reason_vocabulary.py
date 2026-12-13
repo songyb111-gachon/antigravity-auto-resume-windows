@@ -43,7 +43,7 @@ class ReasonCode(StrEnum):
     APP_SERVER_UNMATCHED = "app_server_unmatched"
     # v0.6.26 (update resilience, proposal 9): and the engine set in Settings, never second-guessed, is not the one the
     # Codex app runs - so nothing is matched until they agree. Asks for a person as app_server_unmatched does; written
-    # as the backend names it (codex/transport.py UNMATCHED_NAMED_ENGINE), a kind of app_server_unmatched after a colon.
+    # as the backend names it (codex/transport.py's named-engine reason, now the advanced edition's codex/legacy/transport.py), a kind of app_server_unmatched after a colon.
     APP_SERVER_UNMATCHED_NAMED_ENGINE = "app_server_unmatched:named_engine"
     NOTLOADED = "notLoaded"
     LOADED_STATE_UNKNOWN = "loaded_state_unknown"

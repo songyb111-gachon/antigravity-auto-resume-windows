@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from takingcase import TakingCase  # noqa: E402
 import codexsim  # noqa: E402
 from test_adopted_cli import conversation as shaped  # noqa: E402
-from antigravity_auto_resume.codex import eligibility  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import eligibility  # noqa: E402
 from antigravity_auto_resume import machine  # noqa: E402
 from antigravity_auto_resume.domain.plug import Point  # noqa: E402
 from antigravity_auto_resume.domain.plughands import Widening  # noqa: E402

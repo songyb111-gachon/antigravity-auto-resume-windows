@@ -536,7 +536,7 @@ class NoSwapBesideAnotherEngine(SwapCase):
         self.assertEqual((self.codex / "auth.json").read_bytes(), ONE)
 
     def test_the_app_s_own_children_and_our_own_servers_do_not_count(self):
-        from antigravity_auto_resume.codex import pairing
+        from antigravity_auto_resume_advanced.codex.legacy import pairing
         main = {"pid": 10, "parent": 1, "path": "x"}
         child = {"pid": 11, "parent": 10, "path": "C:\\x\\codex.exe"}
         with patch.object(pairing, "_app_main", lambda rows: main):
@@ -776,7 +776,7 @@ class TheAppsOwnEnginesAreTheApps(SwapCase):
 
     def test_every_descendant_of_the_app_is_the_app_s(self):
         """Fails with the old rule: the exec-server under the app server counted as another engine."""
-        from antigravity_auto_resume.codex import pairing
+        from antigravity_auto_resume_advanced.codex.legacy import pairing
         with patch.object(pairing, "_app_main", lambda rows: self.MAIN):
             self.assertFalse(swap.other_engines([self.MAIN, self.SERVER, self.EXEC], app_open=True))
             stray = {"pid": 40, "parent": 39, "path": "C:\\x\\codex.exe"}

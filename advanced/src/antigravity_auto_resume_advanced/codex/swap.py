@@ -90,7 +90,7 @@ _sleep = time.sleep
 def default_backend_for(paths, exe=None):
     """Core's Backend on any Codex home, with the Codex the installation drives (or `exe`), checked."""
     def backend_for(home):
-        from antigravity_auto_resume.codex.transport import Backend
+        from antigravity_auto_resume_advanced.codex.legacy.transport import Backend
         from . import inuse
         made = Backend(home, exe if exe is not None else inuse.backend(paths).codex_exe)
         made._compatible()
@@ -163,7 +163,7 @@ def _inventory():
     and an image path - no command line, no memory); None where they cannot be read. A test replaces it. Read afresh
     (v0.6.24 final), never a list a status read left: what runs now decides whether an account is swapped."""
     try:
-        from antigravity_auto_resume.codex.pairing import forget_inventory, inventory
+        from antigravity_auto_resume_advanced.codex.legacy.pairing import forget_inventory, inventory
         forget_inventory()
         return inventory()
     except Exception:
@@ -185,7 +185,7 @@ def other_engines(rows, *, app_open) -> bool:
     inventory read them before) are walked by ids, as ever. A pid listed twice is no one."""
     if not isinstance(rows, list):
         return True
-    from antigravity_auto_resume.codex import pairing
+    from antigravity_auto_resume_advanced.codex.legacy import pairing
     with pairing._OWN_LOCK:
         own = {mark[0] for mark in pairing._OWN}
     main = None
@@ -271,7 +271,7 @@ def meters(windows) -> dict:
 def usage_of(reply) -> dict:
     """{available, most_used, full_until, five_hour, weekly} of one account/rateLimits/read answer (core's allowlist,
     codex/usage.py); the last two are `meters`'."""
-    from antigravity_auto_resume.codex.usage import parse_usage
+    from antigravity_auto_resume_advanced.codex.legacy.usage import parse_usage
     from antigravity_auto_resume.domain import usage as readings
     parsed = parse_usage(reply)
     windows = readings.windows_of(parsed) or []
@@ -634,5 +634,5 @@ def _is_in_place(codex_home, data) -> bool:
 
 def _app_running() -> bool:
     """Whether a sign-in file may be under the app's feet: unknown is running, so nothing is written under it."""
-    from antigravity_auto_resume.codex.pairing import app_running_now
+    from antigravity_auto_resume_advanced.codex.legacy.pairing import app_running_now
     return app_running_now() is not False

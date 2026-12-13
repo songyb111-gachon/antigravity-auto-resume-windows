@@ -7,7 +7,7 @@ installed_codex), so that every report this product writes of them is the one th
                                   with Clear history, and the recovery switch (a pause)
     logs/auto-resume.log and its five rotated copies
                                   the engine lines and their local times
-    config/compatibility.json     the watcher's own report, through compatio.reader_view only
+    config/compatibility.json     the watcher's own report - no longer written: watcher_view is None
 
 Never through the Store, which makes its directory and opens the file writable: the database is
 opened `mode=ro`, with query_only on, trusted_schema off and a three-second timeout, so nothing is
@@ -189,13 +189,10 @@ def log_lines(paths) -> list:
 
 # ------------------------------------------------------------------------------ the engine
 def watcher_view(paths):
-    """The watcher's own report as every reader takes it (compatio.reader_view): validated, bound
-    to the engine on disk and fresh - or a view that says why not. None if it could not be had."""
-    from antigravity_auto_resume import compatio, settings
-    try:
-        return compatio.reader_view(paths, settings=settings.load(paths.settings_file))
-    except Exception:           # no view is a view that cannot be used: the log is read instead
-        return None
+    """The watcher's own compatibility report, which no watcher writes since the Codex Compatibility Registry left
+    the standard edition: None, a view that cannot be used, so the log is read instead (current_engine) - what the
+    registry's reader answered for the report it no longer found."""
+    return None
 
 
 def current_engine(view, lines):

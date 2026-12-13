@@ -85,8 +85,7 @@ class GoldenTests(unittest.TestCase):
         set to values that would change the answers if anything read them, another time zone, and
         the real clock a year on."""
         names = ["bridge/status.json", "bridge/diagnostics.json", "bridge/compatibility.json",
-                 "bridge/compat-refresh.json", "bridge/start-watcher.json", "mcp/get_status.json",
-                 "mcp/open_settings.json"]
+                 "bridge/start-watcher.json", "mcp/get_status.json", "mcp/open_settings.json"]
         with tempfile.TemporaryDirectory() as scratch:
             temp, profile = Path(scratch) / "다른 임시 é", Path(scratch) / "profile ü"
             temp.mkdir()
@@ -150,9 +149,7 @@ class GoldenTests(unittest.TestCase):
         self.assertIn('"design": "soft"', self.made["mcp/get_status.json"])
         self.assertIn('"design": "soft"', self.made["bridge/settings.json"])
 
-    def test_nothing_is_started_and_no_refresh_is_reachable_from_codex(self):
-        from antigravity_auto_resume import compatio
-
+    def test_nothing_is_started(self):
         real = subprocess.Popen
         with wiregolden.installation(mcp=True) as (_workspace, _surface, _rewriting):
             self.assertIsNot(subprocess.Popen, real)
@@ -160,9 +157,6 @@ class GoldenTests(unittest.TestCase):
             # Harmless even if the guard were not in place; with it, nothing starts at all.
             with self.assertRaises(wiregolden.ProcessRefused):
                 subprocess.run([sys.executable, "-c", "pass"])
-            for reached in (compatio.run_refresh, compatio.import_document):
-                with self.assertRaises(wiregolden.RefreshReached):
-                    reached(None)
         self.assertIs(subprocess.Popen, real)
         self.assertIsNot(type(sys.modules.get("winreg")), wiregolden.generator._NoRegistration)
 

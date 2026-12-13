@@ -77,7 +77,7 @@ class Hands(handler.Hands):
 
 
 def handler_row_for(thread):
-    from antigravity_auto_resume.codex.values import normalize
+    from antigravity_auto_resume_advanced.codex.legacy.values import normalize
     return normalize(dict(row(), thread_id=thread))
 
 
@@ -166,7 +166,7 @@ class DecisionTests(unittest.TestCase):
     def test_only_what_a_hook_can_wait_for_is_taken(self):
         """A usage limit waits hours and stays the watcher's; a rate limit, a terminal kind, an unknown error and a
         turn that completed are never the hook's (keep going after a normal stop is keep_going's)."""
-        from antigravity_auto_resume.codex.values import normalize
+        from antigravity_auto_resume_advanced.codex.legacy.values import normalize
         for code, status in (("usageLimitExceeded", "failed"), ("rateLimitExceeded", "failed"),
                              ("contextWindowExceeded", "failed"), ("somethingNew", "failed"),
                              ("httpConnectionFailed", "completed"), ("httpConnectionFailed", "interrupted")):
@@ -179,7 +179,7 @@ class DecisionTests(unittest.TestCase):
                 self.assertIsNotNone(handler.decide(stop(), Hands(latest=normalize(row(code)))))
 
     def test_another_turn_than_the_named_one_passes(self):
-        from antigravity_auto_resume.codex.values import normalize
+        from antigravity_auto_resume_advanced.codex.legacy.values import normalize
         other = "33333333-3333-4333-8333-333333333333"
         hands = Hands(latest=normalize(row(turn=other)))
         self.assertIsNone(handler.decide(stop(), hands))

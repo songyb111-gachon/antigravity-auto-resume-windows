@@ -15,7 +15,7 @@ from pathlib import Path
 import sys
 import time
 
-from . import compat, compatio, config, edition, machine, notify, settings, shortcut, startup
+from . import config, edition, machine, notify, settings, shortcut, startup
 from .app import EXIT_ERROR, EXIT_OK, App
 from .domain import ids
 from .logbook import format_local, tail
@@ -26,9 +26,7 @@ from .commands.base import (CliError, PROG, _app, _now, _open_state, _print,
                             canonical_thread_id)  # noqa: F401
 from .commands.records import (_record_view, cmd_cancel, cmd_disable, cmd_enable, cmd_logs,
                                cmd_pending)  # noqa: F401
-from .commands.status import (_ENGINE_CHECKS_ONLY, _ENGINE_WORDS, _capability_lines,
-                              _engine_words, _view_status, cmd_compat, cmd_doctor,
-                              cmd_status)  # noqa: F401
+from .commands.status import (cmd_compat, cmd_doctor, cmd_status)  # noqa: F401
 from .commands.watcher import (cmd_activate, cmd_run, cmd_stop)  # noqa: F401
 from .commands.install import (cmd_diagnostics, cmd_downgrade_state, cmd_install,
                                cmd_uninstall)  # noqa: F401
@@ -83,9 +81,6 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("compat", help="show the Desktop relay and history state")
     p.add_argument("--live", action="store_true",
                    help="check the relay and history now")
-    p.add_argument("--import", dest="import_file", metavar="FILE",
-                   help="validate a registry document and, if it passes, make it the local "
-                        "cache (the offline way to do what the Diagnostics refresh does)")
     p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("activate", help="handle a antigravity-auto-resume: URI (used by the notification button)")

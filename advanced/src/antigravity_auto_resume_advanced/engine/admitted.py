@@ -177,7 +177,7 @@ class UnknownFailureBudget(_Taking):
         if told is None:
             return None
         try:
-            from antigravity_auto_resume.codex import LocalSource
+            from antigravity_auto_resume_advanced.codex.legacy import LocalSource
             return LocalSource(told[1]).turn_item_counts(record.get("thread_id"), record.get("turn_id"))
         except Exception:
             return None

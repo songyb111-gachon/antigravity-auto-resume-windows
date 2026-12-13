@@ -330,7 +330,7 @@ class ShippedTests(unittest.TestCase):
         goal = registry.REGISTRY.get("goal_continuation")
         self.assertEqual(goal.departs_from, ("0.5", "A2", "A11", "A20", "B3", "B4", "H2"))
         self.assertEqual(goal.compat, "loaded_state_detection")
-        from antigravity_auto_resume.compat.model import CAPABILITIES
+        from antigravity_auto_resume_advanced.codex.legacy.compat.model import CAPABILITIES
         self.assertTrue(CAPABILITIES[goal.compat][0], "a compatibility capability with local checks")
         self.assertEqual(CAPABILITIES["goal_continuation"], ((), "unsupported"),
                          "core's own entry is the standard edition's, untouched")

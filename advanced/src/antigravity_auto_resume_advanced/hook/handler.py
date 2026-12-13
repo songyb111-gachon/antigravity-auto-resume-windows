@@ -113,9 +113,10 @@ class Hands:
                 state.close()
 
         def latest(thread):
-            from antigravity_auto_resume.codex import LocalSource
-            from antigravity_auto_resume.codex.chains import memory as chain_memory
-            return LocalSource(config.codex_home(), chains=chain_memory(paths.split_chains_file)).latest(thread)
+            from antigravity_auto_resume_advanced.codex.legacy import LocalSource
+            from antigravity_auto_resume_advanced.codex.legacy.chains import memory as chain_memory
+            from antigravity_auto_resume_advanced.codex.legacy import discovery
+            return LocalSource(discovery.codex_home(), chains=chain_memory(paths.split_chains_file)).latest(thread)
 
         def claim(failure, turn_key, now):
             from ..engine.hookclaims import claim as shared
@@ -154,7 +155,7 @@ def reason_for(failure, values) -> str:
 def decide(picked, hands, *, started=None, claiming=None) -> str | None:
     """The block's reason, or None to pass. `started` is when the handler began (the budget runs from it), and
     `claiming` an event set the moment a claim begins - past it, the answer is let finish (`main`)."""
-    from antigravity_auto_resume.codex import detect
+    from antigravity_auto_resume_advanced.codex.legacy import detect
     from ..vocabulary import HookOutcome
     started = hands.clock() if started is None else started
     stop = stop_of(picked)

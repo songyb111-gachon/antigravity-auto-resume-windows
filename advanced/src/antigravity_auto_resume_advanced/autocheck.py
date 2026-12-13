@@ -46,8 +46,9 @@ import threading
 import time
 
 from antigravity_auto_resume import config
-from antigravity_auto_resume.compat.files import _signature, path_digest, write_json_atomic
-from antigravity_auto_resume.compat.model import parse_version, safe_version
+from antigravity_auto_resume.jsonfile import path_digest, write_json_atomic
+from antigravity_auto_resume_advanced.codex.legacy.compat.files import _signature
+from antigravity_auto_resume_advanced.codex.legacy.compat.model import parse_version, safe_version
 from antigravity_auto_resume.win.kernel import NO_WINDOW
 
 from .codex.protocol import DECLINE_ANSWERS
@@ -485,7 +486,7 @@ def ask_engine(exe, scratch) -> dict:
     """What the codex.exe `exe` answered, every child on a Codex home inside the new folder `scratch`: {"backend", "home",
     "out", "version", "schema_answered", "schema_written", "features_answered", "answer"}. The one way the check asks, the
     run's and MAUTO's. Raises as core's engine check does: official_engine, --version, queue --help."""
-    from antigravity_auto_resume.codex.transport import Backend
+    from antigravity_auto_resume_advanced.codex.legacy.transport import Backend
     home, out = Path(scratch) / "codex-home", Path(scratch) / "schema"
     home.mkdir()
     out.mkdir()
@@ -534,7 +535,7 @@ def probe_engine(exe) -> dict:
     what it found, and - only where the schema's command did not answer - which of `--experimental` and core's `-c` options
     it would not take. Booleans, counts and this table's own words: never a path or a word Codex wrote. Writes no record of
     the check's own: the watcher's stays the watcher's."""
-    from antigravity_auto_resume.codex.pairing import official_engine
+    from antigravity_auto_resume_advanced.codex.legacy.pairing import official_engine
     found = {"official": official_engine(exe)[0] is True, "engine_accepted": False, "version": None,
              "schema_answered": False, "experimental_taken": False, "schema_written": False, "schema_whole": False,
              "features_answered": False, "options_without_flag": None, "flag_without_options": None,

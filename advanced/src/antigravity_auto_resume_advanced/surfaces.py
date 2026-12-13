@@ -860,7 +860,7 @@ def _listed(runtime, store) -> list:
 
 
 def _source(runtime):
-    from antigravity_auto_resume.codex import LocalSource
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource
     from .codex import inuse
     return LocalSource(inuse.home(runtime.paths))
 

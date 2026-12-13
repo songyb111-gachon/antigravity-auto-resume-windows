@@ -23,10 +23,10 @@ import sqlite3
 from typing import NamedTuple
 
 from antigravity_auto_resume import failures
-from antigravity_auto_resume.codex import LocalSource, SourceError
-from antigravity_auto_resume.codex.values import _json
-from antigravity_auto_resume.codex.paths import _safe_path, newest_generation
-from antigravity_auto_resume.codex.rollout import SPAN
+from antigravity_auto_resume_advanced.codex.legacy import LocalSource, SourceError
+from antigravity_auto_resume_advanced.codex.legacy.values import _json
+from antigravity_auto_resume_advanced.codex.legacy.paths import _safe_path, newest_generation
+from antigravity_auto_resume_advanced.codex.legacy.rollout import SPAN
 from antigravity_auto_resume.domain import ids, states
 
 # The columns read, and the only ones (thread_items' item_json only through the plan statement's json_each).

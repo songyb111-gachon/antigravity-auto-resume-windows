@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from antigravity_auto_resume.codex import pairing  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import pairing  # noqa: E402
 from antigravity_auto_resume_advanced.codex import swap  # noqa: E402
 
 APP = "c:\\program files\\windowsapps\\openai.chatgpt_1.0.0.0_x64__abcdefghijklm\\app\\chatgpt.exe"

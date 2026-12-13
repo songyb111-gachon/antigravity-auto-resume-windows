@@ -14,7 +14,7 @@ from git, and is the only thing that writes to GitHub (community-file.yml says h
 
 What it files is never the sender's bytes. A report is read by build/community_report.py and kept
 as `encode(filed_copy(report))`; the index, the folder's README and the counts a release carries
-(src/antigravity_auto_resume/data/reported.json) are written again from the reports on main by that same
+(advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json) are written again from the reports on main by that same
 file. One commit per filing, adding exactly one report and rewriting only those three.
 
 The limits a person used to apply are constants here, and every number they count comes from
@@ -97,8 +97,8 @@ MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")
 BRANCH_PREFIX = check.BRANCH_PREFIX   # the branches the filer answers for, and the check requires
 MAIN = "refs/remotes/origin/main"
 DEV = "refs/remotes/origin/dev"
-COMPAT_DATA = "src/antigravity_auto_resume/data/codex_compat.json"
-COUNTS = "src/antigravity_auto_resume/data/reported.json"
+COMPAT_DATA = "advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/codex_compat.json"
+COUNTS = "advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json"
 INDEX = reader.COMMUNITY + "/index.json"
 README = reader.COMMUNITY + "/README.md"
 WITHDRAWN = reader.COMMUNITY + "/withdrawn.json"
@@ -107,9 +107,9 @@ WITHDRAWN_FORMAT = "codex-auto-resume-compat-withdrawn/1"
 # The tests that read the files a filing writes: they run on the tree that would become main before
 # anything is written. tests/test_community_file.py holds that every test module naming those files
 # is here or says why it need not be.
-FIXED_MODULES = ("tests.test_community_report", "tests.test_community_check", "tests.test_reported_data",
-                 "tests.test_reported_counts", "tests.test_reported_isolation", "tests.test_compat",
-                 "tests.test_credited_tree")
+FIXED_MODULES = ("advanced.tests.test_community_report", "advanced.tests.test_community_check", "advanced.tests.test_reported_data",
+                 "advanced.tests.test_reported_counts", "advanced.tests.test_reported_isolation", "advanced.tests.test_compat",
+                 "advanced.tests.test_credited_tree")
 TEST_TIMEOUT = 20 * 60
 FETCH_TIMEOUT = 120
 
@@ -121,7 +121,7 @@ REPORT_ADD = (r"^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/codex-
               r"[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})(-alpha[.](0|[1-9][0-9]{0,8})([.][1-9][0-9]{0,8})?)?"
               r"[.]json$")
 REGENERATED = (r"^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md"
-               r"|src/antigravity_auto_resume/data/reported[.]json)$")
+               r"|advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported[.]json)$")
 RESERVED_LOGIN = r"^(con|prn|aux|nul|com[0-9]|lpt[0-9])$"
 MAX_LOGIN = 39
 # CREDIT (v0.6.20): a report whose sender chose `credit` (build/community_report.py credited) names its pull request's
@@ -541,7 +541,7 @@ def _decoded(raw):
 def run_fixed_tests(tree: Path) -> bool:
     """The tests that read the files a filing writes, on the tree that would become the branch."""
     environment = {key: value for key, value in os.environ.items() if "TOKEN" not in key.upper()}
-    environment.update(PYTHONPATH="src", PYTHONDONTWRITEBYTECODE="1", GIT_NO_LAZY_FETCH="1")
+    environment.update(PYTHONPATH=os.pathsep.join(("src", "advanced/src", "tests")), PYTHONDONTWRITEBYTECODE="1", GIT_NO_LAZY_FETCH="1")
     try:
         done = subprocess.run([sys.executable, "-m", "unittest", *FIXED_MODULES], cwd=str(tree), env=environment,
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

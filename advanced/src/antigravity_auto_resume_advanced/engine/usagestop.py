@@ -147,7 +147,7 @@ class UsageStop(UsagePause):
     def _source(self):
         """Core's reader, judging a conversation as core does - a person's own, or P19's widening while Recover every
         conversation is on - and never a kind Codex makes for itself (as the wrap-up judges one)."""
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume_advanced.codex.legacy import LocalSource
         source = LocalSource(self._codex_home())
         try:
             widened = self._scoped.armed(EVERY_CONVERSATION) is True

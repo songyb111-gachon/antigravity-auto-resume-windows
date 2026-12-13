@@ -62,7 +62,7 @@ def read_turns(home):
     (core's LocalSource.marker_rows, for each proof until one is found), or None where the history cannot be read."""
     def read(thread_id, record_id):
         from pathlib import Path
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume_advanced.codex.legacy import LocalSource
         try:
             source = LocalSource(Path(home))
             for proof in proofs(record_id):

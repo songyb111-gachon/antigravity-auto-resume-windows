@@ -31,8 +31,8 @@ import time
 import uuid
 
 from antigravity_auto_resume import config
-from antigravity_auto_resume.codex.appserver import OVERSIZE
-from antigravity_auto_resume.codex.errors import AdapterError
+from antigravity_auto_resume_advanced.codex.legacy.appserver import OVERSIZE
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError
 from antigravity_auto_resume.diagnostics import Redactor
 from antigravity_auto_resume.domain.ids import is_uuid
 from antigravity_auto_resume.win.kernel import NO_WINDOW
@@ -1107,8 +1107,8 @@ ORIGINATOR_WORDS = {"codex-tui": ObservedWord.CLI_ORIGINATOR, "codex_vscode": Ob
 def _holder(ctx, home):
     """Who holds the conversation's writer lock, as core's pairing tells it: none, the app, another session, or
     unknown - a word, never a process."""
-    from antigravity_auto_resume.codex import pairing
-    from antigravity_auto_resume.win.inventory import resource_users
+    from antigravity_auto_resume_advanced.codex.legacy import pairing
+    from antigravity_auto_resume.windows import resource_users
     try:
         users = resource_users(Path(home) / "thread-writer-locks" / (ctx.probe_thread + ".lock"))
         if not users:
@@ -1298,7 +1298,7 @@ def _mf(ctx):
 
 def _client_recorded(ctx, client_id) -> bool:
     """Whether Codex's history keeps `client_id` on a person's message of the conversation (core's own read)."""
-    from antigravity_auto_resume.codex import LocalSource
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource
     home = getattr(ctx.backend, "codex_home", None)
     try:
         return home is not None and bool(LocalSource(home).marker_rows(ctx.probe_thread, client_id))
@@ -1600,7 +1600,7 @@ def _queued_ids(session, thread):
 def _recorded_in(ctx, thread, client_id) -> bool:
     """Whether Codex's history keeps `client_id` on a person's message of `thread` - core's own read, as
     _client_recorded makes it for the measurement's one conversation."""
-    from antigravity_auto_resume.codex import LocalSource
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource
     home = getattr(ctx.backend, "codex_home", None)
     try:
         return home is not None and bool(LocalSource(home).marker_rows(thread, client_id))
@@ -3097,7 +3097,7 @@ def _completed_status(events, thread, turn_id) -> str | None:
     """The status a `turn/completed` for this thread's turn reported, if one is among `events`,
     in the engine's own closed word (TurnCompletedNotification: `params.turn.status`) - never any
     text the turn carried. With no turn id known, any turn of this thread counts."""
-    from antigravity_auto_resume.codex.values import _turn_status as core_status
+    from antigravity_auto_resume_advanced.codex.legacy.values import _turn_status as core_status
     for event in events:
         if not isinstance(event, dict) or event.get("method") != "turn/completed":
             continue
@@ -3228,7 +3228,7 @@ def live_session_factory(paths, backend=None):
         used = backend if backend is not None else live_backend(paths)
         if home is not None:
             # MB (v0.6.16-beta.4): the same Codex on a scratch home the harness made, never the person's.
-            from antigravity_auto_resume.codex.transport import Backend
+            from antigravity_auto_resume_advanced.codex.legacy.transport import Backend
             used = Backend(home, used.codex_exe)
         # M6B (v0.6.16-beta.4): the headless turn's server starts as the route starts it (codex/headless.py).
         from .codex.headless import HEADLESS_CONFIG
@@ -3379,7 +3379,7 @@ def live_hands(backend=None, paths=None) -> dict:
     windowless, its stdout answered, never the person's home. Each is called only by its probe, when a person runs it;
     a test wires fakes, and never reaches these."""
     def open_link(thread):
-        from antigravity_auto_resume import codex_link
+        from antigravity_auto_resume_advanced.codex.legacy import link as codex_link
         link = codex_link.codex_thread_uri(thread)
         return link is not None and codex_link.open_in_codex(link) is True
 
@@ -3441,7 +3441,7 @@ def live_hands(backend=None, paths=None) -> dict:
         # MALR (v0.6.20 final): the card's Restart, exactly - codex/restart.busy on the probe's home, without core's
         # records (a measurement has none of its own) but with Windows' own boot time, which the watcher's heartbeat
         # records there - then codex/restart.restart with the product's hands but the probe's home and read.
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume_advanced.codex.legacy import LocalSource
         from antigravity_auto_resume.win.ownprocess import booted_at
         from .codex import restart as restarts
 
@@ -3476,7 +3476,7 @@ def _profile_read(backend, paths, home):
     """MPROFILE's real hand (v0.6.22): the capability's own read of a saved account, the real home looked at before and
     after; a second account of the person's saved first by Codex's own sign-in where none is (codex/swap.add_by_login)."""
     import hashlib
-    from antigravity_auto_resume.codex import pairing
+    from antigravity_auto_resume_advanced.codex.legacy import pairing
     from .codex import authfile, swap
     from .codex.account import identity, parse
     from .profiles import Profiles
@@ -3559,7 +3559,7 @@ def _wait_for_look(home, *, seconds=MSWAP_LOOK_SECONDS, clock=time.monotonic, sl
 def _account_swap(backend, paths, home):
     """MSWAP's real hand (v0.6.22): codex/swap.switch to the other saved account and back, with the product's own
     restart (as MALR's), only where no turn runs and nothing is queued."""
-    from antigravity_auto_resume.codex import LocalSource, pairing
+    from antigravity_auto_resume_advanced.codex.legacy import LocalSource, pairing
     from antigravity_auto_resume.win.ownprocess import booted_at
     from .codex import authfile, restart as restarts, swap
     from .codex.account import parse

@@ -36,8 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from advancedcase import ENGINE  # noqa: E402
 from antigravity_auto_resume import config  # noqa: E402
-from antigravity_auto_resume.codex import transport  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import transport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
 from antigravity_auto_resume.domain.plug import BACKEND, DEFER, Alternative, Point  # noqa: E402
 from antigravity_auto_resume.engine import Engine  # noqa: E402

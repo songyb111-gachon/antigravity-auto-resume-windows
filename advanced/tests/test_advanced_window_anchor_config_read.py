@@ -17,7 +17,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from antigravity_auto_resume.codex.transport import Backend  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.transport import Backend  # noqa: E402
 from antigravity_auto_resume_advanced.engine import anchor  # noqa: E402
 from test_advanced_window_anchor_quiet import QUIET, REST, TWO_SERVERS, FallbackCase  # noqa: E402
 

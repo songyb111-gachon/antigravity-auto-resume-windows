@@ -63,7 +63,7 @@ class Hands:
 
     def inventory(self):
         """Core's process list read afresh (v0.6.24 final): a restart looks again and again for the app it closes."""
-        from antigravity_auto_resume.codex.pairing import forget_inventory, inventory
+        from antigravity_auto_resume_advanced.codex.legacy.pairing import forget_inventory, inventory
         forget_inventory()
         return inventory()
 
@@ -90,7 +90,7 @@ class Hands:
         return own[0][0] if own else None
 
     def open(self, link):
-        from antigravity_auto_resume.codex_link import open_in_codex
+        from antigravity_auto_resume_advanced.codex.legacy.link import open_in_codex
         return open_in_codex(link)
 
     def read(self):
@@ -122,7 +122,7 @@ def busy(paths, *, source=None, store=None, now=None, usage_waiting_ok=False) ->
             rows, status = store.pending(), store.watcher_status()
         if source is None:
             from pathlib import Path
-            from antigravity_auto_resume.codex import LocalSource
+            from antigravity_auto_resume_advanced.codex.legacy import LocalSource
             from . import inuse
             source = LocalSource(Path(inuse.home(paths)))
         word = poweraction.judge_activity(source.activity((), time.time() if now is None else now,
@@ -144,7 +144,7 @@ def busy(paths, *, source=None, store=None, now=None, usage_waiting_ok=False) ->
 def _main(hands):
     """The app's main as (pid, creation time); None where the app does not run. Raises LookupError where it cannot be
     told (several mains, or the inventory unread)."""
-    from antigravity_auto_resume.codex import pairing
+    from antigravity_auto_resume_advanced.codex.legacy import pairing
     from antigravity_auto_resume.domain.errors import AdapterError
     try:
         rows = hands.inventory()
@@ -177,7 +177,7 @@ def restart(paths, *, hands=None, between=None) -> tuple:
     """(what the restart came to - one of OUTCOMES -, how the app ended - CLOSED, ENDED or None); see the module.
     `between` (v0.6.22, account_auto_switch) is called once the app is gone and before it is started again - where its
     sign-in file is swapped while nothing of the app can write it; whatever it does or raises, the app is started."""
-    from antigravity_auto_resume.codex_link import codex_thread_uri
+    from antigravity_auto_resume_advanced.codex.legacy.link import codex_thread_uri
     hands = hands or Hands(paths)
     try:
         main = _main(hands)

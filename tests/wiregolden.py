@@ -31,12 +31,12 @@ write. Only what the envelope never needs is added here, and all of it is golden
   stand-in engine that answers two questions and starts nothing). It is there so the reply the
   Dashboard draws Reported's counts from (v0.6.10) is held byte for byte, counts and all;
 * no process at all. `subprocess.Popen` refuses (`ProcessRefused`, a BaseException, so the bridge
-  cannot turn it into a polite refusal) for the whole run; the two cases that need one get a
-  stand-in instead - a watcher launch whose "process" has already exited, and a registry
-  refresh whose bootstrap "printed" its one line;
+  cannot turn it into a polite refusal) for the whole run; the case that needs one gets a
+  stand-in instead - a watcher launch whose "process" has already exited;
 * the Run key as a dictionary for the `startup` command, through `startup`'s own install,
   uninstall and read, so switching start-at-sign-in on and off is answered without a registry;
-* the MCP server can reach neither the registry refresh nor the import (`RefreshReached`).
+* (until the runtime switch, the MCP server reaching the registry refresh or import raised here; the
+  registry left the standard edition, and test_compat_surfaces holds that no module names either.)
 
 Nothing here starts a watcher or any other process, writes the registry, or reads the user's own
 Codex home, installation or engine.
@@ -110,10 +110,6 @@ NO_SUCH = "f" * 64
 class ProcessRefused(BaseException):
     """What starting any process raises while a golden is made. Not an Exception, so the bridge
     cannot turn it into a polite refusal and hide it: it stops the generator and the test."""
-
-
-class RefreshReached(BaseException):
-    """What the MCP server reaching the registry refresh or import would raise."""
 
 
 class WireChanged(AssertionError):
@@ -450,27 +446,6 @@ def _watcher_does_not_let_go(_workspace):
         yield
 
 
-def _registry_document(workspace, *, sequence_offset=1, name="codex_compat.json", **changes) -> str:
-    """A registry document for `compat-import`: the bundled baseline, one sequence on, in force
-    at the pinned clock.
-
-    The frozen baseline, not the live file. The installation these answers are recorded in
-    already reads the frozen one (`pinned_installation`), and this read the live file beside it
-    - so each import's sequence was the live sequence plus one, and publishing compatibility data
-    moved the golden. On 2026-09-25 that refused the first publish since the goldens were made:
-    sequence 3 made `compat-import` answer 4 where 3 was recorded."""
-    import frozen_registry
-
-    document = json.loads(Path(frozen_registry.FROZEN).read_text(encoding="utf-8"))
-    document.update(sequence=document["sequence"] + sequence_offset,
-                    published_at="2027-01-01T00:00:00Z", expires_at="2027-03-31T00:00:00Z")
-    document.update(changes)
-    target = workspace / "downloads" / name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(document, indent=2), encoding="utf-8")
-    return str(target)
-
-
 def _text_file(workspace, name, text) -> str:
     target = workspace / "downloads" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -700,19 +675,6 @@ BRIDGE_CASES = {
         Case("read current Desktop facts", {"live": True}, using=_desktop_online),
         Case("live must be true or false", {"live": "yes"}),
         Case("a saved Codex report cannot change those facts", {}, engine=True)],
-    "compat-import": [
-        Case("a valid document becomes the cache",
-             lambda workspace: {"path": _registry_document(workspace), "origin": "file"}),
-        Case("an older document is a rollback",
-             lambda workspace: {"path": _registry_document(workspace, sequence_offset=0,
-                                                           name="older.json")}),
-        Case("a document that fails validation",
-             lambda workspace: {"path": _text_file(workspace, "broken.json", "{\"format\": 1}")}),
-        Case("a file that is not .json",
-             lambda workspace: {"path": _text_file(workspace, "registry.txt", "{}")}),
-        Case("no file named", {}),
-        Case("an origin that is neither main nor file",
-             lambda workspace: {"path": _registry_document(workspace), "origin": "web"})],
     # v0.6.11: a task's row menu.
     "postpone": [
         Case("a waiting recovery postponed by an hour",
@@ -831,9 +793,6 @@ BRIDGE_CASES = {
         Case("armed, then turned off", {}, using=_power(arm=SLEEP_ONCE)),
         Case("again: nothing left to turn off", {}, using=_power()),
         Case("an argument it does not take is refused", {"actor": "mcp"}, using=_power())],
-    "compat-refresh": [
-        Case("the relay is off", {}),
-        Case("the relay is reachable", {}, using=_desktop_online)],
 }
 
 # What the `serve` loop answers before any command runs: the requests it refuses as requests.
@@ -973,11 +932,6 @@ def _no_process():
         yield
 
 
-def _no_process_list():
-    from antigravity_auto_resume.domain.errors import AdapterError
-    raise AdapterError("process_inventory_unavailable")
-
-
 def _seed_exhausted(paths) -> None:
     """Record 9: a server error on a conversation of its own that ran out of attempts, and whose
     conversation was switched off - so "give attempts back" has something to give back, with
@@ -1010,9 +964,6 @@ def installation(*, watching=True, mcp=False, engine=False):
         workspace = Path(name)
         # Before anything is built, so the building cannot start a process either.
         stack.enter_context(_no_process())
-        # v0.6.21 (#58): discovery that finds no engine in bin asks the ChatGPT app which it runs. A golden reads no
-        # process list - this PC's app would answer - so the app is one that cannot be seen, on every machine.
-        stack.enter_context(patch("antigravity_auto_resume.codex.pairing.inventory", side_effect=_no_process_list))
         # The installer's lock under a name of the golden's own, where win/homelock.py reads it: an
         # installation running on this PC changes no answer, and no case ever holds the real lock.
         stack.enter_context(patch("antigravity_auto_resume.win.homelock.INSTALL_LOCK", GOLDEN_INSTALL_LOCK))
@@ -1030,14 +981,6 @@ def installation(*, watching=True, mcp=False, engine=False):
             engines = workspace / "no-engines"
             engines.mkdir(exist_ok=True)
             os.environ["LOCALAPPDATA"] = str(engines)
-        if mcp:
-            from antigravity_auto_resume import compatio
-
-            def reached(*_args, **_kwargs):
-                raise RefreshReached("the MCP server reached the registry refresh or import")
-
-            stack.enter_context(patch.object(compatio, "run_refresh", reached))
-            stack.enter_context(patch.object(compatio, "import_document", reached))
         _seed_exhausted(surface.paths)
         yield workspace, surface, _rewriting(workspace)
 

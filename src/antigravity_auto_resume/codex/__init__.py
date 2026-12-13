@@ -1,4 +1,12 @@
-"""Codex's own files, read.
+"""Codex's own files, read - v0.6.26's reader, which no module of the product imports any more.
+
+TODO(port): delete this package. The standard edition reads Antigravity (antigravity/); the Codex
+adapters that sent, paired and checked left with step 7 of the runtime switch, and the advanced edition keeps
+its own copy of all of them (its codex/legacy/). What is left is the reader the engine's tests drive over
+tests/codexsim.py's Codex home; it goes when those tests read a copy of their own
+(plans/runtime-switch-plan.md, step 7). tests/test_structural_invariants.py holds that nothing outside this
+package imports it.
+
 
 `source.py` was 728 lines. It is the same reader, composed here from two mixins, so every
 `from .source import LocalSource` and every call reads exactly as it did:

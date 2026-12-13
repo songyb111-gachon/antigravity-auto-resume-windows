@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from antigravity_auto_resume.codex import pairing  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import pairing  # noqa: E402
 from antigravity_auto_resume.domain.ids import CODEX_APP_FAMILY  # noqa: E402
 from antigravity_auto_resume_advanced.codex import swap  # noqa: E402
 import test_pairing_roles as roles  # noqa: E402  (a module, so its cases are not bound here)

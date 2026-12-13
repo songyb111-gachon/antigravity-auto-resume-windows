@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase  # noqa: E402,F401  (the paths)
-from antigravity_auto_resume.codex import transport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import transport  # noqa: E402
 from antigravity_auto_resume_advanced import autocheck, evidence, measure  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol  # noqa: E402
 from antigravity_auto_resume_advanced.measured import MEASURED  # noqa: E402
@@ -76,7 +76,7 @@ class ProbeEngineTests(unittest.TestCase):
     def probe(self, engine, compatible=accepted, official=True):
         with mock.patch.object(autocheck.subprocess, "run", engine), \
                 mock.patch.object(transport.Backend, "_compatible", compatible), \
-                mock.patch("antigravity_auto_resume.codex.pairing.official_engine", lambda path: (official, "x")):
+                mock.patch("antigravity_auto_resume_advanced.codex.legacy.pairing.official_engine", lambda path: (official, "x")):
             return autocheck.probe_engine(self.exe)
 
     def test_it_asks_exactly_what_the_check_asks_and_says_each_answered(self):

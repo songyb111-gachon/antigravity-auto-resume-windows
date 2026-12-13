@@ -47,7 +47,7 @@ from pathlib import Path
 import re
 import time
 
-from antigravity_auto_resume.compat.model import DocumentError, decode, parse_version
+from antigravity_auto_resume_advanced.codex.legacy.compat.model import DocumentError, decode, parse_version
 
 from .measured import MEASURED
 from .vocabulary import Measurement, Verdict

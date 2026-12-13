@@ -21,8 +21,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase  # noqa: E402,F401  (puts src, advanced/src and tests on the path)
-from antigravity_auto_resume.codex.appserver import OVERSIZE  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.appserver import OVERSIZE  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume_advanced import measure  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine import promptqueue  # noqa: E402

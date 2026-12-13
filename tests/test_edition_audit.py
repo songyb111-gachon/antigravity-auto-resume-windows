@@ -13,10 +13,12 @@ the real build, and the release job runs the real one.
 """
 from __future__ import annotations
 
+import ast
 import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -57,12 +59,14 @@ PAGE = ("// %s: in the advanced edition's window, never the standard one's.\n"
         "    // A comment's words are not names: WordsInAComment\n"
         "    internal static class ArmingPage { internal static void Show(string title) { } }\n"
         "}\n" % SENTINEL).encode("utf-8")
+REGISTRY = b'{\n  "_comment": "a registry baseline",\n  "format": "codex-auto-resume-compat/1"\n}\n'
 ADVANCED_FILES = {
     "advanced/src/%s/__init__.py" % PACKAGE: ("# %s\n\"\"\"The advanced edition.\"\"\"\n" % SENTINEL).encode(),
     "advanced/src/%s/plug.py" % PACKAGE: PLUG,
     "advanced/gui/ArmingPage.cs": PAGE,
     "advanced/skills/%s/SKILL.md" % SKILL: ("<!-- %s -->\n# The advanced skill\n" % SENTINEL).encode(),
     "advanced/src/%s/empty.py" % PACKAGE: b"",
+    "advanced/src/%s/codex/legacy/data/codex_compat.json" % PACKAGE: REGISTRY,
 }
 CORE_PYTHON = ["class Plug:\n    edition = 'standard'\n    PLUG_API = 1\n\n    def create(self): return 1\n",
                "def tick(view):\n    return view\n"]
@@ -101,6 +105,8 @@ def pair() -> tuple[dict, dict]:
     advanced["payload/app/plugin/plugin.json"] = manifest("Antigravity Auto Resume Advanced")
     advanced["payload/app/src/%s/__init__.py" % PACKAGE] = ADVANCED_FILES["advanced/src/%s/__init__.py" % PACKAGE]
     advanced["payload/app/src/%s/plug.py" % PACKAGE] = PLUG
+    # The Codex Compatibility Registry's baseline, the advanced edition's own since step 7 (REQUIRED_ADVANCED_FILES).
+    advanced["payload/app/src/%s/codex/legacy/data/codex_compat.json" % PACKAGE] = REGISTRY
     advanced["payload/app/skills/%s/SKILL.md" % SKILL] = ADVANCED_FILES["advanced/skills/%s/SKILL.md" % SKILL]
     return standard, advanced
 
@@ -660,6 +666,43 @@ class CommandLineTests(unittest.TestCase):
                 audit.main(["--standard-only", "--dist", dist])
             self.assertIn(make_setup.setup_name("standard", release), str(refused.exception))
             self.assertNotIn("dvanced", str(refused.exception))
+
+
+class AdvancedStandsAloneTests(unittest.TestCase):
+    """Step 7 of the runtime switch: the advanced edition no longer imports the standard edition's Codex code. Its
+    Codex adapters and registry are its own (antigravity_auto_resume_advanced/codex/legacy/), so the standard
+    edition can drop Codex without taking an advanced feature with it."""
+    ADVANCED = ROOT / "advanced" / "src"
+    FORBIDDEN = re.compile(r"^antigravity_auto_resume\.(codex|codex_link|compatio)(\.|$)")
+
+    @classmethod
+    def targets(cls, text):
+        found = set()
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                found.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+                found.add(node.module)
+                found.update(node.module + "." + alias.name for alias in node.names)
+        return found
+
+    def test_nothing_under_advanced_src_imports_the_standard_codex_code(self):
+        files = sorted(self.ADVANCED.rglob("*.py"))
+        self.assertGreater(len(files), 50, "the scan found too few files to mean anything")
+        found = sorted((path.relative_to(ROOT).as_posix(), target) for path in files
+                       for target in self.targets(path.read_text(encoding="utf-8"))
+                       if self.FORBIDDEN.match(target))
+        self.assertEqual(found, [], "an advanced module imports the standard edition's Codex code")
+
+    def test_the_rule_sees_each_form_of_import(self):
+        for text in ("import antigravity_auto_resume.codex\n", "from antigravity_auto_resume.codex import pairing\n",
+                     "from antigravity_auto_resume import codex\n", "def f():\n    from antigravity_auto_resume import compatio\n",
+                     "from antigravity_auto_resume.codex_link import open_in_codex\n"):
+            with self.subTest(text):
+                self.assertTrue([t for t in self.targets(text) if self.FORBIDDEN.match(t)])
+        self.assertFalse([t for t in self.targets("from antigravity_auto_resume_advanced.codex.legacy import pairing\n"
+                                                  "from antigravity_auto_resume import config\n")
+                          if self.FORBIDDEN.match(t)])
 
 
 if __name__ == "__main__":

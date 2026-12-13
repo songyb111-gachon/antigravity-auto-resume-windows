@@ -148,7 +148,7 @@ class UsageAnalytics:
             if self._source is not None:
                 source = self._source(home)
             else:
-                from antigravity_auto_resume.codex import LocalSource
+                from antigravity_auto_resume_advanced.codex.legacy import LocalSource
                 source = LocalSource(home)
             key = source.project_key(thread)
         except Exception:

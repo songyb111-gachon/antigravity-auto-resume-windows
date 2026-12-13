@@ -21,8 +21,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
-from antigravity_auto_resume.codex import transport  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import transport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume.win.kernel import NO_WINDOW  # noqa: E402
 from antigravity_auto_resume_advanced import autocheck  # noqa: E402

@@ -26,7 +26,8 @@ sys.path.insert(0, str(HERE))
 import reportfixtures as fixtures  # noqa: E402
 from reportfixtures import ENGINE, NEWER, OLDER, Home  # noqa: E402
 
-from antigravity_auto_resume import compat, config  # noqa: E402
+from antigravity_auto_resume import config  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
 from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import SCHEMA_VERSION as CORE_SCHEMA  # noqa: E402
 from antigravity_auto_resume.ownreport import evidence, reading  # noqa: E402

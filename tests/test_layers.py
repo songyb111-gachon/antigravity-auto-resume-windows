@@ -108,10 +108,11 @@ LAYER = {_q(name): layer for layer, names in {
                  "addremove",
                  # v0.6.16-beta.3: the words for this time's file beside the state, written under its lock.
                  "oncewords",
-                 # v0.6.10-alpha: compat.py and compatio.py became compat/.
-                 "compat.model", "compat.standing", "compat.report", "compat.permits", "compat.files", "compat.cache", "compat.probes", "compat.views", "compat.evaluator",
-                 # v0.6.10: what others report, read beside the registry and never by it.
-                 "compat.reported",
+                 # v0.6.10-alpha: compat.py and compatio.py became compat/. The registry left with the Codex
+                 # adapters; the Desktop's version and view stayed (compat.probes, compat.views).
+                 "compat.probes", "compat.views",
+                 # Step 7: the registry's atomic JSON writer and path digest, which outlived it.
+                 "jsonfile",
                  "pwsh", "notify", "notice_uris", "notice_presence", "tray_place",
                  # v0.6.18: the Codex app's link to one conversation, handed to explorer.exe - out of notify.
                  "codex_link",
@@ -155,11 +156,11 @@ LAYER = {_q(name): layer for layer, names in {
                  "win.authenticode",
                  # v0.6.23: which Python an installation runs under: reads one small record and asks nothing else.
                  "chosen_runtime",
-                 # v0.6.10-alpha: source.py became source/, and every part of it reads Codex;
-                 # windows.py's other half - the CLI, the App Server, the pairing - joined it.
-                 "codex.appserver", "codex.errors", "codex.history", "codex.labels",
-                 "codex.pairing", "codex.paths", "codex.payload", "codex.schema",
-                 "codex.transport", "codex.usage", "codex.values",
+                 # v0.6.10-alpha: source.py became source/, and every part of it reads Codex. Its CLI, App
+                 # Server, pairing, usage and layout left with the Codex adapters (the advanced edition's
+                 # codex/legacy/); the reader below stays only for the engine tests over codexsim. TODO(port).
+                 "codex.errors", "codex.history", "codex.labels",
+                 "codex.paths", "codex.payload", "codex.schema", "codex.values",
                  # v0.6.11: a conversation's folder's git HEAD, as a digest, for the task-changed guard.
                  "codex.workspace",
                  # v0.6.16-beta.3: a conversation's rollout file, read no further than needed (issue #30),
@@ -167,8 +168,6 @@ LAYER = {_q(name): layer for layer, names in {
                  "codex.rollout", "codex.chains",
                  # v0.6.16-beta.4: which kinds of conversation are taken up (P18), pure.
                  "codex.eligibility",
-                 # v0.6.26: the Codex app's process layout counted by role, and the watcher's look when it changes.
-                 "codex.layout",
                  # Step 6: Antigravity 2.0 adapters (A-M1/A-M8 desktop + two-pool tracking) and fail-closed stubs (A-M2..A-M10).
                  "antigravity", "antigravity.binary", "antigravity.cli_probe", "antigravity.delivery",
                  "antigravity.errors", "antigravity.history", "antigravity.hooks", "antigravity.paths",
@@ -352,8 +351,6 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("commands.install", "ownreport"): ("cost", "this PC's own compatibility report, only while a bundle is exported"),
     ("ownreport", "ownreport.document"): ("cost", "the report's code, imported only when one is written"),
     ("ownreport", "ownreport.reading"): ("cost", "the report's code, imported only when one is written"),
-    ("ownreport.reading", "compatio"): ("cost", "the watcher's own report, read only when a report is written"),
-    ("ownreport.reading", "settings"): ("cost", "the settings that report is read with, only when a report is written"),
     # v0.6.16: Rescan and reconcile, which builds an engine for each Codex home, only when a person asks for it.
     ("controlcli", "runtime"): ("cost", "the package containing the Desktop home resolver"),
     ("controlcli", "runtime.homes"): ("cost", "resolve a Desktop home only for commands that read conversation labels"),
@@ -376,18 +373,10 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("commands.watcher", "ui.tray"): ("cost", "activate opens the settings window through the icon's helper"),
     ("commands.watcher", "control"): ("cost", "only a power action's stop button goes through the control layer"),
     ("commands.watcher", "control.actions"): ("cost", "a toast's Cancel reads how long a busy state is tried again"),
-    ("compat.probes", "windows"): ("cost", "the registry's API and discovery checks read the "
-                                           "adapter, only when they run"),
     ("config", "settings"): ("cost", "nearly everything imports config; the settings schema, and the "
                                      "catalogs behind it, load only when settings are read or written"),
-    ("controlcli", "compatio"): ("cost", "the three compatibility commands only"),
     ("controlcli", "diagnostics"): ("cost", "the diagnostics command only"),
     ("controlcli", "interface"): ("cost", "the strings request only: the window's catalogue"),
-    # v0.6.16-beta.4: the version skew guard, only for a terminal's or VS Code's conversation a plug names (P18).
-    ("codex.eligibility", "compat"): ("cost", "a Codex version read as the compatibility data reads one, only for "
-                                              "a kind of conversation a plug names"),
-    ("codex.eligibility", "compat.model"): ("cost", "a Codex version read as the compatibility data reads one, only "
-                                                    "for a kind of conversation a plug names"),
     ("mcp.server", "mcp.panel"): ("cost", "the panel's page, only when Codex reads the resource"),
     ("notify", "reasons"): ("cost", "a reason's label, for a transient toast only"),
     ("notify", "startup"): ("cost", "the AUMID only: startup owns every per-user registration, and a "
@@ -405,12 +394,6 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("ui.tray.stored", "ui.popup"): ("cost", "the popup's theme and motion, adopted with the settings"),
     ("ui.tray.icon", "ui.tray.tipcard"): ("cost", "the icon's tooltip card, made the first time the pointer rests on it"),
     ("ui.tray.icon", "ui.popup"): ("cost", "where the icon is, only as its tooltip card is shown"),
-    ("codex.transport", "compat.files"): ("cost", "the versions the bundled registry verifies, "
-                                                     "read once from the bundled baseline"),
-    ("codex.transport", "compat"): ("cost", "the package compat/files.py is in, which Python loads "
-                                            "to reach it; its front is the pure model"),
-    ("codex.appserver", "config"): ("cost", "the product version for the App Server's clientInfo, "
-                                            "when a Protocol opens"),
 }.items()}
 
 

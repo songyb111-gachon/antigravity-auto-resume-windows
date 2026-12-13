@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
 from takingcase import TakingCase  # noqa: E402
-from antigravity_auto_resume.codex.errors import AdapterError  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine import credits as reset_credit  # noqa: E402

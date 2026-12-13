@@ -67,7 +67,7 @@ from __future__ import annotations
 import math
 import time
 
-from antigravity_auto_resume.compat.model import FAILED_HERE, INCOMPATIBLE, STATES, UNKNOWN
+from antigravity_auto_resume_advanced.codex.legacy.compat.model import FAILED_HERE, INCOMPATIBLE, STATES, UNKNOWN
 
 from . import autocheck, compatdata, policy as _policy
 from .measured import MEASURED
@@ -299,7 +299,8 @@ def _unknown_claim(core_view, key):
 def _view_of(paths):
     """The Compatibility Registry's view, as the watcher last wrote it, bound to the engine the
     settings name - what every front end shows."""
-    from antigravity_auto_resume import compatio, settings
+    from antigravity_auto_resume import settings
+    from antigravity_auto_resume_advanced.codex.legacy import compatio
     return compatio.reader_view(paths, settings=settings.load(paths.settings_file))
 
 
@@ -307,9 +308,10 @@ def _live_view_of(paths):
     """A fresh check of the Codex on this machine, made here and written nowhere (compatio.live_view):
     what a reader with no watcher to ask sees. Bound to the engine the settings name, as `_view_of` is."""
     import os
-    from antigravity_auto_resume import compatio, config, settings
-    explicit = settings.load(paths.settings_file).get("codex_exe") or os.environ.get(config.ENV_CODEX_EXE) or None
-    return compatio.live_view(paths, config.codex_home(), explicit=explicit)
+    from antigravity_auto_resume import settings
+    from antigravity_auto_resume_advanced.codex.legacy import compatio, discovery
+    explicit = settings.load(paths.settings_file).get("codex_exe") or os.environ.get(discovery.ENV_CODEX_EXE) or None
+    return compatio.live_view(paths, discovery.codex_home(), explicit=explicit)
 
 
 def held_word(definition, row, state, change, held, policy) -> str | None:

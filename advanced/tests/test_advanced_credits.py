@@ -15,7 +15,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase  # noqa: E402,F401  (puts src and advanced/src on the path)
-from antigravity_auto_resume.codex.usage import parse_usage  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.usage import parse_usage  # noqa: E402
 from antigravity_auto_resume.domain import usage as readings  # noqa: E402
 from antigravity_auto_resume_advanced.codex import credits  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import SpendOutcome  # noqa: E402

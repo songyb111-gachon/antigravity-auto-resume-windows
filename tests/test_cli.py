@@ -849,37 +849,6 @@ class LogbookTests(unittest.TestCase):
         self.assertTrue(text.startswith(expected))
 
 
-class DiscoveryTests(unittest.TestCase):
-    def test_discovery_requires_single_compatible_binary(self):
-        # The folder's empty codex.exe files are fresh programs: something that looks at those as they appear (an
-        # antivirus scan, busiest while an install runs on the PC) can still hold one as the folder goes, and a cleanup
-        # that raises is an ERROR here, of a test whose checks all passed. The variable that names a build would be this
-        # machine's, read before LOCALAPPDATA is.
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
-            bin_dir = Path(temp) / "OpenAI" / "Codex" / "bin"
-            with patch.dict(os.environ, {"LOCALAPPDATA": temp}, clear=False):
-                os.environ.pop(config.ENV_CODEX_EXE, None)
-                with self.assertRaises(config.ConfigError):
-                    config.discover_codex_exe(None, lambda p: None)
-                for name in ("aaaa", "bbbb"):
-                    (bin_dir / name).mkdir(parents=True)
-                    (bin_dir / name / "codex.exe").write_bytes(b"")
-
-                def only_a(path):
-                    if "aaaa" not in str(path):
-                        raise RuntimeError("unsupported")
-
-                self.assertEqual(config.discover_codex_exe(None, only_a).name, "codex.exe")
-                self.assertIn("aaaa", str(config.discover_codex_exe(None, only_a)))
-                with self.assertRaises(config.ConfigError):
-                    config.discover_codex_exe(None, lambda p: None)  # two compatible -> ambiguous
-                explicit = bin_dir / "bbbb" / "codex.exe"
-                self.assertEqual(config.discover_codex_exe(str(explicit), lambda p: None), explicit.resolve())
-                with self.assertRaises(config.ConfigError):
-                    config.discover_codex_exe(str(bin_dir / "missing.exe"), lambda p: None)
-
-
-
 class EntryPointTests(unittest.TestCase):
     """The documented command has to work with the interpreter that actually ships.
 

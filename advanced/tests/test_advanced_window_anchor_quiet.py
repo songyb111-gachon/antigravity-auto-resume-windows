@@ -21,7 +21,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_advanced_window_anchor import PRINTED, AnchorCase  # noqa: E402
-from antigravity_auto_resume.codex.transport import Backend  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.transport import Backend  # noqa: E402
 from antigravity_auto_resume.logbook import LOGGER_NAME  # noqa: E402
 from antigravity_auto_resume_advanced.engine import anchor  # noqa: E402
 
