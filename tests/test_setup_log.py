@@ -167,7 +167,11 @@ class LogTests(unittest.TestCase):
         self.assertFalse(self.answer["unwritable_left"], "no folder is made for it")
 
     def test_it_is_this_apps_own_file_in_the_temporary_folder(self):
-        self.assertEqual(os.path.normcase(self.answer["default"]), os.path.normcase(str(self.temp / NAME)))
+        # The same folder, however it is spelled: a runner whose TEMP is an 8.3 short name (RUNNER~1) hands the
+        # probe its long name.
+        default = Path(self.answer["default"])
+        self.assertEqual(default.name.lower(), NAME.lower())
+        self.assertTrue(os.path.samefile(default.parent, self.temp), default)
         self.assertNotIn("Codex", self.answer["default"])
 
 
