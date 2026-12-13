@@ -465,7 +465,7 @@ class ManagedWatcherTests(ControlTestCase):
     def app(self, keys):
         from antigravity_auto_resume import app
         with patch.object(control_policy, "managed_policy", return_value=keys):
-            return app.App(self.paths, codex_home=self.home / "codex-home", enable_logging=False)
+            return app.App(self.paths, desktop_home=self.home / "codex-home", enable_logging=False)
 
     def test_the_watcher_works_from_the_held_settings_and_writes_the_pause(self):
         settings.update(self.paths.settings_file, {"max_recovery_attempts": 9})

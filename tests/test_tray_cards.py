@@ -73,7 +73,7 @@ class AppWiringTests(unittest.TestCase):
         if stored:
             self.paths.state_dir.mkdir(parents=True, exist_ok=True)
             settings.update(self.paths.settings_file, stored)
-        return app.App(self.paths, codex_home=self.codex, enable_logging=False)
+        return app.App(self.paths, desktop_home=self.codex, enable_logging=False)
 
     def announce(self, instance, event, detail):
         source = types.SimpleNamespace(identity=lambda thread: FULL)

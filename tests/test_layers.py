@@ -352,11 +352,11 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("commands.install", "ownreport"): ("cost", "this PC's own compatibility report, only while a bundle is exported"),
     ("ownreport", "ownreport.document"): ("cost", "the report's code, imported only when one is written"),
     ("ownreport", "ownreport.reading"): ("cost", "the report's code, imported only when one is written"),
-    ("ownreport.evidence", "runtime.app"): ("cost", "the watcher's engine lines, only when a report reads the log"),
-    ("ownreport.evidence", "runtime"): ("cost", "the package runtime/app.py is in, which Python loads first"),
     ("ownreport.reading", "compatio"): ("cost", "the watcher's own report, read only when a report is written"),
     ("ownreport.reading", "settings"): ("cost", "the settings that report is read with, only when a report is written"),
     # v0.6.16: Rescan and reconcile, which builds an engine for each Codex home, only when a person asks for it.
+    ("controlcli", "runtime"): ("cost", "the package containing the Desktop home resolver"),
+    ("controlcli", "runtime.homes"): ("cost", "resolve a Desktop home only for commands that read conversation labels"),
     ("controlcli", "rescan"): ("cost", "Rescan and reconcile and the engines it asks, only when it runs"),
     # v0.6.24: what an update set aside, swept by the long-lived bridge on a thread of its own.
     ("controlcli", "setaside"): ("cost", "the set-aside sweep, only in the long-lived bridge, on its own thread"),

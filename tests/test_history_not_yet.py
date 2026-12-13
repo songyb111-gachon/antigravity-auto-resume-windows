@@ -124,43 +124,11 @@ class CompatTests(unittest.TestCase):
 
 
 class DoctorTests(DoctorCase):
-    def setUp(self):
-        super().setUp()
-        self.codex = self.home / "codex"
-        codexsim.CodexHome(self.codex)
-        without_history(self.codex)
-
-    def doctor_here(self):
-        args = cli.build_parser().parse_args(["--home", str(self.home), "--quiet", "doctor"])
-        backend = MagicMock()
-        backend.codex_exe, backend.engine_version, backend.app_look = "codex.exe", "0.0.0", "closed"
-        out = io.StringIO()
-        with patch.object(cli.App, "backend", return_value=backend), \
-             patch.object(cli.App, "engine_moved", return_value=False), \
-             patch.object(cli.App, "watcher_running", return_value=False), \
-             patch.object(cli.App, "source", side_effect=lambda: LocalSource(self.codex)), \
-             patch.object(status.compatio, "live_view", return_value=None), \
-             patch.object(status, "app_running_now", return_value=False), \
-             patch.object(startup, "protocol_value", return_value=None), \
-             patch.object(startup, "current_value", return_value=None), \
-             contextlib.redirect_stdout(out):
-            code = cli.cmd_doctor(args)
-        return code, out.getvalue()
-
-    def test_a_fresh_home_says_not_created_yet_and_no_problem(self):
-        code, said = self.doctor_here()
-        self.assertIn("local history    : " + status.HISTORY_NOT_YET, said)
-        self.assertEqual(status.HISTORY_NOT_YET, "not created yet (Codex makes it with the first saved conversation)")
-        self.assertNotIn("FAIL", said)
+    def test_a_fresh_desktop_home_has_no_history_to_report(self):
+        code, said = self.doctor()
+        self.assertIn("local history    : unavailable", said)
         self.assertNotIn(status.PROBLEM, said)
         self.assertEqual(code, status.EXIT_OK, said)
-
-    def test_a_home_with_a_conversation_and_no_history_still_fails(self):
-        add_conversation(self.codex)
-        code, said = self.doctor_here()
-        self.assertIn("local history    : FAIL (SourceError)", said)
-        self.assertEqual(said.splitlines()[-1], status.PROBLEM + "local history : FAIL (SourceError)")
-        self.assertEqual(code, status.EXIT_ERROR)
 
 
 class DiagnosticsTests(CheckupCase):
@@ -192,7 +160,7 @@ class WatcherTests(EngineCase):
     def setUp(self):
         super().setUp()
         self.watcher = Watcher(self.root / "product")
-        stub = patch.object(loop, "app_running_now", return_value=True)
+        stub = patch.object(Watcher, "relay_status", return_value=("on", (1234, 500.0)), create=True)
         stub.start()
         self.addCleanup(stub.stop)
         self.kept = without_history(self.h.home.root)

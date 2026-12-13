@@ -1,13 +1,4 @@
-"""v0.6.26 (update resilience, proposal 8): the health check tells a closed ChatGPT app from a broken one.
-
-The installer runs the health check last. It failed whenever the Codex app was simply closed - "not running or not
-paired", and "codex.exe : FAIL" where the engine sits only in the app's package - so a real failure hid among those,
-and the last word said "Nothing else to do." either way. Now a closed app is said to be no problem, a Run value whose
-interpreter or launcher is gone is a failure, and the check's last line names the first failure, which install.ps1
-puts in its last word.
-
-Nothing real is asked: the backend, the watcher probe, the source, both registrations and the process list are stubs.
-"""
+"""The Desktop health check distinguishes a stopped relay from unreadable history."""
 from __future__ import annotations
 
 import contextlib
@@ -18,14 +9,15 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 _HERE = str(Path(__file__).resolve().parent)
 for entry in (str(Path(_HERE).parent / "src"), _HERE):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from antigravity_auto_resume import cli, config, startup  # noqa: E402
+from antigravity_auto_resume import cli, startup
+from antigravity_auto_resume.antigravity import paths  # noqa: E402
 from antigravity_auto_resume.commands import status  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,8 +34,9 @@ class DoctorCase(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.addCleanup(_reset_logging)
         self.home = Path(temp.name)
-        scratch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.home / "no-codex"),
-                                          "CODEX_HOME": str(self.home / "codex")})
+        self.desktop = self.home / "desktop"
+        self.desktop.mkdir()
+        scratch = patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(self.desktop)})
         scratch.start()
         self.addCleanup(scratch.stop)
         self.launcher = self.home / "watcher-launcher.py"
@@ -51,21 +44,11 @@ class DoctorCase(unittest.TestCase):
         self.interpreter = self.home / "pythonw.exe"
         self.interpreter.write_bytes(b"")
 
-    def doctor(self, *, look="closed", identity=None, backend_error=None, app_runs=False, run_value=None):
+    def doctor(self, *, relay=("off", None), run_value=None):
         args = cli.build_parser().parse_args(["--home", str(self.home), "--quiet", "doctor"])
-        backend = MagicMock()
-        backend.codex_exe = "codex.exe"
-        backend.engine_version = "0.0.0"
-        backend.app_identity.return_value = identity
-        backend.app_look = look
-        made = {"side_effect": backend_error} if backend_error else {"return_value": backend}
         out = io.StringIO()
-        with patch.object(cli.App, "backend", **made), \
-             patch.object(cli.App, "engine_moved", return_value=False), \
+        with patch.object(cli.App, "relay_status", return_value=relay), \
              patch.object(cli.App, "watcher_running", return_value=False), \
-             patch.object(cli.App, "source", return_value=MagicMock()), \
-             patch.object(status.compatio, "live_view", return_value=None), \
-             patch.object(status, "app_running_now", return_value=app_runs), \
              patch.object(startup, "protocol_value", return_value=None), \
              patch.object(startup, "current_value", return_value=run_value), \
              contextlib.redirect_stdout(out):
@@ -73,29 +56,44 @@ class DoctorCase(unittest.TestCase):
         return code, out.getvalue()
 
 
-class ClosedAppTests(DoctorCase):
-    def test_a_closed_app_is_no_problem(self):
-        code, said = self.doctor(look="closed")
+class DesktopHealthTests(DoctorCase):
+    def test_a_stopped_relay_is_no_problem(self):
+        code, said = self.doctor()
         self.assertEqual(code, status.EXIT_OK, said)
-        self.assertIn("ChatGPT app      : " + status.CLOSED_APP, said)
+        self.assertIn("Desktop relay    : off", said)
         self.assertNotIn(status.PROBLEM, said)
 
-    def test_an_app_whose_server_is_not_matched_is_the_problem_named_last(self):
-        code, said = self.doctor(look="unmatched")
-        self.assertEqual(code, status.EXIT_ERROR)
-        self.assertEqual(said.splitlines()[-1], status.PROBLEM + "ChatGPT app : " + status.UNMATCHED_APP)
-
-    def test_no_engine_with_the_app_closed_is_no_problem_and_the_other_checks_still_run(self):
-        code, said = self.doctor(backend_error=config.ConfigError("no official Codex engine"), app_runs=False)
+    def test_a_stale_relay_has_no_identity_and_the_other_checks_still_run(self):
+        code, said = self.doctor(relay=("stale", None))
         self.assertEqual(code, status.EXIT_OK, said)
-        self.assertIn("codex.exe        : " + status.CLOSED_ENGINE, said)
-        self.assertIn("local history    : readable", said)
+        self.assertIn("Desktop relay    : stale", said)
+        self.assertIn("relay identity   : unavailable", said)
+        self.assertIn("autostart        : not registered", said)
 
-    def test_no_engine_with_the_app_running_fails_as_it_did_and_names_it(self):
-        code, said = self.doctor(backend_error=config.ConfigError("no official Codex engine"), app_runs=True)
+    def test_an_active_relay_names_its_identity(self):
+        code, said = self.doctor(relay=("on", (1234, 1800000000)))
+        self.assertEqual(code, status.EXIT_OK, said)
+        self.assertIn("relay identity   : pid 1234,", said)
+
+    def test_an_unreadable_summary_is_the_problem_named_last(self):
+        paths.summaries_db(self.desktop).write_bytes(b"not a database")
+        code, said = self.doctor(relay=("on", (1234, 1800000000)))
         self.assertEqual(code, status.EXIT_ERROR)
-        self.assertIn("codex.exe        : FAIL (no official Codex engine)", said)
-        self.assertEqual(said.splitlines()[-1], status.PROBLEM + "codex.exe : FAIL (no official Codex engine)")
+        self.assertEqual(said.splitlines()[-1], status.PROBLEM + "local history : FAIL (DatabaseError)")
+
+
+class RefusalTests(DoctorCase):
+    def test_multiple_failures_name_the_checks_and_only_the_first_in_the_summary(self):
+        paths.summaries_db(self.desktop).write_bytes(b"not a database")
+        missing = self.home / "missing.exe"
+        value = startup.quote_argument(str(missing)) + " " + startup.quote_argument(str(self.launcher))
+        code, output = self.doctor(run_value=value)
+        self.assertEqual(code, status.EXIT_ERROR)
+        self.assertIn("local history    : FAIL (DatabaseError)", output)
+        self.assertIn("its interpreter is missing", output)
+        self.assertEqual(output.splitlines()[-1], status.PROBLEM + "local history : FAIL (DatabaseError)")
+        self.assertNotIn("missing.exe", output)
+        self.assertNotIn("codex-cli", output)
 
 
 class AutostartTests(DoctorCase):

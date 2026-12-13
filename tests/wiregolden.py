@@ -213,17 +213,19 @@ def _held(thread):
 
 
 def _filed(thread, folder):
-    """A conversation the synthetic Codex home files under a folder (v0.6.11), so Let this project
-    resume and Hold this project for me have a project to read. The home's own table, written as
-    Codex writes it, and left as it is for the cases after it."""
+    """Give one Desktop conversation a workspace the project controls can read."""
     @contextmanager
     def using(workspace):
         import sqlite3
+        from pathlib import PureWindowsPath
+        from antigravity_auto_resume.antigravity.paths import summaries_db
 
-        connection = sqlite3.connect(workspace / "codex" / "state_5.sqlite")
+        uri = json.dumps([PureWindowsPath(folder).as_uri()])
+        connection = sqlite3.connect(summaries_db(workspace / "desktop"))
         try:
             with connection:
-                connection.execute("UPDATE threads SET cwd=? WHERE id=?", (folder, thread))
+                connection.execute("UPDATE conversation_summaries SET workspace_uris=? WHERE conversation_id=?",
+                                   (uri, thread))
         finally:
             connection.close()
         yield

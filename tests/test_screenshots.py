@@ -278,11 +278,10 @@ class ManifestTests(unittest.TestCase):
         for locale in generator.LOCALES + generator.EXTRA_LOCALES:
             self.assertIn("<bridge envelope:%s>" % locale, self.manifest["inputs"])
 
-        import codexsim
         from antigravity_auto_resume.control import records as control_records
         from antigravity_auto_resume import (compatio, config, continuation, control, controlcli, l10n,
                                        machine, settings, startup, windows)
-        from antigravity_auto_resume.codex import LocalSource
+        from antigravity_auto_resume.antigravity import AntigravitySource
         from antigravity_auto_resume.store import Store
 
         def changed(owner, name, change):
@@ -297,8 +296,8 @@ class ManifestTests(unittest.TestCase):
                 return stack
             return enter
 
-        real_add_thread = codexsim.CodexHome.add_thread
-        nowhere = Path(tempfile.gettempdir()) / "no-codex-home-for-the-envelope"
+        seed_names = generator.seed_desktop_names
+        nowhere = Path(tempfile.gettempdir()) / "no-desktop-home-for-the-envelope"
         perturbations = {
             "store.py - the Statistics figures":
                 lambda: changed(Store, "statistics", lambda figures: dict(
@@ -310,12 +309,12 @@ class ManifestTests(unittest.TestCase):
             "store.py - the heartbeat behind 'checking'":
                 lambda: changed(Store, "watcher_status", lambda status: dict(
                     status, last_tick_at=status["last_tick_at"] - 3600)),
-            "source.py - the conversation names, via LocalSource.identity":
-                lambda: changed(LocalSource, "identity", lambda found: dict(found, name="renamed")),
+            "antigravity/source.py - the conversation names":
+                lambda: changed(AntigravitySource, "identity", lambda found: dict(found, name="renamed")),
             "config.py - the version it reads":
                 lambda: patch.object(config, "version", return_value="9.9.9"),
-            "config.py - the Codex home the names are read from":
-                lambda: patch.object(config, "codex_home", return_value=nowhere),
+            "runtime/homes.py - the Desktop home the names are read from":
+                lambda: patch("antigravity_auto_resume.runtime.homes.desktop_home", return_value=nowhere),
             "locales/*.json, l10n.py, interface.py - a word of the window":
                 lambda: changed(l10n, "catalog", lambda words: dict(
                     words, **{"nav.pending": words["nav.pending"] + "!"})),
@@ -340,10 +339,9 @@ class ManifestTests(unittest.TestCase):
                 lambda: changed(settings, "describe", lambda fields: fields[:-1]),
             "continuation.py, reasons.py - the Settings page's Preview":
                 lambda: changed(continuation, "for_settings", lambda text: text + " Thanks."),
-            "tests/codexsim.py - the synthetic Codex home the names come from":
-                lambda: patch.object(codexsim.CodexHome, "add_thread",
-                                     lambda sim, thread, *, name=None, **rest: real_add_thread(
-                                         sim, thread, name=(name or "").upper(), **rest)),
+            "build/make_screenshots.py - the synthetic Desktop summary titles":
+                lambda: patch.object(generator, "seed_desktop_names", lambda home, names: seed_names(
+                    home, ((thread, name.upper()) for thread, name in names))),
             # compat/probes.py and compat/files.py since v0.6.10-alpha: the registry's parts
             # call these through the module that defines them, and the pictures read
             # load_bundled through the compatio front too - so both, for that one.
@@ -1179,9 +1177,9 @@ class ContentTests(unittest.TestCase):
             # Each column value as it was stored. A repr'd row doubles every backslash in a
             # Windows path, so the text searched would not be the text that was written.
             values = []
-            for database in list(home.rglob("*.sqlite*")) + list(codex.rglob("*.sqlite")):
-                if database.suffix != ".sqlite":
-                    continue
+            databases = (list(home.rglob("*.sqlite")) + list(codex.rglob("*.sqlite"))
+                         + list(codex.with_name("desktop").glob("*.db")))
+            for database in databases:
                 with sqlite3.connect(database) as connection:
                     for (table,) in connection.execute(
                             "SELECT name FROM sqlite_master WHERE type='table'").fetchall():
@@ -1395,7 +1393,7 @@ class EnvelopeTests(unittest.TestCase):
                          "the language Windows asks for is the locale being rendered, not this machine's")
         names = {row["name"] for row in self.reply("dashboard")["pending"]}
         self.assertEqual(names, {"example-project", "example-service"},
-                         "the names come from the synthetic Codex home, never the user's")
+                         "the names come from the synthetic Desktop home, never the user's")
 
     def test_the_panel_the_popup_and_the_window_show_one_fixture_at_one_moment(self):
         """Since v0.6.10 every surface is pictured from one set of records at one set of offsets: the

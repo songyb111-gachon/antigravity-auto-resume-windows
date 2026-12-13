@@ -5,7 +5,7 @@ silently moved the app's processes: 26.930 ran a second engine beside its server
 new bin folder, 26.1111 (#58) ran it from the app's package, 26.1117 (#67) under a helper. `snapshot` counts one look's
 processes by role - mains, the package's helpers, engines under the main, under a helper or elsewhere, whether the
 server was paired and held Codex's databases - and names the catalogued shape it is (`SHAPES`, the shapes
-tests/test_codex_layouts.py holds the pairing to), or none. No path, no pid and no command line is kept: counts, the
+the legacy watcher used for pairing), or none. No path, no pid and no command line is kept: counts, the
 app's package version (the digits Windows names its folder with) and fixed words.
 
 `Watch` is the watcher's side: at the first look and whenever the engine's file or the app's package version changes it
@@ -25,7 +25,7 @@ import time
 from . import pairing
 
 FORMAT = 1
-# The process shapes this version is tested on (tests/test_codex_layouts.py), by (mains, engines under the main,
+# The process shapes measured for the Codex watcher, by (mains, engines under the main,
 # engines under a helper): one child (26.915, 26.1007, 26.1111's package engine, an engine rebuilt into a new folder),
 # two children (26.930: app-server and exec-server), the server under a helper (26.1117, beside the exec-server or not),
 # the app open with no engine yet (starting, or its server restarting), and the app closed.

@@ -125,7 +125,7 @@ COPIES = {PANEL: DOCS / "settings-panel.png", SETTINGS: DOCS / "settings-window.
 # tests/test_screenshots.py checks both halves: that the C# the window is compiled from is
 # on this list, and that each thing the Dashboard's figures, rows and names are computed
 # from - the store, the source of the names, the version, the catalogs, the mutex, the Run
-# key, the control layer, the state machine, the synthetic Codex home - moves the envelope
+# key, the control layer, the state machine, the synthetic Desktop home - moves the envelope
 # when it changes what it computes.
 WINDOW_INPUTS = (
     "plugin/plugin.json",          # the version in the footer, and the version resource
@@ -256,7 +256,7 @@ def _read_fixture() -> dict:
 
     from antigravity_auto_resume import control as control_module
     from antigravity_auto_resume import mcpserver
-    from antigravity_auto_resume.codex import LocalSource
+    from antigravity_auto_resume.antigravity import AntigravitySource
 
     with tempfile.TemporaryDirectory() as name:
         workspace = Path(name)
@@ -281,7 +281,7 @@ def _read_fixture() -> dict:
                 patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve())}), \
                 _registry_stand_in():
             os.environ.pop(config.ENV_CODEX_EXE, None)
-            pending = surface.list_pending(source=LocalSource(codex))
+            pending = surface.list_pending(source=AntigravitySource(workspace / "desktop"))
             status = mcpserver.Server(surface, io.StringIO(), io.StringIO())._status()
     return {"pending": pending, "status": status}
 
@@ -364,13 +364,15 @@ def seed_window_state(home: Path, codex: Path, now: float) -> None:
     history, the statistics and each timeline are what the store derives from them rather
     than numbers typed here.
 
-    The names come from a synthetic Codex home, read through the same `LocalSource` the
-    window uses for a real one - so the picture never shows `11111111` where a person
-    would see their own project. `tests/codexsim.py` builds it: the columns of a real
-    Codex installation, with nothing of the user's in them.
+    Conversation names are read through the Desktop summary index. The historical
+    compatibility panel still needs its separate synthetic Codex files.
     """
+    from antigravity_auto_resume.antigravity.paths import record_home_key
     from antigravity_auto_resume.store import Store
 
+    desktop = codex.with_name("desktop")
+    seed_desktop_names(desktop, zip(WINDOW_THREADS, WINDOW_NAMES))
+    home_key = record_home_key(desktop.resolve())
     sim = synthetic_codex(codex)
     for thread, name in zip(WINDOW_THREADS, WINDOW_NAMES):
         sim.add_thread(thread, name=name)
@@ -387,7 +389,8 @@ def seed_window_state(home: Path, codex: Path, now: float) -> None:
 
     def finished(store, index, thread, category, detected, outcome):
         record = detection(index, thread, category, detected)
-        store.register(record, detected, state="waiting_backoff", next_retry_at=detected + 60)
+        store.register(record, detected, state="waiting_backoff", next_retry_at=detected + 60,
+                       home_key=home_key)
         key = record["interruption_id"]
         store.reserve_detailed(key, detected + 60, limits=limits)
         store.update(key, at=detected + 61, event="submitted", state="queued",
@@ -410,9 +413,9 @@ def seed_window_state(home: Path, codex: Path, now: float) -> None:
         finished(store, 5, WINDOW_THREADS[3], "network_transient", now - 9 * hour, "stopped_by_user")
         finished(store, 6, WINDOW_THREADS[2], "usage_limit", now - 3 * hour, "recovered")
         store.register(detection(7, WINDOW_THREADS[0], "usage_limit", now - 25 * 60,
-                                 reset_at=now + USAGE_RESET_IN), now - 25 * 60)
+                                 reset_at=now + USAGE_RESET_IN), now - 25 * 60, home_key=home_key)
         store.register(detection(8, WINDOW_THREADS[1], "network_transient", now - 50),
-                       now - 50, state="waiting_backoff", next_retry_at=now + RETRY_IN)
+                       now - 50, state="waiting_backoff", next_retry_at=now + RETRY_IN, home_key=home_key)
         # What the watcher last recorded for each of them, so "Why it is waiting" shows the
         # checklist it shows for a real one: everything it could check passed, the schedule
         # is what it is waiting on, and the checks that need Codex running were not reached.
@@ -423,6 +426,24 @@ def seed_window_state(home: Path, codex: Path, now: float) -> None:
             for name in ("thread_available", "no_newer_user_work", "usage"):
                 vector[name] = machine.gate(machine.UNKNOWN, machine.NOT_CHECKED)
             store.record_gates("%x" % index * 64, vector, now - 40)
+
+
+def seed_desktop_names(home: Path, names) -> None:
+    """Write the measured fields the Dashboard uses for synthetic conversation labels."""
+    from contextlib import closing
+    import sqlite3
+    from antigravity_auto_resume.antigravity.paths import summaries_db
+
+    path = summaries_db(home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS conversation_summaries (
+            conversation_id TEXT PRIMARY KEY, parent_conversation_id TEXT, nesting_depth INTEGER,
+            status TEXT, step_count INTEGER, last_user_input_step_index INTEGER,
+            not_fully_idle INTEGER, killed INTEGER, title TEXT, workspace_uris TEXT
+        )""")
+        db.executemany("""INSERT OR REPLACE INTO conversation_summaries
+            VALUES (?, NULL, 0, 'IDLE', 0, 0, 0, 0, ?, NULL)""", names)
 
 
 def synthetic_codex(codex: Path):
@@ -3046,6 +3067,7 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
         # descendants a live walk finds inside it, and the capture's mutex holder is no watcher the walk can place
         # (ANTIGRAVITY_AR_STILL_HOST, read by that one answer alone).
         environment = dict(os.environ, CODEX_HOME=str(codex), LOCALAPPDATA=str(local.resolve()),
+                           ANTIGRAVITY_HOME=str(workspace / "desktop"),
                            ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK),
                            ANTIGRAVITY_AR_STILL_HOST="outside")
         for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
@@ -3535,6 +3557,7 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
         word = seed_compatibility(home, codex, local, ENVELOPE_NOW) if engine else "unknown"
         # Put back whole when the envelope is done, including the two removed here.
         stack.enter_context(patch.dict(os.environ, {"CODEX_HOME": str(codex),
+                                                    "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                                     "LOCALAPPDATA": str(local.resolve())}))
         for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
             os.environ.pop(override, None)

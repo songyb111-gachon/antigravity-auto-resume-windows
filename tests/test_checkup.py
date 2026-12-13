@@ -46,8 +46,11 @@ class CheckupCase(ControlTestCase):
         with Store(self.paths.state_dir) as store:
             store.set_enabled(on, BASE - 600)
 
+    def reader(self):
+        return [(None, LocalSource(self.codex.root))]
+
     def run_check(self, **kwargs):
-        return checkup.run(self.control, now=NOW, presence=lambda: dict(QUIET), locale="en", **kwargs)
+        return checkup.run(self.control, self.reader(), now=NOW, presence=lambda: dict(QUIET), locale="en", **kwargs)
 
     @staticmethod
     def rows(result):
@@ -236,7 +239,9 @@ class SurfaceTests(CheckupCase):
         detection.update(reset_at=None, limit_type="unknown", uncertain=True, category="usage_limit")
         with Store(self.paths.state_dir) as store:
             store.register(detection, BASE)
-        with patch.object(checkup, "_presence", return_value=dict(QUIET)),                 patch.object(checkup.time, "time", return_value=NOW):
+        with patch.object(checkup, "_presence", return_value=dict(QUIET)), \
+                patch.object(checkup.time, "time", return_value=NOW), \
+                patch.object(checkup, "sources_for", return_value=self.reader()):
             bundle = diagnostics.collect(self.control, check=checkup.for_bundle(self.control))
         check = bundle["detection_check"]
         self.assertEqual(check["conversations"][0]["thread"], bundle["records"][0]["thread"])

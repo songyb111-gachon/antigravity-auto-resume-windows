@@ -266,9 +266,11 @@ class ControlTests(Case):
     def ask(self, command, argument=None):
         return controlcli.dispatch(self.control, command, argument if argument is not None else {})
 
-    def test_the_bridge_offers_it_and_adds_nothing(self):
-        self.assertEqual(self.ask("home-suggestion"),
-                         {"ok": True, "result": {"on": True, "path": str(self.other), "full": False}})
+    def test_the_bridge_does_not_look_for_or_add_another_home(self):
+        with patch.object(userenv, "codex_home", side_effect=AssertionError) as looked:
+            self.assertEqual(self.ask("home-suggestion"),
+                             {"ok": True, "result": {"on": False, "path": None, "full": False}})
+        looked.assert_not_called()
         self.assertEqual(settings.load(self.paths.settings_file)[homes.FIELD], [])
 
     def test_add_goes_through_the_one_add_path_and_is_then_not_offered(self):
@@ -276,12 +278,19 @@ class ControlTests(Case):
         self.control.update_settings({homes.FIELD: [{"path": path, "alias": "other"}]})
         self.assertIsNone(self.control.home_suggestion()["path"])
 
-    def test_not_now_sets_it_aside_for_good(self):
-        self.assertEqual(self.ask("home-dismiss", {"path": str(self.other)})["result"]["path"], None)
-        self.assertEqual(settings.load(self.paths.settings_file)[homefind.DISMISSED], [str(self.other)])
-        self.assertIsNone(self.control.home_suggestion()["path"])
-        with self.assertRaises(ControlError):
-            self.control.dismiss_home_suggestion(None)
+    def test_dismissing_an_old_suggestion_is_a_noop(self):
+        with patch.object(self.control, "dismiss_home_suggestion", side_effect=AssertionError) as dismissed:
+            self.assertEqual(self.ask("home-dismiss", {"path": str(self.other)})["result"],
+                             {"on": False, "path": None, "full": False})
+        dismissed.assert_not_called()
+        self.assertEqual(settings.load(self.paths.settings_file)[homefind.DISMISSED], [])
+
+    def test_dismissal_still_requires_a_folder(self):
+        for path in (None, "", 7):
+            with self.subTest(path=path):
+                reply = self.ask("home-dismiss", {"path": path})
+                self.assertEqual(reply, {"ok": False, "error": "name the folder to set aside",
+                                         "error_code": "request_failed"})
 
     def test_three_added_it_says_so_and_a_fourth_is_refused(self):
         added = [{"path": str(self.codex_home("h%d" % n)), "alias": "h%d" % n} for n in range(homes.MAX_EXTRA)]

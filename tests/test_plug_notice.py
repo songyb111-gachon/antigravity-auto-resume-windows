@@ -140,7 +140,7 @@ class AppTests(unittest.TestCase):
 
     def app(self, plugged=NULL):
         from antigravity_auto_resume import app
-        instance = app.App(self.paths, codex_home=self.codex, enable_logging=False)
+        instance = app.App(self.paths, desktop_home=self.codex, enable_logging=False)
         instance._plug = guard(plugged)
         return instance
 

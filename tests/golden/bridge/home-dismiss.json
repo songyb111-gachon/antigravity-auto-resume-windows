@@ -9,7 +9,7 @@
       "reply": {
         "ok": true,
         "result": {
-          "on": true,
+          "on": false,
           "path": null,
           "full": false
         }

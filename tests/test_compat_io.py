@@ -1,4 +1,4 @@
-"""The Compatibility Registry's files, its local checks, and the watcher's side of it.
+"""Historical compatibility report storage and local Codex checks.
 
 Everything runs against the test's own temporary directories: a fake engine directory under
 a fake %LOCALAPPDATA%, a simulated Codex home with the real schema, and a scratch
@@ -22,8 +22,8 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 from codexsim import CodexHome  # noqa: E402
-from test_compat_characterization import (HELP_CHANGED, T1, FakeCodex, Fixture)  # noqa: E402
-from antigravity_auto_resume import compat, compatio, config, machine, windows  # noqa: E402
+from test_compat_characterization import FakeCodex, Fixture, T1  # noqa: E402
+from antigravity_auto_resume import compat, compatio, config  # noqa: E402
 from antigravity_auto_resume.codex import LocalSource  # noqa: E402
 # Where the registry's parts call the local checks since v0.6.10-alpha; a patch on the
 # compatio front would reach none of them.
@@ -206,7 +206,7 @@ class SourceCheckTests(unittest.TestCase):
 
 
 class EvaluatorTests(unittest.TestCase):
-    """The watcher's side, on the characterization fixture."""
+    """Read a historical compatibility report from a scratch installation."""
 
     def fixture(self, **codex):
         return Fixture(self, codex=FakeCodex(**codex) if codex else FakeCodex(version="codex-cli 0.155.0"))
@@ -214,7 +214,7 @@ class EvaluatorTests(unittest.TestCase):
     def report(self, fixture):
         return compatio.read_report(fixture.paths)[0]
 
-    def test_the_watcher_writes_a_report_bound_to_its_engine(self):
+    def test_a_historical_report_is_bound_to_its_engine(self):
         fixture = self.fixture()
         fixture.backend()
         report = self.report(fixture)
@@ -262,136 +262,6 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(compatio.read_view(fixture.paths)["status"], "invalid")
         path.unlink()
         self.assertEqual(compatio.read_view(fixture.paths)["status"], "absent")
-
-    def test_a_vanished_binary_is_reported_while_the_gate_keeps_its_verdict(self):
-        """F2 at the surface, without moving a decision: the report says the engine is gone,
-        the watcher says it is still acting on the one it started with."""
-        fixture = self.fixture()
-        fixture.backend()
-        fixture.exe.unlink()
-        fixture.settle()
-        report = self.report(fixture)
-        self.assertEqual(report["overall"], "unknown")
-        self.assertEqual(report["capabilities"]["exact_thread_recovery"]["reason"], "local_check_unavailable")
-        self.assertEqual(report["acting"], "structurally_compatible")
-        self.assertEqual(fixture.app.engine_state(), "structurally_compatible")
-
-    def test_f1_a_refused_engine_is_reported_incompatible_in_the_heartbeat(self):
-        fixture = self.fixture(version="codex-cli 0.199.0", help_text=HELP_CHANGED)
-        with self.assertRaises(config.ConfigError):
-            fixture.app.backend()
-        fixture.settle()
-        fixture.app._heartbeat(fixture.store, "session", time.time(), False)
-        self.assertEqual(fixture.store.watcher_status()["engine_state"], "incompatible")
-        report = self.report(fixture)
-        self.assertEqual(report["capabilities"]["exact_thread_recovery"]["reason"], "local_check_failed")
-        self.assertEqual(report["checks"]["queue_flags"], compat.FAIL)
-        self.assertTrue(report["engine"]["found"])
-        # Every surface that reads the heartbeat can now say why nothing is recovered.
-        overlays = machine.overlays({"state": "waiting_poll"}, watcher={"engine_state": "incompatible"})
-        self.assertIn("compatibility_blocked", overlays)
-
-    def test_remote_verified_never_rescues_an_engine_that_lost_the_queue_flags(self):
-        fixture = self.fixture(version="codex-cli 0.199.0", help_text=HELP_CHANGED)
-        claim = {"state": "VERIFIED", "evidence": ["docs/evidence/loaded-thread-delivery.json"]}
-        compatio.import_document(fixture.paths, self._document_file(fixture, registry_document(
-            engines=[{"version": "codex-cli 0.199.0",
-                      "capabilities": {"exact_thread_recovery": claim, "engine_present": claim}}])),
-            now=time.time())
-        with self.assertRaises(config.ConfigError):
-            fixture.app.backend()
-        fixture.settle()
-        # v0.6.7: the data vouches for this exact build, so the failure is this machine's - FAILED_HERE -
-        # and it holds every send exactly as INCOMPATIBLE does.
-        self.assertEqual(fixture.app.engine_state(), "failed_here")
-        self.assertEqual(self.report(fixture)["capabilities"]["exact_thread_recovery"]["state"],
-                         compat.FAILED_HERE)
-
-    def _document_file(self, fixture, value):
-        path = Path(fixture.folder.name) / "download.json"
-        path.write_text(json.dumps(value), encoding="utf-8")
-        return path
-
-    def test_an_imported_advisory_blocks_new_sends_and_touches_nothing_sent(self):
-        """A new case - no cache existed before v0.6.5 - so this is where registry data is
-        allowed to change a decision, and only ever towards not sending."""
-        fixture = self.fixture()
-        backend = fixture.backend()
-        engine = fixture.engine(backend)
-        fixture.interruption_due(engine)
-        result = compatio.import_document(fixture.paths, self._document_file(
-            fixture, registry_document(advisories=[advisory()])), now=time.time())
-        self.assertTrue(result["imported"])
-        fixture.settle()
-        self.assertEqual(fixture.app.engine_state(), "incompatible")
-        engine.tick()
-        self.assertEqual(fixture.sim.send_calls, [])
-        row = fixture.record()
-        self.assertEqual(row["state"], "waiting_for_app")
-        self.assertEqual(machine.decode_gates(row["gate_eval"])["engine_compatible"],
-                         ("BLOCK", "engine_incompatible"))
-
-    def test_a_state_change_in_either_direction_never_re_arms_anything(self):
-        fixture = self.fixture()
-        backend = fixture.backend()
-        engine = fixture.engine(backend)
-        fixture.interruption_due(engine)
-        fixture.sim.default_outcome = "unknown"          # the queue process timed out
-        engine.tick()
-        self.assertEqual(fixture.record()["state"], "submission_unknown")
-        self.assertEqual(len(fixture.sim.send_calls), 1)
-        path = self._document_file(fixture, registry_document(advisories=[advisory()]))
-        compatio.import_document(fixture.paths, path, now=time.time())
-        fixture.settle()
-        for _ in range(3):
-            fixture.now += 3600
-            engine.tick()
-        self.assertEqual(fixture.record()["state"], "submission_unknown")
-        fixture.paths.compat_cache_file.unlink()          # and back to compatible
-        fixture.settle()
-        self.assertEqual(fixture.app.engine_state(), "structurally_compatible")
-        for _ in range(3):
-            fixture.now += 3600
-            engine.tick()
-        self.assertEqual(fixture.record()["state"], "submission_unknown")
-        self.assertEqual(len(fixture.sim.send_calls), 1, "an uncertain submission is never resent")
-
-    def test_a_failing_evaluation_fails_closed_and_never_ends_the_watcher(self):
-        fixture = self.fixture()
-        fixture.backend()
-        with patch.object(compatio.Evaluator, "tick", side_effect=RuntimeError("bug")):
-            fixture.app._compatibility_tick()
-        self.assertEqual(fixture.app.engine_state(), "unknown")
-
-    def test_it_recomputes_only_when_something_changed(self):
-        fixture = self.fixture()
-        fixture.backend()
-        evaluator = fixture.app._compat
-        calls = []
-        real = compatio.source_checks
-        with patch.object(compat_probes, "source_checks",
-                          side_effect=lambda s: calls.append(1) or real(s)):
-            fixture.settle()
-            fixture.settle()
-            self.assertEqual(calls, [], "nothing changed, nothing re-read")
-            fixture.exe.write_bytes(b"MZ-changed")
-            fixture.settle()
-            self.assertEqual(len(calls), 1)
-            evaluator._last_at -= compat.RECOMPUTE_SECONDS + 1
-            fixture.settle()
-            self.assertEqual(len(calls), 2)
-
-    def test_one_log_line_per_change_and_it_is_content_free(self):
-        fixture = self.fixture()
-        said = []
-        fixture.app.logger = MagicMock(info=lambda *args: said.append(args[0] % args[1:] if len(args) > 1 else args[0]))
-        fixture.backend()
-        fixture.settle()
-        lines = [line for line in said if line.startswith("compatibility:")]
-        self.assertEqual(len(lines), 1)
-        self.assertIn("codex-cli 0.155.0", lines[0])
-        self.assertNotIn(str(fixture.root if hasattr(fixture, "root") else fixture.folder.name), lines[0])
-
 
 def iso(moment) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(moment))

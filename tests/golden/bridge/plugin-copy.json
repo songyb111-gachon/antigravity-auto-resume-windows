@@ -20,7 +20,7 @@
         "ok": true,
         "result": {
           "installed": "standard",
-          "copy": "standard",
+          "copy": null,
           "matches": true
         }
       }
@@ -32,8 +32,8 @@
         "ok": true,
         "result": {
           "installed": "standard",
-          "copy": "advanced",
-          "matches": false
+          "copy": null,
+          "matches": true
         }
       }
     }

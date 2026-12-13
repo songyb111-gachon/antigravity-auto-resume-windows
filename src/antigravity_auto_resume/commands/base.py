@@ -64,7 +64,7 @@ def log_mark(args) -> str:
 
 def _app(args) -> App:
     paths = config.Paths(args.home)
-    return App(paths, codex_exe=args.codex_exe, codex_home=args.codex_home, console=not args.quiet,
+    return App(paths, console=not args.quiet,
                log_mark=log_mark(args))
 
 

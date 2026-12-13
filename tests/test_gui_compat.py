@@ -470,7 +470,8 @@ class CardTests(unittest.TestCase):
         subprocess.run([str(CSC), "/nologo", "/target:winexe", "/platform:x64", "/out:" + str(exe),
                         "/reference:System.dll", "/reference:System.Drawing.dll", "/reference:System.Windows.Forms.dll",
                         *[str(path) for path in guiscan.sources()]],
-                       check=True, capture_output=True, timeout=300)
+                       check=True, capture_output=True, timeout=300,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         views = cls.views()
         now = time.time()
         views["rich"] = rich_view(views["ok"], now)
@@ -571,14 +572,14 @@ class CardTests(unittest.TestCase):
         probe.write_text(PROBE, encoding="utf-8")
         cls.result = REAL_RUN([str(POWERSHELL), "-STA", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                                "-File", str(probe)], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=600, env=dict(os.environ, CAR_EXE=str(exe), CAR_WORK=str(work)))
+                              timeout=600, env=dict(os.environ, CAR_EXE=str(exe), CAR_WORK=str(work)),
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         answer = work / "result.json"
         cls.answer = json.loads(answer.read_text(encoding="utf-8-sig")) if answer.is_file() else {}
 
     @classmethod
     def views(cls) -> dict:
-        """The views the bridge's `compatibility` command gives for the registry's hermetic fixture: before the
-        watcher wrote a report, and after."""
+        """The bridge views before and after a historical report is present in the scratch installation."""
         from test_compat_characterization import FakeCodex, Fixture
         from antigravity_auto_resume.compat import reported
         import frozen_registry

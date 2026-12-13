@@ -503,8 +503,8 @@ class AnswerTests(RescanCase):
         self.person()
         reply = controlcli.dispatch(self.control, "rescan", {})
         self.assertTrue(reply["ok"], reply)
-        self.assertEqual(reply["result"]["retired"], 1)
-        self.assertEqual(self.record(row["interruption_id"])["state"], "superseded_by_user")
+        self.assertEqual(reply["result"]["unresolved"], 1)
+        self.assertEqual(self.record(row["interruption_id"])["state"], row["state"])
         self.assertIn("rescan", controlcli.PLAIN)
         self.assertNotIn("rescan", controlcli.WITH_ARGUMENT)
 

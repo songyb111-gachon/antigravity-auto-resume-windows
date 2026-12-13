@@ -525,9 +525,17 @@ class PythonTests(unittest.TestCase):
                         "the watcher is counted once it is started, not before")
 
     def test_the_health_check_counts_each_of_its_checks_once_in_order(self):
-        text = (ROOT / "src" / "antigravity_auto_resume" / "commands" / "status.py").read_text(encoding="utf-8")
-        total = int(re.search(r"^DOCTOR_CHECKS = (\d+)$", text, re.M).group(1))
-        self.assertEqual(self.counted(text, "cmd_doctor", "check", "DOCTOR_CHECKS"), list(range(1, total + 1)))
+        from test_doctor_closed_app import DoctorCase
+        from antigravity_auto_resume.commands.status import DOCTOR_CHECKS
+
+        case = DoctorCase()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        with mock.patch.dict(os.environ, {VARIABLE: "1"}):
+            code, output = case.doctor()
+        self.assertEqual(code, 0, output)
+        self.assertEqual([line for line in output.splitlines() if line.startswith("progress: ")],
+                         [f"progress: check {done}/{DOCTOR_CHECKS}" for done in range(1, DOCTOR_CHECKS + 1)])
 
     def test_the_watcher_never_inherits_the_request(self):
         import importlib.util

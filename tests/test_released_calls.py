@@ -113,7 +113,7 @@ SHARES = (
     {"entries": ("test_outcomes.T28UsageExpiryTests",), "kinds": frozenset({"usage", "loaded"}),
      "sends": 0, "driven": 4},
     {"entries": ("test_outcomes.T18ChainTests", "test_correlation"), "kinds": KINDS, "sends": 24, "driven": 25},
-    {"entries": ("test_outcomes", "test_compat_io", "test_compat_characterization", "test_pause_unknown"),
+    {"entries": ("test_outcomes", "test_pause_unknown"),
      "kinds": KINDS, "sends": 25, "driven": 53},
     {"entries": ("test_engine", "test_recovery", "test_engine_gates"), "kinds": KINDS, "sends": 53, "driven": 120},
 )
@@ -303,7 +303,8 @@ class ReleasedCallsTests(unittest.TestCase):
         tested with is in exactly one share, every amended one too, each share has a module of its own that runs it,
         and the shares' figures add up to every kind of call, more than 100 sends and more than 200 engines."""
         ids = neutral.scenarios(tuple(name for name in neutral.MODULES if name not in AFTER))
-        self.assertGreater(len(ids), 250, "the listing itself looks wrong")
+        # The replay cohort excludes the retired Codex discovery and Registry scenarios.
+        self.assertGreaterEqual(len(ids), 237, "the remaining release scenarios must all be present")
         self.assertEqual([key for key in ids if share_of(key) is None], [], "scenarios no share runs")
         self.assertEqual(sorted({share_of(key) for key in ids}), list(range(1, len(SHARES) + 1)), "a share with nothing")
         self.assertEqual(sorted(key for key in ids if key in AMENDED), sorted(AMENDED),

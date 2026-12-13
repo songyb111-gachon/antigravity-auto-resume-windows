@@ -22,7 +22,7 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
 from test_cli import _reset_logging, run_cli  # noqa: E402
 from test_mcpui_compat import NODE, page, summary, with_compat  # noqa: E402
 from test_mcpui_v063 import run_javascript  # noqa: E402
-from antigravity_auto_resume import l10n, machine  # noqa: E402
+from antigravity_auto_resume import l10n, machine, startup  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
 from antigravity_auto_resume.ui import popup, tray  # noqa: E402
 from antigravity_auto_resume.ui.popup import model as popup_model  # noqa: E402
@@ -35,59 +35,40 @@ OVERLAY = "app_server_unmatched"
 
 
 class CommandLineTests(unittest.TestCase):
-    """`status` and `doctor`, on a stand-in for the engine they find: nothing here reads this PC's processes."""
+    """Status and doctor report the same relay availability."""
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.addCleanup(_reset_logging)
-        self.home = str(Path(temp.name) / "home")
-        self.exe = Path(temp.name) / "codex.exe"
-        self.exe.write_bytes(b"MZ")
-        self.look = None
-        made = self
-
-        class Stand:
-            codex_exe = self.exe
-            engine_version = "codex-cli 0.166.0"
-            engine_verified = False
-            app_look, app_looked_at = None, None
-
-            def app_identity(self):
-                self.app_look = made.look
-                return None
-
-            def engine_checks(self):
-                return {}
-        scratch = {"CODEX_HOME": str(Path(temp.name) / "codex-home"), "LOCALAPPDATA": str(Path(temp.name) / "local"),
-                   "USERPROFILE": str(Path(temp.name) / "profile")}
-        for stub in (patch.object(App, "backend", lambda _self: Stand()), patch.dict(os.environ, scratch),
-                     patch("antigravity_auto_resume.startup.current_value", return_value=None),
-                     patch("antigravity_auto_resume.runtime.app.app_engines", return_value=frozenset())):
+        self.home = Path(temp.name) / "home"
+        desktop = Path(temp.name) / "desktop"
+        desktop.mkdir()
+        scratch = {"ANTIGRAVITY_HOME": str(desktop)}
+        for stub in (patch.dict(os.environ, scratch), patch.object(App, "watcher_running", return_value=False),
+                     patch.object(startup, "current_value", return_value=None),
+                     patch.object(startup, "protocol_value", return_value=None)):
             stub.start()
             self.addCleanup(stub.stop)
 
-    def line(self, command):
-        _code, out, _err = run_cli("--home", self.home, command)
-        return next(text for text in out.splitlines() if text.startswith("ChatGPT app"))
+    def test_a_live_relay_reports_its_identity_in_both_commands(self):
+        with patch.object(App, "relay_status", return_value=("on", (1234, NOW))):
+            for command in ("status", "doctor"):
+                with self.subTest(command=command):
+                    code, out, _err = run_cli("--home", str(self.home), command)
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("Desktop relay    : on", out)
+                    self.assertIn("relay identity   : pid 1234,", out)
 
-    def test_an_open_app_with_no_server_matched_is_said_as_that(self):
-        """The reverse-applied product says "not running" here, beside the open app."""
-        self.look = "unmatched"
-        for command in ("status", "doctor"):
-            with self.subTest(command):
-                line = self.line(command)
-                self.assertIn("running, but its Codex server could not be matched", line)
-                self.assertNotIn("not running", line)
-
-    def test_any_other_look_says_what_it_always_said(self):
-        for look in ("closed", None):
-            self.look = look
-            self.assertIn("not running / not paired", self.line("status"))
-        self.assertIn("not running or not paired with the configured engine", self.line("doctor"))
-        # v0.6.26 (update resilience, proposal 8): an app the look found closed is no failure of the health check.
-        self.look = "closed"
-        self.assertIn("not running (not a problem", self.line("doctor"))
+    def test_an_off_or_stale_relay_has_no_identity_and_is_no_health_check_failure(self):
+        for state in ("off", "stale"):
+            with patch.object(App, "relay_status", return_value=(state, None)):
+                for command in ("status", "doctor"):
+                    with self.subTest(command=command, state=state):
+                        code, out, _err = run_cli("--home", str(self.home), command)
+                        self.assertEqual(code, 0, out)
+                        self.assertIn("Desktop relay    : " + state, out)
+                        self.assertIn("relay identity   : unavailable", out)
 
 
 class OverlayTests(unittest.TestCase):

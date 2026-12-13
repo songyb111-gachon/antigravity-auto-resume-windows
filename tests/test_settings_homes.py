@@ -104,7 +104,7 @@ class FieldTests(Case):
 
 
 class SurfaceTests(Case):
-    """Pending, History and the status say which home a record is of, only while there is more than one."""
+    """Legacy records can still be labelled by an explicit reader. Status shows one watched home."""
 
     def record(self, home_key):
         from antigravity_auto_resume.store import Store
@@ -117,7 +117,9 @@ class SurfaceTests(Case):
                             "uncertain": False, "category": "server_5xx"}, 120.0, home_key=home_key)
         return key
 
-    def test_a_record_of_another_home_carries_its_alias_and_none_with_one_home(self):
+    def test_a_legacy_reader_can_label_an_old_record_without_adding_a_watched_home(self):
+        from antigravity_auto_resume.codex import LocalSource
+
         work = self.codex_home("work")
         default_key, other_key = self.record(""), self.record(homes.key(work))
         rows = {row["interruption_id"]: row for row in self.control.list_pending()}
@@ -125,10 +127,10 @@ class SurfaceTests(Case):
         self.assertEqual(self.control.get_status()["codex_homes"],
                          {"homes": [{"key": "", "alias": None, "path": None, "state": "watched"}], "unmeasured": False})
         self.control.update_settings({homes.FIELD: [self.entry(work, "Work")]})
-        rows = {row["interruption_id"]: row for row in self.control.list_pending()}
+        rows = {row["interruption_id"]: row for row in self.control.list_pending(source=LocalSource(self.default))}
         self.assertEqual({key: row["home"] for key, row in rows.items()}, {default_key: None, other_key: "Work"})
         view = self.control.get_status()["codex_homes"]
-        self.assertEqual([(home["alias"], home["path"]) for home in view["homes"]], [(None, None), ("Work", str(work))])
+        self.assertEqual([(home["alias"], home["path"]) for home in view["homes"]], [(None, None)])
 
     def test_unproven_on_a_codex_newer_than_the_one_measured(self):
         self.assertFalse(homes.unmeasured("0.158.0-alpha.2.1"))

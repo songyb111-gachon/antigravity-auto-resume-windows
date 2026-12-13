@@ -133,6 +133,7 @@ class MemoryWarningTests(unittest.TestCase):
 
 
 class CheckupHomesTests(ControlTestCase):
+    @unittest.skip("Historical check of multiple named Codex homes; the Desktop runtime uses one home.")
     def test_a_named_home_whose_reader_cannot_be_made_is_skipped_and_the_others_are_checked(self):
         real = checkup.LocalSource
 

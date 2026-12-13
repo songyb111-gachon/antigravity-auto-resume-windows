@@ -166,14 +166,15 @@ class TreeTests(unittest.TestCase):
                 # a package whose name is a prefix of a module's: `mcpserver` is not inside
                 # `mcp/`, and the day it was treated as though it were, this test asked for the
                 # one implied import it should have asked for.
-                reaching = [entry for entry in srcscan.imports(path)
-                            if entry.target.startswith(package + ".")]
-                if module == package or module.startswith(package + ".") or not reaching:
+                if module == package or module.startswith(package + "."):
                     continue
-                # As lazy as the statement that implies it: `from .ui import tray` inside a
-                # function loads `ui/__init__.py` when that function runs and not before, and
-                # since v0.6.10-alpha two modules reach `ui/` exactly that way.
-                expected.add((module, package, all(entry.lazy for entry in reaching), True))
+                named = [entry for entry in srcscan.imports(path) if not entry.implied]
+                direct_lines = {entry.line for entry in named if entry.target == package}
+                for entry in named:
+                    # Naming the package and a member together counts as one explicit
+                    # import. A separate statement still implies loading the package.
+                    if entry.target.startswith(package + ".") and entry.line not in direct_lines:
+                        expected.add((module, package, entry.lazy, True))
         self.assertEqual(implied, expected)
         domain = srcscan.PACKAGE + ".domain"
         # Not vacuous: the module that reads identifiers through domain/ is store.validate

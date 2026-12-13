@@ -1,4 +1,4 @@
-"""The Codex homes a watcher holds beside the default one (v0.6.15-beta), each recovered by an engine of its own.
+"""The Desktop home and the historical Codex multiple-home runner.
 
 The default home is the watcher's as it always was: locked at the start (runtime/loop.py), its engine built
 by `App.engine` with the edition's plug. Up to three more are named in Settings (homes.py), and each one this
@@ -27,8 +27,27 @@ import time
 from pathlib import Path
 
 from .. import homes as configured, machine
+from ..antigravity import paths as desktop_paths
 from ..domain.vocabulary import HomeState
 from ..windows import AdapterError, HomeLock
+
+def desktop_home(home: Path | None = None) -> Path | None:
+    """Resolve a local data home before giving it to the watcher or to a reader."""
+    try:
+        candidate = desktop_paths.default_home() if home is None else Path(home)
+        if not _local_desktop_path(candidate):
+            return None
+        candidate = candidate.resolve()
+        return candidate if _local_desktop_path(candidate) else None
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+def _local_desktop_path(candidate: Path) -> bool:
+    return (candidate.is_absolute() and not candidate.drive.startswith(("\\", "//"))
+            and {".codex", ".codex-auto-resume"}.isdisjoint(part.lower() for part in candidate.parts)
+            and not desktop_paths.is_forbidden_secret_path(candidate))
+
 
 # How often a home that could not be watched is tried again, and how often a watched one is asked whether the
 # ChatGPT app runs on it.

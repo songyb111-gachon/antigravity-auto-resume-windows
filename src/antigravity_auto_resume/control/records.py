@@ -5,6 +5,8 @@ to the byte by `tests/golden/`; nothing here may add a key without those moving 
 """
 from __future__ import annotations
 
+from ..antigravity import AntigravitySource, paths as desktop
+
 import time
 
 from .. import homes, machine, oncewords
@@ -123,7 +125,8 @@ class RecordsMixin:
         attempts = values.get("max_recovery_attempts")
         # v0.6.15-beta: the Codex homes added beside the default one - each record of one of them labelled through
         # that home's reader, and with its alias as `home`; None for every record while there is one home.
-        others = _other_homes(values.get(homes.FIELD))
+        desktop_key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else None
+        others = _other_homes(values.get(homes.FIELD)) if source is not None and desktop_key is None else {}
         readers = {}
         # v0.6.16-beta.3: which records have words for this time - whether, never what (oncewords.py).
         try:
@@ -139,7 +142,7 @@ class RecordsMixin:
         for row in rows:
             identity = {}
             home = others.get(row.get("home_key") or "")
-            reader = source
+            reader = source if desktop_key is None or row.get("home_key") == desktop_key else None
             if home is not None and source is not None:
                 reader = readers.get(home[1])
                 if reader is None:

@@ -37,7 +37,7 @@ for entry in (ROOT / "tests", ROOT / "advanced" / "src", ROOT / "src"):
 from antigravity_auto_resume import compat, config  # noqa: E402
 from antigravity_auto_resume.codex.paths import DB_KINDS  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
-from antigravity_auto_resume.runtime.app import ENGINE_LOG_WORDS  # noqa: E402
+from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
 from antigravity_auto_resume_advanced.state import schema as ledger_schema  # noqa: E402
 

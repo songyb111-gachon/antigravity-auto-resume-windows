@@ -243,7 +243,7 @@ class UnreadableFileTests(unittest.TestCase):
     def test_the_watcher_keeps_what_it_has_and_builds_nothing_on_the_defaults(self):
         from antigravity_auto_resume import app
         self.oversized()
-        instance = app.App(self.paths, codex_home=self.root, enable_logging=False)
+        instance = app.App(self.paths, desktop_home=self.root, enable_logging=False)
         self.assertIsNone(instance._read_settings(), "no settings, never the defaults")
         with self.assertRaises(settings.Unreadable):
             instance.engine(None)

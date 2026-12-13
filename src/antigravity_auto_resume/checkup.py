@@ -23,11 +23,8 @@ from __future__ import annotations
 
 import time
 
-from pathlib import Path
-
-from . import config, homes as homes_module, l10n, notice_presence, notify, settings as settings_module
-from .codex import HistoryNotYet, LocalSource
-from .codex.chains import memory as chain_memory
+from . import l10n, notice_presence, notify, settings as settings_module
+from .domain.errors import HistoryNotYet
 from .diagnostics import Redactor, _compatibility
 from .domain import skips
 from .engine import Engine
@@ -185,21 +182,8 @@ def _summary(rows, watcher_running, cloud):
 
 
 def sources_for(control) -> list:
-    """(label, reader) for each Codex home the watcher knows: the default (label None) first, then each one
-    Settings add, by its number (2, 3, ...) - never its folder or the alias a person gave it."""
-    chains = chain_memory(control.paths.split_chains_file, writable=False)        # the watcher's, read only
-    found = [(None, LocalSource(config.codex_home(), chains=chains))]
-    try:
-        named = control.get_settings().get(homes_module.FIELD) or []
-    except Exception:
-        named = []
-    for number, entry in enumerate(named if isinstance(named, list) else [], 2):
-        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
-            try:
-                found.append((number, LocalSource(Path(entry["path"]), chains=chains)))
-            except Exception:
-                continue                # a home whose reader cannot be made is skipped, as Rescan skips it
-    return found
+    """The retired Codex detection report has no Desktop reader until its surface is ported."""
+    return []
 
 
 def for_bundle(control):
@@ -243,14 +227,19 @@ def run(control, sources=None, *, now=None, redact=None, locale=None, presence=N
         notices = (presence or _presence)()
     except Exception:
         notices = {"route": None, "do_not_disturb": None, "app_allowed": None}
-    try:
-        compat = _compatibility(control)
-        codex = {"version": (compat.get("engine") or {}).get("version"), "tier": compat.get("overall"),
-                 "engine_found": bool((compat.get("engine") or {}).get("found"))}
-    except Exception:
-        codex = {"version": None, "tier": None, "engine_found": False}
+    codex = {"version": None, "tier": None, "engine_found": False}
+    if sources:
+        try:
+            compat = _compatibility(control)
+            engine_view = compat.get("engine") or {}
+            codex = {"version": engine_view.get("version"), "tier": compat.get("overall"),
+                     "engine_found": bool(engine_view.get("found"))}
+        except Exception:
+            pass
     cloud = [home["cloud_tasks"] for home in homes if isinstance(home["cloud_tasks"], int)]
-    result = {"summary": _summary(rows, running, sum(cloud)), "watcher_running": running,
+    # An unconnected reader has no evidence about the recent conversations.
+    summary = _summary(rows, running, sum(cloud)) if sources else "unknown"
+    result = {"summary": summary, "watcher_running": running,
               "conversations": rows, "left_out": left,
               "split": sorted({(row["thread"], row["turns_under"]) for row in rows if row["turns_under"]}),
               "homes": homes, "cloud_tasks": sum(cloud) if cloud else None,
@@ -269,14 +258,17 @@ def lines(result, now, locale) -> list:
     t = lambda key, **fields: l10n.text(key, locale, **fields)  # noqa: E731
     said = []
     summary = result["summary"]
-    if summary in ("nothing", "cloud", "ready", "taken"):
+    if summary == "unknown":
+        said.append(t("check.unknown"))
+    elif summary in ("nothing", "cloud", "ready", "taken"):
         said.append(t("check.summary." + summary, hours=str(HOURS)))
     else:
         said.append(t("check.summary", reason=_reason(summary, None, locale)))
     said.append("")
     said.append(t("check.part1", hours=str(HOURS)))
     if not result["conversations"]:
-        said.append("  " + t("check.none_recent", hours=str(HOURS)))
+        said.append("  " + (t("check.unknown") if summary == "unknown"
+                           else t("check.none_recent", hours=str(HOURS))))
     if result["left_out"]["conversations"]:
         said.append("  " + t("check.left_out", n=str(result["left_out"]["conversations"]), newest=str(NEWEST)))
     if result["left_out"]["unchecked"]:

@@ -298,7 +298,7 @@ class PauseResumeTests(ScratchHome):
         environment.start()
         self.addCleanup(environment.stop)
         paths = config.Paths(Path(folder.name) / "watcher")
-        instance = app.App(paths, codex_home=codex, enable_logging=False)
+        instance = app.App(paths, desktop_home=codex, enable_logging=False)
         made = {}
 
         class Recorder:

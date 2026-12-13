@@ -176,6 +176,21 @@ EXERCISED = {
 REPORTABLE = tuple(sorted(EXERCISED))
 
 
+# Legacy recovery logs still contribute to reports made from older state.
+ENGINE_LOG_WORDS = {
+    "verified": "is verified: its local checks pass, and the registry data in force verifies "
+                "this build",
+    "structurally_compatible": "is compatible: its local checks pass (`codex queue` still "
+                               "offers --thread/--message), and the registry data in force "
+                               "does not verify this build",
+    "incompatible": "passes its local checks, but the registry data in force marks it "
+                    "incompatible; nothing is sent while that data is in force",
+    "checked": "is checked: its local checks pass, and the registry data in force records the "
+               "maintainer's checks passing on this build; no real recovery has verified it yet",
+}
+ENGINE_LOG_CHECKS_ONLY = "passes its local checks (`codex queue` still offers --thread/--message)"
+
+
 # ------------------------------------------------------------------------------ the logs
 def log_lines(texts) -> list:
     """(time, text) for every line of the logs' texts, given oldest file first, sorted by time.
@@ -216,8 +231,7 @@ def latest_engine(lines):
 @functools.cache
 def _passes() -> tuple:
     """The words of an engine line that says the local checks passed and the engine was used: every
-    one the watcher writes but "incompatible", whose engine is sent nothing, and v0.6.0-v0.6.4's."""
-    from antigravity_auto_resume.runtime.app import ENGINE_LOG_CHECKS_ONLY, ENGINE_LOG_WORDS
+    one the Codex watcher wrote but "incompatible", and v0.6.0-v0.6.4's."""
     return tuple(words for word, words in ENGINE_LOG_WORDS.items() if word != "incompatible") + (
         ENGINE_LOG_CHECKS_ONLY, ENGINE_LOG_BEFORE_0_6_5)
 

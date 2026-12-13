@@ -109,7 +109,7 @@ class WatcherTests(unittest.TestCase):
     def app(self, chosen):
         from antigravity_auto_resume import app
         settings.save(self.paths.settings_file, dict(settings.defaults(), **chosen))
-        return app.App(self.paths, codex_home=self.codex, enable_logging=False)
+        return app.App(self.paths, desktop_home=self.codex, enable_logging=False)
 
     def edit(self, **changes):
         """A change to the file, so its stamp moves and the watcher reads it again."""

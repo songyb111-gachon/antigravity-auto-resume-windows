@@ -67,7 +67,7 @@ from antigravity_auto_resume.store import session  # noqa: E402
 
 # Every test module that drives the engine against codexsim (tests/test_neutral_plug.py holds
 # this to the modules that import it), and the ones that import it and are not scenarios here.
-MODULES = ("test_compat_characterization", "test_compat_io", "test_correlation", "test_engine",
+MODULES = ("test_correlation", "test_engine",
            "test_engine_gates", "test_outcomes", "test_pause_unknown", "test_recovery",
            # v0.6.11: the Custom waits, the time ceiling and the two guards, at their settings.
            "test_ladder_and_guards",
@@ -81,6 +81,8 @@ MODULES = ("test_compat_characterization", "test_compat_io", "test_correlation",
            # waiting record and applies what they find - an advanced installation with nothing on finds the same.
            "test_rescan")
 NOT_SCENARIOS = {
+    "test_compat_characterization": "scratch fixture for historical Codex reports; it drives no engine",
+    "test_compat_io": "tests the historical report and registry files without a running engine",
     "test_plug_record_queue_held": "drives the engine only to hand a plug's record into a queue Codex paused (v0.6.26, "
                                    "third-round B1): a hold v0.6.10 never had",
     "test_plug_record_restarts": "drives the engine only to restart its watcher over a plug's record gone from a queue "

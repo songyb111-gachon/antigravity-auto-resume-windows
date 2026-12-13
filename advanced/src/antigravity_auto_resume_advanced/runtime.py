@@ -333,12 +333,14 @@ def _word(answer, point):
 class Runtime:
     def __init__(self, paths, *, registry=REGISTRY, clock=time.time,
                  measure_session_factory=None, measure_launcher=None, measure_backend=None,
-                 measure_cli=None, measure_ipc=None, measure_hands=None, evidence_dir=None, **arming):
+                 measure_cli=None, measure_ipc=None, measure_hands=None, evidence_dir=None,
+                 desktop=False, **arming):
         self.paths = paths
         self.registry = registry
+        self._desktop = desktop
         self.clock = clock
         self.state = AdvancedState(paths, registry=registry, clock=clock)
-        self.arming = Arming(self.state, clock=clock, **arming)
+        self.arming = Arming(self.state, clock=clock, desktop=desktop, **arming)
         self.ledger = ClaimLedger(self.state)
         self._states, self._at = {}, None
         # Since when each capability that is not off has stood where it stands, and whether the
@@ -846,7 +848,8 @@ class Runtime:
         self._texted.clear()
         if not len(self.registry):
             return DEFER
-        self._auto_check()
+        if not self._desktop:
+            self._auto_check()
         self.arming.sweep(view)
         states = self.states(fresh=True)
         errands = []

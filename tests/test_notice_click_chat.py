@@ -85,7 +85,7 @@ class WatcherTests(unittest.TestCase):
     def test_the_setting_is_read_only_while_the_plug_says_the_chat_is_on(self):
         """Fails with the watcher's `_chat` flag reverted: a click would always open the page."""
         from antigravity_auto_resume import app
-        instance = app.App(self.paths, codex_home=self.codex, enable_logging=False)
+        instance = app.App(self.paths, desktop_home=self.codex, enable_logging=False)
         instance.settings = dict(instance.settings, notice_click="chat")
         built = []
         real = notifier.build

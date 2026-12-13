@@ -50,7 +50,7 @@ SHARES = (
     {"entries": ("test_outcomes",),
      "driven": 32, "points": frozenset()},
     {"entries": ("test_engine", "test_continuation_split", "test_once_words_engine", "test_skip_reasons", "test_checkup",
-                 "test_engine_gates", "test_compat_io", "test_compat_characterization", "test_pause_unknown",
+                 "test_engine_gates", "test_pause_unknown",
                  "test_engine_children"),
      "driven": 102, "points": neutral.ENGINE_POINTS},
 )

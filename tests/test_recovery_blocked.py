@@ -142,25 +142,10 @@ class FeederTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.codex = self.root / "codex"
-        (self.codex / "thread-writer-locks").mkdir(parents=True)
-        for name in ("queue_1.sqlite", "state_5.sqlite"):
-            (self.codex / name).write_bytes(b"")
         self.watcher = Watcher(self.root / "product")
-        identity = {"pid": 10, "created": 1, "server": {"pid": EXEC_SERVER, "created": 2}}
-        backend = types.SimpleNamespace(codex_home=self.codex, app_look="matched", engine_version="0.170.0",
-                                        app_identity=lambda: identity)
-        self.failed_turns = []
-        source = types.SimpleNamespace(latest_failures=lambda since, **asked: [dict(row) for row in self.failed_turns])
-        self.engine = types.SimpleNamespace(backend=backend, source=source, detection_failed=False)
-        self.store = Store([{"thread_id": T1, "last_error": "held_by_other_session", "state": "waiting_for_loaded_thread"}])
-
-        def users(*paths):
-            # #67: the helper-parented app server holds the databases and the lock; the exec-server nothing.
-            return [{"pid": HELPER_SERVER, "created": 3}] if paths else []
-        stub = patch.object(loop, "resource_users", side_effect=users)
-        stub.start()
-        self.addCleanup(stub.stop)
+        self.watcher.relay_status = lambda: ("on", (1234, 500.0))
+        self.engine = types.SimpleNamespace(detection_failed=True)
+        self.store = Store([])
         self.now = 0.0
         clock = patch.object(loop.time, "time", side_effect=lambda: self.now)
         clock.start()
@@ -175,34 +160,31 @@ class FeederTests(unittest.TestCase):
         return json.loads(self.watcher.paths.self_check_file.read_text(encoding="utf-8"))
 
     def test_the_watcher_writes_the_word_and_a_status_reader_shows_it_as_attention(self):
-        self.run_for(11)
+        self.run_for(2)
         self.assertEqual(self.watcher.failures, [])
-        self.assertEqual(self.written()["blocked"], ELSEWHERE)
+        reason = "detection_blocked:history_unreadable"
         check = public.self_check(self.written(), 500.0)
-        self.assertEqual(check, {"blocked": ELSEWHERE, "unknown_error": None, "layout_untested": None,
+        self.assertEqual(check, {"blocked": reason, "unknown_error": None, "layout_untested": None,
                                  "updated_from": None})
         watcher = {"running": True, "ticking": True, "engine_state": "structurally_compatible", "self_check": check}
-        record = {"state": "waiting_for_loaded_thread", "last_error": "held_by_other_session"}
-        self.assertIn("codex_changed", public.overlays(record, watcher=watcher))
         status = {"watcher_running": True, "enabled": True, "watcher": watcher}
         self.assertEqual(popup.activity(status, [], 0.0), "attention")
         self.assertTrue(popup.icon_attention(status, []))
         self.assertEqual(popup.snapshot_activity({"enabled": True, "blocked": True}, 0.0), "attention")
 
-    def test_before_ten_minutes_and_of_another_watcher_nothing_is_said(self):
-        self.run_for(5)
-        self.assertIsNone(self.written()["blocked"])
+    def test_before_three_ticks_and_of_another_watcher_nothing_is_said(self):
+        self.run_for(1)
         self.assertIsNone(public.self_check(self.written(), 500.0))
-        self.run_for(11)
+        self.run_for(2)
+        self.assertIsNotNone(public.self_check(self.written(), 500.0))
         self.assertIsNone(public.self_check(self.written(), 501.0))
 
-    def test_the_paired_server_holding_the_databases_says_nothing(self):
-        stub = patch.object(loop, "resource_users",
-                            side_effect=lambda *paths: [{"pid": EXEC_SERVER, "created": 2}] if paths else [])
-        with stub:
-            self.run_for(11)
+    def test_a_relay_without_a_fresh_identity_says_nothing_about_unreadable_history(self):
+        self.watcher.relay_status = lambda: ("stale", None)
+        self.run_for(3)
         self.assertIsNone(self.written()["blocked"])
 
+    @unittest.skip("The Codex-specific error tag summary is off the Desktop watcher.")
     def test_an_error_code_codex_reports_that_this_version_does_not_know_is_named_with_its_count(self):
         # #10: three conversations whose latest turns failed with a tag outside CODES, one with a known kind; only the
         # shape is read, and the newest code is the one named, counted alone (review R4, B9 "that code ... and how
@@ -227,6 +209,7 @@ class FeederTests(unittest.TestCase):
         value.update(kept)
         return patch.object(loop, "codex_layout", types.SimpleNamespace(read=lambda path: dict(value)))
 
+    @unittest.skip("The Codex process layout is off the Desktop watcher.")
     def test_a_layout_this_version_has_not_been_tested_on_is_named_with_codexs_version(self):
         # #6: the layout seat's version-change look keeps whether the layout is a catalogued one (codex/layout.py).
         with self.kept_layout():
@@ -240,14 +223,14 @@ class FeederTests(unittest.TestCase):
             self.run_for(1)
         self.assertIsNone(public.self_check(self.written(), 500.0))
 
+    @unittest.skip("The Codex process pairing history is off the Desktop watcher.")
     def test_an_update_after_which_nothing_pairs_names_the_version_it_came_from(self):
         # #11: kept by the layout seat's look (unpaired_after_update), said here with the version it was updated from.
         with self.kept_layout(catalogued=True, updated_from="0.6.25", unpaired_after_update=True):
             self.run_for(0)
         self.assertEqual(public.self_check(self.written(), 500.0)["updated_from"], "0.6.25")
 
-    @unittest.skipIf(loop.codex_layout is None, "codex/layout.py is the layout seat's (branch car-v0626-rescore); "
-                     "this tree does not have it yet - the main session runs this after the merge")
+    @unittest.skip("The Codex process layout file is off the Desktop watcher.")
     def test_the_layout_seats_own_file_is_read(self):
         watch = loop.codex_layout.Watch(self.watcher.paths.codex_layout_file, "0.6.26")  # Paths has it there
         watch.look({"mains": 1, "helpers": 0, "engines_under_main": 0, "engines_under_helper": 0, "engines_elsewhere": 0,
@@ -255,11 +238,12 @@ class FeederTests(unittest.TestCase):
         self.run_for(0)
         self.assertEqual(public.self_check(self.written(), 500.0)["layout_untested"], "26.1201.1.0")
 
-    def test_with_nothing_waiting_for_it_the_restart_manager_is_not_asked(self):
-        self.store.rows = [{"thread_id": T1, "last_error": "waiting_for_reset", "state": "waiting_reset"}]
-        asked = patch.object(loop, "resource_users", side_effect=AssertionError("asked"))
-        with asked, patch.object(loop, "app_running_now", side_effect=AssertionError("listed")):
-            self.run_for(11)
+    def test_the_self_check_does_not_ask_the_relay_when_detection_is_healthy(self):
+        self.engine.detection_failed = False
+        asked = patch.object(self.watcher, "relay_status", side_effect=AssertionError)
+        with asked as port:
+            self.run_for(3)
+        port.assert_not_called()
         self.assertEqual(self.watcher.failures, [])
         self.assertIsNone(self.written()["blocked"])
 

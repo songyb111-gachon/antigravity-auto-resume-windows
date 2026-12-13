@@ -31,7 +31,7 @@ for entry in (ROOT / "src", ROOT / "tests"):
 
 from antigravity_auto_resume import compat, config, controlcli, diagnostics, ownreport  # noqa: E402
 from antigravity_auto_resume.ownreport import document, evidence, reading  # noqa: E402
-from antigravity_auto_resume.runtime.app import ENGINE_LOG_WORDS  # noqa: E402
+from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
 
 ENGINE = "codex-cli 0.163.0"

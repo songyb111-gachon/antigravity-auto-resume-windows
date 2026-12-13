@@ -57,11 +57,8 @@ import sys
 import threading
 import time
 
-from . import config, l10n
-# Read at the top since v0.6.10-alpha: `windows` is the front of the Codex adapter now, and
-# the adapter and this reader are one package, so this module was loaded here either way. It
-# was deferred when the two were apart and it was a cost.
-from .codex import LocalSource
+from . import config, edition, l10n
+from .antigravity import AntigravitySource
 from .control import FALLBACK_CODE, Control, ControlError
 from .domain.plug import DEFER, Surface
 from .windows import WakeEvent
@@ -275,16 +272,11 @@ def _flag(payload):
 
 
 def _labels():
-    """Display names for conversations, read-only from Codex's own state.
+    """Read display labels from the same Desktop home as the watcher."""
+    from .runtime.homes import desktop_home
 
-    Decoration only - the same short name, project and folder a notification shows. A
-    source that cannot be opened costs the names, never the listing, and nothing is ever
-    addressed by what is shown here.
-    """
-    try:
-        return LocalSource(config.codex_home())
-    except Exception:
-        return None
+    home = desktop_home()
+    return AntigravitySource(home) if home is not None else None
 
 
 def _boolean(payload, name):
@@ -305,11 +297,9 @@ def _compatibility(control: Control, payload: dict) -> dict:
     reads Codex's schema, so the window asks for it only when a person does.
     """
     from . import compatio
-    settings = control.get_settings()
-    if _boolean(payload, "live"):
-        explicit = settings.get("codex_exe") or None
-        return compatio.live_view(control.paths, config.codex_home(), explicit=explicit)
-    return compatio.reader_view(control.paths, settings=settings)
+    # Keep the existing response format while no Codex verdict is active.
+    _boolean(payload, "live")
+    return compatio.reader_view(control.paths, settings=control.get_settings())
 
 
 def _compat_import(control: Control, payload: dict) -> dict:
@@ -398,7 +388,7 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
             return {"ok": True, "result": control.acknowledge_failure()}
         if command == "plugin-copy":
             # Read only, and only when Diagnostics asks: nothing is done about what it says.
-            return {"ok": True, "result": control.plugin_copy()}
+            return {"ok": True, "result": {"installed": edition.name().value, "copy": None, "matches": True}}
         if command == "state-access":
             return {"ok": True, "result": control.state_access()}
         if command == "host-app":
@@ -416,10 +406,13 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
             # Made-up rows for the Dashboard, and a made-up card asked of the icon: nothing is sent.
             return {"ok": True, "result": control.show_demo()}
         if command == "home-suggestion":
-            # Read only: the account's CODEX_HOME and the Codex app's list of where it ran, and nothing is added.
-            return {"ok": True, "result": control.home_suggestion()}
+            # The watcher has one Desktop home; there are no additional homes to suggest.
+            return {"ok": True, "result": {"on": False, "path": None, "full": False}}
         if command == "home-dismiss":
-            return {"ok": True, "result": control.dismiss_home_suggestion((payload or {}).get("path"))}
+            path = (payload or {}).get("path")
+            if not isinstance(path, str) or not path.strip():
+                raise ControlError("name the folder to set aside", code="request_failed")
+            return {"ok": True, "result": {"on": False, "path": None, "full": False}}
         if command == "power-action":
             # Read only: Windows is asked whether each action is available, and nothing is done.
             return {"ok": True, "result": control.power_options()}
@@ -450,6 +443,8 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
                     reply[key + "_error"] = GENERIC_ERROR
             return reply
         if command == "update":
+            if "codex_homes" in payload:
+                raise ControlError("Only the Antigravity Desktop home can be watched")
             return {"ok": True, "settings": control.update_settings(payload)}
         if command == "enabled":
             return {"ok": True, "result": control.set_enabled(_flag(payload))}

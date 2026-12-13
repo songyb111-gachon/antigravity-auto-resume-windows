@@ -8,6 +8,7 @@ from __future__ import annotations
 import time
 
 from .. import homes, machine, oncewords, power, projects, quiet, settings
+from ..antigravity import AntigravitySource, paths as desktop
 from ..domain import gates
 from ..machine import CLAIMED, OBSERVING, WAITING
 from ..store import TERMINAL, StoreError
@@ -462,9 +463,13 @@ class ActionsMixin:
             record = self._bound_record(store, key, thread)
         # v0.6.18: each record's project read through its own Codex home's reader, as Pending labels it
         # (control/records.py) - the default home's state has no conversation of a home Settings added.
-        others, readers, seen = _other_homes(self.get_settings().get(homes.FIELD)), {}, {}
+        desktop_key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else None
+        others = _other_homes(self.get_settings().get(homes.FIELD)) if source is not None and desktop_key is None else {}
+        readers, seen = {}, {}
 
         def project_of(row):
+            if desktop_key is not None and row.get("home_key") != desktop_key:
+                return None
             home, reader = others.get(row.get("home_key") or ""), source
             if home is not None and source is not None:
                 if home[1] not in readers:

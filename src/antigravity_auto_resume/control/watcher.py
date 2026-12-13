@@ -438,7 +438,6 @@ class WatcherMixin:
             counts = store.status_counts()
             legacy = isinstance(store, LegacyStore)
             watcher = self._watcher(store)
-            watcher_homes = None if legacy else (store.watcher_status() or {}).get("homes")
             codes: dict[str, int] = {}
             pending = 0
             marks = None
@@ -478,9 +477,8 @@ class WatcherMixin:
         # no administrator manages is told exactly what it was told before.
         if held.active:
             status["managed"] = held.codes()
-        # v0.6.15-beta: the Codex homes watched - the default one, and those added beside it - and what the watcher
-        # found of each (homes.view), for Settings. Never to MCP: their folders are paths (mcp/server.py).
-        status["codex_homes"] = self.homes_view(values.get(homes.FIELD) or [], watcher_homes)
+        # Older Dashboard versions still expect this field. Avoid resolving historical home paths.
+        status["codex_homes"] = homes.view([], None, None, asked=False)
         # v0.6.12: the power action (poweraction.view), only while its file is there - so at the
         # defaults, where it has never been armed, the status is exactly what it was.
         power = self.power_view()

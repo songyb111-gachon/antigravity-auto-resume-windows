@@ -124,11 +124,6 @@ _SHORTCUT_GUARDS = []
 
 
 def setUpModule():
-    # v0.6.21 (#58): the watcher asks the running app for its engine where bin has none. These tests mean "no engine",
-    # and on a PC with the Codex app open the real answer would make them drive its real engine.
-    asked = patch("antigravity_auto_resume.runtime.app.app_engines", return_value=frozenset())
-    asked.start()
-    unittest.addModuleCleanup(asked.stop)
     for name, result in (("install", True), ("uninstall", False)):
         guard = patch.object(shortcut, name, return_value=result)
         guard.start()
@@ -153,12 +148,9 @@ class CliTests(unittest.TestCase):
         self.home = Path(self.temp.name) / "home"
         self.addCleanup(self.temp.cleanup)
         self.addCleanup(_reset_logging)
-        # Point official-binary discovery at an empty directory so no Codex process is ever
-        # spawned - and name this test's own Codex home, because `run --once` reaches the
-        # Compatibility Registry's evaluator, which reads the home's schema even with no
-        # engine. Unset, CODEX_HOME is %USERPROFILE%\.codex: the real one.
+        # The watcher and status read only the test's Desktop home.
         self.env = patch.dict(os.environ, {"LOCALAPPDATA": str(Path(self.temp.name) / "no-codex"),
-                                           "CODEX_HOME": str(Path(self.temp.name) / "codex"),
+                                           "ANTIGRAVITY_HOME": str(Path(self.temp.name) / "desktop"),
                                            config.ENV_HOME: str(self.home)})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -191,7 +183,8 @@ class CliTests(unittest.TestCase):
         code, out, _ = self.cli("status")
         self.assertEqual(code, 0)
         self.assertIn("ENABLED", out)
-        self.assertIn("codex engine     : unavailable", out)
+        self.assertIn("Desktop relay    : off", out)
+        self.assertIn("relay identity   : unavailable", out)
         code, out, _ = self.cli("disable")
         self.assertEqual(code, 0)
         with Store(self.home / "config") as store:
@@ -281,37 +274,32 @@ class CliTests(unittest.TestCase):
         handler_types = {type(h).__name__ for h in logging.getLogger(logbook.LOGGER_NAME).handlers}
         self.assertIn("RotatingFileHandler", handler_types)
 
-    def test_run_once_without_engine_fails_closed(self):
+    def test_run_once_with_the_relay_off_fails_closed(self):
+        from antigravity_auto_resume.antigravity import relay
         self.cli("enable")
-        code, _, _ = self.cli("run", "--once")
-        self.assertEqual(code, 1)
-        text = (self.home / "logs" / "auto-resume.log").read_text(encoding="utf-8")
-        self.assertIn("initialising Codex adapter failed", text)
-        self.assertIn("no submission was made", text)
-        self.assertTrue((self.home / "logs" / "errors.log").is_file())
-
-    def test_the_watcher_loop_reads_only_this_tests_codex_home(self):
-        """`run --once` reaches the Compatibility Registry's evaluator even with no engine,
-        and it reads the Codex home's schema. With CODEX_HOME unset that home is the real
-        %USERPROFILE%\\.codex, so this class names its own - and the read is replaced by a
-        recorder here, so even a mistake in the environment opens nothing."""
-        from antigravity_auto_resume.compat import probes as compat_probes
-        homes = []
-
-        def record(source):
-            homes.append(os.path.normcase(str(source.home)))
-            return {name: "UNAVAILABLE" for name in ("state_schema", "history_schema", "queue_schema",
-                                                     "projection_table", "sessions_directory",
-                                                     "lock_directory")}
-        self.cli("enable")
-        # Where the loop's evaluator calls it: compat/probes.py, through the module.
-        with patch.object(compat_probes, "source_checks", side_effect=record):
+        with patch.object(App, "mutex"), patch.object(App, "stop_event"), patch.object(App, "wake_event"), \
+                patch.object(relay, "request_send", side_effect=AssertionError) as sent:
             code, _, _ = self.cli("run", "--once")
-        self.assertEqual(code, 1)
-        self.assertTrue(homes, "the loop evaluated compatibility")
-        scratch = os.path.normcase(str(Path(self.temp.name).resolve()))
-        for home in homes:
-            self.assertTrue(home.startswith(scratch + os.sep), home)
+        self.assertEqual(code, 0)
+        sent.assert_not_called()
+        with Store(self.home / "config") as store:
+            self.assertEqual(store.watcher_status()["engine_state"], "unknown")
+        self.assertIn("Desktop relay    : off", self.cli("status")[1])
+
+    def test_the_watcher_loop_reads_only_this_tests_desktop_home(self):
+        from antigravity_auto_resume.antigravity import AntigravitySource
+        self.cli("enable")
+        seen = []
+
+        def record(source, *_args, **_kwargs):
+            seen.append(source.home)
+            return []
+
+        with patch.object(App, "mutex"), patch.object(App, "stop_event"), patch.object(App, "wake_event"), \
+                patch.object(AntigravitySource, "latest_failures", record):
+            code, _, _ = self.cli("run", "--once")
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, [(Path(self.temp.name) / "desktop").resolve()])
 
     def test_uninstall_removes_only_owned_files(self):
         self.cli("install")
@@ -674,17 +662,14 @@ class UninstallSafetyTests(unittest.TestCase):
 
 class WatcherLoopTests(unittest.TestCase):
     def test_transient_adapter_failure_does_not_end_the_watcher(self):
-        # A codex.exe probe failure at logon (antivirus scan, in-progress update) must
-        # defer the tick and retry, not terminate the watcher for the whole session.
+        # A transient Desktop reader failure defers the tick and is retried.
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.addCleanup(_reset_logging)
         home = Path(temp.name)
-        # The Codex home and the engine directory are the test's own: the compatibility
-        # check that runs every tick reads Codex's schema, and it must read this one.
-        scratch = {"LOCALAPPDATA": str(home / "none"), "CODEX_HOME": str(home / "codex")}
+        scratch = {"LOCALAPPDATA": str(home / "none"), "ANTIGRAVITY_HOME": str(home / "desktop")}
         with patch.dict(os.environ, scratch):
-            app = App(config.Paths(home), console=False)
+            app = App(config.Paths(home), desktop_home=home / "desktop", console=False)
         ticks = []
         attempts = {"n": 0}
 
@@ -695,7 +680,7 @@ class WatcherLoopTests(unittest.TestCase):
         def flaky_engine(store, **kwargs):
             attempts["n"] += 1
             if attempts["n"] < 3:
-                raise config.ConfigError("codex binary temporarily unavailable")
+                raise AdapterError("history temporarily unavailable")
             return OneTickEngine()
 
         stops = iter([False, False, False, True])
@@ -711,8 +696,7 @@ class WatcherLoopTests(unittest.TestCase):
         self.assertEqual(code, 0, "the watcher survived the transient failures")
         self.assertGreaterEqual(attempts["n"], 3, "engine construction was retried")
         self.assertTrue(ticks, "it eventually ticked once the adapter recovered")
-        # With no engine the watcher still says why, and says it without guessing.
-        self.assertTrue(app.paths.compat_report_file.is_file())
+        self.assertIn("initialising Antigravity adapter failed", app.paths.log_file.read_text(encoding="utf-8"))
         self.assertEqual(app.engine_state(), "unknown")
 
     def test_a_row_from_a_newer_version_hands_the_watcher_over(self):
@@ -731,9 +715,9 @@ class WatcherLoopTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.addCleanup(_reset_logging)
         home = Path(temp.name)
-        scratch = {"LOCALAPPDATA": str(home / "none"), "CODEX_HOME": str(home / "codex")}
+        scratch = {"LOCALAPPDATA": str(home / "none"), "ANTIGRAVITY_HOME": str(home / "desktop")}
         with patch.dict(os.environ, scratch):
-            app = App(config.Paths(home), console=False)
+            app = App(config.Paths(home), desktop_home=home / "desktop", console=False)
 
         def newer_rows(store):
             store.register({"thread_id": THREAD, "turn_id": "0a1b2c3d-0002-7000-8000-000000000002",
@@ -894,35 +878,6 @@ class DiscoveryTests(unittest.TestCase):
                 with self.assertRaises(config.ConfigError):
                     config.discover_codex_exe(str(bin_dir / "missing.exe"), lambda p: None)
 
-    def test_a_refusal_names_the_checks_that_failed_and_no_version(self):
-        """When no build passes, the message says which engine check refused each one, by
-        its reason code, and repeats nothing else an exception said. It names no version:
-        none has been required to match since v0.2.0, and the Compatibility Registry that
-        replaced the pin never requires one either. A build named explicitly is refused by
-        its check's own error, which is the check's code."""
-        refusals = {"aaaa": AdapterError("unsupported_codex_location"),
-                    "bbbb": AdapterError("codex_binary_unavailable"),
-                    "cccc": RuntimeError("C:\\Users\\someone\\codex.exe could not be read")}
-
-        def refuse(path):
-            raise refusals[path.parent.name]
-
-        with tempfile.TemporaryDirectory() as temp:
-            bin_dir = Path(temp) / "OpenAI" / "Codex" / "bin"
-            for name in refusals:
-                (bin_dir / name).mkdir(parents=True)
-                (bin_dir / name / "codex.exe").write_bytes(b"")
-            with patch.dict(os.environ, {"LOCALAPPDATA": temp}, clear=False):
-                with self.assertRaises(config.ConfigError) as caught:
-                    config.discover_codex_exe(None, refuse)
-                with self.assertRaises(AdapterError) as named:
-                    config.discover_codex_exe(str(bin_dir / "bbbb" / "codex.exe"), refuse)
-        message = str(caught.exception)
-        self.assertIn("(check_failed, codex_binary_unavailable, unsupported_codex_location)", message)
-        self.assertIn("`codex --version`", message)
-        self.assertNotIn("someone", message)
-        self.assertNotRegex(message, r"\d+\.\d+", "a version pin in the refusal")
-        self.assertEqual(str(named.exception), "codex_binary_unavailable")
 
 
 class EntryPointTests(unittest.TestCase):
@@ -1045,10 +1000,7 @@ class DoctorProtocolCheckTests(unittest.TestCase):
         # and Windows will not delete a directory while a handle is still open in it.
         self.addCleanup(_reset_logging)
         self.home = Path(self.temp.name)
-        # doctor looks at the Codex home (its writer-lock directory, and the compatibility
-        # check) and lists the engine directory: both are this test's own, never the real ones.
-        scratch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.home / "no-codex"),
-                                          "CODEX_HOME": str(self.home / "codex")})
+        scratch = patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(self.home / "desktop")})
         scratch.start()
         self.addCleanup(scratch.stop)
 
@@ -1056,14 +1008,7 @@ class DoctorProtocolCheckTests(unittest.TestCase):
         from antigravity_auto_resume import cli
         args = cli.build_parser().parse_args(["--home", str(self.home), "--quiet", "doctor"])
         out = io.StringIO()
-        backend = MagicMock()
-        backend.codex_exe = "codex.exe"
-        backend.engine_version = "0.0.0"
-        backend.engine_verified = True
-        backend.app_identity.return_value = None
-        with patch.object(cli.App, "backend", return_value=backend), \
-             patch.object(cli.App, "watcher_running", return_value=False), \
-             patch.object(cli.App, "source", return_value=MagicMock()), \
+        with patch.object(cli.App, "watcher_running", return_value=False), \
              patch.object(cli.startup, "protocol_value", return_value=registered), \
              contextlib.redirect_stdout(out):
             cli.cmd_doctor(args)

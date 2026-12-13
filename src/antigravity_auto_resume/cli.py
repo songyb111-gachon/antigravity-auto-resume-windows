@@ -36,10 +36,8 @@ from .commands.install import (cmd_diagnostics, cmd_downgrade_state, cmd_install
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=PROG, description="Local-only Codex usage-limit auto-resume for loaded Windows ChatGPT app threads.")
+    parser = argparse.ArgumentParser(prog=PROG, description="Local usage-limit recovery for Antigravity Desktop conversations on Windows.")
     parser.add_argument("--home", help="root for owned config/ and logs/ (default: project directory or %s)" % config.ENV_HOME)
-    parser.add_argument("--codex-exe", help="explicit official codex.exe (default: discovered under %%LOCALAPPDATA%%\\OpenAI\\Codex\\bin)")
-    parser.add_argument("--codex-home", help="Codex state directory (default: CODEX_HOME or %%USERPROFILE%%\\.codex)")
     parser.add_argument("--quiet", action="store_true", help="do not mirror log lines to stderr")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -80,12 +78,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--keep-state", action="store_true",
                    help="keep settings and pending recoveries, so re-installing picks them up")
 
-    sub.add_parser("doctor", help="verify official engine, desktop app pairing and adapters (read-only)")
+    sub.add_parser("doctor", help="check Desktop history, relay and watcher (read-only)")
 
-    p = sub.add_parser("compat", help="what the Codex Compatibility Registry says about this engine")
+    p = sub.add_parser("compat", help="show the Desktop relay and history state")
     p.add_argument("--live", action="store_true",
-                   help="check now (runs codex --version and codex queue --help) instead of "
-                        "reading the watcher's report; nothing is written")
+                   help="check the relay and history now")
     p.add_argument("--import", dest="import_file", metavar="FILE",
                    help="validate a registry document and, if it passes, make it the local "
                         "cache (the offline way to do what the Diagnostics refresh does)")

@@ -1,6 +1,6 @@
 """The composition root: everything the product is wired out of, built once and handed round.
 
-The log, the settings, the state, the Codex reader, the Windows backend, the engine, the icon
+The log, the settings, the state, the Desktop reader, the relay backend, the engine, the icon
 and the notifications are all opened here and only here, so a caller is handed what it uses
 instead of reaching for it. What the watcher then does with them is `runtime/loop.py`, mixed
 into this class.
@@ -10,6 +10,7 @@ and a card's button alike, so everything one watcher does is asked of the same p
 """
 from __future__ import annotations
 
+from functools import cached_property
 import logging
 import os
 from pathlib import Path
@@ -19,59 +20,28 @@ import time
 import traceback
 import uuid
 
-from .. import (compatio, config, edition, l10n, managed, needsyou, notice_kinds, notifier, notify, oncewords,
+from .. import (config, edition, l10n, managed, needsyou, notice_kinds, notifier, notify, oncewords,
                settings as policy)
-from ..codex import LocalSource
-from ..codex import layout as codex_layout
-from ..codex.chains import memory as chain_memory
-from ..codex.pairing import app_engines, official_engine
+from ..antigravity import AntigravitySource, paths as desktop
+from ..antigravity import relay, usage
+from ..antigravity.transport import AntigravityBackend
+from ..domain.errors import AdapterError
 from ..domain.plug import DEFER, EXTRA, Surface, guard
 from ..engine import Engine
 from ..logbook import LOGGER_NAME, EngineLog, setup_logging
 from ..openstate import open_state
 from ..store import SCHEMA_VERSION, Store, StoreError
-from ..win import network
-from ..windows import AdapterError, Backend, HomeLock, Mutex, StopEvent, WakeEvent
+from ..win import folderid, network
+from ..win.homelock import HomeLock
+from ..win.sync import Mutex, StopEvent, WakeEvent
+from .homes import desktop_home
 from .loop import EXIT_BUSY, EXIT_ERROR, EXIT_MEMORY_GUARD, EXIT_OK, EXIT_SCHEMA_NEWER, WatchLoop  # noqa: F401
 from .plugnotices import PlugNotices
 from .toasts import Toasts
 
 
-# What the log says about the engine it just accepted, in the word the gate reads for it -
-# from the registry data in force (compatio.engine_word), the bundled baseline and an
-# imported cache alike, so it never contradicts the compatibility line that follows it.
-ENGINE_LOG_WORDS = {
-    "verified": "is verified: its local checks pass, and the registry data in force verifies "
-                "this build",
-    "structurally_compatible": "is compatible: its local checks pass (`codex queue` still "
-                               "offers --thread/--message), and the registry data in force "
-                               "does not verify this build",
-    "incompatible": "passes its local checks, but the registry data in force marks it "
-                    "incompatible; nothing is sent while that data is in force",
-    "checked": "is checked: its local checks pass, and the registry data in force records the "
-               "maintainer's checks passing on this build; no real recovery has verified it yet",
-}
-ENGINE_LOG_CHECKS_ONLY = "passes its local checks (`codex queue` still offers --thread/--message)"
-
-# v0.6.13: while the app runs its Codex server from another official build and the watcher still
-# holds the one it found - that build failed its checks when it looked, as `codex --version` can
-# while an update is still writing it - it looks again after a minute, then twice as long each
-# time, up to every 15 minutes (App.engine_moved). A change is looked for at once.
-ELSEWHERE_FIRST_WAIT = 60
-ELSEWHERE_LONGEST_WAIT = 15 * 60
-
-
-def _file_stamp(path):
-    """Which file stands at `path`: its size and write time, or None when there is none."""
-    try:
-        stat = os.stat(path)
-    except OSError:
-        return None
-    return (stat.st_size, stat.st_mtime_ns)
-
-
 class App(WatchLoop, PlugNotices):
-    def __init__(self, paths: config.Paths, *, codex_exe=None, codex_home=None, console=False, enable_logging=True,
+    def __init__(self, paths: config.Paths, *, desktop_home=None, console=False, enable_logging=True,
                  log_mark=""):
         self.paths = paths
         if enable_logging:
@@ -107,30 +77,13 @@ class App(WatchLoop, PlugNotices):
         self._inbox = notifier.Inbox()
         # v0.6.11: notices about the watcher itself - the memory guard's - off the tick path.
         self._watcher_toasts = None
-        self._codex_exe_arg = codex_exe
-        self._codex_exe_override = codex_exe or self.settings.get("codex_exe")
-        self.codex_home = Path(codex_home).resolve() if codex_home else config.codex_home()
-        # Fixed at construction, so what the lock protects cannot move under a running
-        # process when its environment is edited.
+        self._desktop_home_override = desktop_home
         self.lock_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "antigravity-auto-resume" / "homes"
         self._backend = None
-        self._backend_stamp = None
-        # v0.6.13: the official engines the app main ran instead of the one found, each with its file's
-        # stamp, the last time that made the watcher look again - so it looks at once per change - and
-        # when, on the monotonic clock, it looks again while that change stands, and after how long.
-        self._elsewhere_seen = frozenset()
-        self._elsewhere_due = 0.0
-        self._elsewhere_wait = ELSEWHERE_FIRST_WAIT
-        # What discovery found for each candidate on its last attempt, and the Compatibility
-        # Registry's evaluator with the word the engine's gate reads (None until it first runs).
-        self._discovery = {}
-        self._compat = None
-        self._engine_state = None
         self._settings_stamp_seen = self._settings_stamp() if self._settings_good else False
         self._home_lock = None
         self._plug = None
-        # v0.6.15-beta: the one dispatch lock of this watcher, handed to every engine it builds (one per
-        # Codex home it watches, runtime/homes.py): a send and the watch of a record are never made at once.
+        # A send and the watch of a record must never run at the same time.
         self._dispatch_lock = threading.RLock()
 
     @property
@@ -152,159 +105,33 @@ class App(WatchLoop, PlugNotices):
         """
         return open_state(self.paths.state_dir, legacy="never", check=check, hold_while_installing=True)
 
-    def backend(self) -> Backend:
+    @cached_property
+    def desktop_home(self) -> Path | None:
+        """Resolve the home once, after the start of the watcher has taken the mutex."""
+        return desktop_home(self._desktop_home_override)
+
+    def relay_status(self):
+        return relay.relay_status(home=self.paths.home)
+
+    def backend(self) -> AntigravityBackend:
+        if self.desktop_home is None:
+            raise AdapterError("home_unavailable")
         if self._backend is None:
-            discovery = {}
-
-            def compatible(path):
-                probe = Backend(self.codex_home, path)
-                try:
-                    probe._compatible()
-                finally:
-                    # Kept for the Compatibility Registry, so a refusal by a failed check can
-                    # be reported as what it is. The decision itself is unchanged.
-                    discovery[str(path)] = probe.last_checks()
-            asked = []
-
-            def running():
-                # v0.6.13: asked only where several official builds pass, v0.6.21 (#58) also where none in bin
-                asked.append(True)  # does or the app was seen serving from another engine (discover_codex_exe).
-                return app_engines()
-            try:
-                exe = config.discover_codex_exe(self._codex_exe_override, compatible, running=running,
-                                                ask_app=bool(self._elsewhere_seen), ask_app_if_none=True)
-            finally:
-                self._discovery = discovery
-            if asked:
-                self.logger.info("the ChatGPT app was asked which Codex server it runs; where more than one official "
-                                 "Codex engine passes the engine checks, the one it runs is the one driven")
-            backend = Backend(self.codex_home, exe)
-            # v0.6.26 (update resilience #9): a named engine is never second-guessed; the backend says so where the app
-            # runs another official one (Backend.app_unmatched_reason).
-            backend.named_engine = bool(self._codex_exe_override or os.environ.get(config.ENV_CODEX_EXE))
-            # Discovery probed a throwaway instance; run the check on the one we keep so
-            # engine_version/engine_verified are populated for status, doctor and logs.
-            backend._compatible()
-            try:
-                word = compatio.engine_word(self.paths, backend.engine_version)
-            except Exception:
-                word = None
-            self.logger.info("engine %s %s. Delivery is still proven per interruption before "
-                             "anything is marked resumed.", backend.engine_version,
-                             ENGINE_LOG_WORDS.get(word, ENGINE_LOG_CHECKS_ONLY))
-            self._backend = backend
-            self._backend_stamp = _file_stamp(backend.codex_exe)
-            # v0.6.11: the edition's plug is told the Codex found here, so that a capability's
-            # own session is with this very Codex and home - the setting, the arguments and
-            # discovery's choice included - and not one it found for itself. NULL is told nothing.
-            self.plug.codex(backend.codex_exe, backend.codex_home)
+            self._backend = AntigravityBackend(self.desktop_home, product_home=self.paths.home)
         return self._backend
 
-    def engine_moved(self) -> bool:
-        """Whether the codex.exe the backend was built on is no longer that file; if so, drop it.
-
-        Discovery runs once per backend, and Codex replaces its engine when it updates: on
-        2026-10-07 the app (26.930) restarted into a new bin/<hex> folder and emptied the old
-        one, and from then on the watcher paired the app with a server at a path no process
-        ran - every recovery waited, "ChatGPT app or its Codex server not running", until the
-        watcher was restarted. A file gone from its path, or another file at it, means the
-        next build discovers again, every engine check included; the same file means nothing -
-        unless the app's own pairing found the app main running its server from another
-        official engine and none at this path (v0.6.13, `_served_elsewhere`): at once for each
-        change, and again, less and less often, while that change stands.
-        """
-        if self._backend is None:
-            return False
-        if _file_stamp(self._backend.codex_exe) != self._backend_stamp:
-            self.logger.info("the Codex engine found earlier is gone or was replaced; looking for it again")
-        else:
-            # v0.6.13: the same file, but the app runs its server from another official build - an
-            # update that kept the old folder. At once for each change. A build that then failed its
-            # checks - `codex --version` can fail while an update is still writing it - is looked for
-            # again while the change stands, after ELSEWHERE_FIRST_WAIT and then twice as long each
-            # time up to ELSEWHERE_LONGEST_WAIT: tried again, so that recovery never waits for the
-            # watcher to restart, but never on every tick.
-            elsewhere = self._served_elsewhere()
-            if not elsewhere:
-                return False
-            now = time.monotonic()
-            if elsewhere != self._elsewhere_seen:
-                self._elsewhere_wait = ELSEWHERE_FIRST_WAIT
-            elif now < self._elsewhere_due:
-                return False
-            else:
-                self._elsewhere_wait = min(self._elsewhere_wait * 2, ELSEWHERE_LONGEST_WAIT)
-            self._elsewhere_seen = elsewhere
-            self._elsewhere_due = now + self._elsewhere_wait
-            self.logger.info("the ChatGPT app runs its Codex server from another official Codex engine "
-                             "than the one found earlier; looking for it again")
-        self._backend = None
-        self._discovery = {}
-        return True
-
-    def _served_elsewhere(self) -> frozenset:
-        """The official engines (E1, codex/pairing.py official_engine: in bin, or v0.6.21 signed by OpenAI) the app
-        main ran as its children the last time the pairing found none at the held path, each with its file's stamp;
-        nothing where an engine was named (--codex-exe, the setting or the environment), which is never
-        second-guessed, and nothing that is not there or cannot be read. v0.6.26 final (S5): where core's own pairing
-        looked at none - nothing waits - those the edition plug's own looks found (its `served_elsewhere`; NULL none)."""
-        served = getattr(self._backend, "served_elsewhere", None)
-        try:
-            served = served or getattr(getattr(getattr(self, "_plug", None), "plug", None), "served_elsewhere", None)
-        except Exception:
-            served = None
-        if not served or self._codex_exe_override or os.environ.get(config.ENV_CODEX_EXE):
-            return frozenset()
-        stamps = {os.path.normcase(str(path)): _file_stamp(path) for path in served if official_engine(path)[0]}
-        return frozenset((key, stamp) for key, stamp in stamps.items() if stamp is not None)
+    def source(self) -> AntigravitySource:
+        if self.desktop_home is None:
+            raise AdapterError("home_unavailable")
+        return AntigravitySource(self.desktop_home)
 
     def engine_state(self) -> str:
-        """The word the engine's `engine_compatible` gate reads, and the heartbeat stores.
-
-        From the Compatibility Registry once the watcher has evaluated it: the backend it
-        drives, the checks that backend passed, and the registry data in force. Before
-        that - a per-call process, or the moment before the first evaluation - the answer
-        the product always gave, which is the same word for every case that exists today.
-        """
-        if self._engine_state is not None:
-            return self._engine_state
-        backend = self._backend
-        if backend is None:
-            return "unknown"
-        return "verified" if getattr(backend, "engine_verified", False) else "structurally_compatible"
-
-    def _compatibility_tick(self) -> None:
-        """Evaluate compatibility for this tick and write the report. Never ends the watcher.
-
-        A failure here fails closed: the gate reads `unknown`, so nothing is sent on the
-        strength of a check that did not run, and nothing already sent is touched.
-        """
-        try:
-            if self._compat is None:
-                explicit = self._codex_exe_override or os.environ.get(config.ENV_CODEX_EXE) or None
-                self._compat = compatio.Evaluator(self.paths, self.codex_home, log=self.logger.info,
-                                                  explicit=explicit)
-            self._engine_state = self._compat.tick(self._backend, self._discovery)
-        except Exception:
-            self._engine_state = "unknown"
-            self._record_failure("compatibility check")
-        self._layout_look()
-
-    def _layout_look(self) -> None:
-        """v0.6.26 (update resilience #6, #11): the backend's last process layout (codex/layout.py), said and kept when
-        the engine's file stamp or the app's package version changes, and the last one that paired kept across this
-        product's own update. It decides nothing; a failure is never the watcher's."""
-        try:
-            if getattr(self, "_layout", None) is None:
-                self._layout = codex_layout.Watch(self.paths.codex_layout_file, config.version(), self.logger.info)
-            backend = self._backend
-            self._layout.look(getattr(backend, "layout", None), stamp=self._backend_stamp,
-                              engine_version=getattr(backend, "engine_version", None))
-        except Exception:
-            pass
-
-    def source(self) -> LocalSource:
-        return LocalSource(self.codex_home, chains=chain_memory(self.paths.split_chains_file))
+        """The existing engine gate's word for the relay's current availability."""
+        state, identity = self.relay_status()
+        safe, _ = usage.ai_credits_spend_prevented()
+        if self.desktop_home is not None and state == "on" and identity is not None and safe is True:
+            return "structurally_compatible"
+        return "unknown"
 
     def engine(self, store: Store, *, dispatch_lock=None) -> Engine:
         if not self._settings_good:
@@ -312,12 +139,11 @@ class App(WatchLoop, PlugNotices):
             self.refresh_settings(None)
             if not self._settings_good:
                 raise policy.Unreadable("not read yet", True)
-            if self._backend is None:
-                self._codex_exe_override = self._codex_exe_arg or self.settings.get("codex_exe")
         source = self.source()
         kwargs = {"log": EngineLog(self.logger), "notify": Toasts(self._notifier(source), self.logger),
                   "language": l10n.current(), "engine_state": self.engine_state,
-                  "home_lock": lambda: self._home_lock is not None and self._home_lock.held,
+                  "home_key": desktop.record_home_key(source.home),
+                  "home_lock": self._holds_desktop_home,
                   # v0.6.11: asked only while Wait for an internet connection is on (power.py).
                   "connectivity": network.internet}
         kwargs["dispatch_lock"] = dispatch_lock if dispatch_lock is not None else self.dispatch_lock
@@ -431,9 +257,6 @@ class App(WatchLoop, PlugNotices):
         self.settings = values
         if engine is not None:
             engine.apply_policy(self._stored, held)
-            homes = getattr(self, "_homes", None)
-            if homes is not None:
-                homes.apply_policy(self._stored, held)
             self._observe_only(engine)
             self._managed_pause(engine)
         from ..ui import popup
@@ -556,32 +379,15 @@ class App(WatchLoop, PlugNotices):
         return WakeEvent(str(self.paths.state_dir))
 
     def home_lock(self) -> HomeLock:
-        return HomeLock(self.codex_home, self.lock_dir)
+        if self.desktop_home is None:
+            raise AdapterError("home_unavailable")
+        return HomeLock(self.desktop_home, self.lock_dir)
 
-    # ------------------------------------------------------------ other Codex homes (v0.6.15-beta)
-    def extra_home_lock(self, path) -> HomeLock:
-        """The lock of a Codex home Settings add: by its path and its folder's identity, never by one alone."""
-        return HomeLock(path, self.lock_dir, require_identity=True)
-
-    def home_source(self, path) -> LocalSource:
-        return LocalSource(path, chains=chain_memory(self.paths.split_chains_file))
-
-    @staticmethod
-    def home_backend(path, codex_exe) -> Backend:
-        """A backend whose CODEX_HOME is that home, on the codex.exe the default home's discovery found - one
-        engine binary for all, so the compatibility evaluation, made against the default home, stays one."""
-        return Backend(path, codex_exe, require_holder=True)
-
-    def home_engine(self, store: Store, source, backend, key, held) -> Engine:
-        """The engine of a Codex home other than the default (runtime/homes.py): the NULL plug - the advanced
-        edition acts on the default home only - the watcher's one dispatch lock, that home's key, reader,
-        backend and lock, and the policy every engine has."""
-        engine = Engine(store, source, backend, plug=None, dispatch_lock=self.dispatch_lock, home_key=key,
-                        log=EngineLog(self.logger), notify=Toasts(self._notifier(source), self.logger),
-                        language=l10n.current(), engine_state=self.engine_state, home_lock=held, options=Engine.WATCHER_OPTIONS,
-                        connectivity=network.internet, once_words=oncewords.OnceWords.of(self.paths))
-        engine.apply_policy(self._stored, self.managed)
-        return engine
+    def _holds_desktop_home(self) -> bool:
+        # A folder created or replaced after the lock was acquired cannot inherit its identity lock.
+        held = self._home_lock
+        return (held is not None and held.held and held.identity is not None
+                and folderid.identity(self.desktop_home) == held.identity)
 
     def watcher_running(self) -> bool | None:
         """True/False, or None when the probe itself is unavailable."""

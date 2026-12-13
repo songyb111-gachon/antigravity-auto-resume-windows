@@ -33,7 +33,7 @@ class SettingsUnreadableTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.watcher = Watcher(Path(temp.name) / "product")
-        stub = patch.object(loop, "app_running_now", return_value=True)
+        stub = patch.object(Watcher, "relay_status", return_value=("on", (1234, 500.0)), create=True)
         stub.start()
         self.addCleanup(stub.stop)
 

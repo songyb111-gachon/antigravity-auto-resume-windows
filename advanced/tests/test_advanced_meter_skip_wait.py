@@ -1,30 +1,99 @@
-"""v0.6.26 final: a usage meter look that did not read spaces the next one by SKIP_WAIT, and keeps its checked backend.
+"""The legacy meter keeps its interval after a skipped look and reuses its checked backend.
 
-Until now a look that skipped (the app closed, unmatched, or no engine) left nothing to space the next look by, so the
-meter looked on every core tick - every 30 seconds - and each look made a new Backend, which ran the engine checks'
-codex.exe children again, and read a process list: about 2,880 looks a day on a PC where the app is simply closed. Now
-the next look after a skip waits SKIP_WAIT (a minute, not the poll spacing: the meter still reads within about a minute
-of the app opening or of core taking up the engine it serves from), and the backend made for the engine the watcher
-told is kept until it tells another, so its checks probe the engine again only where its file changed.
-
-The same stubs as test_advanced_meter_engine_elsewhere: nothing real is read, and no real codex.exe starts.
-
-    ANTIGRAVITY_AR_EDITION=advanced PYTHONPATH="src;advanced/src;advanced/tests;tests" python -m unittest test_advanced_meter_skip_wait
+The adapter receives a scratch engine and fake App Server replies. Desktop production
+routing keeps the Codex meter disconnected.
 """
 from __future__ import annotations
 
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 for _entry in (Path(__file__).resolve().parents[2] / "tests", Path(__file__).resolve().parent):
     if str(_entry) not in sys.path:
         sys.path.insert(0, str(_entry))
 
-from test_advanced_meter_engine_elsewhere import NOW, MeterCase  # noqa: E402
-from test_engine_moved import key  # noqa: E402
+from test_signed_engine import SignedEngineCase  # noqa: E402
+from antigravity_auto_resume.codex import pairing  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
+from antigravity_auto_resume_advanced.codex import inuse, protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine import usage  # noqa: E402
+
+
+NOW = 1_700_000_000
+
+
+def reply():
+    """An account/rateLimits/read answer as Codex gives one: a five-hour and a weekly window."""
+    return {"rateLimitsByLimitId": {"codex": {
+        "primary": {"usedPercent": 40.0, "windowDurationMins": 300, "resetsAt": NOW + 3600},
+        "secondary": {"usedPercent": 20.0, "windowDurationMins": 10080, "resetsAt": NOW + 86400}}}}
+
+
+class Handle:
+    def __init__(self):
+        self.saved = []
+
+    def on(self):
+        return True
+
+    def rows(self):
+        return {}
+
+    def save(self, found):
+        self.saved.append(found)
+
+
+class Scoped:
+    def __init__(self):
+        self.counted, self.meter = [], Handle()
+
+    def now(self):
+        return float(NOW)
+
+    def options(self):
+        return {}
+
+    def armed(self, _name):
+        return False
+
+    def count(self, code):
+        self.counted.append(code)
+
+
+class MeterCase(SignedEngineCase):
+    """Exercise the legacy meter on an explicitly provided scratch backend."""
+
+    def setUp(self):
+        super().setUp()
+        paths = self.fixture.paths
+        inuse.tell(paths, self.first.codex_exe, self.first.codex_home)
+        self.addCleanup(inuse.forget, paths)
+        holders = patch.object(pairing, "resource_users", return_value=[])
+        holders.start()
+        self.addCleanup(holders.stop)
+        self.meter = usage.UsageMeter(paths)
+        self.scoped = Scoped()
+        self.meter.bind(self.scoped)
+        self.opened = []
+        case = self
+
+        class Session:
+            def __init__(self, backend, capability=None, **_kwargs):
+                case.opened.append(Path(backend.codex_exe))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def call(self, _method, _params):
+                return reply()
+        stub = patch.object(protocol, "Session", Session)
+        stub.start()
+        self.addCleanup(stub.stop)
 
 
 class SpacedCase(MeterCase):
@@ -80,16 +149,6 @@ class SkipWaitTests(SpacedCase):
         self.assertEqual(self.opened, [self.first.codex_exe])
         self.assertFalse(self.meter_tick(usage.SKIP_WAIT + 2 * usage.SKIP_WAIT), "a read did not keep its spacing")
 
-    def test_the_live_case_reads_within_a_wait_of_core_moving_the_engine(self):
-        self.serve(self.package)
-        self.assertTrue(self.meter_tick(0))
-        self.assertTrue(self.tick(0), "core did not look for its engine again")
-        self.assertEqual(self.told(), self.package)
-        self.assertFalse(self.meter_tick(30))
-        self.assertTrue(self.meter_tick(usage.SKIP_WAIT + 1))
-        self.assertEqual(self.scoped.counted, ["unmatched", "read"])
-        self.assertEqual(self.opened, [self.package])
-        self.assertIn(key(self.package), {key(path) for path in self.codex.builds})
 
 
 if __name__ == "__main__":

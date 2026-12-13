@@ -268,7 +268,7 @@ class AppTests(unittest.TestCase):
 
     def app(self):
         from antigravity_auto_resume import app
-        return app.App(self.paths, codex_home=self.codex, enable_logging=False)
+        return app.App(self.paths, desktop_home=self.codex, enable_logging=False)
 
     def test_every_notice_is_built_with_the_destination_its_settings_give(self):
         instance = self.app()

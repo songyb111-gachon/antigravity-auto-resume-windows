@@ -34,7 +34,8 @@ class DetectionTests(EngineCase):
         super().setUp()
         self.watcher = Watcher(self.root / "product")
         self.runs = True
-        stub = patch.object(loop, "app_running_now", side_effect=lambda: self.runs)
+        stub = patch.object(Watcher, "relay_status",
+                            side_effect=lambda: ("on", (1234, 500.0)) if self.runs else ("off", None), create=True)
         stub.start()
         self.addCleanup(stub.stop)
 

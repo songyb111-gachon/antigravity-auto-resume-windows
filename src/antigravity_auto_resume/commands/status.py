@@ -1,8 +1,4 @@
-"""What the watcher is doing, what is wrong with it, and what Codex it is running against.
-
-`status` is the short answer, `doctor` the long one, and `compat` the Compatibility Registry's
-view of the engine in force.
-"""
+"""Watcher state and the Antigravity Desktop relay it uses."""
 from __future__ import annotations
 
 import json
@@ -11,8 +7,7 @@ from pathlib import Path
 
 from .. import compat, compatio, config, machine, startup
 from ..app import EXIT_ERROR, EXIT_OK
-from ..codex.errors import HistoryNotYet
-from ..codex.pairing import app_running_now
+from ..antigravity import paths as desktop, usage
 from ..domain.plug import Surface
 from ..logbook import format_local
 from ..store import StoreError
@@ -58,19 +53,8 @@ def cmd_status(args) -> int:
         _print("login autostart  : %s" % ("registered" if value else "not registered"))
     except startup.StartupError:
         _print("login autostart  : unavailable")
-    try:
-        backend = app.backend()
-        _print("codex engine     : %s" % backend.codex_exe)
-        _print("engine version   : %s  (%s)" % (backend.engine_version, _engine_words(app, backend)[0]))
-        identity, looked = _app_paired(app, backend)
-        elsewhere = "; %s" % ELSEWHERE_SHORT if identity and looked.codex_exe != backend.codex_exe else ""
-        _print("ChatGPT app      : %s" % ("running (pid %d, codex server pid %d%s)"
-                                          % (identity["pid"], identity["server"]["pid"], elsewhere) if identity
-                                          else UNMATCHED_APP if looked.app_look == "unmatched" else "not running / not paired"))
-    except (config.ConfigError, AdapterError) as exc:
-        _print("codex engine     : unavailable (%s)" % exc)
-    view = compatio.reader_view(app.paths, settings=app.settings)
-    _print("compatibility    : %s (%s)" % (view["overall"], _view_status(view)))
+    for line, _ in _desktop_lines(app):
+        _print(line)
     _print("pending          : %d" % len(pending))
     for state in sorted(counts):
         _print("  %-22s %d" % (state, counts[state]))
@@ -80,26 +64,28 @@ def cmd_status(args) -> int:
     return EXIT_OK
 
 
-# #58's follow-up: the app runs, and the look found no server of its at the configured engine.
-UNMATCHED_APP = "running, but its Codex server could not be matched"
-# v0.6.24 final: the app serves from another official engine than the one found first, which the watcher takes up.
-ELSEWHERE_SHORT = "its server runs from another official Codex engine, which the watcher takes up"
-# The health check's checks, counted for the setup window's bar while install.ps1 runs it (progress).
+# The health check's checks, counted for the setup window's bar during installation.
 DOCTOR_CHECKS = 8
-# v0.6.26 (update resilience, proposal 8): the app simply closed is no failure - the watcher finds its server, and an
-# engine the app carries, when it opens - and the line that says so says it is not a problem.
-CLOSED_APP = "not running (not a problem: recoveries wait until it opens)"
-CLOSED_ENGINE = "not found while the ChatGPT app is closed (not a problem: it is looked for again when the app opens)"
-# v0.6.26 final: a fresh home's history - none yet, and no conversation in its state - is no failure: Codex makes it with
-# the first conversation it saves (codex/errors.py HistoryNotYet). A home with a conversation and no history still fails.
-HISTORY_NOT_YET = "not created yet (Codex makes it with the first saved conversation)"
-# The health check's last line where a check failed, which the installer's last word repeats (install.ps1).
 PROBLEM = "health check     : problem - "
 
 
-def _app_closed():
-    """Whether no process of the Codex app's package runs now - False too where that cannot be told."""
-    return app_running_now() is False
+def _desktop_lines(app):
+    """The local Desktop home, relay and history. Neither the app nor the CLI is started."""
+    home = app.desktop_home
+    yield "Antigravity home : %s" % (home or "unavailable"), home is None
+    state, identity = app.relay_status()
+    yield "Desktop relay    : %s" % state, False
+    identity_word = "pid %d, started %s" % (identity[0], format_local(identity[1])) if identity else "unavailable"
+    yield "relay identity   : " + identity_word, False
+    if home is None or not desktop.summaries_db(home).is_file():
+        yield "local history    : unavailable", False
+    else:
+        try:
+            app.source().conversations()
+        except Exception as exc:
+            yield "local history    : FAIL (%s)" % type(exc).__name__, True
+        else:
+            yield "local history    : readable", False
 
 
 def _autostart_line():
@@ -120,26 +106,6 @@ def _autostart_line():
         return True, "autostart        : unavailable (%s)" % type(exc).__name__
 
 
-def _app_paired(app, backend):
-    """(identity, backend): the app's pairing as the watcher reaches it, and the backend whose look that was.
-
-    v0.6.24 final: right after a restart the app can run its server from another official Codex engine (in bin, or in
-    its own package and signed by OpenAI, #58) than the one discovery found first - on the owner's PC the package's
-    0.169.1 beside bin's 0.167.0-alpha.4.1 - and the watcher then looks for its engine again (App.engine_moved) and
-    pairs with that one. A check that judged the first pairing alone said "could not be matched" after every install
-    and repair, of an app the watcher recovers with a moment later. So it takes the same look again first: the same
-    rule (official_engine; a named engine is never second-guessed), the same discovery, every engine check included.
-    A server it does not find that way - not official, unsigned, unreadable, failing its checks - stays unmatched."""
-    identity = backend.app_identity()
-    if identity or not app.engine_moved():
-        return identity, backend
-    try:
-        again = app.backend()
-    except (config.ConfigError, AdapterError):
-        return None, backend
-    return again.app_identity(), again
-
-
 def cmd_doctor(args) -> int:
     app = _app(args)
     # v0.6.26: every failing line, so the last one can name the first (PROBLEM), which the installer's last word repeats.
@@ -148,76 +114,15 @@ def cmd_doctor(args) -> int:
     def fail(line):
         failed.append(line)
         _print(line)
-    try:
-        backend = app.backend()
-        _print("codex.exe        : %s" % backend.codex_exe)
-        _print("engine version   : %s (%s)" % (backend.engine_version, _engine_words(app, backend)[1]))
-    except (config.ConfigError, AdapterError) as exc:
-        if not _app_closed():
-            fail("codex.exe        : FAIL (%s)" % exc)
-            _print(PROBLEM + " ".join(failed[0].split()))
-            return EXIT_ERROR
-        # v0.6.26: an engine the app carries is found when the app opens (E1); the checks of an engine wait for it.
-        backend = None
-        _print("codex.exe        : " + CLOSED_ENGINE)
-    if backend is not None:
-        progress("check", 1, DOCTOR_CHECKS)
-        # Checked now, against the backend just probed; never written - the report on disk is
-        # the watcher's alone. Read-only against Codex's state, like everything here.
-        try:
-            live = compatio.live_view(app.paths, app.codex_home, backend=backend, discovery={},
-                                      source=app.source())
-        except Exception as exc:
-            live = None
-            _print("compatibility    : unavailable (%s)" % type(exc).__name__)
-        if live is not None:
-            _print("compatibility    : %s (checked now)" % live["overall"])
-            for line in _capability_lines(live, only_problems=True):
-                _print(line)
-            if live["overall"] in ("incompatible", "failed_here"):
-                failed.append("compatibility    : %s (checked now)" % live["overall"])
-        progress("check", 2, DOCTOR_CHECKS)
-        report = compatio.reader_view(app.paths, settings=app.settings)
-        _print("watcher's report : %s (%s)" % (report["overall"], _view_status(report)))
-        # Beside the version, and never a verdict: `failed` is not touched by it.
-        _print("reported         : %s" % _reported_words(live if live is not None else report))
-        progress("check", 3, DOCTOR_CHECKS)
-        _print("codex home       : %s" % app.codex_home)
-        identity, looked = _app_paired(app, backend)
-        if identity:
-            _print("ChatGPT app      : main pid %d, codex app-server pid %d" % (identity["pid"], identity["server"]["pid"]))
-            if looked.codex_exe != backend.codex_exe:
-                # Not a problem: the engine the watcher pairs with on its next look, named as codex.exe names the first.
-                _print("                   %s: %s (%s)" % (ELSEWHERE_SHORT, looked.codex_exe, looked.engine_version))
-        elif looked.app_look == "closed":
-            # v0.6.26: the look just taken found no process of the app's package at all - no failure (U4).
-            _print("ChatGPT app      : " + CLOSED_APP)
-        else:
-            fail("ChatGPT app      : %s" % (UNMATCHED_APP if looked.app_look == "unmatched"
-                                            else "not running or not paired with the configured engine"))
-        progress("check", 4, DOCTOR_CHECKS)
+    for done, (line, failed_check) in enumerate(_desktop_lines(app), start=1):
+        (fail if failed_check else _print)(line)
+        progress("check", done, DOCTOR_CHECKS)
     running = app.watcher_running()
     _print("watcher mutex    : %s" % {True: "held by a running watcher", False: "free", None: "unavailable"}[running])
     progress("check", 5, DOCTOR_CHECKS)
-    try:
-        lock_dir = app.codex_home / "thread-writer-locks"
-        probe = lock_dir / ".coordination.lock"
-        if probe.exists():
-            resource_users(probe)
-            _print("restart manager  : ok")
-        else:
-            _print("restart manager  : skipped (no coordination lock file)")
-    except AdapterError as exc:
-        fail("restart manager  : FAIL (%s)" % exc)
+    safe, _ = usage.ai_credits_spend_prevented()
+    _print("credit safety    : %s" % ("after the recorded quota reset" if safe is True else "unknown; recovery waits"))
     progress("check", 6, DOCTOR_CHECKS)
-    try:
-        app.source().latest_failures(_now() - 60)
-        _print("local history    : readable")
-    except HistoryNotYet:
-        _print("local history    : " + HISTORY_NOT_YET)
-    except Exception as exc:
-        fail("local history    : FAIL (%s)" % type(exc).__name__)
-    progress("check", 7, DOCTOR_CHECKS)
     # The notification's button goes through a registered URL protocol. If its target has
     # gone - an installation moved, or a temporary home that no longer exists - the button
     # silently does nothing, and nothing else in the product would ever mention it.
@@ -236,6 +141,7 @@ def cmd_doctor(args) -> int:
                 _print("notification action: registered")
     except startup.StartupError as exc:
         _print("notification action: unavailable (%s)" % exc)
+    progress("check", 7, DOCTOR_CHECKS)
     # v0.6.26, with the other registration: whether the watcher starts at the next sign-in (U5) - a Run value whose
     # interpreter or launcher is gone starts nothing, and nothing else would say so.
     good, line = _autostart_line()
@@ -346,23 +252,12 @@ def cmd_compat(args) -> int:
             return EXIT_OK
         _print("refused: %s; the existing cache was left as it was" % result["reason"])
         return EXIT_ERROR
-    if args.live:
-        explicit = app._codex_exe_override or os.environ.get(config.ENV_CODEX_EXE) or None
-        view = compatio.live_view(app.paths, app.codex_home, explicit=explicit)
-    else:
-        view = compatio.reader_view(app.paths, settings=app.settings)
     if args.json:
+        state, identity = app.relay_status()
+        view = {"home": str(app.desktop_home) if app.desktop_home is not None else None,
+                "relay": state, "identity": identity}
         _print(json.dumps(view, indent=2, ensure_ascii=False, allow_nan=False))
-        return EXIT_OK
-    _print("compatibility    : %s (%s)" % (view["overall"], "checked now" if view.get("live")
-                                             else _view_status(view)))
-    _print("engine version   : %s" % (view["engine"]["version"] or "not found"))
-    _print("reported         : %s" % _reported_words(view))
-    data = view.get("data") or {}
-    if data:
-        _print("registry data    : %s (bundled %s #%s, cache %s%s)" % (
-            data["source"], data["bundled"], data["bundled_sequence"], data["cache"],
-            " #%s" % data["cache_sequence"] if data.get("cache_sequence") is not None else ""))
-    for line in _capability_lines(view):
-        _print(line)
+    else:
+        for line, _ in _desktop_lines(app):
+            _print(line)
     return EXIT_OK

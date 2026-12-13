@@ -1,6 +1,6 @@
 """What the watcher does every few seconds, and how long it waits before doing it again.
 
-One tick reads what Codex recorded, registers what is new, sends what is due and reconciles
+One tick reads what Antigravity recorded, registers what is new, sends what is due and reconciles
 what was sent. The interval moves between `MIN_POLL` and `MAX_POLL` with how much there is to
 do, and the wake event cuts the wait short when somebody presses Retry now.
 
@@ -18,25 +18,19 @@ import time
 import traceback
 import uuid
 
-from pathlib import Path
-
-from .. import compatio, config, failures, l10n, machine, power
-from ..codex.pairing import app_running_now
-from ..codex import layout as codex_layout
-from ..codex.paths import DB_KINDS, newest_generation
+from .. import compatio, config, l10n, power
 from ..domain import public
 from ..engine import impossible
-from ..win.inventory import resource_users
 from ..settings import Unreadable
 from ..logbook import EngineLog
 from ..openstate import open_state
 from ..domain.vocabulary import KeepAwake, WatcherEnd
 from ..store import (SCHEMA_VERSION, RecordSchemaMismatch, StateFromNewerVersion, Store,
                      StoreError)
-from ..windows import AdapterError, Mutex, StopEvent, wait_any
+from ..domain.errors import AdapterError
+from ..win.sync import Mutex, StopEvent, wait_any
 from .afterwork import AfterWork
 from .health import Health
-from .homes import Homes
 from ..setaside import sweep as sweep_set_aside
 from .waking import Waking
 
@@ -58,20 +52,12 @@ MUTEX_RETRY_SECONDS = 0.25
 MIN_POLL = 5
 MAX_POLL = 3600
 DEFAULT_POLL = 30
-# While anything of ours may be sitting in Codex's queue, look this often.
+# While a relay submission still needs delivery proof, look this often.
 WATCH_SECONDS = 1.0
 # However often Retry Now is pressed, at most one extra tick per this many seconds.
 WAKE_COALESCE_SECONDS = 5.0
 # A store that cannot be opened is retried with a growing wait, up to this.
 OPEN_RETRY_MAX_SECONDS = 60.0
-# What the log says about the engine it just accepted, in the word the gate reads for it -
-# from the registry data in force (compatio.engine_word), the bundled baseline and an
-# imported cache alike, so it never contradicts the compatibility line that follows it.
-
-
-def _app_runs():
-    """Whether a process of the Codex app's package runs now, or None where the process list cannot be read."""
-    return app_running_now()
 
 
 class WatchLoop:
@@ -122,7 +108,7 @@ class WatchLoop:
                     try:
                         self._home_lock = self.home_lock().__enter__()
                     except AdapterError as exc:
-                        self.logger.info("another engine or process holds this Codex home (%s); "
+                        self.logger.info("another engine or process holds this Desktop home (%s); "
                                          "refusing to run (pid %d)", exc, os.getpid())
                         return EXIT_BUSY
                     try:
@@ -177,14 +163,12 @@ class WatchLoop:
             delay = min(delay * 2, OPEN_RETRY_MAX_SECONDS)
 
     def _heartbeat(self, store, session, started, ok, engine=None, awake=None, health=None):
-        homes = getattr(self, "_homes", None)
         try:
             store.heartbeat(time.time(), pid=os.getpid(), session_id=session, started_at=started,
                             ok=ok, engine_state=self.engine_state(), code_version=config.version(),
                             usage=self._new_reading(engine), awake_since=awake,
                             memory_peak=getattr(health, "peak", None), sign_in=getattr(health, "sign_in", None),
-                            booted_at=getattr(health, "booted_at", None),
-                            homes=homes.heartbeat() if homes is not None else None)
+                            booted_at=getattr(health, "booted_at", None))
         except Exception:
             pass    # the heartbeat reports health; it must never be the thing that fails
 
@@ -306,19 +290,15 @@ class WatchLoop:
         return reading
 
     def _between_ticks(self, stop, wake, engine, interval, last_tick):
-        """Wait for the next tick. Every second while anything of ours may be queued in
-        Codex, the watch runs on its own; a wake is honoured at most once per few
-        seconds. Returns 'stop', 'wake' or None."""
+        """Watch unconfirmed deliveries between ticks and coalesce Retry Now wakes."""
         deadline = time.monotonic() + interval
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return None
             watching = False
-            homes = getattr(self, "_homes", None)
             try:
                 watching = bool(getattr(engine, "watch_needed", lambda: False)())
-                watching = watching or bool(homes is not None and homes.watch_needed())
             except Exception:
                 watching = False
             fired = self._wait_for(stop, wake, min(remaining, WATCH_SECONDS) if watching else remaining)
@@ -332,12 +312,10 @@ class WatchLoop:
             if not watching:
                 return None             # the whole interval was waited in one go
             try:
-                if engine is not None:          # v0.6.18: none while it is rebuilt; the homes' watch still runs
+                if engine is not None:
                     engine.watch()
             except Exception:
                 self._record_failure("watch")
-            if homes is not None:
-                homes.watch()
 
     def _loop(self, mutex: Mutex, stop: StopEvent, wake=None, *, once: bool, poll: int | None) -> int:
         self.logger.info("watcher started (pid %d, state %s)", os.getpid(), self.paths.state_dir)
@@ -372,8 +350,6 @@ class WatchLoop:
         # v0.6.12: the power action after usage-limit recoveries, which reads nothing but its own file
         # until a person arms it - and is never asked in a single tick.
         afterwork = None if once else self._new_afterwork()
-        # v0.6.15-beta: the Codex homes Settings name beside the default one, each ticked after it (runtime/homes.py).
-        self._homes = Homes(self)
         try:
             while True:
                 ok = False
@@ -381,23 +357,11 @@ class WatchLoop:
                     # v0.6.18: a later version's schema marked readable from this one is used as it is (READABLE_FROM).
                     if store.schema_version() > SCHEMA_VERSION and store.readable_from() > SCHEMA_VERSION:
                         raise StateFromNewerVersion("newer schema")
-                    # Built lazily and retried: a transient codex.exe probe failure (an
-                    # antivirus scan or an in-progress Codex update at logon) must defer
-                    # this tick, never end the watcher for the whole session.
-                    # v0.6.13: and built again when Codex has moved or replaced its engine, which an
-                    # update does - discovery and every engine check then run as at the start.
-                    if engine is not None and self.engine_moved():
-                        engine = None
+                    # Retry a failed settings or adapter read at the next tick.
                     if engine is None:
-                        try:
-                            engine = self.engine(store)
-                        finally:
-                            # With or without an engine: a refused engine is reported as
-                            # what it is, and the gate's word is settled before any tick.
-                            self._compatibility_tick()
+                        engine = self.engine(store)
                     else:
                         self.refresh_settings(engine)
-                        self._compatibility_tick()
                     enabled = store.settings()["enabled"]
                     if enabled != last_enabled:
                         self.logger.info("auto-resume is %s", "enabled" if enabled else "disabled (kill switch active; no submissions)")
@@ -407,7 +371,6 @@ class WatchLoop:
                         waking.before(engine, self.settings)
                     engine.tick()
                     ok = True
-                    self._other_homes(store)
                 except (StateFromNewerVersion, RecordSchemaMismatch):
                     # A newer version's state, or its rows met mid-tick: never a corruption,
                     # and never something this version should keep trying to read.
@@ -421,9 +384,10 @@ class WatchLoop:
                 except StoreError:
                     self._record_failure("tick")
                 except Exception:
-                    self._record_failure("initialising Codex adapter" if engine is None else "tick")
+                    self._record_failure("initialising Antigravity adapter" if engine is None else "tick")
                 awake = self._keep_awake(waking, store, ok)
-                self._after_work(afterwork, store, engine, ok, waking)
+                # The Desktop reader cannot yet prove batch activity across a reboot.
+                self._after_work(afterwork, store, None, ok, waking)
                 # v0.6.11: after the tick, never inside it - its memory, and whether the guard stops it.
                 stopping = self._memory(health, guard=not once)
                 self._heartbeat(store, session, started, ok, engine, awake, health)
@@ -469,7 +433,6 @@ class WatchLoop:
                     self._record_failure("letting this PC sleep")
             if icon is not None:
                 icon.stop()
-            self._homes.close()
             self._ended(health, store, end)
             store.close()
             self.logger.info("watcher stopped")
@@ -477,41 +440,19 @@ class WatchLoop:
 
     # ------------------------------------------------------------------ whether recovery cannot work here (v0.6.26)
     def _self_check(self, store, engine, started):
-        """One tick of the watcher's judge of its own looks (engine/impossible.py), and what it says written beside the
-        heartbeat (impossible.NAME), only when that changed. The detection rules are counted every tick, the recovery
-        rules looked at once a minute, and only while a record waits for one of them. It asks the Restart Manager a few
-        files and the process list once: it never sends, starts or holds anything. A failure costs the look alone."""
+        """Say when an active Desktop relay repeatedly accompanies an unreadable history."""
         judge = getattr(self, "_judge", None)
         if judge is None:
             judge = self._judge = impossible.Judge()
         now = time.time()
         try:
-            # An engine not built because the settings file cannot be read (review K5; App.engine raises Unreadable
-            # while `_settings_good` is False) is no engine missing: that file has its own word, and the engine is not
-            # looked for until it can be read.
             missing = engine is None and getattr(self, "_settings_good", True) is not False
             unreadable = getattr(engine, "detection_failed", None) is True
-            # The process list is asked only where a detection rule is met: a tick that met none counts nothing.
-            judge.tick(_app_runs() if missing or unreadable else False,
-                       {"engine_missing": missing, "history_unreadable": unreadable})
-            if engine is None:
-                judge.look(now, None, {})
-            elif now - getattr(self, "_judged_at", 0.0) >= impossible.LOOK_EVERY_SECONDS or now < self._judged_at:
-                self._judged_at = now
-                runs, facts = self._recovery_facts(store, engine)
-                judge.look(now, runs, facts)
-                self._unknown_error = self._unknown_errors(engine, now)
+            running = self.relay_status()[0] == "on" if missing or unreadable else False
+            judge.tick(running, {"engine_missing": missing, "history_unreadable": unreadable})
         except Exception:
             self._record_failure("the self-check")
-            judge.look(now, None, {})
-        try:
-            untested, updated = self._layout_said()
-        except Exception:
-            # Audit-standards E2: what the layout file holds never ends the watcher; it costs the look alone.
-            self._record_failure("the self-check")
-            untested = updated = None
-        written = public.self_check_note(started, judge.word(now), getattr(self, "_unknown_error", None),
-                                         untested, updated)
+        written = public.self_check_note(started, judge.word(now), None, None, None)
         if written != getattr(self, "_self_check_written", None):
             try:
                 compatio.write_json_atomic(self.paths.self_check_file, written, "selfcheck.")
@@ -520,101 +461,6 @@ class WatchLoop:
                     self.logger.info("self-check: %s", written["blocked"])
             except OSError:
                 self._record_failure("writing the self-check")
-
-    def _layout_said(self):
-        """#6 and #11: (Codex's version where the app runs in a layout this version has not been tested on, the version
-        of this product it was updated from where no look since has paired a server and that version's did), each None
-        - read from what the watcher keeps of the layout (codex/layout.py, Paths.codex_layout_file), never a path."""
-        kept = codex_layout.read(self.paths.codex_layout_file)
-        if not isinstance(kept, dict):
-            return None, None
-        found = kept.get("layout") if isinstance(kept.get("layout"), dict) else {}
-        app_open = any(type(found.get(name)) is int and found[name] > 0 for name in ("mains", "helpers"))
-        # Fourth round A4: the engine's `codex --version` line stands in for an app version that could not be read (two
-        # mains, a helper alone), as the version word the self-check keeps - never a text its readers refuse.
-        untested = (public.version_word(kept.get("app_version")) or public.version_word(kept.get("engine_version"))
-                    if app_open and kept.get("catalogued") is False else None)
-        updated = kept.get("updated_from") if kept.get("unpaired_after_update") is True else None
-        return (untested if isinstance(untested, str) else None), (updated if isinstance(updated, str) else None)
-
-    def _unknown_errors(self, engine, now):
-        """#10: the newest error code Codex reported in the last day that this version does not know, with how many of
-        the conversations' latest turns failed with that code in the last day ({"code", "count"}; review R4: that code
-        only, as B9 says - an older reader shows the same two fields), or None - read once a minute from the failures'
-        shapes alone (failures.unknown_code), never a word of a message. Nothing is recovered for them."""
-        try:
-            read = engine.source.latest_failures(max(0.0, now - 86400.0), admissible=True, shapes=True)
-        except Exception:
-            # A history that cannot be read is the detection rule's to say (history_unreadable), not a failure here.
-            return getattr(self, "_unknown_error", None)
-        found = [(entry.get("completed_at") or 0, code) for entry in read
-                 for code in [failures.unknown_code(entry)] if code is not None]
-        if not found:
-            return None
-        newest = max(found)[1]
-        return {"code": newest, "count": sum(1 for _, code in found if code == newest)}
-
-    def _recovery_facts(self, store, engine):
-        """(app runs, {rule: held}) for one look of the recovery rules (impossible.recovery_facts): asked only while a
-        record of the default home waits for one of them; the app's pairing looked at again, as the engine looks at it,
-        and the Restart Manager asked who holds the newest queue and state databases, the writer locks of the records
-        waiting elsewhere or unknown (five at most) and, where nobody holds a newest one, the older ones."""
-        waiting = [row for row in store.records_in(machine.WAITING, home_key="")]
-        # Review V6: and every record the running edition's plug handed over that waits now, as core told the plug its
-        # gate's reason this tick (Engine.handed_waits) - the standard edition's plug hands over none.
-        handed = getattr(engine, "handed_waits", None)
-        if isinstance(handed, dict):
-            waiting += [{"thread_id": thread, "last_error": reason} for thread, reason in sorted(handed.items())
-                        if isinstance(thread, str) and isinstance(reason, str)]
-        reasons = {row.get("last_error") for row in waiting}
-        facts = {"usage_protocol": bool(reasons & impossible.USAGE_BROKEN_REASONS)}
-        wanted = impossible.ELSEWHERE_REASONS | impossible.LOCKS_UNREAD_REASONS
-        if not reasons & wanted:
-            return (_app_runs() if facts["usage_protocol"] else None), facts
-        backend = engine.backend
-        identity = backend.app_identity()
-        look = getattr(backend, "app_look", None)
-        runs = look in ("matched", "unmatched")
-        home = Path(backend.codex_home)
-        newest = {kind: newest_generation(home, kind) for kind in ("queue", "state")}
-        try:
-            held = {user.get("pid") for user in resource_users(*[path for path in newest.values() if path])}
-        except Exception:
-            held = None
-        locks = home / "thread-writer-locks"
-        lock_holders = set()
-        for row in [row for row in waiting if row.get("last_error") in impossible.ELSEWHERE_REASONS][:5]:
-            try:
-                lock_holders |= {user.get("pid") for user in resource_users(locks / (row["thread_id"] + ".lock"))}
-            except Exception:
-                pass
-        older = []
-        for kind, path in newest.items():
-            try:
-                if path is None or held is None or resource_users(path):
-                    continue
-                pattern = DB_KINDS[kind][0]
-                others = [entry for entry in home.iterdir() if pattern.fullmatch(entry.name) and entry != path
-                          and entry.is_file() and not entry.is_symlink()]
-                older.append({user.get("pid") for user in resource_users(*others)} if others else set())
-            except Exception:
-                continue                    # an older generation that cannot be asked about is not judged
-        server = identity.get("server", {}).get("pid") if isinstance(identity, dict) else None
-        facts.update(impossible.recovery_facts(
-            matched=look == "matched" and identity is not None, server=server, reasons=reasons,
-            lock_holders=lock_holders, database_holders=held, locks_folder=locks.is_dir(), older_holders=older))
-        return runs, facts
-
-    def _other_homes(self, store):
-        """v0.6.15-beta: the other Codex homes' tick, after the default home's. What fails there costs that
-        home its tick alone (runtime/homes.py), never the default home's."""
-        try:
-            self._homes.sync(store)
-            self._homes.tick()
-        except (StateFromNewerVersion, RecordSchemaMismatch):
-            raise
-        except Exception:
-            self._record_failure("other Codex homes")
 
     # ------------------------------------------------------------------ tray
     def _failure_baseline(self):

@@ -46,21 +46,10 @@ def detection(key, turn, ordinal) -> dict:
 
 class OneLockTests(unittest.TestCase):
     def app(self, root):
-        from antigravity_auto_resume.codex import transport
         from antigravity_auto_resume.control import policy as control_policy
         from antigravity_auto_resume.runtime.app import App
-        engine = root / "bin" / "codex.exe"
-        engine.parent.mkdir(parents=True)
-        engine.write_bytes(b"MZ")
-        (root / "codex").mkdir()
-        for target, name, value in ((transport.Backend, "_compatible", lambda backend: {}),
-                                    (config, "candidate_codex_exes", lambda: [engine])):
-            patcher = patch.object(target, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
         with patch.object(control_policy, "managed_policy", return_value=control_policy.managed.NONE):
-            return App(config.Paths(root / "home"), codex_exe=str(engine), codex_home=root / "codex",
-                       enable_logging=False)
+            return App(config.Paths(root / "home"), desktop_home=root / "desktop", enable_logging=False)
 
     def test_every_engine_of_a_watcher_holds_one_real_lock(self):
         folder = tempfile.TemporaryDirectory()

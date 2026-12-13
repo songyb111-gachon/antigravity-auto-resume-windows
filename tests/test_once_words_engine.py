@@ -219,10 +219,16 @@ class NothingSentByAddingTests(OnceWordsEngineCase):
 
 class WiredTests(unittest.TestCase):
     def test_the_watchers_engines_are_given_the_state_folders_file(self):
-        import inspect
-        from antigravity_auto_resume.runtime import app
-        source = inspect.getsource(app.App.engine) + inspect.getsource(app.App.home_engine)
-        self.assertEqual(source.count("oncewords.OnceWords.of(self.paths)"), 2)
+        import tempfile
+        from pathlib import Path
+        from antigravity_auto_resume import config
+        from antigravity_auto_resume.runtime.app import App
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            app = App(config.Paths(root / "product"), desktop_home=root / "desktop", enable_logging=False)
+            with app.open_store() as store:
+                self.assertEqual(app.engine(store).once_words.path, oncewords.OnceWords.of(app.paths).path)
 
 
 if __name__ == "__main__":

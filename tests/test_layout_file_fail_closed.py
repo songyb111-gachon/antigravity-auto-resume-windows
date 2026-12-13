@@ -26,7 +26,6 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
 
 from antigravity_auto_resume.codex import layout  # noqa: E402
 from antigravity_auto_resume.control import watcher as control_watcher  # noqa: E402
-from antigravity_auto_resume.runtime import loop  # noqa: E402
 from test_recovery_blocked import Store, Watcher  # noqa: E402
 
 GOOD = {"format": 1, "app_version": "26.1117.0", "catalogued": False,
@@ -56,7 +55,7 @@ class LayoutFileTests(unittest.TestCase):
         self.watcher = Watcher(Path(temp.name) / "product")
         self.path = self.watcher.paths.codex_layout_file
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        stub = patch.object(loop, "app_running_now", return_value=False)
+        stub = patch.object(self.watcher, "relay_status", return_value=("off", None), create=True)
         stub.start()
         self.addCleanup(stub.stop)
 
@@ -71,9 +70,10 @@ class LayoutFileTests(unittest.TestCase):
         for name, content in BAD.items():
             with self.subTest(file=name):
                 self.put(content)
-                self.watcher._self_check(Store([]), None, 500.0)
-                said = self.watcher._layout_said()
-                self.assertTrue(all(each is None or isinstance(each, str) for each in said))
+                with patch.object(layout, "read", side_effect=AssertionError) as looked:
+                    self.watcher._self_check(Store([]), None, 500.0)
+                looked.assert_not_called()
+                self.assertIsNone(json.loads(self.watcher.paths.self_check_file.read_text(encoding="utf-8"))["layout_untested"])
                 self.assertTrue(self.watcher.paths.self_check_file.is_file())
                 kept = layout.read(self.path)
                 if kept is not None:
@@ -83,11 +83,6 @@ class LayoutFileTests(unittest.TestCase):
                 watch = layout.Watch(self.path, "0.6.26")
                 self.assertIsNotNone(watch.look(layout.snapshot([])))
 
-    def test_a_good_file_is_still_read(self):
-        self.put(json.dumps(GOOD))
-        self.assertEqual(self.watcher._layout_said(), ("26.1117.0", None))
-        self.assertEqual(layout.read(self.path)["layout"]["mains"], 1)
-
     def test_what_the_watch_writes_reads_back_the_same(self):
         watch = layout.Watch(self.path, "0.6.26")
         kept = watch.look(layout.snapshot([]), stamp=(1, 2), engine_version="codex-cli 0.170.0")
@@ -95,7 +90,7 @@ class LayoutFileTests(unittest.TestCase):
 
     def test_a_failure_inside_costs_the_look_alone(self):
         self.put(json.dumps(GOOD))
-        with patch.object(Watcher, "_layout_said", side_effect=RecursionError):
+        with patch.object(self.watcher, "relay_status", side_effect=RecursionError):
             self.watcher._self_check(Store([]), None, 500.0)
         self.assertIn("the self-check", self.watcher.failures)
 

@@ -35,7 +35,7 @@ class SelfCheckInLoopTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.addCleanup(_reset_logging)
         self.home = Path(folder.name)
-        self.scratch = {"LOCALAPPDATA": str(self.home / "none"), "CODEX_HOME": str(self.home / "codex")}
+        self.scratch = {"LOCALAPPDATA": str(self.home / "none"), "ANTIGRAVITY_HOME": str(self.home / "desktop")}
         with patch.dict(os.environ, self.scratch), patch.object(App, "_read_managed", return_value=managed.NONE):
             self.app = App(config.Paths(self.home), console=False)
         self.checked = []

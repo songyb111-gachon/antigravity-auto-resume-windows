@@ -12,11 +12,19 @@ every decision point answers as NULL does.
 """
 from __future__ import annotations
 
-from antigravity_auto_resume.domain.plug import Edition, Plug, Point
+from antigravity_auto_resume.domain.plug import DEFER, Edition, Plug, Point, Surface
 
 # Written out rather than read from core. The check is whether this package was written for the
 # core beside it, and a number taken from that core would agree with any core at all.
 PLUG_API = 8
+
+
+# Only commands for capabilities whose implementation is independent of the target.
+_DESKTOP_COMMANDS = frozenset({
+    "advanced-list", "advanced-words", "advanced-statement", "advanced-arm", "advanced-disarm",
+    "advanced-disarm-all", "advanced-option", "advanced-watch-log",
+    "advanced-python", "advanced-python-check", "advanced-python-use", "advanced-python-back",
+})
 
 
 class AdvancedPlug(Plug):
@@ -27,12 +35,13 @@ class AdvancedPlug(Plug):
     (advanced/tests/test_advanced_package.py holds that at every point). What it adds is on its
     surfaces: the Dashboard's bridge commands and a model's MCP tools, which list the
     capabilities and turn them off."""
-    __slots__ = ("paths", "_options", "_runtime")
+    __slots__ = ("paths", "_options", "_runtime", "_desktop")
     edition = Edition.ADVANCED
     badge = "Advanced"
 
-    def __init__(self, paths, **options):
+    def __init__(self, paths, *, desktop=False, **options):
         self.paths = paths
+        self._desktop = desktop
         self._options = options
         self._runtime = None
 
@@ -40,11 +49,12 @@ class AdvancedPlug(Plug):
     def runtime(self):
         if self._runtime is None:
             from .runtime import Runtime
-            self._runtime = Runtime(self.paths, **self._options)
+            self._runtime = Runtime(self.paths, desktop=self._desktop, **self._options)
         return self._runtime
 
     def records(self, view):
-        return self.runtime.records(view)
+        # Older in-flight rows belong to the replaced adapter.
+        return DEFER if self._desktop else self.runtime.records(view)
 
     def gate(self, name, record, facts):
         return self.runtime.ask(Point.GATES, name, record, facts)
@@ -77,6 +87,10 @@ class AdvancedPlug(Plug):
 
     def surface(self, name, facts):
         from . import surfaces
+        if self._desktop and name == Surface.BRIDGE:
+            command = facts.get("command") if isinstance(facts, dict) else None
+            if command not in _DESKTOP_COMMANDS:
+                return DEFER
         return surfaces.answer(self.runtime, name, facts)
 
     def claim_ledger(self, connection, record, now, carried):
@@ -196,4 +210,7 @@ def create(paths) -> AdvancedPlug:
     """The plug for the installation whose home is `paths` - and this edition's kinds of notice, registered with core
     as the plug is made (register_notice_kinds)."""
     register_notice_kinds()
-    return AdvancedPlug(paths)
+    from .registry import REGISTRY, Registry
+    independent = frozenset({"crash_restart", "push_notices", "python_choice"})
+    supported = Registry(definition for definition in REGISTRY.definitions if definition.id in independent)
+    return AdvancedPlug(paths, desktop=True, registry=supported, view=lambda: {}, measured={})

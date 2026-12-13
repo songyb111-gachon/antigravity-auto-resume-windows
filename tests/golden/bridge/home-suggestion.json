@@ -7,7 +7,7 @@
       "reply": {
         "ok": true,
         "result": {
-          "on": true,
+          "on": false,
           "path": null,
           "full": false
         }
@@ -19,8 +19,8 @@
       "reply": {
         "ok": true,
         "result": {
-          "on": true,
-          "path": "<scratch>\\other-codex",
+          "on": false,
+          "path": null,
           "full": false
         }
       }

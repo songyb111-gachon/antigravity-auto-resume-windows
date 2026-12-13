@@ -49,14 +49,20 @@ class Scratch(unittest.TestCase):
 
 
 class WatchWithNoEngineTests(unittest.TestCase):
-    def test_no_default_engine_is_no_failure_and_the_homes_are_still_watched(self):
-        failures, watched, fired = [], [], iter([None, None, "stop"])
-        homes = types.SimpleNamespace(watch_needed=lambda: True, watch=lambda: watched.append(1))
-        loop = types.SimpleNamespace(_homes=homes, _wait_for=lambda stop, wake, seconds: next(fired),
-                                     _record_failure=failures.append)
+    def test_the_watcher_with_no_reader_waits_without_logging_failures(self):
+        failures, waits = [], []
+
+        def wait(_stop, _wake, seconds):
+            waits.append(seconds)
+            return "stop"
+
+        loop = types.SimpleNamespace(_wait_for=wait, _record_failure=failures.append)
         self.assertEqual(WatchLoop._between_ticks(loop, None, None, None, 60, 0.0), "stop")
-        self.assertEqual(failures, [], "nothing logged every second while the engine is rebuilt")
-        self.assertEqual(len(watched), 2)
+        waited, = waits
+        self.assertGreater(waited, 1)
+        self.assertLessEqual(waited, 60)
+        self.assertEqual(failures, [])
+
 
 
 class VersionDecodeTests(Scratch):

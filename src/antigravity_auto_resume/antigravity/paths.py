@@ -1,6 +1,7 @@
 """Antigravity 2.0 data paths (measured A-M1 desktop layout) and B11 never-read secret guard."""
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -34,6 +35,11 @@ def default_home(env: dict[str, str] | None = None) -> Path:
 def plugins_root(env: dict[str, str] | None = None) -> Path:
     """Return the measured plugin directory beside the Antigravity data home (A-M11)."""
     return default_home(env).parent / "config" / "plugins"
+
+
+def record_home_key(home: Path) -> str:
+    """A separate namespace keeps old records out of the Desktop engine's work."""
+    return hashlib.sha256(b"antigravity-desktop\0" + os.fsencode(os.path.normcase(home))).hexdigest()
 
 
 def summaries_db(home: Path) -> Path:

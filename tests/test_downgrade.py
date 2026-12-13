@@ -511,7 +511,7 @@ class DowngradeStopWatcherTests(unittest.TestCase):
 
     def downgrade(self, *more):
         from test_cli import run_cli
-        return run_cli("--home", str(self.paths.home), "--codex-home", str(self.root / "codex"), "--quiet",
+        return run_cli("--home", str(self.paths.home), "--quiet",
                        "downgrade-state", "--to", "3", *more)
 
     def schema(self):

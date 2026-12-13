@@ -29,10 +29,10 @@ class DeliveryTimeoutTests(unittest.TestCase):
         self.assertEqual(Engine(None, None, None).options["delivery_timeout_seconds"], 180)
 
     def test_every_engine_the_watcher_builds_is_given_them(self):
-        """Fails with either builder's options taken away: a home's engine or the default one back at 180."""
+        """The single Desktop engine must carry the delivery wait chosen for the watcher."""
         calls = [node for node in ast.walk(ast.parse(APP.read_text(encoding="utf-8")))
                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "Engine"]
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 1)
         for call in calls:
             given = {keyword.arg: keyword.value for keyword in call.keywords if keyword.arg}
             self.assertIsInstance(given.get("options"), ast.Attribute, call.lineno)

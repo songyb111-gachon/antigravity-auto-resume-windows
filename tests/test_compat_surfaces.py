@@ -16,7 +16,7 @@ import re
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
@@ -25,7 +25,7 @@ from test_compat_characterization import FakeCodex, Fixture  # noqa: E402
 import languages  # noqa: E402
 import srcscan  # noqa: E402
 from antigravity_auto_resume import (compat, compatio, config, control, controlcli, diagnostics,  # noqa: E402
-                               mcpserver, settings, windows)
+                               mcpserver, settings)
 
 ROOT = Path(__file__).resolve().parents[1]
 # Every document these tests import is newer than the bundled baseline, whatever sequence the
@@ -142,7 +142,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual((view["status"], view["overall"], view["live"]), ("absent", "unknown", False))
         self.assertEqual(set(view["capabilities"]), set(compat.CAPABILITIES))
 
-    def test_the_report_view_after_the_watcher_wrote_one(self):
+    def test_the_legacy_report_view_never_exposes_its_binding(self):
         self.fixture.backend()
         view = self.dispatch("compatibility")["compatibility"]
         self.assertEqual((view["status"], view["overall"]), ("ok", "structurally_compatible"))
@@ -150,10 +150,11 @@ class BridgeTests(unittest.TestCase):
         self.assertNotIn(str(self.fixture.exe), text)
         self.assertNotIn(compatio.path_digest(self.fixture.exe), text)
 
-    def test_a_live_check_on_request(self):
+    def test_a_live_request_is_validated_without_starting_a_probe(self):
         view = self.dispatch("compatibility", {"live": True})["compatibility"]
-        self.assertIs(view["live"], True)
-        self.assertEqual(view["overall"], "structurally_compatible")
+        self.assertIs(view["live"], False)
+        self.assertEqual(view["status"], "absent")
+        self.assertEqual(self.fixture.codex.calls, [])
         for bad in ("true", 1, None, []):
             self.assertIs(self.dispatch("compatibility", {"live": bad})["ok"], False, bad)
 
@@ -182,14 +183,14 @@ class BridgeTests(unittest.TestCase):
         for payload in ({}, {"path": 7}, {"path": str(download), "origin": "internet"}):
             self.assertIs(self.dispatch("compat-import", payload)["ok"], False, payload)
 
-    def test_the_refresh_reports_the_bootstrap_answer_and_a_fresh_view(self):
+    def test_the_refresh_reports_the_bootstrap_answer_and_a_read_only_view(self):
         with patch.object(compatio, "run_refresh",
                           return_value={"answer": "refreshed", "sequence": 7, "reason": None}) as run:
             reply = self.dispatch("compat-refresh")
         run.assert_called_once_with(self.fixture.paths.home)
         result = reply["result"]
         self.assertEqual((result["answer"], result["sequence"]), ("refreshed", 7))
-        self.assertIs(result["compatibility"]["live"], True)
+        self.assertIs(result["compatibility"]["live"], False)
 
     def test_every_new_command_is_reachable_the_same_two_ways(self):
         parser = controlcli.build_parser()
@@ -200,7 +201,11 @@ class BridgeTests(unittest.TestCase):
 
 class CommandLineTests(unittest.TestCase):
     def setUp(self):
-        self.fixture = Fixture(self, codex=FakeCodex(version="codex-cli 0.155.0"))
+        self.fixture = Fixture(self, binary=False)
+        self.desktop = Path(self.fixture.folder.name).resolve() / "desktop"
+        guard = patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(self.desktop)})
+        guard.start()
+        self.addCleanup(guard.stop)
         self.addCleanup(self._reset_logging)
 
     @staticmethod
@@ -216,23 +221,19 @@ class CommandLineTests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = cli.main(["--home", str(self.fixture.paths.home), "--quiet",
-                             "--codex-home", str(self.fixture.home.root), *argv])
+                             *argv])
         return code, out.getvalue()
 
-    def test_compat_reads_the_report(self):
+    def test_compat_reads_the_desktop_home_and_relay(self):
         code, out = self.cli("compat")
         self.assertEqual(code, 0)
-        self.assertIn("compatibility    : unknown (no report yet", out)
-        self.fixture.backend()
-        code, out = self.cli("compat")
-        self.assertIn("compatibility    : structurally_compatible (report ok", out)
-        self.assertIn("exact_thread_recovery", out)
+        self.assertIn("Antigravity home : " + str(self.desktop), out)
+        self.assertIn("Desktop relay    : off", out)
 
     def test_compat_live_and_json(self):
         code, out = self.cli("compat", "--live", "--json")
         self.assertEqual(code, 0)
-        view = json.loads(out)
-        self.assertEqual((view["overall"], view["live"]), ("structurally_compatible", True))
+        self.assertEqual(json.loads(out), {"home": str(self.desktop), "relay": "off", "identity": None})
 
     def test_compat_import(self):
         download = Path(self.fixture.folder.name) / "d.json"
@@ -244,141 +245,6 @@ class CommandLineTests(unittest.TestCase):
         code, out = self.cli("compat", "--import", str(download))
         self.assertEqual(code, 1)
         self.assertIn("refused: unknown_format", out)
-
-    def test_status_and_doctor_say_it(self):
-        from antigravity_auto_resume import startup
-        # Nothing about the machine's own registrations is read, and no process inventory runs.
-        with patch.object(windows.Backend, "app_identity", return_value=None),              patch.object(startup, "current_value", return_value=None),              patch.object(startup, "protocol_value", return_value=None):
-            code, out = self.cli("status")
-            self.assertIn("compatibility    :", out)
-            code, out = self.cli("doctor")
-        self.assertIn("compatibility    : structurally_compatible (checked now)", out)
-        self.assertIn("watcher's report :", out)
-        self.assertIn("compatible: its local checks pass", out)
-
-    def test_doctor_and_compat_say_what_others_report_and_decide_nothing_by_it(self):
-        """One line beside the version (v0.6.10), saying it is others' reports and changes nothing - and
-        it does not: doctor's answer and every other line are the same whatever the counts claim."""
-        from antigravity_auto_resume import startup
-        from antigravity_auto_resume.compat import reported
-        version = "codex-cli 0.155.0"
-        folder = Path(self.fixture.folder.name) / "counts"
-        folder.mkdir()
-        self.fixture.backend()
-        said = {}
-        for name, entries in (("none_yet", ()), ("worked", ((version, 1000, 0, 0, 0),)),
-                              ("failed", ((version, 0, 1000, 0, 0),)), ("both", ((version, 3, 2, 1, 1),))):
-            with patch.object(reported, "BUNDLED", counts_file(folder, *entries)), \
-                 patch.object(windows.Backend, "app_identity", return_value=None), \
-                 patch.object(startup, "protocol_value", return_value=None):
-                said[name] = (self.cli("doctor"), self.cli("compat"))
-        lines = {name: [line for line in doctor[1].splitlines() + compat_[1].splitlines()
-                        if line.startswith("reported ")] for name, (doctor, compat_) in said.items()}
-        self.assertEqual(lines["none_yet"], ["reported         : none yet (others' reports; changes nothing)"] * 2)
-        self.assertEqual(lines["failed"], ["reported         : worked 0, failed 1000, neither 0 "
-                                           "(others' reports; changes nothing)"] * 2)
-        self.assertEqual(lines["both"], ["reported         : worked 3, failed 2, neither 1, counted in both 1 "
-                                         "(others' reports; changes nothing)"] * 2)
-        rest = {name: ([line for line in doctor[1].splitlines() if not line.startswith("reported ")], doctor[0],
-                       [line for line in compat_[1].splitlines() if not line.startswith("reported ")], compat_[0])
-                for name, (doctor, compat_) in said.items()}
-        self.assertEqual(rest["worked"], rest["none_yet"])
-        self.assertEqual(rest["failed"], rest["none_yet"])
-        self.assertEqual(rest["both"], rest["none_yet"])
-
-    def test_the_reported_line_says_the_dashboards_words_in_every_state(self):
-        """One wording (F13, R10): the command line says what the Dashboard's row says - "could not
-        be read" for counts that could not be read, with the same qualifier as the counts, and "-"
-        where there is nothing to say (no report, so no version) - never words of its own."""
-        from antigravity_auto_resume import startup
-        from antigravity_auto_resume.compat import reported
-        folder = Path(self.fixture.folder.name) / "counts"
-        folder.mkdir()
-        unreadable = folder / "reported-unreadable.json"
-        unreadable.write_text("{}", encoding="utf-8")
-
-        def reported_lines(out):
-            return [line for line in out.splitlines() if line.startswith("reported ")]
-
-        # No report yet: the view vouches for no version, so the row is a dash, as the window's is.
-        with patch.object(reported, "BUNDLED", counts_file(folder, ("codex-cli 0.155.0", 1, 0, 0, 0))):
-            code, out = self.cli("compat")
-        self.assertEqual(code, 0)
-        self.assertIn("compatibility    : unknown (no report yet", out)
-        self.assertEqual(reported_lines(out), ["reported         : -"])
-        # A counts file that cannot be read, beside an engine that was found.
-        self.fixture.backend()
-        with patch.object(reported, "BUNDLED", unreadable),              patch.object(windows.Backend, "app_identity", return_value=None),              patch.object(startup, "protocol_value", return_value=None):
-            said = (self.cli("doctor")[1], self.cli("compat")[1])
-        self.assertEqual([reported_lines(out) for out in said],
-                         [["reported         : could not be read (others' reports; changes nothing)"]] * 2)
-        # The words are the English catalog's, which the window draws.
-        english = json.loads((ROOT / "src" / "antigravity_auto_resume" / "locales" / "en.json")
-                             .read_text(encoding="utf-8"))
-        self.assertEqual((english["compat.reported.rejected"], english["compat.reported.none_yet"]),
-                         ("could not be read", "none yet"))
-
-    def import_verified(self):
-        claim = {"state": "VERIFIED", "evidence": ["docs/evidence/loaded-thread-delivery.json"]}
-        download = Path(self.fixture.folder.name) / "verified.json"
-        download.write_text(json.dumps(a_document(BASE + 5, engines=[{
-            "version": "codex-cli 0.155.0",
-            "capabilities": {"engine_present": claim, "exact_thread_recovery": claim}}])),
-            encoding="utf-8")
-        self.assertTrue(compatio.import_document(self.fixture.paths, download)["imported"])
-
-    def test_status_doctor_and_the_log_agree_with_the_registry_data_in_force(self):
-        """The engine line used to read the bundled baseline alone, so after a refresh that
-        verified this build it said 'no registry entry verifies this build' two lines above
-        'compatibility: verified'. Every surface now says what the gate reads."""
-        from antigravity_auto_resume import startup
-        self.import_verified()
-        with patch.object(windows.Backend, "app_identity", return_value=None), \
-             patch.object(startup, "current_value", return_value=None), \
-             patch.object(startup, "protocol_value", return_value=None):
-            _, status = self.cli("status")
-            _, doctor = self.cli("doctor")
-        for out in (status, doctor):
-            self.assertNotIn("not a verified build", out)
-            self.assertNotIn("does not verify this build", out)
-            self.assertNotIn("no registry entry", out)
-        self.assertIn("codex-cli 0.155.0  (verified", status)
-        self.assertIn("engine version   : codex-cli 0.155.0 (verified", doctor)
-        self.assertIn("compatibility    : verified (checked now)", doctor)
-
-    def test_an_advisory_is_named_on_the_engine_line_too(self):
-        from antigravity_auto_resume import startup
-        download = Path(self.fixture.folder.name) / "advisory.json"
-        download.write_text(json.dumps(a_document(BASE + 5, advisories=[{
-            "id": "CAR-2026-0100", "match": {"version_gte": "0.0.0"}, "state": "INCOMPATIBLE",
-            "capabilities": ["exact_thread_recovery"], "reason": "queue_interface_changed"}])),
-            encoding="utf-8")
-        self.assertTrue(compatio.import_document(self.fixture.paths, download)["imported"])
-        with patch.object(windows.Backend, "app_identity", return_value=None), \
-             patch.object(startup, "current_value", return_value=None), \
-             patch.object(startup, "protocol_value", return_value=None):
-            _, status = self.cli("status")
-            _, doctor = self.cli("doctor")
-        self.assertIn("marks this build incompatible", status)
-        self.assertIn("marks this build incompatible", doctor)
-        self.assertIn("compatibility    : incompatible (checked now)", doctor)
-
-    def test_the_start_up_log_says_what_the_registry_data_in_force_says(self):
-        said = []
-        self.fixture.app.logger = MagicMock(
-            info=lambda *args: said.append(args[0] % args[1:] if len(args) > 1 else args[0]))
-        self.fixture.app.backend()
-        self.assertTrue([line for line in said if line.startswith("engine codex-cli 0.155.0 ")], said)
-        self.assertFalse([line for line in said if "no registry entry" in line])
-        self.assertTrue([line for line in said if "does not verify this build" in line])
-        self.import_verified()
-        self.fixture.app._backend = None
-        said.clear()
-        self.fixture.app.backend()
-        engine_lines = [line for line in said if line.startswith("engine codex-cli 0.155.0 ")]
-        self.assertEqual(len(engine_lines), 1, said)
-        self.assertIn("verifies this build", engine_lines[0])
-        self.assertNotIn("does not verify", engine_lines[0])
 
 
 class McpTests(unittest.TestCase):

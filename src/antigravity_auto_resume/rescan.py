@@ -27,14 +27,13 @@ nothing is written to Codex, no budget is touched - the engines this builds have
 """
 from __future__ import annotations
 
-from pathlib import Path
 import time
 
-from . import config, homes as homes_module
-from .codex import LocalSource, rollout
-from .codex.chains import memory as chain_memory
+from .antigravity import AntigravitySource, paths as desktop
+from .codex import rollout
 from .domain import ids
 from .engine import Engine
+from .runtime.homes import desktop_home
 from .store.actions import RECHECKED, RETIRED, UNRESOLVED
 
 # The longest the records are judged for, well under the Dashboard's wait for a bridge answer (gui/Dashboard.cs,
@@ -102,6 +101,17 @@ def judge(engine, row, kin, deadline=None) -> tuple:
     if deadline is not None and time.monotonic() > deadline:
         return UNRESOLVED, OUT_OF_TIME
     thread = row["thread_id"]
+    if isinstance(engine.source, AntigravitySource):
+        try:
+            # A later step without proof of a later user turn cannot retire a record.
+            evidence = engine.source.rescan_evidence(thread, row["turn_id"])
+            if evidence != "still_latest" or not engine.fresh_throughout(thread, engine.clock()):
+                return UNRESOLVED, UNREADABLE if evidence == "unreadable" else STALE
+            if engine.valid_interruption(row):
+                return RECHECKED, None
+        except Exception:
+            return UNRESOLVED, UNREADABLE
+        return UNRESOLVED, CHANGED_LATEST
     ours, free = proofs(kin)
     try:
         found, unprojected = persons(engine, row, ours)
@@ -135,21 +145,9 @@ def judge(engine, row, kin, deadline=None) -> tuple:
 
 
 def sources_for(control) -> dict:
-    """{home_key: reader} for each Codex home the watcher knows: the default ('') and each one Settings add, by the key
-    its records carry (homes.key) - made as Diagnostics' check makes them (checkup.sources_for), the split ids
-    remembered read only."""
-    chains = chain_memory(control.paths.split_chains_file, writable=False)        # the watcher's, read only
-    found = {"": LocalSource(config.codex_home(), chains=chains)}
-    try:
-        named = control.get_settings().get(homes_module.FIELD) or []
-    except Exception:
-        named = []
-    for entry in named if isinstance(named, list) else []:
-        try:
-            found.setdefault(homes_module.key(entry["path"]), LocalSource(Path(entry["path"]), chains=chains))
-        except Exception:
-            continue
-    return found
+    """Use the watcher's one Desktop home. Legacy records retain their original namespace."""
+    home = desktop_home()
+    return {desktop.record_home_key(home): AntigravitySource(home)} if home is not None else {}
 
 
 def judge_for(control, sources=None, *, now=None, seconds=SECONDS):

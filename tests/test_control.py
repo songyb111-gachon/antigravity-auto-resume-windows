@@ -446,19 +446,9 @@ class NotARecoveryEngineTests(ControlTestCase):
             # package it re-exports; it holds no logic of its own.
             # The registry's io half reads Codex's databases for its local checks: compat/cache.py,
             # evaluator.py and views.py since v0.6.10-alpha, which compatio.py was.
-            "codex": {package % name for name in ("controlcli", "windows")}
-                      | {"antigravity_auto_resume/runtime/app.py",
-                         "antigravity_auto_resume/compat/cache.py", "antigravity_auto_resume/compat/evaluator.py",
-                         "antigravity_auto_resume/compat/views.py",
-                         # v0.6.16-beta.3: and the check reads each Codex home it knows (checkup.py).
-                         "antigravity_auto_resume/checkup.py",
-                         # v0.6.16: and Rescan and reconcile reads each Codex home it knows (rescan.py).
-                         "antigravity_auto_resume/rescan.py",
-                         # v0.6.26: and the watch loop's self-check asks who holds the newest databases and whether the
-                         # app runs (runtime/loop.py); the health check asks the latter where no engine is found
-                         # (commands/status.py); the protocol checks read what Codex's helper last met (compat/probes.py).
-                         "antigravity_auto_resume/runtime/loop.py", "antigravity_auto_resume/commands/status.py",
-                         "antigravity_auto_resume/compat/probes.py"},
+            "codex": {package % "windows", "antigravity_auto_resume/compat/cache.py",
+                       "antigravity_auto_resume/compat/evaluator.py", "antigravity_auto_resume/compat/views.py",
+                       "antigravity_auto_resume/rescan.py", "antigravity_auto_resume/compat/probes.py"},
         }, "the set of modules that reach the engine or the source has changed")
 
 

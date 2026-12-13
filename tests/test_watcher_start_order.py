@@ -25,7 +25,7 @@ class SingleInstanceStartTests(unittest.TestCase):
         """The start order the setup's confirmation rests on (scripts/plugin_setup.py start_watcher waits for this
         mutex, and no longer than WATCHER_START_TIMEOUT): `cli run` takes the single-instance mutex once its imports
         are done and before any slow step - opening the state, loading the edition's plug (the advanced runtime's
-        checks at load), finding the Codex engine, the icon. The v0.6.17 live acceptance suspected v0.6.17's advanced
+        checks at load), opening the Desktop relay backend, the icon. The v0.6.17 live acceptance suspected v0.6.17's advanced
         work had crept in front of it; measured, none had. This holds it so, read from what a fresh interpreter has
         done at the moment the mutex is taken - not from a clock, which on a CI runner would measure the runner.
 
@@ -51,24 +51,26 @@ class SingleInstanceStartTests(unittest.TestCase):
             "        advanced = sorted(m for m in sys.modules if m.startswith('antigravity_auto_resume_advanced'))\n"
             "        print(json.dumps({'stores': made, 'plugs': len(edition._plugs), 'plug': self._plug is not None,\n"
             "                          'backend': self._backend is not None, 'tray': self._tray is not None,\n"
+            "                          'resolved_home': 'desktop_home' in vars(self),\n"
             "                          'advanced': advanced}), flush=True)\n"
             "        os._exit(0)\n"
             "    held.__enter__ = taken\n"
             "    return held\n"
             "runtime.App.mutex = mutex\n"
-            "cli.main(['--home', sys.argv[1], '--quiet', '--codex-home', sys.argv[2], 'run'])\n"
+            "os.environ['ANTIGRAVITY_HOME'] = sys.argv[2]\n"
+            "cli.main(['--home', sys.argv[1], '--quiet', 'run'])\n"
             "print(json.dumps({'mutex': 'never taken'}), flush=True)\n"
         )
         with tempfile.TemporaryDirectory() as temp:
-            home, codex = Path(temp) / "home", Path(temp) / "codex"
-            codex.mkdir()
-            done = subprocess.run([sys.executable, "-c", code, str(home), str(codex)], capture_output=True, text=True,
+            home, desktop = Path(temp) / "home", Path(temp) / "desktop"
+            desktop.mkdir()
+            done = subprocess.run([sys.executable, "-c", code, str(home), str(desktop)], capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=120,
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             seen = json.loads(done.stdout.strip().splitlines()[-1])
             self.assertEqual(seen, {"stores": [], "plugs": 0, "plug": False, "backend": False, "tray": False,
-                                    "advanced": []})
+                                    "advanced": [], "resolved_home": False})
             self.assertEqual(sorted(path.name for path in (home / "config").glob("*.sqlite*")), [],
                              "nothing opened the state before the mutex")
 
