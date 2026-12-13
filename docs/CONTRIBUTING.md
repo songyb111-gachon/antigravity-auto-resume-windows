@@ -46,7 +46,9 @@ The suite uses fakes and temporary directories. A test that needs a conversation
 Antigravity home of its own in a temporary folder - the summaries database, a conversation's
 step records and its transcript, in the layout the product reads (`SyntheticDesktopHome` in
 `tests/test_antigravity_engine.py`) - and the send relay's tests run it against a fake
-`agentapi` (`tests/test_antigravity_relay.py`). It never starts Antigravity or `agy`, never
+`agentapi` (`tests/test_antigravity_relay.py`); the quota reading's tests run a fake in place of
+`agy usage --json` (`tests/test_antigravity_quota.py`). It never starts Antigravity, never runs `agy` to
+send or start a turn, never
 reads or writes your real Antigravity data under `.gemini`, never sends a prompt or a message
 into a conversation, and never writes to your real registry. The live read-only checks stay
 skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.

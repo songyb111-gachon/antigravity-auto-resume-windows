@@ -36,8 +36,13 @@ hours, checks that continuing is genuinely safe, and sends one continuation mess
 conversation** through its own Antigravity plugin - found by its conversation UUID, never guessed as
 "the latest", and never by typing into the Antigravity window.
 
-It resumes only a stop it can name: Antigravity's own "quota reached" record, with its reset time.
-<!-- TODO(port): whether temporary failures (HTTP 429, network failures, timeouts, 5xx, dropped streams) are recovered for Antigravity is not settled (antigravity/errors.py waits for Check 4); v0.6.26's README listed them here. -->
+It resumes only a stop it can name, by the error code Antigravity itself records: the quota stop
+(after the reset time written in it), and three temporary kinds - a short rate limit, server
+trouble (an unavailable or overloaded server, a 5xx) and a timeout. A temporary stop is continued
+only once Antigravity has finished retrying it itself, after a bounded wait, and only when a live
+reading of that conversation's quota shows quota left. Errors about AI credits or spending caps,
+account verification, the Terms of Service or an expired sign-in are never continued: a person
+must act, and a send could spend money.
 **It deliberately does not retry everything**, and it fails closed: when unsure it waits rather
 than sends, and never resends a message that may already have been delivered. Antigravity counts
 Gemini models and Claude/GPT models against separate quotas; it waits for the one that stopped the
@@ -50,13 +55,13 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 |  |  |
 | --- | --- |
-| **Recovers** | Antigravity quota stops - the 5-hour limit and the weekly one - once the reset time recorded in the stop has passed |
-| **Never touches** | user cancellation · permission · approval · content policy · invalid requests · context length · permanent authentication failures · anything unclassified |
+| **Recovers** | Antigravity quota stops - the 5-hour limit and the weekly one - once the reset time recorded in the stop has passed; and short rate limits, server errors and timeouts, once Antigravity has stopped retrying them and a live quota reading shows quota left |
+| **Never touches** | AI credits and spending caps · account verification and Terms of Service actions · an expired sign-in · a turn cut off by closing the app · a conversation that is not fully idle · user cancellation · permission · approval · content policy · invalid requests · context length · anything unclassified |
 | **Identity** | the exact conversation UUID only — never "the most recent one", never a title or a folder name |
 | **AI credits** | never spent on its own: it sends only after the reset, so the turn uses the refreshed quota; with AI credit overages on, Antigravity does not stop, so there is nothing to resume |
 | **Configure it** | the Dashboard from the Start Menu, or the command line |
 | **Languages** | English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย |
-| **Privacy** | no telemetry, no analytics, no automatic update check. You download the setup program or the release archive from GitHub over HTTPS; *Check for updates* asks GitHub which release is newest, and reads its list of releases on api.github.com for a newer pre-release, only when you press it, sending nothing about your machine; *Install another version...* reads that whole list there when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn goes out through Antigravity, as Antigravity's traffic always does |
+| **Privacy** | no telemetry, no analytics, no automatic update check. You download the setup program or the release archive from GitHub over HTTPS; *Check for updates* asks GitHub which release is newest, and reads its list of releases on api.github.com for a newer pre-release, only when you press it, sending nothing about your machine; *Install another version...* reads that whole list there when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn goes out through Antigravity, as Antigravity's traffic always does, and the quota reading is Antigravity's own `agy` CLI asking Google, as the app does |
 
 > [!IMPORTANT]
 > **One honest limitation, up front.** The Antigravity desktop app has to be running, with this
@@ -168,10 +173,12 @@ The notification-area icon, moving:
 This tool sends a continuation only while the Google Antigravity desktop app is running, with this
 product's plugin on. The send goes through the plugin's send relay, which Antigravity itself starts
 and stops; the relay sends exactly one message into exactly one conversation when the watcher asks,
-and does nothing else. This tool never starts Antigravity, never runs `agy`, and never calls the
-app's private interfaces. So if the app is closed when the quota resets, the conversation waits,
+and does nothing else. This tool never starts Antigravity, never runs `agy` to send or start a turn,
+and never calls the app's private interfaces; it runs only `agy usage --json`, hidden, to read the
+quota when a temporary stop waits for it. So if the app is closed when the quota resets, the conversation waits,
 and it continues on its own once you start Antigravity again. The conversation does not have to be
-open in the app's view, but it is never sent to while it is still running a turn. A send counts as
+open in the app's view, but it is sent to only when it is fully idle: no turn and no background
+task still running. A send counts as
 delivered only when the product's marker shows in a new user turn of that exact conversation, read
 from the conversation's own local record; a send it cannot confirm is never repeated. Only desktop
 app conversations are resumed: conversations of the `agy` command line are not.

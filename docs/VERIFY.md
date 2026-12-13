@@ -236,9 +236,8 @@ the archive runs:
 It does not check the attestation. When the installed version already matches, it downloads nothing.
 
 <!-- TODO(port): the release's required file list still names v0.6.26's MCP server, its launcher and
-.mcp.json (build/make_release.py), and does not yet require antigravity-plugin/ (that part of d3bf21d was
-reverted in 3a4f1a2, plans/HANDOFF.md Next 8). Match the list above to the code once it lands, and keep the
-MCP files only if they survive the port (plans/PORT-MAP.md, row "Codex plugin + MCP settings panel"). -->
+.mcp.json (build/make_release.py); keep the MCP files only if they survive the port (plans/PORT-MAP.md, row
+"Codex plugin + MCP settings panel"). -->
 
 ## Rebuilding a release yourself
 

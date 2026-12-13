@@ -39,7 +39,7 @@ CONTINUED = re.compile(r"(?:([A-Z][A-Za-z0-9_]*Tests)(?:\.(test_[A-Za-z0-9_]+))?
 # A path in backticks that points into this repository rather than at a command.
 PATH = re.compile(r"`((?:src|tests|scripts|build|gui|docs|assets|install|skills|advanced)/[^`\s]+)`")
 LEVELS = ("IMPLEMENTED", "UNIT TESTED", "INTEGRATION TESTED", "REAL WINDOWS TESTED",
-          "REAL CODEX PROTOCOL TESTED", "REAL CODEX VISUALLY TESTED", "PUBLISHED",
+          "REAL ANTIGRAVITY PROTOCOL TESTED", "REAL ANTIGRAVITY VISUALLY TESTED", "PUBLISHED",
           "UNVERIFIED")
 
 

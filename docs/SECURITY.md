@@ -121,8 +121,6 @@ which the installer reads once to open the new version where it was and deletes.
 Apps starts copies the Dashboard program into a new folder of its own in the temporary folder,
 `%TEMP%\AntigravityAutoResume-Uninstall-<random>`, so that the installation can be deleted while the window shows it;
 the folder is removed once the copy has ended.
-<!-- TODO(port): gui/SettingsRemove.cs still names this folder `CodexAutoResume-Uninstall-`; this line describes the
-product's own name, which the code must take. -->
 
 **Never reads**: sign-in files, OAuth tokens, API keys, cookies, authorization headers, or process
 memory. Its reader of Antigravity's data folder refuses any path whose name marks it as one of
@@ -138,7 +136,9 @@ Antigravity database uses SQLite's write-ahead log, SQLite may still update the 
 file (`-shm`) beside it while reading. Antigravity's state changes only when the product's relay,
 inside Antigravity, runs Antigravity's own `agentapi send-message` command for one exact
 conversation (add one user turn), and when setup or uninstall copies or removes this product's own
-plugin folder. It never starts the Antigravity app or the `agy` CLI. The advanced edition's
+plugin folder. It never starts the Antigravity app, and never runs the `agy` CLI to send or start a
+turn: the one `agy` command it runs is `agy usage --json`, hidden, to read the account's quota when
+a temporary stop waits for it (below). The advanced edition's
 capabilities and its measurement harness are described under [The advanced
 edition](#the-advanced-edition).
 
@@ -158,9 +158,12 @@ edition](#the-advanced-edition).
   - The send relay runs inside Antigravity, which starts and stops it; it reaches the Antigravity
     app on this PC only, through Antigravity's own `agentapi` command, and opens no connection of
     its own. The resumed turn itself runs in your Antigravity desktop app, on that conversation's
-    own model, under your own Antigravity settings, and goes to Google like any turn you start. It
-    is sent only after the reset time written in the stop itself has passed, so it draws on the
-    refreshed quota: the product never spends AI credits on its own.
+    own model, under your own Antigravity settings, and goes to Google like any turn you start. A
+    quota stop's turn is sent only after the reset time written in the stop itself has passed, and a
+    temporary stop's only when a live reading shows quota left in its pool, so it draws on quota:
+    the product never spends AI credits on its own.
+  - The quota reading: `agy usage --json` is Antigravity's own CLI asking Google for the signed-in
+    account's quota, as the app does. The product reads only its output, and sends nothing itself.
   - Setup: `scripts/bootstrap.ps1` downloads the release from GitHub over HTTPS and verifies it
     before anything in it runs.
   - When you use this plugin's tools inside a conversation, what they return (status, pending
@@ -266,6 +269,15 @@ edition](#the-advanced-edition).
   qualifies, the launcher logs that no engine was found and starts nothing. The relay is started by
   Antigravity from the plugin folder setup copied, with this installation's own Python and source
   paths written into it at install time.
+- **One `agy` command, read-only, hidden.** When a temporary stop (a rate limit, a server error or a
+  timeout) waits for a quota reading, the watcher runs `agy usage --json` on a background thread, at
+  most once every 5 minutes: an argument list, no shell, no console window (`CREATE_NO_WINDOW`), no
+  input, run from the product's own folder, and only that child is stopped if it runs past 30
+  seconds. It starts no conversation and no turn and sends no prompt; only per-pool numbers are kept
+  from its answer, never its text. `agy` is not this product's code: it is looked for at its
+  official default, `%LOCALAPPDATA%\agy\bin\agy.exe`, then in PATH's absolute folders, never in
+  the current folder, and no hash is pinned because `agy` updates itself in place. Without it, or
+  when its reading fails, no temporary stop is continued.
 - **Exact conversation only.** Conversation ids must be canonical UUIDs. A conversation is never
   picked as the latest one, or by its title or folder.
 - **The relay sends one message, and does nothing else.** It holds no state and no schedule of its

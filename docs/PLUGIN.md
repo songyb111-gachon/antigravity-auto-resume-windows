@@ -47,10 +47,6 @@ That folder is the only thing the product writes under `%USERPROFILE%\.gemini`. 
 write Antigravity's settings (`config.json`), its projects or anything else of Antigravity's;
 Antigravity records the plugin's state there itself.
 
-<!-- TODO(port): the setup program's copy of the plugin (scripts/plugin_setup.py "antigravity-plugin
-check|install|remove", built in d3bf21d) was reverted in 3a4f1a2 until the setup window's steps and words
-move with it (plans/HANDOFF.md Next 8). This section describes it as it will ship; confirm once it lands. -->
-
 **Antigravity turns it on by itself.** A plugin copied into that folder is picked up while the
 app runs, with no restart, and it is on by default: its relay starts within a second or two, with
 no separate switch to turn on. That was measured on the Antigravity desktop app 2.38.0
@@ -61,7 +57,8 @@ plugin's sidecar that did not hold. In the app it shows under **Customizations -
 
 **Antigravity starts and stops the relay.** The relay is a child of the app's own language server.
 It starts when the app starts, ends when the app closes, and starts again with the app. The
-product never starts it, never starts Antigravity and never runs `agy`. So the product can
+product never starts it, never starts Antigravity and never runs `agy` to send or start a turn
+(the one `agy` command it runs, `agy usage --json`, only reads the quota, hidden). So the product can
 continue a conversation only while the Antigravity desktop app is running; while it is closed, a
 conversation whose reset has passed waits for the app to run again.
 
@@ -184,12 +181,13 @@ is off, exactly as if the plugin were disabled. Running the setup program again 
 back.
 
 The uninstaller removes the plugin folder this product installed, and only that folder: it never
-removes another plugin or edits Antigravity's settings.
+removes another plugin or edits Antigravity's settings. It also removes the folder Antigravity keeps
+for this plugin's data (`sidecar_data\antigravity-auto-resume`), only when it is empty. While
+Antigravity runs and its relay holds the plugin's files, Windows refuses to move the folder: the
+uninstaller then stops before removing the program, keeps the runtime so it can be run again, and asks
+you to close Antigravity first. Setup does the same before it replaces the plugin.
 
-<!-- TODO(port): confirm the uninstaller's plugin cleanup once the setup program's copy lands (Next 8),
-including what it does when Antigravity is running and the relay holds the bundled pythonw.exe and has its
-working folder in the plugin folder (open question in plans/HANDOFF.md Next 8; deleting the folder by hand
-is also still unmeasured, plans/MEASUREMENTS.md Check 6). -->
+<!-- TODO(port): deleting the plugin folder by hand is still unmeasured (plans/MEASUREMENTS.md Check 6). -->
 
 ## Two installations are refused, not merged
 

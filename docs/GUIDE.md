@@ -24,8 +24,8 @@ to Google like any turn you start, and the install and update downloads come fro
 
 |  |  |
 | --- | --- |
-| **Recovers** | An Antigravity conversation stopped by its quota (the 5-hour or the weekly limit), after the reset time written in that stop has passed. Antigravity keeps two separate quota pools - Gemini models, and Claude and GPT models - and a conversation is continued only when the pool that stopped it has reset, never because the other one is free, and never on another model |
-| **Never touches** | a turn you stopped · a "0% left" display that is not a stop · a conversation still running a turn · anything unclassified |
+| **Recovers** | An Antigravity conversation stopped by its quota (the 5-hour or the weekly limit), after the reset time written in that stop has passed; and one stopped by a short rate limit, a server error or a timeout, once Antigravity has stopped retrying it and a live quota reading shows quota left. Antigravity keeps two separate quota pools - Gemini models, and Claude and GPT models - and a conversation is continued only when the pool that stopped it has reset, never because the other one is free, and never on another model |
+| **Never touches** | AI credits and spending caps · account verification and Terms of Service actions · an expired sign-in · a turn cut off by closing the app · a turn you stopped · a "0% left" display that is not a stop · a conversation that is not fully idle · anything unclassified |
 | **Identity** | the exact conversation UUID only — never "the latest", never a title or a folder name |
 | **Configure it** | a Windows window from the Start Menu — a Dashboard whose settings are one of its six pages — or the command line |
 | **Languages** | English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย — in the Dashboard, the notification-area popup, Windows notifications and the continuation message sent into the conversation. It follows Windows unless you choose one; see [Languages](#languages) |
@@ -277,7 +277,7 @@ stays in the list, greyed, and says why: it is the version you have; no archive 
 published under that number; there is no checksum to check it against; or your administrator's policy is set and that version does
 not keep it ([below](#settings-an-administrator-manages)). If GitHub cannot be asked, its answer
 cannot be read, or the list goes on past the twentieth page, it says so and lists nothing.
-<!-- TODO(port): scripts/bootstrap.ps1 still has $PickFloor = '0.6.2' (Codex Auto Resume's floor), which would hide every 0.x release of this product from the list; the floor and the schema conversions below need this product's own versions. -->
+Nothing older than this app's first release is offered.
 
 **Pre-releases too.** Pre-releases are offered as releases are, older and newer, in either edition: one
 you pick by name and confirm is installed as a release would be, an older one with your state converted
@@ -386,7 +386,10 @@ nothing is sent unless they all pass; a task waiting for its quota reset still w
 its stop. If the watcher is not running Retry now says so. Retry now is not offered while recovery is paused or
 switched off for that conversation - the pause and the row's switch already say why - nor on a task held for you or
 postponed by you.
-<!-- TODO(port): in Codex Auto Resume, Retry now and Rescan also read usage once; whether this product reads Antigravity's usage at all (and shows a usage line) waits on A-M10, so that is not described here. -->
+For a task waiting for its quota reset, Retry now and **Rescan** also ask for one quota reading (from
+`agy usage --json`, which is taken at most once every 5 minutes); a reading that shows quota left lets the task go on
+through every other check, and anything else changes nothing.
+<!-- TODO(port): whether the Dashboard shows a usage line from the reading, as Codex Auto Resume did, is not settled. -->
 **Cancel** stops recovering that interruption and
 everything that continues it: a record that was never sent is cancelled outright, one that may
 already have been handed to the send relay is marked, and a finished one is
@@ -507,13 +510,14 @@ with this product's plugin switched on.
 
 The only way it sends is through the plugin's send relay, and Antigravity runs the relay only while the desktop app
 runs and the plugin is on. There is **no supported way to send into a conversation with the app closed**: this
-product never starts Antigravity, never runs `agy`, and calls none of the app's private interfaces. So while the app
+product never starts Antigravity, never runs `agy` to send or start a turn, and calls none of the app's private
+interfaces (it runs only `agy usage --json`, hidden, to read the quota when a temporary stop waits for it). So while the app
 is closed, or the plugin is switched off, a recovery whose reset has passed simply waits, and the Dashboard says which
 of the two it waits for. Once the app runs with the plugin on, the recovery goes on by itself, under every check.
 
 The conversation does not have to be open in the app's view: a continuation reaches the exact conversation whether it
-is on screen or not. It is never sent into a conversation that is still running a turn, and never before the reset time
-written in the stop itself has passed.
+is on screen or not. It is sent only into a conversation that is fully idle - no turn and no background task still
+running - and a quota stop never before the reset time written in the stop itself has passed.
 
 A continuation counts as delivered only when its marker shows in a new user turn of that exact conversation, read
 from the conversation's own local record. The relay saying it accepted the message is not delivery. A send whose
@@ -556,8 +560,8 @@ is, and [STANDARDS.md](STANDARDS.md) lists every standard by its id, with how it
   Never retries a failure it cannot classify.
 - Tracks the exact conversation UUID. Never "the latest", never a guessed conversation.
 - Waits for the real reset time written in the stop, instead of sleeping a fixed number of hours.
-- Verifies the desktop app is running, the plugin's relay is there and the conversation is not running a turn before
-  sending anything.
+- Verifies the desktop app is running, the plugin's relay is there and the conversation is fully idle - no turn and
+  no background task still running - before sending anything.
 - Never resumes the same interruption twice, including across a crash or a watcher restart.
 - Durable pending state in SQLite that survives reboots.
 - Handles several interrupted conversations independently.
@@ -609,6 +613,9 @@ so there is nothing to resume.
 - The Google Antigravity 2.0 desktop app, running, with this product's plugin switched on (it is on by default once
   the setup program has copied it). Only conversations of the desktop app are recovered; conversations of the `agy`
   command line are not.
+- Optional: Antigravity's `agy` command line, at its default place (`%LOCALAPPDATA%\agy\bin\agy.exe`) or on PATH.
+  The product reads the quota with it; it does not install it. Without it, quota stops are still recovered after
+  their reset, but temporary stops (rate limits, server errors, timeouts) are not.
 - An installation from the setup program or the release archive, which brings its own runtime.
 
 **Python is not required by either install route** — the installation brings its own runtime
@@ -621,14 +628,37 @@ Automatically recovered:
 
 | Failure | Policy |
 | --- | --- |
-| Quota reached (the app's own "quota reached" error record, the 5-hour or the weekly limit) | Waits until the reset time written in that record has passed, for the pool that stopped it |
+| Quota reached (the app's own error with HTTP 429 and `QUOTA_EXHAUSTED`, the 5-hour or the weekly limit) | Waits until the reset time written in that record has passed, for the pool that stopped it. If a live quota reading is at hand after that and still shows the pool empty, it waits for that pool's next reset; without a reading, the stop's own reset decides |
+| Short rate limit (`RATE_LIMIT_EXCEEDED`, or a bare `RESOURCE_EXHAUSTED`) | Temporary: bounded backoff, then a live quota reading (below) |
+| Server trouble (`UNAVAILABLE`, `INTERNAL`, an HTTP 5xx, model capacity exhausted, prefill queue overloaded) | Temporary: bounded backoff, then a live quota reading |
+| Timeout (`DEADLINE_EXCEEDED`) | Temporary: bounded backoff, then a live quota reading |
 
-<!-- TODO(port): Codex Auto Resume also recovered rate limits, connection failures, timeouts, server errors and dropped streams with bounded backoff. How Antigravity records such failures is not measured yet (A-M2), and the classifier recovers none of them; add rows only once they are measured. -->
+The watcher reads the error code Antigravity itself records with the failed step, in the order the app's own
+classifier uses. A temporary stop is continued the way the base program continued one, and only when all of these
+hold:
+
+- Antigravity has finished retrying it itself. A step the app still retries on its own is left alone, since a
+  continuation from here could be the second.
+- The engine's backoff has passed ([Retry timing](#settings)), and any wait the server asked for (its `RetryInfo`)
+  counts as the least the first wait may be. A server wait of more than a day is left for a person.
+- A live reading of that conversation's quota pool shows quota left. The reading is `agy usage --json`, run hidden
+  (no console window, no shell, no input), at most once every 5 minutes, on a background thread so the watcher never
+  waits for it. It reads the signed-in account's quota per pool and window, starts no conversation and no turn, and
+  sends no prompt; only the per-pool numbers (available, reset time, the buckets' numbers) are kept, never its text.
+  If `agy` is not installed or its reading fails, temporary stops are not continued; a quota stop still is, after
+  its reset.
 
 Never recovered — these need a person, or are not a stop:
 
-a turn you stopped yourself · a "0% left" display with no stop · a quota stop of the other pool · a conversation still
-running a turn · **anything unrecognised**.
+- **AI credits and spending caps** (a prepaid balance or credits used up, a billing, project or user spend cap
+  reached), **account verification and Terms of Service actions**, and **an expired sign-in**: a person must act, and
+  a send could spend money.
+- **A turn cut off by quitting or closing the desktop app** (killed or interrupted): Antigravity continues it by
+  itself at its next start, so the product never sends into it.
+- A conversation that is not fully idle: one still running a turn, or with a background task still running. A stop
+  is taken up, and a send made, only when the conversation is idle with nothing left running.
+- a turn you stopped yourself · a "0% left" display with no stop · a quota stop of the other pool · **any unknown
+  error**.
 
 Antigravity keeps two quota pools, one for Gemini models and one for Claude and GPT models, each with its own 5-hour
 and weekly limit. The watcher records which pool a conversation was using and which pool stopped it, and continues
@@ -998,8 +1028,6 @@ is not even read for this.
 
 Advanced has four more things. Each is off, or unused, by default. None can send anything sooner or skip a check:
 each can only make a recovery wait longer, stop sooner or wait for you.
-
-<!-- TODO(port): Retry timing and Stop a task that keeps failing apply to temporary failures, which this port does not recover yet (A-M2); they are described as the Dashboard offers them. -->
 
 **Retry timing** gains **Custom**: five waits you pick from lists - or, with Custom..., of your own
 within each list's range - for a task that fails with a temporary error. The first comes before the task's first continuation, the second after a continuation
@@ -1397,7 +1425,9 @@ Uninstall is deliberately conservative:
   Antigravity's. The source command does not touch the plugin.
 - None of them deletes an Antigravity conversation, an Antigravity file, a user repository or a
   parent directory itself.
-<!-- TODO(port): whether the uninstaller also removes the empty sidecar_data folder Antigravity keeps for the plugin, and what it asks while Antigravity runs and holds the relay's files, waits on the installer work (HANDOFF Next 8 and 10). -->
+  It also removes the empty folder Antigravity keeps for the plugin's data, if it is empty. While Antigravity runs and
+  its relay holds the plugin's files, the uninstaller stops before removing the program, keeps the runtime so it can be
+  run again, and asks you to close Antigravity first.
 
 ## Safety model
 
@@ -1425,12 +1455,14 @@ Design rules enforced in code:
 - **Opens no Antigravity file for writing.** Antigravity's databases and conversation records are opened read-only,
   and none of Antigravity's settings, databases or conversation files is opened for writing. A send is asked of
   Antigravity itself, through the relay Antigravity runs.
-- **Never starts Antigravity, never runs `agy`, calls no private interface.** The token Antigravity gives the relay
-  is used only to send the one message, and is never stored or logged.
+- **Never starts Antigravity, never runs `agy` to send or start a turn, calls no private interface.** The only
+  program of Antigravity's it runs is `agy usage --json`, hidden, to read the quota when a temporary stop waits for
+  it; that reading starts no turn and sends no prompt. The token Antigravity gives the relay is used only to send the
+  one message, and is never stored or logged.
 - **Fail closed.** An unknown quota pool, an unknown reset time, no relay, a conversation that may be running a turn,
   or any ambiguity results in waiting, never in sending.
 - **Checked again at the last moment.** Immediately before sending, it re-reads the record and
-  checks that it is still valid and allowed, that the desktop app is running, that the conversation is idle, and that
+  checks that it is still valid and allowed, that the desktop app is running, that the conversation is fully idle, and that
   the reset time has passed. The
   reservation is one SQLite write transaction, so only one watcher can reserve a given
   interruption, and only one watcher at a time can run against the same state directory
@@ -1515,7 +1547,8 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
   the app closed, a recovery waits.
 - Windows only: it works with the Google Antigravity 2.0 desktop app, on Windows 10/11. Conversations of the `agy`
   command line are not recovered.
-- Only quota stops are recovered. Other failures are left alone until how Antigravity records them is measured.
+- Only quota stops, short rate limits, server errors and timeouts are recovered, and the temporary ones only with
+  `agy` installed to read the quota. Every other failure is left alone.
 - Antigravity updates are survivable but not guaranteed. A change to the records this tool reads, or to how the
   plugin's relay sends, still stops it: it refuses rather than guessing.
 - If the watcher process dies in the narrow window after reserving but before the send result is known,

@@ -345,7 +345,18 @@ Every process it starts for recovery runs on your machine:
   notification. The Restart Manager is called directly, not through PowerShell. Setting up the
   Start Menu shortcut runs a fixed PowerShell script too.
 
-It never starts Antigravity and never runs `agy`.
+- Antigravity's own `agy` command line, as `agy usage --json`, to read the quota - only when a
+  temporary stop (a rate limit, a server error or a timeout) waits for a reading, or when you press
+  Retry now or Rescan on a task waiting for its quota reset, and at most once every 5 minutes. It
+  runs hidden: no console window, no shell, no input, an argument list, from this product's own
+  folder, on a background thread, and it is stopped by its process if it takes longer than 30
+  seconds. It reads the signed-in account's quota per pool and window; it starts no conversation
+  and no turn and sends no prompt. Of its answer only the per-pool numbers are kept - whether quota
+  is left, the reset time and the buckets' numbers - never its text. `agy` is looked for at its
+  default place, `%LOCALAPPDATA%\agy\bin\agy.exe`, then on PATH; this product does not install
+  it. Without it, temporary stops are not continued.
+
+It never starts Antigravity and never runs `agy` to send or start a turn.
 
 Values such as a notification's label or a shortcut's path reach those scripts as
 environment variables rather than as script text, so PowerShell does not parse them as code.
@@ -360,9 +371,9 @@ The resumed turn is not run by any of those processes. The watcher leaves one re
 folder; the relay inside Antigravity passes it to the app as one message, and your Antigravity desktop
 app runs the turn, signed in as you and under your own settings, exactly as if you had typed the
 message yourself, and sends it to Google as it does every turn. It is sent only while the app runs,
-never while that conversation is running a turn, and only after the reset time written in the stop
-itself has passed, so the turn runs on the refreshed quota and this product never spends AI credits
-on its own. (With AI credit overages on, Antigravity does not stop at the quota, so there is nothing
+only when that conversation is fully idle, and only after the reset time written in the stop itself
+has passed - or, for a rate limit, server error or timeout, only when a live quota reading shows quota
+left - so the turn runs on quota and this product never spends AI credits on its own. (With AI credit overages on, Antigravity does not stop at the quota, so there is nothing
 to resume.) That message is written in the continuation language you chose - by default the
 interface language - from translations that ship with the product, or, if you chose the Custom
 style, it is your own Custom message exactly as you typed it. Like every continuation, it becomes
@@ -709,7 +720,9 @@ any download would be.
 turn, with the one continuation message this product handed it. This tool has no connection to
 Google of its own; that traffic is Antigravity's, under your own account. If the conversation uses a
 model from another provider in Antigravity, the conversation goes where Antigravity sends that
-provider's turns, as all your Antigravity conversations do.
+provider's turns, as all your Antigravity conversations do. The quota reading is the same: `agy
+usage --json` is Antigravity's own command line asking Google for your account's quota, as the app
+does; this product sends nothing to Google itself.
 
 Beyond these, and a host that a GitHub redirect might send a download request to (see
 [Installing it](#installing-it)), this tool sends nothing to any other party; Windows may
@@ -718,8 +731,9 @@ the Python standard library, the interpreter that ships in the release archive, 
 Windows programs built from this repository — the settings window and the MCP launcher —
 Windows PowerShell, the .NET C# compiler Windows PowerShell uses to build the shortcut
 helper when it creates the Start Menu shortcut, `cmd.exe` (with `chcp.com`, which sets the
-console to UTF-8) for `Install.cmd` and `Uninstall.cmd`, and, inside Antigravity, the plugin's relay
-and Stop hook on that same interpreter.
+console to UTF-8) for `Install.cmd` and `Uninstall.cmd`, Antigravity's own `agy` for the quota
+reading when it is installed, and, inside Antigravity, the plugin's relay and Stop hook on that same
+interpreter.
 
 ## Questions
 

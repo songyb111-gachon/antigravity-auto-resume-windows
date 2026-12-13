@@ -71,9 +71,11 @@ anything you would rather not publish.
 
 **A conversation waits while Antigravity is closed.** The continuation is sent through this
 product's plugin, whose send relay Antigravity itself starts and stops, so nothing can be sent while
-the Antigravity desktop app is not running. This tool never starts Antigravity and never runs `agy`.
+the Antigravity desktop app is not running. This tool never starts Antigravity and never runs `agy`
+to send or start a turn; it runs only `agy usage --json`, hidden, to read the quota.
 The watcher waits until you start the app again, then continues on its own; the conversation does not
-have to be open in the app's view. It also waits while that conversation is still running a turn. If
+have to be open in the app's view. It also waits until that conversation is fully idle, with no turn
+and no background task still running. If
 you switched the plugin off in Antigravity, nothing is sent, and the window says so. This is
 documented in the [README](../README.md#please-read-this-limitation-first), and the full guide has
 the measurements behind it.
@@ -86,6 +88,15 @@ stop *should* be classifiable, please report it with what Antigravity showed.
 the stop itself has passed, so the turn uses the refreshed quota and never spends AI credits. With AI
 credit overages on, Antigravity does not stop at all, so there is nothing to resume.
 
+**A rate limit, server error or timeout is not continued at once, or at all without `agy`.** Such a
+temporary stop is continued only after Antigravity has finished retrying it itself, after a bounded
+wait, and only when a live reading of the conversation's quota (`agy usage --json`, taken at most once
+every 5 minutes) shows quota left. If Antigravity's `agy` command line is not installed, or its reading
+fails, temporary stops wait for you; quota stops are still continued after their reset. Errors about
+AI credits or spending caps, account verification, the Terms of Service or an expired sign-in are
+never continued: a person must act. Nor is a turn cut off by closing the desktop app, which
+Antigravity continues it by itself at its next start.
+
 **A recovery stopped after a few attempts.** Recovery is bounded. A usage limit has no limit on
 recovery attempts; it is limited instead by the cap every recovery is under, five sends per
 conversation in any 24 hours, at least 15 minutes apart. Recovery stops, by default, after three
@@ -97,7 +108,8 @@ the send cap and the 15 minutes are not. A send whose delivery cannot be confirm
 An interruption stopped by any of those counts can be given its attempts back with **Give attempts
 back** on the window's History page. It can be done three times for one conversation; after that the
 button goes quiet and the conversation has to be continued in Antigravity by hand.
-<!-- TODO(port): v0.6.26 also bounded temporary failures (four attempts per interruption) and usage-limit recoveries (five failed launches of `codex queue`); whether temporary failures are recovered for Antigravity, and what bounds a failed relay send, is not settled. -->
+A temporary stop also gets at most four attempts per interruption.
+<!-- TODO(port): v0.6.26 also bounded usage-limit recoveries by five failed launches of `codex queue`; what bounds a failed relay send is not settled. -->
 
 **Windows warns about the installer, or blocks it.** Nothing this project builds is
 Authenticode-signed: not the setup program, the file most people run, not `Install.cmd` or

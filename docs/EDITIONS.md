@@ -20,13 +20,17 @@ already did is loosened (0.2). Among what it keeps:
   continuation arrived: the marker has to appear in a new message of that very conversation, read from
   the conversation's own record on this PC (A2, A3, A4);
 - it never sends again when the first continuation may already have been delivered (A6);
-- it sends only while the Antigravity desktop app is running, never into a conversation that is
-  running a turn, and only after the reset time written in the stop itself has passed (A11);
-- it starts nothing on its own: it never starts Antigravity or runs `agy`, and the relay is started
-  and stopped by Antigravity, not by this product (C4, F8, F14);
+- it sends only while the Antigravity desktop app is running, only into a conversation that is
+  fully idle, a quota stop only after the reset time written in the stop itself has passed, and a
+  temporary stop (a rate limit, a server error, a timeout) only after Antigravity has stopped
+  retrying it and a live quota reading shows quota left (A11);
+- it never starts Antigravity, and never runs `agy` to send or start a turn: the one `agy` command it
+  runs is `agy usage --json`, hidden, to read the quota; the relay is started and stopped by
+  Antigravity, not by this product (C4, F8, F14);
 - it never spends AI credits on its own, never continues a conversation because the *other* quota
   pool is free, and never switches a conversation's model;
-- it never retries a failure it cannot name (0.5);
+- it never retries a failure it cannot name, nor one a person must handle: AI credits or a spending
+  cap, account verification or the Terms of Service, an expired sign-in (0.5);
 - it recovers conversations of the Antigravity desktop app only; `agy` CLI conversations belong to
   the advanced edition.
 
@@ -541,7 +545,8 @@ there. It never downloads or installs anything itself.
 **What it does.** Shows which account the agent tool is signed in to, and signs out and in with another
 account on your command.
 **Where it stands.** Not carried over yet. This product never reads, copies or keeps Antigravity's
-sign-in or any token, and never runs `agy`; a switch would need a route that keeps to that.
+sign-in or any token, and never runs `agy` beyond its read-only `agy usage --json`; a switch would need a route
+that keeps to that.
 
 ### Switch to another saved account at a usage limit
 

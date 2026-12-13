@@ -43,7 +43,6 @@ Both Setup programs meet what the community repository asks of an installer:
   entry, and so is not one winget sees.
 
 `build/winget_manifests.py` writes nothing for a version before `UNATTENDED_FROM` without `--draft`.
-<!-- TODO(port): `UNATTENDED_FROM` in build/winget_manifests.py is still Codex Auto Resume's 0.6.16, so it refuses this product's first versions without --draft; the code, not this note, needs the change. -->
 The switch and the entry are held by `tests/test_add_remove.py` and `tests/test_winget_manifests.py`.
 
 ## Making the files, after a final release

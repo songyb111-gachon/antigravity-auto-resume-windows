@@ -28,7 +28,7 @@ project has ruled out, which is worth being explicit about rather than quiet abo
 | Project | What it is | How it differs from this one |
 | --- | --- | --- |
 | [`Vadson159/Antigravity_Auto-Resume`](https://github.com/Vadson159/Antigravity_Auto-Resume) | A Node plugin for the Antigravity 2.0 app: a resident sidecar that schedules continuations and sends them with the app's `agentapi send-message`, for background tabs and conversations in other projects too | The closest to this one, and the same send route: a sidecar the app runs, packaged as an Antigravity plugin. It reads the remaining quota from inside its sidecar through the app's language server, and parses the reset time from error text; it also offers an optional in-chat check box through the app's DevTools port. This project uses that token for nothing but the one send, reads the reset time only from the app's own quota-stop record, and never opens a DevTools port |
-| [`ZhangShuo-Master/Agent-auto-resume-windows`](https://github.com/ZhangShuo-Master/Agent-auto-resume-windows) | A Python resumer for the Antigravity 2.0 app and `agy` on Windows | Reaches desktop conversations through the language server's undocumented interface, with the security token it reads from a file in the app's data folder, and continues `agy`'s own conversations through `agy`. This project never reads that token or that file, never calls a private interface and never runs `agy` |
+| [`ZhangShuo-Master/Agent-auto-resume-windows`](https://github.com/ZhangShuo-Master/Agent-auto-resume-windows) | A Python resumer for the Antigravity 2.0 app and `agy` on Windows | Reaches desktop conversations through the language server's undocumented interface, with the security token it reads from a file in the app's data folder, and continues `agy`'s own conversations through `agy`. This project never reads that token or that file, never calls a private interface and never runs `agy` to reach a conversation |
 | [`saaranshM/unsnooze`](https://github.com/saaranshM/unsnooze) | A cross-platform resumer for many agents across tmux, Zellij and VS Code, `agy` among them | Covers the `agy` CLI, not desktop conversations. It resumes by typing into a live terminal pane, or by starting `agy` on the conversation. This project does not simulate input anywhere and continues a desktop conversation through the app's own command |
 | [`hudiohizari/antigravity-switcher`](https://github.com/hudiohizari/antigravity-switcher) | Account rotation across the Antigravity app, IDE and CLI, re-sending prompts after a restart | Its purpose is to get around a quota by switching accounts, and it stores accounts and tokens. This project does neither (see *Rejected*) |
 | [`Caui5/Quota-Prism`](https://github.com/Caui5/Quota-Prism) | Quota tracking and continuation for `agy`, through the CLI's quota interface | The CLI rather than the desktop app; its README says the full cycle has not been tested end to end |
@@ -50,9 +50,9 @@ project's description.
 | | the others, as they describe themselves | this project |
 | --- | --- | --- |
 | How it sends | a plugin sidecar's `agentapi send-message`, the language server's private interface, typed input into a terminal pane, or `agy` | one message, through this product's own plugin relay, which Antigravity starts and stops |
-| Where the reset time comes from | the language server's quota summary, `agy`'s quota output, or the error's text | the app's own quota-reached record, read from its local data; the "0% left" display is not a stop |
+| Where the reset time comes from | the language server's quota summary, `agy`'s quota output, or the error's text | the app's own quota-reached record, read from its local data; the "0% left" display is not a stop. A temporary stop also waits for a live, read-only `agy usage --json` reading of its pool |
 | What it reads or changes of the app's | for some, the app's security token, its private interface, a DevTools port or stored accounts | Antigravity's local records, read-only, and its own plugin folder |
-| What it acts on | quota stops, and in some, a wider set | only the stop it can name, in the exact conversation by its UUID, whether or not it is open in the app's view, never while it is running a turn |
+| What it acts on | quota stops, and in some, a wider set | only the stops it can name - the quota stop, and a rate limit, server error or timeout the app has finished retrying - in the exact conversation by its UUID, whether or not it is open in the app's view, only when it is fully idle |
 
 Neither column is a criticism. Doing more is a reasonable choice for a tool whose goal is to
 recover as much as possible. It is the wrong choice for this one, whose promise is narrower and,
@@ -85,11 +85,11 @@ The standard edition keeps every one of these. Its rules are listed by id in
 | **Retrying failures it cannot name** | The single line that defines this project. A stop it cannot name is a stop it does not act on |
 | **Retrying sign-in failures** | A sign-in failure needs a person. Retrying it can only burn attempts or lock an account |
 | **Reading the app's token or calling its private interfaces** - the language server's own RPC, the quota summary behind it | Reading a credential is outside what this product may do, and an undocumented interface can change under it without notice. The relay hands the app's own environment to the one command it runs and uses it for nothing else |
-| **Spending AI credits** | The product sends only after the reset written in the stop, so the turn it starts uses the refreshed quota. With AI credit overages on, Antigravity does not stop at a quota at all, so there is nothing to resume |
+| **Spending AI credits** | The product sends a quota stop's continuation only after the reset written in the stop, and a temporary stop's only when a live reading shows quota left, so the turn it starts uses quota. Credit and spend-cap errors are never continued. With AI credit overages on, Antigravity does not stop at a quota at all, so there is nothing to resume |
 | **Switching a conversation's model or pool** to get around a stop | The conversation continues on the model it already uses, or not at all |
 | **Rotating accounts**, or switching automatically when a quota hits | Its purpose is to evade a quota |
 | **Priming a quota window**, or keep-alive messages | A message whose only purpose is to start, align or keep a quota window shapes the service's limits instead of doing the person's work |
-| **Starting Antigravity, or running `agy`** to reach a conversation while the app is closed | The relay exists only while the app runs, and the product never starts the app. A conversation whose reset has passed waits for the app |
+| **Starting Antigravity, or running `agy` to send or start a turn** to reach a conversation while the app is closed | The relay exists only while the app runs, and the product never starts the app. A conversation whose reset has passed waits for the app |
 | **Sending into a conversation that is running a turn** | A turn in progress is the person's or the agent's; a message dropped into it changes work nobody asked to change |
 | **Dispatching several due tasks at once** | Sequential dispatch under one lock is what makes the no-duplicate-send argument short enough to check |
 | **Re-sending a continuation whose delivery is uncertain** | A send that may have arrived is never sent again; it is recorded as uncertain |
@@ -104,9 +104,6 @@ The standard edition keeps every one of these. Its rules are listed by id in
 
 <!-- TODO(port): whether conversations of the `agy` CLI are ever in scope is not decided (only the desktop
 app's relay route is measured). -->
-
-<!-- TODO(port): whether transient failures (capacity, network) get a recovery category for Antigravity,
-as v0.6.26's did for Codex, is not settled in the plans; add a row once it is. -->
 
 ## The line that decides
 
