@@ -16,6 +16,7 @@ from antigravity_auto_resume.antigravity import (
     history,
     paths,
     pools,
+    quota,
     step_turn_id,
     transport,
 )
@@ -226,6 +227,49 @@ class SimAntigravityBackend(transport.AntigravityBackend):
         return {"outcome": "accepted"}
 
 
+def _server_classifier(err: dict, *, conversation_model: str | None = None) -> dict:
+    pool = pools.pool_for_model(conversation_model)
+    return {
+        "recoverable": True,
+        "category": "server_5xx",
+        "reason": "server_error",
+        "conversation_model": conversation_model,
+        "conversation_pool": pool,
+        "blocked_pool": pool,
+        "retry_after": 60,
+        "uncertain": False,
+    }
+
+
+def _usage_json(gemini_remaining: float, reset: float) -> bytes:
+    """`agy usage --json` (Check 9) with the Gemini weekly bucket at `gemini_remaining`."""
+    buckets = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini_remaining,
+                "reset_time": _iso(reset)},
+               {"id": "gemini-5h", "window": "5h", "remaining_fraction": 1.0, "reset_time": _iso(reset)}]
+    return json.dumps({"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+        {"name": "Gemini Models", "buckets": buckets}]}}}).encode("utf-8")
+
+
+class LiveUsageBackend(SimAntigravityBackend):
+    """The simulated send, with the real usage: recorded stops combined with a fake `agy usage --json`."""
+
+    def __init__(self, sim: SyntheticDesktopHome, *, clock):
+        super().__init__(sim, clock=clock)
+        self.answer: bytes | Exception = quota.QuotaUnavailable(quota.AGY_FAILED)
+        self.runs: list[float] = []
+        # The refresh runs at once, in the read that starts it, so the test does not depend on a thread's timing.
+        self.quota = quota.QuotaReader(runner=self._run, locate=lambda: Path(r"C:\Example\agy.exe"), clock=clock,
+                                       spawn=lambda job: job())
+
+    def _run(self, path, cwd):
+        self.runs.append(self.clock())
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+    usage = transport.AntigravityBackend.usage
+
+
 class AntigravityEngineIntegrationTests(unittest.TestCase):
     """Real Engine + Store Schema 6 + AntigravitySource integration scenarios."""
 
@@ -240,7 +284,7 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         store.set_enabled(True, now[0])
         source = AntigravitySource(sim.home, classifier=classifier)
         backend = (
-            SimAntigravityBackend(sim, clock=lambda: now[0])
+            (sim_backend if isinstance(sim_backend, type) else SimAntigravityBackend)(sim, clock=lambda: now[0])
             if sim_backend
             else transport.AntigravityBackend(sim.home)
         )
@@ -368,6 +412,53 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertEqual(backend.sent, [])
         row = store.all_records()[0]
         self.assertIn(row["state"], ("waiting_reset", "waiting_for_usage", "waiting_poll"))
+
+    def test_a_temporary_stop_is_sent_only_once_the_live_reading_shows_quota_left(self):
+        # Owner's decision 2026-12-13 ("코덱스 쪽과 같은 방법"): as Codex Auto Resume sent only on a live usage
+        # reading with quota left, a server error waits for `agy usage --json` to show its pool has some.
+        sim, store, _src, backend, engine, now, _logs = self._make_harness(
+            classifier=_server_classifier, sim_backend=LiveUsageBackend
+        )
+        sim.add_conversation(
+            CONV_GEMINI,
+            steps=[
+                {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro", "content": "work"},
+                {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "created_at": _iso(BASE_TIME), "error": "busy"},
+            ],
+        )
+        engine.tick()
+        record, = store.all_records()
+        self.assertEqual((record["category"], record["blocked_pool"]), ("server_5xx", POOL_GEMINI))
+        self.assertEqual(backend.sent, [])
+
+        def ticks(until):
+            while now[0] < until:
+                now[0] += 30.0
+                engine.tick()
+            return store.all_records()[0]
+
+        # The reading cannot be taken: held, unknown.
+        record = ticks(BASE_TIME + 900.0)
+        self.assertEqual(backend.sent, [])
+        self.assertEqual((record["state"], record["last_error"]), ("waiting_for_usage", "usage_unknown"))
+        self.assertTrue(backend.runs)
+        # `agy` ran at most once per cached reading, not on every tick.
+        self.assertLessEqual(len(backend.runs), 900 // quota.CACHE_SECONDS + 1)
+
+        # The pool reads 0: held, until its reset. The read that starts the refresh still answers unknown (it never
+        # waits for agy); the engine's next look gets the reading.
+        backend.answer = _usage_json(0.0, BASE_TIME + 2400.0)
+        backend.quota.forget()
+        record = ticks(BASE_TIME + 2100.0)
+        self.assertEqual(backend.sent, [])
+        self.assertEqual((record["state"], record["last_error"]), ("waiting_for_usage", "usage_unavailable"))
+
+        # Quota left: sent, once.
+        backend.answer = _usage_json(0.4, BASE_TIME + 9000.0)
+        record = ticks(BASE_TIME + 4000.0)
+        self.assertEqual(len(backend.sent), 1)
+        self.assertEqual(backend.sent[0][0], CONV_GEMINI)
+        self.assertIn(record["marker"], backend.sent[0][1])
 
     def test_subagent_excluded_and_user_turn_supersedes_waiting_interruption(self):
         sim, store, _src, backend, engine, now, _logs = self._make_harness(

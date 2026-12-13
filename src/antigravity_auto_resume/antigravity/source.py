@@ -192,8 +192,9 @@ class AntigravitySource:
         return errors.classify_error
 
     def _latest_error_step(self, conversation_id: str, parsed: dict, summary: dict | None) -> dict | None:
-        if (summary is None or summary["status"] not in history.IDLE_STATUSES
-                or summary["not_fully_idle"] or summary["killed"]):
+        # Not fully idle, a background task or a turn that did not end in ERROR is the classifier's to refuse by
+        # name (history.stop_refusal, errors.classify_error).
+        if summary is None or summary["status"] not in history.IDLE_STATUSES or summary["killed"]:
             return None
         try:
             steps = history.read_error_steps(self.home, conversation_id, latest_only=True)
@@ -219,8 +220,10 @@ class AntigravitySource:
         timestamp = users[0]["created_at_epoch"]
         if timestamp is None or not math.isfinite(timestamp):
             return None
-        # A killed or interrupted summary is the classifier's to refuse by name (errors.classify_error).
-        return {**step, "created_at_epoch": timestamp, "summary_cut_off": bool(summary.get("cut_off"))}
+        # A killed or interrupted summary, or one not fully idle after an error, is the classifier's to refuse by name
+        # (errors.classify_error).
+        return {**step, "created_at_epoch": timestamp, "summary_cut_off": bool(summary.get("cut_off")),
+                "summary_refusal": history.stop_refusal(summary)}
 
     def _failure_record_for(
         self,

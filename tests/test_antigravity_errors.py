@@ -271,7 +271,7 @@ class ErrorHistoryTests(unittest.TestCase):
         self.summaries = []
 
     def _seed(self, conversation, payload, *, status="CASCADE_RUN_STATUS_IDLE", later_user=False,
-              raw_summary=None, user_time=USER_TIME):
+              raw_summary=_raw_summary(), user_time=USER_TIME):
         rows = [(34, 14, 3, None), (35, 17, 3, payload)]
         if later_user:
             rows.append((36, 14, 3, None))
@@ -337,7 +337,7 @@ class ErrorHistoryTests(unittest.TestCase):
     def test_a_cut_off_summary_is_refused_by_name(self):
         for raw, cut_off in ((_raw_summary(), False), (_raw_summary(interrupted=0), False),
                              (_raw_summary(interrupted=1), True), (_raw_summary(killed=1), True),
-                             (b"\x80", True), (_raw_summary() + b"\x0b", True), (None, False)):
+                             (b"\x80", True), (_raw_summary() + b"\x0b", True)):
             with self.subTest(raw=raw):
                 self.summaries = []
                 self._seed(UUID_TOP_A, self._capacity(), raw_summary=raw)
@@ -347,6 +347,16 @@ class ErrorHistoryTests(unittest.TestCase):
                 step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
                 self.assertEqual(errors.classify_error(step)["reason"],
                                  "interrupted_unmeasured" if cut_off else "capacity_exhausted")
+
+    def test_a_summary_without_a_termination_reason_is_refused_by_name(self):
+        # No blob is no evidence of a cut, but nor of a turn that ended in ERROR (Check 8: the startup row).
+        self._seed(UUID_TOP_A, self._capacity(), raw_summary=None)
+        row, = history.list_conversations(self.home)
+        self.assertIs(row["cut_off"], False)
+        self.assertIsNone(row["termination_reason"])
+        self.assertEqual(self.source.latest_failures(), [])
+        step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
+        self.assertEqual(errors.classify_error(step)["reason"], "termination_not_error")
 
     def test_a_temporary_stop_says_nothing_of_the_quota(self):
         self._seed(UUID_TOP_A, self._capacity())

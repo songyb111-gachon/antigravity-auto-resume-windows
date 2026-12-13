@@ -13,6 +13,15 @@ from .wire import MAX_BYTES, decode
 IDLE_STATUSES = ("IDLE", "CASCADE_RUN_STATUS_IDLE")
 # CascadeTrajectorySummary fields 23 `killed` and 25 `interrupted` (Check 7).
 _CUT_OFF_FIELDS = (23, 25)
+# And 21 `not_fully_idle`, 28 `latest_executor_termination_reason` and 29 `background_task_count` (Check 7, Check 8).
+_NOT_FULLY_IDLE, _TERMINATION_REASON, _BACKGROUND_TASKS = 21, 28, 29
+# ExecutorTerminationReason 1 ERROR: the app's own stop banner needs it with IDLE (Check 7).
+TERMINATION_ERROR = 1
+NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR = "not_fully_idle", "background_tasks", "termination_not_error"
+STOP_REFUSALS = (NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR)
+_NO_SUMMARY = {"cut_off": False, "summary_not_fully_idle": None, "termination_reason": None,
+               "background_task_count": None}
+_UNREADABLE_SUMMARY = {**_NO_SUMMARY, "cut_off": True}
 _OPTIONAL_SUMMARY_COLUMNS = (
     "title",
     "workspace_uris",
@@ -31,23 +40,44 @@ def _open_readonly(db_path: Path) -> sqlite3.Connection:
     return connection
 
 
-def _cut_off(row: sqlite3.Row) -> bool:
-    """Whether `raw_summary` (CascadeTrajectorySummary, Check 7) says the turn was killed (23) or interrupted (25).
+def _summary_facts(kind: object, blob: object) -> dict:
+    """What `raw_summary` (CascadeTrajectorySummary, Check 7) says: cut off (23 `killed` or 25 `interrupted`), and
+    fields 21, 28 and 29, each None where absent.
 
     No summary blob is no evidence either way. A blob that cannot be read counts as cut off: such a turn is never
     recovered until the desktop's own resume after a restart is measured, so doubt must not open a send.
     """
-    kind = row["raw_summary_type"]
     if kind == "null":
-        return False
-    summary = decode(row["raw_summary"]) if kind == "blob" else None
+        return dict(_NO_SUMMARY)
+    summary = decode(blob) if kind == "blob" else None
     if summary is None:
-        return True
+        return dict(_UNREADABLE_SUMMARY)
     try:
         flags = [summary.one(number, int) for number in _CUT_OFF_FIELDS]
+        facts = {"summary_not_fully_idle": summary.one(_NOT_FULLY_IDLE, int),
+                 "termination_reason": summary.one(_TERMINATION_REASON, int),
+                 "background_task_count": summary.one(_BACKGROUND_TASKS, int)}
     except ValueError:
-        return True
-    return any(flags)
+        return dict(_UNREADABLE_SUMMARY)
+    return {"cut_off": any(flags), **facts}
+
+
+def stop_refusal(summary: dict) -> str | None:
+    """Why `summary` (a list_conversations row) does not show a fully idle conversation whose turn ended in an error,
+    or None where it does (Check 7, Check 8).
+
+    Its status IDLE is checked by the caller. Fully idle also needs `not_fully_idle` (the column and field 21) unset
+    or 0 and `background_task_count` (29) unset or 0: a background task kept a conversation busy after an IDLE row.
+    And the turn must have ended in ERROR (28 = 1), as the app's own stop banner requires: right after the language
+    server starts, the app writes an IDLE row without field 28 for a few seconds before it resumes a cut turn itself.
+    """
+    if summary.get("not_fully_idle") or summary.get("summary_not_fully_idle"):
+        return NOT_FULLY_IDLE
+    if summary.get("background_task_count"):
+        return BACKGROUND_TASKS
+    if summary.get("termination_reason") != TERMINATION_ERROR:
+        return TERMINATION_NOT_ERROR
+    return None
 
 
 def list_conversations(home: Path, *, include_subagents: bool = False) -> list[dict]:
@@ -105,7 +135,8 @@ def list_conversations(home: Path, *, include_subagents: bool = False) -> list[d
             "last_user_input_step_index": row["last_user_input_step_index"],
             "not_fully_idle": bool(row["not_fully_idle"]),
             "killed": bool(row["killed"]),
-            "cut_off": _cut_off(row) if "raw_summary" in cols else False,
+            **(_summary_facts(row["raw_summary_type"], row["raw_summary"]) if "raw_summary" in cols
+               else _NO_SUMMARY),
         }
         for col in _OPTIONAL_SUMMARY_COLUMNS:
             entry[col] = row[col] if col in present_optional else None
@@ -193,11 +224,19 @@ def conversation_is_idle(home: Path, conversation_id: str) -> bool:
         # An immutable read skips the journal, so accept it only on a stable main file with no journal data.
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
             db.execute("PRAGMA trusted_schema = OFF")
+            cols = {row[1] for row in db.execute("PRAGMA table_info(conversation_summaries)").fetchall()}
+            summary = ("CASE WHEN typeof(raw_summary) = 'blob' AND length(raw_summary) <= ? THEN raw_summary END, "
+                       "typeof(raw_summary)" if "raw_summary" in cols else "NULL, 'null'")
             rows = db.execute(
-                "SELECT status, not_fully_idle FROM conversation_summaries "
-                "WHERE conversation_id = ? COLLATE BINARY LIMIT 2", (conversation_id,),
+                f"SELECT status, not_fully_idle, {summary} FROM conversation_summaries "
+                "WHERE conversation_id = ? COLLATE BINARY LIMIT 2",
+                ((MAX_BYTES,) if "raw_summary" in cols else ()) + (conversation_id,),
             ).fetchall()
-        return (len(rows) == 1 and rows[0][0] in IDLE_STATUSES and rows[0][1] == 0
+        if len(rows) != 1 or rows[0][0] not in IDLE_STATUSES or rows[0][1] != 0:
+            return False
+        # Fully idle (Check 8): no background task (29) and field 21 clear, and a summary that can be read.
+        facts = _summary_facts(rows[0][3], rows[0][2])
+        return (not facts["cut_off"] and not facts["summary_not_fully_idle"] and not facts["background_task_count"]
                 and before == _summary_stamp(path))
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         return False

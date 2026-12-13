@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..domain import ids
 from ..domain.errors import AdapterError
-from . import paths, relay, usage
+from . import paths, quota, relay, usage
 from .history import conversation_is_idle
 
 _CURRENT_APP = object()
@@ -27,9 +27,12 @@ class AntigravityBackend:
         home: Path | str | None = None,
         *,
         product_home: Path | str | None = None,
+        quota_reader: quota.QuotaReader | None = None,
     ):
         self.home = Path(home) if home is not None else paths.default_home()
         self.product_home = relay.relay_root(product_home).parent
+        # One reading of `agy usage --json` serves every record for five minutes (Check 9: run it rarely).
+        self.quota = quota_reader if quota_reader is not None else quota.QuotaReader(cwd=self.product_home)
 
     def check_interface(self) -> dict:
         """Report channel availability without spawning external binaries."""
@@ -48,8 +51,10 @@ class AntigravityBackend:
             raise AdapterError(interface["reason"])
 
     def usage(self) -> dict:
-        """Each pool is available only once its newest quota stop's own reset time has passed."""
-        return usage.probe_usage(self.home)
+        """Each pool from its newest quota stop and the live `agy usage` reading (usage.probe_usage). The engine asks
+        only for a record at its usage gate or a person's Retry now or Rescan, and `agy` runs at most once per
+        quota.CACHE_SECONDS."""
+        return usage.probe_usage(self.home, live=self.quota.read)
 
     def app_identity(self):
         """The heartbeat's pid and start time identify one desktop-managed relay."""

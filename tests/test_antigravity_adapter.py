@@ -49,19 +49,21 @@ def _seed_summaries_db(home: Path, rows: list[tuple]) -> Path:
                 step_count INTEGER,
                 last_user_input_step_index INTEGER,
                 not_fully_idle INTEGER,
-                killed INTEGER
+                killed INTEGER,
+                raw_summary BLOB
             )
             """
         )
         conn.execute("DELETE FROM conversation_summaries")
+        # A row's ninth item, where given, is its raw_summary blob; otherwise it has none.
         conn.executemany(
             """
             INSERT OR REPLACE INTO conversation_summaries (
                 conversation_id, parent_conversation_id, nesting_depth, status,
-                step_count, last_user_input_step_index, not_fully_idle, killed
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                step_count, last_user_input_step_index, not_fully_idle, killed, raw_summary
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            rows,
+            [tuple(row) + (None,) * (9 - len(row)) for row in rows],
         )
         conn.commit()
     return db_path

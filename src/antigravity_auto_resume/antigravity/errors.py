@@ -16,6 +16,7 @@ import math
 import re
 
 from .. import failures
+from .history import STOP_REFUSALS
 from .pools import POOL_UNKNOWN, pool_for_model
 from .wire import MAX_DEPTH, Message, decode
 
@@ -294,7 +295,8 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     `recoverable` is the category's own (failures.is_recoverable) once every guard passed. A refusal keeps
     `category` None and names its reason; a kind that is never recovered keeps its category and an unknown pool.
     `entry` is a history.read_error_steps row; the source sets `summary_cut_off` when the conversation's summary
-    says its turn was killed or interrupted.
+    says its turn was killed or interrupted, and `summary_refusal` (history.stop_refusal) when it is not fully idle
+    or its turn did not end in ERROR.
     """
     conversation_pool = pool_for_model(conversation_model)
     result = {
@@ -312,6 +314,10 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     try:
         if entry.get("summary_cut_off"):
             raise _Refused("interrupted_unmeasured")
+        refusal = entry.get("summary_refusal")
+        if refusal is not None:
+            # Check 8: the conversation is not fully idle, or its turn did not end in ERROR.
+            raise _Refused(refusal if refusal in STOP_REFUSALS else "summary_refused")
         found = _classify_payload(entry, conversation_pool)
     except _Refused as refused:
         result["reason"] = refused.reason
