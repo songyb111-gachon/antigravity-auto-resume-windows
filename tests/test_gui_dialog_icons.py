@@ -55,8 +55,9 @@ def dialogs() -> list:
 
 class DialogIconTests(unittest.TestCase):
     def test_the_sources_make_dialogs_at_all(self):
-        # The scan is not vacuous: the Dashboard and the advanced page build fourteen between them.
-        self.assertGreaterEqual(len(dialogs()), 14)
+        # The scan is not vacuous: the Dashboard and the advanced page build thirteen between them (fourteen until the
+        # own compatibility report's dialog left with Codex's registry).
+        self.assertGreaterEqual(len(dialogs()), 13)
 
     def test_every_dialog_takes_its_title_bar_from_the_one_place_that_hides_the_icon(self):
         for source, line, name, after in dialogs():

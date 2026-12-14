@@ -49,6 +49,7 @@ after the stills are made, detached, under plans/proof/gui_lock.sh.
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -314,7 +315,10 @@ def seed_engine_line(paths) -> None:
     an installation with no engine line is one the report refuses (no_engine_version)."""
     import make_screenshots as shots
     from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS
-    when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(shots.ENVELOPE_NOW - 10 * 24 * 3600))
+    # The product reads this stamp back with time.mktime, in the machine's own zone, while the stills pin time.localtime
+    # to UTC: written through that pin, the moment read back moved with the zone (a CI runner in UTC read 08:00Z where a
+    # PC in UTC+9 read 23:00Z the day before). datetime.fromtimestamp converts in the real zone, which mktime inverts.
+    when = datetime.datetime.fromtimestamp(shots.ENVELOPE_NOW - 10 * 24 * 3600).strftime("%Y-%m-%d %H:%M:%S")
     paths.logs_dir.mkdir(parents=True, exist_ok=True)
     with paths.log_file.open("a", encoding="utf-8") as log:
         log.write("[%s] engine %s %s. Delivery is still proven per interruption before anything is marked resumed.\n"
