@@ -220,6 +220,37 @@ class StillTests(unittest.TestCase):
         self.assertEqual(readers, ["src/antigravity_auto_resume/compat/views.py"])
 
 
+class PictureInstallationTests(unittest.TestCase):
+    """The Desktop card in a picture says what an installed copy says of its Antigravity plugin: present, this
+    installation's, this edition's. Until the pictures seeded it, every Diagnostics picture said the copy was missing."""
+
+    def setUp(self):
+        import sys
+        build = str(Path(__file__).resolve().parent.parent / "build")
+        if build not in sys.path:
+            sys.path.insert(0, build)
+        import make_screenshots
+        self.shots = make_screenshots
+
+    def copy_seen(self):
+        with tempfile.TemporaryDirectory() as name, self.shots.edition_notice_kinds("standard"):
+            with self.shots.pinned_installation(Path(name), watching=False) as surface:
+                return surface.plugin_copy()
+
+    def test_the_pictures_installation_has_its_plugin_copy(self):
+        seen = self.copy_seen()
+        self.assertEqual((seen["state"], seen["matches"], seen["copy"]), ("present", True, seen["installed"]))
+
+    def test_without_the_seed_the_copy_is_missing(self):
+        with patch.object(self.shots, "seed_plugin_copy", lambda workspace, home: None):
+            self.assertEqual(self.copy_seen()["state"], "missing")
+
+    def test_every_installation_a_picture_reads_is_seeded(self):
+        capture = (Path(__file__).resolve().parent.parent / "build" / "make_screenshots.py").read_text(encoding="utf-8")
+        self.assertEqual(capture.count("seed_plugin_copy(workspace, home)"), 3,
+                         "the panel sample, the live window and the envelope's installation")
+
+
 class FakeKernel:
     """kernel32 as images_named and _image use it, over a made-up process table."""
 

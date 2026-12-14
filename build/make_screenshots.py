@@ -266,6 +266,7 @@ def _read_fixture() -> dict:
         # store is not given a time for is stamped with `time.time`.
         with patch.object(time, "time", return_value=POPUP_NOW):
             seed_window_state(home, codex, POPUP_NOW)
+            seed_plugin_copy(workspace, home)
             # What the window's Diagnostics page and the popup are shown too: the report the
             # watcher's evaluator writes for the synthetic Codex home, and the heartbeat carrying
             # the word it gave - so the panel's compatibility card is the same card.
@@ -512,6 +513,22 @@ def engine_word() -> str:
     Compatibility Registry left the standard edition in step 7 of the runtime switch (it is the advanced edition's
     codex/legacy/compat/ now), so the word is written here as that data gave it, and every picture keeps it."""
     return "structurally_compatible"
+
+
+def seed_plugin_copy(workspace: Path, home: Path) -> Path:
+    """The Antigravity plugin copy an installation's setup renders, as the relay reads it (relay.plugin_copy): the
+    plugin's name, and the relay sidecar bound to this installation in the edition that is running. Without it the
+    Diagnostics page said "The Antigravity plugin copy is missing" in every picture, which no installed copy says.
+    The folder is where `paths.plugins_root` finds it beside the scratch Antigravity home (`workspace / "desktop"`)."""
+    from antigravity_auto_resume import edition
+    from antigravity_auto_resume.antigravity import paths as antigravity_paths, relay
+    folder = antigravity_paths.plugins_root(
+        {antigravity_paths.ENV_ANTIGRAVITY_HOME: str(workspace / "desktop")}) / "antigravity-auto-resume"
+    (folder / "sidecars" / "relay").mkdir(parents=True, exist_ok=True)
+    (folder / "plugin.json").write_text(json.dumps({"name": "antigravity-auto-resume"}), encoding="utf-8")
+    sidecar = {"env": {relay.ENV_RELAY_EDITION: edition.name().value, relay.ENV_RELAY_HOME: str(home.resolve())}}
+    (folder / "sidecars" / "relay" / "sidecar.json").write_text(json.dumps(sidecar), encoding="utf-8")
+    return folder
 
 
 def seed_compatibility(home: Path, codex: Path, local: Path, now: float) -> str:
@@ -2973,6 +2990,7 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
         codex, local = workspace / "codex", workspace / "LocalAppData"
         now = capture_moment()
         seed_window_state(home, codex, now)
+        seed_plugin_copy(workspace, home)
         word = seed_compatibility(home, codex, local, now)
         # The heartbeat the envelope's installation has, with its usage reading (sample_usage): the capture's
         # mutex holder beats every second with no reading, which leaves this one as it is. Until v0.6.16 only the
@@ -3487,6 +3505,7 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
         # interpreter and the compiled window are not read by any answer.
         write_settings(home, design=design)
         seed_window_state(home, codex, ENVELOPE_NOW)
+        seed_plugin_copy(workspace, home)
         # `engine=False` is the wire goldens': no engine to discover and no report about one, so
         # a live check finds none on every machine and the answers are the same everywhere.
         word = seed_compatibility(home, codex, local, ENVELOPE_NOW) if engine else "unknown"

@@ -8,9 +8,9 @@
         "ok": true,
         "result": {
           "installed": "standard",
-          "copy": null,
-          "matches": false,
-          "state": "missing"
+          "copy": "standard",
+          "matches": true,
+          "state": "present"
         }
       }
     },
