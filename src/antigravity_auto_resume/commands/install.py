@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import time
 
 from .. import addremove, config, edition, notify, settings, shortcut, startup
 from ..app import EXIT_ERROR, EXIT_OK, App
@@ -167,11 +166,8 @@ def cmd_uninstall(args) -> int:
     # draw a notification - while printing "aborted before deleting any state", which
     # was true only of *state*, and the README promised more than that.
     app = App(paths, console=False, enable_logging=False)
-    if app.stop_event().signal():
-        for _ in range(60):
-            if app.watcher_running() is False:
-                break
-            time.sleep(0.25)
+    from ..control.watcher import deliver_stop
+    deliver_stop(app.stop_event().signal, app.watcher_running, timeout=15.0, interval=0.25)
     # Tri-state probe: only a definite False permits deletion. 'unknown' fails CLOSED.
     running = app.watcher_running()
     if running is not False:
@@ -374,10 +370,13 @@ def _downgrade_stopping_watcher(app, target: int) -> int:
     The watcher is asked to stop with its stop event and never killed: one still running at the
     end of the wait goes on running, asked. The last field of `converted` is whether Observe only
     became a pause."""
-    if app.stop_event().signal():
+    from ..control.watcher import deliver_stop
+    asked = deliver_stop(app.stop_event().signal, app.watcher_running, timeout=STOP_WAIT_SECONDS, interval=0.25)
+    if asked["signalled"]:
         app.logger.info("downgrade-state asked the watcher to stop")
     try:
-        with app.mutex(timeout=STOP_WAIT_SECONDS):
+        # The wait was the one above; a watcher still holding the mutex after it is not waited for twice.
+        with app.mutex(timeout=STOP_WAIT_SECONDS if asked["stopped"] else 0.0):
             result = downgrade_state(app.paths.state_dir, target)
     except AdapterError as exc:
         if str(exc) == "mutex_busy":

@@ -1600,6 +1600,38 @@ class SingleInstanceTests(unittest.TestCase):
             self.assertTrue(event.wait(2))
         self.assertFalse(StopEvent("unit-test-stop").signal(), "no waiter -> nothing to signal")
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows named objects")
+    def test_a_stop_asked_while_the_watcher_makes_its_event_is_kept(self):
+        """v0.6.27 1.25/1.26: a request set on the event between the watcher making it and the next line was reset
+        as if it were stale, and the stop was lost. An event the watcher made itself keeps what was asked on it."""
+        from unittest.mock import patch
+        from antigravity_auto_resume.win import sync
+        name = "unit-test-stop-made-%d" % os.getpid()
+        real = sync._refuse_if_squatted
+
+        def asked_meanwhile(handle, existed):
+            self.assertTrue(sync.StopEvent(name).signal(), "the event exists once the watcher made it")
+            return real(handle, existed)
+        with patch.object(sync, "_refuse_if_squatted", side_effect=asked_meanwhile):
+            with sync.StopEvent(name) as event:
+                self.assertTrue(event.wait(0), "the stop asked while the event was being made")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows named objects")
+    def test_a_stop_left_on_an_event_that_outlived_its_watcher_is_cleared(self):
+        """The other half: a request left set on an event something still holds open was for an earlier watcher."""
+        from antigravity_auto_resume.win import sync
+        name = "unit-test-stop-stale-%d" % os.getpid()
+        event = sync.StopEvent(name)
+        api = sync.StopEvent._api()
+        held = api.CreateEventW(None, True, False, event.name)
+        self.assertTrue(held)
+        try:
+            self.assertTrue(api.SetEvent(held))
+            with sync.StopEvent(name) as fresh:
+                self.assertFalse(fresh.wait(0), "a stale stop must not stop a fresh watcher")
+        finally:
+            sync._kernel().CloseHandle(held)
+
 
 class PolicyTests(unittest.TestCase):
     """User-configurable policy, and the line it must not cross.

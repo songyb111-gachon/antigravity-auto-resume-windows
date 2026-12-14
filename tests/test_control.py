@@ -1371,6 +1371,25 @@ class StopWatcherTests(ControlTestCase):
             for call in ("os.kill", "taskkill", "TerminateProcess", ".terminate(", ".kill("):
                 self.assertNotIn(call, text, call)
 
+    def test_a_stop_asked_before_the_watcher_made_its_event_is_asked_again_until_taken(self):
+        # v0.6.27 1.25/1.26: the watcher takes its mutex and makes its stop event a moment later. A stop asked in
+        # between found no event, was dropped, and the watcher ran on. It is asked again until one is taken.
+        self.event.return_value.signal.side_effect = [False, False, True]
+        result = self.stop(True, True, True, True, False)
+        self.assertEqual((result["state"], result["signalled"]), ("stopped", True))
+        self.assertEqual(self.event.return_value.signal.call_count, 3)
+
+    def test_once_taken_the_stop_is_never_asked_again(self):
+        result = self.stop(True, True, True, True, False)
+        self.assertEqual(result["state"], "stopped")
+        self.assertEqual(self.event.return_value.signal.call_count, 1)
+
+    def test_a_stop_nothing_ever_takes_is_not_signalled_and_not_stopped(self):
+        self.event.return_value.signal.return_value = False
+        result = self.stop(True)
+        self.assertEqual((result["state"], result["stopped"], result["signalled"]), ("still-finishing", False, False))
+        self.assertGreater(self.event.return_value.signal.call_count, 1)
+
     def test_every_reply_is_content_free(self):
         # Four words and two flags. No path, no interruption id, no exception text, in any
         # of the four outcomes.

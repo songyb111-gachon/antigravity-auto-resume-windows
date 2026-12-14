@@ -179,6 +179,36 @@ def await_stopped(probe, *, timeout=None, interval=None) -> dict:
         time.sleep(interval)
 
 
+def deliver_stop(signal, probe, *, timeout=None, interval=None) -> dict:
+    """Ask a watcher to stop until it has taken the request, and wait, by the clock, for it to let the mutex go.
+
+    The watcher takes its single-instance mutex first and makes its stop event a moment later (runtime/loop.py), so a
+    stop asked in between found no event to set: `signal` answered False, the request was dropped, and the watcher it
+    was meant for ran on - the command line even said no watcher was running (v0.6.27 1.25/1.26). So the request is
+    made again every interval, while nothing has taken it and the mutex is not free, and never again once one has
+    been taken. What the reply says about stopping is the mutex's answer, as `await_stopped` gives it, with
+    `signalled`: whether any request was taken.
+    """
+    timeout = WATCHER_STOP_TIMEOUT if timeout is None else timeout
+    interval = WATCHER_STOP_INTERVAL if interval is None else interval
+    deadline = time.monotonic() + timeout
+    signalled = False
+    while True:
+        if not signalled:
+            try:
+                signalled = bool(signal())
+            except Exception:
+                # Not Windows, or the event could not be opened: what the mutex says is a question for the probe.
+                signalled = False
+        answer = probe()
+        if answer is False:
+            return {"stopped": True, "state": "stopped", "reason": None, "signalled": signalled}
+        if time.monotonic() >= deadline:
+            state = "still-finishing" if answer is True else "unknown"
+            return {"stopped": False, "state": state, "reason": state, "signalled": signalled}
+        time.sleep(interval)
+
+
 def _version() -> str:
     return config.version()
 
@@ -403,18 +433,10 @@ class WatcherMixin:
             # Nothing holds the mutex, so there is nothing to ask and nothing to wait for.
             return {"stopped": False, "signalled": False, "state": "not-running",
                     "reason": "not-running"}
-        # Signalled exactly once, and only where something may be listening. `signal` opens
-        # the watcher's own event and creates nothing, so a stop can never be left lying
-        # around for a later watcher to find and obey.
-        try:
-            signalled = StopEvent(str(self.paths.state_dir)).signal()
-        except Exception:
-            # Not Windows, or the event could not be opened. The wait below still runs: what
-            # the mutex says is a question for the probe, not for how the asking went.
-            signalled = False
-        result = await_stopped(probe)
-        result["signalled"] = signalled
-        return result
+        # Taken once, and asked only where something may be listening. `signal` opens the
+        # watcher's own event and creates nothing, so a stop can never be left lying around for
+        # a later watcher to find and obey; it is asked again only while no event has taken it.
+        return deliver_stop(StopEvent(str(self.paths.state_dir)).signal, probe)
 
     def homes_view(self, configured, found) -> dict:
         """The historical homes response retained for older clients."""

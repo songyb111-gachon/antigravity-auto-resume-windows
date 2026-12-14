@@ -94,7 +94,12 @@ class StopEvent:
         except AdapterError:
             self.handle = None
             raise
-        k.ResetEvent(self.handle)  # a stale signal must not stop a fresh watcher
+        # A stale signal must not stop a fresh watcher: one can only be left on an event that outlived the watcher it
+        # was meant for, held open by a client that was asking that one to stop. An event made here is new and unset,
+        # so a request already on it was made for this watcher, in the moment after it took the mutex (v0.6.27
+        # 1.25/1.26), and resetting it lost that stop.
+        if existed:
+            k.ResetEvent(self.handle)
         return self
 
     def wait(self, seconds: float) -> bool:

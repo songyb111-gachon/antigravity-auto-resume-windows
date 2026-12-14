@@ -16,15 +16,16 @@ def cmd_run(args) -> int:
 
 
 def cmd_stop(args) -> int:
+    from ..control.watcher import deliver_stop
     app = _app(args)
-    if app.stop_event().signal():
-        for _ in range(40):
-            if app.watcher_running() is False:
-                break
-            time.sleep(0.25)
-        _print("stop requested" + ("; watcher exited" if app.watcher_running() is False else "; watcher still finishing"))
-        return EXIT_OK
-    _print("no running watcher found")
+    asked = deliver_stop(app.stop_event().signal, app.watcher_running, timeout=10.0, interval=0.25)
+    if asked["signalled"]:
+        _print("stop requested" + ("; watcher exited" if asked["stopped"] else "; watcher still finishing"))
+    elif asked["stopped"]:
+        _print("no running watcher found")
+    else:
+        # Something holds the watcher's mutex and never made the event a stop is asked through.
+        _print("a watcher holds the mutex but did not take the stop request")
     return EXIT_OK
 
 
