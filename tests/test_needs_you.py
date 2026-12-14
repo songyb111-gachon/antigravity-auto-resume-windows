@@ -317,14 +317,14 @@ class NoticeTests(unittest.TestCase):
     def test_it_says_the_kind_and_one_next_step_in_three_lines(self):
         notice = self.build("terminal_auth")
         self.assertEqual(notice.chip, "Sign-in needed")
-        self.assertEqual(notice.line, "Sign in to Codex again, then ask the conversation to continue.")
+        self.assertEqual(notice.line, "Sign in to Antigravity again, then ask the conversation to continue.")
         content = notice.toast_content()
         xml = notify._toast_xml(content["title"], content["body"], extra=content["extra"],
                                 more=content["more"], sound=content["sound"])
         self.assertEqual(xml.count("<text>"), 3)
-        self.assertIn("Sign-in needed · Sign in to Codex again", xml)
+        self.assertIn("Sign-in needed · Sign in to Antigravity again", xml)
         self.assertEqual(self.build(needsyou.STALLED, minutes=20).line,
-                         "Nothing new in this turn for 20 minutes. Look at it in Codex.")
+                         "Nothing new in this turn for 20 minutes. Look at it in Antigravity.")
         self.assertEqual(self.build(needsyou.STALLED).chip, "Not moving")
 
     # The longest line the 22 languages' kinds make today, in display columns (cs terminal_invalid, 2026-11-12), and the

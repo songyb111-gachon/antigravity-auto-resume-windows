@@ -1345,12 +1345,12 @@ function heroFacts(status, state, rows) {
     var cause = attentionCause(status, rows);
     var why = cause === 'upgrade_pending'
               ? t('diag.upgrade_pending', 'An older watcher still owns the state; finish by restarting the watcher')
-            : cause === 'compatibility_blocked' ? t('overlay.compatibility_blocked', 'Codex version not supported')
+            : cause === 'compatibility_blocked' ? t('overlay.compatibility_blocked', 'Antigravity version not supported')
             : cause === 'compatibility_failed_here'
-              ? t('overlay.compatibility_failed_here', 'Codex checks failed on this computer')
+              ? t('overlay.compatibility_failed_here', 'Antigravity checks failed on this computer')
             : cause === 'held' ? t('popup.held', 'Waiting for you to let it continue')
             : cause === 'app_server_unmatched' ? t('overlay.app_server_unmatched', "Codex app's server not matched")
-            : cause === 'codex_changed' ? t('overlay.codex_changed', 'Codex changed; recovery cannot work here')
+            : cause === 'codex_changed' ? t('overlay.codex_changed', 'Antigravity changed; recovery cannot work here')
             : cause === 'engine_unavailable' ? t('status.not_running', 'Watcher not running')
             : t('status.not_responding', 'Watcher not responding');
     return [why, pending];
@@ -1458,7 +1458,7 @@ function usageLine(reading, now) {
     values.time = clockTime(entry.reset_at);
     return fill('usage.window_resets', '{window} {percent}% left, resets {time}', values);
   });
-  return fill('usage.line', 'Codex usage, read {age}: {windows}', {age: age(now - reading.read_at), windows: parts.join(' · ')});
+  return fill('usage.line', 'Antigravity usage, read {age}: {windows}', {age: age(now - reading.read_at), windows: parts.join(' · ')});
 }
 
 // The special days and the seventh press: only the page's own canvas; nothing here reaches the control layer.
@@ -2094,7 +2094,7 @@ function renderRecovery(status, schema, now) {
     fold.node.style.marginTop = '4px';
     // v0.6.11: the line that says what the retry timing comes to, and the notice while a limit is high.
     var waits = element('p', 'help');
-    var high = element('p', 'callout', t('warn.high_limits', 'These limits are high: a task that keeps failing can be continued many times before it stops, and every continuation uses your Codex usage.'));
+    var high = element('p', 'callout', t('warn.high_limits', 'These limits are high: a task that keeps failing can be continued many times before it stops, and every continuation uses your Antigravity usage.'));
     var retell = function () {
       waits.textContent = retryPreview(limits);
       waits.hidden = !waits.textContent;
@@ -2268,7 +2268,7 @@ function renderContinuation(byName) {
     };
     var field = choiceField(language, (language.choices || []).map(function (choice) {
       return {value: choice, text: choice === 'follow' ? followLabel(read('interface_language')) : endonym(choice)};
-    }), t('help.continuation_language', 'The language of the message sent to Codex. Unless it follows the interface, changing the interface language leaves it as it is.'));
+    }), t('help.continuation_language', 'The language of the message sent to Antigravity. Unless it follows the interface, changing the interface language leaves it as it is.'));
     var follow = null;
     Array.prototype.forEach.call(field.select.options, function (option) {
       if (option.value === 'follow') follow = option;

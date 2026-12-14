@@ -215,7 +215,7 @@ class WordsTests(unittest.TestCase):
 
     def test_the_sentences_tell_the_two_cases_apart_in_every_language(self):
         english = l10n.catalog("en")
-        self.assertEqual(english["why." + CLOSED], "The Codex app is not running.")
+        self.assertEqual(english["why." + CLOSED], "Antigravity Desktop or its relay is not running.")
         self.assertEqual(english["why." + UNMATCHED],
                          "The Codex app is running, but this product could not match its server, so nothing was sent.")
         for locale in l10n.LOCALES:

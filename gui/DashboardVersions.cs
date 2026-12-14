@@ -412,7 +412,7 @@ namespace AntigravityAutoResume
                 text.Add(S("pick.confirm.older", "It is older than the version you have: what came since is not in it, and a setting or a value it does not know reads as its default there and is lost the next time it saves your settings."));
             if (convert)
             {
-                text.Add(S("pick.confirm.convert", "Your state is converted for it first, and a copy of it as it is now is kept beside it. A continuation that may already have gone to Codex becomes final there and is never sent again, and a conversation that waited for you, or whose continuation Codex may still deliver, is switched off."));
+                text.Add(S("pick.confirm.convert", "Your state is converted for it first, and a copy of it as it is now is kept beside it. A continuation that may already have gone to Antigravity becomes final there and is never sent again, and a conversation that waited for you, or whose continuation Antigravity may still deliver, is switched off."));
                 if (Equals(Get(Map(snapshot, "status"), "observe_only"), true))
                     text.Add(S("pick.confirm.observe_only", "Observe only becomes a pause there: nothing is sent until you resume recovery in that version."));
             }
@@ -698,11 +698,11 @@ namespace AntigravityAutoResume
         {
             if (converted == null || converted.Length != 5) return;
             if (converted[1] > 0)
-                text.Append(Environment.NewLine).Append(S("pick.converted.made_final", "{n} continuation(s) that may already have gone to Codex were made final and are never sent again.", "n", converted[1]));
+                text.Append(Environment.NewLine).Append(S("pick.converted.made_final", "{n} continuation(s) that may already have gone to Antigravity were made final and are never sent again.", "n", converted[1]));
             if (converted[2] > 0)
                 text.Append(Environment.NewLine).Append(S("pick.converted.conversations_off", "{n} conversation(s) that waited for you were switched off; switch them back on when you want them to resume.", "n", converted[2]));
             if (converted[3] > 0)
-                text.Append(Environment.NewLine).Append(S("pick.converted.unfollowed_off", "{n} conversation(s) whose continuation Codex may still deliver were switched off; switch them back on when you want them to resume.", "n", converted[3]));
+                text.Append(Environment.NewLine).Append(S("pick.converted.unfollowed_off", "{n} conversation(s) whose continuation Antigravity may still deliver were switched off; switch them back on when you want them to resume.", "n", converted[3]));
             if (converted[4] == 1)
                 text.Append(Environment.NewLine).Append(S("pick.converted.observe_paused", "Observe only became a pause: resume recovery when you want it to send."));
         }

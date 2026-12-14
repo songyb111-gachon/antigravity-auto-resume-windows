@@ -60,7 +60,7 @@ _REFUSALS_RESTORE = {
     "possibly_sent": ("that recovery may already have been sent", "possibly_sent"),
     # Left as a template: the count belongs to this layer's own constant, and a sentence
     # frozen at import stops following it the moment that constant moves.
-    "reset_limit": ("its budget was already reset %d times; continue this task in Codex "
+    "reset_limit": ("its budget was already reset %d times; continue this task in Antigravity "
                     "yourself", "reset_limit"),
     # The record went between the read and the write - the watcher can finish one and the
     # row can be hidden. That is not a refusal of policy, and saying so would send a person
@@ -72,8 +72,8 @@ _REFUSALS_RETRY = {
     "finished": ("that recovery has already finished", "already_finished"),
     "cancel_requested": ("that recovery was cancelled", "cancel_requested"),
     "claimed": ("that recovery is being sent now", "being_sent"),
-    "in_flight": ("that recovery is already in Codex", "in_flight"),
-    "observing": ("that recovery is already running in Codex", "observing"),
+    "in_flight": ("that recovery is already in Antigravity", "in_flight"),
+    "observing": ("that recovery is already running in Antigravity", "observing"),
     "unknown_record": ("no such interruption", "no_such_interruption"),
     None: ("that recovery cannot be checked now", "cannot_check_now"),
 }
@@ -88,8 +88,8 @@ _BOUND = {
 }
 _REFUSALS_POSTPONE = {**_BOUND, **{
     "claimed": ("that recovery is being sent now", "being_sent"),
-    "in_flight": ("that recovery is already in Codex", "in_flight"),
-    "observing": ("that recovery is already running in Codex", "observing"),
+    "in_flight": ("that recovery is already in Antigravity", "in_flight"),
+    "observing": ("that recovery is already running in Antigravity", "observing"),
     "invalid_time": ("that is not a time to postpone a recovery to", "invalid_time"),
     "not_later": ("a recovery can only be postponed to a later time", "not_later"),
     "too_far": ("a recovery can be postponed by a week at most", "too_far"),
@@ -102,8 +102,8 @@ _REFUSALS_RELEASE = {**_BOUND, **{
 # v0.6.11: Don't postpone - a person's own postponement taken away, and nothing else.
 _REFUSALS_UNPOSTPONE = {**_BOUND, **{
     "claimed": ("that recovery is being sent now", "being_sent"),
-    "in_flight": ("that recovery is already in Codex", "in_flight"),
-    "observing": ("that recovery is already running in Codex", "observing"),
+    "in_flight": ("that recovery is already in Antigravity", "in_flight"),
+    "observing": ("that recovery is already running in Antigravity", "observing"),
     "not_postponed": ("that recovery has no postponement of yours to take away", "not_postponed"),
     None: ("the request could not be completed", "request_failed"),
 }}

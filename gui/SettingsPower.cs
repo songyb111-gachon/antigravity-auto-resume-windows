@@ -102,7 +102,7 @@ namespace AntigravityAutoResume
             powerLast = HelpText("");
             powerCard.Controls.Add(powerLast);
             powerCard.Controls.Add(HelpText(S("power.help",
-                "Only Codex in this Codex home is checked: other programs, downloads and unsaved work are not. It never sends anything to Codex and changes no Windows setting. It applies at once; Save does not change it.")));
+                "Only Antigravity's conversations are checked: other programs, downloads and unsaved work are not. It never sends anything to Antigravity and changes no Windows setting. It applies at once; Save does not change it.")));
             ShowPower();
             LoadPowerWhereShown();
         }
@@ -336,7 +336,7 @@ namespace AntigravityAutoResume
             string grace = Chosen(powerGrace);
             if (action == null || after == null || repeat == null || grace == null) return;
             string question = S("power.confirm",
-                "Turn this on?\n\nThen: {action}\nWhen: {after}\nHow often: {repeat}\nWarn me first for: {grace}\n\nIt waits until no recovery waits or runs, no turn is running and no input is queued in Codex, and nobody has used this PC for 2 minutes. Then a notice gives you {grace} to stop it. Pausing recovery stops it too. You can turn it off here, from the notification-area icon, from the notice or from Codex.")
+                "Turn this on?\n\nThen: {action}\nWhen: {after}\nHow often: {repeat}\nWarn me first for: {grace}\n\nIt waits until no recovery waits or runs, no turn is running in Antigravity, and nobody has used this PC for 2 minutes. Then a notice gives you {grace} to stop it. Pausing recovery stops it too. You can turn it off here, from the notification-area icon or from the notice.")
                 .Replace("{action}", ChoiceWords(powerAction)).Replace("{after}", ChoiceWords(powerAfter))
                 .Replace("{repeat}", ChoiceWords(powerRepeat)).Replace("{grace}", ChoiceWords(powerGrace));
             if (action == "shut_down")
@@ -428,10 +428,10 @@ namespace AntigravityAutoResume
             if (word == "no_batch") return S("power.wait.no_batch", "Waiting for a usage limit to be recovered.");
             if (word == "recovery_open") return S("power.wait.recovery_open", "Waiting: a recovery still waits or runs.");
             if (word == "delivery_unknown") return S("power.wait.delivery_unknown", "Waiting: a continuation may still arrive, for up to a day.");
-            if (word == "turn_running") return S("power.wait.turn_running", "Waiting: a turn is still running in Codex.");
+            if (word == "turn_running") return S("power.wait.turn_running", "Waiting: a turn is still running in Antigravity.");
             if (word == "queued_input") return S("power.wait.queued_input", "Waiting: input is queued in Codex.");
-            if (word == "codex_unknown") return S("power.wait.codex_unknown", "Waiting: Codex's state could not be read.");
-            if (word == "history_behind") return S("power.wait.history_behind", "Waiting: Codex has not finished recording a conversation.");
+            if (word == "codex_unknown") return S("power.wait.codex_unknown", "Waiting: Antigravity's state could not be read.");
+            if (word == "history_behind") return S("power.wait.history_behind", "Waiting: Antigravity has not finished recording a conversation.");
             if (word == "other_people") return S("power.wait.other_people", "Waiting: someone else is signed in to this PC.");
             if (word == "person_active") return S("power.wait.person_active", "Waiting until nobody has used this PC for 2 minutes.");
             if (word == "idle_unknown") return S("power.wait.idle_unknown", "Waiting: Windows did not say whether this PC is in use.");

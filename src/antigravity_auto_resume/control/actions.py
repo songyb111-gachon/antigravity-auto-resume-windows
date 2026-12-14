@@ -163,7 +163,7 @@ class ActionsMixin:
         bypass the loaded-thread requirement and does not skip revalidation: the watcher
         still runs the entire pipeline. From v0.6.19 (issue #50; A12 amended by the owner on
         2026-10-24), for a usage limit whose reset is still ahead, it also asks the watcher to
-        read usage once, at the look it brings forward: if Codex says the limit has lifted, the
+        read usage once, at the look it brings forward: if Antigravity says the limit has lifted, the
         reset is the newer one and every gate runs as usual; still limited, unknown or a failed
         read changes nothing. With no watcher running, nothing is read, and it says so
         (`usage_check`: asked, not_running, or None where no reading was asked for). Only a person's
@@ -202,12 +202,12 @@ class ActionsMixin:
             usage_check = "asked"
         now = time.time()
         if blocked is not None:
-            note = "usage was not checked: %s; it waits for the reset Codex gave" % _NOT_CHECKED_NOTES[blocked]
+            note = "usage was not checked: %s; it waits for the reset Antigravity gave" % _NOT_CHECKED_NOTES[blocked]
         elif usage_check == "asked":
-            note = ("checking usage now: if Codex says the limit has lifted, the recovery goes on through "
-                    "every safety check; otherwise it waits for the reset Codex gave")
+            note = ("checking usage now: if Antigravity says the limit has lifted, the recovery goes on through "
+                    "every safety check; otherwise it waits for the reset Antigravity gave")
         elif usage_check == "not_running":
-            note = "the watcher is not running, so usage was not checked; it waits for the reset Codex gave"
+            note = "the watcher is not running, so usage was not checked; it waits for the reset Antigravity gave"
         elif detail > now + 1 and (record["reset_at"] or 0) >= detail:
             note = ("the usage reset is at a later time; the watcher checks then, and every "
                     "safety check still applies")
@@ -408,9 +408,9 @@ class ActionsMixin:
             if state in CLAIMED:
                 raise ControlError("that recovery is being sent now", code="being_sent")
             if state in OBSERVING:
-                raise ControlError("that recovery is already running in Codex", code="observing")
+                raise ControlError("that recovery is already running in Antigravity", code="observing")
             if state not in WAITING:
-                raise ControlError("that recovery is already in Codex", code="in_flight")
+                raise ControlError("that recovery is already in Antigravity", code="in_flight")
 
         still_waiting()                 # refused before the lock, as before, for a record that plainly does not wait
         try:

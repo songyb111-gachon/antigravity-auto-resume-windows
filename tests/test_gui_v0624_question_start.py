@@ -131,7 +131,7 @@ namespace AntigravityAutoResume
             said["stopWatcher"] = QuestionSeen(form, delegate { form.StopWatcher(); });
             said["restore"] = QuestionSeen(form, delegate { form.RestoreDefaults(); });
             said["cancelOne"] = QuestionSeen(form, delegate {
-                form.ConfirmCarefully(form.Named("confirm.cancel", "Stop recovering \"{name}\"? A continuation already running in Codex is not stopped.", row),
+                form.ConfirmCarefully(form.Named("confirm.cancel", "Stop recovering \"{name}\"? A continuation already running in Antigravity is not stopped.", row),
                                       form.S("action.cancel", "Cancel")); });
             said["benign"] = QuestionSeen(form, delegate {
                 form.Confirm(form.S("confirm.resume", "Turn automatic recovery back on?"), form.S("action.resume", "Resume")); });

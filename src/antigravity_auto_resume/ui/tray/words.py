@@ -43,7 +43,7 @@ def tooltip_parts(snapshot: dict, strings: dict, now: float, edition: str | None
             # v0.6.20: and a record waiting for a person: the amber light's own word, before the counts.
             line.append((strings.get("activity.attention", "Needs your attention"), False))
         if running:
-            line.append((strings.get("tray.running", "{n} running in Codex").replace("{n}", str(running)), False))
+            line.append((strings.get("tray.running", "{n} running in Antigravity").replace("{n}", str(running)), False))
         if waiting:
             line.append((strings.get("tray.waiting", "{n} waiting").replace("{n}", str(waiting)), False))
             due = snapshot.get("next_at")

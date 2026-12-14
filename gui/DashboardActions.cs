@@ -286,9 +286,9 @@ namespace AntigravityAutoResume
                 string check = Str(result, "usage_check");
                 double eligible = Number(result, "eligible_at");
                 pendingNoteText = check == "asked"
-                    ? S("retry.checking_usage", "Checking usage now. If Codex says the limit has lifted, the recovery goes on through every check; otherwise it waits for the reset Codex gave.")
+                    ? S("retry.checking_usage", "Checking usage now. If Antigravity says the limit has lifted, the recovery goes on through every check; otherwise it waits for the reset Antigravity gave.")
                     : check == "not_running"
-                    ? S("retry.not_running", "The watcher is not running, so usage was not checked. It waits for the reset Codex gave.")
+                    ? S("retry.not_running", "The watcher is not running, so usage was not checked. It waits for the reset Antigravity gave.")
                     : check != null
                     ? NotCheckedText(check)
                     : eligible > Now() + 1 && Number(row, "reset_at") >= eligible
@@ -549,7 +549,7 @@ namespace AntigravityAutoResume
             var row = Selected(pendingList);
             if (row == null) return;
             if (!ConfirmCarefully(Named("confirm.cancel",
-                               "Stop recovering \"{name}\"? A continuation already running in Codex is not stopped.", row),
+                               "Stop recovering \"{name}\"? A continuation already running in Antigravity is not stopped.", row),
                          S("action.cancel", "Cancel")))
                 return;
             Send("cancel", IdArgument(row));
@@ -637,7 +637,7 @@ namespace AntigravityAutoResume
         {
             if (busy > 0 || pendingList.Items.Count == 0) return;
             if (!ConfirmCarefully(S("confirm.cancel_all",
-                           "Stop every pending recovery? Anything already handed to Codex is withdrawn only if it is still queued."),
+                           "Stop every pending recovery? Anything already handed to Antigravity is not taken back."),
                          S("action.cancel_all", "Cancel all")))
                 return;
             CallAsync("cancel-all", null, delegate(Dictionary<string, object> reply)
@@ -710,7 +710,7 @@ namespace AntigravityAutoResume
                 return S("rescan.usage_asked", "Reading Antigravity's usage once now for the recoveries waiting for a usage reset ({n}).")
                     .Replace("{n}", Mirror.Embed(Count(asked)));
             if (check == "not_running")
-                return S("retry.not_running", "The watcher is not running, so usage was not checked. It waits for the reset Codex gave.");
+                return S("retry.not_running", "The watcher is not running, so usage was not checked. It waits for the reset Antigravity gave.");
             return NotCheckedText(check);
         }
 
@@ -926,15 +926,15 @@ namespace AntigravityAutoResume
                 recovery = Said(strings, "diag.upgrade_pending",
                                 "An older watcher still owns the state; finish by restarting the watcher");
             else if (cause == "compatibility_blocked")
-                recovery = Said(strings, "overlay.compatibility_blocked", "Codex version not supported");
+                recovery = Said(strings, "overlay.compatibility_blocked", "Antigravity version not supported");
             else if (cause == "compatibility_failed_here")
-                recovery = Said(strings, "overlay.compatibility_failed_here", "Codex checks failed on this computer");
+                recovery = Said(strings, "overlay.compatibility_failed_here", "Antigravity checks failed on this computer");
             else if (cause == "held")
                 recovery = Said(strings, "popup.held", "Waiting for you to let it continue");
             else if (cause == "app_server_unmatched")
                 recovery = Said(strings, "overlay.app_server_unmatched", "Codex app's server not matched");
             else if (cause == "codex_changed")
-                recovery = Said(strings, "overlay.codex_changed", "Codex changed; recovery cannot work here");
+                recovery = Said(strings, "overlay.codex_changed", "Antigravity changed; recovery cannot work here");
             else if (cause != null)
                 recovery = Said(strings, "status.not_responding", "Watcher not responding");
             else

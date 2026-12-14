@@ -155,11 +155,11 @@ class WordsTests(unittest.TestCase):
     def test_the_popup_says_the_reading_with_its_age(self):
         reading = {"read_at": NOW - 120, "windows": [dict(FIVE_HOURS, reset_at=None), dict(WEEK, reset_at=None)]}
         self.assertEqual(words.usage_line(reading, english, NOW),
-                         "Codex usage, read 2m ago: 5-hour 0% left · weekly 38% left")
+                         "Antigravity usage, read 2m ago: 5-hour 0% left · weekly 38% left")
         self.assertIsNone(words.usage_line(None, english, NOW))
         status = {"watcher": {"usage": reading}}
         view = model.view_model([], status, l10n.catalog("en"), NOW)
-        self.assertEqual(view["usage_note"], "Codex usage, read 2m ago: 5-hour 0% left · weekly 38% left")
+        self.assertEqual(view["usage_note"], "Antigravity usage, read 2m ago: 5-hour 0% left · weekly 38% left")
         self.assertIsNone(model.view_model([], {"watcher": {"usage": None}}, l10n.catalog("en"), NOW)["usage_note"])
 
     def test_a_reset_later_today_is_its_time_and_any_other_its_day_and_time(self):

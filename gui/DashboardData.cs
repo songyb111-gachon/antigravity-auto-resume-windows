@@ -267,9 +267,9 @@ namespace AntigravityAutoResume
             else if (rule == "usage_protocol")
                 lines.Add(S("selfcheck.usage_protocol", "For half an hour Codex has answered usage reads in a way this version does not know, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
             else if (rule == "history_unreadable")
-                lines.Add(S("selfcheck.history_unreadable", "Codex's history can no longer be read, so new interruptions are not being detected. Export Diagnostics and report it."));
+                lines.Add(S("selfcheck.history_unreadable", "Antigravity's history can no longer be read, so new interruptions are not being detected. Export Diagnostics and report it."));
             else if (rule == "engine_missing")
-                lines.Add(S("selfcheck.engine_missing", "The Codex engine could not be found or checked, so nothing can be recovered."));
+                lines.Add(S("selfcheck.engine_missing", "The Antigravity conversation folder could not be found or read, so nothing can be recovered."));
             // #10: the newest error code Codex reported in the last day that this version does not know, and how many.
             var check = Map(watcher, "self_check");
             string code = Str(Map(check, "unknown_error"), "code");
@@ -440,7 +440,7 @@ namespace AntigravityAutoResume
                 parts.Add(text.Replace("{window}", WindowName(Get(window, "window_minutes"))).Replace("{percent}", Mirror.Embed(share)));
             }
             if (parts.Count == 0) return null;
-            return S("usage.line", "Codex usage, read {age}: {windows}").Replace("{age}", Age(Now() - at))
+            return S("usage.line", "Antigravity usage, read {age}: {windows}").Replace("{age}", Age(Now() - at))
                                                                        .Replace("{windows}", string.Join(" · ", parts.ToArray()));
         }
 
@@ -1067,7 +1067,7 @@ namespace AntigravityAutoResume
                 Steady(nextLine, !(waiting > 0 && enabled && next > 0) ? ""
                     : next <= now ? S("overview.due", "Due to be checked now")
                     : S("overview.next", "Next check in {time}", "time", Countdown(next - now)));
-                runningLine.Text = running > 0 ? S("overview.running_count", "{n} running in Codex", "n", running) : "";
+                runningLine.Text = running > 0 ? S("overview.running_count", "{n} running in Antigravity", "n", running) : "";
             }
             // Every second, and only where a person can see it: writing a sub-item is a message to the
             // native list, and a countdown changes every tick, so a hidden Pending page was sending one
@@ -1078,7 +1078,7 @@ namespace AntigravityAutoResume
 
         /// The Overview's counts from a pending list: {waiting, in Codex, the soonest time a waiting one is looked at, or
         /// 0}. Waiting by its code (WaitingCode), not by having a time: a task held for a person (v0.6.11) has none,
-        /// since no time sends it, and is still waiting - never "running in Codex".
+        /// since no time sends it, and is still waiting - never "running in Antigravity".
         internal static double[] PendingCounts(List<object> pending)
         {
             double waiting = 0, running = 0, next = 0;
@@ -1162,13 +1162,13 @@ namespace AntigravityAutoResume
         {
             // An if for each, not a string switch: the in-box compiler builds a switch of six strings on a class it names at
             // random, and the window is reproducible (build/normalize_pe.py refuses it).
-            if (why == "paused") return S("retry.not_checked.paused", "Usage was not checked because recovery was paused. It waits for the reset Codex gave.");
-            if (why == "conversation_off") return S("retry.not_checked.conversation_off", "Usage was not checked because recovery was off for this conversation. It waits for the reset Codex gave.");
-            if (why == "observe_only") return S("retry.not_checked.observe_only", "Usage was not checked because Observe only was on. It waits for the reset Codex gave.");
-            if (why == "quiet_hours") return S("retry.not_checked.quiet_hours", "Usage was not checked because it was quiet hours. It waits for the reset Codex gave.");
-            if (why == "offline") return S("retry.not_checked.offline", "Usage was not checked because Windows reported no internet. It waits for the reset Codex gave.");
+            if (why == "paused") return S("retry.not_checked.paused", "Usage was not checked because recovery was paused. It waits for the reset Antigravity gave.");
+            if (why == "conversation_off") return S("retry.not_checked.conversation_off", "Usage was not checked because recovery was off for this conversation. It waits for the reset Antigravity gave.");
+            if (why == "observe_only") return S("retry.not_checked.observe_only", "Usage was not checked because Observe only was on. It waits for the reset Antigravity gave.");
+            if (why == "quiet_hours") return S("retry.not_checked.quiet_hours", "Usage was not checked because it was quiet hours. It waits for the reset Antigravity gave.");
+            if (why == "offline") return S("retry.not_checked.offline", "Usage was not checked because Windows reported no internet. It waits for the reset Antigravity gave.");
             if (why == "busy") return S("retry.not_checked.busy", "Usage was not checked because the watcher was busy for too long. Press Retry now to ask again.");
-            return S("retry.not_checked.held", "Usage was not checked because something else held the recovery. It waits for the reset Codex gave.");
+            return S("retry.not_checked.held", "Usage was not checked because something else held the recovery. It waits for the reset Antigravity gave.");
         }
 
         /// What a usage reading a person's Retry now asked for said (the row's `usage_check`), in words, or null.
@@ -1185,8 +1185,8 @@ namespace AntigravityAutoResume
                     ? S("retry.checked_available", "Usage checked at {time}: available. The recovery went on through every check.", "time", time)
                     : S("retry.checked_lifted_waiting", "Usage checked at {time}: available. The reset was lifted; the recovery waits for its other checks.", "time", time);
             if (read == "still_limited")
-                return S("retry.checked_limited", "Usage checked at {time}: still limited. It waits for the reset Codex gave.", "time", time);
-            return S("retry.checked_unknown", "Usage checked at {time}: it could not be told. Nothing changed; it waits for the reset Codex gave.", "time", time);
+                return S("retry.checked_limited", "Usage checked at {time}: still limited. It waits for the reset Antigravity gave.", "time", time);
+            return S("retry.checked_unknown", "Usage checked at {time}: it could not be told. Nothing changed; it waits for the reset Antigravity gave.", "time", time);
         }
 
         /// Whether Retry now is worth offering for this record.
@@ -1327,7 +1327,7 @@ namespace AntigravityAutoResume
             historyReset.Enabled = CanGiveAttemptsBack(row, idle);
             SetNote(historyNote, demo ? S("demo.finished", "Demo finished; nothing was sent.")
                 : exhausted && !resetsLeft
-                ? S("history.reset_limit", "Its attempts were already given back as many times as allowed; continue this task in Codex yourself.")
+                ? S("history.reset_limit", "Its attempts were already given back as many times as allowed; continue this task in Antigravity yourself.")
                 : "");
             bool off = row != null && !ThreadOn(row);
             // Decided by the button's own bit (Soft.OwnVisible), never by `Visible`: while History is

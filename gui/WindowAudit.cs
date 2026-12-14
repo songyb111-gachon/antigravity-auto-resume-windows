@@ -1834,7 +1834,7 @@ namespace AntigravityAutoResume
                     AuditRows(where, true, findings);
                     AuditNames(where, findings);
                     AuditHero(where, findings);
-                    string word = S("overlay.codex_changed", "Codex changed; recovery cannot work here");
+                    string word = S("overlay.codex_changed", "Antigravity changed; recovery cannot work here");
                     string facts = heroDetail ?? "";
                     int needs = TextRenderer.MeasureText(facts, detail.Font, new Size(int.MaxValue, int.MaxValue),
                                                          TextFormatFlags.SingleLine).Width;

@@ -741,15 +741,15 @@ namespace AntigravityAutoResume
                     // v0.6.11: what a needs-you notice is and what its sound changes, under the last of its settings.
                     if (name == "needs_you_sound")
                         host.Controls.Add(HelpText(S("help.needs_you_sound",
-                            "For a failure this product never resumes, and for a turn that has recorded nothing new for the time chosen above: one notification each, with what to do next in Codex and a button to these settings. Nothing is resumed or sent for them. A turn that has not moved may simply still be working. With a sound on, Windows shows these notifications itself, even when notifications are cards, and its Do not disturb holds them back.")));
+                            "For a failure this product never resumes, and for a turn that has recorded nothing new for the time chosen above: one notification each, with what to do next in Antigravity and a button to these settings. Nothing is resumed or sent for them. A turn that has not moved may simply still be working. With a sound on, Windows shows these notifications itself, even when notifications are cards, and its Do not disturb holds them back.")));
                     // v0.6.11: what waiting for an internet connection does, under its switch.
                     if (name == "wait_for_network")
                         host.Controls.Add(HelpText(S("help.wait_for_network",
-                            "When a recovery is due, Windows is asked whether this PC is connected to the internet before Codex's usage is read. While Windows reports no connection it waits, and looks again every minute. Nothing is sent to find out. Behind some proxies Windows reports no internet when there is; leave this off there.")));
+                            "When a recovery is due, Windows is asked whether this PC is connected to the internet before Antigravity's usage is read. While Windows reports no connection it waits, and looks again every minute. Nothing is sent to find out. Behind some proxies Windows reports no internet when there is; leave this off there.")));
                     // v0.6.11: what the status file holds, under its switch.
                     if (name == "status_file")
                         host.Controls.Add(HelpText(S("help.status_file",
-                            "After every check the watcher writes status.json in its settings folder, for a tool of your own to read: whether it runs, whether recovery is on, how many tasks wait and when the next is looked at, and Codex's usage as last read. It holds no conversation, name or path. Nothing in this product reads it, and it is removed when this is off.")));
+                            "After every check the watcher writes status.json in its settings folder, for a tool of your own to read: whether it runs, whether recovery is on, how many tasks wait and when the next is looked at, and Antigravity's usage as last read. It holds no conversation, name or path. Nothing in this product reads it, and it is removed when this is off.")));
                     // v0.6.11: what observe only does, under its switch.
                     if (name == "observe_only")
                         host.Controls.Add(HelpText(S("help.observe_only",
@@ -785,7 +785,7 @@ namespace AntigravityAutoResume
                     if (name == "max_chain_continuations")
                     {
                         highLimits = new SoftCallout(S("warn.high_limits",
-                            "These limits are high: a task that keeps failing can be continued many times before it stops, and every continuation uses your Codex usage."));
+                            "These limits are high: a task that keeps failing can be continued many times before it stops, and every continuation uses your Antigravity usage."));
                         highLimits.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
                         highLimits.Margin = Pad(0, 2, 0, 8);
                         host.Controls.Add(highLimits);
@@ -841,7 +841,7 @@ namespace AntigravityAutoResume
                         combo.SelectedIndexChanged += delegate { UpdateRetryPreview(); };
                     if (name == "retry_wait_5")
                         host.Controls.Add(HelpText(S("help.retry_wait_5",
-                            "Used only when Retry timing is Custom. The first wait comes before a task's first continuation, each later one after a continuation of the same task failed again, and the fifth before every attempt after that. A rate limit's first wait is at least a minute, and a wait Codex names is never cut short. Whatever you choose, one conversation gets a continuation at most every 15 minutes and 5 times a day.")));
+                            "Used only when Retry timing is Custom. The first wait comes before a task's first continuation, each later one after a continuation of the same task failed again, and the fifth before every attempt after that. A rate limit's first wait is at least a minute, and a wait Antigravity names is never cut short. Whatever you choose, one conversation gets a continuation at most every 15 minutes and 5 times a day.")));
                     if (name == "chain_time_ceiling")
                         host.Controls.Add(HelpText(S("help.chain_time_ceiling",
                             "Measured from a task's first temporary failure to its latest, so time spent waiting - postponed, in quiet hours, or for the app - never counts. Usage limits are not affected. Give attempts back gives the time back too.")));
@@ -861,7 +861,7 @@ namespace AntigravityAutoResume
                             "After every check, the memory the watcher has committed is compared with this. Warn me says so once and goes on; Warn me, then stop the watcher also stops it before its next check - nothing waiting is lost - and it stays stopped until you start it again. Diagnostics shows the most it has used. Nothing is compared while this is Off.")));
                     if (name == "context_guard")
                         host.Controls.Add(HelpText(S("help.context_guard",
-                            "Codex's own count, read when an interruption is detected, where Codex keeps one. Show them in Pending puts the count beside the task; a Hold choice also keeps a task whose conversation has used more waiting until you let it continue. Nothing is read while this is Off. For interruptions detected from then on.")));
+                            "Antigravity's own count, read when an interruption is detected, where Antigravity keeps one. Show them in Pending puts the count beside the task; a Hold choice also keeps a task whose conversation has used more waiting until you let it continue. Nothing is read while this is Off. For interruptions detected from then on.")));
                 }
                 if (slice.ElapsedMilliseconds >= PrepareSliceMilliseconds)
                 {
@@ -933,7 +933,7 @@ namespace AntigravityAutoResume
             continuationCombo = LanguageCombo(fields, "continuation_language", current);
             words.Controls.Add(NewRow(S("field.continuation_language", "Continuation language"), continuationCombo));
             words.Controls.Add(HelpText(S("help.continuation_language",
-                "The language of the message sent to Codex. Unless it follows the interface, changing the interface language leaves it as it is.")));
+                "The language of the message sent to Antigravity. Unless it follows the interface, changing the interface language leaves it as it is.")));
             editors["continuation_language"] = continuationCombo;
 
             words.Controls.Add(Caption(S("field.continuation_style", "Message style")));

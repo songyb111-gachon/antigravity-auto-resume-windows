@@ -13,7 +13,7 @@
           "state": "waiting_reset",
           "eligible_at": 1800002540.0,
           "woke": false,
-          "note": "the watcher is not running, so usage was not checked; it waits for the reset Codex gave",
+          "note": "the watcher is not running, so usage was not checked; it waits for the reset Antigravity gave",
           "usage_check": "not_running"
         }
       }

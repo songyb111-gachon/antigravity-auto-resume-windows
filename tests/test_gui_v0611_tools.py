@@ -362,7 +362,7 @@ class WindowTests(unittest.TestCase):
         self.assertIsNone(past["block"])
         self.assertNotIn(english["usage.weekly_credit"], past["note"])
         self.assertNotIn(english["usage.weekly_block"].split("{time}")[0], past["note"])
-        self.assertIn("Codex usage, read 10d ago", past["note"], "what was read is still said, with its age")
+        self.assertIn("Antigravity usage, read 10d ago", past["note"], "what was read is still said, with its age")
 
 
 class SourceTests(unittest.TestCase):
