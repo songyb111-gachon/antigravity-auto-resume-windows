@@ -43,6 +43,9 @@ $null = Call $hint 'Follow' @('new_year')
 $out.special = [bool](P $hint 'Moving')
 Pump 2100
 $out.ring = [double](P $hint 'Ring')
+$clockField = $hint.GetType().GetField('clock', [Reflection.BindingFlags]'NonPublic,Instance')
+$out.ring_clock = [double]$clockField.GetValue($hint).Elapsed.TotalMilliseconds
+$out.ring_expected = [double](S 'PillHint' 'RingAt' @($out.ring_clock))
 $bitmap = New-Object Drawing.Bitmap 120, 28
 $g = [Drawing.Graphics]::FromImage($bitmap)
 $g.Clear((SProp 'Palette' 'Raised'))
@@ -132,7 +135,11 @@ class PillHintTests(unittest.TestCase):
     def test_on_a_special_day_it_moves_and_on_an_ordinary_one_it_does_not(self):
         self.assertFalse(self.answer["ordinary"])
         self.assertTrue(self.answer["special"])
-        self.assertGreater(self.answer["ring"], 0.9)
+        # The ring follows its own clock. It was read after "2.1 s" of pumping and held to be past 0.9, near its peak at
+        # 2 s - but a loaded runner pumped longer (main's CI on 36cdb57 read 0.86), so it is held to the clock it read.
+        self.assertGreater(self.answer["ring"], 0.0, "it glows")
+        self.assertGreater(self.answer["ring_clock"], 2000.0, "pumped for 2.1 s at least")
+        self.assertAlmostEqual(self.answer["ring"], self.answer["ring_expected"], delta=0.1)
 
     def test_the_ring_is_the_days_colour_just_inside_the_edge(self):
         red, green, blue = (int(brand_days.DAY_RINGS["new_year"][i:i + 2], 16) for i in (1, 3, 5))
