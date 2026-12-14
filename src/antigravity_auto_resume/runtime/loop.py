@@ -31,6 +31,7 @@ from ..domain.errors import AdapterError
 from ..win.sync import Mutex, StopEvent, wait_any
 from .afterwork import AfterWork
 from .health import Health
+from ..setaside import LaterLooks
 from ..setaside import sweep as sweep_set_aside
 from .waking import Waking
 
@@ -338,9 +339,12 @@ class WatchLoop:
         end = None
         health = self._new_health()
         self._predecessor(store, health)
+        later = None
         if not once:
             self._failure_baseline()
             sweep_set_aside(self.paths, self.logger.info)
+            # v0.6.27 1.29: an install starts this watcher while it holds its lock, so the sweep above may sweep nothing.
+            later = LaterLooks(self.paths, self.logger.info)
         # Not `tray`: `from . import tray` names the module in this file too, and a local
         # that shadows a module name reads as that module to anything scanning the source.
         icon = None if once else self._start_tray(stop)
@@ -410,6 +414,8 @@ class WatchLoop:
                     # The memory guard, between two ticks: the normal stop, with its own exit code.
                     end, exit_code = WatcherEnd.MEMORY_GUARD, EXIT_MEMORY_GUARD
                     break
+                if later is not None:
+                    later.look()
                 interval = self._poll_interval(store, poll)
                 if afterwork is not None:
                     interval = afterwork.cap(interval)      # every 15 s while a countdown runs

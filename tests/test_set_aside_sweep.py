@@ -119,6 +119,86 @@ class WatcherStartTests(unittest.TestCase):
         calls = [ast.unparse(call.func) for node in guarded for call in ast.walk(node) if isinstance(call, ast.Call)]
         self.assertIn("sweep_set_aside", calls)
 
+    def test_the_watcher_looks_again_between_ticks(self):
+        """v0.6.27 1.29: the later looks are made under the same `if not once:`, and looked at before each wait."""
+        source = (ROOT / "src" / "antigravity_auto_resume" / "runtime" / "loop.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        loop = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_loop")
+        guarded = [node for node in loop.body if isinstance(node, ast.If) and ast.unparse(node.test) == "not once"]
+        calls = [ast.unparse(call.func) for node in guarded for call in ast.walk(node) if isinstance(call, ast.Call)]
+        self.assertIn("LaterLooks", calls)
+        body = ast.unparse(loop)
+        self.assertLess(body.index("later.look()"), body.index("self._between_ticks("))
+
+
+class LaterLooksTests(unittest.TestCase):
+    """v0.6.27 1.29: a Repair starts the watcher while it holds the install lock, so the start sweep sweeps nothing and
+    `app.old-<stamp>` stayed until the next start unless a Dashboard was open. The watcher looks again."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.paths = config.Paths(str(Path(folder.name) / "home"))
+        self.assertTrue(self.paths.claim_home())
+        self.now = 1000.0
+        self.installing = True
+        self.swept = []
+
+    def sweep(self, paths, log=None):
+        self.swept.append(self.now)
+        return setaside.sweep(paths, log, installing=lambda: self.installing, running=lambda: [])
+
+    def looks(self):
+        return setaside.LaterLooks(self.paths, clock=lambda: self.now, sweep_=self.sweep)
+
+    def test_a_repairs_set_aside_folder_is_swept_once_its_lock_is_gone(self):
+        aside = self.paths.home / ("app.old-" + STAMP)
+        (aside / "bin").mkdir(parents=True)
+        self.assertEqual(self.sweep(self.paths), (0, 0), "the start sweep, the install still holding its lock")
+        later = self.looks()
+        self.installing = False
+        later.look()
+        self.assertTrue(aside.exists(), "not before the first later moment")
+        self.now += setaside.LATER[0]
+        later.look()
+        self.assertFalse(aside.exists())
+        self.assertEqual(later.due, [], "nothing set aside: no more looks")
+
+    def test_it_looks_at_the_bridges_moments_and_no_longer(self):
+        from antigravity_auto_resume import controlcli
+        self.assertEqual(setaside.LATER, controlcli.SWEEP_AFTER)
+        (self.paths.home / ("runtime.old-" + STAMP)).mkdir()
+        later = self.looks()
+        for delay in setaside.LATER:
+            self.now += delay
+            later.look()
+        self.assertEqual(len(self.swept), len(setaside.LATER), "every look, the gate still closed")
+        self.now += 10 ** 6
+        later.look()
+        self.assertEqual(len(self.swept), len(setaside.LATER))
+
+    def test_moments_passed_between_two_ticks_are_one_look(self):
+        (self.paths.home / ("runtime.old-" + STAMP)).mkdir()
+        later = self.looks()
+        self.now += sum(setaside.LATER[:3])
+        later.look()
+        self.assertEqual(len(self.swept), 1)
+        self.assertEqual(len(later.due), len(setaside.LATER) - 3)
+
+    def test_nothing_set_aside_is_no_sweep(self):
+        later = self.looks()
+        self.now += setaside.LATER[0]
+        later.look()
+        self.assertEqual((self.swept, later.due), ([], []))
+
+    def test_a_look_that_fails_ends_the_looks(self):
+        (self.paths.home / ("runtime.old-" + STAMP)).mkdir()
+        later = setaside.LaterLooks(self.paths, clock=lambda: self.now,
+                                    sweep_=lambda paths, log=None: (_ for _ in ()).throw(OSError("no")))
+        self.now += setaside.LATER[0]
+        later.look()
+        self.assertEqual(later.due, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,10 +21,12 @@ made. One line in the log says what was swept and what was left, and only when t
 """
 from __future__ import annotations
 
+import itertools
 import os
 from pathlib import Path
 import re
 import shutil
+import time
 
 from . import config, windows
 
@@ -33,6 +35,9 @@ from . import config, windows
 SET_ASIDE = re.compile(r"[^\\/]+\.old-\d{14}(\.sweep)?")
 # install.ps1 $Journal.
 JOURNAL = ".antigravity-auto-resume-install-journal.json"
+# v0.6.27 1.29: when the watcher looks again, in seconds after the look before - the Dashboard bridge's moments
+# (controlcli.SWEEP_AFTER), about twelve minutes in all.
+LATER = (3.0, 10.0, 30.0, 120.0, 600.0)
 
 
 def candidates(home: Path) -> list[Path]:
@@ -94,3 +99,33 @@ def sweep(paths, log=None, *, installing=None, running=None) -> tuple[int, int]:
     if log is not None:
         log("set-aside copies an update left: %d removed, %d still in use", swept, left)
     return swept, left
+
+
+class LaterLooks:
+    """v0.6.27 1.29: the watcher's start sweep, made again while anything set aside is still there.
+
+    An install, a Repair or an update starts the new watcher while it still holds its own lock, so the sweep the
+    watcher makes as it starts finds that gate closed and sweeps nothing; and a folder a program ran from at that
+    moment is left. Only the Dashboard's bridge looked again (controlcli.sweep_soon), so with no Dashboard open a
+    Repair's `app.old-<stamp>` stayed in the installation until the watcher next started. The watcher now looks again
+    at the bridge's moments (LATER), at the first point between two ticks after each, with every gate `sweep` has, and
+    stops looking once nothing is set aside. A look that fails ends the looks, and costs nothing else."""
+
+    def __init__(self, paths, log=None, *, clock=time.monotonic, sweep_=None):
+        self.paths, self.log, self.clock = paths, log, clock
+        self.sweep = sweep if sweep_ is None else sweep_
+        self.due = list(itertools.accumulate(LATER, initial=clock()))[1:]
+
+    def look(self) -> None:
+        now = self.clock()
+        if not self.due or now < self.due[0]:
+            return
+        while self.due and now >= self.due[0]:
+            self.due.pop(0)
+        try:
+            if candidates(self.paths.home):
+                self.sweep(self.paths, self.log)
+            if not candidates(self.paths.home):
+                self.due.clear()
+        except Exception:                           # noqa: BLE001 - never the watcher's concern
+            self.due.clear()
