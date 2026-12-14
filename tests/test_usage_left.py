@@ -57,7 +57,7 @@ class WordsTests(unittest.TestCase):
         for used, left in EDGES:
             with self.subTest(used=used):
                 self.assertEqual(words.usage_line(reading(used), english, NOW),
-                                 "Codex usage, read 2m ago: 5-hour %d%% left" % left)
+                                 "Antigravity usage, read 2m ago: 5-hour %d%% left" % left)
         view = model.view_model([], {"watcher": {"usage": reading(62.7)}}, l10n.catalog("ko"), NOW)
         self.assertIn("5시간 38% 남음", view["usage_note"])
 
@@ -104,7 +104,7 @@ class PanelTests(unittest.TestCase):
                 said = run_javascript(["age", "windowName", "clockTime", "usageLine", "fill", "t"],
                                       "process.stdout.write(JSON.stringify(usageLine(%s, %r)));"
                                       % (json.dumps(reading(used)), NOW))
-                self.assertEqual(said, "Codex usage, read 2m ago: 5-hour %d%% left" % left)
+                self.assertEqual(said, "Antigravity usage, read 2m ago: 5-hour %d%% left" % left)
 
 
 class WindowSourceTests(unittest.TestCase):

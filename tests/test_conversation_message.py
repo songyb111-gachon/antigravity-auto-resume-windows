@@ -107,29 +107,36 @@ class StyleTextTests(unittest.TestCase):
     Pinned as digests, since a shallow checkout has no 9678fd68 to read. They are `digest()` of each
     catalog as `git show 9678fd68:src/antigravity_auto_resume/locales/<locale>.json` has it, and `built()` as
     9678fd68's own code made it. New catalogs are tested separately; these historical digests
-    continue to cover exactly the languages that existed at that revision."""
+    continue to cover exactly the languages that existed at that revision.
+
+    The port (2026-12-15) rewrote three style help lines that named Codex (PORTED): they say what the style asks
+    of Antigravity now and are held to that below. The digests cover every other style key, the messages
+    included, and those are still 9678fd68's: the 21-key digests of the base held at 36cdb57, whose other 18
+    keys are these."""
 
     STYLES = ("minimal", "standard", "detailed", "custom")
-    # locale -> (how many keys, SHA-256 of them as sorted JSON), at 9678fd68.
+    # The help lines the port rewrote, since they named the agent tool the message is sent to.
+    PORTED = frozenset({"help.style.minimal", "help.style.standard", "help.style.detailed"})
+    # locale -> (how many keys, SHA-256 of them as sorted JSON), at 9678fd68, PORTED left out.
     PINNED = {
-        "en": (21, "9e261dd88ae6d36baecae8ccfc0df72f2a38aad4f6bd3b79abb2727b8c2fc189"),
-        "ko": (21, "3e9a433ed6fed077ec0ad354ebb3bb1928081fee03e683c4bd9488c83f825f9b"),
-        "ja": (21, "ad8fd555e3c74fe3b548db87127c042ef3d8911e8260eac7a1ae837020a3a00e"),
-        "zh-CN": (21, "38b2bd45267d6f0ea04a345d044d59fa917aae52966aa448127c8f3389333970"),
-        "zh-TW": (21, "84acc7c1bda29c5acf32d903684d6b37cfea6081a065162741239ff75a8af63d"),
-        "es": (21, "bb466762ebd70300bfa7b698cfae25a904e31ada65782d0dac627adbe7111eb9"),
-        "de": (21, "32fe24c1c71a487fd934e9f1ba62d00847e9b57937031d44ccc4acb1eff50d94"),
-        "fr": (21, "c55c41441eb6dffa0012f8a0d4979c21d81cc447c6087c7f3718b79a0895af6f"),
-        "pt-BR": (21, "69c43933afdd5c43e2dbd51cdc6aac8fc808338579aed4c2ae02e4c38eafdc2d"),
-        "ru": (21, "293e4f4624ef50b4877c590b773685e649569ab4612410f3542a4d0aee2eabd6"),
-        "it": (21, "38939104b17d36fd5f9fe9865fcb0cb6f27b2cca31a5bbe91e65478464a0dde4"),
-        "tr": (21, "04ea4bdfaf5ddafc2616e0336a6634529601a193caa03c6f331770ad18c25a12"),
-        "pl": (21, "3b519e07787402f180de43e3ffdb2cdd087135da82b144a13f793f1d4bcbf8d4"),
-        "uk": (21, "75a8d14f5cc16f1813131a0169644fd3608579271df5d286ea3c9da95f33da7e"),
-        "vi": (21, "032b9922ef974c3fc61550673643d83897f6fc9278f78a9ed598dbbb38ada887"),
-        "id": (21, "9be5552253fc82eb6f75513d8343b44a8b1dcda18d147d73a715dd5f22c55d33"),
-        "ar": (21, "fa298a044ab678cce44b5f00470a3ab46e6007ff6cf4e3bd29851613c11224d5"),
-        "he": (21, "84036925d8835461b2c12f4c3e2042050ca961bab24d38f0941164693558b1fd"),
+        "en": (18, "9e465b04a67c50691511397976772729a9c2b5f519adf539c282183023fbe305"),
+        "ko": (18, "653d9fc13f44fd63f8b387be65cd2b411aedb29cabdc3bfe7cdbdaf25da3ac8e"),
+        "ja": (18, "a7f150446de3011953657e3106c46e479448013d4f88338465e13a63122f16ca"),
+        "zh-CN": (18, "ba16578814b946a970e6c1e511849df85315d6979ce09b53affa09cfc6d1252a"),
+        "zh-TW": (18, "d914c5dd901c577d809692ed20f312011e8f95762b338706716ea7d305f9ba24"),
+        "es": (18, "9c706e474c70a88c81a46debab2675479d418c054a2165f276a5d90646bb29ed"),
+        "de": (18, "bbf0b9f21fb8861ad116adb109b5c7d977fe06947d4b8d6d3787132022f1e892"),
+        "fr": (18, "ddb8039acd51788b12c98e89e019eda4063d8fd4e4bf97a116535197a5c3ea83"),
+        "pt-BR": (18, "af0eb5ae42150edf349ab5e2fabb38d697bdad9a83ad8081431d52af04ddac85"),
+        "ru": (18, "90aaf3c2a3f3047a4fbcf1836fb03bad735481786cd5f9fbbed36f5b2af152f8"),
+        "it": (18, "2f689bd6464f76b078b7faf4227b011b655c8560d0bfbe0d931be3fb5627c6f6"),
+        "tr": (18, "5240acdb1b64945ddefc07b110c3bd428d41fca0c570b0c2245e2cd40fdcb39c"),
+        "pl": (18, "74a009931f087a48f5721351d1a6e1559a898b97c289da70860fa1a3cba3e66b"),
+        "uk": (18, "a673616508f13a2cbae375c2ec8fe9da81bd416e80ca3206a13bffa321ac7b74"),
+        "vi": (18, "3947ad41db175abd972f36965ff7ff520af0b02eda67fa85f83522a1223690e8"),
+        "id": (18, "bd59075c1f87e2835d0dfd40af1a4fcc4da8c5460e16c7cc6343ff0502b132cd"),
+        "ar": (18, "e63b571eed752f97f5e0c20d22f71e0b93b60348e20ca46ed8680d2da38a5752"),
+        "he": (18, "915f6ade5f319d3245dec96b1a1979354e25ea43a2723158f04c706a5ec45ec4"),
     }
     # Every locale x recoverable category x style `build` makes, in that order, at 9678fd68.
     BUILT = (432, "6128c4b647ba0664c7310534da60142549738eddccef11a9d2960790680f003f")
@@ -138,8 +145,9 @@ class StyleTextTests(unittest.TestCase):
     def keys(cls, table):
         """The style keys a catalog has: the messages, and each style's name and help."""
         named = {"%s.style.%s" % (kind, style) for kind in ("choice", "help") for style in cls.STYLES}
-        return sorted(key for key in table if key == "continuation.minimal" or key in named
+        return sorted(key for key in table if (key == "continuation.minimal" or key in named
                       or key.startswith(("continuation.standard.", "continuation.detailed.")))
+                      and key not in cls.PORTED)
 
     @classmethod
     def digest(cls, table):
@@ -166,6 +174,16 @@ class StyleTextTests(unittest.TestCase):
             with self.subTest(locale):
                 table = json.loads((folder / ("%s.json" % locale)).read_text(encoding="utf-8"))
                 self.assertEqual(self.digest(table), self.PINNED[locale])
+
+    def test_the_ported_help_lines_name_antigravity_and_never_codex(self):
+        folder = ROOT / "src" / "antigravity_auto_resume" / "locales"
+        for locale in l10n.LOCALES:
+            table = json.loads((folder / ("%s.json" % locale)).read_text(encoding="utf-8"))
+            for key in sorted(self.PORTED):
+                with self.subTest(locale=locale, key=key):
+                    self.assertNotIn("codex", table[key].lower())
+                    if locale == "en":
+                        self.assertIn("Antigravity", table[key])
 
     def test_every_message_the_styles_build_is_9678fd68s(self):
         self.assertEqual(self.built(), self.BUILT)
