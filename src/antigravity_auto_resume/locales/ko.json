@@ -1220,7 +1220,7 @@
   "tray.idle": "기다리는 작업 없음",
   "tray.next": "{time} 뒤 다시 확인",
   "tray.paused": "일시 정지됨",
-  "tray.running": "Antigravity에서 {n}개 실행 중",
+  "tray.running": "{n}개 실행 중",
   "tray.title": "Antigravity Auto Resume",
   "tray.waiting": "{n}개 대기 중",
   "usage.days": "{n}일",

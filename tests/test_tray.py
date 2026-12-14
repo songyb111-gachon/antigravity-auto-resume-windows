@@ -34,7 +34,7 @@ class WordingTests(unittest.TestCase):
     def test_waiting_work_shows_the_next_check(self):
         text = tray.tooltip({"enabled": True, "waiting": 2, "running": 1, "next_at": 1754},
                             interface.STRINGS["en"], 1000)
-        self.assertIn("1 running in Antigravity", text)
+        self.assertIn("1 running", text)
         self.assertIn("2 waiting", text)
         self.assertIn("next check in 12:34", text)
 

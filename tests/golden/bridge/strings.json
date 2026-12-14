@@ -609,7 +609,7 @@
           "tray.idle": "Nothing waiting",
           "tray.next": "next check in {time}",
           "tray.paused": "Paused",
-          "tray.running": "{n} running in Antigravity",
+          "tray.running": "{n} running",
           "tray.title": "Antigravity Auto Resume",
           "tray.waiting": "{n} waiting",
           "field.quiet_hours_start": "Quiet hours from",
