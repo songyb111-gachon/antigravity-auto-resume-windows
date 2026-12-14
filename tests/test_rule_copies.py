@@ -13,7 +13,6 @@ import unittest
 from antigravity_auto_resume import config
 from antigravity_auto_resume.domain.ids import PRODUCT_RELEASE, PRODUCT_STAGE
 from antigravity_auto_resume.notify import UPDATE_VERSION
-from antigravity_auto_resume.ownreport.document import PRODUCT_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 GUI = ROOT / "gui"
@@ -40,25 +39,20 @@ class VersionRuleCopies(unittest.TestCase):
         self.assertEqual(UPDATE_VERSION.pattern, PRODUCT_RELEASE + "(" + PRODUCT_STAGE + r")?\Z")
 
 
-class VersionBoundsDifferOnPurpose(unittest.TestCase):
-    """An offered version (no leading zero, six digits) and a community report's (the receiver's four digits) are two
-    questions; every version we publish answers both. (This installation's own version as the Codex Compatibility
+class UpdateVersionBounds(unittest.TestCase):
+    """An offered version has no leading zero and up to six digits; every version we publish is one. (A community
+    report's version, the receiver's four digits, is the advanced edition's own question: its report is the only
+    one left, advanced/tests/test_advanced_rule_copies.py. This installation's own version as the Codex Compatibility
     Registry cut it out of plugin.json was a third, which left the standard edition with the registry.)"""
 
-    def test_each_refuses_what_it_should_and_the_others_do_not(self):
+    def test_it_refuses_a_leading_zero_and_takes_six_digits(self):
         self.assertIsNone(UPDATE_VERSION.match("00.6.1"))
         self.assertIsNotNone(UPDATE_VERSION.match("12345.0.0"))
-        self.assertIsNone(PRODUCT_VERSION.match("12345.0.0"))
 
-    def test_the_report_takes_the_receivers_four_digits(self):
-        receiver = (ROOT / "build" / "community_report.py").read_text(encoding="utf-8")
-        self.assertIn(r'PRODUCT = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})', receiver)
-
-    def test_a_version_we_publish_is_every_one_of_them(self):
+    def test_a_version_we_publish_is_one(self):
         for version in ("0.6.22", "0.6.23-alpha", "0.6.23-beta.2", config.version()):
             with self.subTest(version):
                 self.assertIsNotNone(UPDATE_VERSION.match(version))
-                self.assertIsNotNone(PRODUCT_VERSION.match(version))
 
 
 if __name__ == "__main__":

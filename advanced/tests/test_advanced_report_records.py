@@ -1,4 +1,4 @@
-"""The compatibility report's reader (report/records.py, and core's ownreport/reading.py and evidence.py): it reads this PC's
+"""The compatibility report's reader (report/records.py, and ownreport/reading.py and evidence.py): it reads this PC's
 own records as codex-compat-reporter 1.5.0 reads them, writes nothing, and lets nothing out but
 counts, states, times and versions.
 
@@ -28,17 +28,18 @@ from reportfixtures import ENGINE, NEWER, OLDER, Home  # noqa: E402
 
 from antigravity_auto_resume import config  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
-from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import SCHEMA_VERSION as CORE_SCHEMA  # noqa: E402
-from antigravity_auto_resume.ownreport import evidence, reading  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import evidence, reading  # noqa: E402
 from antigravity_auto_resume_advanced.report import records  # noqa: E402
 from antigravity_auto_resume_advanced.report.records import ReadRefusal  # noqa: E402
 from antigravity_auto_resume_advanced.state import journal, schema as ledger_schema  # noqa: E402
 
 GOLDEN = HERE / "golden" / "report"
 PACKAGE = fixtures.ROOT / "advanced" / "src" / "antigravity_auto_resume_advanced" / "report"
-# v0.6.19: what every report of this PC's records reads and counts the same way is core's (the Dashboard's own report).
-CORE = fixtures.ROOT / "src" / "antigravity_auto_resume" / "ownreport"
+# What every report of this PC's records reads and counts the same way: ownreport/, which the standard edition no longer
+# carries (runtime step 7b).
+CORE = fixtures.ROOT / "advanced" / "src" / "antigravity_auto_resume_advanced" / "ownreport"
 DEFAULT = object()
 ISO = re.compile(r"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
 
@@ -221,7 +222,7 @@ class ReadOnlyTests(Case):
                 tree = ast.parse(path.read_text(encoding="utf-8"))
                 names = {getattr(node, "attr", None) or getattr(node, "id", None) for node in ast.walk(tree)}
                 self.assertEqual(names & (writes | {"Store", "open_state", "AdvancedState"}), set())
-        # v0.6.19: the one opener is core's (ownreport/reading.py readonly), which the ledger is opened through too.
+        # v0.6.19: the one opener is ownreport/reading.py's `readonly`, which the ledger is opened through too.
         self.assertNotIn("sqlite3.connect(", (PACKAGE / "records.py").read_text(encoding="utf-8"))
         source = (CORE / "reading.py").read_text(encoding="utf-8")
         self.assertEqual(source.count("sqlite3.connect("), 1)
@@ -492,7 +493,7 @@ class VocabularyTests(unittest.TestCase):
                     self.assertEqual(mine, spelling)
 
     def test_nothing_of_the_rest_of_the_edition_is_imported_but_the_ledgers_bounds(self):
-        """So a standard export could take the two modules unchanged (the design's option X)."""
+        """The two modules stay pure: they reach nothing of the rest of the edition, so what they say is only what the records say."""
         for path in (PACKAGE / "records.py", CORE / "evidence.py", CORE / "reading.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             relative = {(node.level, node.module) for node in ast.walk(tree)

@@ -66,7 +66,7 @@ for _SRC in (str(Path(__file__).resolve().parents[1] / "src"),
 from antigravity_auto_resume import machine  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy.compat import reported as product_reported  # noqa: E402
-from antigravity_auto_resume.ownreport import evidence as product_evidence  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import evidence as product_evidence  # noqa: E402
 from antigravity_auto_resume.domain import vocabulary as words  # noqa: E402
 
 FORMAT = "codex-auto-resume-compat-evidence/1"
@@ -95,8 +95,8 @@ REPORTABLE = ("engine_present", "exact_thread_recovery", "loaded_state_detection
 GATE = tuple(compat.SEND_GATE)
 # An outcome the product observed. `outcome_unverified` says it could not observe one.
 OUTCOMES = frozenset(machine.OUTCOMES) - {"outcome_unverified"}
-# The counting rule is the product's own (v0.6.19: ownreport/evidence.py graded, which the Dashboard's own report
-# counts this PC's records by): one rule, so a report filed here and one read on the PC are counted alike.
+# The counting rule is the product's own (v0.6.19: ownreport/evidence.py graded, now the advanced edition's, which its
+# own report counts this PC's records by): one rule, so a report filed here and one read on the PC are counted alike.
 WORKED, FAILED = product_evidence.WORKED, product_evidence.FAILED
 VERIFIED, CHECKED = compat.VERIFIED, compat.CHECKED
 LEVELS = (VERIFIED, CHECKED, None)

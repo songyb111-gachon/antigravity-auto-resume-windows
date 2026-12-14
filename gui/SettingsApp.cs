@@ -149,8 +149,8 @@ namespace AntigravityAutoResume
         /// antivirus scan holding python.exe - could otherwise hold the call, and with it every later one queued behind
         /// the long-lived bridge's lock, for good. Not readonly, so the tests can make it short.
         internal static int CallMilliseconds = 60000;
-        /// The same for CallOnce's commands: the compatibility refresh waits up to 150 s on the network
-        /// (compat.files.REFRESH_TIMEOUT_SECONDS), and the interpreter's start comes on top.
+        /// The same for CallOnce's commands: the watcher's start waits for it to answer, up to 150 s (the budget the
+        /// compatibility refresh, which left the standard edition, once had), and the interpreter's start comes on top.
         internal static int LongCallMilliseconds = 180000;
 
         private string python;

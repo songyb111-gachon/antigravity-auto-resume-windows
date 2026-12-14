@@ -27,7 +27,7 @@ from antigravity_auto_resume_advanced.codex.legacy import pairing, transport  # 
 from antigravity_auto_resume.domain import vocabulary as words  # noqa: E402
 from antigravity_auto_resume.domain.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.engine.freshness import FreshnessMixin  # noqa: E402
-from antigravity_auto_resume.ownreport import evidence  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import evidence  # noqa: E402
 from test_engine import EngineCase, T1  # noqa: E402
 
 NATIVE = r"C:\Program Files"

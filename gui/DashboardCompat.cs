@@ -141,35 +141,5 @@ namespace AntigravityAutoResume
                 catch (Exception) { }
             });
         }
-
-        /// The `compatibility:` line an update check prints once github.com has answered - `refreshed <sequence>`,
-        /// `refused <reason>` or `unavailable` (scripts/bootstrap.ps1) - as those words, or null when there is none or
-        /// it says something else. The last one counts, as the `update:` line's does.
-        internal static string CompatibilityLine(string printed)
-        {
-            string line = null;
-            foreach (string raw in (printed ?? "").Replace("\r", "").Split('\n'))
-            {
-                string trimmed = raw.Trim();
-                if (trimmed.StartsWith("compatibility: ", StringComparison.Ordinal)) line = trimmed.Substring("compatibility: ".Length);
-            }
-            if (line == null) return null;
-            string[] words = line.Split(' ');
-            if (words.Length == 1 && words[0] == "unavailable") return "unavailable";
-            if (words.Length != 2) return null;
-            if (words[0] == "refreshed" && Plain(words[1], true)) return line;
-            if (words[0] == "refused" && Plain(words[1], false)) return line;
-            return null;
-        }
-
-        // A sequence number (digits), or a refusal's code (lower-case letters and underscores), one to forty long.
-        private static bool Plain(string word, bool digits)
-        {
-            if (word.Length == 0 || word.Length > 40) return false;
-            foreach (char c in word)
-                if (digits ? !(c >= '0' && c <= '9') : !((c >= 'a' && c <= 'z') || c == '_')) return false;
-            return true;
-        }
-
     }
 }

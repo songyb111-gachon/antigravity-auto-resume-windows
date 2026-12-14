@@ -49,8 +49,9 @@ CASES = {
     "line_among_others":  ("  Asking github.com\nupdate: current 0.6.0\n  [ok] done", 0, "current"),
     # Two lines, and the last one wins - which is the one the script prints last.
     "last_line_wins":     ("update: unavailable\nupdate: current 0.6.0", 0, "current"),
-    # v0.6.5: the check's second request, the Codex compatibility data, answers on its own line before the
-    # update's. It never changes the update's answer, whatever it says.
+    # v0.6.5: the check's second request, the Codex compatibility data, answered on a line of its own before the
+    # update's. That request and the window's reader of the line are gone (runtime step 7b); a line like it, from
+    # an older bootstrap, is read by nothing and changes no answer, whatever it says.
     "with_refresh":       ("compatibility: refreshed 12\nupdate: current 0.6.0", 0, "current"),
     "with_refusal":       ("compatibility: refused from_the_future\nupdate: available 0.5.7 0.6.0", 10, "available"),
     "with_no_refresh":    ("compatibility: unavailable\nupdate: current 0.6.0", 0, "current"),
@@ -71,10 +72,6 @@ CASES = {
 # What the window reads from each case's `releases:` line (ReleasesLine): its words, or null.
 RELEASES = {"rate_limited": "rate-limited 1760000000", "rate_limited_unknown": "rate-limited unknown",
             "list_unread": "unread", "releases_last_wins": "rate-limited 1760000000"}
-
-# What the window reads from each case's `compatibility:` line (CompatibilityLine): the words, or null.
-COMPATIBILITY = {"with_refresh": "refreshed 12", "with_refusal": "refused from_the_future",
-                 "with_no_refresh": "unavailable"}
 
 # What the window reads from each case's `prerelease:` line (PrereleaseLine): the version, or null.
 PRERELEASE = {"with_prerelease": "0.6.1-beta", "prerelease_and_newer_local": "0.7.1-alpha.2",
@@ -125,15 +122,14 @@ foreach ($case in (ConvertFrom-Json $env:CAR_CASES).PSObject.Properties) {
     $body += ('exit ' + $case.Value[1])
     [IO.File]::WriteAllText($script, ($body -join "`r`n"), (New-Object Text.UTF8Encoding $false))
     # out parameters come back through the array .NET was handed.
-    $arguments = [object[]]@($work, $script, '-CheckOnly', 60000, $null, $null, $null, $null, $null, $null, $null)
+    $arguments = [object[]]@($work, $script, '-CheckOnly', 60000, $null, $null, $null, $null, $null, $null)
     $null = $run.Invoke($null, $arguments)
     $out[$case.Name] = @{
         answer  = $arguments[4]
         current = $arguments[5]
         latest  = $arguments[6]
-        compatibility = $arguments[8]
-        prerelease = $arguments[9]
-        releases = $arguments[10]
+        prerelease = $arguments[8]
+        releases = $arguments[9]
     }
 }
 
@@ -148,13 +144,13 @@ foreach ($text in (ConvertFrom-Json $env:CAR_LINES)) {
 # A child that does not finish is not killed: it may be part way through an installation.
 $slow = [string](Join-Path $work 'slow.ps1')
 [IO.File]::WriteAllText($slow, "Start-Sleep -Seconds 30`r`nexit 0", (New-Object Text.UTF8Encoding $false))
-$arguments = [object[]]@($work, $slow, '-CheckOnly', 1500, $null, $null, $null, $null, $null, $null, $null)
+$arguments = [object[]]@($work, $slow, '-CheckOnly', 1500, $null, $null, $null, $null, $null, $null)
 $null = $run.Invoke($null, $arguments)
 $out['slow'] = @{ answer = $arguments[4]; current = $arguments[5]; latest = $arguments[6] }
 
 # A script that is not there at all.
 $arguments = [object[]]@($work, [string](Join-Path $work 'absent.ps1'), '-CheckOnly',
-                         60000, $null, $null, $null, $null, $null, $null, $null)
+                         60000, $null, $null, $null, $null, $null, $null)
 $null = $run.Invoke($null, $arguments)
 $out['absent'] = @{ answer = $arguments[4]; current = $arguments[5]; latest = $arguments[6] }
 
@@ -332,13 +328,13 @@ class BootstrapReadingTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.answer[name]["answer"], expected)
 
-    def test_the_compatibility_line_is_read_beside_the_update_line(self):
-        """v0.6.5: an update check also refreshes the Codex compatibility data once github.com has answered,
-        and says how that went on a line of its own. The window reads it so the person is told (the
-        Diagnostics card says it in the refresh's own words); every case without the line reads as none."""
-        for name in CASES:
-            with self.subTest(name):
-                self.assertEqual(self.answer[name].get("compatibility"), COMPATIBILITY.get(name))
+    def test_the_window_reads_no_compatibility_line_and_the_check_asks_for_no_data(self):
+        """Runtime step 7b: an update check no longer refreshes the Codex compatibility data, so the window has no
+        reader for the `compatibility:` line (v0.6.5's CompatibilityLine) and RunBootstrap hands none back."""
+        run = guiscan.member_body("SettingsForm", "RunBootstrap")
+        self.assertNotIn("compatibility", run.lower())
+        self.assertNotIn("compatibility:", guiscan.dashboard())
+        self.assertNotIn("CompatibilityLine", guiscan.dashboard())
 
     def test_the_prerelease_line_is_read_beside_the_update_line(self):
         """v0.6.11: the check's question about pre-releases answers on its own line, and the window

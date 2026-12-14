@@ -209,7 +209,7 @@ namespace AntigravityAutoResume
         }
 
         /// One call on the one-shot bridge, past the long-lived process and its lock (v0.6.5): for a command that can
-        /// take minutes - the compatibility refresh waits up to 150 s on the network - which on the long-lived pipe
+        /// take minutes - starting the watcher waits for it to answer - which on the long-lived pipe
         /// would hold every read the window paints from, and past the pipe's own 30 s reply limit would end the
         /// process under it. Called from a worker thread only, as every bridge call is.
         internal Dictionary<string, object> CallOnce(string command, string argument)

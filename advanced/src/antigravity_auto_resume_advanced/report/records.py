@@ -22,7 +22,7 @@ written beside it - no -journal, no folder - and nothing is migrated. A link, a 
 path out of the home is refused. A schema newer than this reads is refused, not read as today's.
 
 A refusal is one closed code (`ReadRefusal`) and nothing else: never an id, a path, a login or
-text. What the records say is core's ownreport/evidence.py, which is pure. The one import of the rest of the
+text. What the records say is ownreport/evidence.py, which is pure. The one import of the rest of the
 advanced package is the ledger's own schema and bounds, taken where they are written (state/),
 not copied, and only when the ledger is read.
 """
@@ -33,12 +33,13 @@ import sqlite3
 import time
 
 from antigravity_auto_resume.domain import ids
-from antigravity_auto_resume.ownreport import evidence
-# What every report of this PC's records reads the same way, in either edition (v0.6.19: core's since the
-# Dashboard's own report): the state, the logs and the engine in use, and the closed codes a read is refused by.
-from antigravity_auto_resume.ownreport.reading import (COLUMNS, STATE_SCHEMAS, EngineSource, ReadRefusal,  # noqa: F401
-                                                 ReadRefused, _busy, _present, current_engine, log_lines,
-                                                 log_names, paused, readonly, state, watcher_view)
+from antigravity_auto_resume_advanced.ownreport import evidence
+# What every report of this PC's records reads the same way (ownreport/reading.py): the state, the logs and the
+# engine in use, and the closed codes a read is refused by.
+from antigravity_auto_resume_advanced.ownreport.reading import (COLUMNS, STATE_SCHEMAS, EngineSource,  # noqa: F401
+                                                                ReadRefusal, ReadRefused, _busy, _present,
+                                                                current_engine, log_lines, log_names, paused,
+                                                                readonly, state, watcher_view)
 
 SPEND = ("interruption_id", "at")                # the spend ledger's columns read, and nothing else
 # The one question asked of Codex's history: how many items of each kind one turn made.

@@ -458,7 +458,6 @@ namespace AntigravityAutoResume
                     { "timeline", delegate { return form.BuildTimeline(row, events, null); } },
                     { "logs", delegate { return form.BuildLogs(); } },
                     { "check", delegate { return form.BuildDetectionCheck(); } },
-                    { "report", delegate { return form.BuildOwnReport(); } },
                     { "versions", delegate { return form.BuildVersions(); } } };
                 foreach (KeyValuePair<string, Func<Form>> one in made)
                 {
@@ -644,7 +643,7 @@ class ScreenTests(unittest.TestCase):
     def test_the_dashboard_s_real_dialogs_each_have_it(self):
         self.wanted()
         dialogs = self.answer["dialogs"]
-        self.assertEqual(sorted(dialogs), ["check", "conversation", "logs", "once", "report", "timeline", "versions"])
+        self.assertEqual(sorted(dialogs), ["check", "conversation", "logs", "once", "timeline", "versions"])
         for name, said in sorted(dialogs.items()):
             self.assertEqual(said["type"], "SoftDialog", name)
             self.assert_own_corner(said["shown"], name)
@@ -829,7 +828,7 @@ class SourceTests(unittest.TestCase):
                 after = text[found.end():found.end() + 600]
                 self.assertIn("Soft.DialogBar(%s);" % found.group(1), after, "%s: a dialog with no title row" % path.name)
             self.assertNotRegex(text, r"new Form\(\)", path.name + " builds a Form that is no SoftDialog")
-        self.assertGreaterEqual(sites, 10)
+        self.assertGreaterEqual(sites, 9)   # ten until runtime step 7b removed the own report's dialog
 
     def test_the_dialog_s_fade_and_cloak_take_its_corner_with_them(self):
         fade = guiscan.member_body("SoftDialog", "SetFade")

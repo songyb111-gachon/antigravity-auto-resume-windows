@@ -748,7 +748,7 @@ class SourceTests(unittest.TestCase):
         listing = self.text[self.text.index("if ($Versions) {"):]
         listing = listing[:listing.index("\n}\n")]
         self.assertIn("Get-ReleasePages -Release $release", listing)
-        self.assertNotIn("Update-CompatibilityData", listing)
+        self.assertNotIn("Update-AdvancedCompatibilityData", listing)
         self.assertNotIn("Get-Remote", listing)
         self.assertNotIn("Invoke-WebRequest", listing)
         # Both readers of the list check one page the same way.
@@ -958,8 +958,7 @@ class VersionsRunTests(PickerRun):
         self.installation(INSTALLED)
         self.serve(LISTED)
         for more in ({"CheckOnly": True}, {"Update": True}, {"ArchivePath": str(self.root / "x.zip")},
-                     {"Compatibility": True}, {"Version": "0.6.12-beta.2"}, {"Edition": "Advanced"},
-                     {"Force": True}):
+                     {"Version": "0.6.12-beta.2"}, {"Edition": "Advanced"}, {"Force": True}):
             with self.subTest(more=more):
                 before = self.listing()
                 code, output, asked = self.run_it(**dict(more, Versions=True))
@@ -1404,7 +1403,7 @@ class PickRunTests(PickerRun):
 
     def test_it_goes_with_nothing_else(self):
         for more in ({"CheckOnly": True}, {"Update": True}, {"ArchivePath": str(self.root / "x.zip")},
-                     {"Compatibility": True}, {"Version": "0.6.12-beta.2"}):
+                     {"Version": "0.6.12-beta.2"}):
             with self.subTest(more=more):
                 output, asked = self.refused(None, code=1, version="0.6.12", **more)
                 self.assertEqual(self.answer_lines(output, "pick: "), [])

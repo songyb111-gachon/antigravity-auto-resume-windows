@@ -20,8 +20,8 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 import reportfixtures as fixtures  # noqa: E402
-from antigravity_auto_resume import ownreport  # noqa: E402
-from antigravity_auto_resume.ownreport import reading  # noqa: E402
+from antigravity_auto_resume_advanced import ownreport  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import reading  # noqa: E402
 from antigravity_auto_resume_advanced.report import records  # noqa: E402
 
 NO_LEDGER = ("state3_no_ledger", "state4_watcher_newer", "state4_empty")

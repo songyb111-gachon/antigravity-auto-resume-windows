@@ -28,7 +28,7 @@ from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import compatio  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import pairing, transport  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy.compat import probes, views  # noqa: E402
-from antigravity_auto_resume.ownreport import document, evidence  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import document, evidence  # noqa: E402
 
 CHECK = "app_server_matched"
 NOW = 1_800_000_000.0

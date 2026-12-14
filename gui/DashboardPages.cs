@@ -865,11 +865,7 @@ namespace AntigravityAutoResume
                 versionsButton,
                 // v0.6.16-beta.3, last, so no button before it moves: why a failure was not taken up (issue #27).
                 MakeButton(S("action.detection_check", "Check why a failure was not taken up..."), false,
-                           delegate { OpenDetectionCheck(); }),
-                // v0.6.19, last, so no button before it moves: this PC's own compatibility report, sent nowhere
-                // (DashboardOwnReport.cs).
-                MakeButton(S("action.own_report", "Compatibility report from this PC..."), false,
-                           delegate { OpenOwnReport(); }) })
+                           delegate { OpenDetectionCheck(); }) })
             {
                 button.Margin = Pad(0, 0, 0, 9);
                 tools.Controls.Add(button);
@@ -878,7 +874,7 @@ namespace AntigravityAutoResume
             grid.Controls.Add(health, 0, 0);
             grid.Controls.Add(tools, 1, 0);
             yield return true;
-            // Under both, across the page: what the Codex Compatibility Registry says about the engine on this machine.
+            // Under both, across the page: what can be told of the Antigravity Desktop on this machine.
             TableLayoutPanel compat = BuildCompatibility();
             grid.Controls.Add(compat, 0, 1);
             grid.SetColumnSpan(compat, 2);

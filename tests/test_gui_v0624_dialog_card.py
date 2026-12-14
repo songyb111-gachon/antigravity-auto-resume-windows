@@ -6,8 +6,7 @@ The owner's decisions of 2026-11-16 (the design canvas, row 13):
   AND its buttons - the buttons inside the card at its foot, right-aligned (mirrored in right to left), with the gap the
   cards keep over their buttons (SoftDialog.ButtonsAbove); nothing below the card but its ground's padding. Done once for
   every dialog in SoftDialog.Gather, which moves the rows a dialog's code docks at its top and foot into its body's card;
-- no bottom Close on a dialog with nothing to answer (the Timeline, the log, the detection check, the compatibility
-  report): the title row's X closes it, and Esc still does (SoftDialog.ProcessDialogKey); a dialog with an answer keeps
+- no bottom Close on a dialog with nothing to answer (the Timeline, the log, the detection check): the title row's X closes it, and Esc still does (SoftDialog.ProcessDialogKey); a dialog with an answer keeps
   its buttons;
 - the dialog keeps Windows' own opening motion, and while it is open its owner is dimmed: a veil of the shadow's ink at
   about 20 % over the owner's whole window in its shape, taking no input and never activated, faded in only where motion
@@ -515,7 +514,6 @@ namespace AntigravityAutoResume
                 using (Form d = form.BuildTimeline(row, events, null)) dialogs["timeline"] = form.CardOf(d);
                 using (Form d = form.BuildLogs()) dialogs["logs"] = form.CardOf(d);
                 using (Form d = form.BuildDetectionCheck()) dialogs["check"] = form.CardOf(d);
-                using (Form d = form.BuildOwnReport()) dialogs["report"] = form.CardOf(d);
                 using (Form d = form.BuildVersions()) dialogs["versions"] = form.CardOf(d);
                 said["dialogs"] = dialogs;
                 said["ltr"] = form.Drawn(false);
@@ -583,7 +581,7 @@ class DialogCardTests(unittest.TestCase):
 
     def test_a_dialog_with_nothing_to_answer_has_no_close_of_its_own(self):
         close = self.answer["closeWord"]
-        for name in ("timeline", "logs", "check", "report"):
+        for name in ("timeline", "logs", "check"):
             with self.subTest(dialog=name):
                 said = self.answer["dialogs"][name]
                 self.assertNotIn(close, [button["text"] for button in said["buttons"]])

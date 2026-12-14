@@ -24,13 +24,12 @@ import re
 import time
 
 from antigravity_auto_resume import config
-from antigravity_auto_resume.ownreport import evidence
+from antigravity_auto_resume_advanced.ownreport import evidence
 # The body's self-check, its refusals and errors, the reporter's rule sentence and the bytes a report is, as every
-# report of this PC's records has them (v0.6.19: core's since the Dashboard's own report).
-from antigravity_auto_resume.ownreport.document import (ISO, MAX_BYTES, PRODUCT_VERSION, RULE, WINDOWS,  # noqa: F401
-                                                  CAPABILITY_KEYS, DocumentError, DocumentRefusal, DocumentRefused,
-                                                  LEVELS, LOCAL_KEYS, RECORD_KEYS, VERDICTS, check_parts, encode,
-                                                  keys as _keys, moment as _time, windows_version)
+# report of this PC's records has them (ownreport/document.py).
+from antigravity_auto_resume_advanced.ownreport.document import (  # noqa: F401
+    ISO, MAX_BYTES, PRODUCT_VERSION, RULE, WINDOWS, CAPABILITY_KEYS, DocumentError, DocumentRefusal, DocumentRefused,
+    LEVELS, LOCAL_KEYS, RECORD_KEYS, VERDICTS, check_parts, encode, keys as _keys, moment as _time, windows_version)
 
 FORMAT = "codex-auto-resume-compat-evidence/1"
 TOOL = "codex-auto-resume"

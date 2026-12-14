@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 
 import reportfixtures as fixtures  # noqa: E402
 
-from antigravity_auto_resume.ownreport import evidence  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import evidence  # noqa: E402
 from antigravity_auto_resume_advanced.report import document, records  # noqa: E402
 from antigravity_auto_resume_advanced.report.document import DocumentError, DocumentRefusal  # noqa: E402
 

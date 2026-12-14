@@ -935,7 +935,6 @@ class VersionTests(ScriptRun):
                      {"ArchivePath": str(self.root / "x.zip")}):
             with self.subTest(more=more):
                 self.refused(dict(more, Version="1.2.4-beta"), "goes with -NoStartup alone")
-        self.refused({"Version": "1.2.4-beta", "Compatibility": True}, "compatibility: unavailable", code=12)
 
 
 class DocsTests(unittest.TestCase):

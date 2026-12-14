@@ -149,9 +149,13 @@ class Evaluator:
 
 # ------------------------------------------------------------------------------ the refresh
 def run_refresh(home, *, script=None, timeout=REFRESH_TIMEOUT_SECONDS, runner=None) -> dict:
-    """Start the one fetch there is: `scripts/bootstrap.ps1 -Compatibility`, for the
-    Diagnostics button. The script downloads from its one constant URL to a temporary file
-    and hands it to `import_document` through the bridge; this reads back its one line.
+    """Start the one fetch there was: `scripts/bootstrap.ps1 -Compatibility`, for the
+    Diagnostics button. The script downloaded from its one constant URL to a temporary file
+    and handed it to `import_document` through the bridge; this reads back its one line.
+
+    Runtime step 7b: the bootstrap no longer has the `-Compatibility` switch (the standard edition has no
+    registry to refresh, and the advanced edition's measurement data rides on the update check), and nothing calls
+    this. It is kept, tested with a runner that stands in for the script, with the rest of this copy of the registry.
 
     The line and the exit code have to agree, as the update check's do; a disagreement is
     `failed`, never guessed into an answer.

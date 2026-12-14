@@ -1,10 +1,11 @@
-"""v0.6.19: this PC's own compatibility report (ownreport/), as the Dashboard and the diagnostics export get it.
+"""v0.6.19: this PC's own compatibility report (ownreport/), which the advanced edition's report reads and counts with.
 
-Held here, in the standard edition and with nothing of the advanced one on the path: the report lists every Codex
-version the product's own log names, newest first, each with the body codex-compat-reporter writes and the project's
-count of it (worked, failed, neither, both); its SHA-256 is of the very text shown; nothing is written beside the
-records it reads, Codex's history is never opened, and a home that held the advanced edition's state counts no
-claimed record it cannot tell apart; the bridge answers `own-report` and the export carries the report whole.
+Until runtime step 7b it was the standard edition's Dashboard report and diagnostics export too, and was held here by
+the standard suite; the standard edition no longer carries it (no Codex version to count by), so it is held with the
+advanced edition's code: the report lists every Codex version the product's own log names, newest first, each with the
+body codex-compat-reporter writes and the project's count of it (worked, failed, neither, both); its SHA-256 is of
+the very text shown; nothing is written beside the records it reads, Codex's history is never opened, and a home
+that held the advanced edition's state counts no claimed record it cannot tell apart.
 
 The homes are made on disk in a temporary folder, by core's own schema code, with log lines exactly as the watcher
 writes them; the watcher's report is handed in through the reader's `view` seam, so this machine's Codex is never
@@ -24,15 +25,19 @@ import time
 import unittest
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-for entry in (ROOT / "src", ROOT / "tests"):
+ROOT = Path(__file__).resolve().parents[2]
+for entry in (ROOT / "src", ROOT / "advanced" / "src", ROOT / "tests"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from antigravity_auto_resume import compat, config, controlcli, diagnostics, ownreport  # noqa: E402
-from antigravity_auto_resume.ownreport import document, evidence, reading  # noqa: E402
-from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
+from antigravity_auto_resume import config  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
+from antigravity_auto_resume_advanced import ownreport  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy.compat.report import unusable_view  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport import document, evidence, reading  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
+
+OWN = ROOT / "advanced" / "src" / "antigravity_auto_resume_advanced" / "ownreport"
 
 ENGINE = "codex-cli 0.163.0"
 OLDER = "codex-cli 0.162.0"
@@ -209,12 +214,12 @@ class RefusalTests(Case):
     def test_no_records_and_no_engine_are_refusals_by_code(self):
         self.assertEqual(self.written(self.home(state=False)), {"refusal": "no_state"})
         home = self.home(log=None)
-        self.assertEqual(ownreport.write(home.paths, view=lambda: compat.unusable_view("absent")),
+        self.assertEqual(ownreport.write(home.paths, view=lambda: unusable_view("absent")),
                          {"refusal": "no_engine_version"})
 
     def test_with_no_watcher_report_the_log_names_the_version(self):
         home = self.home()
-        found = ownreport.write(home.paths, now=sep(30, 12), view=lambda: compat.unusable_view("absent"))
+        found = ownreport.write(home.paths, now=sep(30, 12), view=lambda: unusable_view("absent"))
         self.assertEqual(found["engine"], {"current": ENGINE, "from": "log"})
 
 
@@ -236,57 +241,20 @@ class SelfCheckTests(Case):
 
 class SourceTests(unittest.TestCase):
     def test_the_progress_kinds_are_codexs_own(self):
-        from antigravity_auto_resume.codex.values import PROGRESS_ITEM_TYPES
+        from antigravity_auto_resume_advanced.codex.legacy.values import PROGRESS_ITEM_TYPES
         self.assertEqual(evidence.PROGRESS, tuple(sorted(PROGRESS_ITEM_TYPES)))
 
     def test_codexs_own_files_are_never_opened(self):
-        """B17: the Dashboard's bridge never imports Codex's readers; the report reads only this product's files."""
-        import srcscan
-        paths = srcscan.files_of("antigravity_auto_resume.ownreport")
+        """B17: the report reads only this product's files, never Codex's own."""
+        paths = sorted(OWN.glob("*.py"))
         self.assertEqual(len(paths), 4)
         for path in paths:
-            source = srcscan.read(path)
-            with self.subTest(srcscan.relative(path)):
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
                 for word in ("LocalSource", "codex.history", "codex.schema", "thread_items", "newest_generation",
                              "codex_home", "_db("):
                     self.assertNotIn(word, source)
                 self.assertNotIn("antigravity_auto_resume_advanced", source)
-
-
-class SurfaceTests(Case):
-    def test_the_bridge_answers_own_report(self):
-        self.assertIn("own-report", controlcli.PLAIN)
-        home = self.home()
-        control = mock.Mock()
-        control.paths = home.paths
-        with mock.patch.object(reading, "watcher_view", lambda paths: view()()):
-            reply = controlcli.dispatch(control, "own-report", {})
-        self.assertTrue(reply["ok"])
-        self.assertEqual([entry["codex_version"] for entry in reply["result"]["versions"]], [ENGINE, OLDER])
-
-    def test_the_diagnostics_export_carries_the_report_whole(self):
-        home = self.home()
-        report = ownreport.for_bundle(home.paths)
-        with mock.patch.object(reading, "watcher_view", lambda paths: view()()):
-            carried = report()
-        made = carried["report"]
-        self.assertEqual(carried["sha256"], hashlib.sha256(document.encode(made)).hexdigest())
-        self.assertEqual(carried["bytes"], len(document.encode(made)))
-        control = mock.MagicMock()
-        control.paths = home.paths
-        control.get_settings.return_value = {}
-        control.plug.surface.return_value = diagnostics.DEFER
-        bundle = diagnostics.collect(control, now=sep(30), report=lambda: carried)
-        self.assertEqual(bundle["compatibility_report"], carried)
-        self.assertNotIn("compatibility_report", diagnostics.collect(control, now=sep(30)))
-        failing = diagnostics.collect(control, now=sep(30), report=lambda: 1 / 0)
-        self.assertEqual(failing["compatibility_report"], {"error": "ZeroDivisionError"})
-
-    def test_both_export_routes_ask_for_it(self):
-        for name in ("controlcli.py", "commands/install.py"):
-            source = (ROOT / "src" / "antigravity_auto_resume" / name).read_text(encoding="utf-8")
-            with self.subTest(name):
-                self.assertIn("report=ownreport.for_bundle(", source)
 
 
 if __name__ == "__main__":

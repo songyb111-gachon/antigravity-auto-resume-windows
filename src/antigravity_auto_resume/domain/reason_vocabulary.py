@@ -39,7 +39,8 @@ class ReasonCode(StrEnum):
     DESKTOP_APP_UNAVAILABLE = "desktop_app_unavailable"
     # #58's follow-up: a process of the Codex app runs, and no server of its could be matched to the engine: where Codex
     # moved its internals again, "the app is not running" would be untrue. A report carries the word by its name
-    # (ownreport/evidence.py). An older version reads it as "other", and rewrites it the next time it looks.
+    # (the advanced edition's ownreport/evidence.py). An older version reads it as "other", and rewrites it the next
+    # time it looks.
     APP_SERVER_UNMATCHED = "app_server_unmatched"
     # v0.6.26 (update resilience, proposal 9): and the engine set in Settings, never second-guessed, is not the one the
     # Codex app runs - so nothing is matched until they agree. Asks for a person as app_server_unmatched does; written

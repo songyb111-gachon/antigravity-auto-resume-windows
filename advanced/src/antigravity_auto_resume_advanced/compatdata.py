@@ -17,8 +17,8 @@ an edition).
                   "measurements": {"mopen": {"verdict": "pass", "recorded_at": "2026-10-29T12:06Z",
                                    "evidence": "docs/evidence/advanced/codex-cli-0.165.0-alpha.1.2/measurement-mopen.json"}}}]}
 
-Where it comes from on an installation: the one fetched from main - only when a person asks, at the two moments the standard data is fetched (scripts/bootstrap.ps1: -Compatibility, which the
-Diagnostics refresh runs, and an update check that reached github.com), for an installation of this edition only, saved
+Where it comes from on an installation: the one fetched from main - only when a person asks, on an update check that reached github.com
+(scripts/bootstrap.ps1; the standard edition's second fetch, the registry's data, and the -Compatibility switch are gone), for an installation of this edition only, saved
 unread to config/compat-advanced.download.json (DOWNLOAD). This module is the only thing that reads it: at the next
 read it is judged whole and adopted into config/compat-advanced.json (ADOPTED) only when it is valid, unexpired and of a
 higher sequence than what is adopted; then the download is removed, whatever it was. (A test can hand `bundled` a

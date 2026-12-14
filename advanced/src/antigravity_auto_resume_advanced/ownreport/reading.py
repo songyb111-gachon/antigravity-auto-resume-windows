@@ -1,3 +1,4 @@
+# ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
 """This PC's own records, read for a compatibility report - and never written, migrated or locked.
 
 The files codex-compat-reporter 1.5.0 reads, read the same way (its state_rows, log_lines and

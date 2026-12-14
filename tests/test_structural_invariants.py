@@ -381,14 +381,14 @@ class PinnedPathTests(unittest.TestCase):
         self.assertEqual(srcscan.relative(srcscan.modules()["antigravity_auto_resume.cli"]), "antigravity_auto_resume/cli.py")
 
     def test_files_other_programs_name_are_where_they_look(self):
-        """The release and the bootstrap check the archive for mcpserver.py; the bootstrap asks
-        whether an installation exists by controlcli.py; the settings window keys its
+        """The release and the bootstrap check the archive for mcpserver.py (the bootstrap asked whether an
+        installation exists by controlcli.py until runtime step 7b removed the registry import that
+        needed it); the settings window keys its
         strings cache on five files by name, and hashes "-" for one that is missing -
         silently serving a stale language."""
         names = {
             ".github/workflows/release.yml": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
-            "scripts/bootstrap.ps1": ["payload/app/src/antigravity_auto_resume/mcpserver.py",
-                                      "antigravity_auto_resume\\controlcli.py"],
+            "scripts/bootstrap.ps1": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
         }
         for consumer, spelled in names.items():
             text = (ROOT / consumer).read_text(encoding="utf-8")
@@ -396,6 +396,8 @@ class PinnedPathTests(unittest.TestCase):
                 with self.subTest(consumer=consumer, name=name):
                     self.assertIn(name, text)
                     self.assertTrue((ROOT / "src" / name.replace("payload/app/src/", "").replace("\\", "/")).is_file())
+        self.assertNotIn("controlcli", (ROOT / "scripts/bootstrap.ps1").read_text(encoding="utf-8"),
+                         "the bootstrap asks nothing of the installation's Python any more")
         stamp = re.search(r'foreach \(string name in new\[\] \{([^}]*)\}\)',
                           guiscan.settings())
         stamped = re.findall(r'"([^"]+)"', stamp.group(1))

@@ -38,7 +38,6 @@ PAIR_MAXIMISE = (True, False, True, True)
 TABLE = {
     ("gui/DashboardActions.cs", 'dialog.Text = "Antigravity Auto Resume";'): CLOSE_ONLY,
     ("gui/DashboardActions.cs", 'S("timeline.title", "Timeline")'): PAIR_MAXIMISE,
-    ("gui/DashboardOwnReport.cs", 'S("ownreport.title"'): PAIR_MAXIMISE,
     ("gui/DashboardTools.cs", 'S("conversation.title"'): CLOSE_ONLY,
     ("gui/DashboardTools.cs", 'S("once.title"'): CLOSE_ONLY,
     ("gui/DashboardTools.cs", 'S("logs.title"'): PAIR_MAXIMISE,

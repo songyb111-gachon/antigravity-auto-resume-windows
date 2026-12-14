@@ -39,7 +39,7 @@ from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import discovery
 from antigravity_auto_resume_advanced.codex.legacy.paths import DB_KINDS  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
-from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
+from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS  # noqa: E402
 from antigravity_auto_resume.store import Store  # noqa: E402
 from antigravity_auto_resume_advanced.state import schema as ledger_schema  # noqa: E402
 

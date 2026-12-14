@@ -336,9 +336,8 @@ class ReachTests(unittest.TestCase):
         # (usage.window, only placeholders and a percent sign from v0.6.11, says "left" in each language since v0.6.24 final.)
         # Nor check.held, a conversation's alias and a reason (v0.6.16-beta.3).
         # Nor installer.update.heading, two version numbers and an arrow between them (v0.6.16).
-        # Nor ownreport.sha, a digest's name and the digest (v0.6.19).
         # Antigravity Desktop is the app's name, including in the card title.
-        self.assertEqual(sorted(same), ["check.held", "desktop.title", "group.windows", "installer.update.heading", "ownreport.sha",
+        self.assertEqual(sorted(same), ["check.held", "desktop.title", "group.windows", "installer.update.heading",
                                         "tray.title"],
                          "these are identical in both languages")
 

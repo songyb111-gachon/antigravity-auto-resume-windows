@@ -1,3 +1,4 @@
+# ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
 """The compatibility report's body held to the project's rules, and this PC's own report as a file.
 
 `check_parts` is the self-check of what every report this product writes says of its records -
@@ -8,7 +9,7 @@ refusal with a closed code (`DocumentRefusal`); anything else would be a fault o
 an error (`DocumentError`). The advanced edition's report, which a person can send, checks its
 envelope around the same parts.
 
-`assemble` is the Dashboard's own report (v0.6.19, both editions): this PC's records for every
+`assemble` is this PC's own report (v0.6.19; the advanced edition's only, since runtime step 7b): this PC's records for every
 Codex version its own log names, each version's body exactly as the reporter writes one, counted
 by the project's rule (evidence.graded), in an envelope that names nobody - no GitHub login, no
 path, no id - because it is sent nowhere. It is shown whole with its SHA-256 and goes into the
