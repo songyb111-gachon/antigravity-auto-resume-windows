@@ -69,11 +69,11 @@
             "home_found": true,
             "relay": "off",
             "relay_reachable": false,
-            "app": null,
-            "version": null,
-            "version_source": "none",
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "version_source": "running",
             "agy_found": false,
-            "compatibility": "UNKNOWN",
+            "compatibility": "COMPATIBLE",
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
@@ -95,7 +95,7 @@
             "",
             "Last usage reading 2 min ago: 5-hour 100% used, weekly 62% used, next reset in 42 min.",
             "Notices are shown as Windows notifications. Do not disturb: off. This app's notifications: allowed.",
-            "Antigravity Desktop unknown, relay off, quota CLI (agy) not found.",
+            "Antigravity Desktop 2.38.0, relay off, quota CLI (agy) not found.",
             "",
             "The watcher's last reasons for not taking a failed turn up",
             "  None in the log."

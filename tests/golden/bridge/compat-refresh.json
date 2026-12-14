@@ -14,11 +14,11 @@
             "home_found": true,
             "relay": "off",
             "relay_reachable": false,
-            "app": null,
-            "version": null,
-            "version_source": "none",
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "version_source": "running",
             "agy_found": false,
-            "compatibility": "UNKNOWN",
+            "compatibility": "COMPATIBLE",
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
@@ -42,11 +42,11 @@
             "home_found": true,
             "relay": "off",
             "relay_reachable": false,
-            "app": null,
-            "version": null,
-            "version_source": "none",
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "version_source": "running",
             "agy_found": false,
-            "compatibility": "UNKNOWN",
+            "compatibility": "COMPATIBLE",
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
@@ -70,11 +70,11 @@
             "home_found": true,
             "relay": "off",
             "relay_reachable": false,
-            "app": null,
-            "version": null,
-            "version_source": "none",
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "version_source": "running",
             "agy_found": false,
-            "compatibility": "UNKNOWN",
+            "compatibility": "COMPATIBLE",
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
@@ -98,11 +98,11 @@
             "home_found": true,
             "relay": "off",
             "relay_reachable": false,
-            "app": null,
-            "version": null,
-            "version_source": "none",
+            "app": "Antigravity",
+            "version": "2.38.0",
+            "version_source": "running",
             "agy_found": false,
-            "compatibility": "UNKNOWN",
+            "compatibility": "COMPATIBLE",
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1

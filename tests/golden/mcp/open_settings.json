@@ -58,11 +58,11 @@
                   "home_found": true,
                   "relay": "off",
                   "relay_reachable": false,
-                  "app": null,
-                  "version": null,
+                  "app": "Antigravity",
+                  "version": "2.38.0",
                   "agy_found": false,
-                  "version_source": "none",
-                  "compatibility": "UNKNOWN",
+                  "version_source": "running",
+                  "compatibility": "COMPATIBLE",
                   "compatibility_data": {
                     "source": "bundled",
                     "sequence": 1
@@ -162,11 +162,11 @@
                 "home_found": true,
                 "relay": "off",
                 "relay_reachable": false,
-                "app": null,
-                "version": null,
+                "app": "Antigravity",
+                "version": "2.38.0",
                 "agy_found": false,
-                "version_source": "none",
-                "compatibility": "UNKNOWN",
+                "version_source": "running",
+                "compatibility": "COMPATIBLE",
                 "compatibility_data": {
                   "source": "bundled",
                   "sequence": 1
