@@ -1436,7 +1436,10 @@ class EnvelopeTests(unittest.TestCase):
         self.assertEqual(view, status["desktop"])
         self.assertTrue(view["home_found"])
         self.assertEqual((view["relay"], view["relay_reachable"]), ("off", False))
-        self.assertEqual(self.reply("plugin-copy")["result"]["state"], "missing")
+        # The installation the pictures photograph has its Antigravity plugin copy, as an installed copy does
+        # (seed_plugin_copy): the Diagnostics card says it is present and matches, never that it is missing.
+        copy = self.reply("plugin-copy")["result"]
+        self.assertEqual((copy["state"], copy["matches"]), ("present", True))
         panel = self.generator.sample_panel_data()["status"]["watcher"]
         public = {key: item for key, item in view.items() if key not in ("home", "identity")}
         self.assertEqual(panel["compatibility"], public)
