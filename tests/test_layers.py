@@ -368,6 +368,9 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("commands.watcher", "ui.tray"): ("cost", "activate opens the settings window through the icon's helper"),
     ("commands.watcher", "control"): ("cost", "only a power action's stop button goes through the control layer"),
     ("commands.watcher", "control.actions"): ("cost", "a toast's Cancel reads how long a busy state is tried again"),
+    # v0.6.27 1.25/1.26: the command line's stops are delivered as the window's are.
+    ("commands.watcher", "control.watcher"): ("cost", "stop asks through deliver_stop, only when a stop is asked"),
+    ("commands.install", "control.watcher"): ("cost", "uninstall and the downgrade's stop ask through deliver_stop"),
     ("config", "settings"): ("cost", "nearly everything imports config; the settings schema, and the "
                                      "catalogs behind it, load only when settings are read or written"),
     ("controlcli", "diagnostics"): ("cost", "the diagnostics command only"),
