@@ -6,9 +6,9 @@ This is a **planned roadmap, not a promise**. Details may change as Google Antig
 
 ---
 
-## v0.1.0 — The first release: the standard edition for the Antigravity desktop app 🚧
+## v0.1.0-alpha → v0.1.0 — The first release: the standard edition for the Antigravity desktop app 🚧
 
-The first release, published as a pre-release after a live check on a real PC, with the final following if nothing is found wrong. Based on Codex Auto Resume v0.6.26, it carries the standard edition only:
+The first release. It is published first as an alpha pre-release, v0.1.0-alpha, before a live check on a real PC; the final follows once a live check finds nothing wrong. Based on Codex Auto Resume v0.6.26, it carries the standard edition only:
 
 - a quota stop of a Google Antigravity 2.0 desktop conversation (the 5-hour or the weekly limit) is read from Antigravity's own local records, read-only, with the reset time the stop carries; the Gemini and the Claude/GPT quotas are kept apart, and a conversation is never continued because the other quota is free;
 - one continuation is sent into that exact conversation, by its UUID, only after that reset time, only while the desktop app runs and never during a running turn, through this product's own Antigravity plugin and its send relay;

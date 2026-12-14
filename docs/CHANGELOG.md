@@ -1,13 +1,18 @@
 # Changelog
 
-## v0.1.0 — The first release: Antigravity conversations continue on their own after the quota resets
+## v0.1.0-alpha — The first release: Antigravity conversations continue on their own after the quota resets
 
 > **The first Antigravity Auto Resume release.** It continues a Google Antigravity 2.0 desktop conversation that stopped at its quota, once, in that same conversation, after the reset.
 
 **Kind:** New features
 
-**A pre-release.** This is the first release of Antigravity Auto Resume, published as a pre-release; the final 0.1.0
-follows if nothing is found wrong. It carries the standard edition only. It is based on
+**A pre-release, an alpha.** This is the first release of Antigravity Auto Resume, published as a pre-release; the final
+0.1.0 follows if nothing is found wrong. **It has not yet been tried end to end on a real Antigravity installation**:
+the automated tests pass, and the pieces it relies on were each measured on Antigravity 2.0 (how a quota stop is
+recorded, its reset time, and sending into one exact conversation through the plugin), but a whole stop, wait and
+continuation by the installed app has not been run yet. Some screens still say Codex where they mean Antigravity.
+Update checks and Install another version are not switched on yet: a later version is installed by running its setup
+program. It carries the standard edition only. It is based on
 [Codex Auto Resume v0.6.26](https://github.com/songyb111-gachon/codex-auto-resume-windows), and it is an unofficial
 tool: it is not made or endorsed by Google.
 

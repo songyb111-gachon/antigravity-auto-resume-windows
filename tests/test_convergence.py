@@ -455,7 +455,14 @@ class ReleaseManifestTests(unittest.TestCase):
         current = config.version()
         shipped = [found.group(1) for found in
                    re.finditer(r"^##\s+v(\d+\.\d+\.\d+)(?![\w.-])", CHANGELOG_TEXT, re.M)]
-        self.assertTrue(shipped, "no released versions found in the changelog")
+        if not shipped:
+            # Before this app's first final: the changelog holds only the first line's pre-releases
+            # (v0.1.0-alpha), which nothing pins, so there is nothing to check yet - and nothing else
+            # may stand without a final.
+            early = re.findall(r"^##\s+v(\d+\.\d+\.\d+)-[0-9A-Za-z.]+", CHANGELOG_TEXT, re.M)
+            self.assertTrue(early, "no released versions found in the changelog")
+            self.assertEqual(set(early), {"0.1.0"}, "a pre-release of a later line stands with no final before it")
+            return
         digests = self.release["sha256"]
         # The bootstrap only pins from 0.5.2 onwards; earlier releases predate the plugin
         # route entirely and are not fetchable by it.
