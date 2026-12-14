@@ -59,7 +59,7 @@ if _HERE not in sys.path:
 import guiscan
 import srcscan  # noqa: E402
 from antigravity_auto_resume.domain import public as domain_public  # noqa: E402
-from antigravity_auto_resume.compat import probes as compat_probes  # noqa: E402
+from antigravity_auto_resume.compat import desktopdata as compat_desktopdata  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "assets" / "screenshots.json"
@@ -341,8 +341,12 @@ class ManifestTests(unittest.TestCase):
             "build/make_screenshots.py - the synthetic Desktop summary titles":
                 lambda: patch.object(generator, "seed_desktop_names", lambda home, names: seed_names(
                     home, ((thread, name.upper()) for thread, name in names))),
+            # The Desktop's version is no longer read on the machine a picture is made on: every capture pins it
+            # (STILL_DESKTOP, compat/views.py), so the pin is what moves it - and the data's word for it does too.
             "compat/probes.py - the version on the Desktop card":
-                lambda: patch.object(compat_probes, "desktop_version", return_value="9.8.7"),
+                lambda: patch.object(generator, "STILL_DESKTOP", "9.8.7"),
+            "compat/desktopdata.py - the compatibility word on the Desktop card":
+                lambda: patch.object(compat_desktopdata, "verdict_for", return_value="INCOMPATIBLE"),
             "control/watcher.py - the plugin copy shown in Diagnostics":
                 lambda: changed(control.Control, "plugin_copy", lambda view: dict(view, state="unreadable")),
         }
