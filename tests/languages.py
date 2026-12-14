@@ -35,7 +35,10 @@ ON_DEV = "the Korean sources live on dev, and their checks run there; main is En
 # Set by a CI job that changed the tree it checked out into another branch's: test.yml's main-tree job
 # takes every `*.ko.md` off dev's tree, as a promotion does, and runs the suite on what main will hold.
 TREE = "ANTIGRAVITY_AR_TREE"
-RULES = {"main": "english", "dev": "both"}
+# dev carries every Korean source beside its English one ("both", v0.6.26's rule) once they are written for this app;
+# until then it is held to main's rule - the maintainer, 2026-12-14: "지금은 dev도 영어만 (추천)": the Korean twins
+# are written after the documents are adapted to Antigravity, and dev's rule goes back to "both" with them.
+RULES = {"main": "english", "dev": "english"}
 
 
 @lru_cache(maxsize=None)
@@ -83,8 +86,9 @@ def both_languages() -> bool:
 
 
 def branch_rule() -> str | None:
-    """What CI says this checkout must hold: "english" for main, "both" for dev, None when CI
-    names no branch this tree is (a tag, a dispatch, the ko sync, a local run).
+    """What CI says this checkout must hold: RULES's word for the branch - "english" for main, and for dev
+    until its Korean sources are written, then "both" - None when CI names no branch this tree is (a tag, a
+    dispatch, the ko sync, a local run).
 
     Asked of the tree actually checked out, not of the branch a workflow happens to run on:
     `release.yml` dispatched from main can check out dev (`inputs.ref`), and holding that tree to

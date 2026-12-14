@@ -569,10 +569,10 @@ class BranchTests(unittest.TestCase):
                               text=True, encoding="utf-8").stdout.strip()
         cases = [
             ({"GITHUB_EVENT_NAME": "push", "GITHUB_REF_NAME": "main", "GITHUB_SHA": head}, "english"),
-            ({"GITHUB_EVENT_NAME": "push", "GITHUB_REF_NAME": "dev", "GITHUB_SHA": head}, "both"),
+            ({"GITHUB_EVENT_NAME": "push", "GITHUB_REF_NAME": "dev", "GITHUB_SHA": head}, languages.RULES["dev"]),
             ({"GITHUB_EVENT_NAME": "push", "GITHUB_REF_NAME": "main", "GITHUB_SHA": "0" * 40}, None),
             ({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF_NAME": "7/merge",
-              "GITHUB_BASE_REF": "dev"}, "both"),
+              "GITHUB_BASE_REF": "dev"}, languages.RULES["dev"]),
             ({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_BASE_REF": "main"}, "english"),
             ({"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF_NAME": "main"}, None),
             ({"GITHUB_EVENT_NAME": "workflow_run", "GITHUB_REF_NAME": "main"}, None),
@@ -583,7 +583,7 @@ class BranchTests(unittest.TestCase):
               languages.TREE: "main"}, "english"),
             ({"GITHUB_EVENT_NAME": "pull_request", "GITHUB_BASE_REF": "dev", languages.TREE: "main"}, "english"),
             ({languages.TREE: "main"}, "english"),
-            ({languages.TREE: "dev"}, "both"),
+            ({languages.TREE: "dev"}, languages.RULES["dev"]),
         ]
         import os
         kept = {key: value for key, value in os.environ.items()

@@ -473,8 +473,13 @@ Three branches carry the documents three ways:
   `.github/workflows/ko-watch.yml` fails a scheduled run when ko is still behind main six hours
   after main moved - a stalled sync used to read only as "cancelled".
 
+**For now, this app has no Korean documents.** Until they are written, `dev` holds English only, as
+`main` does, CI holds dev to main's rule (`RULES` in `tests/languages.py`), and `main` takes dev's
+commits as they are once their tests pass. The Korean siblings are written once the documents
+describe Antigravity, and the three ways above apply from then.
+
 CI holds the split: on a push to `main` no `*.ko.md` may exist, and on a push to `dev` every
-mapped one must (`tests/languages.py`, `tests/test_korean.py`), so dev cannot quietly skip its
+mapped one must (once they are written) (`tests/languages.py`, `tests/test_korean.py`), so dev cannot quietly skip its
 Korean checks and main cannot grow a Korean file back. And dev is tested as main will hold it:
 `test.yml`'s `main-tree` job takes every `*.ko.md` off dev's tree, as a promotion does, and runs the
 release's suite on what is left, so a test that reads a Korean page without asking `tests/languages.py`
