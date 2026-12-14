@@ -72,7 +72,7 @@
   "release_pages": "https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=30&page={page}",
   "archive": "AntigravityAutoResume-v{version}-win-x64.zip",
   "sha256": {},
-  "prerelease": [],
+  "prerelease": ["0.1.0-alpha"],
   "advanced": {
     "archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip",
     "sha256": {},
