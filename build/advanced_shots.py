@@ -313,7 +313,7 @@ def seed_engine_line(paths) -> None:
     the engine in use from the log (the watcher's own report is no longer written, ownreport/reading.watcher_view), so
     an installation with no engine line is one the report refuses (no_engine_version)."""
     import make_screenshots as shots
-    from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS
+    from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS
     when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(shots.ENVELOPE_NOW - 10 * 24 * 3600))
     paths.logs_dir.mkdir(parents=True, exist_ok=True)
     with paths.log_file.open("a", encoding="utf-8") as log:
