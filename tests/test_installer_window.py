@@ -294,7 +294,7 @@ $out.exit_code = @((@(@(CallOn $done 'ShownRows' @()) | ForEach-Object { [string
 $notes = T 'InstallerNotes'
 $changelog = [IO.File]::ReadAllText($env:CAR_CHANGELOG, [Text.Encoding]::UTF8)
 $out.notes = @{}
-$out.notes['0.1.0'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, '0.1.0'))
+$out.notes['0.1.0-alpha'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, '0.1.0-alpha'))
 $out.notes['9.9.9'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($changelog, '9.9.9'))
 $synth = "## v0.6.16-beta.3 — Later beta`nline a`n## v0.6.16-beta — First beta`nline b`n"
 $out.notes['0.6.16-beta.3'] = $notes.GetMethod('Section', $any).Invoke($null, [object[]]@($synth, '0.6.16-beta.3'))
@@ -303,7 +303,7 @@ $out.brief = $notes.GetMethod('Brief', $any).Invoke($null, [object[]]@([string]$
 # The notes as the Notes page shows them: plain text, never the changelog's Markdown (v0.6.16 acceptance).
 $readable = $notes.GetMethod('Readable', $any)
 $out.readable = @{ sample = $readable.Invoke($null, [object[]]@([string]$input_.sample))
-                   real = $readable.Invoke($null, [object[]]@([string]$out.notes['0.1.0'])) }
+                   real = $readable.Invoke($null, [object[]]@([string]$out.notes['0.1.0-alpha'])) }
 $shown = NewFlow 'update' 'standard' 'standard'
 $FlowType.GetField('NotesText', $any).SetValue($shown, [string]$input_.sample)
 $showing = $WindowType.GetConstructors($any)[0].Invoke([object[]]@($shown, $english, $null, $null, $null, $font))
@@ -615,8 +615,8 @@ class FlowTests(unittest.TestCase):
         # The section's own heading, as the changelog read here spells it: English on dev and main, Korean on the
         # generated ko branch, whose docs/CHANGELOG.md is the Korean one.
         heading = next(line[3:] for line in (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
-                       if line.startswith("## v0.1.0 "))
-        self.assertTrue(notes["0.1.0"].startswith(heading), notes["0.1.0"][:80])
+                       if line.startswith("## v0.1.0-alpha "))
+        self.assertTrue(notes["0.1.0-alpha"].startswith(heading), notes["0.1.0-alpha"][:80])
         self.assertTrue(notes["0.6.16-beta.3"].startswith("v0.6.16-beta.3 \u2014 "), notes["0.6.16-beta.3"][:80])
         self.assertNotIn("## v0.6.16-beta", notes["0.6.16-beta.3"], "it ends where the next version begins")
         self.assertTrue(notes["0.6.16-beta"].startswith("v0.6.16-beta \u2014 "), "not v0.6.16-beta.3's, whose name begins alike")

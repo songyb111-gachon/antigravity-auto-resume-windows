@@ -644,14 +644,15 @@ LATEST = RELEASES + "/latest"
 SETUP_SINCE = (0, 1, 0)
 
 
-def _latest_release() -> tuple:
+def _latest_release():
     """The release releases/latest answers with once this tree is published: the manifest's version when it is a
     release, and otherwise the newest release whose digest is pinned. A pre-release is published with
-    --latest=false, so it never is the latest, and a release is pinned only once it is published."""
+    --latest=false, so it never is the latest, and a release is pinned only once it is published. None before this
+    app's first final: while only v0.1.0's pre-releases are out, releases/latest has no release to answer with."""
     manifest = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     pinned = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))["sha256"]
     releases = [version for version, digest in pinned.items() if digest] + ([manifest] if "-" not in manifest else [])
-    return max(tuple(int(part) for part in version.split(".")) for version in releases)
+    return max((tuple(int(part) for part in version.split(".")) for version in releases), default=None)
 
 
 def _install_documents(english, korean, readme=None):
@@ -680,8 +681,16 @@ class DocsTests(unittest.TestCase):
         releases/latest answers with for this tree has to be one with setup programs, and the route may name no
         other release page: the list, or a tag, is a second place to look, and a tag can be one without."""
         latest = _latest_release()
-        self.assertGreaterEqual(latest, SETUP_SINCE, "releases/latest answers with v%s, which has no setup program"
-                                % ".".join(map(str, latest)))
+        if latest is None:
+            # Only the first line's pre-releases are out (v0.1.0-alpha): releases/latest names no release, so the
+            # route is the list of releases, where the pre-release is, until the first final makes it the latest.
+            manifest = json.loads((ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+            self.assertTrue(manifest.startswith("0.1.0-"), manifest)
+            route = RELEASES
+        else:
+            self.assertGreaterEqual(latest, SETUP_SINCE, "releases/latest answers with v%s, which has no setup program"
+                                    % ".".join(map(str, latest)))
+            route = LATEST
         for name, (heading, korean) in _install_documents(
                 "### With the setup program", "### 설치 마법사로 설치",
                 readme=("### With the setup program", "### 설치 마법사로 설치")).items():
@@ -695,10 +704,10 @@ class DocsTests(unittest.TestCase):
                     # and the archive routes, each of which may link the release page: every link is the latest
                     # release, and there is at least one.
                     self.assertTrue(links)
-                    self.assertEqual(set(links), {LATEST},
+                    self.assertEqual(set(links), {route},
                                      "the latest release, which carries the setup programs, and no other release page")
                 else:
-                    self.assertEqual(links, [LATEST],
+                    self.assertEqual(links, [route],
                                      "the latest release, which carries the setup programs, and no other release page")
                 if not korean:
                     # The guide names the release the setup programs start with; the README says instead where

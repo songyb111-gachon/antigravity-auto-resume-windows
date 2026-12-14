@@ -11,7 +11,7 @@
 
 <p align="center">
 <a href="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/actions/workflows/test.yml"><img src="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/actions/workflows/test.yml/badge.svg" alt="tests"></a>
-<a href="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest"><img src="https://img.shields.io/github/v/release/songyb111-gachon/antigravity-auto-resume-windows?include_prereleases&label=release" alt="latest release"></a>
+<a href="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases"><img src="https://img.shields.io/github/v/release/songyb111-gachon/antigravity-auto-resume-windows?include_prereleases&label=release" alt="latest release"></a>
 <a href="#install"><img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4" alt="platform: Windows 10/11"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
 <a href="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/GUIDE.md#languages"><img src="https://img.shields.io/badge/languages-22-0891b2" alt="languages: 22"></a>
@@ -80,7 +80,7 @@ standards - every promise on this page among them. An advanced edition is planne
 ### With the setup program (recommended)
 
 Download `AntigravityAutoResume-Setup-vX.Y.Z.exe` - the link is at the top of every
-[release page](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest) - and double-click it.
+[release page](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases) - and double-click it.
 A setup window installs it for your Windows account only, with nothing to unzip. Run over an older version it
 shows what is new before it updates, then restarts the watcher and reopens any Dashboard you had open; run over
 the same version it offers **Repair** or **Remove**. It is not code-signed: if Windows says
@@ -94,7 +94,7 @@ shows how to check it first.
 <summary><b>From the release archive</b></summary>
 
 1. Download `AntigravityAutoResume-vX.Y.Z-win-x64.zip` from the
-   [latest release](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest).
+   [releases page](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases).
 2. Check it before you extract it, in PowerShell, in the folder you downloaded it to:
 
    ```powershell

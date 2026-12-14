@@ -50,7 +50,8 @@ class AntigravityPluginTests(unittest.TestCase):
             code = self.setup_module().cmd_antigravity_plugin(args)
         return code, output.getvalue()
 
-    def make_plugin(self, name="antigravity-auto-resume", version="0.1.0"):
+    def make_plugin(self, name="antigravity-auto-resume", version="0.0.9"):
+        # An older copy than any this app ships (0.1.0-alpha is its first): installing over it is an upgrade.
         self.target.mkdir(parents=True)
         (self.target / "plugin.json").write_text(json.dumps({"name": name, "version": version}), encoding="utf-8")
         (self.target / "old.txt").write_text("previous copy", encoding="utf-8")
@@ -73,7 +74,7 @@ class AntigravityPluginTests(unittest.TestCase):
                          '"%s" -I -B "%s" "%s" "%s"' % (python, self.target / "scripts/on_stop.py", src, self.home))
 
     def test_upgrade_and_repair_replace_the_whole_folder(self):
-        self.make_plugin(version="0.1.0-beta.2")
+        self.make_plugin(version="0.0.9-beta.2")
         for _ in range(2):
             (self.target / "old.txt").write_text("old", encoding="utf-8")
             code, output = self.run_plugin("install")
