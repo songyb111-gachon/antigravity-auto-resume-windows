@@ -31,10 +31,9 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
         sys.path.insert(0, entry)
 
 import codexsim  # noqa: E402
-from antigravity_auto_resume import checkup, cli, compat, startup  # noqa: E402
+from antigravity_auto_resume import checkup, cli, startup  # noqa: E402
 from antigravity_auto_resume.codex import HistoryNotYet, LocalSource, SourceError  # noqa: E402
 from antigravity_auto_resume.commands import status  # noqa: E402
-from antigravity_auto_resume.compat import probes  # noqa: E402
 from antigravity_auto_resume.runtime import loop  # noqa: E402
 from test_checkup import CheckupCase, NOW, QUIET  # noqa: E402
 from test_doctor_closed_app import DoctorCase  # noqa: E402
@@ -95,32 +94,6 @@ class ReaderTests(unittest.TestCase):
 
     def test_a_history_that_is_there_is_read_as_it_was(self):
         self.assertEqual(self.source.latest_failures(codexsim.BASE), [])
-
-
-class CompatTests(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name) / "codex-home"
-        codexsim.CodexHome(self.root)
-        self.source = LocalSource(self.root)
-
-    def checks(self):
-        found = probes.source_checks(self.source)
-        return found["history_schema"], found["projection_table"]
-
-    def test_a_fresh_homes_history_checks_do_not_apply_yet(self):
-        without_history(self.root)
-        self.assertEqual(self.checks(), (compat.NOT_APPLICABLE, compat.NOT_APPLICABLE))
-
-    def test_with_a_conversation_they_stay_unavailable(self):
-        without_history(self.root)
-        add_conversation(self.root)
-        self.assertEqual(self.checks(), (compat.UNAVAILABLE, compat.UNAVAILABLE))
-        self.assertEqual(probes.source_checks(self.source)["lock_directory"], compat.FAIL)
-
-    def test_a_history_that_is_there_passes_as_it_did(self):
-        self.assertEqual(self.checks(), (compat.PASS, compat.PASS))
 
 
 class DoctorTests(DoctorCase):

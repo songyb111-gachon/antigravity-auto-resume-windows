@@ -71,8 +71,6 @@ MODULES = ("test_correlation", "test_engine",
            "test_engine_gates", "test_outcomes", "test_pause_unknown", "test_recovery",
            # v0.6.11: the Custom waits, the time ceiling and the two guards, at their settings.
            "test_ladder_and_guards",
-           # v0.6.12: the app gate where the app main runs two of the configured engine.
-           "test_engine_children",
            # v0.6.16-beta.3: why a failed turn is passed over, said in the log; a conversation Codex records under
            # another id (issue #30); the Diagnostics check, which asks a built engine its own rule; and the words for
            # this time, added once to one recovery's continuation.
@@ -81,24 +79,14 @@ MODULES = ("test_correlation", "test_engine",
            # waiting record and applies what they find - an advanced installation with nothing on finds the same.
            "test_rescan")
 NOT_SCENARIOS = {
-    "test_compat_characterization": "scratch fixture for historical Codex reports; it drives no engine",
-    "test_compat_io": "tests the historical report and registry files without a running engine",
     "test_plug_record_queue_held": "drives the engine only to hand a plug's record into a queue Codex paused (v0.6.26, "
                                    "third-round B1): a hold v0.6.10 never had",
     "test_plug_record_restarts": "drives the engine only to restart its watcher over a plug's record gone from a queue "
                                  "Codex paused (v0.6.26, review K3): a hold v0.6.10 never had",
-    "test_locks_unread": "drives the engine only to leave a record waiting with no lock folder, for the self-check "
-                         "(v0.6.26, review K1): a word v0.6.10 never said",
     "test_history_not_yet": "drives the engine only over a home with no history database yet (v0.6.26 final), which "
                             "detects nothing until Codex makes it: a home v0.6.10 never read",
     "test_self_check_handed": "drives the engine only to hand the self-check a plug's waiting records (v0.6.26, "
                               "review V6): a seam v0.6.10 never had",
-    "test_usage_probe_broken": "drives the engine only to break a usage read three ways (v0.6.26, update resilience 7): "
-                               "reasons v0.6.10 never wrote",
-    "test_app_server_unmatched_older": "drives this version's engine only to leave a record waiting, then runs tagged "
-                                       "releases' stores and engines on it in processes of their own",
-    "test_app_server_unmatched": "drives the engine through the real transport over a process list of its own, for #58's "
-                                 "follow-up, the app open and no server matched: a reason v0.6.10 never wrote",
     "test_retry_now_usage": "asks the engine for the usage reading a person's Retry now requests (v0.6.19-beta.2), "
                             "which no scenario requests - their engines read usage only when a recovery is due",
     "test_retry_now_usage_review": "test_retry_now_usage's review proofs (v0.6.19-beta.2), the same requests",
@@ -137,9 +125,6 @@ NOT_SCENARIOS = {
                            "in workers of its own; it builds no engine itself",
     "test_launch_pool": "gives every engine a plug that answers P12 and nothing else, so its sends wait for their "
                         "receipts on workers - which the neutral plug, answering 1, never asks for",
-    "test_homes": "builds one engine per Codex home over codexsim homes, the default home's with a recording plug "
-                  "and every other's with the NULL plug by design (runtime/homes.py) - the neutral plug is the "
-                  "point it holds the other homes to",
     "test_eligibility": "reads a Codex home through the source alone at the widening P19 names, and gives an engine "
                         "plugs whose P19 answer it sets - the widening the neutral plug never asks for",
     "test_downgrade": "sends one continuation with this version's engine only to leave it queued, then "
@@ -151,8 +136,6 @@ NOT_SCENARIOS = {
     "test_once_words_unreadable_look": "drives the engine over codexsim homes whose words file cannot be looked at "
                                        "again after the claim (v0.6.22, audit C3) - v0.6.10's watcher went on there, "
                                        "so its calls cannot be the tag's",
-    "test_core_audit_minors": "holds the core audit's minor fixes (v0.6.18, M1-M7) over codexsim homes, one with its own "
-                              "plug for a resend's claim - behaviour v0.6.10's package does not have",
     "test_progress_then_user_joined": "drives a recovery turn a person joined after it made progress (v0.6.18, the "
                                       "owner's amendment of A23) - v0.6.10's engine handed it over, so its calls "
                                       "cannot be the tag's",

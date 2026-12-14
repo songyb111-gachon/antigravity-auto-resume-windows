@@ -228,7 +228,7 @@ def render(exe: Path, job_data: dict, folder: Path) -> dict:
                        ANTIGRAVITY_AR_STILL_LIGHT="0", CODEX_HOME=str(folder / "no-codex"),
                        LOCALAPPDATA=str(folder / "no-local"))
     from antigravity_auto_resume import config
-    for override in (config.ENV_HOME, config.ENV_CODEX_EXE):
+    for override in (config.ENV_HOME, config.ENV_AGY_EXE):
         environment.pop(override, None)
     done = subprocess.run([str(exe)], env=environment, timeout=RENDER_LIMIT, creationflags=NO_WINDOW,
                           capture_output=True)

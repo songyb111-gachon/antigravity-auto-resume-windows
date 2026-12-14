@@ -29,7 +29,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "tests") not in sys.path:
     sys.path.insert(0, str(ROOT / "tests"))
 
-import srcscan  # noqa: E402
 import languages  # noqa: E402
 
 # Modules that could open a socket. `urllib.parse` is pure string handling and is fine;
@@ -282,25 +281,6 @@ class CodePropertyTests(unittest.TestCase):
                                "https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases"
                                "?per_page=30&page={page}"},
                          "api.github.com is named for the antigravity-auto-resume-windows release list addresses alone")
-
-
-    def test_the_runtime_disables_codex_own_telemetry_when_it_drives_it(self):
-        """Not our telemetry - Codex's, on the invocations we make.
-
-        Every `codex` subprocess is started with analytics and every OpenTelemetry
-        exporter switched off, user-prompt logging off, and the ChatGPT base URL pinned
-        to the official one so a local config cannot point our queue call somewhere
-        else. It is a small thing that would be easy to drop in a refactor and hard to
-        notice missing.
-        """
-        # The environment every `codex` subprocess is started with, wherever the adapter was
-        # written: `windows.py` is a front since v0.6.10-alpha and holds no code, so reading it
-        # by name would have held this to eleven lines of imports while passing.
-        text = "\n".join(srcscan.read(path) for path in srcscan.package_files())
-        for required in ('OTEL_SDK_DISABLED', 'analytics.enabled=false',
-                         'otel.exporter="none"', 'otel.log_user_prompt=false',
-                         'chatgpt_base_url="https://chatgpt.com/backend-api/"'):
-            self.assertIn(required, text, required)
 
 
 class WordingTests(unittest.TestCase):

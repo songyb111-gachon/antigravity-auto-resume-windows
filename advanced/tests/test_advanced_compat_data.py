@@ -235,7 +235,9 @@ class PublishedFileTests(unittest.TestCase):
                     self.assertEqual(evidence.outcome(record), (Verdict(said["verdict"]), engine["version"]))
 
     def test_it_is_not_the_standard_data(self):
-        standard = ac.ROOT / "src" / "antigravity_auto_resume" / "data" / "codex_compat.json"
+        # The registry's own data, which moved from the standard edition's package to this one's codex/legacy.
+        standard = (ac.ROOT / "advanced" / "src" / "antigravity_auto_resume_advanced" / "codex" / "legacy" / "data"
+                    / "codex_compat.json")
         self.assertNotEqual(json.loads(standard.read_text(encoding="utf-8"))["format"], compatdata.FORMAT)
         self.assertFalse(compatdata.REPOSITORY_PATH.startswith(("src/", "advanced/src/")),
                          "outside both packages: no archive carries it, and its address names no package")

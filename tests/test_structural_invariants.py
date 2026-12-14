@@ -408,7 +408,7 @@ class PinnedPathTests(unittest.TestCase):
 # module, so a Codex adapter brought back anywhere - under any name, by a lazy import too - is seen.
 CODEX_PACKAGE = re.compile(r"^antigravity_auto_resume\.codex(\.|$)")
 # TODO(port): the Codex reader (LocalSource and what it reads) stays under codex/ only because the engine tests drive
-# the engine through codexsim's Codex home; no product module imports it (the first rule), and it goes when those
+# the engine through the simulated Codex home; no product module imports it (the first rule), and it goes when those
 # tests move to the Desktop's fakes.
 READER = "antigravity_auto_resume/codex/"
 # What still names Codex's home, and why. Both wait for the maintainer's decision on the extra Codex homes (Settings'

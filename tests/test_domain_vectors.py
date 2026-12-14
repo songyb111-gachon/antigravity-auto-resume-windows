@@ -46,7 +46,7 @@ if _HERE not in sys.path:
 from test_store import failure, raw, raw_row  # noqa: E402
 
 from antigravity_auto_resume import (cli, control, diagnostics, logbook, machine, mcpserver,  # noqa: E402
-                               codex, notify, settings, store as store_module, windows)
+                               codex, notify, settings, store as store_module)
 from antigravity_auto_resume.control import ControlError  # noqa: E402
 from antigravity_auto_resume.domain import errors, ids  # noqa: E402
 from antigravity_auto_resume.store import Store, StoreError  # noqa: E402
@@ -399,12 +399,6 @@ class ThreadIdTests(unittest.TestCase):
                     else (cli.CliError, "thread id must be lowercase canonical UUID text", None)
                     if name in SPELLED_OTHERWISE | {"uuid object"}
                     else (cli.CliError, "thread id must be a canonical UUID (never --last or a name)", None))
-
-    def test_the_codex_adapter(self):
-        # Every caller in the adapter turns the ValueError into its own fixed answer, so only
-        # its type is part of the contract.
-        self.expect(lambda value: answer(lambda: windows.canonical_uuid(value))[0],
-                    lambda name: "ok" if name == "canonical" else ValueError)
 
     def test_the_log(self):
         self.expect(lambda value: logbook.render(value, "loaded", None),

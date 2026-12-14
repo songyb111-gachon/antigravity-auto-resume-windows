@@ -158,7 +158,7 @@ LAYER = {_q(name): layer for layer, names in {
                  "chosen_runtime",
                  # v0.6.10-alpha: source.py became source/, and every part of it reads Codex. Its CLI, App
                  # Server, pairing, usage and layout left with the Codex adapters (the advanced edition's
-                 # codex/legacy/); the reader below stays only for the engine tests over codexsim. TODO(port).
+                 # codex/legacy/); the reader below stays only for the engine tests over the simulated Codex home. TODO(port).
                  "codex.errors", "codex.history", "codex.labels",
                  "codex.paths", "codex.payload", "codex.schema", "codex.values",
                  # v0.6.11: a conversation's folder's git HEAD, as a digest, for the task-changed guard.

@@ -308,6 +308,19 @@ def seed(surface, runtime, variant: str) -> None:
             raise RuntimeError("the seed's sample %d was not kept" % index)
 
 
+def seed_engine_line(paths) -> None:
+    """The one engine line the product's log holds of the stand-in Codex, as runtime/app.py writes it. The report names
+    the engine in use from the log (the watcher's own report is no longer written, ownreport/reading.watcher_view), so
+    an installation with no engine line is one the report refuses (no_engine_version)."""
+    import make_screenshots as shots
+    from antigravity_auto_resume.ownreport.evidence import ENGINE_LOG_WORDS
+    when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(shots.ENVELOPE_NOW - 10 * 24 * 3600))
+    paths.logs_dir.mkdir(parents=True, exist_ok=True)
+    with paths.log_file.open("a", encoding="utf-8") as log:
+        log.write("[%s] engine %s %s. Delivery is still proven per interruption before anything is marked resumed.\n"
+                  % (when, shots.CODEX_VERSION, ENGINE_LOG_WORDS["structurally_compatible"]))
+
+
 @contextmanager
 def advanced_installation(workspace: Path, variant: str = "base"):
     """The stills' pinned scratch installation in `workspace`, with the advanced edition's bridge over it, seeded:
@@ -328,6 +341,7 @@ def advanced_installation(workspace: Path, variant: str = "base"):
         stack.enter_context(mock.patch.object(github, "find_gh", return_value=None))
         stack.enter_context(mock.patch.object(document, "windows_version", return_value=WINDOWS))
         paths = core.paths
+        seed_engine_line(paths)
         made = plug.AdvancedPlug(paths, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,
                                  view=lambda: arming._view_of(paths))
         stack.callback(lambda: made._runtime is not None and made._runtime.state.close())
