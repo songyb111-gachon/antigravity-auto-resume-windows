@@ -1,0 +1,70 @@
+{
+  "command": "compat-import",
+  "cases": [
+    {
+      "case": "a valid newer file becomes the refreshed copy",
+      "argument": {
+        "path": "<scratch>\\downloads\\antigravity_compat.json"
+      },
+      "reply": {
+        "ok": true,
+        "result": {
+          "imported": true,
+          "reason": null,
+          "sequence": 2
+        }
+      }
+    },
+    {
+      "case": "an older file is a rollback",
+      "argument": {
+        "path": "<scratch>\\downloads\\older.json"
+      },
+      "reply": {
+        "ok": true,
+        "result": {
+          "imported": false,
+          "reason": "rollback",
+          "sequence": 1
+        }
+      }
+    },
+    {
+      "case": "a file that fails validation",
+      "argument": {
+        "path": "<scratch>\\downloads\\broken.json"
+      },
+      "reply": {
+        "ok": true,
+        "result": {
+          "imported": false,
+          "reason": "unknown_format",
+          "sequence": null
+        }
+      }
+    },
+    {
+      "case": "a file that is not .json",
+      "argument": {
+        "path": "<scratch>\\downloads\\data.txt"
+      },
+      "reply": {
+        "ok": true,
+        "result": {
+          "imported": false,
+          "reason": "not_a_json_file",
+          "sequence": null
+        }
+      }
+    },
+    {
+      "case": "no file named",
+      "argument": {},
+      "reply": {
+        "ok": false,
+        "error": "choose a .json file to import",
+        "error_code": "request_failed"
+      }
+    }
+  ]
+}

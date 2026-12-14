@@ -25,6 +25,7 @@ from .. import (config, edition, l10n, managed, needsyou, notice_kinds, notifier
 from ..antigravity import AntigravitySource, paths as desktop
 from ..antigravity import relay, usage
 from ..antigravity.transport import AntigravityBackend
+from ..compat.desktopdata import DesktopVerdict
 from ..domain.errors import AdapterError
 from ..domain.plug import DEFER, EXTRA, Surface, guard
 from ..engine import Engine
@@ -125,12 +126,20 @@ class App(WatchLoop, PlugNotices):
             raise AdapterError("home_unavailable")
         return AntigravitySource(self.desktop_home)
 
+    @cached_property
+    def desktop_verdict(self) -> DesktopVerdict:
+        """The Desktop compatibility data's word for the Desktop on this PC (compat/desktopdata.py), read again only
+        when the refreshed data or the Desktop's executable changes."""
+        return DesktopVerdict(self.paths, log=self.logger.info)
+
     def engine_state(self) -> str:
-        """The existing engine gate's word for the relay's current availability."""
+        """The engine gate's word: the relay's current availability (A30) first, then the Desktop compatibility
+        data's word for this Desktop version (the maintainer, 2026-12-14) - incompatible and failed_here hold every
+        send, an unreadable version holds it as unknown, and verified, checked and compatible send alike (J13)."""
         state, identity = self.relay_status()
         safe, _ = usage.ai_credits_spend_prevented()
         if self.desktop_home is not None and state == "on" and identity is not None and safe is True:
-            return "structurally_compatible"
+            return self.desktop_verdict.gate_word()
         return "unknown"
 
     def engine(self, store: Store, *, dispatch_lock=None) -> Engine:

@@ -1380,6 +1380,7 @@ namespace AntigravityAutoResume
             if (versionsButton != null) versionsButton.Enabled = busy == 0 && !updatesManaged;
             UpdateWatcherButton();
             if (demoButton != null) demoButton.Enabled = busy == 0;
+            if (compatButton != null) compatButton.Enabled = busy == 0;
             if (saveButton != null) saveButton.Enabled = busy == 0;
             if (restoreButton != null) restoreButton.Enabled = busy == 0;
             // v0.6.12: and the header's Start watcher, which was live through every action. An install that has stopped

@@ -1,4 +1,5 @@
-"""The Desktop facts card on the Dashboard's Diagnostics page."""
+"""The Desktop facts card on the Dashboard's Diagnostics page, with the Antigravity Desktop compatibility data's word,
+the data in force, and its refresh (the maintainer, 2026-12-14; v0.6.26's card had the same refresh and words)."""
 from __future__ import annotations
 
 import json
@@ -17,19 +18,43 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 
 
+STATES = ("VERIFIED", "CHECKED", "COMPATIBLE", "FAILED_HERE", "INCOMPATIBLE", "UNKNOWN")
+
+
 class DesktopCardTests(unittest.TestCase):
-    def test_the_card_reads_local_facts_and_does_not_refresh_a_registry(self):
-        source = (guiscan.sources()[0].parent / "DashboardCompat.cs").read_text(encoding="utf-8")
+    SOURCE = (guiscan.sources()[0].parent / "DashboardCompat.cs").read_text(encoding="utf-8")
+
+    def test_the_card_reads_local_facts_and_refreshes_only_over_the_one_shot_bridge(self):
+        source = self.SOURCE
         self.assertIn('CallAsync("compatibility", null', source)
         self.assertIn('bridge.Call("plugin-copy", null)', source)
-        self.assertNotIn('bridge.CallOnce(', source)
-        self.assertNotIn('compat-refresh', source)
+        # The refresh can take minutes: never over the long-lived pipe the page is painted from.
+        self.assertEqual(re.findall(r'bridge\.\w+\("compat-refresh"', source), ['bridge.CallOnce("compat-refresh"'])
         self.assertIn('S("desktop.plugin.missing"', source)
-        names = set(re.findall(r'S\("(desktop\.[a-z_.]+)"', source))
-        names.remove("desktop.relay.")
+        names = set(re.findall(r'S\("((?:desktop|compat|diag\.compat)[a-z_.]*)"', source))
+        names -= {"desktop.relay.", "compat.state.", "compat.source.", "desktop.found."}
         names.update("desktop.relay." + state for state in ("on", "off", "stale", "unknown"))
+        names.update("compat.state." + state for state in STATES)
+        names.update("compat.source." + source for source in ("bundled", "cache", "none"))
+        names.update("desktop.found." + source for source in ("running", "default_folder", "none"))
         for locale in l10n.available():
-            self.assertLessEqual(names, set(l10n.catalog(locale)))
+            with self.subTest(locale):
+                self.assertLessEqual(names, set(l10n.catalog(locale)))
+
+    def test_the_word_is_one_of_six_and_anything_else_is_unknown(self):
+        """The window never shows a word it does not know as compatible (J13): the gate's words, and UNKNOWN."""
+        body = guiscan.member_body("SettingsForm", "CompatState")
+        self.assertEqual(set(re.findall(r'word == "([A-Z_]+)"', body)), set(STATES) - {"UNKNOWN"})
+        self.assertIn('return "UNKNOWN";', body)
+
+    def test_a_refresh_waits_for_an_installation_and_says_every_answer(self):
+        run = guiscan.member_body("SettingsForm", "RunCompatibilityRefresh")
+        self.assertIn('"Local\\\\AntigravityAutoResume.Install"', run)
+        self.assertIn('outcome = "busy"', run)
+        said = guiscan.member_body("SettingsForm", "CompatibilitySaid")
+        for answer in ("refreshed", "refused", "unavailable", "incomplete", "busy"):
+            self.assertIn('outcome == "%s"' % answer, said)
+        self.assertIn('S("diag.compat_failed"', said)
 
 
 PROBE = r"""
@@ -66,7 +91,7 @@ function New-Window($strings) {
 }
 
 function Facts($window) {
-    return @('compatOverall', 'compatEngine', 'compatServer', 'compatData' | ForEach-Object {
+    return @('compatOverall', 'compatEngine', 'compatWord', 'compatSource', 'compatServer', 'compatData' | ForEach-Object {
         (Get-Field $window $_).Text
     })
 }
@@ -79,8 +104,29 @@ try {
     $current = Facts $window
     Set-Field $window 'compatView' $null
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
+    $lost = Facts $window
+    $odd = Read-Json 'view.json'
+    $odd['compatibility'] = 'SOMETHING_NEW'
+    $odd['compatibility_data'] = $null
+    $odd['version_source'] = 'somewhere_new'
+    Set-Field $window 'compatView' $odd
+    Invoke-Window $window 'WriteCompatibility' @() | Out-Null
+    $strange = Facts $window
+    $static = [Reflection.BindingFlags]'Static,NonPublic,Public'
+    $line = $form.GetMethod('CompatibilityLine', $static)
+    $lines = @{}
+    foreach ($case in @('refreshed 3', 'refused rollback', 'unavailable', 'refused roll-back', 'refreshed x',
+                        'refreshed 3 more', 'nothing')) {
+        $read = $line.Invoke($null, [object[]]@("update: current 0.1.0`r`ncompatibility: " + $case + "`r`n"))
+        $lines[$case] = $read
+    }
+    $said = @{}
+    foreach ($case in @('refreshed', 'refused', 'unavailable', 'incomplete', 'busy', 'failed', 'other')) {
+        $said[$case] = Invoke-Window $window 'CompatibilitySaid' @($case, '3', 'rollback')
+    }
     [IO.File]::WriteAllText((Join-Path $work 'result.json'),
-        (@{ unread = $unread; current = $current; lost = (Facts $window) } | ConvertTo-Json -Compress), $utf8)
+        (@{ unread = $unread; current = $current; lost = $lost; strange = $strange; lines = $lines; said = $said } |
+         ConvertTo-Json -Compress), $utf8)
 } finally {
     $window.Dispose()
 }
@@ -101,7 +147,9 @@ class CompiledCardTests(unittest.TestCase):
                                    timeout=300, creationflags=flags)
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
             view = {"home": r"C:\Users\Example User\.gemini\antigravity", "version": "2.38.0",
-                    "app": "Antigravity", "relay": "on", "relay_reachable": True, "agy_found": True}
+                    "version_source": "running",
+                    "app": "Antigravity", "relay": "on", "relay_reachable": True, "agy_found": True,
+                    "compatibility": "COMPATIBLE", "compatibility_data": {"source": "cache", "sequence": 3}}
             words = l10n.catalog("en")
             for name, payload in (("strings", {"ok": True, "language": "en", "strings": words}), ("view", view)):
                 (work / (name + ".json")).write_text(json.dumps(payload), encoding="utf-8")
@@ -113,8 +161,29 @@ class CompiledCardTests(unittest.TestCase):
                                  errors="replace", env=env, timeout=120, creationflags=flags)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             shown = json.loads((work / "result.json").read_text(encoding="utf-8"))
-        self.assertEqual(shown["lost"], [words["diag.unknown"], words["diag.unknown"],
-                                         words["desktop.relay.unknown"], words["diag.unknown"]])
+        self.assertEqual(shown["lost"], [words["diag.unknown"], words["diag.unknown"], words["compat.state.UNKNOWN"],
+                                         words["diag.unknown"], words["desktop.relay.unknown"], words["diag.unknown"]])
         self.assertEqual(shown["unread"], shown["lost"])
         self.assertIn(view["home"], shown["current"][0])
-        self.assertEqual(shown["current"][1:], ["2.38.0", words["desktop.relay.on"], words["check.found"]])
+        in_force = words["compat.source_sequence"].replace("{source}", words["compat.source.cache"]).replace(
+            "{sequence}", "3")
+        # The version, and where it was read: here the running app's executable (compat/probes.py find_desktop).
+        version = words["desktop.version_from"].replace("{version}", "2.38.0")
+        self.assertEqual(shown["current"][1:], [version.replace("{source}", words["desktop.found.running"]),
+                                                words["compat.state.COMPATIBLE"], in_force,
+                                                words["desktop.relay.on"], words["check.found"]])
+        # A word this window does not know is unknown, never compatible (J13); no data said is "-".
+        self.assertEqual(shown["strange"][2:4], [words["compat.state.UNKNOWN"], "-"])
+        # And a source it does not know is none.
+        self.assertEqual(shown["strange"][1], version.replace("{source}", words["desktop.found.none"]))
+        # The update check's `compatibility:` line, as the refresh's own words or nothing.
+        self.assertEqual(shown["lines"], {"refreshed 3": "refreshed 3", "refused rollback": "refused rollback",
+                                          "unavailable": "unavailable", "refused roll-back": None,
+                                          "refreshed x": None, "refreshed 3 more": None, "nothing": None})
+        said = shown["said"]
+        self.assertEqual(said["refreshed"], words["diag.compat_refreshed"].replace("{sequence}", "3"))
+        self.assertEqual(said["refused"], words["diag.compat_refused"].replace("{code}", "rollback")
+                         .replace("{reason}", words["compat.refused.rollback"]))
+        for answer in ("unavailable", "incomplete", "busy", "failed"):
+            self.assertEqual(said[answer], words["diag.compat_" + answer])
+        self.assertEqual(said["other"], words["diag.compat_failed"])

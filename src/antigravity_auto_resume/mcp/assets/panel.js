@@ -1949,12 +1949,36 @@ function renderCompatibility(status) {
   var rows = element('ul', 'compat-rows');
   var unknown = t('diag.unknown', 'unknown');
   var found = function (value) { return value ? t('check.found', 'found') : t('check.not_found', 'not found'); };
-  [
+  // The version, and where it was read: the running app's executable, the default folder's, or none (compat/probes.py);
+  // from a server that sends it.
+  var version = view.version || unknown;
+  if (typeof view.version_source === 'string') {
+    var from = view.version_source === 'running' || view.version_source === 'default_folder' ? view.version_source : 'none';
+    var fromWords = {running: 'running app', default_folder: 'default folder', none: 'not found'};
+    version = fill('desktop.version_from', '{version} ({source})',
+                   {version: version, source: t('desktop.found.' + from, fromWords[from])});
+  }
+  var facts = [
     [t('desktop.home', 'Conversation folder'), found(view.home_found)],
-    [t('desktop.version', 'Desktop version'), view.version || unknown],
-    [t('desktop.relay', 'Desktop relay'), relay],
-    [t('desktop.agy', 'Quota CLI (agy)'), found(view.agy_found)]
-  ].forEach(function (fact) {
+    [t('desktop.version', 'Desktop version'), version]
+  ];
+  // The compatibility data's word for that version - the word the watcher's gate reads (J13) - and the data that said
+  // it, by its sequence; from a server that sends them. Any other word is unknown, never compatible.
+  if (typeof view.compatibility === 'string') {
+    var words = ['VERIFIED', 'CHECKED', 'COMPATIBLE', 'FAILED_HERE', 'INCOMPATIBLE', 'UNKNOWN'];
+    var word = words.indexOf(view.compatibility) >= 0 ? view.compatibility : 'UNKNOWN';
+    var data = view.compatibility_data || {};
+    var source = data.source === 'bundled' || data.source === 'cache' ? data.source : 'none';
+    var said = t('compat.source.' + source, source);
+    if (source !== 'none' && typeof data.sequence === 'number') {
+      said = fill('compat.source_sequence', '{source}, #{sequence}', {source: said, sequence: String(data.sequence)});
+    }
+    facts.push([t('desktop.compat', 'Compatibility'), t('compat.state.' + word, word.toLowerCase())]);
+    facts.push([t('compat.data', 'Data in force'), said]);
+  }
+  facts.push([t('desktop.relay', 'Desktop relay'), relay]);
+  facts.push([t('desktop.agy', 'Quota CLI (agy)'), found(view.agy_found)]);
+  facts.forEach(function (fact) {
     var row = element('li', 'setting');
     row.appendChild(element('span', 'setting-label', fact[0]));
     row.appendChild(element('span', 'chip', fact[1]));

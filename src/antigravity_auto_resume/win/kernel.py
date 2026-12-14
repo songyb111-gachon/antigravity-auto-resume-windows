@@ -244,6 +244,31 @@ def running_images():
     return found
 
 
+def images_named(name) -> list:
+    """The full path of the program file of every process called `name` (compared without case, as Windows compares
+    file names) that this account may open for limited query, as Windows names it - one per process, so a program
+    that runs many processes from one file (the Antigravity Desktop, an Electron app) is named as many times. One
+    Toolhelp snapshot for the ids and the file names, then each such process alone opened with
+    PROCESS_QUERY_LIMITED_INFORMATION and asked its image (QueryFullProcessImageNameW), and closed: nothing else is
+    asked of it and nothing is done to it. One that cannot be opened - another account's, a protected one, or gone -
+    is left out. Raises AdapterError where no snapshot can be made.
+
+    The Antigravity port: where the running Desktop app's executable is (compat/probes.py find_desktop), as v0.6.26's
+    pairing read the Codex engines the app ran."""
+    wanted = str(name).casefold()
+    k = _kernel()
+    entries = _toolhelp(k)
+    if not entries:
+        raise AdapterError("process_inventory_unavailable")
+    found = []
+    for pid, _parent, exe in entries:
+        if pid and exe.casefold() == wanted:
+            image = _image(k, pid)
+            if image:
+                found.append(image)
+    return found
+
+
 def processes_named(names, families=()) -> list:
     """Every process whose program file is called one of `names` (compared without case, as Windows compares file
     names), each {"pid", "parent", "path", "created", "family"}: one Toolhelp snapshot for the ids, the parents and

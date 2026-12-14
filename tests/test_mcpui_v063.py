@@ -450,6 +450,8 @@ class CatalogTests(unittest.TestCase):
     # Prefixes the script completes at runtime, and every value it can complete them with.
     DYNAMIC = {
         "activity.": ("monitoring", "waiting", "checking", "recovering", "paused", "attention"),
+        # Where the Desktop's version was read (compat/probes.py SOURCES).
+        "desktop.found.": ("running", "default_folder", "none"),
         "reason.": reasons.RECOVERABLE,
         "choice.style.": continuation.STYLES,
         "help.style.": continuation.STYLES,
@@ -462,6 +464,10 @@ class CatalogTests(unittest.TestCase):
         "error.": tuple(control.ERROR_CODES),
         # The Desktop card (v0.6.5's Codex compatibility card until the runtime switch): the relay's states.
         "desktop.relay.": ("on", "off", "stale", "unknown"),
+        # The Desktop compatibility data's word for the Desktop version, and which data is in force (the maintainer,
+        # 2026-12-14; compat/desktopdata.py).
+        "compat.state.": ("VERIFIED", "CHECKED", "COMPATIBLE", "FAILED_HERE", "INCOMPATIBLE", "UNKNOWN"),
+        "compat.source.": ("bundled", "cache", "none"),
         # v0.6.11: the edition beside the version in the heading (edition.shown) - since v0.6.14 an advanced one's only.
         "edition.": tuple(str(name) for name in edition.EDITIONS if str(name) != "standard") + (edition.NOT_LOADED,),
         # v0.6.11: Custom... - the days, a count's words and a duration's units, as the schema names them.

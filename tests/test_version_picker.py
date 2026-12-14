@@ -4,7 +4,7 @@ r"""Install another version... in the bootstrap: the list a person picks from, a
 address api.github.com is allowed for (`release_pages`), and answers with a line per version and
 edition - offered, with what picking it means, or refused, with why - and a last line saying what
 they were judged against. A page that cannot be read lists nothing: `versions: unavailable`, exit
-12. It installs nothing, and it never asks for the Codex compatibility data.
+12. It installs nothing, and it never asks for the compatibility data.
 
 `-Pick <version> -Edition <edition> [-Force]` installs one row of it: -Force exactly when the row is
 older or of the other edition, the list read again and the row still offered as it was shown, the
@@ -748,7 +748,7 @@ class SourceTests(unittest.TestCase):
         listing = self.text[self.text.index("if ($Versions) {"):]
         listing = listing[:listing.index("\n}\n")]
         self.assertIn("Get-ReleasePages -Release $release", listing)
-        self.assertNotIn("Update-AdvancedCompatibilityData", listing)
+        self.assertNotIn("Update-CompatibilityData", listing)
         self.assertNotIn("Get-Remote", listing)
         self.assertNotIn("Invoke-WebRequest", listing)
         # Both readers of the list check one page the same way.
@@ -958,7 +958,8 @@ class VersionsRunTests(PickerRun):
         self.installation(INSTALLED)
         self.serve(LISTED)
         for more in ({"CheckOnly": True}, {"Update": True}, {"ArchivePath": str(self.root / "x.zip")},
-                     {"Version": "0.6.12-beta.2"}, {"Edition": "Advanced"}, {"Force": True}):
+                     {"Compatibility": True}, {"Version": "0.6.12-beta.2"}, {"Edition": "Advanced"},
+                     {"Force": True}):
             with self.subTest(more=more):
                 before = self.listing()
                 code, output, asked = self.run_it(**dict(more, Versions=True))
@@ -1403,7 +1404,7 @@ class PickRunTests(PickerRun):
 
     def test_it_goes_with_nothing_else(self):
         for more in ({"CheckOnly": True}, {"Update": True}, {"ArchivePath": str(self.root / "x.zip")},
-                     {"Version": "0.6.12-beta.2"}):
+                     {"Compatibility": True}, {"Version": "0.6.12-beta.2"}):
             with self.subTest(more=more):
                 output, asked = self.refused(None, code=1, version="0.6.12", **more)
                 self.assertEqual(self.answer_lines(output, "pick: "), [])

@@ -296,6 +296,10 @@ class ProcessTests(unittest.TestCase):
         "antigravity_auto_resume/codex_link.py": "since v0.6.16 hands a Codex conversation link to explorer.exe "
                                            "(open_in_codex; in notify.py until v0.6.18)",
         "antigravity_auto_resume/shortcut.py": "catches SubprocessError from pwsh.run",
+        # The Diagnostics page's refresh of the Antigravity Desktop compatibility data (the maintainer, 2026-12-14):
+        # this installation's own bootstrap with -Compatibility, hidden, as v0.6.26's compat/evaluator.py ran it.
+        "antigravity_auto_resume/compat/desktopdata.py": "runs this installation's bootstrap -Compatibility, hidden "
+                                                         "(refresh_from_main)",
     }
 
     def test_subprocess_is_imported_only_by_the_adapters_listed(self):
@@ -381,14 +385,14 @@ class PinnedPathTests(unittest.TestCase):
         self.assertEqual(srcscan.relative(srcscan.modules()["antigravity_auto_resume.cli"]), "antigravity_auto_resume/cli.py")
 
     def test_files_other_programs_name_are_where_they_look(self):
-        """The release and the bootstrap check the archive for mcpserver.py (the bootstrap asked whether an
-        installation exists by controlcli.py until runtime step 7b removed the registry import that
-        needed it); the settings window keys its
+        """The release and the bootstrap check the archive for mcpserver.py; the bootstrap asks
+        whether an installation exists by controlcli.py; the settings window keys its
         strings cache on five files by name, and hashes "-" for one that is missing -
         silently serving a stale language."""
         names = {
             ".github/workflows/release.yml": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
-            "scripts/bootstrap.ps1": ["payload/app/src/antigravity_auto_resume/mcpserver.py"],
+            "scripts/bootstrap.ps1": ["payload/app/src/antigravity_auto_resume/mcpserver.py",
+                                      "antigravity_auto_resume\\controlcli.py"],
         }
         for consumer, spelled in names.items():
             text = (ROOT / consumer).read_text(encoding="utf-8")
@@ -396,8 +400,6 @@ class PinnedPathTests(unittest.TestCase):
                 with self.subTest(consumer=consumer, name=name):
                     self.assertIn(name, text)
                     self.assertTrue((ROOT / "src" / name.replace("payload/app/src/", "").replace("\\", "/")).is_file())
-        self.assertNotIn("controlcli", (ROOT / "scripts/bootstrap.ps1").read_text(encoding="utf-8"),
-                         "the bootstrap asks nothing of the installation's Python any more")
         stamp = re.search(r'foreach \(string name in new\[\] \{([^}]*)\}\)',
                           guiscan.settings())
         stamped = re.findall(r'"([^"]+)"', stamp.group(1))

@@ -337,8 +337,9 @@ class ReachTests(unittest.TestCase):
         # Nor check.held, a conversation's alias and a reason (v0.6.16-beta.3).
         # Nor installer.update.heading, two version numbers and an arrow between them (v0.6.16).
         # Antigravity Desktop is the app's name, including in the card title.
-        self.assertEqual(sorted(same), ["check.held", "desktop.title", "group.windows", "installer.update.heading",
-                                        "tray.title"],
+        # Nor desktop.version_from, a version and where it was read, in parentheses.
+        self.assertEqual(sorted(same), ["check.held", "desktop.title", "desktop.version_from", "group.windows",
+                                        "installer.update.heading", "tray.title"],
                          "these are identical in both languages")
 
 
@@ -346,6 +347,7 @@ class ReachTests(unittest.TestCase):
         english = interface.STRINGS["en"]
         keys = {name for name in english if name.startswith(("desktop.", "check.desktop"))}
         keys.remove("desktop.title")  # The name of the app is the title in every language.
+        keys.remove("desktop.version_from")  # Two placeholders in parentheses; its words are desktop.found.*.
         keys.update("check.reason." + reason for reason in (
             "background_tasks", "conversation_not_idle", "interrupted_app_resumes",
             "not_fully_idle", "projection_stale", "termination_not_error",

@@ -549,8 +549,8 @@ class BootstrapTests(unittest.TestCase):
         version that is fetched, but not to anywhere a caller chooses: the resolver takes
         it from a redirect under this repository and rebuilds it out of three integers,
         which `tests/test_update_check.py` exercises against the shipped function.
-        (-Compatibility, v0.6.5, left with the Codex Compatibility Registry; the advanced edition's measurement
-        data has one constant address too, and nothing a caller passes reaches it.) -Edition (v0.6.11) carries a value,
+        -Compatibility (v0.6.5) is a switch too: the compatibility data's address is one
+        constant, and nothing a caller passes reaches it. -Edition (v0.6.11) carries a value,
         but one of two words the parameter itself closes, and the word only chooses which of
         two constant templates in release.json names the archive; it is never spliced.
         -Version (v0.6.11) carries the pre-release a person said yes to, and it is not spliced
@@ -568,9 +568,8 @@ class BootstrapTests(unittest.TestCase):
         parameters = re.search(r"param\((.*?)\n\)", self.text, re.S).group(1)
         self.assertEqual(set(re.findall(r"\$(\w+)", parameters)),
                          {"Force", "NoStartup", "ArchivePath", "CheckOnly", "Update",
-                          "Edition", "Version", "Versions", "Pick", "AskFirst",
+                          "Compatibility", "Edition", "Version", "Versions", "Pick", "AskFirst",
                           "DeleteSavedAccounts"})
-        self.assertNotIn("Compatibility", re.findall(r"\$(\w+)", parameters), "the registry's refresh switch is gone")
         values = [name for name in re.findall(r"\[(\w+)\]\$(\w+)", parameters)]
         self.assertEqual([name for kind, name in values if kind != "switch"],
                          ["ArchivePath", "Edition", "Version", "Pick"])
@@ -622,22 +621,24 @@ class BootstrapTests(unittest.TestCase):
 
     def test_the_four_answers_have_four_codes(self):
         codes = dict(re.findall(r"\$(Exit\w+)\s*=\s*(\d+)", self.text))
-        # (-Compatibility's own refusal code, 13, went with the switch: the standard edition's data refresh is gone.)
-        self.assertNotIn("ExitCompatibilityRefused", codes)
+        # -Compatibility (v0.6.5) answers refreshed / unavailable with the same 0 and 12,
+        # and has one answer of its own - the data arrived and was refused - on its own code.
+        refused = codes.pop("ExitCompatibilityRefused")
+        self.assertNotIn(refused, codes.values(), "the refresh's own answer shares a code")
         # v0.6.11: an install refused because the other edition is there, which is no answer
-        # to the update question and must never read as one.
+        # to the update question and must never read as one - nor as the refresh's refusal.
         other = codes.pop("ExitOtherEdition")
-        self.assertNotIn(other, codes.values(), "the edition refusal shares a code")
-        # v0.6.12: a pick refused, which is no answer to the update question nor the refusal above.
+        self.assertNotIn(other, list(codes.values()) + [refused], "the edition refusal shares a code")
+        # v0.6.12: a pick refused, which is no answer to the update question nor either refusal above.
         picked = codes.pop("ExitPickRefused")
-        self.assertNotIn(picked, list(codes.values()) + [other], "the pick's refusal shares a code")
+        self.assertNotIn(picked, list(codes.values()) + [refused, other], "the pick's refusal shares a code")
         # v0.6.16: an update put off on its Notes page (-AskFirst), which installed nothing and is no answer to the
         # update question nor any refusal above.
         later = codes.pop("ExitLater")
-        self.assertNotIn(later, list(codes.values()) + [other, picked], "putting it off shares a code")
+        self.assertNotIn(later, list(codes.values()) + [refused, other, picked], "putting it off shares a code")
         # v0.6.26: handed over to a release's own setup program, which is neither an install nor any answer above.
         handed = codes.pop("ExitHandedOver")
-        self.assertNotIn(handed, list(codes.values()) + [other, picked, later], "the handover shares a code")
+        self.assertNotIn(handed, list(codes.values()) + [refused, other, picked, later], "the handover shares a code")
         self.assertEqual(set(codes), {"ExitCurrent", "ExitAvailable", "ExitLocalNewer",
                                       "ExitUnavailable"})
         self.assertEqual(len(set(codes.values())), 4, "two answers share a code")

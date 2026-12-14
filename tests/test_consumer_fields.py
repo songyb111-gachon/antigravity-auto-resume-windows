@@ -103,7 +103,8 @@ _RECEIVERS = {
         "receipt": [("bridge:timeline", "result.receipts[]")],
         "view": COMPAT_VIEW, "live": COMPAT_VIEW, "report": COMPAT_VIEW, "compatLive": COMPAT_VIEW,
         "engine": _under(COMPAT_VIEW, ".engine"),
-        "data": _under(COMPAT_VIEW, ".data"),
+        # The Desktop compatibility data in force, as the view names it (the maintainer, 2026-12-14).
+        "data": _under(COMPAT_VIEW, ".compatibility_data") + [("bridge:compat-refresh", "result.compatibility.compatibility_data")],
         "capabilities": _under(COMPAT_VIEW, ".capabilities"),
         "entry": _under(COMPAT_VIEW, ".capabilities.*"),
         # v0.6.10: what others report, beside the version (the bridge's only; never the MCP summary).
@@ -315,7 +316,7 @@ _TYPED = {
         "offer": wire.PowerChoice, "choice": wire.PowerChoice, "powerView": wire.PowerView,
         "armed": wire.PowerArmed, "shown": wire.PowerShown, "last": wire.PowerLast,
     },
-    "gui/DashboardCompat.cs": {"view": wire.DesktopView},
+    "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData},
     "panel": {"view": wire.DesktopView},
     "gui/SettingsHomes.cs": {"view": wire.HomesView, "home": wire.HomeView, "suggestion": wire.HomeSuggestion},
 }

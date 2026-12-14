@@ -1498,10 +1498,14 @@ namespace AntigravityAutoResume
         // v0.6.11: Diagnostics' Show me what happens, which waits while an action runs.
         private Button demoButton;
         private Button exportButton, repairButton, stopButton, updateButton;
-        // Current local facts beneath Diagnostics.
-        private Label compatOverall, compatEngine, compatServer, compatData;
+        // Current local facts beneath Diagnostics, with the Desktop compatibility data's word for its version and the data
+        // in force (the maintainer, 2026-12-14), and the refresh with what it last answered (DashboardCompat.cs).
+        private Label compatOverall, compatEngine, compatServer, compatData, compatWord, compatSource;
+        private NoteLabel compatNote;
+        private Button compatButton;
+        private string compatSaid = "";
         private Dictionary<string, object> compatView;
-        private bool compatUnreadable, loadingCompat;
+        private bool compatUnreadable, loadingCompat, compatRefreshing;
 
         // ------------------------------------------------------ the advanced edition
         // Where the advanced edition's window joins this one (v0.6.11). Each is a `partial void`

@@ -17,6 +17,11 @@ The same goes for what others report (v0.6.10): `data/reported.json` changes whe
 filed, so the same readers get `fixtures/reported_frozen.json` - sample counts for the Codex version
 the pictures describe, so the Diagnostics card is photographed with its Reported row filled in. The
 live file is held to the filed reports by `tests/test_reported_data.py`, which still reads it.
+
+The Antigravity Desktop compatibility data (compat/desktopdata.py, the maintainer's word of 2026-12-14) is live data
+in the same way, in both editions: `src/antigravity_auto_resume/data/antigravity_compat.json` moves whenever data is
+published. So the same readers get `fixtures/antigravity_compat_frozen.json`, its first publication, byte for byte;
+the live file is held to its own rules by `tests/test_desktop_compat.py:BundledDataTests`, which still reads it.
 """
 from __future__ import annotations
 
@@ -25,13 +30,24 @@ from pathlib import Path
 from unittest.mock import patch
 
 FROZEN = Path(__file__).resolve().parent / "fixtures" / "codex_compat_frozen.json"
+DESKTOP = Path(__file__).resolve().parent / "fixtures" / "antigravity_compat_frozen.json"
 REPORTED = Path(__file__).resolve().parent / "fixtures" / "reported_frozen.json"
 
 
 @contextmanager
 def frozen():
     """Every read of the bundled document gets the frozen one, including the adapter's cached
-    list of verified versions, which is read again on the way in and put back on the way out."""
+    list of verified versions, which is read again on the way in and put back on the way out -
+    and every read of the bundled Desktop compatibility data, in either edition, the frozen Desktop data."""
+    from antigravity_auto_resume.compat import desktopdata
+
+    with patch.object(desktopdata, "BUNDLED_DESKTOP_DATA", DESKTOP):
+        with _frozen_registry() as frozen_document:
+            yield frozen_document
+
+
+@contextmanager
+def _frozen_registry():
     try:
         from antigravity_auto_resume_advanced.codex.legacy import compatio
         # The cache is `codex/transport.py`'s; `windows` is the front, and setting a

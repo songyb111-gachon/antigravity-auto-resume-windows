@@ -1,19 +1,19 @@
-r"""The bootstrap's update check and the one fetch that may ride on it: the advanced edition's measurement data.
+r"""The bootstrap's compatibility refresh: one GET, one host, one writer.
 
-Runtime step 7b: the standard edition has no Codex Compatibility Registry, so its update check makes its one request -
-which release is newest (and, for -CheckOnly, the list of releases) - and nothing for compatibility data; the second
-request, `bootstrap.ps1 -Compatibility` and the validator they handed a download to (`controlcli compat-import`) are
-gone. What is left of the refresh is the advanced edition's measurement data (`Update-AdvancedCompatibilityData`),
-asked for only for an installation Get-Edition finds the advanced edition, on an update check that reached github.com:
-one GET, one host, never parsed by PowerShell, under the check's own time.
+Of the Antigravity Desktop compatibility data (compat/desktopdata.py): removed with the Codex Compatibility Registry in
+runtime step 7b, and restored, with these tests, on the maintainer's word of 2026-12-14 - in both editions, as v0.6.26
+asked for its data in both.
 
 The real function definitions are lifted out of `scripts/bootstrap.ps1` by the PowerShell
 parser, as tests/test_update_check.py does, into a session where `Invoke-WebRequest` is a
 stub that writes a canned body - so the shipped code runs and no test reaches the network. The
 download is asked from a runspace of its own, with a deadline (Invoke-BoundedWebRequest), which
 carries the stub over by its text alone: so the stub keeps what it was asked in a file.
+The validator it hands the download to is the real one: this repository's own
+`controlcli compat-import`, run by the interpreter running the tests, against a scratch
+installation home.
 
-The whole-script runs point the addresses at a port nothing listens on, in a scratch copy,
+The whole-script runs point the one address at a port nothing listens on, in a scratch copy,
 with a scratch home - never the real installation.
 """
 from __future__ import annotations
@@ -24,16 +24,21 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import guiscan
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+BUNDLED = ROOT / "src" / "antigravity_auto_resume" / "data" / "antigravity_compat.json"
 BOOTSTRAP = ROOT / "scripts" / "bootstrap.ps1"
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
               / "WindowsPowerShell" / "v1.0" / "powershell.exe")
-ADVANCED_URL = ("https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/advanced/compat/"
-                "codex_compat_advanced.json")
+RAW = ("https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/"
+       "antigravity_auto_resume/data/antigravity_compat.json")
+# The data these tests hand the validator is one newer than the bundled data, whatever sequence
+# the data on main has reached: a literal turns into a rollback the day the data passes it.
+NEWER = json.loads(BUNDLED.read_text(encoding="utf-8"))["sequence"] + 1
 
 PROBE = r"""
 $ErrorActionPreference = 'Stop'
@@ -42,12 +47,13 @@ $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_BOOTSTRAP, [ref]$null, [ref]$errors)
 if ($errors -and $errors.Count) { throw 'bootstrap.ps1 does not parse' }
 $wanted = @('Step', 'Get-FinalUri', 'Assert-TrustedHost', 'Invoke-BoundedWebRequest', 'Get-Remote',
-            'Update-AdvancedCompatibilityData', 'Get-Edition')
+            'Update-CompatibilityData', 'Get-CompatibilityExit')
 foreach ($node in $ast.FindAll({ param($n)
         $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
     if ($wanted -contains $node.Name) { Invoke-Expression $node.Extent.Text }
 }
-foreach ($name in @('$AllowedHosts', '$AdvancedCompatibilityUrl', '$CompatibilityHosts', '$CompatibilityMaxBytes')) {
+foreach ($name in @('$AllowedHosts', '$CompatibilityUrl', '$CompatibilityHosts',
+                    '$CompatibilityMaxBytes', '$ExitUnavailable', '$ExitCompatibilityRefused')) {
     $found = $ast.FindAll({ param($n)
         $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $n.Left.Extent.Text -eq $name }, $true)
@@ -79,46 +85,42 @@ function Get-Workfolders {
                     -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
 }
 $before = Get-Workfolders
-$arguments = @{ Home_ = $env:CAR_HOME; Source = $env:CAR_SOURCE }
+$arguments = @{ Home_ = $env:CAR_HOME; Python = $env:CAR_PYTHON; Source = $env:CAR_SOURCE }
 if ($env:CAR_TIMEOUT) { $arguments['TimeoutSec'] = [int]$env:CAR_TIMEOUT }
 $clock = [Diagnostics.Stopwatch]::StartNew()
-$answer = Update-AdvancedCompatibilityData @arguments
+$answer = Update-CompatibilityData @arguments
 $seconds = $clock.Elapsed.TotalSeconds
 $leftovers = @(Get-Workfolders | Where-Object { $before -notcontains $_ })
 $requests = @([IO.File]::ReadAllLines($env:CAR_REQUESTS) | Where-Object { $_ })
-@{ answer = $answer; requests = $requests; seconds = $seconds;
-   url = $AdvancedCompatibilityUrl; hosts = $CompatibilityHosts; leftovers = $leftovers } |
+@{ answer = $answer; exit = (Get-CompatibilityExit $answer); requests = $requests; seconds = $seconds;
+   url = $CompatibilityUrl; hosts = $CompatibilityHosts; leftovers = $leftovers } |
     ConvertTo-Json -Depth 5 -Compress
 """
 
 
-def make_advanced(source: Path) -> None:
-    """The advanced edition as Get-Edition reads it: the package's folder, in its case, with its __init__.py."""
-    package = source / "antigravity_auto_resume_advanced"
-    package.mkdir(parents=True, exist_ok=True)
-    (package / "__init__.py").write_text("", encoding="utf-8")
+def a_document(sequence=NEWER, **extra):
+    value = {"format": "antigravity-auto-resume-desktop-compat/1", "sequence": sequence,
+             "published": "2026-12-14", "default": "COMPATIBLE", "versions": {"1.2.3": "INCOMPATIBLE"}}
+    value.update(extra)
+    return value
 
 
 @unittest.skipUnless(POWERSHELL.is_file(), "the bootstrap is PowerShell on Windows")
 class RefreshFunctionTests(unittest.TestCase):
-    """The advanced edition's one fetch, as the update check runs it: what it asks, how long it waits, what it leaves."""
-
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.home = self.root / "home"
         (self.home / "config").mkdir(parents=True)
-        self.source = self.home / "app" / "src"
-        (self.source / "antigravity_auto_resume").mkdir(parents=True)
-        make_advanced(self.source)
         self.body = self.root / "body.json"
-        self.landed = self.home / "config" / "compat-advanced.download.json"
 
-    def run_probe(self, body: bytes, *, final=ADVANCED_URL, mode="ok", timeout=None):
+    def run_probe(self, body: bytes, *, final=RAW, mode="ok", python=None, source=None,
+                  timeout=None):
         self.body.write_bytes(body)
         environment = dict(os.environ, CAR_BOOTSTRAP=str(BOOTSTRAP), CAR_HOME=str(self.home),
-                           CAR_SOURCE=str(self.source), CAR_BODY=str(self.body),
+                           CAR_PYTHON=str(python or sys.executable),
+                           CAR_SOURCE=str(source or ROOT / "src"), CAR_BODY=str(self.body),
                            CAR_FINAL=final, CAR_MODE=mode, CAR_REQUESTS=str(self.root / "requests.txt"))
         environment.pop("PYTHONPATH", None)
         environment.pop("CAR_TIMEOUT", None)
@@ -126,73 +128,111 @@ class RefreshFunctionTests(unittest.TestCase):
             environment["CAR_TIMEOUT"] = str(timeout)
         done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", PROBE],
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=300, env=environment, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                              timeout=300, env=environment)
         self.assertEqual(done.returncode, 0, done.stderr[-2000:] + done.stdout[-2000:])
         lines = done.stdout.strip().splitlines()
         result = json.loads(lines[-1])
         result["printed"] = "\n".join(lines[:-1])
         requests = result["requests"]
         result["requests"] = [json.loads(line) for line in ([requests] if isinstance(requests, str) else requests or [])]
-        leftovers = result["leftovers"]
-        result["leftovers"] = [leftovers] if isinstance(leftovers, str) else (leftovers or [])
         return result
 
+    @property
+    def cache(self):
+        return self.home / "config" / "desktop-compat.json"
+
+    def test_a_valid_document_is_imported_by_the_validator(self):
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"))
+        self.assertEqual((result["answer"], result["exit"]), ("refreshed %d" % NEWER, 0))
+        kept = json.loads(self.cache.read_text(encoding="utf-8"))
+        self.assertEqual((kept["sequence"], kept["versions"]), (NEWER, {"1.2.3": "INCOMPATIBLE"}))
+
     def test_one_get_to_the_one_constant(self):
-        result = self.run_probe(b'{"sequence": 2}')
-        self.assertEqual(result["url"], ADVANCED_URL)
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"))
+        self.assertEqual(result["url"], RAW)
         requests = result["requests"]
         if requests and isinstance(requests[0], str):
             requests = [requests]
         self.assertEqual(len(requests), 1)
         uri, method, timeout = requests[0]
-        self.assertEqual(uri, ADVANCED_URL)
+        self.assertEqual(uri, RAW)
         self.assertIn(method, ("", None), "a plain GET: nothing is sent in a body")
         self.assertEqual(timeout, 60)
         self.assertIn(result["hosts"], ("raw.githubusercontent.com", ["raw.githubusercontent.com"]))
-        self.assertEqual(result["answer"], "fetched")
+
+    def test_a_document_the_validator_refuses_is_not_kept(self):
+        cases = {b"{": "not_json",
+                 json.dumps(a_document(evidence=["docs/evidence/x.json"])).encode("utf-8"): "invalid_field",
+                 json.dumps(a_document(format="antigravity-auto-resume-desktop-compat/2")).encode("utf-8"):
+                     "unknown_format",
+                 json.dumps(a_document(sequence=0)).encode("utf-8"): "invalid_field"}
+        for body, reason in cases.items():
+            with self.subTest(reason=reason):
+                result = self.run_probe(body)
+                self.assertEqual((result["answer"], result["exit"]), ("refused " + reason, 13))
+                self.assertFalse(self.cache.exists())
+
+    def test_a_download_from_any_other_host_is_refused_before_python_sees_it(self):
+        for final in ("https://github.com/x.json", "https://objects.githubusercontent.com/x.json",
+                      "http://raw.githubusercontent.com/x.json",
+                      "https://raw.githubusercontent.com.example.invalid/x.json"):
+            with self.subTest(final=final):
+                result = self.run_probe(json.dumps(a_document()).encode("utf-8"), final=final)
+                self.assertEqual((result["answer"], result["exit"]), ("unavailable", 12))
+                self.assertFalse(self.cache.exists())
 
     def test_no_network_is_an_answer_not_an_error(self):
         result = self.run_probe(b"", mode="throw")
+        self.assertEqual((result["answer"], result["exit"]), ("unavailable", 12))
+
+    def test_an_oversized_download_is_refused_before_python_starts(self):
+        result = self.run_probe(b" " * 262145, python=self.root / "no-python.exe",
+                                source=ROOT / "src")
+        # With no interpreter there is nothing to validate with, so nothing is fetched.
         self.assertEqual(result["answer"], "unavailable")
-        self.assertFalse(self.landed.exists())
+        self.assertEqual(result["requests"], [] if isinstance(result["requests"], list) else None)
+        fake_python = self.root / "python.exe"
+        fake_python.write_bytes(b"not an interpreter")
+        result = self.run_probe(b" " * 262145, python=fake_python)
+        self.assertEqual((result["answer"], result["exit"]), ("refused too_large", 13))
 
     def test_the_download_does_not_outlive_the_refresh(self):
-        result = self.run_probe(b'{"sequence": 2}')
-        self.assertEqual(result["leftovers"], [])
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"))
+        self.assertEqual(result["leftovers"], [] if isinstance(result["leftovers"], list) else None)
 
     def test_it_says_which_host_it_asks_before_it_asks(self):
         """An update check used to contact raw.githubusercontent.com without a word, right
         after saying it was asking github.com and reading no page."""
-        result = self.run_probe(b'{"sequence": 2}')
-        self.assertEqual(result["answer"], "fetched")
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"))
+        self.assertEqual(result["answer"], "refreshed %d" % NEWER)
         self.assertIn("raw.githubusercontent.com", result["printed"])
-        self.assertIn("advanced edition's measurement data", result["printed"])
+        self.assertIn("Antigravity Desktop compatibility data", result["printed"])
 
     def test_with_no_time_left_nothing_is_asked(self):
-        result = self.run_probe(b'{"sequence": 2}', timeout=0)
-        self.assertEqual(result["answer"], "unavailable")
-        self.assertEqual(result["requests"], [])
-        self.assertFalse(self.landed.exists())
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"), timeout=0)
+        self.assertEqual((result["answer"], result["exit"]), ("unavailable", 12))
+        self.assertEqual(result["requests"], [] if isinstance(result["requests"], list) else None)
+        self.assertFalse(self.cache.exists())
         self.assertNotIn("Asking raw.githubusercontent.com", result["printed"],
                          "it does not claim to ask what it did not ask")
 
     def test_the_download_waits_only_as_long_as_it_was_given(self):
-        result = self.run_probe(b'{"sequence": 2}', timeout=17)
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"), timeout=17)
         requests = result["requests"]
         if requests and isinstance(requests[0], str):
             requests = [requests]
         self.assertEqual([request[2] for request in requests], [17])
-        self.assertEqual(result["answer"], "fetched")
+        self.assertEqual(result["answer"], "refreshed %d" % NEWER)
 
     def test_a_download_still_arriving_at_its_deadline_is_given_up_and_leaves_nothing(self):
         """Under Windows PowerShell 5.1 -TimeoutSec bounds only the wait for a response to begin, and a body that
         arrives slowly is read for as long as it keeps coming - which made an update check "running" in the
         window. The time the refresh is given is a deadline for all of it."""
-        result = self.run_probe(b'{"sequence": 2}', mode="slow", timeout=5)
-        self.assertEqual(result["answer"], "unavailable")
+        result = self.run_probe(json.dumps(a_document()).encode("utf-8"), mode="slow", timeout=5)
+        self.assertEqual((result["answer"], result["exit"]), ("unavailable", 12))
         self.assertLess(result["seconds"], 15, "the refresh waited for the download")
-        self.assertEqual(result["leftovers"], [])
-        self.assertFalse(self.landed.exists())
+        self.assertEqual(result["leftovers"], [] if isinstance(result["leftovers"], list) else None)
+        self.assertFalse(self.cache.exists())
 
 
 TIMEOUT_PROBE = r"""
@@ -237,7 +277,7 @@ class UpdateCheckTimeTests(unittest.TestCase):
         done = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command",
                                TIMEOUT_PROBE],
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=300, env=environment, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                              timeout=300, env=environment)
         if done.returncode != 0:
             raise AssertionError(done.stderr[-2000:] + done.stdout[-2000:])
         answer = json.loads(done.stdout.strip().splitlines()[-1])
@@ -277,7 +317,7 @@ class UpdateCheckTimeTests(unittest.TestCase):
 
 @unittest.skipUnless(POWERSHELL.is_file(), "the bootstrap is PowerShell on Windows")
 class WholeScriptTests(unittest.TestCase):
-    """The shipped script, run, from a scratch copy whose addresses go nowhere."""
+    """The shipped script, run, from a scratch copy whose one address goes nowhere."""
 
     @classmethod
     def setUpClass(cls):
@@ -286,8 +326,12 @@ class WholeScriptTests(unittest.TestCase):
         (root / "scripts").mkdir(parents=True)
         (root / "plugin").mkdir(parents=True)
         text = BOOTSTRAP.read_text(encoding="utf-8")
-        cls.assert_constant_present = ADVANCED_URL in text
-        text = text.replace(ADVANCED_URL, "https://127.0.0.1:1/codex_compat_advanced.json")
+        cls.assert_constant_present = RAW in text
+        text = text.replace(RAW, "https://127.0.0.1:1/antigravity_compat.json")
+        # v0.6.20: the advanced edition's own data, asked for at the same moments by an advanced installation.
+        text = text.replace(RAW.replace("src/antigravity_auto_resume/data/antigravity_compat.json",
+                                        "advanced/compat/codex_compat_advanced.json"),
+                            "https://127.0.0.1:1/codex_compat_advanced.json")
         (root / "scripts" / "bootstrap.ps1").write_text(text, encoding="utf-8")
         shutil.copyfile(ROOT / "plugin" / "plugin.json", root / "plugin" / "plugin.json")
         release = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
@@ -308,22 +352,41 @@ class WholeScriptTests(unittest.TestCase):
              "-File", str(self.script), *arguments],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300, text=True,
             encoding="utf-8", errors="replace",
-            env=dict(os.environ, ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME=str(home)),
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            env=dict(os.environ, ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME=str(home)))
 
     def test_the_copy_really_replaced_the_address(self):
         self.assertTrue(self.assert_constant_present)
         self.assertNotIn("raw.githubusercontent.com/songyb111", self.script.read_text(encoding="utf-8"))
 
-    def test_the_compatibility_switch_is_gone(self):
-        """-Compatibility (v0.6.5) refreshed the Codex compatibility data and nothing else; there is none to refresh."""
-        home = Path(self.folder.name) / "switch-home"
+    def test_without_an_installation_nothing_is_fetched(self):
+        home = Path(self.folder.name) / "empty-home"
         home.mkdir(exist_ok=True)
         done = self.run_it(home, "-Compatibility")
-        self.assertNotEqual(done.returncode, 0, done.stdout[-1500:])
-        self.assertIn("NamedParameterNotFound", done.stdout, "PowerShell refuses a parameter the script does not have")
-        self.assertNotIn("compatibility:", done.stdout, "no answer line: the script never ran past its parameters")
+        self.assertEqual(done.returncode, 12, done.stdout[-1500:])
+        self.assertIn("compatibility: unavailable", done.stdout)
         self.assertEqual(sorted(p.name for p in home.iterdir()), [])
+
+    def test_an_installation_that_cannot_reach_the_address_is_told_so(self):
+        home = Path(self.folder.name) / "installed"
+        (home / "runtime").mkdir(parents=True, exist_ok=True)
+        (home / "runtime" / "python.exe").write_bytes(b"never started")
+        package = home / "app" / "src" / "antigravity_auto_resume"
+        package.mkdir(parents=True, exist_ok=True)
+        (package / "controlcli.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+        done = self.run_it(home, "-Compatibility")
+        self.assertEqual(done.returncode, 12, done.stdout[-1500:])
+        self.assertIn("compatibility: unavailable", done.stdout)
+        self.assertIn("Nothing was changed", done.stdout)
+        self.assertFalse((home / "config").exists())
+
+    def test_it_is_asked_on_its_own(self):
+        home = Path(self.folder.name) / "alone"
+        home.mkdir(exist_ok=True)
+        for extra in (["-CheckOnly"], ["-Update"], ["-Force"], ["-ArchivePath", str(self.script)]):
+            with self.subTest(extra=extra):
+                done = self.run_it(home, "-Compatibility", *extra)
+                self.assertEqual(done.returncode, 12)
+                self.assertIn("on its own", done.stdout)
 
     def test_an_update_check_that_could_not_ask_does_not_refresh_either(self):
         home = Path(self.folder.name) / "check"
@@ -367,7 +430,7 @@ exit $LASTEXITCODE
 class UpdateCheckWholeScriptTests(unittest.TestCase):
     """-CheckOnly, the whole script, after github.com has answered - the path the window's
     Check for updates takes. `Invoke-WebRequest` is a stub in the calling session, and the
-    copy's addresses point at a port nothing listens on, so a stub that failed to take
+    copy's two addresses point at a port nothing listens on, so a stub that failed to take
     would fail the test rather than reach anything."""
 
     @classmethod
@@ -376,7 +439,7 @@ class UpdateCheckWholeScriptTests(unittest.TestCase):
         root = Path(cls.folder.name) / "plugin"
         (root / "scripts").mkdir(parents=True)
         (root / "plugin").mkdir(parents=True)
-        text = BOOTSTRAP.read_text(encoding="utf-8").replace(ADVANCED_URL, "https://127.0.0.1:1/codex_compat_advanced.json")
+        text = BOOTSTRAP.read_text(encoding="utf-8").replace(RAW, "https://127.0.0.1:1/antigravity_compat.json")
         (root / "scripts" / "bootstrap.ps1").write_text(text, encoding="utf-8")
         cls.release = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
         release = dict(cls.release, repository_configured=True, latest="https://127.0.0.1:1/releases/latest",
@@ -406,81 +469,58 @@ class UpdateCheckWholeScriptTests(unittest.TestCase):
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300, text=True,
             encoding="utf-8", errors="replace",
             env=dict(os.environ, ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME=str(home), CAR_SCRIPT=str(self.script),
-                     CAR_ASKED=str(asked), CAR_TAG_URL=tag),
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                     CAR_ASKED=str(asked), CAR_TAG_URL=tag))
         requests = asked.read_text(encoding="utf-8").split("\n") if asked.exists() else []
         return done, [line.split() for line in requests if line.strip()]
 
-    def installation(self, name, *, advanced):
-        home = Path(self.folder.name) / name
-        (home / "runtime").mkdir(parents=True)
-        (home / "runtime" / "python.exe").write_bytes(b"never started")
-        source = home / "app" / "src"
-        (source / "antigravity_auto_resume").mkdir(parents=True)
-        (source / "antigravity_auto_resume" / "controlcli.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
-        (home / "config").mkdir()
-        if advanced:
-            make_advanced(source)
-        return home
-
-    def test_the_update_answer_comes_after_the_one_question_and_no_data_is_asked_for(self):
+    def test_the_update_answer_still_comes_and_the_refresh_says_where_it_stands(self):
         home = Path(self.folder.name) / "not-installed"
         home.mkdir()
         done, requests = self.check(home)
         self.assertEqual(done.returncode, 0, done.stdout[-2000:])
         self.assertIn("update: current " + self.version, done.stdout)
-        self.assertNotIn("compatibility", done.stdout.lower())
-        # The question, then the list of releases for a pre-release (v0.6.11), which this stub answers with no list.
-        self.assertEqual([request[:2] for request in requests],
-                         [["Head", "https://127.0.0.1:1/releases/latest"],
-                          ["Get", "https://127.0.0.1:1/releases/list"]])
-        self.assertNotIn("prerelease:", done.stdout)
-
-    def test_a_standard_installation_makes_one_request_for_the_release_and_none_for_data(self):
-        home = self.installation("standard-installed", advanced=False)
-        done, requests = self.check(home)
-        self.assertEqual(done.returncode, 0, done.stdout[-2000:])
-        self.assertIn("update: current " + self.version, done.stdout)
-        self.assertNotIn("compatibility", done.stdout.lower())
-        self.assertNotIn("raw.githubusercontent.com", done.stdout)
+        self.assertIn("compatibility: unavailable", done.stdout)
+        self.assertLess(done.stdout.index("compatibility: "), done.stdout.index("update: "))
+        self.assertIn("no installation here", done.stdout)
+        # The question, then the list of releases for a pre-release (v0.6.11), which this stub
+        # answers with no list - and nothing for the data in between.
         self.assertEqual([request[:2] for request in requests],
                          [["Head", "https://127.0.0.1:1/releases/latest"],
                           ["Get", "https://127.0.0.1:1/releases/list"]],
-                         "the release, then the list of releases for a pre-release; no second address")
-        self.assertEqual(sorted(p.name for p in (home / "config").iterdir()), [], "nothing is kept")
+                         "with nothing to validate it, the data is not asked for")
+        self.assertNotIn("prerelease:", done.stdout)
 
-    def test_an_advanced_installation_is_told_the_host_and_given_only_the_time_that_is_left(self):
-        home = self.installation("advanced-installed", advanced=True)
+    def test_a_standard_installation_makes_one_request_for_the_release_and_one_for_its_data(self):
+        """Runtime step 7b held a standard installation's check to the release alone; with the Desktop's data back
+        (the maintainer, 2026-12-14) it asks the release, the data and the list of releases, in that order."""
+        home = Path(self.folder.name) / "installed"
+        (home / "runtime").mkdir(parents=True)
+        (home / "runtime" / "python.exe").write_bytes(b"never started")
+        package = home / "app" / "src" / "antigravity_auto_resume"
+        package.mkdir(parents=True)
+        (package / "controlcli.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
         done, requests = self.check(home)
         self.assertEqual(done.returncode, 0, done.stdout[-2000:])
         self.assertIn("update: current " + self.version, done.stdout)
-        self.assertIn("Asking raw.githubusercontent.com for the advanced edition's measurement data", done.stdout)
-        self.assertNotIn("compatibility:", done.stdout, "its answer is no line of the check's")
-        # The question, the data, and then the list of releases: the data keeps its place, and its share of the
-        # check's time is taken before the list's.
+        self.assertIn("Asking raw.githubusercontent.com for the Antigravity Desktop compatibility data", done.stdout)
+        self.assertIn("compatibility: unavailable", done.stdout)
+        # The question, the data, and then the list of releases (v0.6.11): the refresh keeps its
+        # place, and its share of the check's time is taken before the list's.
         self.assertEqual(len(requests), 3, requests)
         method, uri, timeout = requests[1] if len(requests[1]) == 3 else [""] + requests[1]
-        self.assertEqual(uri, "https://127.0.0.1:1/codex_compat_advanced.json")
+        self.assertEqual(uri, "https://127.0.0.1:1/antigravity_compat.json")
         self.assertLessEqual(int(timeout), 30, "a share of the check's time, not the refresh's own 60 s")
         self.assertGreaterEqual(int(timeout), 5)
         self.assertEqual(requests[2][:2], ["Get", "https://127.0.0.1:1/releases/list"])
-        self.assertEqual(sorted(p.name for p in (home / "config").iterdir()), [],
-                         "nothing is kept from a host the script does not allow")
+        self.assertFalse((home / "config").exists(), "nothing the validator did not accept is kept")
 
 
 class ScriptTextTests(unittest.TestCase):
     TEXT = BOOTSTRAP.read_text(encoding="utf-8")
 
-    def test_nothing_of_the_registry_refresh_is_left(self):
-        for word in ("Update-CompatibilityData", "Get-CompatibilityExit", "ExitCompatibilityRefused", "$CompatibilityUrl",
-                     "compat-import", "src/antigravity_auto_resume/data/codex_compat.json", "'compatibility: '",
-                     "[switch]$Compatibility", "$Compatibility "):
-            with self.subTest(word):
-                self.assertNotIn(word, self.TEXT)
-
-    def test_the_update_check_asks_the_advanced_data_after_github_answered_and_before_it_answers(self):
+    def test_the_update_check_refreshes_after_github_answered_and_before_it_answers(self):
         check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {"):]
-        refresh = check.index("Update-AdvancedCompatibilityData -Home_ $installHome")
+        refresh = check.index("Update-CompatibilityData -Home_ $installHome")
         self.assertLess(check.index("$order = Compare-ProductVersion"), refresh)
         self.assertLess(refresh, check.index("if ($order -lt 0)"))
         self.assertLess(check.index("exit $ExitUnavailable"), refresh,
@@ -493,13 +533,13 @@ class ScriptTextTests(unittest.TestCase):
         check = self.TEXT[self.TEXT.index("if ($CheckOnly -or $Update) {"):]
         call = check[:check.index("if ($order -lt 0)")]
         self.assertIn("Get-CompatibilityTimeout -Elapsed $ScriptClock.Elapsed.TotalSeconds", call)
-        self.assertRegex(call, r"Update-AdvancedCompatibilityData -Home_ \$installHome `\s+-TimeoutSec ")
+        self.assertRegex(call, r"Update-CompatibilityData -Home_ \$installHome -TimeoutSec ")
 
     def test_the_host_is_named_where_the_fetch_is(self):
-        refresh = self.TEXT[self.TEXT.index("function Update-AdvancedCompatibilityData"):
-                            self.TEXT.index("function Test-Archive")]
+        refresh = self.TEXT[self.TEXT.index("function Update-CompatibilityData"):
+                            self.TEXT.index("function Get-CompatibilityExit")]
         self.assertLess(refresh.index("Step 'Asking raw.githubusercontent.com"),
-                        refresh.index("Get-Remote -Uri $AdvancedCompatibilityUrl"))
+                        refresh.index("Get-Remote -Uri $CompatibilityUrl"))
 
     def test_the_archive_download_keeps_its_three_hosts(self):
         self.assertIn("Get-Remote -Uri ($base + $name) -OutFile $zip -What 'The archive' -Count:$progressLines\n",
@@ -507,11 +547,12 @@ class ScriptTextTests(unittest.TestCase):
         self.assertRegex(self.TEXT, r"\[string\[\]\]\$Hosts = \$AllowedHosts")
 
     def test_nothing_is_piped_from_the_network_into_anything(self):
-        refresh = self.TEXT[self.TEXT.index("function Update-AdvancedCompatibilityData"):
-                            self.TEXT.index("function Test-Archive")]
+        refresh = self.TEXT[self.TEXT.index("function Update-CompatibilityData"):
+                            self.TEXT.index("function Get-CompatibilityExit")]
         self.assertNotIn("Invoke-Expression", refresh)
         self.assertNotIn("iex", refresh.lower().split())
-        self.assertNotIn("ConvertFrom-Json", refresh, "the download is never parsed here")
+        self.assertNotIn("ConvertFrom-Json", refresh[:refresh.index("& $Python")],
+                         "the download is never parsed here; the validator reads it")
 
 
 if __name__ == "__main__":

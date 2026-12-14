@@ -1,4 +1,14 @@
-// Desktop facts and the optional plugin-copy finding on the Diagnostics page.
+// Desktop facts and the optional plugin-copy finding on the Diagnostics page, and the Antigravity Desktop
+// compatibility data (the maintainer, 2026-12-14): its word for the Desktop version here - the word the watcher's gate
+// reads, so the card says the gate's word (J13) - the data in force by its sequence, and the refresh.
+//
+// The refresh is the only thing here that reaches the network, and only when its button is pressed: the bridge runs
+// this installation's own bootstrap (`-Compatibility`), which asks raw.githubusercontent.com for the one data file and
+// hands it to the validator (`controlcli compat-import`). It can take minutes, so it goes over the one-shot bridge
+// from a worker thread - never over the long-lived pipe the page is painted from. Every answer is said as itself:
+// refreshed, refused (and why), unavailable, incomplete, failed, and busy while an installation or a repair is
+// replacing the files it runs. Check for updates refreshes the data too, and says so here in the same words
+// (CompatibilityLine, ReportCompatibilityLine).
 
 using System;
 using System.Collections.Generic;
@@ -19,9 +29,33 @@ namespace AntigravityAutoResume
             TableLayoutPanel facts = Facts(card);
             compatOverall = Fact(facts, S("desktop.home", "Conversation folder"));
             compatEngine = Fact(facts, S("desktop.version", "Desktop version"));
+            compatWord = Fact(facts, S("desktop.compat", "Compatibility"));
+            compatSource = Fact(facts, S("compat.data", "Data in force"));
             compatServer = Fact(facts, S("desktop.relay", "Desktop relay"));
             compatData = Fact(facts, S("desktop.agy", "Quota CLI (agy)"));
-            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatServer, compatData);
+            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatWord, compatSource, compatServer, compatData);
+            // The refresh, at the card's bottom left as every card's button is, and beside it what it last answered.
+            var row = new SoftStack();
+            row.ColumnCount = 2;
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            row.AutoSize = true;
+            row.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            row.Dock = DockStyle.Fill;
+            row.Margin = Pad(0, LeadGap, 0, 0);
+            row.BackColor = Card;
+            compatButton = MakeButton(S("diag.compat_refresh", "Refresh compatibility data"), false, delegate { RefreshCompatibility(); });
+            compatButton.Margin = new Padding(0);
+            compatButton.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            compatButton.Enabled = busy == 0;
+            compatNote = Note();
+            compatNote.AutoSize = true;
+            compatNote.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            compatNote.Margin = Pad(Brand.SpaceM, 0, 0, 0);
+            compatNote.Text = compatSaid;
+            row.Controls.Add(compatButton, 0, 0);
+            row.Controls.Add(compatNote, 1, 0);
+            card.Controls.Add(row);
             ShowCompatibility();
             return card;
         }
@@ -92,10 +126,50 @@ namespace AntigravityAutoResume
             string unknown = S("diag.unknown", "unknown");
             string state = Str(view, "relay") ?? "unknown";
             compatOverall.Text = Mirror.Embed(Str(view, "home") ?? unknown);
-            compatEngine.Text = Str(view, "version") ?? unknown;
+            compatEngine.Text = view == null ? unknown : DesktopVersion(view, unknown);
             compatServer.Text = S("desktop.relay." + state, unknown);
             compatData.Text = view == null ? unknown : Equals(Get(view, "agy_found"), true)
                 ? S("check.found", "found") : S("check.not_found", "not found");
+            // Unknown until a view says otherwise, and never compatible for a word this window does not know.
+            string word = CompatState(Str(view, "compatibility"));
+            compatWord.Text = S("compat.state." + word, word.ToLowerInvariant());
+            compatSource.Text = view == null ? unknown : CompatData(Map(view, "compatibility_data"));
+        }
+
+        /// The Desktop's version and where it was read: the running app's executable, the default folder's, or none
+        /// (compat/probes.py) - any other word is none.
+        private string DesktopVersion(Dictionary<string, object> view, string unknown)
+        {
+            string version = Str(view, "version") ?? unknown;
+            string from = Str(view, "version_source");
+            if (from != "running" && from != "default_folder") from = "none";
+            string said = S("desktop.found." + from,
+                            from == "running" ? "running app" : from == "default_folder" ? "default folder" : "not found");
+            return S("desktop.version_from", "{version} ({source})").Replace("{source}", said)
+                   .Replace("{version}", Mirror.Embed(version));
+        }
+
+        /// A compatibility word as the view carries it (compat/desktopdata.py, CompatState): one of the six, and anything
+        /// else UNKNOWN, as the registry reads it - never shown as compatible (J13).
+        internal static string CompatState(string word)
+        {
+            if (word == "VERIFIED" || word == "CHECKED" || word == "COMPATIBLE" || word == "FAILED_HERE"
+                || word == "INCOMPATIBLE") return word;
+            return "UNKNOWN";
+        }
+
+        /// Which data is in force: the data bundled with this version, data refreshed from GitHub, or none, with its
+        /// sequence number.
+        private string CompatData(Dictionary<string, object> data)
+        {
+            if (data == null) return "-";
+            string source = Str(data, "source") ?? "none";
+            if (source != "cache" && source != "bundled") source = "none";
+            string said = S("compat.source." + source, source);
+            object sequence = Get(data, "sequence");
+            if (source == "none" || !(sequence is double)) return said;
+            return S("compat.source_sequence", "{source}, #{sequence}").Replace("{source}", said)
+                   .Replace("{sequence}", Mirror.Embed(((long)(double)sequence).ToString(CultureInfo.InvariantCulture)));
         }
 
         /// A count as the view carries it (a JSON number is a double here), written in digits whatever the language.
@@ -117,6 +191,147 @@ namespace AntigravityAutoResume
                 loadingCompat = false;
                 ApplyCompatibility(Ok(reply) ? Map(reply, "compatibility") : null);
             }, CardRead);
+        }
+
+        /// The refresh button: the data asked for once, from its one address, on the one-shot bridge from a worker thread
+        /// (see the note at the top). Every other action waits while it runs, as it does for any action here, and what it
+        /// answered is said beside the button.
+        private void RefreshCompatibility()
+        {
+            if (compatRefreshing) return;
+            compatRefreshing = true;
+            SetBusy(true);
+            SetCompatNote(S("diag.compat_refreshing", "Asking GitHub for the compatibility data..."));
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string outcome;
+                Dictionary<string, object> result;
+                RunCompatibilityRefresh(bridge, out outcome, out result);
+                MethodInvoker finish = delegate
+                {
+                    compatRefreshing = false;
+                    SetBusy(false);
+                    var view = Map(result, "compatibility");
+                    if (view != null) ApplyCompatibility(view);
+                    object sequence = Get(result, "sequence");
+                    SetCompatNote(CompatibilitySaid(outcome, sequence is double ? ((long)(double)sequence).ToString(CultureInfo.InvariantCulture) : "?",
+                                                    Str(result, "reason")));
+                    if (view == null) LoadCompatibility();
+                };
+                try { if (IsHandleCreated && !IsDisposed) BeginInvoke(finish); }
+                catch (Exception) { }
+            });
+        }
+
+        /// Runs the refresh and says which of six things happened. Busy first: an installation or a repair holds the
+        /// installer's lock while it replaces the files the refresh would run, so the lock is looked at - taken and let
+        /// go at once, never held for the refresh, so an installation that starts meanwhile is not turned away for it.
+        private static void RunCompatibilityRefresh(PersistentBridge bridge, out string outcome, out Dictionary<string, object> result)
+        {
+            outcome = "failed";
+            result = null;
+            try
+            {
+                using (var gate = new System.Threading.Mutex(false, "Local\\AntigravityAutoResume.Install"))
+                {
+                    bool free;
+                    try { free = gate.WaitOne(0); }
+                    catch (System.Threading.AbandonedMutexException) { free = true; }
+                    if (!free) { outcome = "busy"; return; }
+                    gate.ReleaseMutex();
+                }
+                Dictionary<string, object> reply = bridge.CallOnce("compat-refresh", null);
+                result = Ok(reply) ? Map(reply, "result") : null;
+                outcome = CompatibilityOutcome(reply);
+            }
+            catch (Exception) { outcome = "failed"; }
+        }
+
+        /// The refresh's answer from the bridge's reply: `refreshed`, `refused`, `unavailable` or `incomplete` as it said
+        /// it, and anything else - no reply, a refusal of the request, a word this window does not know - `failed`.
+        internal static string CompatibilityOutcome(Dictionary<string, object> reply)
+        {
+            if (!Ok(reply)) return "failed";
+            string answer = Str(Map(reply, "result"), "answer");
+            if (answer == "refreshed" || answer == "refused" || answer == "unavailable" || answer == "incomplete") return answer;
+            return "failed";
+        }
+
+        /// The `compatibility:` line an update check prints once github.com has answered - `refreshed <sequence>`,
+        /// `refused <reason>` or `unavailable` (scripts/bootstrap.ps1) - as those words, or null when there is none or
+        /// it says something else. The last one counts, as the `update:` line's does.
+        internal static string CompatibilityLine(string printed)
+        {
+            string line = null;
+            foreach (string raw in (printed ?? "").Replace("\r", "").Split('\n'))
+            {
+                string trimmed = raw.Trim();
+                if (trimmed.StartsWith("compatibility: ", StringComparison.Ordinal)) line = trimmed.Substring("compatibility: ".Length);
+            }
+            if (line == null) return null;
+            string[] words = line.Split(' ');
+            if (words.Length == 1 && words[0] == "unavailable") return "unavailable";
+            if (words.Length != 2) return null;
+            if (words[0] == "refreshed" && Plain(words[1], true)) return line;
+            if (words[0] == "refused" && Plain(words[1], false)) return line;
+            return null;
+        }
+
+        // A sequence number (digits), or a refusal's code (lower-case letters and underscores), one to forty long.
+        private static bool Plain(string word, bool digits)
+        {
+            if (word.Length == 0 || word.Length > 40) return false;
+            foreach (char c in word)
+                if (digits ? !(c >= '0' && c <= '9') : !((c >= 'a' && c <= 'z') || c == '_')) return false;
+            return true;
+        }
+
+        /// What the update check's `compatibility:` line said, on the card, in the refresh's own words - the second
+        /// request the check made, and its result - and the card read again, for the word the data in force says now.
+        private void ReportCompatibilityLine(string line)
+        {
+            if (line != null)
+            {
+                string[] words = line.Split(' ');
+                SetCompatNote(CompatibilitySaid(words[0], words[0] == "refreshed" ? words[1] : "?", words[0] == "refused" ? words[1] : null));
+            }
+            LoadCompatibility();
+        }
+
+        /// One sentence for what a refresh answered, from the refresh button or an update check.
+        internal string CompatibilitySaid(string outcome, string sequence, string reason)
+        {
+            if (outcome == "refreshed")
+                return S("diag.compat_refreshed", "Compatibility data #{sequence} is now in force.", "sequence", sequence);
+            if (outcome == "refused")
+                return S("diag.compat_refused", "The downloaded data was refused ({code}): {reason}. The data in force before still applies.")
+                       .Replace("{code}", Mirror.Embed(reason ?? "?")).Replace("{reason}", RefusedBecause(reason));
+            if (outcome == "unavailable")
+                return S("diag.compat_unavailable", "The compatibility data could not be fetched, so nothing was changed.");
+            if (outcome == "incomplete")
+                return S("diag.compat_incomplete",
+                         "Files this installation is made of are missing, so the data could not be refreshed. Install it again from the release archive.");
+            if (outcome == "busy")
+                return S("diag.compat_busy", "An installation or a repair is running. Refresh once it has finished.");
+            return S("diag.compat_failed", "The refresh did not finish, so nothing was changed.");
+        }
+
+        /// Why the validator refused a file, in plain words: one of four, for the codes it can give
+        /// (compat/desktopdata.py REFUSALS). The code itself is said beside it, for whoever asks for help with it.
+        private string RefusedBecause(string code)
+        {
+            if (code == "rollback") return S("compat.refused.rollback", "it is older than the data already in force");
+            if (code == "unreadable" || code == "not_a_json_file") return S("compat.refused.unreadable", "it could not be read");
+            if (code == "write_failed") return S("compat.refused.not_saved", "it could not be saved on this computer");
+            return S("compat.refused.invalid", "it is not valid compatibility data");
+        }
+
+        /// What the refresh last answered, beside its button: kept for a card built later, and said to a screen reader as
+        /// it changes (NoteLabel).
+        private void SetCompatNote(string text)
+        {
+            compatSaid = text ?? "";
+            if (compatNote != null) SetNote(compatNote, compatSaid);
         }
 
         private void LoadPluginCopy()

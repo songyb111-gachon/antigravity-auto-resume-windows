@@ -573,8 +573,11 @@ class BridgeTests(ControlTestCase):
             # Writes a redacted local file the user chose; it sends nothing anywhere.
             "diagnostics",
             # v0.6.5, the Compatibility Registry's read; since the runtime switch the Antigravity Desktop's
-            # facts (its home and relay), read only. The registry's import and refresh left with the registry.
-            "compatibility",
+            # facts (its home and relay), read only. Since the maintainer's word of 2026-12-14, the Desktop
+            # compatibility data's import, which validates one data file into this installation's refreshed copy,
+            # and the Diagnostics refresh, which runs this installation's own bootstrap to fetch that file. None of
+            # them sends anything to a conversation, and the data can only ever restrict what the watcher does.
+            "compatibility", "compat-import", "compat-refresh",
             # A read of several of the above at once, and the long-lived form of this
             # same command table - not a command of its own.
             "dashboard", "serve",

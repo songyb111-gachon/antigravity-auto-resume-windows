@@ -77,7 +77,7 @@ LISTS = {
     # #58's follow-up: app_server_unmatched - the Codex app runs and no server of its could be matched.
     # v0.6.26: usage_probe_broken_answer, _request and _start - which way a usage read broke - and
     # app_server_unmatched:named_engine - the engine set in Settings is not the one the app runs.
-    "machine.REASONS": ("set", 86, "72b0809747221b10"),
+    "machine.REASONS": ("set", 87, "e560849c7dfb1715"),
     # v0.6.11: postponed, held, hold_released and tier_set - a person's (or the objection window's)
     # later time, a hold, letting it go, and a conversation's tier - and observe only's would_send.
     # And dispatched_while_observing and unpostponed: one taken back for Observe only that ran all the

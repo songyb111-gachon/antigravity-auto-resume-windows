@@ -195,16 +195,44 @@ class CheckLeftOut(TypedDict):
     unchecked: int
 
 
+class DesktopCompatData(TypedDict):
+    """Which Desktop compatibility data is in force (compat/desktopdata.py): `bundled`, `cache` (refreshed from
+    GitHub) or `none`, and its sequence, None with none."""
+    source: str
+    sequence: int | None
+
+
 class DesktopView(TypedDict):
-    """Current Desktop facts. Home paths and relay identities are local-only."""
+    """Current Desktop facts. Home paths and relay identities are local-only. `version_source` is where the version
+    was read: the running app's executable, the default folder's, or none (compat/probes.py SOURCES).
+    `compatibility` is the Desktop compatibility data's word for the Desktop version (CompatState), the word the
+    engine's gate reads."""
     home_found: bool
     relay: str
     relay_reachable: bool
     app: str | None
     version: str | None
+    version_source: str
     agy_found: bool
+    compatibility: str
+    compatibility_data: DesktopCompatData
     home: NotRequired[str | None]
     identity: NotRequired[list[int | float] | None]
+
+
+class DesktopCompatImport(TypedDict):
+    """`compat-import`: whether the file became the refreshed copy, and if not, why (one code of REFUSALS)."""
+    imported: bool
+    reason: str | None
+    sequence: int | None
+
+
+class DesktopCompatRefresh(TypedDict):
+    """`compat-refresh`: what the bootstrap's refresh answered (RefreshAnswer), and the Desktop facts as they are now."""
+    answer: str
+    sequence: int | None
+    reason: str | None
+    compatibility: DesktopView
 
 
 class DetectionCheck(TypedDict):
@@ -501,6 +529,7 @@ class SchemaField(TypedDict):
 # Every contract, by name, for the test that holds each to the goldens.
 CONTRACTS = (RecordView, PendingRow, TimelineEvent, Receipt, UsageWindow, UsageReading, WatcherView,
              StatusSnapshot, DesktopView, Outcomes, Statistics, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
+             DesktopCompatData, DesktopCompatImport, DesktopCompatRefresh,
              StateAccessReply, HostAppPart, HostAppReply, PowerArmed, PowerShown, PowerLast, PowerView, PowerChoice, PowerOptions,
              PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckNotices, CheckLeftOut,
              DetectionCheck)

@@ -51,7 +51,14 @@ WHERE = {
     wire.Statistics: [("bridge:statistics", "result"), ("bridge:dashboard", "week")],
     wire.Outcomes: [("bridge:statistics", "result.outcomes"), ("bridge:dashboard", "week.outcomes")],
     wire.DesktopView: COMPAT + [("bridge:status", "status.desktop"), ("bridge:detection-check", "result.desktop"),
-                                ("bridge:dashboard", "status.desktop")],
+                                ("bridge:dashboard", "status.desktop"), ("bridge:compat-refresh", "result.compatibility")],
+    # The Antigravity Desktop compatibility data (the maintainer, 2026-12-14): the data in force each view names, the
+    # import's answer and the refresh's.
+    wire.DesktopCompatData: [(source, path + ".compatibility_data") for source, path in COMPAT]
+                            + [("bridge:status", "status.desktop.compatibility_data"),
+                               ("bridge:compat-refresh", "result.compatibility.compatibility_data")],
+    wire.DesktopCompatImport: [("bridge:compat-import", "result")],
+    wire.DesktopCompatRefresh: [("bridge:compat-refresh", "result")],
     wire.SchemaField: [("bridge:describe", "schema[]")],
     # v0.6.11: Custom... - what a drop-down takes of a person's own.
     wire.OwnValue: [("bridge:describe", "schema[].custom")],

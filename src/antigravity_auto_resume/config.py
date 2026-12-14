@@ -96,6 +96,9 @@ class Paths:
         # writes neither and its views never read them; an older installation's copies are left as they are.
         self.compat_report_file = self.state_dir / "compatibility.json"
         self.compat_cache_file = self.state_dir / "compat-cache.json"
+        # The Antigravity Desktop compatibility data a refresh brought (compat/desktopdata.py; the maintainer, 2026-12-14),
+        # written only by `controlcli compat-import` and used only while its sequence is newer than the bundled data's.
+        self.desktop_compat_file = self.state_dir / "desktop-compat.json"
         # v0.6.8: when a person last saw a failure on the icon or the Dashboard (control.acknowledge_failure).
         self.failure_seen_file = self.state_dir / "failure-seen.json"
         # v0.6.11: the status file for other tools, written only while the setting is on (statusfile.py).
@@ -239,11 +242,12 @@ class Paths:
         names = ["state.sqlite", "state.sqlite-journal", "state.sqlite-wal", "state.sqlite-shm", "settings.json",
                  "compatibility.json", "compat-cache.json", "failure-seen.json", "status.json",
                  "power-action.json", "split-chains.json", "once-words.json", "edition-left.txt", "codex-layout.json",
-                 "selfcheck.json"]
+                 "selfcheck.json", "desktop-compat.json"]
         files = [self.state_dir / name for name in names]
         for pattern in ("settings.*.tmp", "compatibility.*.tmp", "compat-cache.*.tmp", "failure-seen.*.tmp",
                         "status.*.tmp", "power-action.*.tmp", "split-chains.*.tmp", "once-words.*.tmp",
-                        "edition-left.*.tmp", "codex-layout.*.tmp", "selfcheck.*.tmp", "settings.unreadable-*.json"):
+                        "edition-left.*.tmp", "codex-layout.*.tmp", "selfcheck.*.tmp", "desktop-compat.*.tmp",
+                        "settings.unreadable-*.json"):
             files += [p for p in sorted(self.state_dir.glob(pattern))
                       if not is_link(p) and self.confined(p)]
         return files + self.owned_advanced_files() + [self.state_dir / OWNER_MARKER]

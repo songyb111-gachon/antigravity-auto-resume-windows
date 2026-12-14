@@ -4,9 +4,11 @@ Until the runtime switch this module held the Codex Compatibility Registry's sur
 `compat-import` and `compat-refresh`, `compat --import`, the counts others report, the refresh the bootstrap makes
 and the bundled data the release carries. The registry left the standard edition with the Codex adapters (it is
 the advanced edition's alone, advanced/tests/test_compat.py and its neighbours), and what is held here is what the
-standard edition still shows: the bridge's `compatibility` and the command line's `compat` read the Antigravity
-Desktop's home and relay, MCP's `get_status` carries them without a local path, and no MCP tool, no command and
-no setting a model may change can refresh, import or fetch anything.
+standard edition shows: the bridge's `compatibility` and the command line's `compat` read the Antigravity
+Desktop's home and relay, and - since the maintainer's word of 2026-12-14 - the Desktop compatibility data's word for
+its version (compat/desktopdata.py); MCP's `get_status` carries them without a local path. The data is refreshed
+only through the bridge's `compat-refresh` and `compat-import` (the Diagnostics page's button, and the update check's
+second request), as v0.6.26's was: no MCP tool and no setting a model may change can refresh, import or fetch it.
 """
 from __future__ import annotations
 
@@ -28,6 +30,8 @@ import srcscan  # noqa: E402
 from antigravity_auto_resume import config, control, controlcli, diagnostics, mcpserver, settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+BUNDLED_SEQUENCE = json.loads((ROOT / "src" / "antigravity_auto_resume" / "data" / "antigravity_compat.json")
+                              .read_text(encoding="utf-8"))["sequence"]
 
 
 class Home(unittest.TestCase):
@@ -63,6 +67,9 @@ class BridgeTests(Home):
         view = reply["compatibility"]
         self.assertEqual((view["relay"], view["relay_reachable"], view["identity"]), ("off", False, None))
         self.assertNotIn("capabilities", view)
+        # No Desktop found here, so no version to look up: unknown, never compatible (J13), by the bundled data.
+        self.assertEqual(view["compatibility"], "UNKNOWN")
+        self.assertEqual(view["compatibility_data"]["source"], "bundled")
 
     def test_the_desktop_view_ignores_a_saved_codex_report(self):
         """A `compatibility.json` an older installation's watcher left is never read into the view."""
@@ -80,14 +87,21 @@ class BridgeTests(Home):
         for bad in ("true", 1, None, []):
             self.assertIs(self.dispatch("compatibility", {"live": bad})["ok"], False, bad)
 
-    def test_the_command_is_reachable_the_same_two_ways_and_the_registry_ones_are_gone(self):
+    def test_the_commands_are_reachable_the_same_two_ways(self):
         parser = controlcli.build_parser()
-        self.assertIn("compatibility", controlcli.WITH_ARGUMENT)
-        parser.parse_args(["compatibility"])
-        for gone in ("compat-import", "compat-refresh"):
-            with self.subTest(gone):
-                self.assertNotIn(gone, controlcli.WITH_ARGUMENT)
-                self.assertIs(self.dispatch(gone)["ok"], False)
+        for command in ("compatibility", "compat-import", "compat-refresh"):
+            with self.subTest(command):
+                self.assertIn(command, controlcli.WITH_ARGUMENT)
+                parser.parse_args([command])
+        self.assertEqual(parser.parse_args(["compat-import", "--file", "x.json"]).file, "x.json")
+
+    def test_an_import_names_a_file_or_is_refused(self):
+        for payload in ({}, {"path": 3}, {"path": ""}):
+            with self.subTest(payload=payload):
+                self.assertIs(self.dispatch("compat-import", payload)["ok"], False)
+        missing = self.dispatch("compat-import", {"path": str(self.root / "missing.json")})
+        self.assertEqual(missing["result"]["imported"], False)
+        self.assertEqual(missing["result"]["reason"], "unreadable")
 
 
 class CommandLineTests(Home):
@@ -121,7 +135,14 @@ class CommandLineTests(Home):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out), {"home": str(self.desktop), "relay": "off", "identity": None,
                                            "home_found": self.desktop.is_dir(), "relay_reachable": False,
-                                           "app": None, "version": None, "agy_found": False})
+                                           "app": None, "version": None, "version_source": "none",
+                                           "agy_found": False,
+                                           "compatibility": "UNKNOWN",
+                                           "compatibility_data": {"source": "bundled", "sequence": BUNDLED_SEQUENCE}})
+        code, out = self.cli("compat")
+        self.assertIn("compatibility    : UNKNOWN (data bundled #%d)" % BUNDLED_SEQUENCE, out)
+        # No Desktop executable running or in the default folder here: the version is unread, and says so.
+        self.assertIn("Antigravity app  : unavailable (not found)", out)
 
     def test_compat_takes_no_registry_document(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -148,7 +169,9 @@ class McpTests(Home):
         status = self.call("get_status")["structuredContent"]
         summary = status["watcher"]["compatibility"]
         self.assertEqual(summary, status["desktop"])
-        self.assertEqual(set(summary), {"home_found", "relay", "relay_reachable", "app", "version", "agy_found"})
+        self.assertEqual(set(summary), {"home_found", "relay", "relay_reachable", "app", "version", "version_source",
+                                        "agy_found", "compatibility", "compatibility_data"})
+        self.assertEqual(set(summary["compatibility_data"]), {"source", "sequence"})
         self.assertEqual((summary["relay"], summary["relay_reachable"]), ("off", False))
         for leak in ("codex-cli", str(self.paths.home), str(self.desktop)):
             self.assertNotIn(leak, json.dumps(status))
@@ -162,13 +185,22 @@ class McpTests(Home):
             for forbidden in ("compat-import", "compat-refresh", "run_refresh", "import_document",
                               "bootstrap.ps1"):
                 self.assertNotIn(forbidden, source)
-        # ...and the whole package: since the registry left, none of these words is anywhere in it, so
-        # a refresh or an import brought back into any module is seen.
-        for forbidden in ("compat-import", "run_refresh", "import_document", "bootstrap.ps1"):
+        # ...and the whole package: the Desktop data's refresh and import live in the bridge and the data's own
+        # module and nowhere else, so a refresh or an import brought into any other module is seen.
+        for forbidden in ("compat-import", "bootstrap.ps1"):
+            with self.subTest(forbidden):
+                self.assertLessEqual(srcscan.holders(forbidden),
+                                     {"antigravity_auto_resume/controlcli.py", "antigravity_auto_resume/config.py",
+                                      "antigravity_auto_resume/compat/desktopdata.py",
+                                      # the reply shapes written as types, which no installation ships
+                                      "antigravity_auto_resume/control/wire.py"})
+        for forbidden in ("run_refresh", "import_document"):
             with self.subTest(forbidden):
                 self.assertEqual(srcscan.holders(forbidden), set())
-        # `compat-refresh` is still the CSS class of a help paragraph in the panel's assets, and nothing else.
-        self.assertLessEqual({holder.split("/")[1] for holder in srcscan.holders("compat-refresh")}, {"mcp"})
+        # `compat-refresh` is the bridge's command (and its reply's type, control/wire.py), and the CSS class of a
+        # help paragraph in the panel's assets.
+        self.assertLessEqual({holder.split("/")[1] for holder in srcscan.holders("compat-refresh")},
+                             {"mcp", "controlcli.py", "control"})
 
     def test_no_experimental_setting_can_ever_be_offered_to_a_model(self):
         """M9, for v0.6.11's opt-ins. The schema is generated from the settings module, so a

@@ -1,0 +1,117 @@
+{
+  "command": "compat-refresh",
+  "cases": [
+    {
+      "case": "the data was refreshed",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "result": {
+          "answer": "refreshed",
+          "sequence": 2,
+          "reason": null,
+          "compatibility": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "version_source": "none",
+            "agy_found": false,
+            "compatibility": "UNKNOWN",
+            "compatibility_data": {
+              "source": "bundled",
+              "sequence": 1
+            },
+            "home": "<scratch>\\desktop",
+            "identity": null
+          }
+        }
+      }
+    },
+    {
+      "case": "the data was refused",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "result": {
+          "answer": "refused",
+          "sequence": null,
+          "reason": "rollback",
+          "compatibility": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "version_source": "none",
+            "agy_found": false,
+            "compatibility": "UNKNOWN",
+            "compatibility_data": {
+              "source": "bundled",
+              "sequence": 1
+            },
+            "home": "<scratch>\\desktop",
+            "identity": null
+          }
+        }
+      }
+    },
+    {
+      "case": "the data could not be fetched",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "result": {
+          "answer": "unavailable",
+          "sequence": null,
+          "reason": null,
+          "compatibility": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "version_source": "none",
+            "agy_found": false,
+            "compatibility": "UNKNOWN",
+            "compatibility_data": {
+              "source": "bundled",
+              "sequence": 1
+            },
+            "home": "<scratch>\\desktop",
+            "identity": null
+          }
+        }
+      }
+    },
+    {
+      "case": "a line that disagrees with its exit code",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "result": {
+          "answer": "failed",
+          "sequence": null,
+          "reason": null,
+          "compatibility": {
+            "home_found": true,
+            "relay": "off",
+            "relay_reachable": false,
+            "app": null,
+            "version": null,
+            "version_source": "none",
+            "agy_found": false,
+            "compatibility": "UNKNOWN",
+            "compatibility_data": {
+              "source": "bundled",
+              "sequence": 1
+            },
+            "home": "<scratch>\\desktop",
+            "identity": null
+          }
+        }
+      }
+    }
+  ]
+}

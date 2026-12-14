@@ -547,7 +547,7 @@ foreach ($case in (ConvertFrom-Json $env:CAR_UPDATES).PSObject.Properties) {
     foreach ($line in ($case.Value[0] -split "`n")) { $body += ("Write-Host " + ($line | ConvertTo-Json)) }
     $body += ('exit ' + $case.Value[1])
     [IO.File]::WriteAllText($script, ($body -join "`r`n"), (New-Object Text.UTF8Encoding $false))
-    $arguments = [object[]]@($work, $script, '-Update', 60000, $null, $null, $null, $null, $null, $null)
+    $arguments = [object[]]@($work, $script, '-Update', 60000, $null, $null, $null, $null, $null, $null, $null)
     $null = $run.Invoke($null, $arguments)
     $out.updates[$case.Name] = @($arguments[4], $arguments[5], $arguments[6])
     $out.handed[$case.Name] = $handedCode.GetValue($null)

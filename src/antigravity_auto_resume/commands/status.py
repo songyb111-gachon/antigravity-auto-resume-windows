@@ -70,6 +70,10 @@ DOCTOR_CHECKS = 8
 PROBLEM = "health check     : problem - "
 
 
+# Where the app's version was read (compat/probes.py SOURCES).
+_FOUND = {"running": "running app", "default_folder": "default folder", "none": "not found"}
+
+
 def _desktop_lines(app):
     """The local Desktop home, relay and history. Neither the app nor the CLI is started."""
     home = app.desktop_home
@@ -78,9 +82,14 @@ def _desktop_lines(app):
     state, identity = view["relay"], view["identity"]
     yield "Desktop relay    : %s (%s)" % (state, "reachable" if view["relay_reachable"] else "not reachable"), False
     identity_word = "pid %d, started %s" % (identity[0], format_local(identity[1])) if identity else "unavailable"
-    yield ("relay identity   : %s\nAntigravity app  : %s\nQuota CLI (agy)  : %s" %
-           (identity_word, "Antigravity " + view["version"] if view["version"] else "unavailable",
-            "found" if view["agy_found"] else "not found")), False
+    # With the app's version, the word the engine's gate reads for it and the data that said it (compat/desktopdata.py):
+    # one check of the doctor's count (DOCTOR_CHECKS), as the app's version always was.
+    data = view["compatibility_data"]
+    yield ("relay identity   : %s\nAntigravity app  : %s\nQuota CLI (agy)  : %s\ncompatibility    : %s (data %s%s)" %
+           (identity_word, ("Antigravity %s (%s)" % (view["version"], _FOUND[view["version_source"]])
+                            if view["version"] else "unavailable (%s)" % _FOUND[view["version_source"]]),
+            "found" if view["agy_found"] else "not found", view["compatibility"], data["source"],
+            " #%d" % data["sequence"] if data["sequence"] is not None else "")), False
     if home is None or not desktop.summaries_db(home).is_file():
         yield "local history    : unavailable", False
     else:

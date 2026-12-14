@@ -314,7 +314,12 @@ class Server:
         desktop = status.get("desktop")
         if isinstance(desktop, dict):
             public = {key: desktop[key] for key in ("home_found", "relay", "relay_reachable",
-                                                    "app", "version", "agy_found")}
+                                                    "app", "version", "agy_found",
+                                                    # Where the version was read: a code, never the path.
+                                                    "version_source",
+                                                    # The gate's word for that version, and its data's sequence:
+                                                    # codes and a number only (G8).
+                                                    "compatibility", "compatibility_data") if key in desktop}
             status = dict(status, desktop=public, watcher=dict(status["watcher"], compatibility=public))
         return status
 

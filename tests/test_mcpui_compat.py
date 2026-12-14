@@ -1,4 +1,5 @@
-"""The settings panel draws current Desktop facts from the MCP status."""
+"""The settings panel draws current Desktop facts from the MCP status, with the Desktop compatibility data's word for
+the Desktop version and the data in force (the maintainer, 2026-12-14). It shows them; it never refreshes them."""
 from __future__ import annotations
 
 import json
@@ -94,6 +95,45 @@ class CardTests(unittest.TestCase):
         ])
         self.assertEqual(seen["buttons"], 0)
 
+    def test_the_compatibility_word_and_the_data_in_force_are_drawn_beside_the_version(self):
+        words = l10n.catalog("ko")
+        data = with_desktop(compatibility="INCOMPATIBLE", compatibility_data={"source": "cache", "sequence": 4})
+        data["settings"]["interface_language"] = "ko"
+        seen = page(data, locale="ko")
+        self.assertEqual([row[:2] for row in seen["rows"]][1:4], [
+            [words["desktop.version"], "2.38.0"],
+            [words["desktop.compat"], words["compat.state.INCOMPATIBLE"]],
+            [words["compat.data"], words["compat.source_sequence"].replace("{source}", words["compat.source.cache"])
+             .replace("{sequence}", "4")],
+        ])
+
+    def test_the_version_says_where_it_was_read(self):
+        """The running app's executable, the default folder's, or none (compat/probes.py find_desktop); a word the
+        panel does not know is none, and a server that sends no source is drawn as before."""
+        words = l10n.catalog("ko")
+        for version, source, said in (("2.38.0", "running", "desktop.found.running"),
+                                      ("2.38.0", "default_folder", "desktop.found.default_folder"),
+                                      (None, "none", "desktop.found.none"),
+                                      ("2.38.0", "somewhere_new", "desktop.found.none")):
+            with self.subTest(source=source):
+                data = with_desktop(version=version, version_source=source)
+                data["settings"]["interface_language"] = "ko"
+                rows = [row[:2] for row in page(data, locale="ko")["rows"]]
+                self.assertEqual(rows[1], [words["desktop.version"], words["desktop.version_from"].replace(
+                    "{version}", version or words["diag.unknown"]).replace("{source}", words[said])])
+        self.assertEqual(words["desktop.version_from"].replace("{version}", "2.38.0").replace(
+            "{source}", words["desktop.found.running"]), "2.38.0 (실행 중인 앱)")
+
+    def test_a_word_the_panel_does_not_know_is_unknown_never_compatible(self):
+        for word, data in (("SOMETHING_NEW", {"source": "bundled", "sequence": 1}), ("COMPATIBLE", None)):
+            with self.subTest(word):
+                seen = page(with_desktop(compatibility=word, compatibility_data=data))
+                rows = [row[:2] for row in seen["rows"]]
+                if word == "COMPATIBLE":
+                    self.assertEqual(rows[3], [ENGLISH["compat.data"], ENGLISH["compat.source.none"]])
+                else:
+                    self.assertEqual(rows[2], [ENGLISH["desktop.compat"], ENGLISH["compat.state.UNKNOWN"]])
+
 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
 class FromTheServerTests(unittest.TestCase):
@@ -117,10 +157,12 @@ class FromTheServerTests(unittest.TestCase):
         ctl = control.Control(paths)
         with patch.object(control.Control, "watcher_running", return_value=True), \
              patch.object(control.Control, "startup_enabled", return_value=False), \
+             patch.object(probes, "find_desktop", return_value=probes.DesktopFound(
+                 Path(folder.name) / "Antigravity.exe", probes.RUNNING)), \
              patch.object(probes, "desktop_version", return_value="2.38.0"):
             data = mcpserver.Server(ctl)._snapshot()
         view = data["status"]["watcher"]["compatibility"]
-        self.assertEqual(view["version"], "2.38.0")
+        self.assertEqual((view["version"], view["version_source"]), ("2.38.0", "running"))
         self.assertFalse(view["relay_reachable"])
         data["system_language"] = "en"
         with patch.object(subprocess, "run", REAL_RUN):
@@ -129,10 +171,18 @@ class FromTheServerTests(unittest.TestCase):
         self.assertEqual(seen["chip"], ENGLISH["desktop.relay.off"])
         self.assertEqual([row[:2] for row in seen["rows"]], [
             [ENGLISH["desktop.home"], ENGLISH["check.found" if view["home_found"] else "check.not_found"]],
-            [ENGLISH["desktop.version"], "2.38.0"],
+            # The version and where it was read (compat/probes.py find_desktop): the running app's executable.
+            [ENGLISH["desktop.version"], ENGLISH["desktop.version_from"].replace("{version}", "2.38.0").replace(
+                "{source}", ENGLISH["desktop.found.running"])],
+            # Every readable version is compatible by the bundled data (the maintainer, 2026-12-14).
+            [ENGLISH["desktop.compat"], ENGLISH["compat.state.COMPATIBLE"]],
+            [ENGLISH["compat.data"], ENGLISH["compat.source_sequence"].replace(
+                "{source}", ENGLISH["compat.source.bundled"]).replace("{sequence}",
+                                                                     str(view["compatibility_data"]["sequence"]))],
             [ENGLISH["desktop.relay"], ENGLISH["desktop.relay.off"]],
             [ENGLISH["desktop.agy"], ENGLISH["check.not_found"]],
         ])
+        self.assertEqual(view["compatibility_data"]["source"], "bundled")
         self.assertEqual(seen["buttons"], 0)
 
 class ReadOnlyTests(unittest.TestCase):

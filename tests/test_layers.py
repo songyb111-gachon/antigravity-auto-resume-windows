@@ -111,6 +111,9 @@ LAYER = {_q(name): layer for layer, names in {
                  # v0.6.10-alpha: compat.py and compatio.py became compat/. The registry left with the Codex
                  # adapters; the Desktop's version and view stayed (compat.probes, compat.views).
                  "compat.probes", "compat.views",
+                 # The Antigravity Desktop compatibility data: its reader, the copy in force, the verdict, the import
+                 # and the refresh (the maintainer, 2026-12-14).
+                 "compat.desktopdata",
                  # Step 7: the registry's atomic JSON writer and path digest, which outlived it.
                  "jsonfile",
                  "pwsh", "notify", "notice_uris", "notice_presence", "tray_place",
@@ -368,6 +371,14 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("config", "settings"): ("cost", "nearly everything imports config; the settings schema, and the "
                                      "catalogs behind it, load only when settings are read or written"),
     ("controlcli", "diagnostics"): ("cost", "the diagnostics command only"),
+    # Which Desktop executable the version is read from: the running app's processes asked their image, and the
+    # signature checked, only when the version is read (compat/probes.py find_desktop).
+    ("compat.probes", "antigravity"): ("cost", "load the Desktop adapters only to check a Desktop executable's signature"),
+    ("compat.probes", "antigravity.binary"): ("cost", "the Desktop executable's signer, checked only when it is read"),
+    ("compat.probes", "win"): ("cost", "load the Win32 layer only to list the running Desktop's executables"),
+    ("compat.probes", "win.kernel"): ("cost", "the running Desktop's image paths, asked only when the version is read"),
+    ("controlcli", "compat"): ("cost", "the package of the Desktop compatibility data, only for its import and refresh"),
+    ("controlcli", "compat.desktopdata"): ("cost", "the Desktop compatibility data's import and refresh commands only"),
     ("controlcli", "interface"): ("cost", "the strings request only: the window's catalogue"),
     ("mcp.server", "mcp.panel"): ("cost", "the panel's page, only when Codex reads the resource"),
     ("notify", "reasons"): ("cost", "a reason's label, for a transient toast only"),

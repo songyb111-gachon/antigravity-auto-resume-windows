@@ -13,6 +13,12 @@ the machine as CI's runner is - no Codex app, no engine - unless the test asks f
 that stands in for pairing.inventory or for processes_named puts its own stand-in in front of the guard, as it always
 did, and nothing changes for it.
 
+**Nor this PC's Antigravity Desktop** (the Antigravity port): win/kernel.images_named is the one read under
+compat/probes.py find_desktop, which chooses the Desktop executable the compatibility verdict reads by asking the
+running Antigravity.exe processes their image and checking each file's signature. Unless the test asks for this PC's
+own (`real()`), the guard answers that no such process runs - without taking the snapshot at all - so no test lists
+the maintainer's Desktop processes or reads the signature of the maintainer's Desktop executable.
+
 **Loaded by every run**, as tests/no_real_toast.py is: tests/sitecustomize.py installs it in any interpreter that has
 tests/ on its path, and scripts/test_parts.py in the process that runs a suite. It imports nothing until the module it
 guards is imported, and never raises out of install().
@@ -30,6 +36,8 @@ GUARDED_MODULE = "antigravity_auto_resume.win.kernel"
 HIDDEN = frozenset({"chatgpt.exe", "codex.exe"})
 # The Codex app's package family, compared without case: its folders are hidden as its processes are.
 HIDDEN_FAMILY = "openai.codex_"
+# The program files images_named is never asked of in a test, compared without case.
+HIDDEN_IMAGES = HIDDEN | {"antigravity.exe"}
 MARK = "_no_real_codex"
 
 _state = {"installed": False, "real": 0}
@@ -67,8 +75,24 @@ def _guard_packages(module) -> None:
     module.package_roots = guarded
 
 
+def _guard_images(module) -> None:
+    named = getattr(module, "images_named", None)
+    if named is None or getattr(named, MARK, False):
+        return
+
+    @functools.wraps(named)
+    def guarded(name):
+        if _state["real"] <= 0 and str(name).casefold() in HIDDEN_IMAGES:
+            return []
+        return named(name)
+
+    setattr(guarded, MARK, True)
+    module.images_named = guarded
+
+
 def _guard_kernel(module) -> None:
     _guard_packages(module)
+    _guard_images(module)
     listed = getattr(module, "processes_named", None)
     if listed is None or getattr(listed, MARK, False):
         return
@@ -128,7 +152,8 @@ def install() -> bool:
     try:
         if GUARDED_MODULE in sys.modules:
             kernel = sys.modules[GUARDED_MODULE]
-            originals = {name: getattr(kernel, name, None) for name in ("processes_named", "package_roots")}
+            originals = {name: getattr(kernel, name, None)
+                         for name in ("processes_named", "package_roots", "images_named")}
             _guard_kernel(kernel)
             # A module that took the read by name before the guard came takes the guarded one now.
             pairing = sys.modules.get("antigravity_auto_resume.codex.pairing")

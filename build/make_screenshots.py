@@ -280,6 +280,7 @@ def _read_fixture() -> dict:
                 patch.object(time, "time", return_value=POPUP_NOW), \
                 patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve()),
                                         "ANTIGRAVITY_HOME": str(workspace / "desktop"),
+                                        "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
                                         config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}), \
                 _registry_stand_in():
             os.environ.pop(config.ENV_AGY_EXE, None)
@@ -2994,11 +2995,12 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
         # And the window's bridge answers where the watcher and it run (control/tools.py host_app) as the envelope's
         # pinned installation does, outside every app: the pictures are made from inside Claude desktop, whose
         # descendants a live walk finds inside it, and the capture's mutex holder is no watcher the walk can place
-        # (ANTIGRAVITY_AR_STILL_HOST, read by that one answer alone).
+        # (ANTIGRAVITY_AR_STILL_HOST, read by that one answer alone). The Desktop it reports is pinned the same way
+        # (ANTIGRAVITY_AR_STILL_DESKTOP, compat/views.py): the running app's, at STILL_DESKTOP, and never this PC's own.
         environment = dict(os.environ, CODEX_HOME=str(codex), LOCALAPPDATA=str(local.resolve()),
                            ANTIGRAVITY_HOME=str(workspace / "desktop"),
                            ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK),
-                           ANTIGRAVITY_AR_STILL_HOST="outside")
+                           ANTIGRAVITY_AR_STILL_DESKTOP=STILL_DESKTOP, ANTIGRAVITY_AR_STILL_HOST="outside")
         for override in (config.ENV_HOME, config.ENV_AGY_EXE):
             environment.pop(override, None)
         holder = subprocess.Popen(
@@ -3268,6 +3270,10 @@ def shown_path(path) -> str:
 # user's own Codex home or installation.
 ENVELOPE_NOW = POPUP_NOW
 ENVELOPE_PID = 4242
+# The Desktop every picture reports (compat/views.py STILL_DESKTOP): found where the running app runs it, at the
+# version this port's measurements were made on, as tests/wiregolden.py pins it - so
+# no capture looks at the Desktop on the PC it runs on, and the Diagnostics page reads the same everywhere.
+STILL_DESKTOP = "2.38.0"
 # The reads that paint the photographed pages, as the window names them: its words
 # (`SettingsApp.AskStrings`), the Settings page's schema and values, the status line, the
 # Dashboard's one-round-trip snapshot (Overview, Pending, History), the Statistics page at
@@ -3487,6 +3493,7 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
         # Put back whole when the envelope is done, including the two removed here.
         stack.enter_context(patch.dict(os.environ, {"CODEX_HOME": str(codex),
                                                     "ANTIGRAVITY_HOME": str(workspace / "desktop"),
+                                                    "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
                                                     "LOCALAPPDATA": str(local.resolve()),
                                                     config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}))
         for override in (config.ENV_HOME, config.ENV_AGY_EXE):

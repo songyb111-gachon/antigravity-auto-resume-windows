@@ -13,6 +13,8 @@ from unittest.mock import MagicMock, patch
 
 from antigravity_auto_resume import cli, config, controlcli, homes, settings, startup
 from antigravity_auto_resume.antigravity import paths, relay, usage
+from antigravity_auto_resume.compat import desktopdata
+from antigravity_auto_resume.compat.desktopdata import DesktopVerdict
 from antigravity_auto_resume.control import Control
 from antigravity_auto_resume.domain.ids import interruption_id, record_markers
 from antigravity_auto_resume.runtime.app import App
@@ -55,6 +57,12 @@ class DesktopRuntimeTests(unittest.TestCase):
         stack.enter_context(patch.object(App, "_notifier", return_value=lambda *_args: False))
         stack.enter_context(patch.object(App, "_start_tray", return_value=None))
         stack.enter_context(patch.object(App, "_wait_for", return_value="stop"))
+        # The Desktop version the compatibility data's word is for (compat/desktopdata.py): readable here, as a
+        # Desktop installed where the probe looks is; None when a test makes it unreadable.
+        self.desktop_version = "2.38.0"
+        stack.enter_context(patch.object(App, "desktop_verdict", property(
+            lambda app: DesktopVerdict(app.paths, version=lambda: self.desktop_version,
+                                       executable=lambda: None))))
         build_engine = App.engine
 
         def with_clock(app, store, **kwargs):
@@ -356,6 +364,107 @@ class DesktopRuntimeTests(unittest.TestCase):
             self.assertIsNone(row["submitted_at"])
         self.assert_no_codex()
         self.send.assert_not_called()
+
+    def due_and_tick(self):
+        """One tick past the stop's reset with the relay on, in a store and engine the test then looks into."""
+        store = self.enterContext(self.app.open_store())
+        self.app._home_lock = self.enterContext(self.app.home_lock())
+        engine = self.app.engine(store)
+        engine.tick()
+        self.now = RESET_EPOCH + 61
+        self.relay_on()
+        engine.tick()
+        return store, engine
+
+    def plant_data(self, sequence, versions):
+        """A refreshed data file on this installation, as `compat-import` keeps it."""
+        bundled = json.loads(desktopdata.BUNDLED_DESKTOP_DATA.read_text(encoding="utf-8"))
+        source = self.product.home / "planted.json"
+        source.write_text(json.dumps(dict(bundled, sequence=bundled["sequence"] + sequence, versions=versions)),
+                          encoding="utf-8")
+        self.assertTrue(desktopdata.import_desktop_data(self.product, source)["imported"])
+
+    def test_a_readable_version_is_compatible_by_todays_data_and_is_sent(self):
+        self.assertEqual(self.app.engine_state(), "structurally_compatible")
+        _store, _engine = self.due_and_tick()
+        self.send.assert_called_once()
+        self.assert_no_codex()
+
+    def test_a_version_the_data_names_incompatible_holds_every_send_with_its_own_reason(self):
+        for word in ("INCOMPATIBLE", "FAILED_HERE"):
+            with self.subTest(word):
+                self.plant_data(1 if word == "INCOMPATIBLE" else 2, {"2.38.0": word})
+                self.assertEqual(self.app.engine_state(), word.lower())
+        self.plant_data(3, {"2.38.0": "INCOMPATIBLE"})
+        store, engine = self.due_and_tick()
+        waiting, = store.records_in(("waiting_for_app",), home_key=engine.home_key)
+        self.assertEqual(waiting["last_error"], "engine_incompatible")
+        self.send.assert_not_called()
+        # Another version the same data does not name is its default's, and is sent.
+        self.desktop_version = "2.39.0"
+        self.now = waiting["next_retry_at"] + 1
+        self.relay_on()
+        engine.tick()
+        self.send.assert_called_once()
+        self.assert_no_codex()
+
+    def test_a_version_that_cannot_be_read_is_unknown_and_sends_nothing(self):
+        """J13: an unknown version is never treated as compatible. v0.6.26's gate held an engine it could not vouch
+        for (`unknown`, engine_unknown) until it could."""
+        self.desktop_version = None
+        self.assertEqual(self.app.engine_state(), "unknown")
+        store, engine = self.due_and_tick()
+        waiting, = store.records_in(("waiting_for_app",), home_key=engine.home_key)
+        self.assertEqual(waiting["last_error"], "engine_unknown")
+        self.send.assert_not_called()
+        self.assertEqual(controlcli.dispatch(Control(self.product), "compatibility", {})["compatibility"]
+                         ["compatibility"], "UNKNOWN")
+        self.assert_no_codex()
+
+    def discovered(self, running, signed, default=None):
+        """The verdict over the real discovery (compat/probes.py find_desktop) with a made-up process list, signature
+        check and default folder - no real process is listed and no real signature read - and each executable's
+        version read from a map."""
+        from antigravity_auto_resume.compat import probes
+
+        versions = {}
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        for name, version in running.items():
+            exe = root / name / "Antigravity.exe"
+            exe.parent.mkdir()
+            exe.write_bytes(b"MZ")
+            versions[exe] = version
+        files = {name: root / name / "Antigravity.exe" for name in running}
+        self.enterContext(patch.object(probes, "running_desktops",
+                                       return_value=[str(files[name]) for name in running if name != default]))
+        self.enterContext(patch.object(probes, "signed_desktop", side_effect=lambda path: Path(path) in
+                                       {files[name] for name in signed}))
+        self.enterContext(patch.object(probes, "default_executable",
+                                       return_value=files[default] if default else None))
+        self.enterContext(patch.object(probes, "_file_version", side_effect=lambda path: versions[Path(path)]))
+        self.enterContext(patch.object(App, "desktop_verdict", property(lambda app: DesktopVerdict(app.paths))))
+
+    def test_the_running_apps_executable_is_read_wherever_it_is_and_the_send_goes(self):
+        """The maintainer, 2026-12-14: the Desktop installed outside the default folder is found where it runs."""
+        self.discovered({"elsewhere": "2.38.0", "folder": "1.0.0"}, signed=("elsewhere", "folder"), default="folder")
+        self.plant_data(1, {"1.0.0": "INCOMPATIBLE"})
+        self.assertEqual(self.app.engine_state(), "structurally_compatible")
+        view = controlcli.dispatch(Control(self.product), "compatibility", {})["compatibility"]
+        self.assertEqual((view["version"], view["version_source"]), ("2.38.0", "running"))
+        self.due_and_tick()
+        self.send.assert_called_once()
+        self.assert_no_codex()
+
+    def test_with_no_signed_executable_running_or_installed_the_send_waits_as_unknown(self):
+        self.discovered({"elsewhere": "2.38.0", "folder": "2.38.0"}, signed=(), default="folder")
+        self.assertEqual(self.app.engine_state(), "unknown")
+        store, engine = self.due_and_tick()
+        waiting, = store.records_in(("waiting_for_app",), home_key=engine.home_key)
+        self.assertEqual(waiting["last_error"], "engine_unknown")
+        self.send.assert_not_called()
+        view = controlcli.dispatch(Control(self.product), "compatibility", {})["compatibility"]
+        self.assertEqual((view["version"], view["version_source"], view["compatibility"]), (None, "none", "UNKNOWN"))
+        self.assert_no_codex()
 
     def test_relay_replacement_is_seen_without_rebuilding_the_backend(self):
         backend = self.app.backend()

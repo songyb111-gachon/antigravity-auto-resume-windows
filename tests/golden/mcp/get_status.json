@@ -59,7 +59,13 @@
                 "relay_reachable": false,
                 "app": null,
                 "version": null,
-                "agy_found": false
+                "agy_found": false,
+                "version_source": "none",
+                "compatibility": "UNKNOWN",
+                "compatibility_data": {
+                  "source": "bundled",
+                  "sequence": 1
+                }
               }
             },
             "upgrade_pending": false,
@@ -157,7 +163,13 @@
               "relay_reachable": false,
               "app": null,
               "version": null,
-              "agy_found": false
+              "agy_found": false,
+              "version_source": "none",
+              "compatibility": "UNKNOWN",
+              "compatibility_data": {
+                "source": "bundled",
+                "sequence": 1
+              }
             }
           }
         }
@@ -221,7 +233,13 @@
                 "relay_reachable": false,
                 "app": null,
                 "version": null,
-                "agy_found": false
+                "agy_found": false,
+                "version_source": "none",
+                "compatibility": "UNKNOWN",
+                "compatibility_data": {
+                  "source": "bundled",
+                  "sequence": 1
+                }
               }
             },
             "upgrade_pending": false,
@@ -323,7 +341,13 @@
               "relay_reachable": false,
               "app": null,
               "version": null,
-              "agy_found": false
+              "agy_found": false,
+              "version_source": "none",
+              "compatibility": "UNKNOWN",
+              "compatibility_data": {
+                "source": "bundled",
+                "sequence": 1
+              }
             }
           }
         }

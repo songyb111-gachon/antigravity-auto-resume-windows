@@ -469,6 +469,10 @@ class WholeScriptTests(unittest.TestCase):
                 self.assertEqual(code, 12, output[-1500:])
                 self.assertIn("An update stays in the edition that is installed", output)
                 self.assertEqual(requests, [])
+        code, output, requests = self.run_it(Compatibility=True, Edition="Advanced")
+        self.assertEqual(code, 12)
+        self.assertIn("compatibility: unavailable", output)
+        self.assertEqual(requests, [])
 
     def test_with_nothing_installed_the_tree_decides(self):
         for edition, name in (("standard", "AntigravityAutoResume-v9.9.9-win-x64.zip"),

@@ -32,7 +32,8 @@ write. Only what the envelope never needs is added here, and all of it is golden
   Dashboard draws Reported's counts from (v0.6.10) is held byte for byte, counts and all;
 * no process at all. `subprocess.Popen` refuses (`ProcessRefused`, a BaseException, so the bridge
   cannot turn it into a polite refusal) for the whole run; the case that needs one gets a
-  stand-in instead - a watcher launch whose "process" has already exited;
+  stand-in instead - a watcher launch whose "process" has already exited, and a Desktop compatibility data
+  refresh whose bootstrap "printed" its one line (`_bootstrap_printed`);
 * the Run key as a dictionary for the `startup` command, through `startup`'s own install,
   uninstall and read, so switching start-at-sign-in on and off is answered without a registry;
 * (until the runtime switch, the MCP server reaching the registry refresh or import raised here; the
@@ -282,7 +283,10 @@ def _desktop_online(workspace):
                                                        "started_at": now - 30, "last_beat_at": now})
     agy = workspace / "agy.exe"
     agy.touch()
-    with patch.object(probes, "desktop_version", return_value="2.38.0"), \
+    # The Desktop found where the running app runs it (compat/probes.py find_desktop), and its version.
+    running = probes.DesktopFound(Path(r"C:\Users\Example User\Apps\Antigravity\Antigravity.exe"), probes.RUNNING)
+    with patch.object(probes, "find_desktop", return_value=running), \
+            patch.object(probes, "desktop_version", return_value="2.38.0"), \
             patch.dict(os.environ, {config.ENV_AGY_EXE: str(agy)}):
         yield
 
@@ -432,6 +436,38 @@ def _watcher_does_not_let_go(_workspace):
 
     with patch.object(control_watcher, "WATCHER_STOP_TIMEOUT", 0.0):
         yield
+
+
+def _desktop_data(workspace, *, sequence_offset=1, name="antigravity_compat.json", **changes) -> str:
+    """A Desktop compatibility data file for `compat-import`: the bundled data, `sequence_offset` on, naming one
+    version incompatible. Built from the bundled file's sequence, so publishing data moves no golden's answer
+    but the sequence it echoes, which is the bundled one's plus the offset."""
+    from antigravity_auto_resume.compat import desktopdata
+
+    document = json.loads(desktopdata.BUNDLED_DESKTOP_DATA.read_text(encoding="utf-8"))
+    document.update(sequence=document["sequence"] + sequence_offset, versions={"2.38.0": "INCOMPATIBLE"})
+    document.update(changes)
+    target = workspace / "downloads" / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(document, indent=2), encoding="utf-8")
+    return str(target)
+
+
+def _bootstrap_printed(line, code):
+    """The one process `compat-refresh` starts - this installation's bootstrap with -Compatibility - answered by a
+    stand-in that "printed" `line` and exited with `code`. Anything else started is still refused."""
+    @contextmanager
+    def using(_workspace):
+        from antigravity_auto_resume.compat import desktopdata
+
+        def printed(argv, **kwargs):
+            if argv[-1] != "-Compatibility" or kwargs.get("creationflags") != getattr(subprocess, "CREATE_NO_WINDOW", 0):
+                raise ProcessRefused("a wire golden starts only the bootstrap's refresh, hidden")
+            return subprocess.CompletedProcess(argv, code, stdout="Asking...\n" + line + "\n")
+
+        with patch.object(desktopdata.subprocess, "run", printed):
+            yield
+    return using
 
 
 def _text_file(workspace, name, text) -> str:
@@ -658,6 +694,22 @@ BRIDGE_CASES = {
         Case("read current Desktop facts", {"live": True}, using=_desktop_online),
         Case("live must be true or false", {"live": "yes"}),
         Case("a saved Codex report cannot change those facts", {}, engine=True)],
+    # The Antigravity Desktop compatibility data (the maintainer, 2026-12-14): its import, the bootstrap's only
+    # writer, and the Diagnostics page's refresh, which runs the bootstrap.
+    "compat-import": [
+        Case("a valid newer file becomes the refreshed copy", lambda workspace: {"path": _desktop_data(workspace)}),
+        Case("an older file is a rollback",
+             lambda workspace: {"path": _desktop_data(workspace, sequence_offset=0, name="older.json")}),
+        Case("a file that fails validation",
+             lambda workspace: {"path": _text_file(workspace, "broken.json", "{\"format\": 1}")}),
+        Case("a file that is not .json", lambda workspace: {"path": _text_file(workspace, "data.txt", "{}")}),
+        Case("no file named", {})],
+    "compat-refresh": [
+        Case("the data was refreshed", {}, using=_bootstrap_printed("compatibility: refreshed 2", 0)),
+        Case("the data was refused", {}, using=_bootstrap_printed("compatibility: refused rollback", 13)),
+        Case("the data could not be fetched", {}, using=_bootstrap_printed("compatibility: unavailable", 12)),
+        Case("a line that disagrees with its exit code", {},
+             using=_bootstrap_printed("compatibility: refreshed 2", 12))],
     # v0.6.11: a task's row menu.
     "postpone": [
         Case("a waiting recovery postponed by an hour",

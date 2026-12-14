@@ -1364,5 +1364,10 @@
   "why.user_input_queued": "d74d9559dedfd58e",
   "why.version_newer_than_engine": "c0bb9a2b3eb1e700",
   "why.waiting_reset": "5c8e4bd1c77983b4",
-  "why.workspace_changed": "a5c29672f6fee843"
+  "why.workspace_changed": "a5c29672f6fee843",
+  "desktop.compat": "b37ddf1f6e0fac69",
+  "desktop.version_from": "723e0437dcac2533",
+  "desktop.found.running": "f211efb309595927",
+  "desktop.found.default_folder": "cf148d3f3fe6dd1d",
+  "desktop.found.none": "907ba78b4545338d"
 }

@@ -94,9 +94,11 @@ NOT_SHIPPED = ("src/antigravity_auto_resume/control/wire.py",)
 # capability would fall back to the local checks alone. Checked after the copy, and the
 # baseline is also parsed by the validator that will read it, so a build cannot ship data
 # the product would refuse.
-# Since step 7 of the runtime switch the registry baseline is the advanced edition's alone (REQUIRED_ADVANCED_FILES):
-# the standard edition carries no Codex Compatibility Registry.
-REQUIRED_APP_FILES = (# Without these the panel in Codex is an empty white rectangle.
+# Since step 7 of the runtime switch the Codex registry baseline is the advanced edition's alone
+# (REQUIRED_ADVANCED_FILES). Both editions carry the Antigravity Desktop compatibility data (compat/desktopdata.py, the
+# maintainer's word of 2026-12-14), validated by its own reader.
+REQUIRED_APP_FILES = ("src/antigravity_auto_resume/data/antigravity_compat.json",
+                      # Without these the panel in Codex is an empty white rectangle.
                       "src/antigravity_auto_resume/mcp/assets/panel.css",
                       "src/antigravity_auto_resume/mcp/assets/panel.js")
 # Built, not copied from the working tree: see build/make_gui.ps1.
@@ -438,17 +440,25 @@ def collect_advanced(stage: Path) -> int:
 
 
 def check_app_files(stage: Path, edition: str = "standard") -> None:
-    """Every required data file is in the payload, and the advanced edition's registry baseline validates."""
+    """Every required data file is in the payload, the Desktop compatibility data validates in both editions, and the
+    advanced edition's registry baseline validates."""
     app = stage / "payload" / "app"
     required = REQUIRED_APP_FILES + (REQUIRED_ADVANCED_FILES if edition == "advanced" else ())
     for name in required:
         if not (app / name).is_file():
             raise SystemExit("missing %s in the payload" % name)
+    # The standard build reads the standard tree alone: the advanced one joins the path only for its own edition.
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
+    from antigravity_auto_resume.compat import desktopdata
+    try:
+        desktopdata.parse_desktop_data((app / REQUIRED_APP_FILES[0]).read_bytes())
+    except desktopdata.DataRefused as exc:
+        raise SystemExit("the bundled Desktop compatibility data does not validate: %s" % exc.code)
     if edition != "advanced":
         return
-    for source in (str(ROOT / "src"), str(ROOT / "advanced" / "src")):
-        if source not in sys.path:
-            sys.path.insert(0, source)
+    if str(ROOT / "advanced" / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "advanced" / "src"))
     from antigravity_auto_resume_advanced.codex.legacy import compat
     try:
         compat.parse_document((app / REQUIRED_ADVANCED_FILES[-1]).read_bytes())

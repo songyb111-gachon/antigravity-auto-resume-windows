@@ -249,15 +249,17 @@ namespace AntigravityAutoResume
             diagUpdate.Text = S("diag.update_asking", "asking...");
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                string answer, current, latest, detail, prerelease, releases;
+                string answer, current, latest, detail, compatibility, prerelease, releases;
                 RunBootstrap(root, script, "-CheckOnly", CheckMilliseconds,
-                             out answer, out current, out latest, out detail, out prerelease,
+                             out answer, out current, out latest, out detail, out compatibility, out prerelease,
                              out releases);
                 MethodInvoker finish = delegate
                 {
                     SetBusy(false);
                     diagUpdate.Text = UpdateFact(answer, current, latest);
-                    LoadCompatibility();
+                    // The check's second request, once github.com had answered: the Antigravity Desktop compatibility
+                    // data, said on its card before the update's own answer is.
+                    ReportCompatibilityLine(compatibility);
                     if (answer == "available") OfferUpdate(root, script, current, latest);
                     // v0.6.11: a pre-release newer than both, offered where there is no release to offer first - and
                     // installed only on a yes. Not now leaves the answer on the card as it stands.
@@ -314,7 +316,7 @@ namespace AntigravityAutoResume
             // The installer's request to close (WatchForUpdate) is not this window's to answer while it runs its own.
             updatingHere = true;
             diagUpdate.Text = S("diag.update_installing", "installing...");
-            string answer = "failed", from = null, to = null, detail = "", prerelease = null,
+            string answer = "failed", from = null, to = null, detail = "", compatibility = null, prerelease = null,
                    releases = null;
             string app = Path.Combine(root, "app");
             string edition = InstallerFlow.EditionOfSource(Path.Combine(app, "src"));
@@ -336,7 +338,7 @@ namespace AntigravityAutoResume
                     try
                     {
                         RunBootstrap(root, script, flag + " -AskFirst", UpdateMilliseconds,
-                                     out answer, out from, out to, out detail, out prerelease,
+                                     out answer, out from, out to, out detail, out compatibility, out prerelease,
                                      out releases);
                     }
                     finally { Heard = null; Asked = null; OwnRunEnded(answer); }
@@ -378,7 +380,7 @@ namespace AntigravityAutoResume
                 MethodInvoker finish = delegate
                 {
                     SetBusy(false);
-                    LoadCompatibility();
+                    ReportCompatibilityLine(compatibility);
                     if (answer == "installed") AfterUpdate(before, version, detail);
                     // The window has said what happened, with the log: the card keeps the one-line fact.
                     else diagUpdate.Text = UpdateFact(answer, from, to);
@@ -606,19 +608,22 @@ namespace AntigravityAutoResume
         }
 
         /// Runs scripts/bootstrap.ps1 with one switch and reads the line it prints for a
-        /// caller - and, since v0.6.11, the `prerelease:` line of its question about pre-releases (PrereleaseLine; null when
+        /// caller - and, since v0.6.5, the `compatibility:` line before it, the answer to the
+        /// check's second request (CompatibilityLine; null when it made none), and since v0.6.11
+        /// the `prerelease:` line of its question about pre-releases (PrereleaseLine; null when
         /// there is none), and since v0.6.17 the `releases:` line it prints where that question
         /// could not be answered (ReleasesLine; null when it was, or was not asked). The lines are
         /// the contract; the rest of the output is for a person.
         private static void RunBootstrap(string root, string script, string flag, int milliseconds,
                                          out string answer, out string current, out string latest,
-                                         out string detail, out string prerelease,
+                                         out string detail, out string compatibility, out string prerelease,
                                          out string releases)
         {
             answer = "failed";
             current = null;
             latest = null;
             detail = "";
+            compatibility = null;
             prerelease = null;
             releases = null;
             string printed, errors;
@@ -627,6 +632,7 @@ namespace AntigravityAutoResume
             if (ran == "incomplete" || ran == "running") { answer = ran; return; }
             if (ran != "done") { detail = errors; return; }
             detail = Tail(printed + "\n" + errors);
+            compatibility = CompatibilityLine(printed);
             prerelease = PrereleaseLine(printed);
             releases = ReleasesLine(printed);
             string line = null;

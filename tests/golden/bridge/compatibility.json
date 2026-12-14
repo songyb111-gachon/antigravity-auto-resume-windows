@@ -12,7 +12,13 @@
           "relay_reachable": false,
           "app": null,
           "version": null,
+          "version_source": "none",
           "agy_found": false,
+          "compatibility": "UNKNOWN",
+          "compatibility_data": {
+            "source": "bundled",
+            "sequence": 1
+          },
           "home": "<scratch>\\desktop",
           "identity": null
         }
@@ -31,7 +37,13 @@
           "relay_reachable": true,
           "app": "Antigravity",
           "version": "2.38.0",
+          "version_source": "running",
           "agy_found": true,
+          "compatibility": "COMPATIBLE",
+          "compatibility_data": {
+            "source": "bundled",
+            "sequence": 1
+          },
           "home": "<scratch>\\desktop",
           "identity": [
             1234,
@@ -62,7 +74,13 @@
           "relay_reachable": false,
           "app": null,
           "version": null,
+          "version_source": "none",
           "agy_found": false,
+          "compatibility": "UNKNOWN",
+          "compatibility_data": {
+            "source": "bundled",
+            "sequence": 1
+          },
           "home": "<scratch>\\desktop",
           "identity": null
         }

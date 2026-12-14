@@ -1,9 +1,9 @@
 """The bootstrap's fetch of the advanced edition's measurement data (v0.6.20, Update-AdvancedCompatibilityData).
 
-Asked for on an update check that reached github.com (the standard edition's second fetch, the registry's data, and
-the -Compatibility switch are gone since runtime step 7b): one GET to one constant URL, raw.githubusercontent.com only,
-at most the download's cap, never parsed by PowerShell; and only for an installation whose tree holds the advanced
-package. A standard installation asks nothing and prints nothing. The body is moved, unread, to
+Asked for at the two moments the standard data is - -Compatibility, which the Diagnostics refresh runs, and an update
+check that reached github.com - by the same rules: one GET to one constant URL, raw.githubusercontent.com only, at most
+the validator's cap, never parsed by PowerShell; and only for an installation whose tree holds the advanced package. A
+standard installation asks nothing more and prints nothing more. The body is moved, unread, to
 config/compat-advanced.download.json, which the advanced edition judges at its next read (compatdata.py).
 
 Each test runs the function itself, cut out of bootstrap.ps1, with Invoke-WebRequest played by a stand-in that records
@@ -124,10 +124,12 @@ class AdvancedFetchTests(unittest.TestCase):
 class WiringTests(unittest.TestCase):
     TEXT = BOOTSTRAP.read_text(encoding="utf-8-sig")
 
-    def test_it_rides_on_the_update_check_and_never_changes_its_answer(self):
-        self.assertNotIn("if ($Compatibility) {", self.TEXT, "the standalone refresh is gone with its switch")
-        check = self.TEXT[self.TEXT.index("# The standard edition's check ends its asking here"):]
-        self.assertRegex(check[:900], r"\$null = Update-AdvancedCompatibilityData -Home_ \$installHome `\s+"
+    def test_it_rides_on_both_moments_and_never_changes_their_answer(self):
+        compatibility = self.TEXT[self.TEXT.index("if ($Compatibility) {"):]
+        compatibility = compatibility[:compatibility.index("exit (Get-CompatibilityExit $answer)")]
+        self.assertIn("$null = Update-AdvancedCompatibilityData -Home_ $installHome", compatibility)
+        check = self.TEXT[self.TEXT.index("Write-Host ('compatibility: ' + (Update-CompatibilityData -Home_ $installHome"):]
+        self.assertRegex(check[:600], r"\$null = Update-AdvancedCompatibilityData -Home_ \$installHome `\s+"
                                       r"-TimeoutSec \(Get-CompatibilityTimeout -Elapsed")
 
     def test_the_address_is_one_constant_on_main_at_the_allowed_host(self):
