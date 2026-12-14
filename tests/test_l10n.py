@@ -699,6 +699,20 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(found["stale"], ["a"])
         self.assertEqual(found["missing"], [])
 
+    def test_an_import_keeps_the_catalogs_own_key_order(self):
+        """An import changes the values it brings and moves nothing (2026-12-15: a sorted rewrite moved every
+        catalog's keys and split the installer's pair test_installer_started_again holds together)."""
+        (self.catalogs / "en.json").write_text(json.dumps({"b": "{n} bananas", "a": "Apple", "c": "Cherry"}),
+                                               encoding="utf-8")
+        (self.catalogs / "ja.json").write_text(json.dumps({"b": "バナナ{n}本", "a": "りんご"}, ensure_ascii=False),
+                                               encoding="utf-8")
+        self.basis.mkdir()
+        (self.basis / "ja.basis.json").write_text(json.dumps({"b": "0", "a": "0"}), encoding="utf-8")
+        self.assertEqual(self.import_work({"a": "赤いりんご", "c": "さくらんぼ"}), 0)
+        self.assertEqual(list(self.tool.read_catalog("ja")), ["b", "a", "c"])
+        self.assertEqual(list(self.tool.read_basis("ja")), ["b", "a", "c"])
+        self.assertEqual(list(self.tool._kept_order({"z": 1, "_edition": "advanced"})), ["_edition", "z"])
+
     def test_a_lost_placeholder_refuses_the_whole_file(self):
         self.assertEqual(self.import_work({"a": "りんご", "b": "バナナ"}), 1)
         self.assertEqual(self.tool.read_catalog("ja"), {})

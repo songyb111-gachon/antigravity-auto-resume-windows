@@ -27,7 +27,8 @@ kept apart only because the standard edition carries none of them:
     py build/l10n.py --advanced export ko > work.json
 
 The advanced catalogs keep their `_edition` line first (build/edition_audit.py looks for it
-at the top); the files are written in key order, which puts it there.
+at the top). Every file is written in the order its keys already had, new keys last and
+`_edition` first, so an import changes the lines of the keys it imports and nothing else.
 
 Nothing here reaches the network. The basis files live under `build/`, which is not part
 of a release.
@@ -64,8 +65,20 @@ def read_catalog(locale: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=l10n._no_duplicates)
 
 
+def _kept_order(table: dict) -> dict:
+    """`table` in the order its file had, keys new to it after them, and an `_edition` line first.
+
+    A catalog keeps the order its keys were written in: an installer key sits next to the one it follows
+    (test_installer_started_again), and a sorted rewrite moves hundreds of lines for a few changed
+    values. Taken from the dev line of Antigravity Auto Resume, where an import that sorted every
+    catalog failed CI (2026-12-15)."""
+    ordered = {"_edition": table["_edition"]} if "_edition" in table else {}
+    ordered.update((key, value) for key, value in table.items() if key != "_edition")
+    return ordered
+
+
 def write_catalog(locale: str, table: dict) -> None:
-    ordered = {key: table[key] for key in sorted(table)}
+    ordered = _kept_order(table)
     (CATALOGS / ("%s.json" % locale)).write_text(
         json.dumps(ordered, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -79,7 +92,7 @@ def read_basis(locale: str) -> dict:
 
 def write_basis(locale: str, basis: dict) -> None:
     BASIS.mkdir(parents=True, exist_ok=True)
-    ordered = {key: basis[key] for key in sorted(basis)}
+    ordered = _kept_order(basis)
     (BASIS / ("%s.basis.json" % locale)).write_text(
         json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
 
