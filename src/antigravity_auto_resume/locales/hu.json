@@ -741,7 +741,7 @@
   "msg.needs_you_auth": "Lépjen be újra az Antigravitybe, és kérje a beszélgetés folytatását.",
   "msg.needs_you_failure": "Az Antigravity feladta. Nézze meg, és kérje újra, ha készen áll.",
   "msg.needs_you_invalid": "Túl hosszú a beszélgetés? Kezdjen újat az Antigravityben.",
-  "msg.needs_you_policy": "Ellenőrizze a kreditjeit vagy a költési korlátot; nincs újrapróbálás.",
+  "msg.needs_you_policy": "Ellenőrizze a kreditjeit vagy a korlátot; nincs újrapróbálás.",
   "msg.needs_you_stalled": "Ebben a körben {minutes} perce nincs semmi új. Nézze meg az Antigravityben.",
   "msg.needs_you_stalled_label": "Nem mozdul",
   "msg.no_pending": "Nincs folytatásra váró feladat.",

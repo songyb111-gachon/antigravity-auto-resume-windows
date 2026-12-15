@@ -741,7 +741,7 @@
   "msg.needs_you_auth": "Reconnectez-vous à Antigravity, puis demandez de continuer.",
   "msg.needs_you_failure": "Antigravity a cessé d'essayer. Consultez-le et redemandez plus tard.",
   "msg.needs_you_invalid": "Conversation trop longue ? Commencez-en une nouvelle dans Antigravity.",
-  "msg.needs_you_policy": "Vérifiez vos crédits ou la limite de dépenses ; rien n'est retenté.",
+  "msg.needs_you_policy": "Vérifiez vos crédits ou la limite ; rien n'est retenté.",
   "msg.needs_you_stalled": "Rien de nouveau depuis {minutes} minutes. Consultez-le dans Antigravity.",
   "msg.needs_you_stalled_label": "Immobile",
   "msg.no_pending": "Aucune tâche n'attend d'être reprise.",
