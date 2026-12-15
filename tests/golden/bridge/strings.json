@@ -952,6 +952,7 @@
           "diag.state_access.owner_only": "only your account can open it",
           "diag.state_access.shared": "other accounts on this PC can open it",
           "diag.state_access.unknown": "not checked",
+          "diag.state_access.codex_sandbox": "your account; Codex's sandbox (CodexSandboxUsers) can read it - Codex added that",
           "diag.state_shared_note": "Other accounts on this PC can open the folder that holds this product's settings, pending tasks and logs. They hold no prompts or replies, but they do hold your conversations' ids. To keep them to yourself, remove the other accounts' access in the folder's Properties > Security > Advanced.",
           "diag.host_app": "Inside another app",
           "diag.host_app.watcher": "the watcher runs inside {app}",
