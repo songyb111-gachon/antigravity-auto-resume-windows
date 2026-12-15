@@ -1,6 +1,6 @@
 {
   "name": "antigravity-auto-resume",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0-beta",
   "description": "Auto-resume and auto-retry for interrupted Google Antigravity 2.0 tasks on Windows. Waits out a quota window reset in the exact exceeded pool (Gemini vs Claude/GPT) without spending AI credits, or a transient failure, and continues the exact same conversation once recovery is proven. Setup installs a checksum-verified local runtime; after that the watcher runs locally, read-only against Antigravity state, conservative by design.",
   "author": {
     "name": "songyb111-gachon",

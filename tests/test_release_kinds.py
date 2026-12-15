@@ -160,6 +160,7 @@ class KindsTests(unittest.TestCase):
     def test_a_release_of_only_fixes_says_so_and_a_final_covers_its_whole_line(self):
         english = _text(EN)
         self.assertEqual(notes.kinds(english, "0.1.0-alpha"), ["New features"])
+        self.assertEqual(notes.kinds(english, "0.1.0-beta"), ["Feature changes", "Languages", "Bug fixes"])
 
 
 class KindsCommandTests(unittest.TestCase):

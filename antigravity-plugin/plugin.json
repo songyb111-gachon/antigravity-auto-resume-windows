@@ -3,5 +3,5 @@
   "name": "antigravity-auto-resume",
   "displayName": "Antigravity Auto Resume",
   "description": "Relays continuation requests from the local Antigravity Auto Resume watcher.",
-  "version": "0.1.0-alpha"
+  "version": "0.1.0-beta"
 }

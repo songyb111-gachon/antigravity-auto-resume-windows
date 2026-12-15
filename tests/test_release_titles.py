@@ -205,6 +205,7 @@ class TitleCommandTests(unittest.TestCase):
         text = EN.read_text(encoding="utf-8")
         wanted = {
             "0.1.0-alpha": "The first Antigravity Auto Resume release",
+            "0.1.0-beta": "The beta of Antigravity Auto Resume",
         }
         for version, title in wanted.items():
             self.assertEqual(notes.release_title(text, version), "v%s %s %s" % (version, DASH, title))

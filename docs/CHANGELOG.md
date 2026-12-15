@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.1.0-beta — Antigravity's own words in every language, and a live acceptance ready to run
+
+> **The beta of Antigravity Auto Resume.** The screens, the notices and the documents now speak of Antigravity, a stop asked of a watcher that has just started reaches it, and the procedure for trying the whole product on a real Antigravity Desktop is written.
+
+**Kind:** Feature changes · Languages · Bug fixes
+
+**A pre-release, a beta.** Like the alpha, it **has not yet been tried end to end on a real Antigravity installation**:
+the automated tests pass and each piece it relies on was measured on Antigravity 2.0, but a whole stop, wait and
+continuation by the installed app has not been run yet. The final 0.1.0 follows once it has, and once the standard
+edition does everything Codex Auto Resume v0.6.26's standard edition does, the tools and the settings panel inside
+Antigravity included. Update checks and Install another version are not switched on yet: a later version is installed
+by running its setup program. It carries the standard edition only. It is an unofficial tool: it is not made or
+endorsed by Google.
+
+### What changed since v0.1.0-alpha
+
+- **Antigravity's words in all 22 languages.** The notices, the tray, the Dashboard, the setup program and the help
+  say Antigravity where the alpha still said Codex. The tray's tooltip says how many recoveries are running ("2
+  running"), so it fits the 127 characters Windows gives it in every language. The notification switch for a
+  conversation that credits or a spending limit stopped is called "Credits or spending limit"; it said "Blocked by
+  policy". An exported diagnostics file is named `antigravity-auto-resume-diagnostics-...`.
+- **The Antigravity Desktop's version is checked against compatibility data** that ships with the release and that a
+  refresh you ask for can update. A version the data marks incompatible holds every send; the check never lifts a
+  restriction.
+- **A stop asked of a watcher that has just started reaches it.** Stop watcher, an update and the uninstaller ask
+  again until the watcher has taken the request, where a request made in its first moments could be missed.
+- **Repair installation in the Dashboard puts the Antigravity plugin back** when it is missing or damaged, as the
+  setup program's repair already did. It repaired everything else and said it was done, while nothing could be sent.
+- **The watcher looks again for what an update set aside**, a few seconds to ten minutes later, once the install has
+  let go of the files, instead of only when the watcher next starts.
+- **The documents describe this version**: the guide, privacy, security and support pages name Antigravity's checks,
+  the send relay and the compatibility data, and say plainly what is not done yet. Codex Auto Resume's own evidence
+  files are gone from the repository.
+- **A live acceptance procedure for a real Antigravity Desktop** (docs/LIVE_ACCEPTANCE.md), with a validator for the
+  files it produces: what to record at each of fifteen steps, AI-credit overages off before any turn, and a real quota
+  stop only.
+- The pictures show this version.
+
 ## v0.1.0-alpha — The first release: Antigravity conversations continue on their own after the quota resets
 
 > **The first Antigravity Auto Resume release.** It continues a Google Antigravity 2.0 desktop conversation that stopped at its quota, once, in that same conversation, after the reset.
