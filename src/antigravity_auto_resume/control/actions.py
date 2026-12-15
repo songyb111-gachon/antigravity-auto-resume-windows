@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import time
 
-from .. import homes, machine, oncewords, power, projects, quiet, settings
+from .. import machine, oncewords, power, projects, quiet, settings
 from ..antigravity import AntigravitySource, paths as desktop
 from ..domain import gates
 from ..machine import CLAIMED, OBSERVING, WAITING
@@ -25,7 +25,6 @@ from .errors import (ControlError,
                      _identifier,
                      _refusal,
                      _thread_id)
-from .records import _other_homes, _reader
 
 # v0.6.19 (the review of 2026-10-24): why Retry now asked for no usage reading, in the reply's note (store/schedule.py
 # NOT_CHECKED's first five words, which the Dashboard says in its own words).
@@ -461,23 +460,15 @@ class ActionsMixin:
             raise ControlError("always must be true or false", code="invalid_enabled")
         with self._open() as store:
             record = self._bound_record(store, key, thread)
-        # v0.6.18: each record's project read through its own Codex home's reader, as Pending labels it
-        # (control/records.py) - the default home's state has no conversation of a home Settings added.
         desktop_key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else None
-        others = _other_homes(self.get_settings().get(homes.FIELD)) if source is not None and desktop_key is None else {}
-        readers, seen = {}, {}
+        seen = {}
 
         def project_of(row):
             if desktop_key is not None and row.get("home_key") != desktop_key:
                 return None
-            home, reader = others.get(row.get("home_key") or ""), source
-            if home is not None and source is not None:
-                if home[1] not in readers:
-                    readers[home[1]] = _reader(source, home[1])
-                reader = readers[home[1]]
             mark = (row.get("home_key") or "", row["thread_id"])
             if mark not in seen:
-                seen[mark] = self._project_of(reader, row["thread_id"])
+                seen[mark] = self._project_of(source, row["thread_id"])
             return seen[mark]
         project = project_of(record)
         if project is None:

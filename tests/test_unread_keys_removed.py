@@ -27,7 +27,13 @@ from antigravity_auto_resume import l10n  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 GONE = ("action.refresh", "panel.col_conversation", "panel.col_state", "timeline.empty", "custom.placeholder",
         "msg.toast_button_open_codex", "check.codex",
-        "diag.plugin_copy.standard", "diag.plugin_copy.advanced")
+        "diag.plugin_copy.standard", "diag.plugin_copy.advanced",
+        "homes.title", "homes.help", "homes.unmeasured", "homes.default", "homes.add",
+        "homes.rename", "homes.remove", "homes.pick", "homes.alias", "homes.refused",
+        "homes.state.watched", "homes.state.lock_busy", "homes.state.unavailable",
+        "homes.state.other_home", "homes.state.duplicate", "homes.state.retiring",
+        "homes.state.waiting", "homes.suggest.line", "homes.suggest.full",
+        "homes.suggest.add", "homes.suggest.switch", "homes.suggest.help")
 KEPT = ("starter.setup",)
 
 

@@ -1,18 +1,14 @@
-"""Settings name up to three more Codex homes with an alias, and only the Dashboard writes them (v0.6.15-beta).
+"""Legacy multi-home settings (`codex_homes`, `home_suggestions`, `home_suggestions_dismissed`) are dropped on read
+and refused as unknown on write.
 
-`codex_homes` is a list of {"path", "alias"}: none by default, which is the default home alone, as before. A
-hand-edited file in any other shape reads as none (settings.coerce); the Dashboard's write is strict - the
-shape, and then each folder against this PC (homes.strict through Control.update_settings): it can be watched,
-and it is neither the default home nor another home under a second name. No generated editor draws the field
-(settings.describe leaves it out), MCP's schema never offers it, and MCP's update_settings refuses it by name
-even where a schema would - which is what the last test reverts to prove. Restore defaults keeps the homes.
-
-Scratch folders only: CODEX_HOME points at a temporary folder for every test that asks the default home.
+Antigravity has one data folder per Windows user and no way to choose another, so the "Several homes" setting
+and its suggestions were retired. A settings file written by an older version that still holds those three keys
+must load cleanly with the keys dropped (never an error), while any write of them through `settings`, `Control`,
+the bridge (`controlcli`), or MCP is refused as an unknown setting.
 """
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -24,19 +20,18 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from antigravity_auto_resume import config, control, homes, settings  # noqa: E402
+from antigravity_auto_resume import config, control, controlcli, settings  # noqa: E402
 from antigravity_auto_resume.control import ControlError  # noqa: E402
+from antigravity_auto_resume.mcp import server as mcp_server  # noqa: E402
+
+RETIRED_KEYS = ("codex_homes", "home_suggestions", "home_suggestions_dismissed")
 
 
-class Case(unittest.TestCase):
+class LegacyHomeSettingsTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.default = self.codex_home("default")
-        environment = patch.dict(os.environ, {"CODEX_HOME": str(self.default)})
-        environment.start()
-        self.addCleanup(environment.stop)
         self.paths = config.Paths(self.root / "product")
         self.paths.ensure()
         self.control = control.Control(self.paths)
@@ -45,134 +40,78 @@ class Case(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def codex_home(self, name):
-        folder = self.root / name
-        folder.mkdir()
-        (folder / "state_5.sqlite").write_bytes(b"")
-        return folder
+    def test_retired_keys_are_absent_from_defaults_fields_and_schema(self):
+        defaults = settings.defaults()
+        described = {entry["name"] for entry in settings.describe()}
+        for key in RETIRED_KEYS:
+            with self.subTest(key=key):
+                self.assertNotIn(key, settings.FIELDS)
+                self.assertNotIn(key, defaults)
+                self.assertNotIn(key, described)
 
-    @staticmethod
-    def entry(path, alias="work"):
-        return {"path": str(path), "alias": alias}
-
-
-class FieldTests(Case):
-    def test_none_by_default_and_never_drawn_by_a_generated_editor(self):
-        self.assertEqual(settings.defaults()[homes.FIELD], [])
-        self.assertEqual(settings.field_type(homes.FIELD), "array")
-        self.assertNotIn(homes.FIELD, {entry["name"] for entry in settings.describe()})
-        self.assertIn(homes.FIELD, settings.DASHBOARD_ONLY)
-
-    def test_a_hand_edited_file_in_another_shape_reads_as_none(self):
-        for stored in ("C:\\work", [{"path": "C:\\work"}], [self.entry("C:\\a", "%d" % n) for n in range(4)]):
-            with self.subTest(stored):
-                self.paths.settings_file.write_text(json.dumps({"config_version": 2, homes.FIELD: stored}),
-                                                    encoding="utf-8")
-                self.assertEqual(settings.load(self.paths.settings_file)[homes.FIELD], [])
-
-    def test_the_dashboards_write_keeps_what_can_be_watched(self):
-        work, other = self.codex_home("work"), self.codex_home("other")
-        written = [self.entry(work), self.entry(other, "Other")]
-        self.assertEqual(self.control.update_settings({homes.FIELD: written})[homes.FIELD], written)
-        self.assertEqual(settings.load(self.paths.settings_file)[homes.FIELD], written)
-
-    def test_the_dashboards_write_refuses_in_words_a_person_can_act_on(self):
-        work = self.codex_home("work")
-        empty = self.root / "empty"
-        empty.mkdir()
-        cases = {
-            "four more": ([self.entry(self.codex_home("h%d" % n), "h%d" % n) for n in range(4)], "at most 3"),
-            "a bad alias": ([self.entry(work, "x" * 33)], "alias"),
-            "one alias twice": ([self.entry(work, "A"), self.entry(self.codex_home("b"), "a")], "no two alike"),
-            "the default home": ([self.entry(self.default, "again")], "same folder as the default Codex home"),
-            "no state there": ([self.entry(empty)], "no Codex state"),
-            "no such folder": ([self.entry(self.root / "nowhere")], "no such folder"),
+    def test_settings_file_holding_retired_keys_loads_cleanly_and_drops_them(self):
+        stored = {
+            "config_version": settings.CONFIG_VERSION,
+            "max_no_progress": 5,
+            "codex_homes": [{"path": r"C:\Users\ExampleUser\.codex-work", "alias": "Work"}],
+            "home_suggestions": False,
+            "home_suggestions_dismissed": [r"C:\Users\ExampleUser\.codex-other"],
         }
-        for name, (value, words) in cases.items():
-            with self.subTest(name):
-                with self.assertRaises(ControlError) as refused:
-                    self.control.update_settings({homes.FIELD: value})
-                self.assertIn(words, str(refused.exception))
-                self.assertEqual(settings.load(self.paths.settings_file)[homes.FIELD], [])
+        self.paths.settings_file.write_text(json.dumps(stored), encoding="utf-8")
+        loaded = settings.load(self.paths.settings_file)
+        self.assertEqual(loaded["max_no_progress"], 5)
+        for key in RETIRED_KEYS:
+            self.assertNotIn(key, loaded)
+        # Also via Control.get_settings() and settings.kept() (strict read).
+        kept = settings.kept(self.paths.settings_file)
+        shown = self.control.get_settings()
+        for key in RETIRED_KEYS:
+            self.assertNotIn(key, kept)
+            self.assertNotIn(key, shown)
 
-    def test_restore_defaults_keeps_the_homes(self):
-        written = [self.entry(self.codex_home("work"))]
-        self.control.update_settings({homes.FIELD: written, "max_no_progress": 5})
+    def test_settings_file_holding_malformed_retired_keys_still_loads_cleanly(self):
+        stored = {
+            "config_version": settings.CONFIG_VERSION,
+            "codex_homes": "not-a-list",
+            "home_suggestions": 42,
+            "home_suggestions_dismissed": {"bad": True},
+        }
+        self.paths.settings_file.write_text(json.dumps(stored), encoding="utf-8")
+        loaded = settings.load(self.paths.settings_file)
+        for key in RETIRED_KEYS:
+            self.assertNotIn(key, loaded)
+
+    def test_writing_any_retired_key_is_refused_as_unknown_setting(self):
+        payloads = {
+            "codex_homes": [{"path": r"C:\Users\ExampleUser\.codex-work", "alias": "Work"}],
+            "home_suggestions": False,
+            "home_suggestions_dismissed": [r"C:\Users\ExampleUser\.codex-other"],
+        }
+        for key, value in payloads.items():
+            with self.subTest(key=key):
+                with self.assertRaises(settings.SettingsError) as err:
+                    settings.validate_update({key: value})
+                self.assertIn("unknown setting: " + key, str(err.exception))
+
+                with self.assertRaises(ControlError) as ctrl_err:
+                    self.control.update_settings({key: value})
+                self.assertEqual(ctrl_err.exception.code, "request_failed")
+                self.assertIn("unknown setting: " + key, str(ctrl_err.exception))
+
+                reply = controlcli.dispatch(self.control, "update", {key: value})
+                self.assertFalse(reply["ok"])
+                self.assertIn("unknown setting: " + key, reply["error"])
+
+                with self.assertRaises(ControlError) as mcp_err:
+                    mcp_server.Server(self.control)._tool_update_settings({key: value})
+                self.assertIn(key, str(mcp_err.exception))
+
+    def test_restore_defaults_works_without_retired_home_keys(self):
+        self.control.update_settings({"max_no_progress": 5})
         restored = self.control.restore_defaults()
-        self.assertEqual(restored[homes.FIELD], written)
         self.assertEqual(restored["max_no_progress"], settings.DEFAULTS["max_no_progress"])
-
-
-class SurfaceTests(Case):
-    """Legacy records can still be labelled by an explicit reader. Status shows one watched home."""
-
-    def record(self, home_key):
-        from antigravity_auto_resume.store import Store
-        from antigravity_auto_resume.domain import ids
-        thread, turn = "0a1b2c3d-0001-7000-8000-000000000001", "0a1b2c3d-0002-7000-8000-000000000002"
-        key = ids.interruption_id(thread, turn, 110.0, 2, home_key=home_key)
-        with Store(self.paths.state_dir) as store:
-            store.register({"thread_id": thread, "turn_id": turn, "completed_at": 110.0, "started_at": 105.0,
-                            "ordinal": 2, "interruption_id": key, "reset_at": None, "limit_type": "x",
-                            "uncertain": False, "category": "server_5xx"}, 120.0, home_key=home_key)
-        return key
-
-    def test_a_legacy_reader_can_label_an_old_record_without_adding_a_watched_home(self):
-        from antigravity_auto_resume.codex import LocalSource
-
-        work = self.codex_home("work")
-        default_key, other_key = self.record(""), self.record(homes.key(work))
-        rows = {row["interruption_id"]: row for row in self.control.list_pending()}
-        self.assertEqual({key: row["home"] for key, row in rows.items()}, {default_key: None, other_key: None})
-        self.assertEqual(self.control.get_status()["codex_homes"],
-                         {"homes": [{"key": "", "alias": None, "path": None, "state": "watched"}], "unmeasured": False})
-        self.control.update_settings({homes.FIELD: [self.entry(work, "Work")]})
-        rows = {row["interruption_id"]: row for row in self.control.list_pending(source=LocalSource(self.default))}
-        self.assertEqual({key: row["home"] for key, row in rows.items()}, {default_key: None, other_key: "Work"})
-        view = self.control.get_status()["codex_homes"]
-        self.assertEqual([(home["alias"], home["path"]) for home in view["homes"]], [(None, None)])
-
-    def test_unproven_on_a_codex_newer_than_the_one_measured(self):
-        self.assertFalse(homes.unmeasured("0.158.0-alpha.2.1"))
-        self.assertFalse(homes.unmeasured("0.162.0-alpha.17.2"))
-        self.assertTrue(homes.unmeasured("0.163.0"))
-        self.assertTrue(homes.unmeasured("1.0.0"))
-        self.assertTrue(homes.unmeasured(None))
-
-
-class McpRefusalTests(Case):
-    def call(self, arguments):
-        from antigravity_auto_resume.mcp import server
-        return server.Server(self.control)._tool_update_settings(arguments)
-
-    def test_refused_by_name_even_where_a_schema_would_offer_it(self):
-        """A schema that offered codex_homes - a group moved, a schema ignored - still does not let Codex write
-        where the watcher looks: the refusal by name comes first. Reverting it makes this test fail."""
-        from antigravity_auto_resume.mcp import server
-        offering = {"type": "object", "properties": {homes.FIELD: {"type": "array"}}}
-        with patch.object(server, "settings_schema", return_value=offering), \
-                patch.object(self.control, "update_settings") as update:
-            with self.assertRaises(ControlError) as refused:
-                self.call({homes.FIELD: [self.entry(self.codex_home("work"))]})
-        self.assertIn("not changeable from Antigravity: codex_homes", str(refused.exception))
-        update.assert_not_called()
-
-    def test_no_reply_to_codex_carries_a_homes_folder(self):
-        """The folders are paths, which may hold the Windows user name; MCP's replies go on to OpenAI."""
-        from antigravity_auto_resume.mcp import server
-        work = self.codex_home("work")
-        self.control.update_settings({homes.FIELD: [self.entry(work)]})
-        handler = server.Server(self.control)
-        for name in ("get_status", "open_settings", "restore_default_settings"):
-            with self.subTest(name):
-                reply = getattr(handler, "_tool_" + name)({})
-                text = json.dumps(reply)
-                self.assertNotIn(homes.FIELD, text)
-                self.assertNotIn(str(work).replace("\\", "\\\\"), text)
-
-    def test_the_schema_never_offers_it(self):
-        from antigravity_auto_resume.mcp import tools
-        self.assertNotIn(homes.FIELD, tools.settings_schema()["properties"])
+        for key in RETIRED_KEYS:
+            self.assertNotIn(key, restored)
 
 
 if __name__ == "__main__":

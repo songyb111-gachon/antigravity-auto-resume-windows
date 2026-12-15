@@ -965,16 +965,17 @@ you can move it on. This is off by default: turn on **When a conversation needs 
 Settings > General > Notifications. Its kinds, its time and its sound stand under it, and can be changed
 while it is on. Then:
 
-- A failure that is never retried raises one notification with its kind in a word and one next
-  step. One check box per kind picks which are told. A turn you stopped yourself is never told.
+- Antigravity's terminal errors that are never retried - sign-in, permission, policy, invalid
+  request, and other terminal failures (permission shares the policy check box) - raise one
+  notification with their kind in a word and one next step. One check box per kind picks which
+  are told. A turn you stopped yourself is never told.
 - With **When a turn has not moved for** set to a time from 10 minutes to 2 hours, or one of your
   own, a conversation whose latest turn is still in progress and has recorded nothing new for that
-  long raises one too:
+  long while Antigravity runs raises one too:
   "Nothing new in this turn for 20 minutes. Look at it in Antigravity." That is all it
   knows. It reads only when the turn's newest step was recorded, never what any
-  step says, so it never says why; the turn may simply still be working.
-
-<!-- TODO(port): antigravity/errors.py maps credit/spend, verification/ToS and sign-in errors from static codes (none measured live), AntigravitySource.latest_failures() does not emit needs-you failures yet, and stalled_turns() returns none; list the kinds once measured on live Antigravity (A-M2/E6). -->
+  step says, so it never says why; the turn may simply still be working. A turn cut by the app
+  itself (when Antigravity closed or restarted) is never reported.
 
 Each is told once, however often the watcher looks and across restarts, only for a conversation
 whose automatic recovery is on and while recovery is not paused, and never for a failure more than
@@ -1139,16 +1140,14 @@ running out of attempts does - **Give attempts back** gives the time back too - 
 usage limits.
 
 **If the task changed while it waited** - the task-changed guard - compares, just before a
-continuation is sent, the conversation's model and the git branch or commit of its
-folder with what they were when it stopped. The branch or commit is the folder's `.git/HEAD`, read as a
-file; git is never run. **Hold it for me** keeps a task that changed waiting for you - **Let it
-continue** lets it go, and only a further change holds it again - and **Resume, and tell me** sends it
-and says on its notification that the task changed. A folder that could be read when the task stopped
-and cannot be read now counts as changed, and a folder given as a network share path is not read at
-all. Only a digest of them is kept. It applies to interruptions detected after it is chosen. On
-Antigravity, the watcher does not read a task fingerprint yet, so this guard currently does not hold
-tasks.
-<!-- TODO(port): AntigravitySource.task_facts(fingerprint=True) currently returns None; which of Antigravity's per-conversation settings and workspace state the task-changed guard reads is not settled. -->
+continuation is sent, the newest turn's model and the git branch or commit of its
+folder with what they were when it stopped; approval mode is not checked. The branch or commit is
+the folder's `.git/HEAD`, read as a file; git is never run. **Hold it for me** keeps a task that
+changed waiting for you - **Let it continue** lets it go, and only a further change holds it
+again - and **Resume, and tell me** sends it and says on its notification that the task changed.
+A folder that could be read when the task stopped and cannot be read now counts as changed, and a
+folder given as a network share path is not read at all. Only a digest of them is kept. It applies
+to interruptions detected after it is chosen.
 
 **Tokens a conversation has used** - the context-cost guard - reads the conversation's own token count when an
 interruption is detected, where Antigravity keeps one as a number. **Show them in
@@ -1221,8 +1220,9 @@ each such batch.
 happens; a pause, Observe only or an administrator's `DisablePowerAction` holds it; every recovery of
 the batch has ended, and none still waits, runs or is followed for a continuation that may still
 arrive (up to a day); they ended as **When** says, or the batch ends without the action (a Once says so
-in a notification); no turn is running in Antigravity (not yet measured on Antigravity, so the power action
-currently waits rather than acting); for Shut down, nobody else is signed in to this PC;
+in a notification); Antigravity's conversation summaries agree with recent transcripts, the watcher
+checks whether the desktop app runs and its relay answers, no turn is running in Antigravity, and
+neither pending relay requests nor queued steps are waiting; for Shut down, nobody else is signed in to this PC;
 and nobody has used this PC for 2 minutes. The card's second line says what it waits for. Then a
 notification says when it will happen, with **Don't sleep** (or Don't hibernate, Don't shut down) and
 **Open Dashboard**, and the card shows the same time. Any input, a pause, a gap between the watcher's
@@ -1232,7 +1232,6 @@ restart, say - ends without the action. When the time is up, the watcher first r
 done, then says so in a last notification and asks Windows once. Windows may refuse - a shut down asks
 every program, and any of them may decline - and then a notification says so, nothing is tried again,
 and the card says Windows refused.
-<!-- TODO(port): AntigravitySource.activity() returns None and WatchLoop passes engine=None until Antigravity's boot-scoped running-turn check is measured. -->
 
 **Turning it off.** The card's switch, which asks nothing; **Don't sleep after recoveries** (or hibernate, shut down)
 in the notification-area icon's menu while it is on; or the notice's button, for that batch. None of them can turn it

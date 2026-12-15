@@ -660,8 +660,8 @@ namespace AntigravityAutoResume
             TableLayoutPanel limits = NewGroup(S("group.limits", "Limits"), sections["advanced"]);
             limits.Controls.Add(HelpText(S("help.limits", "Sets how hard recovery tries before it stops and leaves the task to you.")));
             yield return true;
-            // The Codex homes card (v0.6.15-beta, SettingsHomes.cs) is not built: the watcher reads the one Desktop home
-            // and refuses any other (settings.LEGACY_HOME_FIELDS). The step stays, so the build hands back as often.
+            // Antigravity has one data folder per Windows user, so no extra-homes card is built. The step stays
+            // so the build hands back as often.
             yield return true;
 
             var slice = Stopwatch.StartNew();
@@ -1622,7 +1622,6 @@ namespace AntigravityAutoResume
             ShowWatcherAction();
             FollowWatcher(running);
             ApplyPowerStatus(status);
-            ApplyHomesStatus(status);
             header.Invalidate(true);
         }
 

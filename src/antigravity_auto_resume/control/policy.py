@@ -14,9 +14,9 @@ from pathlib import Path
 import re
 import time
 
-from .. import config, homefind, homes, managed, notice_kinds, settings
+from .. import config, managed, notice_kinds, settings
 from ..store import StoreError
-from ..win import folderid, policykeys, userenv
+from ..win import policykeys
 from .errors import ControlError, _thread_id
 
 
@@ -51,7 +51,7 @@ class SettingsMixin:
         """v0.6.23: the stored settings an edit builds a whole list or table on, read as a save keeps them
         (settings.kept) - never the defaults `get_settings` shows for a file a sync tool or an antivirus holds just
         now: an edit merged into those saved them over the person's own (every other conversation's message, the
-        Always and Never lists, the folders set aside). Such a read is refused, as the save itself is: try again."""
+        Always and Never lists). Such a read is refused, as the save itself is: try again."""
         try:
             return managed.clamp(settings.kept(self.settings_path()), self.managed())
         except settings.SettingsError as exc:
@@ -68,7 +68,6 @@ class SettingsMixin:
                 changes, refused = managed.admit(changes, effective, held)
                 if refused is not None:
                     raise ControlError("%s is set by your administrator" % refused, code="managed_by_policy")
-            self._strict_homes(changes)
             changes = self._keep_unlisted_kinds(changes)
             saved = settings.update(self.settings_path(), changes)
         except settings.SettingsError as exc:
@@ -142,51 +141,19 @@ class SettingsMixin:
         kept = [kind for kind in stored if kind not in listed and kind not in written]
         return dict(changes, **{notice_kinds.FIELD: written + kept}) if kept else changes
 
-    @staticmethod
-    def _strict_homes(changes) -> None:
-        """v0.6.15-beta: the Codex homes as written, checked against the folders on this PC (homes.strict):
-        each one that can be watched, none the default home or another under a second name."""
-        if not isinstance(changes, dict) or homes.FIELD not in changes:
-            return
-        try:
-            homes.strict(changes[homes.FIELD], config.codex_home(), folderid.identity)
-        except ValueError as exc:
-            raise settings.SettingsError(str(exc)) from None
-
-    def desktop_suggestion(self) -> dict:
-        return homefind.desktop_suggestion()
-
-    def home_suggestion(self) -> dict:
-        """v0.6.18: the Codex home Settings > Advanced offers to watch too (homefind.offer) - one this PC's Codex
-        uses that is not watched yet and was not set aside - and whether it looks at all and every home is added.
-        Read only: nothing is added here; Add writes `codex_homes` through update_settings, as the card's own Add."""
-        values = self.get_settings()
-        looked = homefind.on(values)
-        named = homefind.found(userenv.codex_home, installed=config.installed_home()) if looked else []
-        return homefind.offer(values, config.codex_home(), named, folderid.identity)
-
-    def dismiss_home_suggestion(self, path) -> dict:
-        """v0.6.18: Not now - `path` is never offered again (homefind.DISMISSED) - and what is offered next."""
-        if not isinstance(path, str) or not path.strip():
-            raise ControlError("name the folder to set aside", code="request_failed")
-        stored = self.stored_settings().get(homefind.DISMISSED)
-        self.update_settings({homefind.DISMISSED: homefind.dismissed_with(stored, path.strip())})
-        return self.home_suggestion()
-
     def restore_defaults(self) -> dict:
         try:
-            # The Codex homes are where to watch, not a preference: Restore defaults keeps them, and with them
-            # every recovery waiting there (removing a home cancels those, homes.py) - never through a read that failed.
+            # Check that an existing settings file is readable before overwriting it; a transient lock is refused,
+            # while a corrupt or over-sized file is set aside first so Restore defaults can still recover from it.
             try:
-                kept = {homes.FIELD: settings.kept(self.settings_path())[homes.FIELD]}
+                settings.kept(self.settings_path())
             except settings.Unreadable as exc:
                 if exc.transient:
                     raise
                 # v0.6.23: a file it cannot read at all (no JSON, too large) is the one way out of a save it refuses -
                 # kept beside it first (settings.set_aside), never written over; the defaults are what was asked for.
                 set_aside(self.settings_path())
-                kept = {}
-            saved = settings.save(self.settings_path(), dict(settings.defaults(), **kept))
+            saved = settings.save(self.settings_path(), settings.defaults())
         except settings.SettingsError as exc:
             # Generic for the same reason as `update_settings` above.
             raise ControlError(str(exc), code="request_failed") from None

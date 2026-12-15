@@ -52,16 +52,15 @@ from .tools import APP_MIME, RESOURCES, SETTINGS_UI, TOOLS, plugged_tools, setti
 
 # v0.6.18: settings that hold a path a person chose, said only as whether one is set - as diagnostics.py says them.
 PATH_SETTINGS = frozenset({"codex_exe"})
+# Keys kept out of every MCP reply: Dashboard-only settings and the legacy `codex_homes` status entry.
+_STRIPPED = DASHBOARD_ONLY | {"codex_homes"}
 
 
 def _no_homes(value):
-    """`value` with the Antigravity homes taken out of every settings mapping in it (v0.6.15-beta): their folders
-    are paths, which may hold the Windows user name, and this reply is part of what Antigravity sends on. A record's
-    home is said by its alias alone (control/records.py). For the same reason a path setting (PATH_SETTINGS,
-    v0.6.18) says only "<set>", or None for none: it is written in the Dashboard alone, never here."""
+    """`value` with Dashboard-only keys and path settings redacted before a reply leaves through MCP."""
     if isinstance(value, dict):
         return {key: (("<set>" if item else None) if key in PATH_SETTINGS else _no_homes(item))
-                for key, item in value.items() if key not in DASHBOARD_ONLY}
+                for key, item in value.items() if key not in _STRIPPED}
     if isinstance(value, list):
         return [_no_homes(item) for item in value]
     return value
@@ -360,7 +359,7 @@ class Server:
     def _tool_update_settings(self, arguments) -> dict:
         if not arguments:
             raise ControlError("name at least one setting to change")
-        # v0.6.15-beta: the Antigravity homes are the Dashboard's alone, refused by name whatever a schema offers.
+        # Dashboard-only settings are refused by name whatever a schema offers.
         dashboard = sorted(set(arguments) & DASHBOARD_ONLY)
         if dashboard:
             raise ControlError("not changeable from Antigravity: %s" % ", ".join(dashboard))

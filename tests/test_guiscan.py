@@ -193,13 +193,12 @@ class SliceTests(unittest.TestCase):
         # v0.6.11: DashboardTools.cs, the Dashboard's own tools, an eleventh part in a twelfth source; and
         # SettingsOwn.cs, Custom... beside a drop-down's choices, a twelfth part in a thirteenth. v0.6.12:
         # DashboardVersions.cs, Install another version..., a thirteenth part in a fourteenth; and SettingsPower.cs,
-        # the power action's card, a fourteenth part in a fifteenth. v0.6.15-beta: SettingsHomes.cs, the Codex
-        # homes' card, a fifteenth part in a sixteenth. v0.6.16: WindowRender.cs, the render mode that draws the
-        # README's motion pictures, a sixteenth part in a seventeenth. (v0.6.19's DashboardOwnReport.cs, this PC's
-        # own compatibility report, a seventeenth part in an eighteenth, left in runtime step 7b.)
-        self.assertEqual(len(declared) - len(set(declared)), 15,
+        # the power action's card, a fourteenth part in a fifteenth. v0.6.16: WindowRender.cs, the render mode that
+        # draws the README's motion pictures, a fifteenth part in a sixteenth. (v0.6.19's DashboardOwnReport.cs left
+        # in runtime step 7b, and v0.6.15-beta's SettingsHomes.cs was retired with the multi-home setting.)
+        self.assertEqual(len(declared) - len(set(declared)), 14,
                          "`partial class SettingsForm` written once per file that holds part "
-                         "of it, which is sixteen of the window's seventeen sources")
+                         "of it, which is fifteen of the window's sixteen sources")
         for source, count in counts.items():
             with self.subTest(source):
                 self.assertGreater(count, 0)

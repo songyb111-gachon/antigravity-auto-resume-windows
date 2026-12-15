@@ -38,10 +38,9 @@ class DesktopRuntimeTests(unittest.TestCase):
         self.relay_on()
         stack.enter_context(patch.dict("os.environ", {paths.ENV_ANTIGRAVITY_HOME: str(self.home)}))
         stack.enter_context(patch.object(usage.time, "time", side_effect=lambda: self.now))
-        self.lookup = stack.enter_context(patch.object(config, "codex_home", side_effect=AssertionError))
-        # codex.exe discovery left the standard edition with the Codex adapters (config.discover_codex_exe is no
-        # more; test_structural_invariants holds that no standard module names codex.exe): the process guard below
-        # still fails any child started.
+        # codex.exe discovery and config.codex_home left the standard edition (test_structural_invariants holds that
+        # no standard module names codex.exe or reads CODEX_HOME): the process guard below still fails any child started.
+        self.assertFalse(hasattr(config, "codex_home"))
         self.process = stack.enter_context(patch("subprocess.Popen", side_effect=AssertionError))
         self.send = stack.enter_context(patch.object(relay, "request_send", return_value="sent"))
         for name in ("current_value", "protocol_value"):
@@ -94,8 +93,7 @@ class DesktopRuntimeTests(unittest.TestCase):
         return out.getvalue()
 
     def assert_no_codex(self):
-        for call in (self.lookup, self.process):
-            call.assert_not_called()
+        self.process.assert_not_called()
 
     def test_normal_entry_points_use_the_desktop(self):
         self.command("run", "--once")
@@ -103,7 +101,7 @@ class DesktopRuntimeTests(unittest.TestCase):
         self.assertIn("Desktop relay    : on", self.command("status"))
         self.assertIn("local history    : readable", self.command("doctor"))
         control = Control(self.product)
-        for command in ("status", "dashboard", "history", "plugin-copy", "home-suggestion",
+        for command in ("status", "dashboard", "history", "plugin-copy",
                         "compatibility", "detection-check", "rescan"):
             with self.subTest(command=command):
                 payload = {"live": True} if command == "compatibility" else {}
@@ -311,13 +309,14 @@ class DesktopRuntimeTests(unittest.TestCase):
         self.assert_no_codex()
 
     def test_bridge_status_ignores_an_old_configured_home(self):
-        values = settings.defaults()
+        values = dict(settings.defaults(), config_version=settings.CONFIG_VERSION)
         values[homes.FIELD] = [{"alias": "Old home", "path": r"C:\Users\Example User\.codex"}]
-        settings.save(self.product.settings_file, values)
+        self.product.settings_file.write_text(json.dumps(values), encoding="utf-8")
         with patch.object(homes, "key", side_effect=AssertionError) as looked:
             reply = controlcli.dispatch(Control(self.product), "status", {})
         self.assertTrue(reply["ok"])
         self.assertEqual(len(reply["status"]["codex_homes"]["homes"]), 1)
+        self.assertNotIn(homes.FIELD, reply["status"]["settings"])
         self.assert_no_codex()
         looked.assert_not_called()
 

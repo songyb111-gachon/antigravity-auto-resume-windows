@@ -21,7 +21,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from . import (continuation, failures, guards, homefind, homes, l10n, ladder, memguard, needsyou, notice_kinds,
+from . import (continuation, failures, guards, l10n, ladder, memguard, needsyou, notice_kinds,
                ownvalues, power, projects, quiet, reasons, settings_schema, statusfile)
 from .domain.vocabulary import (Design, ImportanceTier, NewConversationPolicy, NotifyEvent,
                                 ProjectPolicy, Theme)
@@ -280,13 +280,6 @@ MEMORY_GUARD_MODES, MEMORY_LIMITS = memguard.MODES, memguard.LIMITS
 FIELDS[memguard.GUARD_FIELD] = (memguard.DEFAULT_MODE, lambda v, d: _choice(v, d, MEMORY_GUARD_MODES))
 FIELDS[memguard.LIMIT_FIELD] = (memguard.DEFAULT_LIMIT, ownvalues.coercer(MEMORY_LIMITS, OWN[memguard.LIMIT_FIELD]))
 FIELDS[statusfile.FIELD] = (False, _boolean)
-# v0.6.15-beta: the Codex homes watched beside the default one (homes.py) - none by default, the default
-# home alone, as before. Written in the Dashboard alone (DASHBOARD_ONLY), where each is checked (homes.strict).
-FIELDS[homes.FIELD] = ([], homes.coerce)
-# v0.6.18: whether the Dashboard offers a Codex home it finds that is not watched yet, and the folders set aside with
-# Not now (homefind.py) - both the Dashboard's alone (DASHBOARD_ONLY): a folder is a path, which MCP is never told.
-FIELDS[homefind.SWITCH] = (True, _boolean)
-FIELDS[homefind.DISMISSED] = ([], homefind.coerce_dismissed)
 # v0.6.16: where a click on a notice goes (notifier.click_uri) - its Dashboard page, the conversation's chat here, or
 # Codex at that conversation. Read only while the in-app chat is on, and from v0.6.19 written in the advanced edition's
 # chat card alone (DASHBOARD_ONLY); with the chat off every click opens the page.
@@ -690,14 +683,11 @@ NOT_YET_OFFERED = frozenset({"start_with_codex"}) | frozenset(
 # as it refuses every field its schema does not offer; Restore defaults empties them with the rest.
 ROW_ACTION_FIELDS = frozenset({projects.ALWAYS, projects.NEVER, continuation.BY_THREAD_FIELD})
 
-# Fields only the Dashboard's own section writes (v0.6.15-beta): the Codex homes, each checked against the
-# folders on this PC when it is written (control/policy.py). `describe()` leaves them out, so no generated
+# Fields only the Dashboard's own section writes: `describe()` leaves them out, so no generated
 # editor draws them and MCP's schema never offers them - and update_settings refuses them by name besides.
-# v0.6.19: and where a click on a notice goes (`notice_click`), which waited in NOT_YET_OFFERED from v0.6.16 until the
+# v0.6.19: where a click on a notice goes (`notice_click`), which waited in NOT_YET_OFFERED from v0.6.16 until the
 # in-app chat came: the advanced edition's chat card writes it while the chat is on, and nothing else does.
-# Kept readable for installations upgraded with old settings files.
-LEGACY_HOME_FIELDS = frozenset({homes.FIELD, homefind.SWITCH, homefind.DISMISSED})
-DASHBOARD_ONLY = LEGACY_HOME_FIELDS | {"notice_click"}
+DASHBOARD_ONLY = frozenset({"notice_click"})
 
 
 def describe() -> list:

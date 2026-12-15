@@ -59,7 +59,7 @@ SessionId = NewType("SessionId", str)
 Epoch = NewType("Epoch", float)
 
 # The Codex app's Windows package: the publisher id Windows made its package with, and the family name every install of
-# it shares whatever its version or architecture (codex/pairing.py knows its processes by it, homefind.py its folder).
+# it shares whatever its version or architecture (retained for the advanced edition's legacy Codex pairing).
 CODEX_APP_PUBLISHER = "2p2nqsd0c76g0"
 CODEX_APP_FAMILY = "OpenAI.Codex_" + CODEX_APP_PUBLISHER
 

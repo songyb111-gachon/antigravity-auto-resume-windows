@@ -1417,9 +1417,8 @@ namespace AntigravityAutoResume
         ///
         /// v0.6.24 (the v0.6.23 final's live acceptance, I2: Settings' Restore defaults and Save greyed for one frame and
         /// plain again, 12.6 s after a window opened on Settings). `cardRead`: a read that asks only what a card shows as it
-        /// is shown - what Windows offers the power action's card (LoadPower), the Codex home the homes' card suggests
-        /// (LoadHomeSuggestion) - is no action in flight (SetBusy). Counted as one, it turned every button in the window off
-        /// as General or Advanced showed - Save and Restore defaults with them, which could act all along - and on again at
+        /// is shown - what Windows offers the power action's card (LoadPower) - is no action in flight (SetBusy).
+        /// Counted as one, it turned every button in the window off as General showed - Save and Restore defaults with them, which could act all along - and on again at
         /// its answer, greyed once it outlasted BusyHold's moment. Its own card refuses what it cannot do meanwhile (the
         /// power switch: PowerSwitched); every other button stays as it is, and the bridge answers its calls in turn. The
         /// header's light shows it working as it shows an action (SetCardRead): a read in flight is work.

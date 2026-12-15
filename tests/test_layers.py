@@ -98,9 +98,6 @@ LAYER = {_q(name): layer for layer, names in {
                # v0.6.15-beta: the Codex homes a watcher is set to watch, as Settings keep them - pure
                # but for the look at a folder; its identity is handed in from win/folderid.py.
                "homes",
-               # v0.6.18: a Codex home this PC's Codex uses that is not watched yet - the rules, and the Codex app's
-               # list read; the account's variable is handed in from win/userenv.py.
-               "homefind",
                # v0.6.16: the kinds of notice that may stay on screen until clicked - pure but for the catalogs.
                "notice_kinds"),
     "adapters": ("store", "openstate", "codex", "windows", "compat", "compatio", "startup", "shortcut",
@@ -137,8 +134,6 @@ LAYER = {_q(name): layer for layer, names in {
                  "win", "win.dll", "win.homelock", "win.inventory", "win.kernel", "win.sync",
                  # v0.6.11: the administrator's policy keys, read and never written.
                  "win.policykeys",
-                 # v0.6.18: and the account's own CODEX_HOME, read and never written.
-                 "win.userenv",
                  # and what Windows says of power and of the internet, and the one power request.
                  "win.power", "win.network",
                  # and what it says of the watcher's own process and of this sign-in.

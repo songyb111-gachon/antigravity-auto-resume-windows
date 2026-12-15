@@ -169,13 +169,6 @@ _RECEIVERS = {
     # v0.6.26 (fourth-round design lead): the layout audit's Codex changed reply (WithCodexChanged) copies each pending
     # row of the dashboard reply it is given and adds the codex_changed overlay to the row's own.
     "gui/WindowAudit.cs": {"row": [("bridge:dashboard", "pending[]")]},
-    # v0.6.15-beta: the Codex homes' card, beside what it has as a part of the Settings half (_spread).
-    "gui/SettingsHomes.cs": {
-        "view": [("bridge:status", "status.codex_homes"), ("bridge:dashboard", "status.codex_homes")],
-        "home": [("bridge:status", "status.codex_homes.homes[]"), ("bridge:dashboard", "status.codex_homes.homes[]")],
-        # v0.6.18: the Codex home the card suggests, and what Not now leaves to suggest.
-        "suggestion": [("bridge:home-suggestion", "result"), ("bridge:home-dismiss", "result")],
-    },
     "panel": {
         "payload": [("@", "")],
         "row": PANEL_ROW,
@@ -194,8 +187,6 @@ _LOCAL = {
     "gui/Dashboard.cs": {"pages", "EnvironmentVariables", "map"},
     "gui/SettingsApp.cs": {"pages", "editors", "sections", "entry", "empty", "baseline"},
     "gui/SoftTheme.cs": {"MOTION"},
-    # v0.6.15-beta: the homes the card writes back - their folders and aliases - and the request it writes them in.
-    "gui/SettingsHomes.cs": {"entry", "changes"},
     # v0.6.16: the installer window reads a plugin.json's version, never a reply.
     "gui/InstallerFlow.cs": {"manifest"},
     # v0.6.20: the layout audit's own sample of the power action armed for tasks a person picked, never a reply.
@@ -318,7 +309,6 @@ _TYPED = {
     },
     "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData},
     "panel": {"view": wire.DesktopView},
-    "gui/SettingsHomes.cs": {"view": wire.HomesView, "home": wire.HomeView, "suggestion": wire.HomeSuggestion},
 }
 TYPED = {(name, receiver): contract for name, table in _spread(_TYPED).items()
          for receiver, contract in table.items()}

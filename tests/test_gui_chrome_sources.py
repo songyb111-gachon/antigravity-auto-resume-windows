@@ -43,7 +43,6 @@ TABLE = {
     ("gui/DashboardTools.cs", 'S("logs.title"'): PAIR_MAXIMISE,
     ("gui/DashboardTools.cs", 'S("check.title"'): PAIR_MAXIMISE,
     ("gui/DashboardVersions.cs", 'S("pick.title"'): PAIR_MAXIMISE,
-    ("gui/SettingsHomes.cs", 'S("homes.alias"'): CLOSE_ONLY,
     ("gui/SettingsOwn.cs", "dialog.Text = title;"): CLOSE_ONLY,
     ("advanced/gui/AdvancedEditor.cs", "dialog.Text = title;"): CLOSE_ONLY,
     ("advanced/gui/AdvancedExamples.cs", 'Word("page.example.title"'): CLOSE_ONLY,

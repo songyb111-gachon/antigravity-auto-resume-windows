@@ -9,7 +9,7 @@ from ..antigravity import AntigravitySource, paths as desktop
 
 import time
 
-from .. import homes, machine, oncewords
+from .. import machine, oncewords
 from ..store import MAX_BUDGET_RESETS
 from .errors import ControlError, _identifier
 
@@ -92,26 +92,6 @@ def describe_record(row, *, enabled=True, thread_enabled=True, watcher=None) -> 
     }
 
 
-def _other_homes(configured) -> dict:
-    """home_key -> (alias, folder) for each Codex home Settings add (homes.py); empty with the default alone."""
-    found = {}
-    for entry in homes.coerce(configured or [], []):
-        try:
-            found[homes.key(entry["path"])] = (entry["alias"], entry["path"])
-        except (OSError, ValueError, RuntimeError):
-            continue
-    return found
-
-
-def _reader(source, path):
-    """A read-only reader of another Codex home, for its records' labels alone: one like the reader handed in
-    (codex.LocalSource.elsewhere), so this layer never builds one of its own - or None."""
-    try:
-        return source.elsewhere(path)
-    except Exception:
-        return None
-
-
 class RecordsMixin:
     """Pending, history, the timeline and the statistics."""
 
@@ -125,11 +105,7 @@ class RecordsMixin:
         # be more, after the limit was lowered ("19/6"): a count is never cut down to the limit.
         values = self.get_settings()
         attempts = values.get("max_recovery_attempts")
-        # v0.6.15-beta: the Codex homes added beside the default one - each record of one of them labelled through
-        # that home's reader, and with its alias as `home`; None for every record while there is one home.
         desktop_key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else None
-        others = _other_homes(values.get(homes.FIELD)) if source is not None and desktop_key is None else {}
-        readers = {}
         # v0.6.16-beta.3: which records have words for this time - whether, never what (oncewords.py).
         try:
             worded = oncewords.OnceWords.of(self.paths).held()
@@ -143,12 +119,7 @@ class RecordsMixin:
         listed = []
         for row in rows:
             identity = {}
-            home = others.get(row.get("home_key") or "")
             reader = source if desktop_key is None or row.get("home_key") == desktop_key else None
-            if home is not None and source is not None:
-                reader = readers.get(home[1])
-                if reader is None:
-                    reader = readers[home[1]] = _reader(source, home[1])
             if reader is not None:
                 try:
                     identity = reader.identity(row["thread_id"]) or {}
@@ -164,7 +135,7 @@ class RecordsMixin:
                          "attempt_limit": None if row["category"] == "usage_limit" else attempts,
                          "name": identity.get("name"), "project": identity.get("project"),
                          "cwd_basename": identity.get("cwd_basename"),
-                         "home": home[0] if home is not None else None,
+                         "home": None,
                          "once_words": row["interruption_id"] in worded,
                          "usage_check": _usage_check(checked.get(row["interruption_id"]), row)})
             listed.append(item)

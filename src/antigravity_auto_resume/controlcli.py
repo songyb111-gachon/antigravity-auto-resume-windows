@@ -79,9 +79,7 @@ PLAIN = ("status", "settings", "describe", "defaults", "pending", "pending-all",
          "rescan",
          # v0.6.17: Diagnostics - whether the watcher and this bridge run inside another app (an MSIX app's private
          # view), and which; read only (control/tools.py host_app).
-         "host-app",
-         # v0.6.18: the Codex home Settings > Advanced offers to watch too, read only (homefind.py).
-         "home-suggestion")
+         "host-app")
 WITH_ARGUMENT = ("update", "enabled", "startup", "cancel", "reset-budget", "retry-now",
                  "timeline", "statistics", "thread-enabled", "cancel-thread", "diagnostics",
                  "preview-continuation", "interruption-recovery",
@@ -102,9 +100,7 @@ WITH_ARGUMENT = ("update", "enabled", "startup", "cancel", "reset-budget", "retr
                  # caller that arms (H14) - and turned off.
                  "power-arm", "power-disarm",
                  # v0.6.16-beta.3: one waiting recovery's words for this time - read, set or taken away.
-                 "once-words",
-                 # v0.6.18: Not now for that offer - the folder is never offered again.
-                 "home-dismiss")
+                 "once-words")
 # Big enough for the largest Save the settings layer accepts: eight Custom messages of 2000
 # characters each, and the window writes every line break as a six-character escape, so a
 # valid Save can come to nearly 100 KiB. At 64 KiB such a Save was refused as "request too
@@ -370,14 +366,6 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
         if command == "demo":
             # Made-up rows for the Dashboard, and a made-up card asked of the icon: nothing is sent.
             return {"ok": True, "result": control.show_demo()}
-        if command == "home-suggestion":
-            # The watcher has one Desktop home; there are no additional homes to suggest.
-            return {"ok": True, "result": control.desktop_suggestion()}
-        if command == "home-dismiss":
-            path = (payload or {}).get("path")
-            if not isinstance(path, str) or not path.strip():
-                raise ControlError("name the folder to set aside", code="request_failed")
-            return {"ok": True, "result": control.desktop_suggestion()}
         if command == "power-action":
             # Read only: Windows is asked whether each action is available, and nothing is done.
             return {"ok": True, "result": control.power_options()}
@@ -408,8 +396,6 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
                     reply[key + "_error"] = GENERIC_ERROR
             return reply
         if command == "update":
-            if settings.LEGACY_HOME_FIELDS.intersection(payload):
-                raise ControlError("Only the Antigravity Desktop home can be watched")
             return {"ok": True, "settings": control.update_settings(payload)}
         if command == "enabled":
             return {"ok": True, "result": control.set_enabled(_flag(payload))}

@@ -80,7 +80,7 @@ METHODS = {
     # v0.6.17: and whether the watcher and the bridge run inside another app (control/tools.py).
     "host_app",
     # and which edition Codex's copy of this plugin is, asked from Diagnostics (control/watcher.py).
-    "plugin_copy", "desktop_view", "desktop_suggestion",
+    "plugin_copy", "desktop_view",
     # and whether a setting takes a value of the person's own, which Custom... asks (control/policy.py).
     "check_setting",
     # v0.6.12: the power action after usage-limit recoveries - read, offered, armed only from the Dashboard,
@@ -97,9 +97,8 @@ METHODS = {
     # v0.6.23 (audit C2): the stored settings an edit builds a whole list on, refused where they cannot be read now.
     "stored_settings",
     "list_pending", "preview_continuation", "request_retry_now", "reset_recovery_budget",
-    "restore_defaults", "_strict_homes", "homes_view",
-    # v0.6.18: the Codex home Settings > Advanced offers to watch too, and Not now for it (control/policy.py).
-    "home_suggestion", "dismiss_home_suggestion", "set_enabled", "set_interruption_recovery", "set_startup_enabled",
+    "restore_defaults", "homes_view",
+    "set_enabled", "set_interruption_recovery", "set_startup_enabled",
     "set_thread_enabled", "settings_path", "start_for_codex", "start_watcher",
     "startup_enabled", "statistics", "stop_watcher", "timeline", "update_settings",
     "watcher_running",

@@ -326,11 +326,9 @@ class ReaderTests(unittest.TestCase):
                 patch.object(policykeys, "read", return_value=[{"ForceObserveOnly": (1, DWORD)}, {}]):
             self.assertEqual(control_policy.managed_policy(), held(force_observe_only=True))
 
-    def test_only_startup_writes_the_registry_and_only_five_modules_read_it(self):
+    def test_only_startup_writes_the_registry_and_only_four_modules_read_it(self):
         """startup writes the Run key; tray_place reads TrayNotify, win.policykeys the policy values and, since
-        v0.6.11, win.textsize Windows' text size (TextScaleFactor) - and since v0.6.18 win.userenv the account's own
-        CODEX_HOME (HKEY_CURRENT_USER\\Environment), for the Codex home the Dashboard suggests - each content-free,
-        read and never written."""
+        v0.6.11, win.textsize Windows' text size (TextScaleFactor) - each content-free, read and never written."""
         writers = {"CreateKey", "CreateKeyEx", "SetValue", "SetValueEx", "DeleteKey", "DeleteKeyEx",
                    "DeleteValue", "SaveKey", "LoadKey", "RestoreKey"}
         written, importers = set(), set()
@@ -345,7 +343,7 @@ class ReaderTests(unittest.TestCase):
         package = srcscan.PACKAGE
         self.assertEqual(written, {package + ".startup"})
         self.assertEqual(importers, {package + ".startup", package + ".tray_place", package + ".win.policykeys",
-                                     package + ".win.textsize", package + ".win.userenv"})
+                                     package + ".win.textsize"})
 
 
 # ------------------------------------------------------------------------------ control layer

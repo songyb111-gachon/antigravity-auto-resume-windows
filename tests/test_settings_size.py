@@ -29,7 +29,7 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from antigravity_auto_resume import (config, continuation, homefind, homes, managed, notice_kinds, ownvalues,  # noqa: E402
+from antigravity_auto_resume import (config, continuation, managed, notice_kinds, ownvalues,  # noqa: E402
                                projects, settings)
 from antigravity_auto_resume.control import Control, ControlError, policy  # noqa: E402
 
@@ -75,13 +75,6 @@ def maximal(ascii_only: bool = False) -> dict:
             values[name] = _widest(lambda c: c * text, name, ascii_only)
         elif name == "codex_exe":
             values[name] = _widest(lambda c: "C:\\" + c * (settings.CODEX_EXE_MAX - 3), name, ascii_only)
-        elif name == homes.FIELD:
-            values[name] = _widest(lambda c: [{"path": "C:\\%d" % n + c * (homes.PATH_MAX - 4),
-                                               "alias": "%d" % n + c * (homes.ALIAS_MAX - 1)}
-                                              for n in range(homes.MAX_EXTRA)], name, ascii_only)
-        elif name == homefind.DISMISSED:
-            values[name] = _widest(lambda c: ["C:\\%02d" % n + c * (homes.PATH_MAX - 5)
-                                              for n in range(homefind.DISMISSED_MAX)], name, ascii_only)
         elif name in (projects.ALWAYS, projects.NEVER):
             values[name] = projects.format_keys("%064x" % n for n in range(projects.MAX_KEYS))
         elif name == "notice_click":

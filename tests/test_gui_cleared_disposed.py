@@ -101,22 +101,6 @@ try {
   $out.cleared = Left $before
   $out.recent_after = $grid.Controls.Count
 
-  # The Codex homes' rows, rebuilt when what they show changed: their card built as the Settings page builds it
-  # (BuildHomes), into a stack of its own on the window, since the page's editors wait for the settings read.
-  # Made by the constructor, not New-Object: New-Object's output is a PSObject, which Invoke cannot pass as a TableLayoutPanel.
-  $stack = [Windows.Forms.TableLayoutPanel]::new()
-  $script:form.Controls.Add($stack)
-  $null = $stack.Handle
-  Call 'BuildHomes' $script:form @(,$stack) | Out-Null
-  $rows = Field 'homesRows'
-  if ($null -eq $rows) { throw 'no homesRows' }
-  $null = $rows.Handle
-  Call 'ApplyHomesStatus' $script:form @(,(Parse 'homes-a.json')) | Out-Null
-  $before = Held $rows
-  Call 'ApplyHomesStatus' $script:form @(,(Parse 'homes-b.json')) | Out-Null
-  $out.homes = Left $before
-  $out.homes_after = $rows.Controls.Count
-
   $out | ConvertTo-Json -Depth 4 -Compress
 } catch {
   $thrown = $_.Exception
@@ -125,12 +109,6 @@ try {
   exit 3
 }
 """
-
-
-def homes(alias: str) -> dict:
-    return {"codex_homes": {"homes": [{"key": "", "alias": "", "path": r"C:\Users\ExampleUser\.codex", "state": "watched"},
-                                      {"key": "work", "alias": alias, "path": r"D:\Work\.codex", "state": "watched"}]},
-            "settings": {}}
 
 
 @unittest.skipUnless(CSC.is_file() and POWERSHELL.is_file(), "needs the in-box compiler and PowerShell")
@@ -152,8 +130,6 @@ class ClearedDisposedTests(unittest.TestCase):
             row["name"] = "Another " + str(row.get("name") or "conversation")
         (work / "history-a.json").write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
         (work / "history-b.json").write_text(json.dumps(changed, ensure_ascii=False), encoding="utf-8")
-        (work / "homes-a.json").write_text(json.dumps(homes("Work")), encoding="utf-8")
-        (work / "homes-b.json").write_text(json.dumps(homes("Work again")), encoding="utf-8")
         probe = work / "probe.ps1"
         probe.write_text(PROBE, encoding="utf-8")
         cls.result = subprocess.run(
@@ -185,15 +161,10 @@ class ClearedDisposedTests(unittest.TestCase):
         self.assertNoneLeft("cleared")
         self.assertEqual(self.answer["recent_after"], 0)
 
-    def test_the_homes_rows_rebuilt_dispose_what_they_held(self):
-        """Fails with ShowHomes' Clear() alone: each line, its buttons and their row keep their handles."""
-        self.assertNoneLeft("homes")
-        self.assertGreater(self.answer["homes_after"], 0)
-
 
 class SourceTests(unittest.TestCase):
     def test_no_rebuild_here_clears_without_disposing(self):
-        for member, held in (("FillRecent", "recentGrid"), ("ClearRecent", "recentGrid"), ("ShowHomes", "homesRows")):
+        for member, held in (("FillRecent", "recentGrid"), ("ClearRecent", "recentGrid")):
             with self.subTest(member=member):
                 body = guiscan.member_body("SettingsForm", member)
                 self.assertIn("ClearDisposing(%s);" % held, body)

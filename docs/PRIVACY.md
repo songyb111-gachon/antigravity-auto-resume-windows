@@ -227,8 +227,15 @@ reading only:
   ever found by it;
 - only while the context-cost guard is on (off by default): the number of tokens the conversation
   has used, added up from the counts Antigravity writes in its transcript. The count is kept on the
-  recovery, shown in Pending and compared with the limit you chose.
-  <!-- TODO(port): v0.6.26's task-changed guard (model, approval mode, .git/HEAD digest) and needs-you notices for failures it never resumes and for turns that stopped moving read Codex's thread list; the Antigravity source returns nothing for them yet, so they are not described. -->
+  recovery, shown in Pending and compared with the limit you chose;
+- only while the task-changed guard is on (off by default): the newest turn's model from the
+  transcript and the workspace folder's `.git/HEAD` (read as a file, never by running git and never
+  on a network share), combined into a SHA-256 digest and dropped. Approval mode is not checked and
+  no conversation text is read or kept;
+- only while needs-you notices are on (off by default): Antigravity's terminal error codes (never a
+  turn you stopped yourself) and, when a stall time is chosen, the newest step's timestamps and
+  status to tell whether a turn stopped moving while Antigravity runs; no conversation text is read
+  or kept.
 
 It also asks Windows content-free questions, chiefly two: whether the Antigravity desktop app is
 running, which it reads from the heartbeat its own relay writes while Antigravity runs it (see
@@ -267,10 +274,10 @@ Dashboard asks it each time it shows the power action's card in Settings and whe
 is turned on, and the watcher while it is on. The other two the watcher asks only while it is turned
 on: how long ago the last keyboard or mouse input came (`GetLastInputInfo` - a time, never what was
 typed or where, with no hook); and, for Shut down, how many other sessions are signed in
-(`WTSEnumerateSessionsW` - a count, never a user name). How the watcher checks whether a turn is
-still running in Antigravity is not measured yet, so the power action currently waits rather than
-acting. Only counts and a yes or no are kept, for that look.
-<!-- TODO(port): AntigravitySource.activity() currently returns None and WatchLoop passes engine=None until Antigravity's boot-scoped running-turn activity check is measured. -->
+(`WTSEnumerateSessionsW` - a count, never a user name). Before counting down, the power action also
+checks Antigravity's conversation summaries against recent transcripts, whether the desktop app runs
+and its relay answers, and counts unfinished relay requests and queued steps. Only counts and a yes
+or no are kept, for that look.
 And at every setting, about the watcher itself: how much memory its own process has
 committed and the most it has (`K32GetProcessMemoryInfo`, of that process only); the number Windows
 gives the sign-in it runs in (`GetTokenInformation` on its own token, `TokenStatistics`, of which only

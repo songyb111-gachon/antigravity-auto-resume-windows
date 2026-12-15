@@ -1,10 +1,10 @@
 """An edit that builds a whole list from the stored settings never builds it on a read that failed just now (v0.6.23).
 
-The audit of v0.6.23 (C2): one conversation's own message, Always or Never for a project, and Not now for a Codex
-home each read the stored list, change one entry and save the list whole. The read took the defaults when the file
+The audit of v0.6.23 (C2): one conversation's own message and Always or Never for a project
+each read the stored list, change one entry and save the list whole. The read took the defaults when the file
 was held for a moment (an antivirus or a sync tool opening the fresh settings.json: a sharing violation), the save's
 own read then saw the file again, and the list built on the defaults was saved over the person's: every other
-conversation's message, the Always and Never lists, the folders set aside - gone, and the reply said it was set.
+conversation's message and the Always and Never lists - gone, and the reply said it was set.
 Now such an edit is refused in the save's own words ("try again", request_failed) and the file keeps what it held;
 the next click, with the file free, keeps every entry.
 
@@ -24,7 +24,7 @@ for entry in (str(Path(_HERE).parent / "src"), _HERE):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from antigravity_auto_resume import config, homefind, managed, projects, settings  # noqa: E402
+from antigravity_auto_resume import config, managed, projects, settings  # noqa: E402
 from antigravity_auto_resume.control import Control, ControlError  # noqa: E402
 from antigravity_auto_resume.control import policy  # noqa: E402
 
@@ -87,19 +87,6 @@ class ConversationMessageTests(Case):
         self.assertEqual(sorted(self.stored()[settings.CONVERSATION_MESSAGES]), [A, B])
 
 
-class DismissedHomeTests(Case):
-    def test_not_now_on_a_held_file_keeps_the_folders_set_aside_before(self):
-        first, second = str(self.root / "first"), str(self.root / "second")
-        self.control.dismiss_home_suggestion(first)
-        before = self.stored()[homefind.DISMISSED]
-        self.assertTrue(before)
-        with self.held_for(1):
-            self.assertRefusedToTryAgain(lambda: self.control.dismiss_home_suggestion(second))
-        self.assertEqual(self.stored()[homefind.DISMISSED], before)
-        self.control.dismiss_home_suggestion(second)
-        self.assertEqual(len(self.stored()[homefind.DISMISSED]), len(before) + 1)
-
-
 class ProjectRuleTests(Case):
     KEY_ONE, KEY_TWO, KEY_NEW, RECORD = "1" * 64, "2" * 64, "3" * 64, "a" * 64
 
@@ -118,8 +105,7 @@ class ProjectRuleTests(Case):
             projects.ALWAYS: projects.format_keys({self.KEY_ONE}),
             projects.NEVER: projects.format_keys({self.KEY_TWO})}))
         before = self.stored()
-        # The first read is the one that finds the other homes (a view); the second builds the lists.
-        with self.held_for(2):
+        with self.held_for(1):
             self.assertRefusedToTryAgain(
                 lambda: self.control.set_project_rule(self.RECORD, A, True))
         after = self.stored()

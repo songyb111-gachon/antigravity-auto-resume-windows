@@ -432,18 +432,7 @@ class NoCodexWordsTests(unittest.TestCase):
     FORBIDDEN = re.compile(r"Codex|ChatGPT|CODEX_HOME|/usage|VS Code", re.I)
     # Keys that may name Codex: until a maintainer decision lands, or because it is Codex that they are about.
     ALLOWED_CODEX_KEYS = frozenset({
-        # Group 4: "Several homes" — waits for a maintainer decision on multi-home support.
-        "homes.title",
-        "homes.help",
-        "homes.unmeasured",
-        "homes.add",
-        "homes.pick",
-        "homes.alias",
-        "homes.state.other_home",
-        "homes.suggest.line",
-        "homes.suggest.full",
-        "homes.suggest.switch",
-        "homes.suggest.help",
+        # Legacy home terminal/checkup keys retained while checkup/reason vocabulary still reference them.
         "why.home_removed",
         "check.homes_title",
         "check.home_default",

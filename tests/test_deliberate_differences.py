@@ -12,7 +12,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-from antigravity_auto_resume import homefind, homes, machine
+from antigravity_auto_resume import homes, machine
 from antigravity_auto_resume.commands import base
 from antigravity_auto_resume.control import state as control_state
 from antigravity_auto_resume.control.actions import _reads_usage
@@ -94,8 +94,7 @@ class FolderSpellings(unittest.TestCase):
         with patch.object(os.path, "realpath", side_effect=AssertionError("looked at the disk")):
             self.assertEqual(homes.as_written(gone), homes.as_written(gone.upper()))
 
-    def test_the_suggestions_and_the_watcher_share_it(self):
-        self.assertFalse(hasattr(homefind, "_spelling"))
+    def test_the_watcher_shares_as_written(self):
         self.assertFalse(hasattr(runtime_homes, "_spelling"))
 
 

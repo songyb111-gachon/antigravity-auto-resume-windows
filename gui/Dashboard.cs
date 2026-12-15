@@ -1763,8 +1763,6 @@ namespace AntigravityAutoResume
             if (name == "diagnostics") LoadCompatibility();
             // The power action's card, if Settings opens on General: what Windows offers is asked once it is shown.
             if (settings) LoadPowerWhereShown();
-            // v0.6.18: the Codex home the homes' card suggests, if Settings opens on Advanced.
-            if (settings) LoadHomeSuggestionWhereShown();
             // Not when the snapshot on screen is under two seconds old: switching pages straight
             // after a read asked for the same answer again - 17-87 ms of Python and up to 45 ms of
             // redrawing, for nothing new.

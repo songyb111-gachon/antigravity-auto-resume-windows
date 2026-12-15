@@ -611,10 +611,7 @@ class BridgeTests(ControlTestCase):
             # every other one left to wait as it was. It can only reduce what runs; nothing is sent.
             "rescan",
             # v0.6.17: Diagnostics' read of whether the watcher and the bridge run inside another app - nothing sent.
-            "host-app",
-            # v0.6.18: the Codex home Settings > Advanced offers to watch too - read only - and Not now, a settings
-            # write that sets that folder aside. Nothing is added or sent.
-            "home-suggestion", "home-dismiss"]))
+            "host-app"]))
 
     def test_serve_answers_every_line_with_exactly_one_line(self):
         requests = "\n".join([

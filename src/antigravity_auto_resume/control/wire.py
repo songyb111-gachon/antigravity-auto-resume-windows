@@ -410,18 +410,9 @@ class HomeView(TypedDict):
 
 
 class HomesView(TypedDict):
-    """`codex_homes` (v0.6.15-beta): every home watched, the default first, and whether more than one is unproven
-    on the Codex in force."""
+    """`codex_homes` (v0.6.15-beta): retained on status for older clients (default home alone)."""
     homes: list[HomeView]
     unmeasured: bool
-
-
-class HomeSuggestion(TypedDict):
-    """`home-suggestion` and `home-dismiss` (v0.6.18, homefind.offer): whether it looks at all, the Codex home it
-    offers to watch too or None, and whether every home is already added - when the card says so instead."""
-    on: bool
-    path: str | None
-    full: bool
 
 
 class StatusSnapshot(TypedDict):

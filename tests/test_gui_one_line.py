@@ -1,12 +1,11 @@
-r"""Issue #34: one-line text boxes cut their text off, and the Codex homes card joined empty parts and drew a grey band.
+r"""Issue #34: one-line text boxes cut their text off.
 
 Every one-line box is a SoftTextArea: the GitHub login, the "send" word and the read-only lines of the compatibility
-report's card, the rule editor's tag and the two status numbers on the Advanced features page, the Log's search, and
-a Codex home's name. The well's padding is a message's - 12 px above and below - and in a box a field or a button high
+report's card, the rule editor's tag and the two status numbers on the Advanced features page, and the Log's search.
+The well's padding is a message's - 12 px above and below - and in a box a field or a button high
 that left less than a line. A one-line box (SoftTextArea.OneLine) keeps its size and place and centres its line, as a
 button's text is; and the layout audit holds that every text box that shows, on every page and dialog of both
-editions, shows at least one whole line (WindowAudit.AuditTextLine). The homes card joins only the parts of a row that
-have text, stands its rows and buttons on the card's own ground, and gives an empty line no room.
+editions, shows at least one whole line (WindowAudit.AuditTextLine).
 
 Held through the compiled window (WindowTests) and its source (SourceTests).
 """
@@ -35,11 +34,6 @@ $F = $assembly.GetType('AntigravityAutoResume.SettingsForm', $true)
 $A = $assembly.GetType('AntigravityAutoResume.SoftTextArea', $true)
 $flags = [Reflection.BindingFlags]'Instance,Static,NonPublic,Public'
 $out = @{}
-$line = $F.GetMethod('HomeLine', $flags)
-$out.joined = @(
-  [string]$line.Invoke($null, [object[]]@(,[string[]]@('Default', '', 'Watched'))),
-  [string]$line.Invoke($null, [object[]]@(,[string[]]@('Work', 'C:\Users\ExampleUser\.codex-work', 'Watched'))),
-  [string]$line.Invoke($null, [object[]]@(,[string[]]@('Default', $null, ' ', 'Not looked at yet'))))
 $font = New-Object Drawing.Font 'Segoe UI', 12
 function Area($one, $height) {
   $area = $A.GetConstructor($flags, $null, [type[]]@(), $null).Invoke(@())
@@ -140,30 +134,18 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.answer["spokenLines"], 1, "walked with the names, the cut-off box is found")
         self.assertEqual(self.answer["spokenHeld"], 0, "held off, it is not")
 
-    def test_a_homes_row_joins_only_the_parts_that_have_text(self):
-        self.assertEqual(self.answer["joined"], ["Default · Watched", "Work · C:\\Users\\ExampleUser\\.codex-work · Watched",
-                                                 "Default · Not looked at yet"])
-
 
 class SourceTests(unittest.TestCase):
     def test_every_one_line_box_is_one(self):
-        """The four places a one-line box is made - two in the advanced edition's window, two in both editions' -
+        """The three places a one-line box is made - two in the advanced edition's window, one in both editions' -
         each make it a one-line box."""
         root = Path(__file__).resolve().parents[1]
-        for path, made in (("gui/DashboardTools.cs", "query.OneLine = true"), ("gui/SettingsHomes.cs", "area.OneLine = true"),
+        for path, made in (("gui/DashboardTools.cs", "query.OneLine = true"),
                            ("advanced/gui/AdvancedReport.cs", "box.OneLine = true"),
                            ("advanced/gui/AdvancedPage.cs", "box.OneLine = true")):
             with self.subTest(path):
                 self.assertIn(made, (root / path).read_text(encoding="utf-8"))
         self.assertIn("query.OneLine = true", guiscan.member_body("SettingsForm", "BuildLogs"))
-        self.assertIn("area.OneLine = true", guiscan.member_body("SettingsForm", "AskAlias"))
-
-    def test_the_homes_card_stands_on_its_own_ground_with_no_empty_line_and_no_button_band(self):
-        build = guiscan.member_body("SettingsForm", "BuildHomes")
-        self.assertIn("homesRows.BackColor = Palette.Card", build)
-        self.assertIn('ShowLine(homesRefusal, "")', build)
-        self.assertNotIn("ButtonRow()", build)
-        self.assertIn("HomeLine(", guiscan.member_body("SettingsForm", "ShowHomes"))
 
     def test_the_audit_checks_every_text_box_where_it_checks_every_name(self):
         self.assertIn("AuditTextLine(where, child, findings)", guiscan.member_body("SettingsForm", "AuditSpoken"))

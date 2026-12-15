@@ -74,19 +74,23 @@ class DiagnosticsTests(unittest.TestCase):
         # Which message is used is a choice, not the user's words, and is recorded as it is.
         self.assertEqual(settings["custom_message_mode"], self.control.get_settings()["custom_message_mode"])
 
-    def test_a_further_codex_home_is_counted_and_never_named(self):
-        """Its folder holds the Windows user name and its alias is the person's own text."""
+    def test_legacy_home_settings_in_a_stored_file_do_not_leak_into_diagnostics(self):
+        """A settings file kept from an older version with retired multi-home keys leaks none of its paths or aliases."""
         extra = Path(self.temporary.name) / "Users" / "tester" / "codex-two"
-        extra.mkdir(parents=True)
-        (extra / "state_5.sqlite").write_bytes(b"")
-        default = Path(self.temporary.name) / "defaulthome"
-        default.mkdir()
-        with patch.dict(os.environ, {"CODEX_HOME": str(default)}):
-            self.control.update_settings({"codex_homes": [{"path": str(extra), "alias": "Private alias"}]})
-            text = self.bundle_text()
-        for secret in ("tester", "codex-two", "Private alias", str(self.temporary.name)):
+        aside = Path(self.temporary.name) / "Users" / "tester" / "codex-aside"
+        stored = {
+            "config_version": 2,
+            "codex_homes": [{"path": str(extra), "alias": "Private alias"}],
+            "home_suggestions": False,
+            "home_suggestions_dismissed": [str(aside)],
+        }
+        self.paths.settings_file.write_text(json.dumps(stored), encoding="utf-8")
+        text = self.bundle_text()
+        for secret in ("tester", "codex-two", "codex-aside", "Private alias", str(self.temporary.name)):
             self.assertNotIn(secret, text, secret)
-        self.assertEqual(json.loads(text)["settings"]["codex_homes"], 1)
+        exported = json.loads(text)["settings"]
+        for retired in ("codex_homes", "home_suggestions", "home_suggestions_dismissed"):
+            self.assertNotIn(retired, exported)
 
     def test_aliases_are_consistent_inside_one_file(self):
         bundle = json.loads(self.bundle_text())

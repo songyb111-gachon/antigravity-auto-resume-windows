@@ -387,17 +387,6 @@ def version() -> str:
         return "unknown"
 
 
-def codex_home() -> Path:
-    """TODO(port): Codex's home, which only the extra homes of Settings > Advanced still name (control/policy.py,
-    homes.py, homefind.py) - a visible feature the maintainer decides; the advanced edition has its own
-    (codex/legacy/discovery.py)."""
-    value = os.environ.get("CODEX_HOME")
-    if value:
-        return Path(value).expanduser().resolve()
-    profile = os.environ.get("USERPROFILE") or str(Path.home())
-    return (Path(profile) / ".codex").resolve()
-
-
 def load_settings(paths: Paths) -> dict:
     """Read the user's settings.
 

@@ -417,12 +417,10 @@ CODEX_PACKAGE = re.compile(r"^antigravity_auto_resume\.codex(\.|$)")
 # the engine through the simulated Codex home; no product module imports it (the first rule), and it goes when those
 # tests move to the Desktop's fakes.
 READER = "antigravity_auto_resume/codex/"
-# What still names Codex's home, and why. Both wait for the maintainer's decision on the extra Codex homes (Settings'
-# homes card, homes.py, homefind.py, win/userenv.py); config.py's LEGACY_PROFILE_DIRS also refuses `.codex` and
+# What still names `.codex`, and why: config.py's LEGACY_PROFILE_DIRS refuses `.codex` and
 # `.codex-auto-resume` as this product's home on purpose, so it never writes into Codex's folder or Codex Auto
-# Resume's.
-CODEX_HOME_HOLDERS = {"antigravity_auto_resume/config.py": "codex_home() and the profile folders refused as a home",
-                      "antigravity_auto_resume/win/userenv.py": "the account's CODEX_HOME, read for the extra homes"}
+# Resume's. Nothing in the standard edition reads CODEX_HOME.
+CODEX_HOME_HOLDERS = {"antigravity_auto_resume/config.py": "the profile folders refused as a home (LEGACY_PROFILE_DIRS)"}
 
 
 def _code_strings(tree):
