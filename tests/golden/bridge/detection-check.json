@@ -56,9 +56,14 @@
           "usage": {
             "read": true,
             "read_at": 1799999880.0,
-            "five_hour": 100,
-            "weekly": 62,
-            "reset_at": 1800002540
+            "pools": [
+              {
+                "pool": "gemini",
+                "five_hour": 100,
+                "weekly": 62,
+                "reset_at": 1800002540
+              }
+            ]
           },
           "notices": {
             "route": "toast",
@@ -93,7 +98,7 @@
             "Antigravity conversation history",
             "  The Antigravity conversation folder: conversation index written 0 min ago.",
             "",
-            "Last usage reading 2 min ago: 5-hour 100% used, weekly 62% used, next reset in 42 min.",
+            "Gemini: Last usage reading 2 min ago: 5-hour 100% used, weekly 62% used, next reset in 42 min.",
             "Notices are shown as Windows notifications. Do not disturb: off. This app's notifications: allowed.",
             "Antigravity Desktop 2.38.0, relay off, quota CLI (agy) not found.",
             "",

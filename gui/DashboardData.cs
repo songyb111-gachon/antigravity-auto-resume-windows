@@ -443,12 +443,12 @@ namespace AntigravityAutoResume
                 else other.Add(formatted);
             }
             var parts = new List<string>();
-            if (gemini.Count > 0) parts.Add(S("usage.pool.gemini", "Gemini") + ": " + string.Join(" · ", gemini.ToArray()));
-            if (claudeGpt.Count > 0) parts.Add(S("usage.pool.claude_gpt", "Claude and GPT") + ": " + string.Join(" · ", claudeGpt.ToArray()));
+            if (gemini.Count > 0) parts.Add(S("usage.pool.gemini", "Gemini") + ": " + string.Join(" \u00B7 ", gemini.ToArray()));
+            if (claudeGpt.Count > 0) parts.Add(S("usage.pool.claude_gpt", "Claude and GPT") + ": " + string.Join(" \u00B7 ", claudeGpt.ToArray()));
             parts.AddRange(other);
             if (parts.Count == 0) return null;
             return S("usage.line", "Antigravity usage, read {age}: {windows}").Replace("{age}", Age(Now() - at))
-                                                                       .Replace("{windows}", string.Join(" · ", parts.ToArray()));
+                                                                       .Replace("{windows}", string.Join(" \u00B7 ", parts.ToArray()));
         }
 
         /// v0.6.11: the Overview's line under what is waiting: that the watcher keeps this PC awake while a task waits, from

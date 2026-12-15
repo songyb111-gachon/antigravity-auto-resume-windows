@@ -15,10 +15,13 @@ for _entry in (Path(__file__).resolve().parents[2] / "tests", Path(__file__).res
         sys.path.insert(0, str(_entry))
 
 from test_signed_engine import SignedEngineCase  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy import pairing  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume_advanced.codex import inuse, protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine import usage  # noqa: E402
+
+advanced.register_usage_buckets()
 
 
 NOW = 1_700_000_000

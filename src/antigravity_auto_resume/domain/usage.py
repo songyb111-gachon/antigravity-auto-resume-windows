@@ -19,19 +19,43 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 from .pools import KNOWN_POOLS
 from .states import EPOCH_USAGE, epoch
 
-BUCKETS = KNOWN_POOLS
+_BUCKET_ID = re.compile(r"[a-z][a-z0-9_]{0,31}\Z")
+CORE_BUCKETS = KNOWN_POOLS
+BUCKETS = CORE_BUCKETS
 SLOTS = ("primary", "secondary")
 KEYS = ("bucket", "window", "used_percent", "window_minutes", "reset_at")
-# At most every pool's two windows; a reply that names more is not one this product reads.
+# At most every known bucket's two windows, and at most 256 bytes per window in compact JSON.
+BYTES_PER_WINDOW = 256
 MAX_WINDOWS = len(BUCKETS) * len(SLOTS)
-# What the stored text may come to, at most: four windows of five numbers and words.
-MAX_TEXT = 2048
+MAX_TEXT = MAX_WINDOWS * BYTES_PER_WINDOW
 # A week, in minutes: no window is kept that is ten of them or longer.
 WEEK_MINUTES = 7 * 24 * 60
+
+
+def register_buckets(names) -> tuple[str, ...]:
+    """Add an edition's own bucket names to what core keeps, idempotently.
+
+    Core by itself knows only Antigravity's pools (`CORE_BUCKETS`). An edition calls this once as
+    it loads; `BUCKETS`, `MAX_WINDOWS` and `MAX_TEXT` follow what is known. Invalid names raise
+    ValueError.
+    """
+    global BUCKETS, MAX_WINDOWS, MAX_TEXT
+    added = []
+    for name in names:
+        if not isinstance(name, str) or not _BUCKET_ID.match(name):
+            raise ValueError("a bucket name is lowercase letters, digits and _")
+        if name not in BUCKETS and name not in added:
+            added.append(name)
+    if added:
+        BUCKETS = BUCKETS + tuple(added)
+        MAX_WINDOWS = len(BUCKETS) * len(SLOTS)
+        MAX_TEXT = MAX_WINDOWS * BYTES_PER_WINDOW
+    return BUCKETS
 
 
 def _window(value):

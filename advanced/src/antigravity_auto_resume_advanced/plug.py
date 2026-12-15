@@ -206,10 +206,19 @@ def register_notice_kinds():
         notice_kinds.register(kind_id, notices, {locale: l10n.text(key, locale) for locale in l10n.LOCALES})
 
 
+def register_usage_buckets():
+    """Register this edition's usage buckets with core (domain/usage.register_buckets), so readings of the legacy
+    buckets decode when this edition is loaded. Idempotent."""
+    from antigravity_auto_resume.domain import usage as readings
+    from .state.schema import BUCKETS
+    readings.register_buckets(BUCKETS)
+
+
 def create(paths) -> AdvancedPlug:
-    """The plug for the installation whose home is `paths` - and this edition's kinds of notice, registered with core
-    as the plug is made (register_notice_kinds)."""
+    """The plug for the installation whose home is `paths` - and this edition's kinds of notice and usage buckets,
+    registered with core as the plug is made."""
     register_notice_kinds()
+    register_usage_buckets()
     from .registry import REGISTRY, Registry
     independent = frozenset({"crash_restart", "push_notices", "python_choice"})
     supported = Registry(definition for definition in REGISTRY.definitions if definition.id in independent)

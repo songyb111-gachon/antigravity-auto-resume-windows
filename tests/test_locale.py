@@ -338,8 +338,9 @@ class ReachTests(unittest.TestCase):
         # Nor installer.update.heading, two version numbers and an arrow between them (v0.6.16).
         # Antigravity Desktop is the app's name, including in the card title.
         # Nor desktop.version_from, a version and where it was read, in parentheses.
+        # Gemini is a product name, the same in every language.
         self.assertEqual(sorted(same), ["check.held", "desktop.title", "desktop.version_from", "group.windows",
-                                        "installer.update.heading", "tray.title"],
+                                        "installer.update.heading", "tray.title", "usage.pool.gemini"],
                          "these are identical in both languages")
 
 

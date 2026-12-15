@@ -412,7 +412,7 @@ class AntigravityEndToEndSelfCheckTests(unittest.TestCase):
         ):
             with self.subTest(quota_reason=quota_reason):
                 case_product = self.root / ("usage_" + quota_reason)
-                reader = types.SimpleNamespace(read=lambda r=quota_reason: quota.unread(r))
+                reader = types.SimpleNamespace(read=lambda r=quota_reason: quota.unread(r), age=lambda: None)
                 backend = transport.AntigravityBackend(
                     self.sim.home, product_home=case_product, quota_reader=reader,
                 )

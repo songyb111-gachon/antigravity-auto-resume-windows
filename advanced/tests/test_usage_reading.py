@@ -23,6 +23,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 from antigravity_auto_resume import l10n  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced  # noqa: E402
 from antigravity_auto_resume_advanced.codex.legacy.usage import parse_usage  # noqa: E402
 from antigravity_auto_resume.domain import usage  # noqa: E402
 from antigravity_auto_resume.runtime.loop import WatchLoop  # noqa: E402
@@ -30,6 +31,8 @@ from antigravity_auto_resume.store import Store  # noqa: E402
 from antigravity_auto_resume.ui import words  # noqa: E402
 from antigravity_auto_resume.ui.popup import model  # noqa: E402
 from test_engine import EngineCase  # noqa: E402
+
+advanced.register_usage_buckets()
 
 NOW = 1788628000.0
 FIVE_HOURS = {"bucket": "codex", "window": "primary", "used_percent": 100, "window_minutes": 300,
