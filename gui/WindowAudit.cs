@@ -118,7 +118,7 @@ namespace AntigravityAutoResume
                 var current = Json.Parse(settingsJson) as Dictionary<string, object>;
                 var snapshot = string.IsNullOrEmpty(snapshotJson) ? null : Json.Parse(snapshotJson) as Dictionary<string, object>;
                 // A bridge rooted where nothing is: anything that still asked it would fail at once.
-                string nowhere = Path.Combine(Path.GetTempPath(), "codex-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
+                string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
                 using (var form = new SettingsForm(new PersistentBridge(nowhere, new Bridge(nowhere)), catalog, windowFont))
                 {
                     form.auditing = true;
@@ -442,7 +442,7 @@ namespace AntigravityAutoResume
                                                      defaultBefore.Style, GraphicsUnit.Point));
                 var catalog = Json.Parse(stringsJson) as Dictionary<string, object>;
                 var states = Json.Parse(statesJson) as List<object>;
-                string nowhere = Path.Combine(Path.GetTempPath(), "codex-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
+                string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
                 using (var form = new SettingsForm(new PersistentBridge(nowhere, new Bridge(nowhere)), catalog, windowFont))
                 {
                     form.auditing = true;
@@ -1918,7 +1918,7 @@ namespace AntigravityAutoResume
                                                      defaultBefore.Style, GraphicsUnit.Point));
                 var catalog = Json.Parse(stringsJson) as Dictionary<string, object>;
                 var snapshot = Json.Parse(snapshotJson) as Dictionary<string, object>;
-                string nowhere = Path.Combine(Path.GetTempPath(), "codex-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
+                string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
                 using (var form = new SettingsForm(new PersistentBridge(nowhere, new Bridge(nowhere)), catalog, windowFont))
                 {
                     form.auditing = true;

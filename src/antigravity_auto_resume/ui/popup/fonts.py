@@ -164,7 +164,7 @@ _FACE_CACHE = {}
 _SUBSTITUTE = {}
 
 
-_NO_SUCH_FACE = "CodexAutoResume No Such Face"
+_NO_SUCH_FACE = "Auto Resume No Such Face"
 
 
 def _realized_face(dc, face) -> str:

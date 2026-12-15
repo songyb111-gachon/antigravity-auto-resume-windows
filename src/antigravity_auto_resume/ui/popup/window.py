@@ -173,7 +173,7 @@ class Popup(PopupMessages, PopupCard):
         klass.lpfnWndProc = self._proc
         klass.hInstance = instance
         klass.hCursor = user32.LoadCursorW(None, C.c_void_p(IDC_ARROW))
-        self._class = "CodexAutoResumePopup-%d-%d" % (os.getpid(), id(self))
+        self._class = "AntigravityAutoResumePopup-%d-%d" % (os.getpid(), id(self))
         klass.lpszClassName = self._class
         if not user32.RegisterClassW(C.byref(klass)):
             self._class = None

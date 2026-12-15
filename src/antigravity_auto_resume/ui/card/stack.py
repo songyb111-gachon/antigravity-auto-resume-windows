@@ -76,7 +76,7 @@ class CardStack:
         klass.lpfnWndProc = self._proc
         klass.hInstance = self.instance
         klass.hCursor = user32.LoadCursorW(None, C.c_void_p(IDC_ARROW))
-        self.class_name = "CodexAutoResumeCard-%d-%d" % (os.getpid(), id(self))
+        self.class_name = "AntigravityAutoResumeCard-%d-%d" % (os.getpid(), id(self))
         klass.lpszClassName = self.class_name
         if not user32.RegisterClassW(C.byref(klass)):
             self.class_name = None

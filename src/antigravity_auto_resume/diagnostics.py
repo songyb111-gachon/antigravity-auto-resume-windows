@@ -301,5 +301,5 @@ def write(control, target: Path, check=None) -> Path:
 
 
 def default_name(now=None) -> str:
-    return "codex-auto-resume-diagnostics-%s.json" % time.strftime("%Y%m%d-%H%M%S",
+    return "antigravity-auto-resume-diagnostics-%s.json" % time.strftime("%Y%m%d-%H%M%S",
                                                                    time.localtime(now or time.time()))

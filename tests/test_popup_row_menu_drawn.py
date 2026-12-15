@@ -453,7 +453,7 @@ class WindowsTests(unittest.TestCase):
         user32 = ctypes.WinDLL("user32")
         user32.GetClassNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
         user32.GetClassNameW(menus[0].hwnd, name, 256)
-        self.assertTrue(name.value.startswith("CodexAutoResumeMenu"), name.value)
+        self.assertTrue(name.value.startswith("AntigravityAutoResumeMenu"), name.value)
 
     def test_the_submenu_arrow_is_drawn_and_mirrored(self):
         renderer = popup.MenuRenderer()

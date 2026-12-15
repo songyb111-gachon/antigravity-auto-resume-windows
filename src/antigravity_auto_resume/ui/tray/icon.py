@@ -241,14 +241,14 @@ class Tray(MenuMixin, StoredMixin, CardsMixin, ClicksMixin, AnimationMixin):
         klass.hInstance = instance
         # Unique per icon, not per process: an icon started after another one in the
         # same process must not collide with a class the first one registered.
-        self._class_name = "CodexAutoResumeTray-%d-%d" % (os.getpid(), id(self))
+        self._class_name = "AntigravityAutoResumeTray-%d-%d" % (os.getpid(), id(self))
         klass.lpszClassName = self._class_name
         if not user32.RegisterClassW(C.byref(klass)):
             raise OSError("RegisterClassW")
         # A hidden top-level window, not a message-only one: only a real top-level
         # window hears "TaskbarCreated", which is how the icon comes back after Explorer
         # restarts.
-        self._hwnd = user32.CreateWindowExW(0, klass.lpszClassName, "Codex Auto Resume", 0,
+        self._hwnd = user32.CreateWindowExW(0, klass.lpszClassName, "Antigravity Auto Resume", 0,
                                             0, 0, 0, 0, None, None, instance, None)
         if not self._hwnd:
             raise OSError("CreateWindowExW")

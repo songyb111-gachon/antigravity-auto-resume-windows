@@ -99,7 +99,7 @@ def language_face(locale, face, text, lacks, installed) -> str:
 
 
 _INSTALLED = {}                                 # face -> whether GDI has it itself
-_NO_SUCH_FACE = "CodexAutoResume No Such Face"
+_NO_SUCH_FACE = "Auto Resume No Such Face"
 
 
 def _realized(gdi32, dc, face) -> str:

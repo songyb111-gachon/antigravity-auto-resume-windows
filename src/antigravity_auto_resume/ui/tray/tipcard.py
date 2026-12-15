@@ -370,14 +370,14 @@ class TipCard:
         klass.lpfnWndProc = self._proc
         klass.hInstance = instance
         klass.hCursor = user32.LoadCursorW(None, C.c_void_p(popup.IDC_ARROW))
-        self._class = "CodexAutoResumeTip-%d-%d" % (os.getpid(), id(self))
+        self._class = "AntigravityAutoResumeTip-%d-%d" % (os.getpid(), id(self))
         klass.lpszClassName = self._class
         if not user32.RegisterClassW(C.byref(klass)):
             self._class = None
             raise OSError("RegisterClassW")
         try:
             with popup._PerMonitorDpi():
-                self.hwnd = user32.CreateWindowExW(TIP_STYLE, self._class, "Codex Auto Resume", popup.WS_POPUP,
+                self.hwnd = user32.CreateWindowExW(TIP_STYLE, self._class, "Antigravity Auto Resume", popup.WS_POPUP,
                                                    0, 0, 1, 1, None, None, instance, None)
             if not self.hwnd:
                 raise OSError("CreateWindowExW")

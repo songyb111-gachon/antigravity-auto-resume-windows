@@ -25,7 +25,7 @@ namespace AntigravityAutoResume
             using (var save = new SaveFileDialog())
             {
                 save.Filter = "JSON (*.json)|*.json";
-                save.FileName = "codex-auto-resume-diagnostics-" +
+                save.FileName = "antigravity-auto-resume-diagnostics-" +
                                 DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".json";
                 // The export never replaces a file, so the dialog does not offer to either.
                 save.OverwritePrompt = false;

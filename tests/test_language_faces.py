@@ -41,7 +41,7 @@ from test_gui_v0611_access import CSC, POWERSHELL, compile_window, reply, run_pr
 FACES = {"ko": "Malgun Gothic", "ja": "Yu Gothic UI", "zh-CN": "Microsoft YaHei UI", "zh-TW": "Microsoft JhengHei UI",
          # v0.6.23: Thai, whose letters Segoe UI does not have.
          "th": "Leelawadee UI"}
-MISSING = "CodexAutoResume No Such Face"
+MISSING = "Auto Resume No Such Face"
 
 
 def letters(locale) -> str:

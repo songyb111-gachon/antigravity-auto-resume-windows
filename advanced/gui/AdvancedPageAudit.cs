@@ -88,7 +88,7 @@ namespace AntigravityAutoResume
                 if (fallback != null)
                     fallback.SetValue(null, new Font(fallen.FontFamily, fallen.SizeInPoints * factor, fallen.Style, GraphicsUnit.Point));
                 var catalog = Json.Parse(stringsJson) as Dictionary<string, object>;
-                string nowhere = Path.Combine(Path.GetTempPath(), "codex-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
+                string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
                 using (var form = new SettingsForm(new PersistentBridge(nowhere, new Bridge(nowhere)), catalog, windowFont))
                 {
                     form.auditing = true;

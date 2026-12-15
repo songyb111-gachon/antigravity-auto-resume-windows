@@ -1999,7 +1999,7 @@ function renderGeneral(byName) {
       : endonym(choice)};
   });
   rows.appendChild(choiceField(entry, options,
-    t('help.interface_language', 'Used by the Dashboard, the notification-area popup, notifications and the panel in Codex.'),
+    t('help.interface_language', 'Used by the Dashboard, the notification-area popup, notifications and the panel in Antigravity.'),
     function (chosen) { if (HOOKS.follow) HOOKS.follow(chosen); }).row);
   node.appendChild(rows);
   return node;

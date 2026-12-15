@@ -274,7 +274,7 @@ namespace AntigravityAutoResume
             var check = Map(watcher, "self_check");
             string code = Str(Map(check, "unknown_error"), "code");
             if (code != null)
-                lines.Add(S("selfcheck.unknown_error", "Codex reported an error this version does not know: {code} ({n} in the last day). It is not recovered.",
+                lines.Add(S("selfcheck.unknown_error", "Antigravity reported an error this version does not know: {code} ({n} in the last day). It is not recovered.",
                             "code", code)
                           .Replace("{n}", Mirror.Embed(((int)Number(Map(check, "unknown_error"), "count"))
                                                        .ToString(CultureInfo.CurrentCulture))));

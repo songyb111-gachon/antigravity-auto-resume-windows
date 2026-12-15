@@ -629,7 +629,7 @@ namespace AntigravityAutoResume
             interfaceCombo.Margin = Pad(0, 0, 0, 6);
             language.Controls.Add(interfaceCombo);
             language.Controls.Add(HelpText(S("help.interface_language",
-                "Used by the Dashboard, the notification-area popup, notifications and the panel in Codex.")));
+                "Used by the Dashboard, the notification-area popup, notifications and the panel in Antigravity.")));
             editors["interface_language"] = interfaceCombo;
             // v0.6.23 (F2): the General cards a few to a step - built in one they were the longest step of all, 190-440
             // ms on months of data with the PC busy (one run each, the idle probe), the light standing still all along.
@@ -728,7 +728,7 @@ namespace AntigravityAutoResume
                     Managed(field, check, host);
                     if (name == "reduce_motion")
                         host.Controls.Add(HelpText(S("help.reduce_motion",
-                            "Stops every animation - the status light's breathing, controls that glide, a notification card sliding in - in the Dashboard, the notification-area popup and icon, the notification card, the taskbar button and the panel in Codex, in every design. Windows' own Animation effects setting is always honored as well.")));
+                            "Stops every animation - the status light's breathing, controls that glide, a notification card sliding in - in the Dashboard, the notification-area popup and icon, the notification card, the taskbar button and the panel in Antigravity, in every design. Windows' own Animation effects setting is always honored as well.")));
                     // When the card gives way to Windows' own notification - Do not disturb, full screen, a screen
                     // reader, a locked or remote session - is said under its switch, never left to be found out.
                     if (name == "notification_card")
@@ -798,7 +798,7 @@ namespace AntigravityAutoResume
                     // file that changes meaning with the display language would be a bug
                     // the user could not see until the watcher read it back.
                     // Each theme's labels are its own: the Theme's "Use system setting", the panel
-                    // theme's "Same as Theme" and "Codex's theme", and both themes' Light and Dark -
+                    // theme's "Same as Theme" and "Antigravity's theme", and both themes' Light and Dark -
                     // and the Design's (v0.6.10), whose Soft and Plain are no other setting's words.
                     bool themed = name == "theme" || name == "panel_theme" || name == "design";
                     SoftCombo combo = ChoiceCombo(field, current, themed ? "choice." + name + "." : "choice.");
@@ -814,10 +814,10 @@ namespace AntigravityAutoResume
                     }
                     if (name == "theme")
                         host.Controls.Add(HelpText(S("help.theme",
-                            "Light or dark for the Dashboard, the notification-area popup and the notification card, and for the panel in Codex while Theme in Codex is Same as Theme. Use system setting follows Windows for the first three and Codex's own theme for the panel.")));
+                            "Light or dark for the Dashboard, the notification-area popup and the notification card, and for the panel in Antigravity while Theme in Antigravity is Same as Theme. Use system setting follows Windows for the first three and Antigravity's own theme for the panel.")));
                     if (name == "panel_theme")
                         host.Controls.Add(HelpText(S("help.panel_theme",
-                            "Light or dark for the panel in Codex alone. Same as Theme uses the choice above; Codex's theme follows Codex whatever the Theme is.")));
+                            "Light or dark for the panel in Antigravity alone. Same as Theme uses the choice above; Antigravity's theme follows Antigravity whatever the Theme is.")));
                     if (name == "design")
                         host.Controls.Add(HelpText(S("help.design",
                             "Soft is the raised, neumorphic design; Classic (v0.6.2) is flat, with accent bars; Plain is flat and grey.")));

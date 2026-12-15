@@ -918,8 +918,6 @@ The Settings page is split into five sections:
 | Appearance | The theme - Use system setting, Light or Dark - the Design - Soft, Classic or Plain - and Reduce motion |
 | Advanced | Attempts per interruption, when to give up after recoveries that produce nothing, continuations per task, retry timing, quiet hours, how a conversation resumes, what a conversation seen for the first time gets, which projects may resume, the Custom retry waits and jitter, a time ceiling, the task-changed and context-cost guards, what waits after a long sleep, and waiting for an internet connection |
 
-<!-- TODO(port): Settings > Appearance in gui/SettingsPage.cs still keeps panel_theme ("Theme in Codex") pending the settings-panel decision; the Codex homes card is no longer built. -->
-
 Every kind of interruption the watcher recovers has a check box, ticked by default.
 
 A switch turns on or off something that runs - notifications, the notification-area icon, Reduce

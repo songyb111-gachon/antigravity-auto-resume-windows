@@ -198,10 +198,10 @@ class DesignWordsTests(unittest.TestCase):
                 self.assertNotIn("choice.design.still", table)
                 for choice in settings.DESIGNS:
                     self.assertNotIn(table["choice.design." + choice], table["help.reduce_motion"])
-                self.assertIn("Codex", table["help.reduce_motion"])
+                self.assertIn("Antigravity", table["help.reduce_motion"])
                 self.assertIn("Windows", table["help.reduce_motion"])
         english = l10n._read(l10n.DEFAULT)["help.reduce_motion"]
-        for surface in ("Dashboard", "popup", "icon", "notification card", "taskbar button", "panel in Codex"):
+        for surface in ("Dashboard", "popup", "icon", "notification card", "taskbar button", "panel in Antigravity"):
             self.assertIn(surface, english)
 
 
