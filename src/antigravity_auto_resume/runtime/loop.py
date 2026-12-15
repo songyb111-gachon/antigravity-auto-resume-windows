@@ -271,6 +271,11 @@ class WatchLoop:
         if afterwork is None:
             return
         try:
+            source = getattr(engine, "source", None)
+            if (source is not None and hasattr(source, "product_home")
+                    and getattr(source, "product_home", None) is None
+                    and getattr(self, "paths", None) is not None):
+                source.product_home = self.paths.home
             afterwork.look(store, engine, ok=ok, waking=waking, settings=self.settings, managed=self.managed)
         except Exception:
             self._record_failure("the power action")
@@ -392,8 +397,7 @@ class WatchLoop:
                 except Exception:
                     self._record_failure("initialising Antigravity adapter" if engine is None else "tick")
                 awake = self._keep_awake(waking, store, ok)
-                # The Desktop reader cannot yet prove batch activity across a reboot.
-                self._after_work(afterwork, store, None, ok, waking)
+                self._after_work(afterwork, store, engine, ok, waking)
                 # v0.6.11: after the tick, never inside it - its memory, and whether the guard stops it.
                 stopping = self._memory(health, guard=not once)
                 self._heartbeat(store, session, started, ok, engine, awake, health)

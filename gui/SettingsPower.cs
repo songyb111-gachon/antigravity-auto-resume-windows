@@ -1,6 +1,6 @@
-// Codex Auto Resume - the power action after usage-limit recoveries (v0.6.12): the last card of Settings > General.
+// Antigravity Auto Resume - the power action after usage-limit recoveries (v0.6.12): the last card of Settings > General.
 //
-// Once every usage-limit recovery of a batch has ended and nothing else waits or runs in Codex, the watcher may put
+// Once every usage-limit recovery of a batch has ended and nothing else waits or runs in Antigravity, the watcher may put
 // this PC to sleep, hibernate it or shut it down, after a notice with a countdown and a stop button. It is off by
 // default and armed here only, once or always (H14); MCP, the icon and a notice can only turn it off.
 //

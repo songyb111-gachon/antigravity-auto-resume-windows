@@ -26,11 +26,15 @@ from .domain.vocabulary import StallWait
 # The failures that need a person, each with the setting that switches it and its next step.
 KINDS = ("terminal_invalid", "terminal_policy", "terminal_auth", "terminal_failure")
 KIND_FIELDS = {kind: "notify_needs_you_" + kind[len("terminal_"):] for kind in KINDS}
+# Antigravity verification/terms/permission stops (Check 7: 403 VALIDATION_REQUIRED, TOS_VIOLATION, gRPC 7)
+# follow the policy switch so they are told once without adding a separate setting.
+EXTRA_KINDS = {"terminal_permission": "notify_needs_you_policy"}
 # A turn that stopped moving, as a notice's kind: no failure category, and none of the ones above.
 STALLED = "stalled_turn"
-NOTICE_KINDS = frozenset(KINDS) | {STALLED}
-# The catalog sentence each kind is told with: what to do next, in Codex.
+NOTICE_KINDS = frozenset(KINDS) | frozenset(EXTRA_KINDS) | {STALLED}
+# The catalog sentence each kind is told with: what to do next, in Antigravity.
 NEXT_STEPS = {kind: "msg.needs_you_" + kind[len("terminal_"):] for kind in KINDS}
+NEXT_STEPS["terminal_permission"] = "msg.needs_you_policy"
 NEXT_STEPS[STALLED] = "msg.needs_you_stalled"
 # The one notification event every kind is raised under, and the setting that turns it on.
 EVENT = "needs_you"
@@ -61,7 +65,9 @@ def kinds(values) -> frozenset:
     """The failure categories a notice is raised for now - none at the defaults."""
     if not told(values):
         return frozenset()
-    return frozenset(kind for kind in KINDS if _on(values, KIND_FIELDS[kind]))
+    enabled = {kind for kind in KINDS if _on(values, KIND_FIELDS[kind])}
+    enabled.update(kind for kind, field in EXTRA_KINDS.items() if _on(values, field))
+    return frozenset(enabled)
 
 
 def stall_seconds(values):

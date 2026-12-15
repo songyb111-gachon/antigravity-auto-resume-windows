@@ -1,22 +1,51 @@
-"""Read-only Antigravity desktop conversation history (A-M1 and Check 4)."""
+"""Read-only Antigravity desktop conversation history (A-M1, Check 4, Check 7 and Check 8)."""
 from __future__ import annotations
 
 from contextlib import closing
+import hashlib
+import os
 from pathlib import Path
 import sqlite3
+import stat
 
-from ..domain import ids
+from ..domain import errors as domain_errors, ids, states
 from . import paths
 from .paths import assert_safe_read_path, conversation_db, summaries_db
-from .wire import MAX_BYTES, decode
+from .wire import MAX_BYTES, Message, decode
 
 IDLE_STATUSES = ("IDLE", "CASCADE_RUN_STATUS_IDLE")
-# CascadeTrajectorySummary fields 23 `killed` and 25 `interrupted` (Check 7).
+# CascadeRunStatus (Check 7): 1 IDLE, 2 RUNNING, 3 CANCELING, 4 BUSY.
+RUN_STATUS_IDLE = 1
+RUN_STATUS_RUNNING = 2
+RUN_STATUS_CANCELING = 3
+RUN_STATUS_BUSY = 4
+# CascadeTrajectorySummary fields 3 `last_modified_time`, 5 `status`, 21 `not_fully_idle`,
+# 23 `killed`, 25 `interrupted`, 28 `latest_executor_termination_reason`, 29 `background_task_count`,
+# and 30 `has_running_subagents` (Check 7, Check 8).
+_LAST_MODIFIED_TIME, _RUN_STATUS = 3, 5
 _CUT_OFF_FIELDS = (23, 25)
-# And 21 `not_fully_idle`, 28 `latest_executor_termination_reason` and 29 `background_task_count` (Check 7, Check 8).
-_NOT_FULLY_IDLE, _TERMINATION_REASON, _BACKGROUND_TASKS = 21, 28, 29
-# ExecutorTerminationReason 1 ERROR: the app's own stop banner needs it with IDLE (Check 7).
+_NOT_FULLY_IDLE, _TERMINATION_REASON, _BACKGROUND_TASKS, _HAS_RUNNING_SUBAGENTS = 21, 28, 29, 30
+# ExecutorTerminationReason (Check 7): 1 ERROR, 2 USER_CANCELED, 4 NO_TOOL_CALL (normal end).
 TERMINATION_ERROR = 1
+TERMINATION_USER_CANCELED = 2
+TERMINATION_NO_TOOL_CALL = 4
+# CortexStepStatus (Check 7): 2 RUNNING, 3 DONE, 6 CANCELED, 7 ERROR, 8 GENERATING, 9 WAITING, 11 QUEUED, 12 INTERRUPTED.
+STEP_RUNNING = 2
+STEP_DONE = 3
+STEP_CANCELED = 6
+STEP_ERROR = 7
+STEP_GENERATING = 8
+STEP_WAITING = 9
+STEP_QUEUED = 11
+STEP_INTERRUPTED = 12
+STALLABLE_STEP_STATUSES = (STEP_RUNNING, STEP_GENERATING, STEP_WAITING)
+# CortexStepMetadata timestamps (Check 8): 1 created_at, 8 completed_at, 32 started_at.
+_META_CREATED_AT, _META_COMPLETED_AT, _META_STARTED_AT = 1, 8, 32
+_STEP_METADATA_FIELD = 5
+# Safe local-file-only `.git/HEAD` reader for the task-changed guard (same bounds as codex/workspace.py).
+MAX_HEAD_BYTES = 4096
+HEAD_NONE, HEAD_UNREADABLE = "none", "unreadable"
+
 NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR = "not_fully_idle", "background_tasks", "termination_not_error"
 SUMMARY_JOURNAL_PRESENT = "summary_journal_present"
 
@@ -26,9 +55,17 @@ class SummaryJournalPresent(OSError):
 
 
 STOP_REFUSALS = (NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR)
-_NO_SUMMARY = {"cut_off": False, "summary_not_fully_idle": None, "termination_reason": None,
-               "background_task_count": None}
-_UNREADABLE_SUMMARY = {**_NO_SUMMARY, "cut_off": True}
+_NO_SUMMARY = {
+    "cut_off": False,
+    "summary_status": None,
+    "summary_not_fully_idle": None,
+    "termination_reason": None,
+    "background_task_count": None,
+    "has_running_subagents": None,
+    "summary_last_modified_at": None,
+    "summary_unreadable": False,
+}
+_UNREADABLE_SUMMARY = {**_NO_SUMMARY, "cut_off": True, "summary_unreadable": True}
 _OPTIONAL_SUMMARY_COLUMNS = (
     "title",
     "workspace_uris",
@@ -36,6 +73,30 @@ _OPTIONAL_SUMMARY_COLUMNS = (
     "last_modified_time",
     "last_user_input_time",
 )
+
+
+def is_idle_status(status: object) -> bool:
+    """Whether a `conversation_summaries.status` value represents IDLE (string or Check 7 enum 1)."""
+    return status in IDLE_STATUSES or (type(status) is int and status == RUN_STATUS_IDLE)
+
+
+def _timestamp_epoch(message: Message, field_number: int) -> float | None:
+    """Decode a google.protobuf.Timestamp sub-message ({1: seconds, 2: nanos}) into a plausible epoch."""
+    values = message.fields.get(field_number, ())
+    if len(values) != 1 or not isinstance(values[0], bytes):
+        return None
+    ts = decode(values[0], depth=message.depth + 1)
+    if ts is None:
+        return None
+    try:
+        seconds = ts.one(1, int)
+        nanos = ts.one(2, int) or 0
+    except ValueError:
+        return None
+    if seconds is None or seconds >= (1 << 63) or not 0 <= nanos <= 999_999_999:
+        return None
+    value = seconds + nanos / 1e9
+    return value if domain_errors.epoch(value) else None
 
 
 def _open_readonly(db_path: Path) -> sqlite3.Connection:
@@ -48,8 +109,8 @@ def _open_readonly(db_path: Path) -> sqlite3.Connection:
 
 
 def _summary_facts(kind: object, blob: object) -> dict:
-    """What `raw_summary` (CascadeTrajectorySummary, Check 7) says: cut off (23 `killed` or 25 `interrupted`), and
-    fields 21, 28 and 29, each None where absent.
+    """What `raw_summary` (CascadeTrajectorySummary, Check 7 & Check 8) says: cut off (23 `killed` or
+    25 `interrupted`), and fields 3, 5, 21, 28, 29 and 30, each None where absent.
 
     No summary blob is no evidence either way. A blob that cannot be read counts as cut off: a cut-off turn is resumed
     by the desktop itself at its next start (Check 8) and never sent into, so doubt must not open a send.
@@ -61,9 +122,15 @@ def _summary_facts(kind: object, blob: object) -> dict:
         return dict(_UNREADABLE_SUMMARY)
     try:
         flags = [summary.one(number, int) for number in _CUT_OFF_FIELDS]
-        facts = {"summary_not_fully_idle": summary.one(_NOT_FULLY_IDLE, int),
-                 "termination_reason": summary.one(_TERMINATION_REASON, int),
-                 "background_task_count": summary.one(_BACKGROUND_TASKS, int)}
+        facts = {
+            "summary_status": summary.one(_RUN_STATUS, int),
+            "summary_not_fully_idle": summary.one(_NOT_FULLY_IDLE, int),
+            "termination_reason": summary.one(_TERMINATION_REASON, int),
+            "background_task_count": summary.one(_BACKGROUND_TASKS, int),
+            "has_running_subagents": summary.one(_HAS_RUNNING_SUBAGENTS, int),
+            "summary_last_modified_at": _timestamp_epoch(summary, _LAST_MODIFIED_TIME),
+            "summary_unreadable": False,
+        }
     except ValueError:
         return dict(_UNREADABLE_SUMMARY)
     return {"cut_off": any(flags), **facts}
@@ -293,3 +360,179 @@ def conversation_is_idle(home: Path, conversation_id: str) -> bool:
                 and before == _summary_stamp(path))
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         return False
+
+
+def _step_times(metadata_blob: object, payload_blob: object) -> dict[str, float | None]:
+    """Decode CortexStepMetadata timestamps (Check 8): 1 created_at, 32 started_at, 8 completed_at."""
+    meta = decode(metadata_blob) if isinstance(metadata_blob, bytes) else None
+    if meta is None and isinstance(payload_blob, bytes):
+        step = decode(payload_blob)
+        if step is not None:
+            raw_meta = step.fields.get(_STEP_METADATA_FIELD, ())
+            if len(raw_meta) == 1 and isinstance(raw_meta[0], bytes):
+                meta = decode(raw_meta[0], depth=step.depth + 1)
+    if meta is None:
+        return {"created_at": None, "started_at": None, "completed_at": None}
+    return {
+        "created_at": _timestamp_epoch(meta, _META_CREATED_AT),
+        "started_at": _timestamp_epoch(meta, _META_STARTED_AT),
+        "completed_at": _timestamp_epoch(meta, _META_COMPLETED_AT),
+    }
+
+
+def read_latest_step(home: Path, conversation_id: str) -> dict | None:
+    """Read the newest step and its CortexStepMetadata timestamps from `conversations/<uuid>.db`."""
+    if not ids.is_uuid(conversation_id):
+        raise ValueError("conversation_id must be a canonical lowercase UUID")
+    db_path = assert_safe_read_path(conversation_db(home, conversation_id))
+    if not db_path.is_file():
+        return None
+    with closing(_open_readonly(db_path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='steps'").fetchone():
+            return None
+        cols = {row[1] for row in db.execute("PRAGMA table_info(steps)").fetchall()}
+        meta_expr = (
+            "CASE WHEN typeof(metadata) = 'blob' AND length(metadata) <= ? THEN metadata END AS metadata"
+            if "metadata" in cols
+            else "NULL AS metadata"
+        )
+        payload_expr = (
+            "CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? THEN step_payload END AS step_payload"
+            if "step_payload" in cols
+            else "NULL AS step_payload"
+        )
+        params = tuple(MAX_BYTES for col in ("metadata", "step_payload") if col in cols)
+        row = db.execute(
+            f"SELECT idx, step_type, status, {meta_expr}, {payload_expr}, "
+            "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx <= s.idx) AS user_step_index "
+            "FROM steps AS s ORDER BY idx DESC LIMIT 1",
+            params,
+        ).fetchone()
+    if row is None:
+        return None
+    times = _step_times(row["metadata"], row["step_payload"])
+    return {
+        "idx": row["idx"],
+        "step_type": row["step_type"],
+        "status": row["status"],
+        "user_step_index": row["user_step_index"],
+        **times,
+    }
+
+
+def count_queued_steps(
+    home: Path,
+    conversation_id: str,
+    *,
+    booted: float | None = None,
+    summary_modified: float | None = None,
+) -> int:
+    """Count steps in `conversations/<uuid>.db` with status 11 (QUEUED) not ended by `booted`."""
+    if not ids.is_uuid(conversation_id):
+        raise ValueError("conversation_id must be a canonical lowercase UUID")
+    db_path = assert_safe_read_path(conversation_db(home, conversation_id))
+    if not db_path.is_file():
+        return 0
+    with closing(_open_readonly(db_path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='steps'").fetchone():
+            return 0
+        cols = {row[1] for row in db.execute("PRAGMA table_info(steps)").fetchall()}
+        meta_expr = (
+            "CASE WHEN typeof(metadata) = 'blob' AND length(metadata) <= ? THEN metadata END AS metadata"
+            if "metadata" in cols
+            else "NULL AS metadata"
+        )
+        payload_expr = (
+            "CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? THEN step_payload END AS step_payload"
+            if "step_payload" in cols
+            else "NULL AS step_payload"
+        )
+        params = tuple(MAX_BYTES for col in ("metadata", "step_payload") if col in cols) + (STEP_QUEUED,)
+        rows = db.execute(
+            f"SELECT idx, {meta_expr}, {payload_expr} FROM steps WHERE status = ?",
+            params,
+        ).fetchall()
+    total = 0
+    for row in rows:
+        times = _step_times(row["metadata"], row["step_payload"])
+        when = times["started_at"] or times["created_at"] or summary_modified
+        if when is not None and states.ended_by_boot(when, booted):
+            continue
+        total += 1
+    return total
+
+
+def _local_workspace_folder(text: object) -> Path | None:
+    """A local, absolute folder, or None: no extended-path prefix, no share, nothing that is not a path."""
+    if not isinstance(text, str) or not text.strip() or any(ch in text for ch in "\r\n\x00"):
+        return None
+    plain = text.strip()
+    if plain.startswith("\\\\?\\"):
+        plain = plain[4:]
+        if plain.upper().startswith("UNC\\"):
+            return None
+    plain = plain.replace("/", "\\")
+    if plain.startswith("\\\\") or not os.path.isabs(plain):
+        return None
+    return Path(plain)
+
+
+def _small_regular_file(path: Path) -> bytes | None:
+    """Bytes of a regular file of at most MAX_HEAD_BYTES that is not a link, or None."""
+    try:
+        found = os.lstat(path)
+        if not stat.S_ISREG(found.st_mode) or found.st_size > MAX_HEAD_BYTES:
+            return None
+        with open(path, "rb") as stream:
+            data = stream.read(MAX_HEAD_BYTES + 1)
+    except (OSError, ValueError):
+        return None
+    return data if len(data) <= MAX_HEAD_BYTES else None
+
+
+def _git_folder(folder: Path) -> Path | str | None:
+    """The folder holding this checkout's HEAD: `.git` itself, or the one a worktree's `.git` file names."""
+    try:
+        root_stat = os.lstat(folder)
+        if not stat.S_ISDIR(root_stat.st_mode):
+            return None
+    except (OSError, ValueError):
+        return None
+    marker = folder / ".git"
+    try:
+        found = os.lstat(marker)
+    except FileNotFoundError:
+        return HEAD_NONE
+    except (OSError, ValueError):
+        return None
+    if stat.S_ISDIR(found.st_mode):
+        return marker
+    if not stat.S_ISREG(found.st_mode):
+        return None
+    data = _small_regular_file(marker)
+    if data is None:
+        return None
+    try:
+        line = data.decode("utf-8").splitlines()[0].strip() if data.strip() else ""
+    except UnicodeError:
+        return None
+    if not line.startswith("gitdir:"):
+        return None
+    target = line[len("gitdir:"):].strip()
+    if not target or target.replace("/", "\\").startswith("\\\\"):
+        return None
+    return _local_workspace_folder(target) if os.path.isabs(target) else _local_workspace_folder(str(folder / target))
+
+
+def workspace_head_digest(cwd: object) -> str:
+    """HEAD_NONE, HEAD_UNREADABLE, or the SHA-256 of the `.git/HEAD` bytes of `cwd` (never starts git)."""
+    folder = _local_workspace_folder(cwd)
+    if folder is None:
+        return HEAD_UNREADABLE
+    holder = _git_folder(folder)
+    if holder == HEAD_NONE:
+        return HEAD_NONE
+    if holder is None:
+        return HEAD_UNREADABLE
+    data = _small_regular_file(Path(holder) / "HEAD")
+    return HEAD_UNREADABLE if data is None else hashlib.sha256(data).hexdigest()

@@ -240,14 +240,19 @@ class DefaultTests(WatcherCase):
 
 # ------------------------------------------------------------------------------ the countdown
 class CountdownTests(WatcherCase):
-    def test_unknown_desktop_batch_activity_holds_and_ends_a_countdown(self):
+    def test_desktop_batch_activity_counts_down_when_idle_and_holds_when_running_or_behind(self):
         from antigravity_auto_resume.antigravity import AntigravitySource
         from antigravity_auto_resume.engine import Engine
         from test_antigravity_engine import SyntheticDesktopHome
 
         fake = SyntheticDesktopHome(self.paths.home / "desktop")
         fake.add_conversation(OTHER_THREAD)
-        source = AntigravitySource(fake.home)
+        app_procs = [[]]
+        source = AntigravitySource(
+            fake.home,
+            product_home=self.paths.home,
+            desktop_processes=lambda: list(app_procs[0]),
+        )
         booted = self.now - 3600
         self.store.watcher_status = lambda: {"booted_at": booted}
         desktop = Engine(self.store, source, None, clock=lambda: self.now)
@@ -257,18 +262,40 @@ class CountdownTests(WatcherCase):
             self.look()
             activity.assert_called_once_with((THREAD,), self.now, booted=booted)
             self.assertFalse(self.work.counting)
-            self.assertEqual(self.stored()["shown"]["waiting_for"], "codex_unknown")
+            self.assertEqual(self.stored()["shown"]["waiting_for"], "history_behind")
             self.assertEqual(self.port.calls, [])
 
-        self.engine = FakeEngine()
-        self.look()
+        fake.add_conversation(THREAD)
+        self.look(advance=15)
         self.assertTrue(self.work.counting)
-        fake.add_conversation(THREAD, presence_lock=True)
-        self.engine = desktop
+
+        import sqlite3
+        from contextlib import closing
+        from antigravity_auto_resume.antigravity import paths as agy_paths
+
+        filetime = int((self.now - 600) * 1e7) + 116444736000000000
+        app_procs[0] = [{"pid": 4242, "created": filetime, "path": r"C:\Antigravity\Antigravity.exe"}]
+        with closing(sqlite3.connect(agy_paths.summaries_db(fake.home))) as conn, conn:
+            conn.execute(
+                "UPDATE conversation_summaries SET status = ?, last_modified_time = NULL WHERE conversation_id = ?",
+                ("CASCADE_RUN_STATUS_RUNNING", OTHER_THREAD),
+            )
         self.look(advance=15)
         self.assertFalse(self.work.counting)
-        self.assertEqual(self.stored()["shown"]["waiting_for"], "codex_unknown")
+        self.assertEqual(self.stored()["shown"]["waiting_for"], "turn_running")
         self.assertNotIn("act", self.port.names())
+
+        with closing(sqlite3.connect(agy_paths.summaries_db(fake.home))) as conn, conn:
+            conn.execute("UPDATE conversation_summaries SET status = ? WHERE conversation_id = ?",
+                         ("CASCADE_RUN_STATUS_IDLE", OTHER_THREAD))
+        app_procs[0] = []
+        self.look(advance=15)
+        self.assertTrue(self.work.counting)
+        for _ in range(10):
+            if not self.work.counting:
+                break
+            self.look(advance=15.0)
+        self.assertIn("act", self.port.names())
 
     def test_a_ready_batch_counts_down_once_then_acts(self):
         self.ready()
@@ -616,6 +643,7 @@ class LoopTests(unittest.TestCase):
         self.assertLess(source.index("self._after_work("), source.index("self._heartbeat("))
         self.assertLess(source.index("self._poll_interval("), source.index("afterwork.cap("))
         self.assertLess(source.index("afterwork.cap("), source.index("self._between_ticks("))
+        self.assertIn("self._after_work(afterwork, store, engine, ok, waking)", source)
         self.assertIn("afterwork = None if once else self._new_afterwork()", source)
         self.assertIn("afterwork.stop()", source.split("finally:")[-1])
 

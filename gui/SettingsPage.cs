@@ -847,7 +847,7 @@ namespace AntigravityAutoResume
                             "Measured from a task's first temporary failure to its latest, so time spent waiting - postponed, in quiet hours, or for the app - never counts. Usage limits are not affected. Give attempts back gives the time back too.")));
                     if (name == "task_changed_guard")
                         host.Controls.Add(HelpText(S("help.task_changed_guard",
-                            "Just before a continuation is sent, the conversation's model and approval mode and the git branch or commit of its folder are compared with when it stopped. Hold it for me waits until you let it continue; Resume, and tell me sends it and says so on the notification. Only a digest is kept, and nothing is read while this is Off. For interruptions detected from then on.")));
+                            "Just before a continuation is sent, the conversation's model and the git branch or commit of its folder are compared with when it stopped; approval mode is not checked. Hold it for me waits until you let it continue; Resume, and tell me sends it and says so on the notification. Only a digest is kept, and nothing is read while this is Off. For interruptions detected from then on.")));
                     // v0.6.11: what a long sleep holds, and what keeping this PC awake does, each under itself.
                     if (name == "ask_after_sleep_minutes")
                         host.Controls.Add(HelpText(S("help.ask_after_sleep_minutes",
