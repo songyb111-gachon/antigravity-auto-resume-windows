@@ -2,8 +2,8 @@
 
 The task-changed guard. When an interruption is detected, a digest of what its task was working with
 is kept on the record: the branch or commit its folder's `.git/HEAD` names, read as a file and never by
-starting git (standard F6), and the model and approval mode Codex records for the conversation, from
-their own columns. When the recovery falls due - every check passed, where it would otherwise be sent
+starting git (standard F6), and the model recorded for the conversation (and approval mode where the
+target records one; Antigravity does not record approval mode, so it is left out as None). When the recovery falls due - every check passed, where it would otherwise be sent
 now - the digest is taken again. If it differs, Hold keeps the record for a person (`workspace_changed`)
 and Tell lets it go and says so on the notice of its continuation. A workspace that could be read when
 the task stopped and cannot now counts as changed. A hold makes what was found the record's digest, so
@@ -80,8 +80,9 @@ def context_limit(values):
 
 
 def fingerprint(model, approval, head) -> str:
-    """The digest of what a task was working with. `head` is workspace.head_digest's word; the model
-    and the approval mode are Codex's own values or None where it keeps none. Only the digest leaves."""
+    """The digest of what a task was working with. `head` is the workspace `.git/HEAD` digest; `model`
+    and `approval` are the target's recorded values or None where not recorded (Antigravity does not record
+    approval mode, so it passes None). Only the digest leaves."""
     parts = []
     for name, value in (("model", model), ("approval", approval), ("head", head)):
         text = value if isinstance(value, str) and "\x00" not in value else ("-" if value is None else "?")

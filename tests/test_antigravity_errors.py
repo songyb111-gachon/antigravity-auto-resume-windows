@@ -158,14 +158,56 @@ class ErrorKindTests(unittest.TestCase):
             with self.subTest(code=code):
                 self.assertKind(_step(code=code, reason=reason), "terminal_auth", False, "unauthenticated")
 
+    def test_invalid_request_and_not_found_are_terminal_invalid(self):
+        cases = (
+            (3, None, "invalid_argument"),
+            (5, None, "not_found"),
+            (9, None, "invalid_argument"),
+            (11, None, "invalid_argument"),
+            (12, None, "invalid_argument"),
+            (400, None, "invalid_argument"),
+            (404, None, "not_found"),
+            (413, None, "invalid_argument"),
+            (422, None, "invalid_argument"),
+            (400, "MODEL_NOT_FOUND", "not_found"),
+            (5, "MODEL_NOT_FOUND", "not_found"),
+        )
+        for code, reason, why in cases:
+            with self.subTest(code=code, reason=reason):
+                self.assertKind(_step(code=code, reason=reason), "terminal_invalid", False, why)
+
+    def test_permission_denied_code_is_terminal_permission(self):
+        self.assertKind(_step(code=7, reason=None), "terminal_permission", False, "permission_denied")
+
+    def test_terminal_failures_are_never_recovered(self):
+        cases = (
+            (6, None),
+            (10, None),
+            (15, None),
+            (429, "NON_RETRYABLE_QUOTA_EXCEEDED"),
+            (400, "TURN_BUDGET_EXCEEDED"),
+        )
+        for code, reason in cases:
+            with self.subTest(code=code, reason=reason):
+                self.assertKind(_step(code=code, reason=reason), "terminal_failure", False, "terminal_error")
+
+    def test_canceled_code_is_terminal_user(self):
+        self.assertKind(_step(code=1, reason=None), "terminal_user", False, "canceled")
+
+    def test_error_shape_is_content_free(self):
+        from antigravity_auto_resume.domain.plug import FailureForm
+
+        secret = "private user prompt text should never leak"
+        step = {"step_payload": _step(code=400, reason="MODEL_NOT_FOUND", extra=_field(2, secret))}
+        shape = errors.error_shape(step)
+        self.assertEqual(shape, {"code": "ModelNotFound", "status": 400, "form": FailureForm.TAGGED, "has_message": True})
+        self.assertNotIn(secret, repr(shape))
+
     def test_everything_else_is_unknown(self):
         cases = (
             (2, None, "unknown_error_code"),
-            (3, None, "unknown_error_code"),
             (99, None, "unknown_error_code"),
-            (400, None, "unknown_error_code"),
             (403, None, "unknown_error_code"),
-            (404, None, "unknown_error_code"),
             (429, None, "quota_reason_missing"),
             (429, "MODEL_QUOTA_EXHAUSTED", "unknown_error_reason"),
             (429, "GEMINI_ENTERPRISE_USER_QUOTA_EXHAUSTED", "unknown_error_reason"),

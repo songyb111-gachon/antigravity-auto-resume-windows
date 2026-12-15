@@ -16,6 +16,7 @@ import math
 import re
 
 from .. import failures
+from ..domain.plug import FailureForm
 from .history import STOP_REFUSALS
 from .pools import POOL_UNKNOWN, pool_for_model
 from .wire import MAX_DEPTH, Message, decode
@@ -41,9 +42,17 @@ _FINISHED_EFFECTS = (0, 1)
 _EFFECT_REASONS = {2: "effect_retry_feedback", 3: "effect_retry_silent", 4: "effect_retry_transient",
                    5: "effect_inline"}
 
-# gRPC codes (1-16) and HTTP statuses (100-599) never overlap, so one number names one of them.
-_GRPC_DEADLINE_EXCEEDED, _GRPC_RESOURCE_EXHAUSTED, _GRPC_INTERNAL, _GRPC_UNAVAILABLE, _GRPC_UNAUTHENTICATED = (
-    4, 8, 13, 14, 16)
+# gRPC codes (1-16, Check 7 prefix table) and HTTP statuses (100-599) never overlap, so one number names one of them.
+_GRPC_CANCELED = 1
+_GRPC_INVALID_ARGUMENT, _GRPC_DEADLINE_EXCEEDED, _GRPC_NOT_FOUND, _GRPC_ALREADY_EXISTS = 3, 4, 5, 6
+_GRPC_PERMISSION_DENIED, _GRPC_RESOURCE_EXHAUSTED, _GRPC_FAILED_PRECONDITION, _GRPC_ABORTED = 7, 8, 9, 10
+_GRPC_OUT_OF_RANGE, _GRPC_UNIMPLEMENTED, _GRPC_INTERNAL, _GRPC_UNAVAILABLE = 11, 12, 13, 14
+_GRPC_DATA_LOSS, _GRPC_UNAUTHENTICATED = 15, 16
+_INVALID_CODES = frozenset({
+    _GRPC_INVALID_ARGUMENT, _GRPC_FAILED_PRECONDITION, _GRPC_OUT_OF_RANGE, _GRPC_UNIMPLEMENTED, 400, 413, 422,
+})
+_NOT_FOUND_CODES = frozenset({_GRPC_NOT_FOUND, 404})
+_TERMINAL_FAILURE_CODES = frozenset({_GRPC_ALREADY_EXISTS, _GRPC_ABORTED, _GRPC_DATA_LOSS})
 
 # ErrorInfo reasons, from the Desktop's classifier and the names in its language server (Check 7). Money first, as the
 # app checks prepaidBalanceExhausted first: a person must act, and a send could spend money.
@@ -55,6 +64,8 @@ _PERMISSION_REASONS = frozenset({
     "VALIDATION_REQUIRED", "TOS_VIOLATION", "TOS_VIOLATION_CONTACT_SUPPORT", "WORKSPACE_TOS_VIOLATION_CONTACT_SUPPORT",
 })
 _PERMISSION_LINKS = ("appeal_url", "validation_url")
+_INVALID_REASONS = frozenset({"MODEL_NOT_FOUND"})
+_FAILURE_REASONS = frozenset({"NON_RETRYABLE_QUOTA_EXCEEDED", "TURN_BUDGET_EXCEEDED"})
 _CAPACITY_REASONS = frozenset({"MODEL_CAPACITY_EXHAUSTED", "PREFILL_QUEUE_OVERLOADED"})
 _QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
 _RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
@@ -237,6 +248,10 @@ def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, st
         return "terminal_permission", "verification_required"
     if code in (_GRPC_UNAUTHENTICATED, 401):
         return "terminal_auth", "unauthenticated"
+    if reason in _INVALID_REASONS:
+        return "terminal_invalid", "not_found"
+    if reason in _FAILURE_REASONS:
+        return "terminal_failure", "terminal_error"
     if code == 429 and reason == _QUOTA_EXHAUSTED:
         return failures.USAGE_LIMIT, "quota_exhausted"
     if reason in _CAPACITY_REASONS:
@@ -248,6 +263,16 @@ def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, st
         return failures.UNKNOWN, "unknown_error_reason"
     if code is None:
         return failures.UNKNOWN, "missing_error_code"
+    if code == _GRPC_CANCELED:
+        return "terminal_user", "canceled"
+    if code == _GRPC_PERMISSION_DENIED:
+        return "terminal_permission", "permission_denied"
+    if code in _NOT_FOUND_CODES:
+        return "terminal_invalid", "not_found"
+    if code in _INVALID_CODES:
+        return "terminal_invalid", "invalid_argument"
+    if code in _TERMINAL_FAILURE_CODES:
+        return "terminal_failure", "terminal_error"
     if code == _GRPC_RESOURCE_EXHAUSTED:
         return "rate_limit_transient", "resource_exhausted"
     if code in (_GRPC_INTERNAL, _GRPC_UNAVAILABLE) or 500 <= code <= 599:
@@ -356,3 +381,34 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     if not result["recoverable"]:
         result["blocked_pool"] = POOL_UNKNOWN
     return result
+
+
+def error_shape(entry: dict | None) -> dict:
+    """Structured shape of one type-17 step ({code, status, form, has_message}), never raw error text."""
+    absent = {"code": None, "status": None, "form": FailureForm.ABSENT, "has_message": False}
+    if not isinstance(entry, dict) or "step_payload" not in entry:
+        return absent
+    envelope = decode(entry.get("step_payload"))
+    if envelope is None:
+        return absent
+    try:
+        error_message = envelope.child(envelope.one(24, bytes))
+        error = error_message.child(error_message.one(3, bytes))
+        code = error.one(7, int)
+        info, _ = _details(error)
+        reason = info.get("reason")
+        message = error.text(1)
+    except (ValueError, RecursionError):
+        return absent
+    has_message = isinstance(message, str) and bool(message.strip())
+    status = code if type(code) is int and 100 <= code <= 599 else None
+    tag = _unknown_tag(code, reason)
+    if tag is not None:
+        form = FailureForm.TAGGED
+    elif status is not None:
+        form = FailureForm.STATUS_ONLY
+    elif has_message:
+        form = FailureForm.MESSAGE_ONLY
+    else:
+        form = FailureForm.ABSENT
+    return {"code": tag, "status": status, "form": form, "has_message": has_message}
