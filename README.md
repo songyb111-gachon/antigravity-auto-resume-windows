@@ -155,7 +155,7 @@ pictures are examples, not anybody's work):
 
 <img src="docs/images/settings-window.png" alt="The Continuation message section of the Dashboard's Settings page: the continuation language, the four message styles with Standard selected, and a Preview of the message sent for a quota stop" width="680">
 
-<!-- TODO(port): this picture is v0.6.26's settings panel served inside Codex; whether Antigravity gets a compact panel is not settled. The reference stays because tests/test_screenshots.py requires the README to show it until the pictures are remade. -->
+<!-- TODO(port): whether Antigravity gets a compact settings panel is not settled; the picture below stays because tests/test_screenshots.py requires README.md to show it while the panel resource remains in the tree. -->
 The compact settings panel (folded here, it is used less than the Dashboard), rendered from the product's own resource:
 
 <img src="docs/images/settings-panel.png" alt="The Antigravity Auto Resume compact panel: a status card saying two recoveries are waiting, the two waiting conversations each with an Auto-resume switch, the interface language, the recovered failure categories, Limits and Notifications folded away, the continuation language and message style, and a Preview of the Standard message for a quota stop" width="388">

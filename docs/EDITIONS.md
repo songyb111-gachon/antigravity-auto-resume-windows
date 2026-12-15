@@ -118,7 +118,7 @@ warning. It does not stop you turning the capability on; turning it on confirms 
 capability's route needs, run automatically when Antigravity is updated, is not built for Antigravity
 yet. Until it is, a capability's statement names the Antigravity version its route was measured on,
 and any other version carries the warning above.
-<!-- TODO(port): the base program's automatic check read the other agent tool's generated schema and feature list, and its compatibility grades came from that tool's registry; Antigravity's compatibility data and any automatic check are not designed yet (plans/PORT-MAP.md, Compatibility Registry row). -->
+<!-- TODO(port): Desktop compatibility data is built (`data/antigravity_compat.json`, `compat/desktopdata.py`), with no measurement records yet; an automatic per-capability check for the advanced edition on a new Antigravity version is not designed yet. -->
 
 **Tripwires.** A capability turns itself off when its statement gets a new revision; when a warning
 you did not confirm says that what it stands on went wrong; when one of its parts fails; when a send
@@ -591,7 +591,7 @@ capability starts off (K2). An uninstall that keeps your data notes which editio
 edition installed again afterwards is no change, and like an update it keeps what you turned on, what you
 kept on and every choice; the advanced edition installed after the standard one was removed is a change,
 and every advanced capability starts off.
-<!-- TODO(port): whether Antigravity can keep running the old edition's copy of the plugin until it lets it be replaced, and whether the installer and Diagnostics then say so, is not measured. -->
+<!-- TODO(port): the installer now stops while Antigravity holds the relay (`build/install/install.ps1`) and Diagnostics reports a plugin copy's edition mismatch (`gui/DashboardCompat.cs`), but live edition switching with Antigravity running is not measured yet. -->
 
 The Dashboard has a way too: **Install another version...** on the Diagnostics page lists every
 released version of either edition, and a row of the other edition is a change of edition. Its

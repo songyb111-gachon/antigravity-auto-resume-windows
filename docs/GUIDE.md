@@ -201,7 +201,7 @@ running watcher to stop and waits up to a minute so the new version takes over; 
 it, and if the old one is still finishing it leaves it running and says so. It replaces the plugin's
 folder in Antigravity's plugins folder with the new version's. `Uninstall.cmd` removes it; see
 [Uninstall](#uninstall) for what it leaves behind.
-<!-- TODO(port): while Antigravity runs, its send relay holds the bundled pythonw.exe and has its working folder in the plugin folder, so an upgrade or uninstall may stop at the held-files check; what the setup program then asks the person (quit Antigravity, or switch the plugin off) is not settled (HANDOFF Next 8). -->
+<!-- TODO(port): install.ps1 and plugin_setup.py currently stop and ask the person to close Antigravity when the send relay holds the bundled pythonw.exe; whether the setup program should ask to close Antigravity or to switch the plugin off is not settled (HANDOFF Next 8). -->
 
 It runs beside an installed Codex Auto Resume and never touches it: its own folder, registry entries,
 Apps entry, Start Menu entry and notifications.
@@ -699,9 +699,10 @@ python src/auto_resume.py doctor
 
 `doctor` sends no message and opens none of Antigravity's files for writing; the only things it may
 create are this tool's own state and log folders, the ownership marker in each, and its log
-file, if they are missing. It reports whether the desktop app is running, whether the plugin's relay answers,
-and whether Antigravity's local data is readable.
-<!-- TODO(port): doctor's report still checks Codex's engine, app pairing and Restart Manager in the code (cli.py); the lines above describe the Antigravity checks the runtime switch is to bring (HANDOFF Next 10). -->
+file, if they are missing. It reports Antigravity's home folder, whether the plugin's relay answers
+and matches its identity, the Antigravity app version and source, whether `agy` is installed, the
+compatibility status and data in force, whether local conversation history is readable, the watcher
+lock, AI-credits safety, the notification action protocol and start-at-sign-in.
 
 ## Quick start
 
@@ -761,10 +762,11 @@ records. `stop` asks a running watcher process to exit.
 | `stop` | Ask a running watcher to exit. |
 | `install` | Create the owned directories and state (`--startup`). |
 | `uninstall` | Remove autostart and owned state/logs (`--keep-logs`, `--keep-state`). |
+| `compat` | Antigravity Desktop facts: conversation folder, relay, app version, compatibility data and `agy` presence (`--live`, `--json`). |
 | `diagnostics` | Write one redacted diagnostics file, to read before you share it (`--out`). |
 | `downgrade-state --to N` | Rewrite the state file for an older version; stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
 
-<!-- TODO(port): the CLI still has `compat` (the Codex Compatibility Registry) and the global options `--codex-exe` and `--codex-home`, and `downgrade-state --to` still takes Codex Auto Resume's schema numbers (2 to 5); none is described here until the CLI is ported. -->
+<!-- TODO(port): `downgrade-state --to` in cli.py still accepts Codex Auto Resume's schema numbers (2 to 5) with Codex help text; update it once Antigravity Auto Resume has schema versions of its own. -->
 
 Global options: `--home` (where this tool keeps its own state), `--quiet`.
 
@@ -784,15 +786,13 @@ notification-area icon is off.
 
 ```
 Payment retry refactor
-Usage limit reached. This task will resume at 05:56.
+Antigravity usage limit reached. This task will resume at 05:56.
 example-project  ·  Conversation: 0a1b2c3d-0109-7000-8000-000000000109
                          [Don't resume]   [Open Dashboard]
 ```
 
-<!-- TODO(port): the interface catalogs (locales/*.json) still carry Codex Auto Resume's words, such as "Codex usage limit reached" and "Codex task"; the lines quoted in this guide are written as the Antigravity port is to say them. -->
-
 The first line is the conversation title, or the project, or the working folder's name, or
-a plain "task". The **exact conversation UUID is always shown**: titles repeat, identity must not.
+a plain "Antigravity task". The **exact conversation UUID is always shown**: titles repeat, identity must not.
 
 Three lines, not four: Windows renders at most three and drops the rest, so the reason comes
 before the identifiers rather than after them.
@@ -884,7 +884,7 @@ while it is on. Then:
   knows. It reads only when the turn's newest step was recorded, never what any
   step says, so it never says why; the turn may simply still be working.
 
-<!-- TODO(port): which of Antigravity's failure records map to these kinds (a refused request, a conversation too long, a content policy, signing in again) is not measured yet (A-M2); the kinds are not listed until it is. -->
+<!-- TODO(port): antigravity/errors.py maps credit/spend, verification/ToS and sign-in errors from static codes (none measured live), AntigravitySource.latest_failures() does not emit needs-you failures yet, and stalled_turns() returns none; list the kinds once measured on live Antigravity (A-M2/E6). -->
 
 Each is told once, however often the watcher looks and across restarts, only for a conversation
 whose automatic recovery is on and while recovery is not paused, and never for a failure more than
@@ -918,7 +918,7 @@ The Settings page is split into five sections:
 | Appearance | The theme - Use system setting, Light or Dark - the Design - Soft, Classic or Plain - and Reduce motion |
 | Advanced | Attempts per interruption, when to give up after recoveries that produce nothing, continuations per task, retry timing, quiet hours, how a conversation resumes, what a conversation seen for the first time gets, which projects may resume, the Custom retry waits and jitter, a time ceiling, the task-changed and context-cost guards, what waits after a long sleep, and waiting for an internet connection |
 
-<!-- TODO(port): the Settings page still has Codex-only fields in the code (Theme in Codex for the Codex panel, the Codex homes card); they are not described here. -->
+<!-- TODO(port): Settings > Appearance in gui/SettingsPage.cs still keeps panel_theme ("Theme in Codex") pending the settings-panel decision; the Codex homes card is no longer built. -->
 
 Every kind of interruption the watcher recovers has a check box, ticked by default.
 
@@ -1054,8 +1054,10 @@ file; git is never run. **Hold it for me** keeps a task that changed waiting for
 continue** lets it go, and only a further change holds it again - and **Resume, and tell me** sends it
 and says on its notification that the task changed. A folder that could be read when the task stopped
 and cannot be read now counts as changed, and a folder given as a network share path is not read at
-all. Only a digest of them is kept. It applies to interruptions detected after it is chosen.
-<!-- TODO(port): Codex Auto Resume's guard also compared the approval mode; which of Antigravity's per-conversation settings the guard reads is not settled. -->
+all. Only a digest of them is kept. It applies to interruptions detected after it is chosen. On
+Antigravity, the watcher does not read a task fingerprint yet, so this guard currently does not hold
+tasks.
+<!-- TODO(port): AntigravitySource.task_facts(fingerprint=True) currently returns None; which of Antigravity's per-conversation settings and workspace state the task-changed guard reads is not settled. -->
 
 **Tokens a conversation has used** - the context-cost guard - reads the conversation's own token count when an
 interruption is detected, where Antigravity keeps one as a number. **Show them in
@@ -1098,12 +1100,11 @@ forgetting what it last read of the Antigravity app, instead of waiting for its 
 
 **Wait for an internet connection**, under Advanced, asks Windows - its Network List Manager, which
 answers from what Windows already knows, sending nothing - whether this PC is connected to the
-internet just before a recovery that is due would be sent. While Windows reports no
+internet just before reading quota or sending a recovery that is due. While Windows reports no
 connection the recovery waits and looks again every minute; *Why it is waiting* says "No internet (Windows reports)",
 and so does its row in the popup.
 Behind some proxies Windows reports no internet where there is, which is why it is off by default.
 When Windows cannot be asked or does not answer, the recovery goes on as if it were connected.
-<!-- TODO(port): in Codex Auto Resume this check came before reading usage through Codex; where it sits in the Antigravity watcher's checks follows the runtime switch. -->
 
 ### Sleep, hibernate or shut down when usage-limit recoveries finish
 
@@ -1129,7 +1130,8 @@ each such batch.
 happens; a pause, Observe only or an administrator's `DisablePowerAction` holds it; every recovery of
 the batch has ended, and none still waits, runs or is followed for a continuation that may still
 arrive (up to a day); they ended as **When** says, or the batch ends without the action (a Once says so
-in a notification); no turn is running in Antigravity; for Shut down, nobody else is signed in to this PC;
+in a notification); no turn is running in Antigravity (not yet measured on Antigravity, so the power action
+currently waits rather than acting); for Shut down, nobody else is signed in to this PC;
 and nobody has used this PC for 2 minutes. The card's second line says what it waits for. Then a
 notification says when it will happen, with **Don't sleep** (or Don't hibernate, Don't shut down) and
 **Open Dashboard**, and the card shows the same time. Any input, a pause, a gap between the watcher's
@@ -1139,7 +1141,7 @@ restart, say - ends without the action. When the time is up, the watcher first r
 done, then says so in a last notification and asks Windows once. Windows may refuse - a shut down asks
 every program, and any of them may decline - and then a notification says so, nothing is tried again,
 and the card says Windows refused.
-<!-- TODO(port): how the watcher tells that no turn is running in Antigravity (Codex Auto Resume read Codex's history and queue) follows the runtime switch. -->
+<!-- TODO(port): AntigravitySource.activity() returns None and WatchLoop passes engine=None until Antigravity's boot-scoped running-turn check is measured. -->
 
 **Turning it off.** The card's switch, which asks nothing; **Don't sleep after recoveries** (or hibernate, shut down)
 in the notification-area icon's menu while it is on; or the notice's button, for that batch. None of them can turn it
@@ -1178,13 +1180,14 @@ then, which is no surprise.
 
 **Write a status file for other tools**, under General > Windows, off by default, has the watcher write
 `status.json` in its settings folder (`config\`) after every check and once more as it stops: whether
-it runs, whether recovery is on, paused or observing only, how many recoveries are pending at each state and when
-the next is looked at. It holds no conversation or record id, no
+it runs, whether recovery is on, paused or observing only, the current Desktop compatibility and relay
+gate word, how many recoveries are pending at each state and when
+the next is looked at (`usage` is currently `null`). It holds no conversation or record id, no
 name or title and no path, is written whole or not at all, and nothing in this product reads it: it
 is there for a status bar or a script of your own, which can read it without a port, a server or a
 question to this product. A file that says `running` and has not changed for minutes belongs to a
 watcher that is gone. Turned off, the file is removed.
-<!-- TODO(port): Codex Auto Resume's status file also held the Codex engine's compatibility word and Codex's usage as last read; what takes their place (the relay's state, Antigravity's reset times) is not settled. -->
+<!-- TODO(port): status.json writes the Desktop compatibility/relay gate word in `engine` and `null` in `usage`; whether `usage` carries Antigravity per-pool readings or reset times is not settled. -->
 
 ### Diagnostics: the log, the state folder, and Show me what happens
 
@@ -1219,14 +1222,14 @@ what it changes.
 
 **Check why a failure was not taken up...**, last, asks the watcher's own rules why a stopped turn was
 not continued, and shows the answer with a Copy button - the most likely reason first, in plain words.
-Then how each conversation of the last 72 hours has its latest turn recorded and whether it would be
+Then the Antigravity Desktop version, relay state and `agy` presence; how each conversation of the last
+72 hours has its latest turn recorded and whether it would be
 taken up, or why not (before the look-back window, a newer turn, a kind
 it does not recover); for one it would take up, anything else that holds it (automatic recovery or the
 conversation switched off, that kind switched off in Settings, a record it already has, the watcher not
 running, the plugin's relay not there); how notices reach you; and the watcher's last reasons from its log, which says
 once per turn why a stopped turn was not taken up. It only reads: nothing of any conversation's words, and conversations
 appear as aliases valid only in that answer. Export diagnostics... includes the same check.
-<!-- TODO(port): the check's contents in the code still name Codex homes, cloud tasks, Codex's usage reading and the Codex version; the list above is what carries over to Antigravity. -->
 
 ### Settings an administrator manages
 
@@ -1340,7 +1343,8 @@ words for this time...** on its row in the Dashboard's Pending page. When that t
 it is continued, the words are sent once, after the continuation message it would send anyway, with one
 blank line between. They start, speed up and skip nothing: the task is continued exactly when it would
 be without them, and every check still applies. Once the continuation that carries them is handed to
-the send relay they are deleted, whatever then becomes of it - only when the relay never took the request are
+the send relay they are deleted, whatever then becomes of it - only when the relay never started
+the request (withdrawn, expired, or refused before launch) are
 they kept for the next try - and they are deleted too when the task ends without a send: recovered
 another way, cancelled, expired or superseded. They go to that one task alone, never to another task of
 the same conversation, and never twice. They are a Custom message in every other way: the same
@@ -1349,7 +1353,6 @@ continuation with them. The task's *Why it is waiting* note says it has some; **
 time...** and **Remove words for this time** on the same menu change them or take them away. They are
 kept in `config/once-words.json` beside the state, never in the settings, and the diagnostics bundle
 records only how many there are.
-<!-- TODO(port): which relay outcomes count as "never took the request" (withdrawn, expired, refused) for keeping the words follows the engine wiring of the relay (HANDOFF Next 10). -->
 
 Custom message text can only be written in the Dashboard - neither the Custom messages, nor a conversation's
 own, nor the words for this time can be set any other way: words sent automatically into your conversations must not
@@ -1559,7 +1562,7 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.
 - No translation has been reviewed by a native speaker: tests check that each one is complete, keeps its
   placeholders and is current, and wording is not checked.
-<!-- TODO(port): the measurement claim above rests on plans/MEASUREMENTS.md Checks 4 to 6 (Desktop 2.38.0); confirm before release that the live acceptance has been run and update this line. -->
+<!-- TODO(port): the measurement claim above rests on plans/MEASUREMENTS.md Checks 4 to 6 (Desktop 2.38.0); confirm before the first final release that the live acceptance has been run and update this line. -->
 
 ## Testing
 
@@ -1581,7 +1584,7 @@ conversation:
 ```powershell
 $env:ANTIGRAVITY_AR_LIVE = '1'; $env:PYTHONPATH = 'src'; python -m unittest tests.test_integration_live
 ```
-<!-- TODO(port): tests/test_integration_live.py still checks Codex's binary discovery, app pairing, loaded state and usage reading; what it checks for Antigravity is not written yet. -->
+<!-- TODO(port): the Codex live check moved to advanced/tests/test_integration_live.py; Antigravity's read-only live check (tests/test_integration_live.py) is not written yet. -->
 
 ## Security
 

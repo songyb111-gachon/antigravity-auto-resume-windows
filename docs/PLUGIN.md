@@ -142,9 +142,12 @@ nothing at all and goes on recording and waiting. With no heartbeat, the watcher
 as off (`relay_off`), and a stale heartbeat as `relay_stale`; a waiting recovery is not sent until the
 relay is back.
 
-<!-- TODO(port): the Dashboard notice for a missing relay ("turn the plugin on in Customizations ->
-Installed", keyed on relay_state()) is planned but not built yet (plans/HANDOFF.md Next 10). Write here
-what the Dashboard, the popup and the notices say once it exists. -->
+The Dashboard's Overview and Diagnostics pages both show the **Desktop relay** state (`on and reachable`,
+`off`, `heartbeat stale`, or `unknown`), Diagnostics notes when the plugin copy is missing or does not
+match this installation, and *Why it is waiting* says when Antigravity Desktop or its relay is not running.
+<!-- TODO(port): Overview and Diagnostics now show the Desktop relay state and Diagnostics notes a missing
+plugin copy (`gui/DashboardData.cs`, `gui/DashboardCompat.cs`), and Why it is waiting names a stopped relay;
+a dedicated notice pointing to Customizations -> Installed in Antigravity is not built yet. -->
 
 The relay's own failure is handled the same way. Antigravity restarts it after a failure; a relay
 that ended normally stays down until the app restarts, or until the plugin is disabled and enabled.

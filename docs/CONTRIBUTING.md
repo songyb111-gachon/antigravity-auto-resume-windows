@@ -52,8 +52,9 @@ send or start a turn, never
 reads or writes your real Antigravity data under `.gemini`, never sends a prompt or a message
 into a conversation, and never writes to your real registry. The live read-only checks stay
 skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.
-<!-- TODO(port): tests/test_integration_live.py still reads the Codex home and `codex.exe`; the sentence above
-     about the live checks holds for Antigravity only once that module is ported. -->
+<!-- TODO(port): advanced/tests/test_integration_live.py still reads the Codex home and `codex.exe`; the
+     sentence above about the live checks holds for Antigravity only once Antigravity live read-only checks are
+     written. -->
 
 Other parts skip quietly when the tool they need is missing, so a green run is not always a
 full run. The schema-migration and downgrade tests build their databases from the store
@@ -150,9 +151,9 @@ A failed run on `main` gets one more try: `.github/workflows/rerun-once.yml` rer
 once, on the first attempt only. A runner's hiccup then does not leave the README's badge saying
 failing, and a fault that comes back fails the second attempt too and stays on the badge. It checks
 nothing out and runs nothing of the repository's.
-<!-- TODO(port): only `.github/workflows/test.yml` is switched on in this repository so far; `durations.yml`,
-     `rerun-once.yml`, `release.yml`, `sync-ko.yml`, `ko-watch.yml` and the community workflows are held in
-     `.github/workflows-disabled/` until the first release. This page describes them as they will run. -->
+<!-- TODO(port): `.github/workflows/test.yml` and `release.yml` are switched on in this repository;
+     `durations.yml`, `rerun-once.yml`, `sync-ko.yml`, `ko-watch.yml` and the community workflows remain in
+     `.github/workflows-disabled/`. This page describes them as they will run once switched on. -->
 
 ## Measuring the window
 
@@ -489,8 +490,8 @@ The code on `ko` is main's code, and the only difference is the language of the
 documents: a second copy of a codebase goes stale when somebody has to remember to merge it, and
 a stale Korean page would tell its readers about a tool that no longer exists. To change
 something there:
-<!-- TODO(port): this repository has only `main` so far (and no `*.ko.md` pages); the dev / main / ko split described
-     here is established before the first release (plans/HANDOFF Next 5). -->
+<!-- TODO(port): `dev` and `main` both exist and hold English only for now (`tests/languages.py` `RULES`);
+     the `*.ko.md` pages and the generated `ko` branch (`sync-ko.yml`, `ko-watch.yml`) are not set up yet. -->
 
 - **code, installer, workflows, tests** — change them on `dev`; they reach `main` at the
   next promotion and `ko` at the sync after it.
@@ -726,10 +727,9 @@ in a commit like any other.
   the test above also requires the same ids in the same order, naming the same tests. Then record
   it with `python scripts/ko_sync.py --reviewed docs/STANDARDS.md`.
 
-<!-- TODO(port): "Sending a compatibility report" was the Codex-version report flow (codex-compat-reporter and the
-     community-report / community-file workflows, now held in .github/workflows-disabled/). Antigravity has no
-     reporter yet, so the section is gone; its anchor #sending-a-compatibility-report is linked from GUIDE.md and
-     PRIVACY.md. Bring it back for Antigravity versions if the community reports are ported. -->
+<!-- TODO(port): "Sending a compatibility report" was the Codex-version report flow (community-report.yml and
+     community-file.yml, held in `.github/workflows-disabled/`). Community reports stay out for now; restore a
+     section here only if community reports are ported for Antigravity. -->
 
 ## How the code is layered
 

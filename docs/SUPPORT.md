@@ -23,7 +23,10 @@ anything, and none prints conversation content. The terminal commands do print l
 contain your Windows user name; redact it if you would rather not publish it.
 
 **Start Menu → Antigravity Auto Resume** opens the window: Overview, Pending, History, Statistics,
-Diagnostics and Settings. Overview shows the watcher state and what is pending; Diagnostics shows the version.
+Diagnostics and Settings. Overview shows the watcher state, the Desktop relay state and what is pending;
+Diagnostics shows the product version, the Antigravity Desktop version (and where it was read), its
+compatibility word and data in force, the Desktop relay state, whether the Quota CLI (`agy`) was found,
+and any problem with the installed Antigravity plugin copy.
 **Diagnostics → Export diagnostics...** writes one JSON file to a location you choose: the versions,
 your settings, every record's state, reason and the checks it is waiting on, the content-free
 journal, and the last 300 lines of each log. Conversation and interruption ids become aliases that
@@ -31,7 +34,6 @@ mean nothing outside that file, and paths, your Windows user name and e-mail-sha
 removed. Read it, then attach it instead of raw logs. `python src/auto_resume.py diagnostics`
 writes the same file. Say in a report whether the Antigravity desktop app was running and whether
 this product's plugin was on in Antigravity (Customizations > Installed, Disable on its card).
-<!-- TODO(port): v0.6.26 had Diagnostics name the Codex version and its compatibility word; what Diagnostics shows for Antigravity (its version, the send relay's state) is not settled yet. -->
 The terminal commands below are for a source checkout.
 
 From a terminal, if you installed from source:
@@ -44,9 +46,11 @@ python src/auto_resume.py doctor
 python src/auto_resume.py status
 ```
 
-`doctor` reports whether Antigravity's local records are readable and the state of the checks the
-watcher depends on. `status` adds the watcher state, autostart registration and record counts.
-<!-- TODO(port): v0.6.26's doctor reported the discovered Codex engine, the app's pairing and the Restart Manager probe; the Antigravity checks doctor reports (the send relay among them) are not settled yet. -->
+`doctor` reports Antigravity's conversation folder, the Desktop relay state and identity, the
+Antigravity Desktop version (and where it was read), whether `agy` was found, the compatibility word
+and data in force, whether local history is readable, the watcher lock, credit safety, the
+notification action registration and sign-in autostart. `status` adds enablement, the watcher state
+and record counts.
 
 ## What to include
 
@@ -108,8 +112,9 @@ the send cap and the 15 minutes are not. A send whose delivery cannot be confirm
 An interruption stopped by any of those counts can be given its attempts back with **Give attempts
 back** on the window's History page. It can be done three times for one conversation; after that the
 button goes quiet and the conversation has to be continued in Antigravity by hand.
-A temporary stop also gets at most four attempts per interruption.
-<!-- TODO(port): v0.6.26 also bounded usage-limit recoveries by five failed launches of `codex queue`; what bounds a failed relay send is not settled. -->
+A temporary stop also gets at most four attempts per interruption. A usage-limit recovery also stops
+as failed after five relay attempts that never started a send (withdrawn, expired, or refused before
+launch); an attempt whose result is uncertain is never sent again.
 
 **Windows warns about the installer, or blocks it.** Nothing this project builds is
 Authenticode-signed: not the setup program, the file most people run, not `Install.cmd` or
@@ -124,7 +129,7 @@ signature, as do `python.exe` and the interpreter's DLLs and extension modules (
 C++ runtime DLLs are signed by Microsoft). Before you allow anything, check the archive
 as described in
 [Verifying a release](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md).
-<!-- TODO(port): v0.6.26 named "the settings window and the MCP launcher" as the release's two small programs; whether the MCP launcher still ships for Antigravity is not settled. -->
+<!-- TODO(port): the release currently still ships both AntigravityAutoResumeSettings.exe and antigravity-auto-resume-mcp.exe (`build/make_release.py`); whether the MCP launcher stays waits for the decision on MCP tools. -->
 
 **The watcher will not start, or its state reads `unknown`.** If the log says
 `named_object_squatted`, another program running with fewer rights than you created the

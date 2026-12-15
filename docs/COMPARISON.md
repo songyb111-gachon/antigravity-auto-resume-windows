@@ -8,9 +8,8 @@ deserves an accurate map.
 The projects below were read on 2026-12-11, from their READMEs and design notes only: nothing was
 downloaded or run. Each line says what that project says about itself, not what was observed of it.
 
-<!-- TODO(port): re-read every project in the table below in the session that publishes the first
-release, and update the date above (plans/TARGET.md "Existing public projects by others" holds them as
-leads, not facts). -->
+<!-- TODO(port): re-read every project in the table below before the first final release, and update the
+date above (plans/TARGET.md "Existing public projects by others" holds them as leads, not facts). -->
 
 The product comes in two editions, built from one repository. The first release publishes the
 **standard** edition alone, and every *this project* below means it. The **advanced** edition adds

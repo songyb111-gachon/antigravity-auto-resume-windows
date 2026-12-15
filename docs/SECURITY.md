@@ -56,9 +56,10 @@ in Antigravity itself belongs to that vendor's own reporting process, not here.
 - Windows process information and the Authenticode signature of the Antigravity desktop app's
   programs, checked without running them, to identify the desktop app.
 
-<!-- TODO(port): v0.6.26 also read a whole conversation on *Rescan* for a message of the person's own after the failed
-turn, and read whether the person started a turn in a conversation an agent created. Whether either survives for
-Antigravity, and what it reads, is not settled. -->
+- On *Rescan*, a conversation's step records (`conversations\<uuid>.db`) and transcript
+  (`transcript_full.jsonl`, up to 32 MiB) read read-only for this tool's marker or a newer
+  completed turn started by the user (`USER_EXPLICIT` `DONE`) after the stopped step, keeping
+  only the verdict. Subagent conversations are excluded.
 
 No prompt, assistant or tool content is kept in its state or written to its main log, apart from
 the conversation title Antigravity shows, which may be derived from your first message:
@@ -68,11 +69,10 @@ notifications display it, and Windows keeps them in its notification history.
 
 - Files in its own `config/` and `logs/` directories, including the copy of the state file it
   takes before the first watcher of a new version upgrades the schema, and before
-  `downgrade-state` rewrites it (`state.vN-backup-*.sqlite`), kept for forensics. That includes two
-  compatibility files, each with one writer: `config/compatibility.json`, the watcher's report,
-  written atomically under the lock the watcher already holds; and `config/compat-cache.json`, the
-  compatibility data a person asked for, written only by the validator (`controlcli compat-import`)
-  and only after a document passed it. It also holds `config/failure-seen.json`, one time - when a
+  `downgrade-state` rewrites it (`state.vN-backup-*.sqlite`), kept for forensics. That includes
+  `config/desktop-compat.json`, the Desktop compatibility data a person asked for, written only by
+  the validator (`controlcli compat-import`) and only after a document passed it; the standard
+  edition writes no `config/compatibility.json`. It also holds `config/failure-seen.json`, one time - when a
   person last saw a failed recovery - which the watcher, the popup and the window write through a
   temporary file under one named lock, and which decides nothing but whether the icon is red.
 - One request at a time in its own `relay/` folder, for the send relay of its Antigravity plugin
@@ -319,10 +319,11 @@ edition](#the-advanced-edition).
   continuations a day stays a constant of the engine, not a setting; jitter and a named Retry-After only
   lengthen a wait, and the time ceiling only stops a task sooner. The task-changed guard reads a
   folder's `.git/HEAD` as a file - git is never started - and never a share path, and keeps only a
-  digest. A guard's hold is a hold like any other: the claim and the last look before the send refuse it, and
+  digest (on Antigravity, the task-changed guard currently reads no fingerprint yet and holds
+  nothing). The context-cost guard reads integer `input_tokens`, `output_tokens` and
+  `cache_read_tokens` from `transcript_full.jsonl` when an interruption is detected and keeps only
+  the sum. A guard's hold is a hold like any other: the claim and the last look before the send refuse it, and
   only Let it continue, bound to the exact record, lets it go. Each is off by default.
-  <!-- TODO(port): v0.6.26's context-cost guard read one number from Codex's database; its Antigravity source is not
-  settled. -->
 - **An administrator's policy keys only hold back.** Seven values under
   `Software\Policies\AntigravityAutoResume`, in `HKEY_LOCAL_MACHINE` or `HKEY_CURRENT_USER`, are read and
   never written - `startup.py` is still the only code that writes the registry - and applied after the
@@ -398,11 +399,12 @@ edition](#the-advanced-edition).
   later. Taking a person's own postponement away again (**Don't postpone**) brings a send
   nearer, so it is no MCP tool at all: only the Dashboard and the notification-area popup offer it,
   bound to the exact record and conversation, and it goes back no further than what the schedule says
-  without that postponement - never past an objection window, a retry's wait or a usage reset. The two switches do not cost the same, though. Pausing withdraws a
-  continuation request the relay has not yet taken, and a withdrawal the watcher can confirm puts that
-  recovery back in its waiting state with its attempt returned, so resuming picks it up again; only
-  a withdrawal that cannot be confirmed becomes `submission_unknown`, and only a pause over a
-  submission that was already uncertain ends as `failed`. Switching one conversation off cancels
+  without that postponement - never past an objection window, a retry's wait or a usage reset. The two switches do not cost the same, though. Pausing stops a
+  continuation before publication at the launch guard (`refused:consent`), returning the claim to
+  waiting with its attempt restored; an unclaimed request times out and is unlinked by the client
+  (`withdrawn`), which likewise returns the recovery to waiting. Once the relay accepts a request
+  nothing takes it back, and an uncertain submission is never released back to waiting (it becomes
+  `submission_unknown`, and a pause over one that was already uncertain ends as `failed`). Switching one conversation off cancels
   every recovery it has waiting, and a cancelled recovery is final: switching that conversation
   back on does not revive it, and giving attempts back refuses it. The prompt is the client's to show:
   this product can only mark its tools, and the client's approval settings decide whether a prompt
@@ -413,8 +415,6 @@ edition](#the-advanced-edition).
   the next item). The advanced edition adds three
   tools that list its capabilities or turn them off. They carry no destructive annotation, because they
   only ever do less, and no tool turns a capability on (`advanced/tests/test_advanced_surfaces.py`).
-  <!-- TODO(port): the withdrawal of a request the relay has not taken is read from the relay's `withdrawn` outcome;
-  confirm the pause path end to end once the engine sends through the relay. -->
 - **The Custom message is written in the Dashboard, and nowhere else.** It is
   the one piece of text a person writes that this product then sends by itself, into that
   person's conversations, at every interruption it covers, while nobody is watching. So it is
@@ -479,34 +479,28 @@ edition](#the-advanced-edition).
   the tool does; there is deliberately no bulk retry. The advanced edition has one exception: a
   measurement a person runs by hand is carried out by the bridge process itself, not the
   watcher (*The measurement harness*, below).
-- **Compatibility data can only restrict.** The compatibility data ships in the release and can be
-  refreshed from this repository on request (above), so data from outside the release reaches a
-  decision the watcher makes - and it is built so that it can only make that decision more careful.
-  A failed local check always wins: nothing a document says turns it into anything that sends. A
-  document can mark a capability incompatible, for an exact version of the app or a range, and
-  then the watcher sends nothing while that data is in force; it can mark one verified, or checked,
-  only for an exact version, citing an evidence file, and only where the local checks already pass
-  - which changes the word shown and not what is sent. A local check that fails on a version the
-  data checked or verified reads as failed here, since the cause is then most likely this computer
-  rather than that version, and it still sends nothing, exactly as incompatible does. A check that
-  could not run stays unknown whatever the data claims, and unknown sends nothing. The validator,
-  `controlcli compat-import`, is the only writer of `config/compat-cache.json`: it refuses whole a
-  document of an unknown format, a malformed or oversized one, one with a duplicate key or a
-  number that is not finite, a range that tries to grant trust, one that says it needs a signature
-  (the slot is reserved and nothing verifies one yet), one older than the data already in force or
-  than the bundled data, one dated more than a day ahead of this computer's clock, and one meant
-  for a newer version of this product; a refusal leaves the cache exactly as it was. The cache is validated again on every
-  read. Refreshed data past its expiry, or dated ahead of a clock that was set back, keeps its
-  restrictions and loses its trust, so no clock can lift a restriction. Every reason that reaches
-  a person or a model is a code from a closed list, never text from a document. The watcher's report,
-  `config/compatibility.json`, is bound to the program it describes by a digest of its
-  path and its size and time, and every reader refuses one that is damaged, too old or about a
-  binary that has since changed. The MCP server can read a summary of it, as codes only, and cannot
-  refresh or import anything. And a failing evaluation fails closed: the gate reads unknown, and
-  nothing is sent on the strength of a check that did not run.
-  <!-- TODO(port): the registry's data format and its local checks were built for the app this product was ported
-  from; their Antigravity form (A-M8, the desktop binary's Google LLC signature check) is not settled. -->
-- **What others report decides nothing.** The Diagnostics page can show, beside the version of the
+- **Compatibility data can only restrict.** Desktop compatibility data ships in the release
+  (`src/antigravity_auto_resume/data/antigravity_compat.json`) and can be refreshed from this
+  repository on request (above), so data from outside the release reaches a decision the watcher
+  makes - and it is built so that it can only make that decision more careful. The watcher finds the
+  running `Antigravity.exe` through a Toolhelp process snapshot (or falls back to
+  `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`), verifies Google LLC's Authenticode
+  signature and reads its Windows file version resource without running it (`compat/probes.py`,
+  `antigravity/binary.py`). Two distinct signed running executables or an unreadable version resolve
+  to `UNKNOWN`, and `UNKNOWN` holds sends. A document can mark an exact version `INCOMPATIBLE`,
+  which stops sends while that data is in force, or mark an exact version `TESTED`; unknown versions
+  take the document's `default` (normally `UNTESTED`, which does not grant trust). The validator,
+  `controlcli compat-import`, is the only writer of `config/desktop-compat.json`: it accepts only
+  the closed document shape (`compat/desktopdata.py`), caps size at 256 KiB and versions at 500, and
+  refuses a malformed document, a duplicate key, a non-finite number, a rollback to a lower sequence
+  number or a jump beyond `MAX_SEQUENCE_LEAD` (100); a refusal leaves the stored file as it was. The
+  stored file is validated again on every read, and an unreadable or invalid one is ignored rather
+  than deleted. Every reason that reaches a person or a model is a code from a closed list, never
+  text from a document, and the MCP server cannot refresh or import anything. A failing evaluation
+  fails closed: the gate reads unknown and sends nothing.
+- **What others report decides nothing.** (The standard edition carries neither `data/reported.json`
+  nor `compat/reported.py`; where the advanced code carries them, the rules below hold.) The
+  Diagnostics page can show, beside the version of the
   app, how many of the reports other people filed for that exact version saw it work, fail or
   neither. Nothing can prove such a report was not written by hand, so it is built to
   inform and never to decide. Its counts are a file of their own that ships with each release,
@@ -771,18 +765,20 @@ Codex Auto Resume and never touches it.
   values over whatever is registered under those names - in practice, another copy of this
   product that did not register for sign-in. The sign-in value is not replaced: if it belongs to
   another installation, setup stops before writing any of the per-user entries above and says so.
-  And the plugin folder `antigravity-auto-resume` in Antigravity's plugins folder is written by
-  name, with this installation's paths in it; no other folder there is touched.
-  <!-- TODO(port): whether setup checks that an existing `antigravity-auto-resume` plugin folder is this product's
-  before replacing it is not settled. -->
+  And the plugin folder `antigravity-auto-resume` in Antigravity's plugins folder is replaced only
+  after setup verifies that any existing folder at that path is a regular directory (not a symlink
+  or junction) whose `plugin.json` names `antigravity-auto-resume` (`scripts/plugin_setup.py`). A
+  link or a foreign folder is refused even with `-Force`; a newer plugin version is kept without
+  `-Force`; replacement stages the existing copy and restores it on failure, and no other folder in
+  Antigravity's plugins folder is touched.
 - **Upgrading.** Before replacing its files, an upgrade asks a running watcher to stop through its
   stop event - the same request `stop` and uninstall make - and waits up to a minute. It never
   kills the watcher: one stopped mid-submission would leave that recovery unable to prove whether
   it was sent. If the watcher is still running after the wait, the upgrade completes and says that
   the previous version is still running and how to replace it. The relay is Antigravity's to start
-  and stop; setup never kills it.
-  <!-- TODO(port): how an upgrade meets a relay that Antigravity keeps running from the old runtime is not
-  settled. -->
+  and stop; setup never kills it. Before replacing program files, the installer checks running
+  processes (`Win32_Process`) for a relay running from `runtime\pythonw.exe` (`-I -B run_relay.py`);
+  if one is running, setup stops with nothing replaced and asks you to close Antigravity first.
 - **Uninstalling: directories.** The installation root has to be one we created: it carries our
   provenance marker (`.owned-by-antigravity-auto-resume`), or its `config/` does, or its `runtime.json`
   names that very directory. The root can be pointed anywhere by `ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME`,
@@ -845,17 +841,18 @@ tagged commit, not from a developer's working tree.
   digest; if the version has none, its SHA-256 is compared with nothing, and the script says so.
   Every archive also carries a GitHub build provenance attestation, which ties it
   to the workflow run and the commit that built it.
-- **Two editions, one attestation.** A release publishes each edition's archive
-  (`AntigravityAutoResume-vX.Y.Z-win-x64.zip`, `AntigravityAutoResume-Advanced-vX.Y.Z-win-x64.zip`) and each
-  one's setup program (`AntigravityAutoResume-Setup-vX.Y.Z.exe`,
-  `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe`), each with its `.sha256`, and one attestation names
-  all four as its subjects (`tests/test_workflow_privilege.py`). `scripts/release.json` pins the
-  standard archive's digest under `sha256` and the advanced archive's under `advanced`, each version
-  in both in the same commit on `main`, and each edition's bootstrap checks its own archive against
-  its own pin. A setup program has no pin of its own: it carries its edition's archive byte for
-  byte, and `build/make_setup.py --check` shows that from the published files.
-  <!-- TODO(port): release.yml is held in `.github/workflows-disabled/` until releases are enabled; how a
-  standard-only release is attested is settled with it. -->
+- **Editions and attestation.** `.github/workflows/release.yml` is enabled and, while releases
+  publish the standard edition alone (`PUBLISHED_EDITIONS = ("standard",)` in
+  `build/make_release.py`), publishes and attests both standard files
+  (`AntigravityAutoResume-vX.Y.Z-win-x64.zip` and `AntigravityAutoResume-Setup-vX.Y.Z.exe`) in one
+  attestation (`tests/test_workflow_privilege.py`). When the advanced edition joins, the same
+  attestation covers all four files (`AntigravityAutoResume-Advanced-vX.Y.Z-win-x64.zip` and
+  `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe` too), each with its `.sha256`.
+  `scripts/release.json` pins the standard archive's digest under `sha256` and the advanced
+  archive's under `advanced`, each version in both in the same commit on `main`, and each edition's
+  bootstrap checks its own archive against its own pin. A setup program has no pin of its own: it
+  carries its edition's archive byte for byte, and `build/make_setup.py --check` shows that from the
+  published files.
 - **Reproducible executables.** The in-box C# compiler stamps every build with the
   time and a random module id (MVID). `build/normalize_pe.py` fixes the PE timestamp and derives
   the MVID from the module's content, so the two executables depend only on their source and the
@@ -1097,9 +1094,8 @@ From the later review:
   machine receives. What such data could do is bounded by the rules under *Compatibility data can
   only restrict*: at worst it marks a build of the app incompatible and recovery stops for that
   build until the data changes again - unfinished work left unresumed, never a message sent that
-  the local checks would refuse. A document that requires a signature is refused whole until
-  something verifies one. Any program running under your Windows account can also write
-  `config/compat-cache.json`; it is validated on every read, and the same rules apply to it.
+  the local checks would refuse. Any program running under your Windows account can also write
+  `config/desktop-compat.json`; it is validated on every read, and the same rules apply to it.
 - What other people report can be made up. The check a report's pull request runs refuses one that
   could not have been measured - a setup that could not have written it, times the machine could
   not have recorded, a copy of a filed report - but nothing proves that a plausible report was

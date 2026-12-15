@@ -18,9 +18,9 @@ attestation names every file a release publishes, so `gh attestation verify` fin
 file you give it, and it is worth running on the setup program and on the archive alike. Each
 edition's archive has a pin of its own in `scripts/release.json` (step 3 below).
 
-<!-- TODO(port): the release workflow (.github/workflows-disabled/release.yml) and the update feed
-(scripts/release.json "repository_configured": false) are switched off until the first release; the steps
-below describe them as they will run once they are switched on. -->
+<!-- TODO(port): `.github/workflows/release.yml` is switched on (the first pre-release was published through
+it), while the in-app update feed (`scripts/release.json` `"repository_configured": false`) stays off until
+the first final release after live acceptance. -->
 
 ## Why it is worth doing
 

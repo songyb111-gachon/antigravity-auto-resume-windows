@@ -61,8 +61,7 @@ footnote. There are four kinds, and they are genuinely different:
   or not an update exists; it skips the refresh when github.com could not be reached, or when too
   little of the check's time is left. Each refresh is one HTTPS `GET` to one constant address, with
   no query string: this repository's own data file on its main branch,
-  <!-- TODO(port): the data file still has its Codex Auto Resume name and holds the Codex Compatibility Registry's data; rename both here when the Antigravity registry replaces it (PORT-MAP "Codex Compatibility Registry"). -->
-  `raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/codex_compat.json`.
+  `raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/antigravity_compat.json`.
   If a redirect ends anywhere but raw.githubusercontent.com, the download is refused; as for the
   release download, that check comes after the download, so a redirect would still send the
   request to the host it pointed at before the file is refused.
@@ -75,10 +74,9 @@ footnote. There are four kinds, and they are genuinely different:
   is valid compatibility data, and that data can only make the watcher more careful. It happens only
   when you ask for it, with one of those buttons or those commands; the watcher never asks, and
   Antigravity cannot.
-- **Nothing for reports.** This product sends no report of its own: its Dashboard can write one
-  from this PC's own records (**Diagnostics > Compatibility report from this PC...**) and show it,
-  and puts it in a diagnostics export you ask for, but it never sends it.
-  <!-- TODO(port): v0.6.26 also showed, beside the Codex version, counts of what other people reported (data/reported.json) and pointed at the separate codex-compat-reporter; whether either carries over to Antigravity is not decided. -->
+- **Nothing for reports.** This product sends no report of its own: **Diagnostics > Export
+  diagnostics...** writes a redacted diagnostics bundle when you ask for it, and never sends it.
+  <!-- TODO(port): v0.6.26 also had a Compatibility report from this PC dialog, showed community counts (data/reported.json), and pointed at codex-compat-reporter; those stay out of the standard edition for now (DECISIONS 2026-12-14), and whether community reporting returns for Antigravity is not decided. -->
 
 **There is no automatic update check, and no automatic compatibility refresh.** Nothing polls,
 nothing checks on a schedule, and nothing checks when the window opens or when the watcher starts.
@@ -232,13 +230,12 @@ reading only:
 
 It also asks Windows content-free questions, chiefly two: whether the Antigravity desktop app is
 running, which it reads from the heartbeat its own relay writes while Antigravity runs it (see
-[The plugin inside Antigravity](#the-plugin-inside-antigravity)); and, through the Restart
-Manager, which process has the conversation's presence lock file open, to tell whether the
-app's language server holds that conversation.
-<!-- TODO(port): v0.6.26 also took a Toolhelp snapshot of the ChatGPT and Codex processes; which Antigravity processes the watcher looks for, if any, waits for the runtime switch. -->
-It checks that `Antigravity.exe` and its `language_server.exe`, under
-`%LOCALAPPDATA%\Programs\Antigravity`, carry Google LLC's signature, by reading their signatures,
-never by running them. The rest are content-free too: the program path of every process this
+[The plugin inside Antigravity](#the-plugin-inside-antigravity)); and, through a Toolhelp process
+snapshot (`CreateToolhelp32Snapshot`) and `QueryFullProcessImageNameW`, the executable path of any
+running `Antigravity.exe` process this account can open (falling back to
+`%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe` when none is running). It verifies that the
+chosen `Antigravity.exe` carries Google LLC's Authenticode signature and reads its Windows file
+version resource, without ever running it. The rest are content-free too: the program path of every process this
 account can open, asked only before it deletes a folder an update set aside, to see whether a
 program still runs from it, and kept nowhere but as a count in the log; the per-user
 registry values it registered itself; whether High Contrast is on and whether
@@ -268,10 +265,10 @@ Dashboard asks it each time it shows the power action's card in Settings and whe
 is turned on, and the watcher while it is on. The other two the watcher asks only while it is turned
 on: how long ago the last keyboard or mouse input came (`GetLastInputInfo` - a time, never what was
 typed or where, with no hook); and, for Shut down, how many other sessions are signed in
-(`WTSEnumerateSessionsW` - a count, never a user name). For the same check it asks the summaries
-database how many conversations are still running a turn. Only counts and a yes or no are kept,
-for that look.
-<!-- TODO(port): v0.6.26's power-action check also counted Codex's queued items and compared the size of recently written rollout files; the Antigravity equivalent is not built yet. -->
+(`WTSEnumerateSessionsW` - a count, never a user name). How the watcher checks whether a turn is
+still running in Antigravity is not measured yet, so the power action currently waits rather than
+acting. Only counts and a yes or no are kept, for that look.
+<!-- TODO(port): AntigravitySource.activity() currently returns None and WatchLoop passes engine=None until Antigravity's boot-scoped running-turn activity check is measured. -->
 And at every setting, about the watcher itself: how much memory its own process has
 committed and the most it has (`K32GetProcessMemoryInfo`, of that process only); the number Windows
 gives the sign-in it runs in (`GetTokenInformation` on its own token, `TokenStatistics`, of which only
@@ -397,7 +394,7 @@ This product's Antigravity plugin has two parts, and neither reaches the network
 
 You can switch the plugin off in Antigravity (Customizations > Installed, Disable on its card). Antigravity then stops the
 relay, the product sends nothing, and the Dashboard says so.
-<!-- TODO(port): v0.6.26 had a section here on what the plugin's MCP tools (get_status, list_pending and the controls) return into a Codex conversation, including get_status's compatibility summary as codes; the Antigravity plugin carries no MCP tools, so it is gone. If MCP tools come back for Antigravity, restore that list (tests/test_compat_surfaces.py reads the get_status item). -->
+<!-- TODO(port): v0.6.26 had a section here on what the plugin's MCP tools (get_status, list_pending and the controls) return into a Codex conversation, including get_status's compatibility summary as codes; the Antigravity plugin carries no MCP tools, so it is gone. If MCP tools come back for Antigravity, restore that list. -->
 
 The product's code also still holds the tools a chat agent could call, from the program it was ported from;
 this release offers them to no Antigravity agent, and the plugin above carries none. Should they come back, what
@@ -462,24 +459,15 @@ default (or wherever `ANTIGRAVITY_AUTO_RESUME_HOME` points):
   them ahead on other cores. Method names only: nothing of yours, no conversation, path or text. A
   profile that cannot be read is no profile, and deleting it only makes the next opening a little
   slower. `Uninstall.cmd` with `-Purge` removes it with the rest of `config/`;
-- `config/compat-cache.json` — the compatibility data you last asked for, kept
-  only if it passed validation. Its one writer is this installation's validator (`controlcli
-  compat-import`): a refresh downloads to a temporary file, hands it to the validator and deletes
-  it, and `auto_resume.py compat --import FILE` hands it a file you supply. It holds the data file
-  as published - the versions it covers, capability states and reason codes, dates and a
-  sequence number - with when it was stored and whether it came from a refresh or a file. Nothing
-  in it is about you, this machine or your conversations. It is checked again every time it is
-  read, and one that fails is ignored, never deleted;
-- `config/compatibility.json` — the watcher's latest compatibility report, and the
-  watcher is its only writer: the product version, the version of the engine it found, a SHA-256
-  digest of that program's resolved path (the digest, not the path, which normally
-  includes your Windows user name), its size and modification time, how many
-  candidates were found, what each local check found, which compatibility data was in force, and
-  each capability's state and reason code. It is regenerated as the watcher runs; deleting it only
-  makes the window and the command line show unknown until it is written again. Both
-  compatibility files go with the rest of `config/` under `Uninstall.cmd -Purge`, and the command
-  line's `uninstall` deletes both unless you pass `--keep-state`;
-  <!-- TODO(port): compatibility.json's fields are still the Codex Compatibility Registry's (codex --version and codex.exe); restate them for Antigravity when the registry is replaced. -->
+- `config/desktop-compat.json` — the Desktop compatibility data you last asked for, kept only if it
+  passed validation. Its one writer is this installation's validator (`controlcli compat-import`): a
+  refresh downloads to a temporary file, hands it to the validator and deletes it. It holds the data
+  file as published — its format word, sequence number, published date, default status and the
+  versions it covers — with nothing about you, this machine or your conversations. It is checked
+  again every time it is read, and one that fails is ignored, never deleted. The standard edition
+  writes no `config/compatibility.json` report file. `config/desktop-compat.json` goes with the rest
+  of `config/` under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless
+  you pass `--keep-state`;
 - `config/failure-seen.json` — one time: when a person last saw a failed recovery,
   by opening the notification-area popup or bringing the Dashboard to the front. The watcher writes
   its start there when there is none (and checks at every tick), and the popup and the window move it
@@ -517,13 +505,12 @@ default (or wherever `ANTIGRAVITY_AUTO_RESUME_HOME` points):
   with the rest of `config/` under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless
   you pass `--keep-state`;
 - `config/selfcheck.json` — the watcher's judgement of its own looks, written beside its heartbeat when
-  it changes: when that watcher started, one closed word where recovery or detection cannot work here
-  (Antigravity changed; see the guide), the newest error code Antigravity reported that this version
-  does not know with how many in the last day, and versions. Closed words, a code, a count and
-  versions: no id, path or text. A reader shows it only while the watcher that wrote it still runs.
-  It goes with the rest of `config/` under `Uninstall.cmd -Purge`, and the command line's
-  `uninstall` deletes it unless you pass `--keep-state`;
-  <!-- TODO(port): v0.6.26 also kept config/split-chains.json and config/codex-layout.json, both about Codex's own records and processes; they are left out here, and selfcheck.json's version fields wait for the runtime switch. -->
+  it changes: when that watcher started (`started_at`) and one closed word (`blocked`) when the
+  Desktop relay is on while the adapter is missing or local history cannot be read, with its other
+  optional fields currently left `null`. Closed words and a timestamp only: no id, path or text. A
+  reader shows it only while the watcher that wrote it still runs. It goes with the rest of `config/`
+  under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless you pass
+  `--keep-state`;
 - `config/settings.unreadable-<time>.json`, only when **Restore defaults** meets a settings file it
   cannot read: that file, renamed beside it before the defaults are written, with the UTC time in its name. It holds
   whatever the settings file held - a Custom message included - and nothing else reads it. At most five
