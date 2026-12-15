@@ -581,7 +581,9 @@ class ActivityTests(unittest.TestCase):
             "_record_failure": lambda self, label: None,
         })()
         loop.WatchLoop._after_work(host, FakeAfter(), None, eng, True, None)
-        self.assertEqual(seen, [(eng, self.fx.product)])
+        # Paths resolves its folder (a long name where the temporary folder came as an 8.3 short one).
+        self.assertEqual(seen, [(eng, host.paths.home)])
+        self.assertEqual(Path(seen[0][1]).resolve(), Path(self.fx.product).resolve())
 
 
 # ------------------------------------------------------------------------------ 2. Needs you: terminal + stalled
