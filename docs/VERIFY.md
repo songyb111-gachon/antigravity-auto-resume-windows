@@ -340,7 +340,7 @@ different Windows machine with the same in-box compiler build. No release of thi
 compared that way yet.
 
 <!-- TODO(port): record this product's own first cross-machine comparison (published archive against a
-rebuild of its tag) and its evidence file; docs/evidence/ still holds the base's 2026-09-13 records. -->
+rebuild of its tag) and its evidence file; the base product's 2026-09-13 records were removed from docs/evidence/. -->
 
 The result depends on the build of the in-box compiler, which can differ from one Windows
 installation to another, and two *different* compiler builds have never been compared. So a match

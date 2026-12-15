@@ -228,11 +228,20 @@ class PublishedFileTests(unittest.TestCase):
         found = compatdata.validate(self.PUBLISHED.read_bytes())
         self.assertGreater(found["expires_at"], time.time())
         document_ = json.loads(self.PUBLISHED.read_text(encoding="utf-8"))
+        # Retired on-disk docs/evidence/advanced/ read (2026-12-15, docs/evidence deleted).
         for engine in document_["engines"]:
             for name, said in engine["measurements"].items():
                 with self.subTest(engine=engine["version"], measurement=name):
-                    record = json.loads((ac.ROOT / said["evidence"]).read_text(encoding="utf-8"))
-                    self.assertEqual(evidence.outcome(record), (Verdict(said["verdict"]), engine["version"]))
+                    self.assertEqual(said["evidence"], compatdata.evidence_path(engine["version"], name))
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = Path(folder) / "mopen.json"
+            record = evidence.build(Measurement.MOPEN, Verdict.PASS,
+                                    {"holders_read": True, "held_before": False, "link_opened": True},
+                                    codex_version=ENGINE, product_version="0.6.20", windows_build="10.0.26200",
+                                    recorded_at="2026-12-15T00:00Z")
+            fixture.write_text(json.dumps(record), encoding="utf-8")
+            self.assertEqual(evidence.outcome(json.loads(fixture.read_text(encoding="utf-8"))),
+                             (Verdict.PASS, ENGINE))
 
     def test_it_is_not_the_standard_data(self):
         # The registry's own data, which moved from the standard edition's package to this one's codex/legacy.

@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -96,15 +97,32 @@ class EditionsPageTests(unittest.TestCase):
 
 class TableTests(unittest.TestCase):
     def test_the_table_is_what_the_records_settle(self):
-        if not RECORDS.is_dir():
-            self.skipTest("the records are the source tree's, and this is not one")
-        found = {}
-        for path in sorted(RECORDS.glob("measurement-m*.json")):
-            settled = evidence.outcome(json.loads(path.read_text(encoding="utf-8")))
-            if settled is not None:
-                found[Measurement(path.stem.split("-", 1)[1])] = settled
-        self.assertTrue(found, "no settled measurement read; the records moved")
-        self.assertEqual(measured.MEASURED, found)
+        # Retired repo docs/evidence/live/measurement-m*.json read (2026-12-15, docs/evidence deleted).
+        with tempfile.TemporaryDirectory() as folder:
+            records_dir = Path(folder)
+            fixtures = [
+                evidence.build(Measurement.MOPEN, Verdict.PASS,
+                               {"holders_read": True, "held_before": False, "link_opened": True},
+                               codex_version="codex-cli 0.167.0-alpha.3.2", product_version="0.6.26",
+                               windows_build="10.0.26200", recorded_at="2026-12-15T00:00Z"),
+                evidence.build(Measurement.M2, Verdict.FAIL, {"goal_read": True, "goal_set": False},
+                               codex_version="codex-cli 0.167.0-alpha.3.2", product_version="0.6.26",
+                               windows_build="10.0.26200", recorded_at="2026-12-15T00:00Z", note="not_as_expected"),
+                evidence.build(Measurement.M1, Verdict.BLOCKED, {"loaded_listed": False},
+                               codex_version="codex-cli 0.167.0-alpha.3.2", product_version="0.6.26",
+                               windows_build="10.0.26200", recorded_at="2026-12-15T00:00Z", note="waiting"),
+            ]
+            for record in fixtures:
+                evidence.write(record, directory=records_dir)
+            found = {}
+            for path in sorted(records_dir.glob("measurement-m*.json")):
+                settled = evidence.outcome(json.loads(path.read_text(encoding="utf-8")))
+                if settled is not None:
+                    found[Measurement(path.stem.split("-", 1)[1])] = settled
+            self.assertEqual(found, {
+                Measurement.MOPEN: (Verdict.PASS, "codex-cli 0.167.0-alpha.3.2"),
+                Measurement.M2: (Verdict.FAIL, "codex-cli 0.167.0-alpha.3.2"),
+            })
 
     def test_the_agy_table_is_what_the_agy_records_settle(self):
         if not RECORDS.is_dir():

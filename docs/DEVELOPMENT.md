@@ -46,14 +46,14 @@ Codex investigated how the Windows ChatGPT desktop app and its Codex engine actu
 Two experiments, both run against a **disposable test thread**, never a real conversation.
 
 **Loaded thread: works.** With the thread already loaded in the app, one `codex queue --thread <UUID>`
-call was delivered into that exact conversation as a real user message, and the agent replied. Proof:
-[`evidence/loaded-thread-delivery.json`](evidence/loaded-thread-delivery.json).
+call was delivered into that exact conversation as a real user message, and the agent replied (base-product
+record `loaded-thread-delivery.json`, removed from this repository and preserved in git history).
 
 **Unloaded thread: does not work.** After a genuine app restart, with the target thread confirmed
 `notLoaded`, a single queued message stayed in the queue for the full 90-second observation window and
-never became a conversation turn. The test queue item was then removed through the official API. Proof:
-[`evidence/unloaded-thread-delivery.json`](evidence/unloaded-thread-delivery.json) and
-[`evidence/unloaded-thread-observation.json`](evidence/unloaded-thread-observation.json).
+never became a conversation turn. The test queue item was then removed through the official API (base-product
+records `unloaded-thread-delivery.json` and `unloaded-thread-observation.json`, removed from this repository
+and preserved in git history).
 
 This is the origin of the product's central limitation. It is a documented finding, not a bug.
 
@@ -61,7 +61,8 @@ This is the origin of the product's central limitation. It is a documented findi
 `status=failed` with `codexErrorInfo=usageLimitExceeded`, and the nearest preceding rate-limit snapshot
 carries the numeric reset timestamp that matches the time the UI displayed, to the minute. Notably the
 raw rollout event is named `task_complete` and still carries the error, so event name alone must never
-be read as success. Sanitized sample: [`evidence/usage-limit-sample.json`](evidence/usage-limit-sample.json).
+be read as success (base-product sanitized sample `usage-limit-sample.json`, removed from this repository
+and preserved in git history).
 
 At the end of Phase 2, Codex had produced the detector, the durable store, the Windows adapter, and a
 first scheduler, plus 65 tests. That work is preserved in the repository's first commit.
