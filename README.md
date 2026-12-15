@@ -59,9 +59,9 @@ setting, the notification, the command line, the safety model and privacy in ful
 | **Never touches** | AI credits and spending caps · account verification and Terms of Service actions · an expired sign-in · a turn cut off by closing the app · a conversation that is not fully idle · user cancellation · permission · approval · content policy · invalid requests · context length · anything unclassified |
 | **Identity** | the exact conversation UUID only — never "the most recent one", never a title or a folder name |
 | **AI credits** | never spent on its own: it sends only after the reset, so the turn uses the refreshed quota; with AI credit overages on, Antigravity does not stop, so there is nothing to resume |
-| **Configure it** | the Dashboard from the Start Menu, or the command line |
+| **Configure it** | the Dashboard from the Start Menu, a settings panel and tools inside Antigravity, or the command line |
 | **Languages** | English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย |
-| **Privacy** | no telemetry, no analytics, no automatic update check. You download the setup program or the release archive from GitHub over HTTPS; *Check for updates* asks GitHub which release is newest, and reads its list of releases on api.github.com for a newer pre-release, only when you press it, sending nothing about your machine; *Install another version...* reads that whole list there when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn goes out through Antigravity, as Antigravity's traffic always does, and the quota reading is Antigravity's own `agy` CLI asking Google, as the app does |
+| **Privacy** | no telemetry, no analytics, no automatic update check. You download the setup program or the release archive from GitHub over HTTPS; *Check for updates* asks GitHub which release is newest, and reads its list of releases on api.github.com for a newer pre-release, only when you press it, sending nothing about your machine; *Install another version...* reads that whole list there when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn and what the plugin's tools return into a conversation go out through Antigravity, as Antigravity's traffic always does, and the quota reading is Antigravity's own `agy` CLI asking Google, as the app does |
 
 > [!IMPORTANT]
 > **One honest limitation, up front.** The Antigravity desktop app has to be running, with this
@@ -114,7 +114,8 @@ Every route ends at the same installation, by default in `%USERPROFILE%\.antigra
 Running any of them again upgrades or repairs it, and keeps anything already waiting to resume.
 It also copies this product's plugin into Antigravity's plugins folder
 (`%USERPROFILE%\.gemini\config\plugins\antigravity-auto-resume\`); Antigravity turns it on by default
-and starts its send relay. It runs beside an installed Codex Auto Resume and never touches it.
+and starts its send relay, and the plugin also carries a skill, twenty MCP tools and a settings panel.
+It runs beside an installed Codex Auto Resume and never touches it.
 
 ## First steps
 
@@ -124,14 +125,16 @@ and starts its send relay. It runs beside an installed Codex Auto Resume and nev
   **Don't resume** cancels only that one, and **Open Dashboard** shows what is waiting.
 - The notification-area icon shows what the watcher is doing; click it to see what is waiting or
   to pause recovery.
-- Change anything from **Start Menu → Antigravity Auto Resume**. To stop every send from inside
+- Change anything from **Start Menu → Antigravity Auto Resume**, open the settings panel inside
+  Antigravity (beside a conversation or from the plugins sidebar), or ask Antigravity ("show auto
+  resume status", "open auto resume settings", "pause auto resume"). To stop every send from inside
   Antigravity, switch the plugin off there (Customizations > Installed, Disable on its card); the product then sends
   nothing and says so.
 
 ## What it looks like
 
-The status light breathes wherever it is shown - on the card, in the Dashboard and on the
-notification-area icon - and the pictures below breathe with it.
+The status light breathes wherever it is shown - on the card, in the Dashboard, in the panel inside
+Antigravity and on the notification-area icon - and the pictures below breathe with it.
 
 <p align="center">
 <img src="docs/images/notification-card-motion.png" alt="The notification card as the product shows it, drawn by its own code from sample data: example-project, quota reached, this conversation will resume at 08:42; it stands above the right end of a taskbar, drawn plainly, over the product's icon in its notification area, breathing as the watcher does; the card fades out and, a moment later, rises in again from just above the taskbar" width="388" align="bottom">
@@ -155,8 +158,7 @@ pictures are examples, not anybody's work):
 
 <img src="docs/images/settings-window.png" alt="The Continuation message section of the Dashboard's Settings page: the continuation language, the four message styles with Standard selected, and a Preview of the message sent for a quota stop" width="680">
 
-<!-- TODO(port): whether Antigravity gets a compact settings panel is not settled; the picture below stays because tests/test_screenshots.py requires README.md to show it while the panel resource remains in the tree. -->
-The compact settings panel (folded here, it is used less than the Dashboard), rendered from the product's own resource:
+The settings panel inside Antigravity (folded here, it is used less than the Dashboard), rendered from the exact resource the plugin serves, not a photograph of the Antigravity window:
 
 <img src="docs/images/settings-panel.png" alt="The Antigravity Auto Resume compact panel: a status card saying two recoveries are waiting, the two waiting conversations each with an Auto-resume switch, the interface language, the recovered failure categories, Limits and Notifications folded away, the continuation language and message style, and a Preview of the Standard message for a quota stop" width="388">
 
@@ -219,7 +221,7 @@ folder in Antigravity's plugins folder, and Windows registrations that belong to
 | **[The full guide](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/GUIDE.md)** | Everything above in full, and every setting, the notification, the command line, the safety model, privacy and testing. |
 | [docs/VERIFY.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md) | How to check a downloaded archive is the one this project published, and how to rebuild a release. |
 | [docs/FEATURE_MATRIX.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/FEATURE_MATRIX.md) | Every capability this product claims, beside the evidence it has actually earned. |
-| [docs/PLUGIN.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md) | The Antigravity plugin and its send relay: what setup copies, how to switch it off, updates and removal. |
+| [docs/PLUGIN.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md) | The Antigravity plugin: its send relay, skill, twenty MCP tools and settings panel, and how it is installed, switched off and removed. |
 | [docs/COMPARISON.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/COMPARISON.md) | Other projects in this space, and what each does better than this one. |
 | [docs/ROADMAP.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/ROADMAP.md) | Where the project is heading, release by release: a planned direction, not a promise. |
 | [docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) | The standard and the planned advanced edition: what each is, and how to choose and switch. |

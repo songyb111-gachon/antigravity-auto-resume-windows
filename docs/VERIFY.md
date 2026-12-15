@@ -226,18 +226,17 @@ the archive runs:
   `scripts/release.json` when that version has one, and otherwise with the `.sha256` published
   beside it, and says which. An update is normally the second case: a release published after the
   one you have cannot have been pinned in it.
-- It checks that the archive holds the files every release must contain (the interpreter, the
-  settings window, the Antigravity plugin, the setup script, the installer and `Install.cmd`), that
+- It checks that the archive holds the files every release must contain (the interpreter, the MCP
+  server module, `antigravity-auto-resume-mcp.exe` and `.mcp.json` — kept in the release because
+  published setup scripts require them, though Antigravity runs the MCP server through the plugin's
+  `mcp_config.json` instead — the repository manifest, the setup script, the Antigravity plugin's
+  files, the settings window, the installer and `Install.cmd`), that
   the payload root holds the settings window and its icon and nothing else - the installer copies
   that root into the installation home - that the manifest inside names this product at this
   version, and that no entry escapes the folder it is extracted into.
 - Any failure stops, and the script then deletes its working copy of the download.
 
 It does not check the attestation. When the installed version already matches, it downloads nothing.
-
-<!-- TODO(port): the release's required file list still names v0.6.26's MCP server, its launcher and
-.mcp.json (build/make_release.py); keep the MCP files only if they survive the port (plans/PORT-MAP.md, row
-"Codex plugin + MCP settings panel"). -->
 
 ## Rebuilding a release yourself
 

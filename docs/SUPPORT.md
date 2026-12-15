@@ -118,18 +118,20 @@ launch); an attempt whose result is uncertain is never sent again.
 
 **Windows warns about the installer, or blocks it.** Nothing this project builds is
 Authenticode-signed: not the setup program, the file most people run, not `Install.cmd` or
-`Uninstall.cmd`, not the PowerShell scripts, and not the small programs in the release, such as the
-settings window. When SmartScreen says *Windows protected your PC*, choose
+`Uninstall.cmd`, not the PowerShell scripts, and not the two small programs in the release -
+`AntigravityAutoResumeSettings.exe` (the settings window) and `antigravity-auto-resume-mcp.exe`
+(still shipped in the release because published setup scripts require the file; Antigravity does
+not run it). When SmartScreen says *Windows protected your PC*, choose
 **More info**, then **Run anyway**, once you have checked the file as described below. A `.cmd` file
 cannot carry an embedded signature. SmartScreen may also warn when you run them from a ZIP you
 downloaded and extracted with Explorer, because the extracted files keep the download's mark of
 the web, and Smart App Control, where it is on, may block the unsigned programs. The process
-that runs at sign-in is the bundled `pythonw.exe`, which keeps the Python Software Foundation's
+that runs at sign-in — and the process Antigravity runs for the plugin's send relay and MCP
+server — is the bundled `pythonw.exe`, which keeps the Python Software Foundation's
 signature, as do `python.exe` and the interpreter's DLLs and extension modules (its two Visual
 C++ runtime DLLs are signed by Microsoft). Before you allow anything, check the archive
 as described in
 [Verifying a release](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md).
-<!-- TODO(port): the release currently still ships both AntigravityAutoResumeSettings.exe and antigravity-auto-resume-mcp.exe (`build/make_release.py`); whether the MCP launcher stays waits for the decision on MCP tools. -->
 
 **The watcher will not start, or its state reads `unknown`.** If the log says
 `named_object_squatted`, another program running with fewer rights than you created the

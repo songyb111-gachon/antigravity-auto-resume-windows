@@ -27,10 +27,10 @@ to Google like any turn you start, and the install and update downloads come fro
 | **Recovers** | An Antigravity conversation stopped by its quota (the 5-hour or the weekly limit), after the reset time written in that stop has passed; and one stopped by a short rate limit, a server error or a timeout, once Antigravity has stopped retrying it and a live quota reading shows quota left. Antigravity keeps two separate quota pools - Gemini models, and Claude and GPT models - and a conversation is continued only when the pool that stopped it has reset, never because the other one is free, and never on another model |
 | **Never touches** | AI credits and spending caps · account verification and Terms of Service actions · an expired sign-in · a turn cut off by closing the app · a turn you stopped · a "0% left" display that is not a stop · a conversation that is not fully idle · anything unclassified |
 | **Identity** | the exact conversation UUID only — never "the latest", never a title or a folder name |
-| **Configure it** | a Windows window from the Start Menu — a Dashboard whose settings are one of its six pages — or the command line |
-| **Languages** | English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย — in the Dashboard, the notification-area popup, Windows notifications and the continuation message sent into the conversation. It follows Windows unless you choose one; see [Languages](#languages) |
+| **Configure it** | a Windows window from the Start Menu — a Dashboard whose settings are one of its six pages — a settings panel and twenty tools inside Antigravity, or the command line |
+| **Languages** | English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย — in the Dashboard, the notification-area popup, Windows notifications, the settings panel inside Antigravity and the continuation message sent into the conversation. It follows Windows unless you choose one; see [Languages](#languages) |
 | **Tells you** | Notifications when a task is interrupted, when recovery starts, how it went, and when it gives up - as a card of the product's own beside the notification area, with Windows' own notification wherever a card must not show. While the watcher runs it also shows a notification-area icon, whose tooltip says whether recovery is paused, how many recoveries are waiting, how many are running in Antigravity, and how long until the next check |
-| **Privacy** | no telemetry, no analytics, no automatic update check, never reads your credentials or any token. *Check for updates* in the window asks GitHub which release is newest - and reads its list of releases on api.github.com for a newer pre-release, which it installs only if you say yes - and only when you press it; *Install another version...* reads that whole list there, page by page, when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn goes to Google through Antigravity, as Antigravity's traffic always does; and setup downloads the release from GitHub |
+| **Privacy** | no telemetry, no analytics, no automatic update check, never reads your credentials or any token. *Check for updates* in the window asks GitHub which release is newest - and reads its list of releases on api.github.com for a newer pre-release, which it installs only if you say yes - and only when you press it; *Install another version...* reads that whole list there, page by page, when you open it and again when you confirm a version, and downloads only the version you confirmed. The watcher has no network code; the resumed turn and what the plugin's tools return into a conversation go to Google through Antigravity, as Antigravity's traffic always does; and setup downloads the release from GitHub |
 
 > **One honest limitation, up front.** The Antigravity desktop app has to be running, with this
 > product's plugin switched on, for a recovery to be delivered. If it is closed, the recovery waits
@@ -80,7 +80,8 @@ is beside it. Started from a command line, it passes switches such as `-SkipStar
 The installation includes this product's Antigravity plugin: the setup program copies its folder into
 Antigravity's plugins folder, `%USERPROFILE%\.gemini\config\plugins\antigravity-auto-resume\`, and writes nothing
 else of Antigravity's. Antigravity turns a plugin there on by default and starts its *send relay*, the one piece that
-can send a message into a conversation. See [The Antigravity plugin](#the-antigravity-plugin).
+can send a message into a conversation; the plugin also carries a skill, twenty MCP tools and a settings panel. See
+[The Antigravity plugin](#the-antigravity-plugin).
 
 `-Silent` installs without a question and without waiting for a key:
 `AntigravityAutoResume-Setup-vX.Y.Z.exe -Silent`, which is how `winget` runs it. Nothing else changes: it prints what
@@ -182,11 +183,12 @@ so this route gets the plugin too.
 Nothing this project builds is Authenticode-signed: not its executables, not the setup
 program, not `Install.cmd` or `Uninstall.cmd`, and not its PowerShell or Python scripts. The bundled Python interpreter
 keeps the Python Software Foundation's signature (`pythonw.exe`, `python.exe` and the Python
-DLLs; its two Visual C++ runtime DLLs are signed by Microsoft), and the watcher and the plugin's send
-relay run under that `pythonw.exe`. On the setup program's route SmartScreen asks about the setup program alone: what
+DLLs; its two Visual C++ runtime DLLs are signed by Microsoft), and the watcher, the plugin's send
+relay and the plugin's MCP server run under that `pythonw.exe`. On the setup program's route SmartScreen asks about the setup program alone: what
 it unpacks carries no downloaded-file mark, so the `Install.cmd` inside is not asked about again.
 On either route, Smart App Control, where it is turned on, may block the unsigned settings window
-`AntigravityAutoResumeSettings.exe`. On this manual
+`AntigravityAutoResumeSettings.exe` (the archive also still carries `antigravity-auto-resume-mcp.exe`
+because published setup scripts require the file, though Antigravity does not run it). On this manual
 route it may also block `Install.cmd` and `Uninstall.cmd`, and SmartScreen may warn of an
 unknown publisher, because Explorer keeps the downloaded-file mark. Such a warning or block means the file is unsigned and has no
 reputation with Microsoft yet (or is a script type downloaded from the internet); it does not
@@ -199,7 +201,9 @@ watcher, one database, one settings file, one sign-in entry, one Antigravity plu
 upgrade and the repair path, and keeps anything already waiting to resume. An upgrade asks the
 running watcher to stop and waits up to a minute so the new version takes over; it never kills
 it, and if the old one is still finishing it leaves it running and says so. It replaces the plugin's
-folder in Antigravity's plugins folder with the new version's. `Uninstall.cmd` removes it; see
+folder in Antigravity's plugins folder with the new version's; while Antigravity runs the plugin's
+relay or its tools' server from the installed files, setup stops before replacing them and asks you
+to close Antigravity first. `Uninstall.cmd` removes it; see
 [Uninstall](#uninstall) for what it leaves behind.
 <!-- TODO(port): install.ps1 and plugin_setup.py currently stop and ask the person to close Antigravity when the send relay holds the bundled pythonw.exe; whether the setup program should ask to close Antigravity or to switch the plugin off is not settled (HANDOFF Next 8). -->
 
@@ -223,7 +227,8 @@ When there is one newer than both the version you have and the newest release, a
 offer first, it asks whether to install it - and **Not now** is the button Enter presses. Saying yes
 installs that pre-release over the version you have, in the edition you have, after checking it
 against the checksum published beside it, and keeps your settings, your pause, everything waiting
-and the sign-in choice. Nothing else installs a pre-release: not the watcher, and
+and the sign-in choice. Nothing else installs a pre-release: not the watcher, not the panel inside
+Antigravity, not the plugin's tools, and
 `scripts/bootstrap.ps1 -Update` still installs releases only. From
 a command line, `-CheckOnly` prints the pre-release it found on a line of its own
 (`prerelease: v<version>`), and `-Version <version>` installs it. Where GitHub's list cannot be read, the
@@ -248,18 +253,28 @@ menu has no entry, `AntigravityAutoResumeSettings.exe` in `%USERPROFILE%\.antigr
 
 ### The Antigravity plugin
 
-The plugin is how a continuation reaches a conversation. The installer copies it into Antigravity's plugins folder,
-Antigravity turns it on by default, and while the Antigravity desktop app runs it starts the plugin's send relay and
-stops it again when the app closes. The relay sends exactly one message into exactly one conversation when the watcher
-asks it to, and does nothing else: it keeps no schedule and decides nothing. The token Antigravity hands the relay is
-used only to send that message, and is never stored or logged; no private interface of the app is called. The plugin
-also has a passive hook that only notes that a turn ended, so the watcher looks again sooner; it reads nothing of the
-conversation.
+The plugin is how a continuation reaches a conversation, and how you can inspect and configure the
+product from inside Antigravity. The installer copies it into Antigravity's plugins folder,
+Antigravity turns it on by default, and while the Antigravity desktop app runs it starts the
+plugin's send relay and stops it again when the app closes. The relay sends exactly one message into
+exactly one conversation when the watcher asks it to, and does nothing else: it keeps no schedule
+and decides nothing. The token Antigravity hands the relay is used only to send that message, and is
+never stored or logged; no private interface of the app is called. The plugin also carries:
 
-You can switch the plugin off in Antigravity, under Customizations > Installed (Disable on its card), like any plugin. Antigravity then
-stops the relay, and this product sends nothing at all - every recovery keeps waiting under its own checks - and says
-so in the Dashboard. Switch it on again and recoveries that are still due go on. Uninstalling this product removes the
-plugin's folder. [docs/PLUGIN.md](PLUGIN.md) says exactly what is in the plugin and what it does.
+- a passive `Stop` hook that only notes that a turn ended, so the watcher looks again sooner; it
+  reads nothing of the conversation;
+- a local stdio MCP server (`mcp_config.json`, key `auto-resume`) offering twenty tools over the
+  same validated control layer the Dashboard uses, and a settings panel (an MCP App that opens in
+  the side panel beside a conversation or as a full page from the left sidebar, without starting a
+  model turn);
+- a skill (`skills/antigravity-auto-resume/SKILL.md`) that tells Antigravity how to use those tools
+  and, when they are not available, the command line.
+
+You can switch the plugin off in Antigravity, under Customizations > Installed (Disable on its card),
+like any plugin. Antigravity then stops the relay and the MCP server, and this product sends nothing
+at all — every recovery keeps waiting under its own checks — and says so in the Dashboard. Switch it
+on again and recoveries that are still due go on. Uninstalling this product removes the plugin's
+folder. [docs/PLUGIN.md](PLUGIN.md) says exactly what is in the plugin and what it does.
 
 ### Installing another version
 
@@ -267,7 +282,8 @@ plugin's folder. [docs/PLUGIN.md](PLUGIN.md) says exactly what is in the plugin 
 version you choose, in the edition you choose, in place of the one you have: newer or older. Two
 installations side by side are not possible - one watcher, one plugin, one
 sign-in entry - so it always replaces the installation its window belongs to. It sends nothing into a
-conversation, and nothing else offers it: not the watcher, not the plugin.
+conversation, and nothing else offers it: not the watcher, not the panel inside Antigravity, not the
+plugin's tools.
 
 When you press it, it asks GitHub for this repository's whole list of releases, up to twenty pages of
 thirty - it stops at the first page that is short, and the whole reading has
@@ -338,20 +354,23 @@ while it recovers. Paused or stopped, it is plain grey; amber, blinking slowly f
 lasts, means it needs you. The word beside it
 always says which. **Theme**, under Settings > Appearance, draws the window, the popup and the
 notification card light or dark; its default, *Use system setting*, follows the app mode Windows is
-set to. When the interface language or the theme changes - saved in the window, or Windows
+set to. **Theme in Antigravity**, beside it, is the settings panel's own: *Same as Theme* (the
+default), *Antigravity's theme*, *Light* or *Dark* — when it follows Antigravity, it uses the light
+or dark theme Antigravity reports to the panel. When the interface language or the theme changes - saved in the window, or Windows
 switching between light and dark - the window closes and opens again by itself, on the same page
 and in the same place, but never over changes you have not saved. **Reduce motion**, also under
 Appearance, stops those animations, and Windows' own animation setting is always honoured; High
 Contrast mode drops the shadows and tints, whatever the theme. It is a native window; there is no
 local web server and nothing opens in a browser.
 
-**Design**, under Appearance, draws the Dashboard, the popup and the notification card one of three
-ways; light or dark is still the Theme's. *Soft*, the default, is
+**Design**, under Appearance, draws the Dashboard, the popup, the notification card and the panel
+inside Antigravity one of three ways; light or dark is still the Theme's. *Soft*, the default, is
 raised, as described above. *Classic* is flat - white cards with a hairline
 and a thin accent bar down their left edge, the current tab underlined - and its light breathes with
 its glow. *Plain* is flat and grey, with smaller corners, and its light dims without a glow. Every
 design moves alike - switches glide and the notification card rises in - and no design stops motion:
-Reduce motion, above, does that. The words, the layout and the sizes are the same in every design,
+Reduce motion, above, does that. Both Design and Reduce motion are set in the Dashboard only: the
+panel inside Antigravity draws in both and changes neither. The words, the layout and the sizes are the same in every design,
 and the Pending and History lists stay plain rows in each. High Contrast replaces every design, and Reduce motion stops the
 motion in each. Restoring the recommended settings puts the Design back to Soft. The popup in each design, in
 the light theme:
@@ -676,6 +695,63 @@ toward the 6. The per-task limit accepts 1 to 10 and nothing outside
 it. If you carry on in that conversation yourself, the old interruption is dropped rather than
 replayed on top of your work.
 
+## Managing it from Antigravity
+
+Once installed, the plugin gives Antigravity a skill, twenty MCP tools and a settings panel. You
+can ask in a conversation:
+
+> "show auto resume status", "show pending auto resumes", "open auto resume settings", "turn auto
+> resume off" and "turn auto resume back on", "cancel auto resume for this task", "postpone that
+> recovery", "let that held recovery continue", "show auto resume statistics", "show the timeline
+> for that recovery", "try that recovery now", "give that recovery its attempts back", "start the
+> watcher", "clear auto resume history", "preview the auto resume message", "turn off the power
+> action".
+
+"Preview the auto resume message" uses `preview_recovery_message`, one of the plugin's twenty
+tools. It is read-only: it shows the exact text the watcher would send for one kind of interruption,
+under the current language and style or under ones named for the preview alone, and saves nothing
+and sends nothing. Antigravity can change the interface language, the continuation language, the
+message style (including switching it to Custom), and the theme and panel theme, but it cannot
+write a Custom message: that text is sent into your conversations automatically, so it is written
+only in the Dashboard, under Settings > Continuation message. Nor can it change Reduce motion or
+the Design, which are set in the Dashboard; the panel inside Antigravity draws in both.
+
+Per Antigravity's documentation, Antigravity asks you before running any MCP tool that has no
+permission rule. Nine of the twenty tools — turning recovery back on, changing or restoring
+settings, starting the watcher, cancelling a recovery, giving a recovery its attempts back, letting
+a held recovery continue and clearing the history — also carry MCP's `destructiveHint` annotation;
+the other eleven (six read-only tools and five that only pause, postpone, turn off the power
+action, disable a conversation or move a check earlier) do not. The annotation is a hint, not a
+lock. A watcher started through `start_watcher` runs inside Antigravity; where Antigravity ends
+what its plugins start, both the reply (`ends_with_antigravity`) and the panel say it stops when
+Antigravity closes, if not sooner, and point to starting Antigravity Auto Resume from the Start
+menu once Antigravity has closed, or turning on **Run at Windows sign-in** in the Dashboard.
+
+The plugin's tools and skill are a thin front end over the same validated control layer the
+Dashboard and the command line use: no tool sends a continuation or skips a safety check, and the
+product keeps its state in `%USERPROFILE%\.antigravity-auto-resume\`, outside the plugin folder,
+so updating or removing the plugin never loses a pending recovery.
+
+### The settings panel inside Antigravity
+
+`open_settings` serves the settings panel as an MCP App (`ui://antigravity-auto-resume/settings`,
+one self-contained HTML page with no network and no external file). It declares two places in
+Antigravity: the side panel beside a conversation (`aux_pane`) and a full page from the left
+sidebar (`global`), and is never drawn inside the conversation itself.
+
+- **Open by hand with no model turn.** You can open either place by hand; per Antigravity's
+  documentation, the app calls `open_settings` with `{}` and starts no model turn. There is no
+  "Open beside the chat" button here because the panel is already in the side panel or its own page.
+- **Reads again on return.** When you come back to the panel, it reads `open_settings` again — at
+  most once every 15 seconds and never while something is being edited — and keeps keyboard focus
+  where it was.
+- **Follows Antigravity's theme, and falls back to read-only.** When **Theme in Antigravity** is
+  set to follow Antigravity, the panel tracks Antigravity's light or dark theme; if the app stops
+  answering, the panel becomes read-only and says so.
+
+See [docs/PLUGIN.md](PLUGIN.md) for the full list of twenty tools, the layout, the update and
+removal lifecycle, and why Antigravity's own quota notice does **not** get a checkbox.
+
 ## Running it from source
 
 For development, or if you would rather run it yourself. This is not a third way to install the
@@ -897,15 +973,18 @@ any notification. Without it they make no sound.
 
 ## Settings
 
-Everything configurable lives in one place and is reachable two ways:
+Everything configurable lives in one place and is reachable three ways:
 
 - **Start Menu → Antigravity Auto Resume** — the Dashboard's Settings page. It works with Antigravity
   closed, the plugin switched off, no network, no sign-in and no system Python, because
   configuration matters most exactly when the thing it configures is unavailable.
+- **Inside Antigravity** — the settings panel (opened beside a conversation or from the plugins
+  sidebar) and the `update_settings` tool, for every user-facing setting except Custom message text,
+  project lists and Windows-only preferences (which stay in the Dashboard).
 - **The command line** — for scripting and for repair.
 
-Both write the same file through the same validator, so a value set in one is the value the
-other shows. Nothing needs hand-editing: a hand-written settings file is validated on read, so a
+All three write the same file through the same validator, so a value set in one is the value the
+others show. Nothing needs hand-editing: a hand-written settings file is validated on read, so a
 bad value is replaced by the safe default rather than half-applied.
 
 The Settings page is split into five sections:
@@ -915,7 +994,7 @@ The Settings page is split into five sections:
 | General | Interface language, starting at Windows sign-in, the notification-area icon, keeping this PC awake while a task waits, the watcher's memory guard and a status file for other tools, and which notifications appear - also when a conversation needs you |
 | Automatic recovery | Which classified kinds of interruption are recovered, one check box each, and Observe only |
 | Continuation message | The language and style of the message sent into the conversation, your own Custom message, and a Preview of the exact text |
-| Appearance | The theme - Use system setting, Light or Dark - the Design - Soft, Classic or Plain - and Reduce motion |
+| Appearance | The theme - Use system setting, Light or Dark - Theme in Antigravity (the panel's own), the Design - Soft, Classic or Plain - and Reduce motion |
 | Advanced | Attempts per interruption, when to give up after recoveries that produce nothing, continuations per task, retry timing, quiet hours, how a conversation resumes, what a conversation seen for the first time gets, which projects may resume, the Custom retry waits and jitter, a time ceiling, the task-changed and context-cost guards, what waits after a long sleep, and waiting for an internet connection |
 
 Every kind of interruption the watcher recovers has a check box, ticked by default.
@@ -1384,7 +1463,8 @@ Remove it from Windows **Settings > Apps**, run the setup program again and choo
 `Uninstall.cmd` keeps your settings and pending recoveries by default (it deletes its main and
 error logs; `logs\launcher.log` stays), so reinstalling picks them up; `Uninstall.cmd -Purge` deletes those too, or you can delete the installation folder
 (by default `%USERPROFILE%\.antigravity-auto-resume\`) yourself. It also removes this product's plugin folder from
-Antigravity's plugins folder, and with it the send relay, so nothing can be sent once it has run. Settings > Apps and
+Antigravity's plugins folder, and with it the send relay, the skill, the tools and the panel, so
+nothing can be sent once it has run. Settings > Apps and
 `winget uninstall` (`-Silent` for no questions) run the same uninstaller, which also removes the installation's entry
 in Add or remove programs and the uninstaller kept for it - each only while it names this installation; an entry of
 that name that names another is left as it is.
@@ -1426,8 +1506,8 @@ Uninstall is deliberately conservative:
   Antigravity's. The source command does not touch the plugin.
 - None of them deletes an Antigravity conversation, an Antigravity file, a user repository or a
   parent directory itself.
-  It also removes the empty folder Antigravity keeps for the plugin's data, if it is empty. While Antigravity runs and
-  its relay holds the plugin's files, the uninstaller stops before removing the program, keeps the runtime so it can be
+  It also removes the empty folder Antigravity keeps for the plugin's data, if it is empty. While Antigravity runs
+  the plugin's relay or its tools' server from the installed files, the uninstaller stops before removing the program, keeps the runtime so it can be
   run again, and asks you to close Antigravity first.
 
 ## Safety model
@@ -1613,7 +1693,7 @@ issue; diagnosing a problem does not need them.
 | --- | --- |
 | [docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) | The standard and the advanced edition: what each is, and how to choose and switch. |
 | [docs/STANDARDS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/STANDARDS.md) | Every rule the product keeps, by id, with how each is held and the tests that hold it. |
-| [docs/PLUGIN.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md) | The Antigravity plugin and its send relay: what it holds, what it does and does not do, and how it is installed, switched off and removed. |
+| [docs/PLUGIN.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md) | The Antigravity plugin: its send relay, skill, twenty MCP tools and settings panel, and how it is installed, switched off and removed. |
 | [docs/VERIFY.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/VERIFY.md) | How to check that a downloaded archive is the one this project published, how to rebuild a release, and what those checks do and do not prove. |
 | [docs/FEATURE_MATRIX.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/FEATURE_MATRIX.md) | Every capability this product claims, beside the evidence it has actually earned - what is tested through the real store and engine, what is only implemented, and what nobody has watched work. |
 | [docs/LIVE_ACCEPTANCE.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/LIVE_ACCEPTANCE.md) | The acceptance a person runs on a real Windows machine against a real Antigravity before a release: each step, what a pass looks like, and what to write down. |

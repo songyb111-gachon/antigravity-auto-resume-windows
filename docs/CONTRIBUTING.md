@@ -174,14 +174,22 @@ the window fill a list or rebuild the safety checks again.
 ## Validating plugin metadata
 
 The product's own Antigravity plugin - the folder `antigravity-plugin/` that the setup program copies
-into Antigravity's plugins folder, with its manifest, the send relay (`antigravity-plugin/sidecars/relay/`)
-and the hook script - is covered by `tests/test_antigravity_relay.py`. It runs the relay against a fake
-`agentapi` and holds it to the rules that make it safe: one request sends one untouched argument, a request
-that is not bound to the watcher's identity and the conversation home is refused before any child process
-starts, an uncertain send is never repeated, and the relay's logs hold no content. The repository manifest
-(`plugin/plugin.json`) and the MCP companion file are covered by `tests/test_plugin.py`. Run the suite after
-touching any of them; `tests/test_plugin.py` holds the manifest to a fixed set of top-level fields, and it
-fails if the repository manifest starts declaring an MCP server (see below).
+into Antigravity's plugins folder, with its manifest (`plugin.json`), the send relay
+(`antigravity-plugin/sidecars/relay/`), the passive `Stop` hook (`hooks.json`, `scripts/on_stop.py`),
+the MCP server configuration and entry point (`mcp_config.json`, `mcp/run_mcp.py`), and the skill
+copied from `skills/antigravity-auto-resume/SKILL.md` (`scripts/plugin_setup.py`, `PLUGIN_FILES`) -
+is covered by `tests/test_antigravity_relay.py` and `tests/test_installer_antigravity_plugin.py`.
+`test_antigravity_relay.py` runs the relay against a fake `agentapi` and holds it to the rules that
+make it safe: one request sends one untouched argument, a request that is not bound to the watcher's
+identity and the conversation home is refused before any child process starts, an uncertain send is
+never repeated, and the relay's logs hold no content. `test_installer_antigravity_plugin.py` renders
+and publishes the plugin into a scratch profile and starts the published stdio server as Antigravity
+would. The MCP tools, the MCP App entry points and the panel's `postMessage` host bridge are covered
+by `tests/test_mcp.py`, `tests/test_mcp_sidepanel.py` and `tests/test_mcp_app_host.py`. The
+repository manifest (`plugin/plugin.json`) and the `.mcp.json` companion (`build/plugin-mcp.json`,
+kept in the archive for published setup scripts) are covered by `tests/test_plugin.py`. Run the suite
+after touching any of them; `tests/test_plugin.py` holds `plugin/plugin.json` to a fixed set of
+top-level fields, and it fails if `plugin/plugin.json` starts declaring an MCP server (see below).
 
 ## Building a release
 
@@ -401,17 +409,21 @@ tests do read those: every Paint handler must sit on a buffered control, every c
 draws itself must be double-buffered, and the long-lived bridge's command line is executed for
 real.
 
-## The MCP declaration is added at build time
+## How the MCP server is declared
 
-The repository manifest declares only `skills`. The release build adds `mcpServers` to the
-copy it packs beside the bundled interpreter. That split is deliberate: the MCP server runs
-on the interpreter that ships in the release archive, so declaring it in the repository would
-make anything that reads the repository's manifest register a command that is not there. Please do not
-"fix" that by moving the declaration into the manifest — the build refuses to run if both
-declare it.
-<!-- TODO(port): the MCP server, its panel and this manifest are still the inherited Codex-era ones; PORT-MAP's row "Codex plugin +
-     MCP settings panel" has not decided what replaces them. Revisit this section and "Validating plugin
-     metadata" when it does. -->
+The Antigravity plugin declares its stdio MCP server in `antigravity-plugin/mcp_config.json` (key
+`auto-resume`) using placeholders (`@PYTHONW@`, `@RUN_MCP@`, `@APP_SRC@`, `@PRODUCT_HOME@`). Setup
+renders absolute paths into `command`, `args` and `cwd` (`antigravity/relay.py`,
+`render_plugin_commands`) when copying the plugin into Antigravity's plugins folder, because
+Antigravity expands nothing in an MCP server's `command`.
+
+The release archive also keeps `plugin/plugin.json`, `.mcp.json` (copied from
+`build/plugin-mcp.json`) and `mcp/antigravity-auto-resume-mcp.exe` (`gui/McpLauncher.cs`) because
+published setup scripts require those files in the archive; Antigravity does not run
+`antigravity-auto-resume-mcp.exe`. For that archive manifest, `plugin/plugin.json` declares only
+`skills` and `build/make_release.py` adds `mcpServers` to the copy it packs beside the bundled
+interpreter. Please do not move `mcpServers` into `plugin/plugin.json` — the build refuses to run if
+both declare it.
 
 ## Translations
 

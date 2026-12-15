@@ -1,25 +1,29 @@
-# The Antigravity plugin and its send relay
+# The Antigravity plugin
 
 This project keeps the recovery engine small, local, conservative and fail-closed. The one
 thing it cannot do from outside Antigravity is put a message into a conversation: Google
 Antigravity lets only a process the app itself runs do that. So the product ships a small
-Antigravity plugin whose only job is to carry the watcher's one message, when the watcher asks,
-into the one conversation it names.
+Antigravity plugin whose send relay carries the watcher's one message, when the watcher asks,
+into the one conversation it names — and which also brings the product's skill, twenty MCP tools
+and settings panel into Antigravity.
 
-The plugin is a **thin courier**. It holds no recovery logic and decides nothing: it does not
-detect a stop, read a reset time, choose a conversation or decide when to send. The watcher does
-all of that, from Antigravity's own local records, and the plugin's relay sends what it is handed
-or refuses it.
+The plugin is a **thin courier and front end**. It holds no recovery logic and decides nothing: it
+does not detect a stop, read a reset time, choose a conversation or decide when to send. None of
+its tools or skill commands sends a continuation; the watcher stays the only thing that recovers,
+and the plugin's relay sends what it is handed or refuses it.
 
 ```
-watcher  ->  request file in the product's folder  ->  send relay (run by Antigravity)  ->  that one conversation
+watcher         ->  request file in the product's folder  ->  send relay (run by Antigravity)  ->  that one conversation
+Antigravity UI  ->  plugin skill / MCP tools & panel      ->  control layer / CLI              ->  the same state
 ```
 
 ## Layout
 
-The plugin is the folder `antigravity-plugin/` in this repository. It is a separate folder from
-the product's own code on purpose: Antigravity loads anything under a workspace's `.agents/`
-folder into the agent working there, so the product's plugin never lives there.
+The plugin is the folder `antigravity-plugin/` in this repository, plus the skill in
+`skills/antigravity-auto-resume/SKILL.md`, which setup copies into the installed plugin folder
+(`scripts/plugin_setup.py`, `PLUGIN_FILES`). It is kept separate from `.agents/` on purpose:
+Antigravity loads anything under a workspace's `.agents/` folder into the agent working there, so
+the product's plugin never lives there.
 
 | Path | Purpose |
 | --- | --- |
@@ -28,11 +32,15 @@ folder into the agent working there, so the product's plugin never lives there.
 | `sidecars/relay/run_relay.py` | The send relay itself (below). |
 | `hooks.json` | One passive `Stop` hook (below). |
 | `scripts/on_stop.py` | What that hook runs. |
+| `mcp_config.json` | Declares one local stdio MCP server, key `auto-resume`: the product's bundled `pythonw.exe` running `mcp/run_mcp.py` against the installed product's code, with its working folder set to the product's folder, no environment set and no network. |
+| `mcp/run_mcp.py` | Entry point that adds the installed `app\src` to `sys.path` and runs `antigravity_auto_resume.mcpserver.main`. |
+| `skills/antigravity-auto-resume/SKILL.md` | Copied from `skills/` by setup (`PLUGIN_FILES`). Tells Antigravity how to use the tools and, when they are not available, the command line. |
 
-`sidecar.json` and `hooks.json` are templates. The interpreter, the product's installed code and
-the product's folder are not known until the product is installed, so the setup program fills them
-in for the copy it installs (`antigravity/relay.py`, `render_plugin_commands`) and refuses a path it
-cannot write into the hook's command line safely.
+`sidecar.json`, `hooks.json` and `mcp_config.json` are templates. The interpreter, the product's
+installed code and the product's folder are not known until the product is installed, so the setup
+program fills them in with absolute paths for the copy it installs (`antigravity/relay.py`,
+`render_plugin_commands`) — because Antigravity expands nothing in an MCP server's `command` — and
+refuses a path it cannot write into the hook's command line safely.
 
 ## Where it is installed
 
@@ -130,12 +138,189 @@ It never continues a turn, never sends anything and never records which conversa
 watcher may treat that file as a hint to look again sooner; what it decides still comes from
 Antigravity's own records.
 
+## The MCP server
+
+*Built from Antigravity's documentation; not yet tried on a real Desktop.*
+
+`antigravity-plugin/mcp_config.json` declares one local stdio MCP server under key `auto-resume`
+(which Antigravity namespaces as `antigravity-auto-resume_auto-resume` per its documentation).
+Setup renders absolute paths into `command`, `args` and `cwd` (`antigravity/relay.py`,
+`render_plugin_commands`) because Antigravity expands nothing in a server's `command`: the server
+runs the product's bundled `pythonw.exe` with `-I -B -X disable-remote-debug`, launching
+`mcp/run_mcp.py` against the installed `app\src` with `--home` pointing at the product's folder,
+its working folder set to the product's own folder, no environment variables set and no network.
+The release archive still ships `mcp/antigravity-auto-resume-mcp.exe` (`gui/McpLauncher.cs`) and
+`.mcp.json` because published setup scripts require those files in the archive; Antigravity does
+not run `antigravity-auto-resume-mcp.exe`.
+
+The server exists so the product can be managed from inside Antigravity — status, pending
+recoveries, settings, pause and resume, cancel — and so those actions mean the same thing they
+mean everywhere else, because every one of them goes through the same validated control layer
+(`Control`) the Dashboard's bridge uses. Where the command line offers the same action, both end
+in the same store operations.
+
+It is a front end and nothing more. No tool detects a failure, reserves an interruption or sends a
+continuation; the watcher stays the only thing that recovers, and it keeps running when this server
+is not. The server starts no watcher on its own at handshake. What `start_watcher` starts when
+asked runs inside Antigravity's process tree: where Antigravity runs its plugin servers in a
+Windows job object that ends what they start, a watcher started there stops when Antigravity
+closes, if not sooner. The server reads the Windows job object each time (`ends_with_job`)
+and carries `ends_with_antigravity` in its reply so both the tool reply and the panel say so plainly
+and name a start that outlives Antigravity (opening Antigravity Auto Resume from the Start menu
+once Antigravity has closed, or turning on **Run at Windows sign-in** in the Dashboard).
+
+Two tools change *when* the watcher next looks at a record: `retry_now` moves a waiting record's
+next check to now, and `reset_recovery_budget` returns an exhausted record to waiting with its
+recovery attempts and its no-progress count reset to zero. It does not switch recovery for that
+conversation back on (if that conversation is off, the reply says so and nothing runs until it is
+switched on), and it can be used at most three times for one task. Every gate still runs. That is a
+property of the surface, not a rule the model is asked to follow: there is no call that retries an
+unclassified failure, resolves a conversation by anything other than its exact id, resends an
+uncertain submission or forces a send.
+
+### The tools, and which ones Antigravity asks about
+
+The server offers twenty tools (`src/antigravity_auto_resume/mcp/tools.py`, `mcp/server.py`). Nine
+of them carry MCP's `destructiveHint: true` annotation and eleven do not (six read-only tools and
+five that only reduce or delay automation).
+
+| Tool | What it does | Marked destructive |
+| --- | --- | --- |
+| `open_settings` | Shows the settings panel (and returns the snapshot it draws from). Read-only: opening it changes nothing. | no |
+| `get_status` | Whether recovery is on, `observe_only`, whether the watcher is running, `startup_enabled`, counts by state and public code, the version and edition code, the current settings (with any engine path shown only as `<set>` or null, never a path), `watcher.usage` (last reading's numbers and times, or null), `watcher.self_check` (closed codes or null), `power_action` while its file exists (closed words and times, no id), and public Desktop facts under `desktop` and `watcher.compatibility` (`home_found`, `relay`, `relay_reachable`, `app`, `version`, `agy_found`, `version_source` as a code, `compatibility` code, and `compatibility_data` source and sequence). Leaves out the install path and every local path. | no |
+| `list_pending` | Pending recoveries with their full 64-character interruption ids, conversation UUIDs, stored state, public code, reason, overlays and attempt counts. With `include_finished: true`, finished recoveries as well. (The `pending` CLI command prints only the first 16 characters of each interruption id; `list_pending` returns it in full.) | no |
+| `get_recovery_statistics` | How many interruptions were detected, how many continuations were sent, how they ended, and the median waits, over the last `days` days or all time. Counts only; no ids. | no |
+| `get_recovery_timeline` | One interruption and everything that continued it, as event codes, receipts and times. No prompt, reply or error text. | no |
+| `preview_recovery_message` | The exact text the watcher would send for one recoverable kind of interruption, under the current settings or with an unsaved Interface language, Continuation language, Message style or Custom mode. Built by the same function the watcher sends with. Accepts no Custom text; saves nothing and sends nothing. | no |
+| `pause_auto_recovery` | Global pause. The watcher sends nothing while paused: a continuation stopped before publication at the launch guard or unlinked unclaimed returns to waiting with its attempt back; once the relay accepts a request nothing withdraws it, and an uncertain submission is never resent. | no |
+| `retry_now` | Moves a waiting record's next check to now. A postponement or an objection window still ahead is not shortened: the reply gives that later time. | no |
+| `turn_off_power_action` | Turns off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. Takes no arguments. No tool turns it on: only the Dashboard does. | no |
+| `postpone_recovery` | Holds one exact waiting record back — 30 minutes, an hour, three hours, until 09:00 tomorrow, or a number of minutes up to a week — named by both its interruption id and its conversation id, and only ever later. Sends nothing. | no |
+| `disable_conversation_recovery` | Switches recovery off for one exact conversation, its later interruptions included, and cancels what it has waiting. | no |
+| `resume_auto_recovery` | Undoes a global pause. | yes |
+| `enable_conversation_recovery` | Switches recovery back on for one exact conversation. Nothing is sent; every check still applies. | yes |
+| `update_settings` | Changes user-facing settings: the Interface language, the recovery categories, the limits, the notifications, the continuation message's language, style and Custom mode, the theme and the panel's own theme, quiet hours, how a conversation resumes, Observe only, what a conversation seen for the first time gets, which projects may resume, the Custom retry waits and jitter, the time ceiling, the task-changed and context-cost guards, what waits after a long sleep and waiting for an internet connection — each drop-down's choices or a custom value within the range its schema describes. Refuses Custom message text (below), project lists (Dashboard/popup rows only), advanced settings and Windows-only preferences. | yes |
+| `restore_default_settings` | Puts every setting back to its recommended value — the Design to Soft and Reduce motion off among them, though Antigravity can set neither. | yes |
+| `cancel_recovery` | Stops the named interruption and every record that continues it. One that was never sent is cancelled outright; a turn already running in Antigravity is not stopped. The conversation itself stays switched on. | yes |
+| `reset_recovery_budget` | Returns an exhausted record to waiting, as above (at most three times per task). | yes |
+| `release_hold` | Lets one exact record that waits for a person continue, named by both its interruption id and its conversation id. Nothing is sent by it; every check still runs, and a postponement or quiet hours still apply. | yes |
+| `clear_recovery_history` | Hides finished recoveries from the history. Deletes nothing and cancels nothing; a recovery that may still change stays visible, and hidden rows still count for every safety check. | yes |
+| `start_watcher` | Starts the watcher the installer starts, if it is not running. Started this way it runs inside Antigravity; where Antigravity's job ends what its plugins start, the reply says it stops when Antigravity closes, if not sooner (`ends_with_antigravity`, read from the job each time), and names a start that outlives Antigravity: Antigravity Auto Resume in the Start menu once Antigravity has closed, or Run at Windows sign-in in the Dashboard. | yes |
+
+"Marked destructive" is MCP's `destructiveHint` annotation, which the server declares for each
+tool. Per Antigravity's documentation (`https://antigravity.google/docs/mcp/`), Antigravity asks
+the person before running any MCP tool that has no permission rule (`mcp(server/tool)`,
+`mcp(server/*)`, `mcp(*)`). `destructiveHint` is an annotation, not an authorization lock. Every
+tool that can turn automation back up, change or restore settings, or act one-way (`cancel_recovery`
+and `clear_recovery_history`, since nothing revives a cancelled record or restores a hidden row)
+carries `destructiveHint: true`. The six read-only tools and the five tools that only reduce or
+delay automation (`pause_auto_recovery`, `turn_off_power_action`, `disable_conversation_recovery`,
+`retry_now`, `postpone_recovery`) do not.
+
+`update_settings` neither offers nor accepts advanced settings (the engine path and
+`detection_lookback_hours`) or Windows-only preferences (`show_tray`, `reduce_motion`, `design`,
+`notification_card`, `keep_awake`, `memory_guard`, `status_file`, `notices_stay`), and refuses any
+client that sends them anyway. The panel draws in the stored Design and honours Reduce motion, and
+edits neither: both are changed in the Dashboard. `get_status` leaves out the installation
+directory, whose path normally contains your Windows user name, and reports any engine path only as
+`<set>` or empty. No tool refreshes or imports compatibility data: that happens only from the
+Dashboard's Diagnostics page, its update check, or the command line.
+
+**Custom message text cannot be written from Antigravity.** `update_settings` offers
+`custom_message_mode` — one message for every interruption, or one per kind — but neither
+`custom_message` nor any `custom_message_<category>`, nor a conversation's own message
+(`custom_message_by_thread`), and a client that sends one anyway is refused;
+`preview_recovery_message` accepts only the four choices named in its row. Whatever a Custom
+message says is later sent into your conversations by the watcher when nobody is watching, so it is
+written only in the Dashboard, by the person it will speak for.
+
+What a tool returns when called inside an Antigravity conversation becomes part of that
+conversation and goes to Google like any tool output: the status summary, the settings (including
+any Custom message text written in the Dashboard, read-only), pending recoveries with their
+interruption and conversation ids, timeline codes and times, or statistics counts. No tool returns
+a conversation's title or content. When you open the settings panel by hand instead (below),
+Antigravity's documentation says the app calls `open_settings` with `{}` without starting a model
+turn; the panel's view then calls these same tools through the app's `postMessage` bridge (this
+product does not claim what Antigravity itself does with those calls beyond its official
+documentation). The skill's fallback commands (`status`, `pending`, `doctor`, `logs`) also print
+local paths and log lines when run in a conversation.
+
+### The settings panel
+
+`open_settings` links to one MCP App resource (`ui://antigravity-auto-resume/settings`, MIME type
+`text/html;profile=mcp-app`; `mcp/tools.py`, `mcp/panel.py`, `mcp/assets/panel.js`,
+`mcp/assets/panel.css`). It is one self-contained HTML page — no network, no external script,
+stylesheet or font — drawn from the settings schema the tool returns, in the visual language the
+Dashboard and the popup share ([BRAND.md](BRAND.md)).
+
+`open_settings` declares two Antigravity entry points (`_meta["com.google.antigravity/ui"].entrypoints`,
+never `file`): `aux_pane` (the side panel beside a conversation) and `global` (a full page from the
+left sidebar's plugins), both titled *Auto Resume*. A person can open either by hand, which starts
+no model turn; the panel is never drawn inside the conversation itself. Because it is already in
+the side panel or its own page, there is no "Open beside the chat" button here.
+
+The page speaks MCP Apps' JSON-RPC `postMessage` protocol (`appHost` in `mcp/assets/panel.js`,
+protocol `2026-01-26`), listening only to the parent window that holds it and keeping at most four
+`tools/call` requests in flight at once. When opened, it waits for the first answer from the app
+(`ui/notifications/tool-result`, or calls `open_settings` itself after four seconds if none
+arrives), follows Antigravity's light or dark theme (`hostContext.theme` and
+`ui/notifications/host-context-changed`) when `panel_theme` is *Antigravity's theme* (or *Same as
+Theme* with `theme` set to *Use system setting*), reads `open_settings` again when you return to it
+(at most once every 15 seconds, and never while something is being edited), and becomes read-only
+when the app stops answering or no host bridge is present.
+
+Top to bottom, the panel shows:
+
+* **The state**: what the watcher is doing beside a status light — monitoring, waiting, recovering,
+  paused, or needing you when the watcher is not running, which is the only case that offers
+  **Start watcher** (and notes `ends_with_antigravity` when a started watcher stops with
+  Antigravity).
+* **Waiting to resume**, when anything is: up to eight tasks, each with its public code, reason,
+  next check and attempts, and an **Auto-resume** switch for that task's conversation
+  (`disable_conversation_recovery` / `enable_conversation_recovery` with that row's exact thread
+  id; turning off confirms in the panel first).
+* **Antigravity Desktop**, folded away and read-only: conversation folder, Desktop version and
+  where it was read, compatibility state and data in force, Desktop relay state, and whether the
+  quota CLI (`agy`) was found.
+* **General**: the Interface language. Once a new one is saved, the panel speaks it at once.
+* **Automatic recovery**: Pause or Resume recovery (acts at once), a check box for each recovery
+  category, and the limits, folded away.
+* **Notifications**, folded away: the switch for notifications, and a check box for each event.
+* **Continuation message**: the continuation language and the message style. Under *Custom* it
+  shows the stored message read-only with a note that Custom messages are written in the Dashboard.
+  The page has no text field for Custom text, and neither Save nor Preview can carry one.
+* **Preview**: the exact text for a chosen kind of interruption, from `preview_recovery_message`,
+  following unsaved language and style choices. The page never assembles a continuation of its own.
+* **Ask Antigravity**, folded away: four starter prompts in the panel's language.
+* **Appearance**: **Theme** and **Theme in Antigravity** (`panel_theme`). Once saved, the panel
+  redraws in its chosen theme or follows Antigravity's theme.
+* **Save**, for the settings above that wait for it. It sends the Interface language and the two
+  themes only when they were changed in the panel, so a save cannot overwrite one changed elsewhere.
+
+### Two constraints that shaped it
+
+**Antigravity expands nothing in an MCP server's `command`.** Per Antigravity's plugin
+documentation, `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` expand in `args`, `cwd` and custom `env`, but
+not in `command`. Setup therefore renders absolute paths into `mcp_config.json` when it copies the
+plugin: the bundled `pythonw.exe`, `mcp/run_mcp.py`, the installed `app\src`, and `--home` pointing
+at the product's folder, with `cwd` also set to the product's folder so a running server does not
+hold the plugin folder's working directory. `antigravity-auto-resume-mcp.exe` (`gui/McpLauncher.cs`)
+stays in the release archive only because published setup scripts require the file; Antigravity
+does not run it.
+
+**The view is one offline document with no teardown guarantee.** Antigravity runs MCP App views
+under a default-deny Content Security Policy with no browser storage, caps concurrent `tools/call`
+requests at four per view, and does not guarantee a teardown notice when a view closes. The panel
+therefore ships every style, script and translation catalog inline, queues its tool calls to at
+most four at once, saves directly through tool calls rather than on close, and requests no network
+domains or permissions.
+
 ## Switching it off
 
 You can switch the plugin off in Antigravity at any time: **Customizations -> Installed**, then
 **Disable** in the menu on the *Antigravity Auto Resume* card. Antigravity then stops the relay
-within a few seconds, and **Enable** starts it again. The switch is Antigravity's, and the product
-never turns the plugin back on.
+(and the plugin's MCP server) within a few seconds, and **Enable** starts them again. The switch is
+Antigravity's, and the product never turns the plugin back on.
 
 While it is off, nothing can send: there is no relay to take a request, so the watcher sends
 nothing at all and goes on recording and waiting. With no heartbeat, the watcher reports the relay
@@ -159,9 +344,9 @@ The plugin folder is replaced on every update, so nothing of the product's state
 - **State is in the product's folder.** Pending interruptions, settings, logs and the relay's drop
   folder live in `%USERPROFILE%\.antigravity-auto-resume\` by default. Updating, disabling or
   removing the plugin does not touch them.
-- **The plugin runs the installed product**, not a copy of its own. The relay and the hook name the
-  product's bundled interpreter and its installed `app\src` explicitly, and run it isolated from
-  any `PYTHONPATH`, so they always run the same code the watcher runs.
+- **The plugin runs the installed product**, not a copy of its own. The relay, the hook and the
+  MCP server name the product's bundled interpreter and its installed `app\src` explicitly, and run
+  it isolated from any `PYTHONPATH`, so they always run the same code the watcher runs.
 - **Autostart never points into the plugin.** The sign-in start names the watcher in the product's
   own folder.
 
@@ -171,8 +356,8 @@ They are different operations.
 
 | | **Remove** in Antigravity | Uninstall (Settings > Apps, the setup program's Remove, or `Uninstall.cmd`) |
 | --- | --- | --- |
-| Removes the plugin folder | yes | yes |
-| Stops the relay | yes | yes, by removing the plugin |
+| Removes the plugin folder (relay, hook, skill, MCP server and panel) | yes | yes |
+| Stops the relay and the plugin's MCP server | yes | yes, by removing the plugin |
 | Stops the watcher | no | yes |
 | Removes sign-in start, notifications' registration, Start Menu and Apps entries | no | yes |
 | Deletes settings and pending recoveries | no | no, unless you ask it to (`Uninstall.cmd -Purge`) |
@@ -186,9 +371,10 @@ back.
 The uninstaller removes the plugin folder this product installed, and only that folder: it never
 removes another plugin or edits Antigravity's settings. It also removes the folder Antigravity keeps
 for this plugin's data (`sidecar_data\antigravity-auto-resume`), only when it is empty. While
-Antigravity runs and its relay holds the plugin's files, Windows refuses to move the folder: the
-uninstaller then stops before removing the program, keeps the runtime so it can be run again, and asks
-you to close Antigravity first. Setup does the same before it replaces the plugin.
+Antigravity runs the plugin's relay or its tools' server from the installed files
+(`build/install/install.ps1`, `Test-AntigravityRelayHolder`), Windows refuses to move or replace
+them: setup, an update and the uninstaller then stop before changing the installation, keep the
+runtime so it can be run again, and ask you to close Antigravity first.
 
 <!-- TODO(port): deleting the plugin folder by hand is still unmeasured (plans/MEASUREMENTS.md Check 6). -->
 
@@ -201,8 +387,8 @@ conflict.
 
 There is a second, earlier refusal. `setup` will not configure a watcher at all unless the bundled
 runtime and the application are both present in the product's folder. Every registration setup
-writes - the sign-in entry, the notification handler, the watcher itself, and the plugin's relay
-and hook - names the interpreter the installer deployed, not the one that ran setup.
+writes - the sign-in entry, the notification handler, the watcher itself, and the plugin's relay,
+hook and MCP server - names the interpreter the installer deployed, not the one that ran setup.
 
 The installer takes a named lock for the same reason, so two installers cannot copy over each
 other's half-written payload. It is not released explicitly: the installer has many exit points,
@@ -214,8 +400,8 @@ uninstalled. It reports and keeps anything else.
 
 ## Language
 
-The product's own interface - the Dashboard, the notification-area popup and its menu, and
-Windows notifications - ships in twenty-two languages: English, 한국어, 日本語, 简体中文, 繁體中文,
+The product's own interface - the Dashboard, the notification-area popup and its menu, Windows
+notifications and the settings panel inside Antigravity - ships in twenty-two languages: English, 한국어, 日本語, 简体中文, 繁體中文,
 Español, Deutsch, Français, Português (Brasil), Русский, Italiano, Türkçe, Polski, Українська,
 Tiếng Việt, Bahasa Indonesia, العربية, עברית, فارسی, Čeština, Magyar and ไทย. The plugin's own name
 and description in Antigravity are in English.
@@ -254,20 +440,16 @@ download - and there is no i18n framework and no new dependency.
 
 ## A control inside Antigravity's own quota notice
 
-The plugin adds nothing to Antigravity's window: no button, no check box, no panel beside the chat.
-Its relay has no window of its own. Putting a control into the app's own quota message would mean
-injecting into the app or automating its window, which this project does not do.
+The plugin still adds nothing to Antigravity's own quota notice: no button and no check box inside
+that message. Its relay has no window of its own. Putting a control into the app's own quota
+message would mean injecting into the app or automating its window, which this project does not do.
 
-<!-- TODO(port): whether Antigravity offers a supported place for a plugin's own control (a skill, an MCP
-server or another surface) has not been measured. v0.6.26's MCP server (src/antigravity_auto_resume/mcp/,
-mcpserver.py), its skill (skills/antigravity-auto-resume/SKILL.md), plugin/plugin.json and the plugin
-bootstrap are still in the code with no Antigravity host; describe them here only once they have one, or
-remove them (plans/PORT-MAP.md, row "Codex plugin + MCP settings panel"). -->
-
-Where the control is instead, each bound to the exact interruption and the exact conversation it is
-shown beside. Each changes only whether the watcher may resume that task and never sends anything:
-the watcher still decides, checks everything again, and is still the only thing that asks the relay
-to send.
+What the plugin does offer inside Antigravity is the supported settings panel (an MCP App opened in
+the side panel beside a conversation or as a full page from the left sidebar, above), alongside the
+three Windows surfaces below — each bound to the exact interruption or conversation it is shown
+beside. Each changes only whether the watcher may resume that task and never sends anything: the
+watcher still decides, checks everything again, and is still the only thing that asks the relay to
+send.
 
 **A Windows notification.** The watcher raises it the moment the interruption is recorded, whether
 or not Antigravity is open, with **Don't resume** for that exact interruption, resuming as the

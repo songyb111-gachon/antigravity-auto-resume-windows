@@ -166,13 +166,19 @@ edition](#the-advanced-edition).
     account's quota, as the app does. The product reads only its output, and sends nothing itself.
   - Setup: `scripts/bootstrap.ps1` downloads the release from GitHub over HTTPS and verifies it
     before anything in it runs.
-  - When you use this plugin's tools inside a conversation, what they return (status, pending
-    recoveries with their conversation ids, and for the commands, local paths that include your
-    Windows user name) becomes part of that conversation, which the app sends to its model like any
-    tool output. `get_status` says whether you have set an engine path, never the path itself, and
-    does not include the install path. It also carries the compatibility summary, as codes only - no
-    version string, no path, no free text, and not what other people report about that version.
-    <!-- TODO(port): whether Antigravity runs this product's MCP tools at all is not settled (A-M6, A-M8). -->
+  - When you use this plugin's twenty MCP tools inside a conversation, what they return (status,
+    settings, pending recoveries with their conversation and interruption ids, and for the skill's
+    commands, local paths that include your Windows user name) becomes part of that conversation,
+    which Antigravity sends to Google like any tool output. When you open the settings panel by hand
+    (beside a conversation or from the left sidebar), Antigravity's documentation says the app calls
+    `open_settings` with `{}` without starting a model turn; the view calls the same local MCP
+    server's tools through the app's `postMessage` bridge and opens no network connection of its
+    own (this product makes no claim about what Antigravity does with those calls beyond its
+    official documentation). `get_status` says of any engine path only `<set>` or empty, never the path
+    itself, and leaves out the install path. It also carries public Desktop facts (`home_found`,
+    `relay`, `relay_reachable`, `app`, `version`, `agy_found`, `version_source` as a code,
+    `compatibility`, and `compatibility_data` source and sequence) with no local path and no free
+    text.
 
   There is no telemetry, and no update check runs unless you press the button for it:
   *Check for updates* makes one HEAD request to this repository's `releases/latest`
@@ -386,14 +392,18 @@ edition](#the-advanced-edition).
   that already exists is refused as well when its owner is another account - one at the same
   integrity, such as a sandbox account commands may run under in this session - and not the
   computer's administrators or Windows itself, which only more rights can make owners.
-- **Tools that turn recovery back up request approval through MCP annotations.** The plugin's MCP tools that can turn recovery back on or
-  up, or change its settings - `resume_auto_recovery`, `enable_conversation_recovery`,
-  `reset_recovery_budget`, `start_watcher`, `update_settings`, `restore_default_settings` and
-  `release_hold` - are annotated `destructiveHint: true`, and so are `cancel_recovery`
-  and `clear_recovery_history`.
-  This requests approval; actual prompt behavior depends on the client that runs the tools and its
-  approval settings, and has not been observed for this release. `pause_auto_recovery`,
-  `disable_conversation_recovery`, `retry_now` and `postpone_recovery` are not: pausing and
+- **Tools that turn recovery back up request approval through MCP annotations.** Nine of the
+  plugin's twenty MCP tools — those that can turn recovery back on or up, change its settings, or
+  act one-way (`resume_auto_recovery`, `enable_conversation_recovery`, `reset_recovery_budget`,
+  `start_watcher`, `update_settings`, `restore_default_settings`, `release_hold`, `cancel_recovery`
+  and `clear_recovery_history`) — are annotated `destructiveHint: true`. The other eleven are not:
+  six read-only tools (`open_settings`, `get_status`, `list_pending`, `get_recovery_statistics`,
+  `get_recovery_timeline`, `preview_recovery_message`) and five that only reduce or delay automation
+  (`pause_auto_recovery`, `turn_off_power_action`, `disable_conversation_recovery`, `retry_now` and
+  `postpone_recovery`). Per Antigravity's MCP documentation, Antigravity asks the person before
+  running any MCP tool that has no permission rule; `destructiveHint` is an MCP annotation, not an
+  authorization lock, and actual Desktop prompt behaviour has not been observed on a real machine
+  yet. Pausing, turning the power action off and
   switching one conversation off never add automation, `retry_now` only moves an already-registered
   attempt earlier, with every check still applied, and a postponement only ever makes one record
   later. Taking a person's own postponement away again (**Don't postpone**) brings a send
@@ -406,13 +416,18 @@ edition](#the-advanced-edition).
   nothing takes it back, and an uncertain submission is never released back to waiting (it becomes
   `submission_unknown`, and a pause over one that was already uncertain ends as `failed`). Switching one conversation off cancels
   every recovery it has waiting, and a cancelled recovery is final: switching that conversation
-  back on does not revive it, and giving attempts back refuses it. The prompt is the client's to show:
-  this product can only mark its tools, and the client's approval settings decide whether a prompt
-  appears. `update_settings` offers and accepts only the settings a person can change in the
+  back on does not revive it, and giving attempts back refuses it. The prompt is Antigravity's to
+  show: this product can only annotate its tools, and Antigravity's permission rules decide whether
+  a prompt appears. `update_settings` offers and accepts only the settings a person can change in the
   window, not the engine path or the detection look-back, and `get_status` does not
   include the install path. `update_settings` also leaves out the text of the Custom message, while the
   settings `get_status` carries include it, read-only: a model can read it there and cannot change it (see
-  the next item). The advanced edition adds three
+  the next item). The MCP server runs the product's bundled `pythonw.exe` with
+  `-I -B -X disable-remote-debug`, no environment set, no network and working folder set to the
+  product's folder (`antigravity-plugin/mcp_config.json`, rendered with absolute paths by setup).
+  Setup, an update and an uninstall stop and ask you to close Antigravity while Antigravity runs the
+  plugin's relay or its tools' server from the installed files (`build/install/install.ps1`,
+  `Test-AntigravityRelayHolder`). The advanced edition adds three
   tools that list its capabilities or turn them off. They carry no destructive annotation, because they
   only ever do less, and no tool turns a capability on (`advanced/tests/test_advanced_surfaces.py`).
 - **The Custom message is written in the Dashboard, and nowhere else.** It is

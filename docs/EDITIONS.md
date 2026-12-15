@@ -84,11 +84,10 @@ page says what it needs. Turning a needed one off turns off first what needs it,
 first. A capability whose need is no longer on - turned off, watched, refused by the policy, or failed here
 - turns itself off, and says why (K3).
 
-**Everywhere else, only off.** Nothing else - the notification-area icon, a card, a tool an agent can
-call - can turn a capability on. Such a tool can list the capabilities and turn one, or all of them,
-off, and none turns one on, whatever a client sends (K3). **Turn every advanced feature off** on the
-page turns them all off at once.
-<!-- TODO(port): which tools the Antigravity plugin offers an agent (list, turn off) is not settled; the base program offered them through its MCP server inside the other agent tool. -->
+**Everywhere else, only off.** Nothing else - the notification-area icon, a card, the panel or the
+plugin's MCP tools - can turn a capability on. The plugin's MCP server can list the capabilities and
+turn one, or all of them, off, and no tool turns one on, whatever a client sends (K3). **Turn every
+advanced feature off** on the page turns them all off at once.
 
 **Pause stops everything.** While recovery is paused, no capability sends to Antigravity or starts
 it, and none is asked anything except the status server and the Telegram control, which send nothing

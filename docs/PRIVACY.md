@@ -14,8 +14,10 @@ footnote. There are four kinds, and they are genuinely different:
   as you and under your own settings, and goes to Google (or to whichever model provider that
   conversation uses in Antigravity) like any turn you start. This product hands Antigravity one
   message for that turn, through its own plugin, and that message becomes part of the conversation.
-  It asks Google for nothing else: it does not ask for your usage, because the reset time it waits
-  for is the one Antigravity already wrote into the stopped turn on this PC.
+  When a temporary stop waits for a quota reading, the watcher also runs Antigravity's own
+  `agy usage --json` command, hidden, which asks Google for the signed-in account's quota as the
+  app does. And when you use the plugin's MCP tools inside a conversation, what those tools return
+  becomes part of that conversation and goes to Google like any tool output (below).
 - **GitHub, when you download it.** The setup program and the ZIP come from this repository's
   releases page on GitHub, and downloading either is an ordinary GitHub download. Running the setup
   program downloads nothing more: the archive it installs is inside it.
@@ -379,30 +381,89 @@ type into that conversation yourself.
 
 ## The plugin inside Antigravity
 
-This product's Antigravity plugin has two parts, and neither reaches the network:
+This product's Antigravity plugin has four parts, and none of them opens a network connection of
+its own:
 
 - **The send relay**, a sidecar Antigravity starts and stops with the app. It runs this
-  installation's own bundled Python, with no window. It waits for a request file from the watcher in
-  this product's own folder, sends exactly one message into exactly one conversation for each, and
-  does nothing else. To send it calls the language server Antigravity provides it, with the address
-  and token Antigravity gives it in its environment; that token is used only to send, and is never
-  written down or logged. It writes a heartbeat every two seconds, so the watcher knows the app is
-  running, and the outcome of each request as a word.
+  installation's own bundled Python (`pythonw.exe`), with no window. It waits for a request file
+  from the watcher in this product's own folder, sends exactly one message into exactly one
+  conversation for each, and does nothing else. To send it calls the language server Antigravity
+  provides it, with the address and token Antigravity gives it in its environment; that token is
+  used only to send, and is never written down or logged. It writes a heartbeat every two seconds,
+  so the watcher knows the app is running, and the outcome of each request as a word.
 - **A Stop hook**, which Antigravity runs when a turn ends. It discards what Antigravity hands it
   without reading it, and writes only one file in this product's folder: the word *stop* and the
   time, so that the watcher looks again sooner.
+- **The MCP server and settings panel** (`mcp_config.json`, `mcp/run_mcp.py`), one local stdio
+  server under key `auto-resume` that Antigravity starts with this installation's bundled
+  `pythonw.exe`, running the installed product's code with its working folder set to the product's
+  folder, no environment variables set and no network. It serves twenty tools and one self-contained
+  MCP App settings page (`ui://antigravity-auto-resume/settings`) that loads no external file and
+  makes no network request.
+- **The skill** (`skills/antigravity-auto-resume/SKILL.md`), copied into the plugin by setup, which
+  tells Antigravity how to use those tools and, when they are not available, the command line.
 
-You can switch the plugin off in Antigravity (Customizations > Installed, Disable on its card). Antigravity then stops the
-relay, the product sends nothing, and the Dashboard says so.
-<!-- TODO(port): v0.6.26 had a section here on what the plugin's MCP tools (get_status, list_pending and the controls) return into a Codex conversation, including get_status's compatibility summary as codes; the Antigravity plugin carries no MCP tools, so it is gone. If MCP tools come back for Antigravity, restore that list. -->
+You can switch the plugin off in Antigravity (Customizations > Installed, Disable on its card).
+Antigravity then stops the relay and the plugin's server, the product sends nothing, and the
+Dashboard says so.
 
-The product's code also still holds the tools a chat agent could call, from the program it was ported from;
-this release offers them to no Antigravity agent, and the plugin above carries none. Should they come back, what
-they return is read by that conversation's model like any tool output:
+### When you use the tools and settings panel in Antigravity
 
-- from `get_status`: the version and the edition installed (a code), whether recovery is on, whether the watcher
-  is running, counts by state, your settings, and the compatibility summary the Dashboard's Diagnostics page
-  shows, as codes only - never a path, a conversation's text or a sign-in.
+The plugin gives Antigravity twenty tools — `open_settings`, `get_status`, `list_pending`,
+`get_recovery_statistics`, `get_recovery_timeline`, `preview_recovery_message`, `update_settings`,
+`restore_default_settings`, `pause_auto_recovery`, `resume_auto_recovery`, `turn_off_power_action`,
+`cancel_recovery`, `reset_recovery_budget`, `start_watcher`, `retry_now`, `postpone_recovery`,
+`release_hold`, `disable_conversation_recovery`, `enable_conversation_recovery` and
+`clear_recovery_history` — and a skill that falls back to the tool's commands (`status`, `pending`,
+`doctor`, `logs`).
+
+When a tool runs inside an Antigravity conversation, what it returns — the one-line summary and
+the structured data — becomes part of that conversation and goes to Google like any tool output.
+When you open the settings panel by hand instead (as a side panel beside a conversation or as a full
+page from the left sidebar), Antigravity's documentation says the app calls `open_settings` with
+`{}` without starting a model turn; the panel's view then reads and changes settings by calling
+those same tools on the local MCP server through the app's `postMessage` bridge (this product does
+not claim what Antigravity itself does with those view calls beyond its official documentation).
+
+What each tool returns:
+
+- from `get_status`: the version and edition code (`standard`, `advanced`, or `advanced_not_loaded`),
+  whether recovery is on, `observe_only`, whether the watcher is running and whether sign-in
+  autostart is registered, counts by state and public code, `watcher.self_check` (closed codes or
+  null), `watcher.usage` (the last reading's numbers and times, or null), `power_action` while its
+  file exists (closed words and times, no id), your settings — which say of any engine path only
+  `<set>` or null, never a path, and include the text of any Custom message you wrote in the Dashboard
+  (readable there, never writable) — and public Desktop facts under `desktop` and
+  `watcher.compatibility` (`home_found`, `relay`, `relay_reachable`, `app`, `version`, `agy_found`,
+  `version_source` as a code, `compatibility` code, and `compatibility_data` source and sequence
+  number). It leaves out the installation directory's path (which normally includes your Windows
+  user name) and every local file path;
+- from `turn_off_power_action`: whether the power action was on — one sentence and status fields;
+- from `list_pending`: the pending recoveries, with their full 64-character interruption ids,
+  conversation UUIDs, states, public codes, reasons, overlays, categories, times and attempt counts
+  (and finished recoveries too when `include_finished` is true); `open_settings` returns those
+  together with the status, settings and schema above;
+- from `get_recovery_timeline`: one recovery's whole chain as event codes, reasons, actor, turn
+  references, counters, receipts and times, with the interruption ids of that chain and not the
+  conversation's — codes and times only, no prompt, reply or error text;
+- from `get_recovery_statistics`: over the last `days` days or all time, how many interruptions
+  were detected and how many continuations were sent, how they ended, the medians and a count by
+  kind — numbers only, no ids;
+- from `preview_recovery_message`: the exact text a continuation would have for one kind of
+  interruption, under your current settings or under a language and style given for the preview —
+  this product's message or, when the Custom style is selected, your Custom message. It saves
+  nothing and sends nothing;
+- from `start_watcher`: the watcher's start state and whether a watcher started from inside
+  Antigravity stops when Antigravity closes (`ends_with_antigravity`, read from the Windows job
+  object);
+- from the commands the skill falls back to (`status`, `pending`, `doctor`, `logs`): the same, plus
+  local paths — which normally include your Windows user name — and, from `logs`, recent log lines.
+  The `pending` command prints the first 16 characters of each interruption id; `list_pending`
+  returns it in full so a tool can address the exact record.
+
+None of it is prompt text, assistant output or tool content. The Dashboard opened from the Start
+Menu reads the same information on your machine and sends it nowhere. No tool refreshes or imports
+compatibility data: that happens only from the Dashboard or a command line, as described at the top.
 
 ## What it stores, and where
 
