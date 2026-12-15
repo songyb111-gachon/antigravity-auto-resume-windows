@@ -3,8 +3,8 @@
 Two kinds of thing need a person and are never resumed by this product:
 
 * a failure the classifier knows and will not retry (failures.TERMINAL) - the request was refused
-  or the conversation is too long (terminal_invalid), a content policy stopped it
-  (terminal_policy), Codex is signed out (terminal_auth), or Codex itself gave up
+  or the conversation is too long (terminal_invalid), credits or a spending limit stopped it
+  (terminal_policy), Antigravity is signed out (terminal_auth), or Antigravity itself gave up
   (terminal_failure). Never terminal_user: a person who stopped a turn knows it;
 * a turn that has recorded nothing new for a while - read from lifecycle columns and item counts
   only, so it says that nothing moved and never why: no signal says an approval is pending (J6).
