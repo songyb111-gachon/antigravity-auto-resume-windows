@@ -339,7 +339,9 @@ class CustomTextTests(unittest.TestCase):
     def test_the_settings_layer_explains_and_describes_exactly_these_fields(self):
         self.assertEqual(set(settings.EXPLAIN), CUSTOM_TEXT)
         described = {entry["name"]: entry for entry in settings.describe()}
-        self.assertEqual({name for name, entry in described.items() if entry.get("multiline")}, CUSTOM_TEXT)
+        self.assertEqual({name for name, entry in described.items() if entry.get("multiline")},
+                         {"custom_message"} | {"custom_message_" + category for category in reasons.OFFERED},
+                         "every one a surface may draw: not those of the kinds Antigravity never names")
         self.assertEqual(described["custom_message_mode"]["group"], "continuation")
         self.assertNotIn("multiline", described["custom_message_mode"])
 

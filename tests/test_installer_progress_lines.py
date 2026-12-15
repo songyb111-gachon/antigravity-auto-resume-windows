@@ -467,7 +467,7 @@ class ScriptTests(unittest.TestCase):
     def test_the_plugin_copy_counts_staging_and_publication_in_order(self):
         setup = (ROOT / "scripts" / "plugin_setup.py").read_text(encoding="utf-8")
         step = setup[setup.index("def install_antigravity_plugin("):setup.index("def move_installed_plugin(")]
-        milestones = ['progress("plugin", 1, 3)', "shutil.copyfile(templates / name, path)",
+        milestones = ['progress("plugin", 1, 3)', "shutil.copyfile(plugin_source(templates, name), path)",
                       'progress("plugin", 2, 3)', "staged.rename(target)", 'progress("plugin", 3, 3)']
         positions = [step.index(line) for line in milestones]
         self.assertEqual(positions, sorted(positions))

@@ -166,7 +166,7 @@ class UntoldTests(unittest.TestCase):
     def test_what_is_held_back_is_exactly_what_antigravitys_errors_never_say(self):
         """Fails when antigravity/errors.py learns to tell one of them, so its switch comes back with it - and when it
         stops telling another, whose switch would then do nothing."""
-        tree = ast.parse((Path(reasons.__file__).parent / "antigravity" / "errors.py").read_text(encoding="utf-8"))
+        tree = ast.parse(srcscan.read(srcscan.modules()["antigravity_auto_resume.antigravity.errors"]))
         said = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
         said |= {str(getattr(failures.FailureCategory, node.attr, "")) for node in ast.walk(tree)
                  if isinstance(node, ast.Attribute)} | {str(getattr(failures, node.attr, "")) for node in ast.walk(tree)

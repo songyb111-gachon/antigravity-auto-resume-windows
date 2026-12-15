@@ -217,7 +217,7 @@ class WordsTests(unittest.TestCase):
         english = l10n.catalog("en")
         self.assertEqual(english["why." + CLOSED], "Antigravity Desktop or its relay is not running.")
         self.assertEqual(english["why." + UNMATCHED],
-                         "The Codex app is running, but this product could not match its server, so nothing was sent.")
+                         "The desktop app is running, but this product could not match its relay, so nothing was sent.")
         for locale in l10n.LOCALES:
             words = l10n.catalog(locale)
             self.assertTrue(words["why." + UNMATCHED].strip(), locale)
@@ -227,7 +227,7 @@ class WordsTests(unittest.TestCase):
 
     def test_the_log_says_it_too(self):
         said = logbook.render("00000000-0000-0000-0000-000000000000", "waiting_for_app", UNMATCHED)
-        self.assertIn("is running, but its Codex server could not be matched", said)
+        self.assertIn("is running, but its relay could not be matched", said)
         self.assertNotIn("not running", said)
 
 

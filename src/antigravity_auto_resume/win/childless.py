@@ -17,8 +17,8 @@ import os
 from ..domain.errors import AdapterError
 from .kernel import _ExtendedLimits, _kernel
 
-# CREATE_SUSPENDED: the program's first thread waits until `let_run`.
-SUSPENDED = 0x00000004 if os.name == "nt" else 0
+# The program's first thread waits until `let_run`.
+CREATE_SUSPENDED = 0x00000004 if os.name == "nt" else 0
 JOB_ACTIVE_PROCESS = 0x8
 _EXTENDED_LIMITS = 9
 
@@ -43,7 +43,7 @@ def _hold(k, handle) -> bool:
 
 
 def let_run(child) -> bool:
-    """Let `child`, a Popen started with SUSPENDED, run where it can start no other program; whether it is held so.
+    """Let `child`, a Popen started with CREATE_SUSPENDED, run where it can start no other program; whether it is held so.
     Where Windows refuses the job it runs as any program does: what it was started for matters more than a window.
     Raises AdapterError where it could not be let run at all; the caller ends it."""
     if os.name != "nt":

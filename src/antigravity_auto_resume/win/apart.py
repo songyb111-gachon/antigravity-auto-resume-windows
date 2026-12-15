@@ -1,8 +1,8 @@
 """A watcher started so that nothing above it can take it down: the script in the middle, and the number it hands back.
 
-Measured on Antigravity Desktop 2.38.0 (2026-12-15): when Antigravity quits it runs `taskkill` on the tree of its
+Measured on Antigravity Desktop 2.38.0 (2026-12-15): when Antigravity quits it has Windows end the tree of its
 language server, and everything below goes with it - the plugin's tool server, and any process that server started,
-whether or not it had left the job it was started in. `taskkill /T` finds a process by its parent, so one whose
+whether or not it had left the job it was started in. A tree is found by each process's parent, so one whose
 parent has already ended is in nobody's tree: it stayed, in the job and out of it.
 
 So the tool server does not start the watcher itself. It runs this file, which starts the watcher, prints its

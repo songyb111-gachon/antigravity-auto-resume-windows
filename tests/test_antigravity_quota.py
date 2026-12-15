@@ -741,7 +741,7 @@ class ChildlessTests(unittest.TestCase):
 
     def said(self):
         child = subprocess.Popen([sys.executable, "-I", "-c", self.TRIES], stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, creationflags=0x08000000 | childless.SUSPENDED)
+                                 stdout=subprocess.PIPE, creationflags=0x08000000 | childless.CREATE_SUSPENDED)
         held = childless.let_run(child)
         out, _ = child.communicate(timeout=60)
         self.assertEqual(child.returncode, 0)

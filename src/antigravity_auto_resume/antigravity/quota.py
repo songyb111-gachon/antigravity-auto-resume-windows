@@ -102,7 +102,7 @@ def run_agy(path: Path, cwd: Path | None = None, *, timeout: float = AGY_TIMEOUT
     try:
         child = subprocess.Popen([str(path), "usage", "--json"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, cwd=None if cwd is None else str(cwd), shell=False,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | childless.SUSPENDED)
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | childless.CREATE_SUSPENDED)
     except (OSError, ValueError):
         raise QuotaUnavailable(AGY_FAILED) from None
     try:
