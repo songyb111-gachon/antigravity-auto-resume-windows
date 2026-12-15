@@ -78,9 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="check Desktop history, relay and watcher (read-only)")
 
-    p = sub.add_parser("compat", help="show the Desktop relay and history state")
+    p = sub.add_parser("compat", help="what the compatibility data says about this Antigravity Desktop, with its relay")
     p.add_argument("--live", action="store_true",
-                   help="check the relay and history now")
+                   help="check now; every reading here is taken now and writes nothing, so this changes nothing")
+    p.add_argument("--import", dest="import_file", metavar="FILE",
+                   help="validate a compatibility data file and, if it passes, make it the refreshed copy (the "
+                        "offline way to do what the Diagnostics refresh does)")
     p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("activate", help="handle a antigravity-auto-resume: URI (used by the notification button)")

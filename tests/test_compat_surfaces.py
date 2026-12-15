@@ -1,14 +1,14 @@
 """Where the Desktop's compatibility facts show, and what must never reach them.
 
 Until the runtime switch this module held the Codex Compatibility Registry's surfaces: the bridge's
-`compat-import` and `compat-refresh`, `compat --import`, the counts others report, the refresh the bootstrap makes
+`compat-import` and `compat-refresh`, the counts others report, the refresh the bootstrap makes
 and the bundled data the release carries. The registry left the standard edition with the Codex adapters (it is
 the advanced edition's alone, advanced/tests/test_compat.py and its neighbours), and what is held here is what the
 standard edition shows: the bridge's `compatibility` and the command line's `compat` read the Antigravity
 Desktop's home and relay, and - since the maintainer's word of 2026-12-14 - the Desktop compatibility data's word for
 its version (compat/desktopdata.py); MCP's `get_status` carries them without a local path. The data is refreshed
 only through the bridge's `compat-refresh` and `compat-import` (the Diagnostics page's button, and the update check's
-second request), as v0.6.26's was: no MCP tool and no setting a model may change can refresh, import or fetch it.
+second request) and a person's `compat --import FILE`, as v0.6.26's was: no MCP tool and no setting a model may change can refresh, import or fetch it.
 """
 from __future__ import annotations
 
@@ -144,9 +144,28 @@ class CommandLineTests(Home):
         # No Desktop executable running or in the default folder here: the version is unread, and says so.
         self.assertIn("Antigravity app  : unavailable (not found)", out)
 
-    def test_compat_takes_no_registry_document(self):
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            self.cli("compat", "--import", str(self.root / "d.json"))
+    def test_compat_import(self):
+        """`--import FILE`, v0.6.26's offline way to do what the Diagnostics refresh does: kept only if it passes, and
+        a refusal names why and leaves the copy there was."""
+        download = self.root / "data.json"
+        data = {"format": "antigravity-auto-resume-desktop-compat/1", "sequence": BUNDLED_SEQUENCE + 1,
+                "published": "2026-12-15", "default": "COMPATIBLE", "versions": {}}
+        download.write_text(json.dumps(data), encoding="utf-8")
+        code, out = self.cli("compat", "--import", str(download))
+        self.assertEqual(code, 0)
+        self.assertIn("imported compatibility data #%d" % (BUNDLED_SEQUENCE + 1), out)
+        self.assertEqual(json.loads(self.paths.desktop_compat_file.read_text(encoding="utf-8")), data)
+        self.assertIn("(data cache #%d)" % (BUNDLED_SEQUENCE + 1), self.cli("compat")[1])
+        for content, reason in (("{", "not_json"), (json.dumps(dict(data, sequence=BUNDLED_SEQUENCE)), "rollback"),
+                                (json.dumps(dict(data, evidence=[])), "invalid_field")):
+            with self.subTest(reason):
+                download.write_text(content, encoding="utf-8")
+                code, out = self.cli("compat", "--import", str(download))
+                self.assertEqual(code, 1)
+                self.assertIn("refused: %s;" % reason, out)
+                self.assertEqual(json.loads(self.paths.desktop_compat_file.read_text(encoding="utf-8")), data)
+        code, out = self.cli("compat", "--import", str(self.root / "missing.json"))
+        self.assertEqual((code, "refused: unreadable;" in out), (1, True))
 
 
 class McpTests(Home):

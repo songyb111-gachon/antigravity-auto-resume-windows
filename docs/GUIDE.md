@@ -839,7 +839,7 @@ records. `stop` asks a running watcher process to exit.
 | `stop` | Ask a running watcher to exit. |
 | `install` | Create the owned directories and state (`--startup`). |
 | `uninstall` | Remove autostart and owned state/logs (`--keep-logs`, `--keep-state`). |
-| `compat` | Antigravity Desktop facts: conversation folder, relay, app version, compatibility data and `agy` presence (`--live`, `--json`). |
+| `compat` | Antigravity Desktop facts, read now and written nowhere: conversation folder, relay, app version, compatibility data and `agy` presence (`--json`; `--live` is kept from before and changes nothing; `--import FILE` to validate a compatibility data file and keep it only if it passes). |
 | `diagnostics` | Write one redacted diagnostics file, to read before you share it (`--out`). |
 | `downgrade-state --to N` | Rewrite the state file for an older version; stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
 

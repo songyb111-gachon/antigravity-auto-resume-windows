@@ -8,11 +8,12 @@ from pathlib import Path
 from .. import config, machine, startup
 from ..app import EXIT_ERROR, EXIT_OK
 from ..antigravity import paths as desktop, usage
+from ..compat import desktopdata
 from ..compat.views import desktop_view
 from ..domain.plug import Surface
 from ..logbook import format_local
 from ..store import StoreError
-from ..windows import AdapterError, resource_users
+from ..windows import AdapterError, WakeEvent, resource_users
 from .base import _app, _now, _print, progress
 from .records import _record_view
 
@@ -166,8 +167,20 @@ def cmd_doctor(args) -> int:
 
 
 def cmd_compat(args) -> int:
-    """Current Desktop facts: the home, the relay, the app's version and `agy`."""
+    """Current Desktop facts: the home, the relay, the app's version and `agy`; or an offline import of the
+    compatibility data, as the Diagnostics refresh makes it."""
     app = _app(args)
+    if args.import_file:
+        result = desktopdata.import_desktop_data(app.paths, args.import_file)
+        if not result["imported"]:
+            _print("refused: %s; the compatibility data was left as it was" % result["reason"])
+            return EXIT_ERROR
+        try:
+            WakeEvent(str(app.paths.state_dir)).signal()      # a running watcher reads it now, not at its next look
+        except Exception:
+            pass
+        _print("imported compatibility data #%d" % result["sequence"])
+        return EXIT_OK
     if args.json:
         view = desktop_view(app.paths, app.desktop_home, relay_state=app.relay_status())
         _print(json.dumps(view, indent=2, ensure_ascii=False, allow_nan=False))

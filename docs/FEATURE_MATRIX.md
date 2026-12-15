@@ -446,7 +446,7 @@ key `auto-resume`) offering twenty tools and an MCP App settings panel.
 | The watcher loop survives a transient adapter failure and a store read failure | UNIT TESTED | `tests/test_cli.py:WatcherLoopTests` (3 tests) | - |
 | Log rendering is from a fixed message table and prints Windows local time | UNIT TESTED | `tests/test_cli.py:LogbookTests` (2 tests) | - |
 | The entry point runs with no `PYTHONPATH` from an unrelated directory and puts its own package first | UNIT TESTED | `tests/test_cli.py:EntryPointTests` (2 tests) | - |
-| `compat` reads the watcher's report, `--live` checks now and writes nothing, `--json` prints the view, and `--import FILE` validates a document and keeps it only if it passes; `status` and `doctor` carry the compatibility line, and they and the start-up log agree with the registry data in force | UNIT TESTED | `tests/test_compat_surfaces.py:CommandLineTests` (9 tests) | Against the registry's hermetic fixture: its own fake engine and its own home. |
+| `compat` checks now and writes nothing, `--json` prints the view, and `--import FILE` validates a compatibility data file and keeps it only if it passes; `status` and `doctor` carry the compatibility line | UNIT TESTED | `tests/test_compat_surfaces.py:CommandLineTests` (3 tests) | Against scratch homes with no Desktop in them. |
 | Every state line in the log carries the reason it was given, once, through the engine's own adapter; what counts as a state is derived from the state machine, so it cannot miss one again; a reason that is not a static code is not printed | UNIT TESTED | `tests/test_logbook.py:StateVocabularyTests` (2 tests), `ReasonTests` (6 tests), `PrivacyTests` (5 tests) | - |
 
 ## 11. Windows notifications
