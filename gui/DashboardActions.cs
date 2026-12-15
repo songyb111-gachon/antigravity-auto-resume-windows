@@ -887,7 +887,7 @@ namespace AntigravityAutoResume
               "codex_changed" };
 
         /// v0.6.26: the word of the watcher's own judge that recovery cannot work here (domain/public.py WORDS) - as
-        /// "recovery_blocked:held_elsewhere" - or null (tray_popup._blocked, panel.js blockedWord).
+        /// "recovery_blocked:relay_refuses" - or null (tray_popup._blocked, panel.js blockedWord).
         internal static string Blocked(Dictionary<string, object> watcher)
         {
             string word = Str(Map(watcher, "self_check"), "blocked");

@@ -86,7 +86,7 @@ class CodexChangedLayoutTests(unittest.TestCase):
         for locale in LOCALES:
             (work / ("strings-%s.json" % locale)).write_text(json.dumps(reply(locale, l10n.catalog(locale)),
                                                                         ensure_ascii=False), encoding="utf-8")
-        canary = dict(l10n.catalog("en"), **{"overlay.codex_changed": "Y" * 400, "selfcheck.held_elsewhere": "Z" * 400})
+        canary = dict(l10n.catalog("en"), **{"overlay.codex_changed": "Y" * 400, "selfcheck.relay_refuses": "Z" * 400})
         (work / "strings-canary.json").write_text(json.dumps(reply("en", canary)), encoding="utf-8")
         now = time.time()
         fullest = fullest_snapshot(now)

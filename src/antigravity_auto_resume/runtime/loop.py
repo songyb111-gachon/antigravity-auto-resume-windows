@@ -18,7 +18,9 @@ import time
 import traceback
 import uuid
 
-from .. import compatio, config, l10n, power
+from .. import compatio, config, failures, l10n, machine, power
+from ..antigravity import relay
+from ..compat import probes
 from ..domain import public
 from ..engine import impossible
 from ..settings import Unreadable
@@ -446,26 +448,61 @@ class WatchLoop:
 
     # ------------------------------------------------------------------ whether recovery cannot work here (v0.6.26)
     def _self_check(self, store, engine, started):
-        """Say when an active Desktop relay repeatedly accompanies an unreadable history."""
+        """One tick of the watcher's judge of its own looks (engine/impossible.py), and what it says written beside the
+        heartbeat (selfcheck.json), only when that changed. Detection rules count every tick; recovery rules and unknown
+        error codes are read once a minute; `updated_from` tracks whether this version has seen the relay on since an
+        update from a version that had. Never sends, starts or holds anything."""
         judge = getattr(self, "_judge", None)
         if judge is None:
             judge = self._judge = impossible.Judge()
+        relay_seen = getattr(self, "_relay_seen", None)
+        if relay_seen is None:
+            relay_seen = self._relay_seen = relay.RelaySeen(
+                self.paths.relay_seen_file, config.version(), log=self.logger.info,
+            )
         now = time.time()
+        relay_cached = []
+
+        def ask_relay():
+            if not relay_cached:
+                relay_cached.append(self.relay_status())
+            return relay_cached[0]
+
+        updated = None
         try:
             missing = engine is None and getattr(self, "_settings_good", True) is not False
             probe = getattr(getattr(engine, "source", None), "summary_problem", None)
             problem = probe() if callable(probe) else None
             unreadable = problem is not None or getattr(engine, "detection_failed", None) is True
-            running = self.relay_status()[0] == "on" if missing or unreadable else False
+            running = ask_relay()[0] == "on" if missing or unreadable else False
             judge.tick(running, {"engine_missing": missing, "history_unreadable": unreadable})
             reason = problem if running else None
             if reason != getattr(self, "_self_check_history_reason", None):
                 self._self_check_history_reason = reason
                 if reason is not None:
                     self.logger.info("self-check: %s", reason)
+            if engine is None:
+                judge.look(now, None, {})
+            elif now - getattr(self, "_judged_at", 0.0) >= impossible.LOOK_EVERY_SECONDS or now < self._judged_at:
+                self._judged_at = now
+                runs, facts = self._recovery_facts(store, engine, ask_relay)
+                judge.look(now, runs, facts)
+                if not unreadable:
+                    self._unknown_error = self._unknown_errors(engine, now)
         except Exception:
             self._record_failure("the self-check")
-        written = public.self_check_note(started, judge.word(now), None, None, None)
+            judge.look(now, None, {})
+        try:
+            if not relay_seen.seen_current or relay_cached:
+                on = ask_relay()[0] == "on"
+                updated = relay_seen.look(on, bool(relay_seen.updated_from) and not on and self._desktop_stays_open(now))
+        except Exception:
+            self._record_failure("the self-check")
+            updated = None
+        # `layout_untested` stays None: compat/desktopdata.py has no untested-layout fact, and Diagnostics' Antigravity
+        # Desktop card already displays its compatibility verdict on the same page.
+        written = public.self_check_note(started, judge.word(now), getattr(self, "_unknown_error", None),
+                                         None, updated)
         if written != getattr(self, "_self_check_written", None):
             try:
                 compatio.write_json_atomic(self.paths.self_check_file, written, "selfcheck.")
@@ -474,6 +511,54 @@ class WatchLoop:
                     self.logger.info("self-check: %s", written["blocked"])
             except OSError:
                 self._record_failure("writing the self-check")
+
+    def _desktop_stays_open(self, now):
+        """Whether Antigravity runs, and ran at the look a minute before: its relay needs a moment after a start. Asked of
+        Windows' process list, once a minute, only while an update waits for its relay."""
+        asked, before, open_now = getattr(self, "_desktop_looks", (None, False, False))
+        if asked is None or now < asked or now - asked >= impossible.LOOK_EVERY_SECONDS:
+            before, open_now = open_now, bool(probes.running_desktops())
+            self._desktop_looks = (now, before, open_now)
+        return before and open_now
+
+    def _recovery_facts(self, store, engine, ask_relay):
+        """(relay_on, {rule: held}) for one look of the recovery rules, asked only while a record waits for one."""
+        home_key = getattr(engine, "home_key", "")
+        waiting = list(store.records_in(machine.WAITING, home_key=home_key)) if store is not None else []
+        handed = getattr(engine, "handed_waits", None)
+        if isinstance(handed, dict):
+            waiting += [{"thread_id": thread, "last_error": reason} for thread, reason in sorted(handed.items())
+                        if isinstance(thread, str) and isinstance(reason, str)]
+        reasons = {row.get("last_error") for row in waiting}
+        wanted = impossible.RELAY_WAIT_REASONS | impossible.USAGE_BROKEN_REASONS
+        if not (reasons & wanted):
+            return None, {}
+        state, identity = ask_relay()
+        runs = state == "on"
+        last = getattr(getattr(engine, "backend", None), "last_relay_result", None)
+        outcome = last[0] if isinstance(last, tuple) and len(last) == 2 else None
+        sent_identity = last[1] if isinstance(last, tuple) and len(last) == 2 else None
+        identity_matches = runs and identity is not None and sent_identity == identity
+        facts = impossible.recovery_facts(
+            reasons=reasons, relay_outcome=outcome, relay_identity_matches=identity_matches,
+        )
+        return runs, facts
+
+    def _unknown_errors(self, engine, now):
+        """The newest unknown error code Antigravity wrote in the last day, with how many latest turns failed with it."""
+        reader = getattr(getattr(engine, "source", None), "unknown_errors", None)
+        if not callable(reader):
+            return None
+        try:
+            read = reader(max(0.0, now - 86400.0))
+        except Exception:
+            return getattr(self, "_unknown_error", None)
+        found = [(entry.get("completed_at") or 0, code) for entry in read
+                 for code in [entry.get("code")] if isinstance(code, str) and failures.TAG_SHAPE.fullmatch(code)]
+        if not found:
+            return None
+        newest = max(found)[1]
+        return {"code": newest, "count": sum(1 for _, code in found if code == newest)}
 
     # ------------------------------------------------------------------ tray
     def _failure_baseline(self):

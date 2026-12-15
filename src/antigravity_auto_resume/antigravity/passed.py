@@ -14,6 +14,7 @@ import time
 from typing import Callable
 import uuid
 
+from .. import failures
 from ..domain import errors as domain_errors, skips
 from . import errors, history, paths, transcript
 from .pools import POOL_UNKNOWN
@@ -155,7 +156,7 @@ def evaluate_error_step(
         )
         later = later_db or later_tx or later_summary
 
-        def _meta(cat: str | None) -> dict:
+        def _meta(cat: str | None, unknown_code: str | None = None) -> dict:
             return {
                 "valid": True,
                 "turn_id": turn_id,
@@ -163,6 +164,7 @@ def evaluate_error_step(
                 "completed_at": completed_at,
                 "later": later,
                 "category": cat,
+                "unknown_code": unknown_code,
             }
 
         def _probe_category() -> str | None:
@@ -190,8 +192,10 @@ def evaluate_error_step(
         payload_entry = {**step, "created_at_epoch": completed_at, "summary_cut_off": False, "summary_refusal": None}
         classified = classify(payload_entry, conversation_model=conv_model)
         category = classified.get("category") if isinstance(classified, dict) else None
+        raw_code = classified.get("unknown_code") if isinstance(classified, dict) and category == failures.UNKNOWN else None
+        unknown_code = raw_code if isinstance(raw_code, str) and failures.TAG_SHAPE.fullmatch(raw_code) else None
         if not isinstance(classified, dict) or not classified.get("recoverable"):
-            return None, _unrecoverable_why(classified), _meta(category)
+            return None, _unrecoverable_why(classified), _meta(category, unknown_code)
         started_at = _started_at(parsed, err_index, completed_at)
         record = _build_record(
             conversation_id, turn_id, err_index, started_at, completed_at,
@@ -208,7 +212,7 @@ def evaluate_error_step(
     )
     conv_model = step.get("model") or parsed["conversation_model"]
 
-    def _custom_meta(cat: str | None) -> dict:
+    def _custom_meta(cat: str | None, unknown_code: str | None = None) -> dict:
         return {
             "valid": valid_idx,
             "turn_id": turn_id,
@@ -216,6 +220,7 @@ def evaluate_error_step(
             "completed_at": completed_at if has_valid_ts else None,
             "later": later,
             "category": cat,
+            "unknown_code": unknown_code,
         }
 
     if not parsed["exists"]:
@@ -228,8 +233,10 @@ def evaluate_error_step(
         return None, (skips.INTERRUPTED_APP_RESUMES, None), _custom_meta(None)
     classified = classify(step, conversation_model=conv_model)
     category = classified.get("category") if isinstance(classified, dict) else None
+    raw_code = classified.get("unknown_code") if isinstance(classified, dict) and category == failures.UNKNOWN else None
+    unknown_code = raw_code if isinstance(raw_code, str) and failures.TAG_SHAPE.fullmatch(raw_code) else None
     if not isinstance(classified, dict) or not classified.get("recoverable"):
-        return None, _unrecoverable_why(classified), _custom_meta(category)
+        return None, _unrecoverable_why(classified), _custom_meta(category, unknown_code)
     started_at = _started_at(parsed, err_index, completed_at)
     record = _build_record(
         conversation_id, turn_id, err_index, started_at, completed_at,
@@ -363,6 +370,7 @@ def _inspect_conversation(
                     "completed_at": meta["completed_at"],
                     "later": meta["later"],
                     "category": meta["category"],
+                    "unknown_code": meta.get("unknown_code"),
                     "why": why,
                 })
         latest_turn = _latest_non_error_turn(conversation_id, parsed)
@@ -398,6 +406,7 @@ def _inspect_conversation(
                 "completed_at": meta["completed_at"],
                 "later": meta["later"],
                 "category": meta["category"],
+                "unknown_code": meta.get("unknown_code"),
                 "why": why,
             })
     latest_turn = _latest_non_error_turn(conversation_id, parsed)
@@ -527,3 +536,41 @@ def passed_over(
                     })
 
     return {"seen": seen, "passed": found, "more": more, "unchecked": unchecked}
+
+
+def unknown_errors(source, since: float) -> list[dict]:
+    """Latest-turn unknown error codes (passing failures.TAG_SHAPE) recorded since `since` across desktop turns."""
+    if not domain_errors.epoch(since):
+        return []
+    if source.summary_problem() is not None:
+        raise history.SummaryJournalPresent(history.SUMMARY_JOURNAL_PRESENT)
+    summaries = source.conversations(include_subagents=False)
+    classify = source._effective_classifier(None)
+    is_default = classify is errors.classify_error
+    cache = source._passed_cache
+    found = []
+    for summary in summaries:
+        if summary.get("killed"):
+            continue
+        modified = _modified_epoch(summary)
+        if modified is not None and modified < since:
+            continue
+        conv_id = summary["conversation_id"]
+        try:
+            inspected = _inspect_conversation(
+                source, conv_id, summary, classify, is_default, cache,
+                need_non_error=False, known=frozenset(),
+            )
+        except (OSError, sqlite3.Error, ValueError, RuntimeError, transcript.TranscriptTooLarge):
+            continue
+        if inspected is None:
+            continue
+        for item in inspected["errors"]:
+            if item["later"]:
+                continue
+            code = item.get("unknown_code")
+            when = item["completed_at"]
+            if (isinstance(code, str) and failures.TAG_SHAPE.fullmatch(code)
+                    and domain_errors.epoch(when) and when >= since):
+                found.append({"completed_at": when, "code": code})
+    return found

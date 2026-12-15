@@ -13,7 +13,9 @@ import time
 from uuid import uuid4
 
 from .. import chosen_runtime, config
+from ..domain import public
 from ..domain.ids import is_digest, is_uuid
+from ..jsonfile import write_json_atomic
 from . import paths
 from .history import conversation_is_idle
 
@@ -313,3 +315,96 @@ def plugin_copy(home: Path | None, product: Path, installed: str) -> dict:
     if not binding_matches:
         return dict(result, copy=copy, state="other_installation")
     return dict(result, copy=copy, matches=copy == installed, state="present")
+
+
+RELAY_SEEN_FORMAT = "antigravity-auto-resume/relay-seen/1"
+RELAY_SEEN_MAX_BYTES = 4096
+
+
+def read_relay_seen(path: Path | str) -> dict | None:
+    """Fail-closed reader for config/relay-seen.json: version words and booleans only, never a path."""
+    target = Path(path)
+    try:
+        if config.is_link(target) or not target.is_file():
+            return None
+        with target.open("rb") as stream:
+            raw = stream.read(RELAY_SEEN_MAX_BYTES + 1)
+        if len(raw) > RELAY_SEEN_MAX_BYTES:
+            return None
+        found = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError, TypeError, RecursionError, MemoryError):
+        return None
+    if not isinstance(found, dict) or found.get("format") != RELAY_SEEN_FORMAT:
+        return None
+    return {
+        "format": RELAY_SEEN_FORMAT,
+        "code_version": public.version_word(found.get("code_version")),
+        "last_seen_version": public.version_word(found.get("last_seen_version")),
+        "updated_from": public.version_word(found.get("updated_from")),
+        "unseen_after_update": found.get("unseen_after_update") if type(found.get("unseen_after_update")) is bool else False,
+    }
+
+
+class RelaySeen:
+    """Remember whether this product version has seen Antigravity's relay on, across updates.
+
+    After an update from version X, Antigravity's plugin sidecar only restarts when Antigravity itself restarts.
+    If version X had seen the relay on and this version has not yet seen it on, `look` reports X while Antigravity
+    runs and until the relay comes on, and persists that state in config/relay-seen.json so watcher restarts keep it.
+    While Antigravity is closed there is nothing to restart, and nothing is said.
+    """
+
+    def __init__(self, path: Path | str, code_version: str | None, log=None):
+        self.path = Path(path)
+        self.code_version = public.version_word(code_version)
+        self.log = log or (lambda *_: None)
+        before = read_relay_seen(self.path) or {}
+        self._kept = before
+        previous = before.get("code_version")
+        last_seen = before.get("last_seen_version")
+        if self.code_version is None:
+            self.seen_current = True
+            self.updated_from = None
+            return
+        self.seen_current = last_seen == self.code_version
+        if self.seen_current:
+            self.updated_from = None
+        elif previous and previous != self.code_version and last_seen is not None:
+            self.updated_from = before.get("updated_from") or last_seen
+        elif before.get("updated_from") and last_seen is not None:
+            self.updated_from = before["updated_from"]
+        else:
+            self.updated_from = None
+
+    def look(self, relay_on: bool, desktop_open: bool = False) -> str | None:
+        """Record whether the relay is on now; return the prior version while unseen after an update and Antigravity
+        runs (`desktop_open`), else None."""
+        if self.code_version is None:
+            return None
+        last_seen = self._kept.get("last_seen_version")
+        if relay_on is True:
+            self.updated_from = None
+            self.seen_current = True
+            last_seen = self.code_version
+        unseen = bool(self.updated_from and desktop_open and not self.seen_current and last_seen is not None)
+        if unseen and not self._kept.get("unseen_after_update"):
+            self.log(
+                "since this product was updated from %s, Antigravity's relay has not been seen on, which that version "
+                "saw; restart Antigravity",
+                self.updated_from,
+            )
+        state = {
+            "format": RELAY_SEEN_FORMAT,
+            "code_version": self.code_version,
+            "last_seen_version": last_seen,
+            "updated_from": self.updated_from,
+            "unseen_after_update": unseen,
+        }
+        if state != self._kept:
+            self._kept = state
+            try:
+                if not config.is_link(self.path):
+                    write_json_atomic(self.path, state, "relay-seen.")
+            except (OSError, ValueError):
+                pass
+        return self.updated_from if unseen else None

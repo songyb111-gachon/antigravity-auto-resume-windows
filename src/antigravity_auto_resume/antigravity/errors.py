@@ -260,6 +260,30 @@ def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, st
     return failures.UNKNOWN, "unknown_error_code"
 
 
+_REASON_SHAPE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+
+
+def _unknown_tag(code: int | None, reason: str | None) -> str | None:
+    """Closed-shape tag passing failures.TAG_SHAPE for an unknown code or ErrorInfo reason, never free text."""
+    if reason is not None:
+        if not isinstance(reason, str) or not _REASON_SHAPE.fullmatch(reason):
+            return None
+        if failures.TAG_SHAPE.fullmatch(reason):
+            return reason
+        parts = [part for part in reason.split("_") if part]
+        tag = "".join(part[:1].upper() + part[1:].lower() for part in parts)
+        return tag if failures.TAG_SHAPE.fullmatch(tag) else None
+    if type(code) is not int or code < 0 or code >= 10 ** 6:
+        return None
+    if 1 <= code <= 16:
+        tag = f"GRPC{code}"
+    elif 100 <= code <= 599:
+        tag = f"HTTP{code}"
+    else:
+        tag = f"Code{code}"
+    return tag if failures.TAG_SHAPE.fullmatch(tag) else None
+
+
 def _classify_payload(entry: dict, conversation_pool: str) -> dict:
     envelope = decode(entry["step_payload"])
     if envelope is None:
@@ -279,6 +303,10 @@ def _classify_payload(entry: dict, conversation_pool: str) -> dict:
     except (ValueError, RecursionError):
         raise _Refused("damaged_payload") from None
     found = {"category": category, "reason": reason}
+    if category == failures.UNKNOWN and reason in ("unknown_error_reason", "unknown_error_code"):
+        tag = _unknown_tag(code, info.get("reason"))
+        if tag is not None:
+            found["unknown_code"] = tag
     if category in failures.TRANSIENT:
         # The server's RetryInfo is the least the first wait may be (ladder.py), as Codex's Retry-After was. A wait
         # past what the engine keeps (a day) would be cut to the ladder's own: leave such a stop for a person.

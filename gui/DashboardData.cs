@@ -258,19 +258,15 @@ namespace AntigravityAutoResume
             var lines = new List<string>();
             string word = Blocked(watcher);
             string rule = word == null ? null : word.Substring(word.IndexOf(':') + 1);
-            if (rule == "held_elsewhere")
-                lines.Add(S("selfcheck.held_elsewhere", "Codex changed how it runs, so this product cannot tell whether a conversation is open. Nothing is sent. Export Diagnostics and report it."));
-            else if (rule == "locks_unread")
-                lines.Add(S("selfcheck.locks_unread", "Codex no longer shows which conversations are open in the way this product reads. Nothing is sent. Export Diagnostics and report it."));
-            else if (rule == "stale_database")
-                lines.Add(S("selfcheck.stale_database", "Codex keeps its conversations in a database this product does not read, so recovery cannot work here. Nothing is sent. Export Diagnostics and report it."));
+            if (rule == "relay_refuses")
+                lines.Add(S("selfcheck.relay_refuses", "Antigravity's relay refused recovery requests in a way this version cannot handle, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
             else if (rule == "usage_protocol")
-                lines.Add(S("selfcheck.usage_protocol", "For half an hour Codex has answered usage reads in a way this version does not know, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
+                lines.Add(S("selfcheck.usage_protocol", "For half an hour Antigravity has answered usage reads in a way this version does not know, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
             else if (rule == "history_unreadable")
                 lines.Add(S("selfcheck.history_unreadable", "Antigravity's history can no longer be read, so new interruptions are not being detected. Export Diagnostics and report it."));
             else if (rule == "engine_missing")
                 lines.Add(S("selfcheck.engine_missing", "The Antigravity conversation folder could not be found or read, so nothing can be recovered."));
-            // #10: the newest error code Codex reported in the last day that this version does not know, and how many.
+            // #10: the newest error code Antigravity reported in the last day that this version does not know, and how many.
             var check = Map(watcher, "self_check");
             string code = Str(Map(check, "unknown_error"), "code");
             if (code != null)
@@ -278,15 +274,15 @@ namespace AntigravityAutoResume
                             "code", code)
                           .Replace("{n}", Mirror.Embed(((int)Number(Map(check, "unknown_error"), "count"))
                                                        .ToString(CultureInfo.CurrentCulture))));
-            // #6: Codex runs in a layout this version has not been tested on, found when its version changed.
+            // #6: Antigravity runs in a layout this version has not been tested on.
             string version = Str(check, "layout_untested");
             if (version != null)
-                lines.Add(S("selfcheck.layout_untested", "Codex {version} runs in a layout this version has not been tested on.",
+                lines.Add(S("selfcheck.layout_untested", "Antigravity {version} runs in a layout this version has not been tested on.",
                             "version", version));
-            // #11: since this product's own update, no look has matched the app's server, where the version before did.
+            // #11: since this product's own update, the relay has not been seen on, where the version before saw it.
             string updated = Str(check, "updated_from");
             if (updated != null)
-                lines.Add(S("selfcheck.unpaired_after_update", "Since this product was updated from {version}, it has not matched the Codex app's server, which that version did.",
+                lines.Add(S("selfcheck.unpaired_after_update", "Since this product was updated from {version}, Antigravity's relay has not been seen on, which that version saw. Restart Antigravity.",
                             "version", updated));
             return string.Join(Environment.NewLine, lines.ToArray());
         }

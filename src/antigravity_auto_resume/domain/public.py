@@ -237,11 +237,11 @@ def describe(record: dict, **surroundings) -> dict:
 # Whether recovery cannot work here, as the watcher's judge of its own looks says it (engine/impossible.py):
 # "recovery_blocked:<rule>" or "detection_blocked:<rule>", in the order one is said where several hold.
 DETECTION_RULES = ("engine_missing", "history_unreadable")
-RECOVERY_RULES = ("held_elsewhere", "locks_unread", "stale_database", "usage_protocol")
+RECOVERY_RULES = ("relay_refuses", "usage_protocol")
 WORDS = tuple("detection_blocked:" + rule for rule in DETECTION_RULES) + tuple(
     "recovery_blocked:" + rule for rule in RECOVERY_RULES)
 SELF_CHECK_FORMAT = "antigravity-auto-resume/selfcheck/1"
-# A version this product names - Codex's, where it runs in a layout this version has not been tested on, or this
+# A version this product names - Antigravity's, where it runs in a layout this version has not been tested on, or this
 # product's own it was updated from (#6, #11): letters, digits, dots and hyphens, at most this long.
 VERSION_MAX = 32
 _VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z.\-]{0,%d}" % (VERSION_MAX - 1))
@@ -250,8 +250,7 @@ _TOKEN = re.compile(r"(?<![0-9A-Za-z.\-])[0-9][0-9A-Za-z.\-]*")
 
 def version_word(text):
     """The version a text names, as the self-check keeps one, or None: the text itself where it is one and has a digit,
-    or else its first word that starts with a digit - "codex-cli 0.171.0-alpha.13", `codex --version`'s line, is 0.171.0-alpha.13
-    (fourth round A4: where the app's version cannot be read, the engine's stands in)."""
+    or else its first word that starts with a digit."""
     if not isinstance(text, str):
         return None
     if _VERSION.fullmatch(text) and any(each.isdigit() for each in text):
@@ -262,10 +261,10 @@ def version_word(text):
 
 def self_check_note(started_at, word, unknown=None, layout=None, updated_from=None) -> dict:
     """What the watcher writes beside its heartbeat (Paths.self_check_file): the watcher it is of, by when it started;
-    the word; the newest error code Codex reported that this version does not know, with how many in the last day
-    (#10); Codex's version where it runs in a layout this version has not been tested on (#6); and the version of this
-    product it was updated from, where no look since has paired a server and that version's did (#11). Closed words, a
-    code of failures.TAG_SHAPE's, a count and versions: nothing else."""
+    the word; the newest error code Antigravity reported that this version does not know, with how many in the last day
+    (#10); Antigravity's version where it runs in a layout this version has not been tested on (#6, None here); and the
+    version of this product it was updated from, where no look since has seen the relay on and that version's did (#11).
+    Closed words, a code of failures.TAG_SHAPE's, a count and versions: nothing else."""
     return {"format": SELF_CHECK_FORMAT, "started_at": float(started_at), "blocked": word if word in WORDS else None,
             "unknown_error": unknown, "layout_untested": layout, "updated_from": updated_from}
 

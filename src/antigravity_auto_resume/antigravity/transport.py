@@ -33,6 +33,8 @@ class AntigravityBackend:
         self.product_home = relay.relay_root(product_home).parent
         # One reading of `agy usage --json` serves every record for five minutes (Check 9: run it rarely).
         self.quota = quota_reader if quota_reader is not None else quota.QuotaReader(cwd=self.product_home)
+        # The last outcome returned by the relay and the relay identity it came from, for the watcher's self-check.
+        self.last_relay_result: tuple[str, tuple[int, int | float] | None] | None = None
 
     def check_interface(self) -> dict:
         """Report channel availability without spawning external binaries."""
@@ -109,6 +111,7 @@ class AntigravityBackend:
             )
         except Exception:
             outcome = "unanswered"
+        self.last_relay_result = (outcome, app_identity) if isinstance(outcome, str) else None
         if outcome == "sent":
             return {"outcome": "accepted"}
         if outcome == "refused:consent":

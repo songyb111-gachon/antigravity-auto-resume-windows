@@ -306,6 +306,10 @@ class AntigravitySource:
             self, since, before, every_status=every_status, known=known, newest=newest, deadline=deadline
         )
 
+    def unknown_errors(self, since: float) -> list[dict]:
+        """Latest-turn unknown error codes (passing failures.TAG_SHAPE) recorded since `since`."""
+        return passed.unknown_errors(self, since)
+
     def diagnostic_turns(self, since, before, *, newest, deadline) -> dict:
         """Explain recent Desktop stops using the same classifier as the failure scan."""
         if not paths.assert_safe_read_path(paths.summaries_db(self.home)).is_file():

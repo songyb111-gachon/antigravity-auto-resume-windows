@@ -42,7 +42,7 @@
      "rows": [],
      "word": "attention", "light": "attention", "taskbar": "attention"},
     {"name": "one waiting while the watcher's own judge found that recovery cannot work here",
-     "status": {"watcher_running": true, "enabled": true, "watcher": {"running": true, "ticking": true, "engine_state": "structurally_compatible", "self_check": {"blocked": "recovery_blocked:held_elsewhere", "unknown_error": null, "layout_untested": null}}, "upgrade_pending": false, "pending": 1, "codes": {"waiting_thread": 1}, "failure_unseen": false},
+     "status": {"watcher_running": true, "enabled": true, "watcher": {"running": true, "ticking": true, "engine_state": "structurally_compatible", "self_check": {"blocked": "recovery_blocked:relay_refuses", "unknown_error": null, "layout_untested": null}}, "upgrade_pending": false, "pending": 1, "codes": {"waiting_thread": 1}, "failure_unseen": false},
      "rows": [{"state": "waiting_for_loaded_thread", "code": "waiting_thread", "eligible_at": 1800000600.0, "overlays": ["codex_changed"]}],
      "word": "attention", "light": "attention", "taskbar": "attention"},
     {"name": "nothing could be read",

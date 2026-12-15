@@ -543,7 +543,7 @@ def codex_changed(reply: dict) -> dict:
     record held for it (the codex_changed overlay). SettingsForm.WithCodexChanged gives LayoutAudit the same."""
     changed = copy.deepcopy(reply)
     changed["status"]["watcher"]["self_check"] = {
-        "blocked": "recovery_blocked:held_elsewhere",
+        "blocked": "recovery_blocked:relay_refuses",
         "unknown_error": {"code": "responseStreamConnectionFailedOnRetry", "count": 999999},
         "layout_untested": "0.167.0-alpha.123456789.98765432", "updated_from": "0.6.26-beta.12345678901234567890"}
     for row in changed.get("pending") or []:

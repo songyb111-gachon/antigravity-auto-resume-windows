@@ -1945,8 +1945,7 @@ namespace AntigravityAutoResume
         {
             string longest = null;
             int widest = -1;
-            foreach (string word in new[] { "recovery_blocked:held_elsewhere", "recovery_blocked:locks_unread",
-                                            "recovery_blocked:stale_database", "recovery_blocked:usage_protocol",
+            foreach (string word in new[] { "recovery_blocked:relay_refuses", "recovery_blocked:usage_protocol",
                                             "detection_blocked:history_unreadable", "detection_blocked:engine_missing" })
             {
                 var probe = new Dictionary<string, object>
