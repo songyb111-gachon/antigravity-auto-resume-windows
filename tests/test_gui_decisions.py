@@ -179,7 +179,7 @@ $out.give['null'] = [bool]$give.Invoke($null, [object[]]@($null, $true))
 # the argument it is handed, which this window quotes and passes through.
 $python = [string](Join-Path $work 'fake-python.cmd')
 foreach ($case in (ConvertFrom-Json $env:CAR_REPAIRS).PSObject.Properties) {
-    $lines = @('@echo off')
+    $lines = @('@echo off', '>"%~dp0repair-arguments.txt" echo %*')
     foreach ($line in ($case.Value[0] -split "`n")) {
         if ($line.Length) { $lines += ('echo ' + $line) }
     }
@@ -191,6 +191,7 @@ foreach ($case in (ConvertFrom-Json $env:CAR_REPAIRS).PSObject.Properties) {
     $null = $repair.Invoke($null, $arguments)
     $out.repair[$case.Name] = $arguments[3]
 }
+$out.repairArguments = [IO.File]::ReadAllText((Join-Path $work 'repair-arguments.txt'))
 
 # Nothing to run: this installation is missing the files setup is made of.
 $arguments = [object[]]@($work, [string](Join-Path $work 'absent.exe'),
@@ -369,6 +370,11 @@ class DecisionTests(unittest.TestCase):
         for name, (_, _, outcome) in sorted(REPAIRS.items()):
             with self.subTest(name):
                 self.assertEqual(self.answer["repair"][name], outcome)
+
+    def test_repair_puts_the_antigravity_plugin_back_and_keeps_the_choices(self):
+        """The installer's repair passes both; without the second a missing plugin stayed missing."""
+        self.assertEqual(self.answer["repairArguments"].split()[-3:],
+                         ["setup", "--keep-state", "--repair-antigravity-plugin"])
 
     def test_a_missing_setup_is_an_incomplete_installation_not_a_failure(self):
         """"Setup did not finish" describes the wrong problem: there was nothing to run."""
