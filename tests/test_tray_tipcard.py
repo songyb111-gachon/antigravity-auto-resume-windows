@@ -219,9 +219,11 @@ class PlanTests(unittest.TestCase):
                             self.assertEqual(max(rights), plan["size"][0] - pad)
 
     def test_a_line_broken_in_two_takes_its_widest_line_not_the_whole_width(self):
-        # Broken where the widest card breaks it, then the card shrinks to the widest line it broke into (the stand-in
-        # measure breaks the English waiting line in two at 100 %).
-        _, plan = plan_for("waiting")
+        # Broken where the widest card breaks it, then the card shrinks to the widest line it broke into. The stand-in
+        # measure breaks a waiting line this long in two at 100 %; the English one fits whole since tray.running became
+        # "{n} running" (2026-12-15), so the line is made as long as it was.
+        longer = dict(EN, **{"tray.running": "{n} running in Antigravity"})
+        _, plan = plan_for("waiting", strings=longer)
         lines = sorted({item["rect"][1] for item in texts(plan, "body")})
         self.assertEqual(len(lines), 2)
         self.assertLess(plan["size"][0], 360)
