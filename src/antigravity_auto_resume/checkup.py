@@ -31,6 +31,8 @@ FIVE_HOURS, WEEK = 300, 10080
 # The summary's reasons, most likely first, where a check sees more than one.
 FIRST = (skips.RECOVERY_OFF, "watcher_stopped", skips.CONVERSATION_OFF, skips.CATEGORY_OFF,
          skips.BEFORE_WINDOW, skips.OTHER_KIND, skips.CONTINUED_ELSEWHERE, skips.UNKNOWN_CONVERSATION,
+         skips.INTERRUPTED_APP_RESUMES, skips.CONVERSATION_NOT_IDLE, skips.NOT_FULLY_IDLE,
+         skips.BACKGROUND_TASKS, skips.TERMINATION_NOT_ERROR, skips.PROJECTION_STALE,
          skips.NOT_RECOVERED, skips.NEWER_TURN)
 
 

@@ -344,9 +344,8 @@ class ErrorHistoryTests(unittest.TestCase):
                 row, = history.list_conversations(self.home)
                 self.assertIs(row["cut_off"], cut_off)
                 self.assertEqual(len(self.source.latest_failures()), 0 if cut_off else 1)
-                step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
-                self.assertEqual(errors.classify_error(step)["reason"],
-                                 "interrupted_app_resumes" if cut_off else "capacity_exhausted")
+                passed = self.source.passed_over(USER_EPOCH - 60, USER_EPOCH - 3600)["passed"]
+                self.assertEqual([turn["reason"] for turn in passed], ["interrupted_app_resumes"] if cut_off else [])
 
     def test_a_summary_without_a_termination_reason_is_refused_by_name(self):
         # No blob is no evidence of a cut, but nor of a turn that ended in ERROR (Check 8: the startup row).
@@ -355,8 +354,8 @@ class ErrorHistoryTests(unittest.TestCase):
         self.assertIs(row["cut_off"], False)
         self.assertIsNone(row["termination_reason"])
         self.assertEqual(self.source.latest_failures(), [])
-        step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
-        self.assertEqual(errors.classify_error(step)["reason"], "termination_not_error")
+        passed = self.source.passed_over(USER_EPOCH - 60, USER_EPOCH - 3600)["passed"]
+        self.assertEqual([turn["reason"] for turn in passed], ["termination_not_error"])
 
     def test_a_temporary_stop_says_nothing_of_the_quota(self):
         self._seed(UUID_TOP_A, self._capacity())

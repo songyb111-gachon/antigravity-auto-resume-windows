@@ -207,6 +207,36 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
              "user_step_index": row["user_step_index"]} for row in rows]
 
 
+def read_error_steps_with_latest(home: Path, conversation_id: str, *,
+                                 newest_only: bool = False) -> tuple[list[dict], int | None]:
+    """Read type-17 error steps newest first, or the newest alone, with the latest turn step index in one snapshot."""
+    if not ids.is_uuid(conversation_id):
+        raise ValueError("conversation_id must be a canonical lowercase UUID")
+    path = assert_safe_read_path(conversation_db(home, conversation_id))
+    if not path.is_file():
+        return [], None
+    path = assert_safe_read_path(path.resolve(strict=True))
+    query = (
+        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
+        "THEN step_payload END AS step_payload, "
+        "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx < err.idx) AS user_step_index, "
+        "(SELECT MAX(idx) FROM steps WHERE step_type IN (14, 15, 17)) AS latest_turn_step_index "
+        "FROM steps AS err WHERE step_type = 17 ORDER BY idx DESC"
+    )
+    if newest_only:
+        query += " LIMIT 1"
+    with closing(_open_readonly(path)) as db:
+        rows = db.execute(query, (MAX_BYTES,)).fetchall()
+    if not rows:
+        return [], None
+    latest = rows[0]["latest_turn_step_index"]
+    return (
+        [{"step_index": row["idx"], "step_status": row["status"], "step_payload": row["step_payload"],
+          "user_step_index": row["user_step_index"]} for row in rows],
+        latest,
+    )
+
+
 def _summary_stamp(path: Path) -> tuple:
     for suffix in ("-wal", "-journal"):
         try:

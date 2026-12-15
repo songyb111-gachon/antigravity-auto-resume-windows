@@ -188,6 +188,7 @@ ITEM = {_q(name): item for item, names in {
               "antigravity.errors",
               "antigravity.history",
               "antigravity.hooks",
+              "antigravity.passed",
               "antigravity.paths",
               "antigravity.pools",
               "antigravity.quota",

@@ -332,10 +332,8 @@ class QuotaHistoryTests(unittest.TestCase):
                     conn.execute("UPDATE conversation_summaries SET not_fully_idle = ?", (column,))
                 row, = history.list_conversations(self.home)
                 self.assertEqual(history.stop_refusal(row), refusal)
-                step = self.source._latest_error_step(UUID_TOP_A, self.source.read_conversation(UUID_TOP_A), row)
-                found = errors.classify_error(step)
-                self.assertEqual(found["reason"], refusal or "quota_exhausted")
-                self.assertIs(found["recoverable"], refusal is None)
+                passed = self.source.passed_over(USER_EPOCH - 60, USER_EPOCH - 3600)["passed"]
+                self.assertEqual([turn["reason"] for turn in passed], [refusal] if refusal else [])
                 self.assertEqual(len(self.source.latest_failures()), 0 if refusal else 1)
                 self.assertEqual(self.source.latest(UUID_TOP_A)["category"], None if refusal else "usage_limit")
 

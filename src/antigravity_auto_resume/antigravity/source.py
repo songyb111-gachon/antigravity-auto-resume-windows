@@ -8,23 +8,11 @@ import sqlite3
 import time
 from typing import Callable
 from urllib.parse import unquote, urlparse
-import uuid
 
 from .. import projects
 from ..domain import ids
-from . import delivery, errors, history, paths, transcript
-from .pools import POOL_UNKNOWN
-
-_STEP_TURN_NS = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:step-turn-id")
-
-
-def step_turn_id(conversation_id: str, step_index: int) -> str:
-    """Derive a deterministic canonical UUID for one Antigravity step index."""
-    return str(uuid.uuid5(_STEP_TURN_NS, f"{conversation_id}:{step_index}"))
-
-
-def _is_int(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
+from . import delivery, errors, history, passed, paths, transcript
+from .passed import _is_int, _map_turn_status, step_turn_id
 
 
 # B8 and D6: a label is one line of at most 72 characters, the cut one included.
@@ -68,16 +56,6 @@ def _first_workspace_path(workspace_uris: object) -> str | None:
         else:
             return item
     return None
-
-
-def _map_turn_status(raw_status: object) -> str:
-    if raw_status == "DONE":
-        return "completed"
-    if raw_status == "ERROR":
-        return "failed"
-    if raw_status == "RUNNING":
-        return "inProgress"
-    return "inProgress"
 
 
 def _step_slice(parsed: dict, user_step_index: int) -> tuple[list[dict], list[dict], bool]:
@@ -142,6 +120,7 @@ class AntigravitySource:
     ):
         self.home = Path(home) if home is not None else paths.default_home()
         self._classifier = classifier
+        self._passed_cache: dict = {}
 
     def conversations(self, *, include_subagents: bool = False) -> list[dict]:
         """List desktop conversations, excluding subagents by default (A15)."""
@@ -197,104 +176,39 @@ class AntigravitySource:
             return self._classifier
         return errors.classify_error
 
-    def _latest_error_step(self, conversation_id: str, parsed: dict, summary: dict | None) -> dict | None:
-        # Not fully idle, a background task or a turn that did not end in ERROR is the classifier's to refuse by
-        # name (history.stop_refusal, errors.classify_error).
-        if (not parsed["complete"] or summary is None or summary["status"] not in history.IDLE_STATUSES
-                or summary["killed"]):
-            return None
-        try:
-            steps = history.read_error_steps(self.home, conversation_id, latest_only=True)
-        except (OSError, sqlite3.Error, RuntimeError):
-            return None
-        if len(steps) != 1:
-            return None
-        step = steps[0]
-        err_index = step["step_index"]
-        user_index = step["user_step_index"]
-        if (not _is_int(err_index) or not _is_int(user_index) or not 0 <= user_index < err_index
-                or user_index != summary["last_user_input_step_index"]):
-            return None
-        last_index = parsed["last_step_index"]
-        if last_index is not None and last_index > err_index:
-            return None
-        users = [turn for turn in parsed["user_inputs"]
-                 if _is_int(turn["step_index"]) and turn["step_index"] == user_index]
-        if len(users) != 1:
-            return None
-        # Check 4 has no transcript row for the error. A stable time for its identity
-        # and age is the timestamp of the USER_INPUT that started the stopped turn.
-        timestamp = users[0]["created_at_epoch"]
-        if timestamp is None or not math.isfinite(timestamp):
-            return None
-        # A killed or interrupted summary, or one not fully idle after an error, is the classifier's to refuse by name
-        # (errors.classify_error).
-        return {**step, "created_at_epoch": timestamp, "summary_cut_off": bool(summary.get("cut_off")),
-                "summary_refusal": history.stop_refusal(summary)}
-
     def _failure_record_for(
         self,
         conversation_id: str,
         parsed: dict,
         classify: Callable[..., dict],
         summary: dict | None = None,
+        *,
+        allow_subagent: bool = False,
     ) -> dict | None:
         if not parsed["exists"]:
             return None
         if classify is errors.classify_error:
-            latest_err = self._latest_error_step(conversation_id, parsed, summary)
-        else:
-            latest_err = max(
-                parsed["errors"], default=None,
-                key=lambda item: item["step_index"] if _is_int(item.get("step_index")) else -1,
+            try:
+                steps, latest_idx = history.read_error_steps_with_latest(self.home, conversation_id, newest_only=True)
+            except (OSError, sqlite3.Error, RuntimeError):
+                return None
+            if not steps:
+                return None
+            record, _, _ = passed.evaluate_error_step(
+                conversation_id, steps[0], parsed, summary, classify,
+                latest_turn_step_index=latest_idx, allow_subagent=allow_subagent,
             )
+            return record
+        latest_err = max(
+            parsed["errors"], default=None,
+            key=lambda item: item["step_index"] if _is_int(item.get("step_index")) else -1,
+        )
         if latest_err is None:
             return None
-        err_step = latest_err.get("step_index")
-        if _is_int(err_step):
-            superseded = any(
-                _is_int(turn.get("step_index")) and turn["step_index"] > err_step
-                for turn in parsed["turns"]
-            )
-            if superseded:
-                return None
-        conv_model = latest_err.get("model") or parsed["conversation_model"]
-        classified = classify(latest_err, conversation_model=conv_model)
-        if not isinstance(classified, dict) or not classified.get("recoverable"):
-            return None
-        completed_at = latest_err.get("created_at_epoch")
-        started_at = completed_at
-        if _is_int(err_step):
-            prior_users = [
-                turn
-                for turn in parsed["turns"]
-                if turn.get("type") == "USER_INPUT"
-                and _is_int(turn.get("step_index"))
-                and turn["step_index"] <= err_step
-                and turn.get("created_at_epoch") is not None
-            ]
-            if prior_users:
-                started_at = max(prior_users, key=lambda turn: turn["step_index"])["created_at_epoch"]
-        turn_uuid = step_turn_id(conversation_id, err_step) if _is_int(err_step) and err_step >= 0 else None
-        category = classified.get("category")
-        return {
-            "thread_id": conversation_id,
-            "turn_id": turn_uuid,
-            "ordinal": err_step,
-            "status": "failed",
-            "started_at": started_at,
-            "completed_at": completed_at,
-            "conversation_model": classified.get("conversation_model", conv_model),
-            "conversation_pool": classified.get("conversation_pool", parsed["conversation_pool"]),
-            "blocked_pool": classified.get("blocked_pool", POOL_UNKNOWN),
-            "step_index": err_step,
-            "category": category,
-            "limit_type": classified.get("limit_type") or category or "unknown",
-            "reset_at": classified.get("reset_at"),
-            "uncertain": bool(classified.get("uncertain", False)),
-            # The server's RetryInfo as the least first wait of a temporary kind (domain/errors.normalize keeps it).
-            "retry_after": classified.get("retry_after"),
-        }
+        record, _, _ = passed.evaluate_error_step(
+            conversation_id, latest_err, parsed, summary, classify, allow_subagent=allow_subagent,
+        )
+        return record
 
     def latest(self, thread_id: str) -> dict | None:
         """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption."""
@@ -347,7 +261,9 @@ class AntigravitySource:
             except transcript.TranscriptTooLarge:
                 # B6: one transcript past the cap leaves its own conversation alone, not the scan of the others.
                 continue
-            record = self._failure_record_for(conversation_id, parsed, classify, conv)
+            record = self._failure_record_for(
+                conversation_id, parsed, classify, conv, allow_subagent=include_subagents
+            )
             if record is None:
                 continue
             if since is not None:
@@ -366,7 +282,7 @@ class AntigravitySource:
         classify = self._effective_classifier(None)
         summary = (self._conversation_row(thread_id, include_subagents=True)
                    if classify is errors.classify_error else None)
-        record = self._failure_record_for(thread_id, parsed, classify, summary)
+        record = self._failure_record_for(thread_id, parsed, classify, summary, allow_subagent=True)
         if record is None or record.get("turn_id") != turn_id:
             return fallback
         return {
@@ -383,10 +299,12 @@ class AntigravitySource:
         every_status: bool = False,
         known=frozenset(),
         newest=None,
-        **_kwargs,
+        deadline=None,
     ) -> dict:
-        """The watcher does not open transcripts solely to explain a skipped turn."""
-        return {"passed": [], "seen": 0}
+        """Why each failed turn `latest_failures` does not bring was passed over."""
+        return passed.passed_over(
+            self, since, before, every_status=every_status, known=known, newest=newest, deadline=deadline
+        )
 
     def diagnostic_turns(self, since, before, *, newest, deadline) -> dict:
         """Explain recent Desktop stops using the same classifier as the failure scan."""

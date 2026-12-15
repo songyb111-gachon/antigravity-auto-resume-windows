@@ -186,6 +186,12 @@ SKIP_WORDS = {
     skips.CATEGORY_OFF: "recovery of this kind is turned off in Settings",
     skips.CONVERSATION_OFF: "recovery is turned off for its conversation",
     skips.RECOVERY_OFF: "automatic recovery is off",
+    skips.INTERRUPTED_APP_RESUMES: "Antigravity resumes this interrupted turn when it starts",
+    skips.CONVERSATION_NOT_IDLE: "the conversation is still active",
+    skips.NOT_FULLY_IDLE: "the conversation is not fully idle",
+    skips.BACKGROUND_TASKS: "background tasks are still running",
+    skips.TERMINATION_NOT_ERROR: "the Desktop has not recorded an error termination",
+    skips.PROJECTION_STALE: "the Desktop's conversation history has not caught up",
 }
 # The line `skipped` writes, as the Diagnostics check reads it back (checkup.py).
 SKIP_LINE = re.compile(r"(?:thread (?P<thread>\S+): )?failed turn (?P<turn>\S+) not taken up \((?P<reason>[a-z_]+)"
