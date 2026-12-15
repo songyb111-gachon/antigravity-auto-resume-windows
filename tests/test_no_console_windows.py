@@ -626,15 +626,18 @@ with open(sys.argv[1], "a", encoding="utf-8") as answers:
                               "visible": bool(window and user.IsWindowVisible(window))}) + "\n")
 '''
 # A console program as agy.exe is, run as `agy usage --json` (until step 7 it was codex.exe run as `codex queue
-# --help` by the Codex adapter, which left the standard edition): it answers for itself, starts a program plainly,
-# as a CLI starts its own tools, and prints an answer the adapter reads.
+# --help` by the Codex adapter, which left the standard edition): it answers for itself, tries to start a program with a
+# console of its own, as agy's look for its update does, and prints an answer the adapter reads.
 STAND_IN = r'''
 import subprocess, sys
 python, leaf, answers = %r, %r, %r
 sys.argv = [leaf, answers, "agy usage --json, started by the Antigravity adapter"]
 exec(compile(open(leaf, encoding="utf-8").read(), leaf, "exec"), {"__name__": "__main__"})
-subprocess.run([python, leaf, answers, "a program agy starts plainly"])
-print("{}")
+try:
+    subprocess.run([python, leaf, answers, "a program agy starts"], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    print("started")
+except OSError as error:
+    print("refused", error.winerror)
 '''
 # Constant, as pwsh.run requires; the values arrive as environment variables.
 SCRIPT = r'''
@@ -740,8 +743,10 @@ class LiveChainTests(unittest.TestCase):
         # The host had no console: the case where a plain start would have opened a window.
         self.assertEqual(done["host"], {"console": False, "console_window": False})
         self.assertEqual(done["pwsh"], 0)
-        self.assertEqual(done["usage"], "{}", "the adapter read the stand-in's answer")
-        self.assertEqual(len(answers), 4, answers)
+        # The adapter read the stand-in's answer, and the program with a console of its own was never started
+        # (win/childless.py): where it starts, a window shows.
+        self.assertEqual(done["usage"], "refused 1816")
+        self.assertEqual(len(answers), 3, answers)
         for answer in answers:
             with self.subTest(chain=answer["chain"]):
                 # A console, so the program ran as a console program does, and no window for it:

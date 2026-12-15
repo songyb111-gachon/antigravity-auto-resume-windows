@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -16,8 +17,10 @@ from antigravity_auto_resume import config
 from antigravity_auto_resume.antigravity import (
     AntigravitySource, errors, history, paths, pools, quota, transport, usage,
 )
+from antigravity_auto_resume.domain.errors import AdapterError
 from antigravity_auto_resume.engine import Engine
 from antigravity_auto_resume.store import Store
+from antigravity_auto_resume.win import childless
 from test_antigravity_adapter import UUID_TOP_A, UUID_TOP_B, _seed_summaries_db
 
 
@@ -668,8 +671,15 @@ class _FakeChild:
 
 
 class RunAgyTests(unittest.TestCase):
-    def _run(self, child=None, error=None):
+    def _run(self, child=None, error=None, run_error=None):
         starts = []
+        self.let_run = []
+
+        def let_run(started):
+            self.let_run.append(started)
+            if run_error is not None:
+                raise run_error
+            return True
 
         def popen(*args, **kwargs):
             starts.append((args, kwargs))
@@ -677,7 +687,8 @@ class RunAgyTests(unittest.TestCase):
                 raise error
             return child
 
-        with mock.patch.object(quota.subprocess, "Popen", popen):
+        with mock.patch.object(quota.subprocess, "Popen", popen), \
+                mock.patch.object(quota.childless, "let_run", let_run):
             try:
                 return quota.run_agy(Path(r"C:\Users\Example User\agy.exe"), Path(r"C:\Example")), starts
             except quota.QuotaUnavailable as failed:
@@ -689,9 +700,9 @@ class RunAgyTests(unittest.TestCase):
         self.assertEqual(out, b"reading")
         (args, kwargs), = starts
         self.assertEqual(args[0], [r"C:\Users\Example User\agy.exe", "usage", "--json"])
-        self.assertEqual(kwargs["creationflags"], getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if os.name == "nt":
-            self.assertEqual(kwargs["creationflags"], 0x08000000)
+            self.assertEqual(kwargs["creationflags"], 0x08000000 | 0x4)      # hidden, and waiting to be let run
+        self.assertEqual(self.let_run, [child])
         self.assertIs(kwargs["stdin"], subprocess.DEVNULL)
         self.assertIs(kwargs["stdout"], subprocess.PIPE)
         self.assertIs(kwargs["shell"], False)
@@ -708,6 +719,40 @@ class RunAgyTests(unittest.TestCase):
     def test_a_failed_start_or_exit_reads_nothing(self):
         self.assertEqual(self._run(_FakeChild(code=1))[0], quota.AGY_FAILED)
         self.assertEqual(self._run(error=FileNotFoundError())[0], quota.AGY_FAILED)
+
+    def test_one_that_could_not_be_let_run_is_ended_and_reads_nothing(self):
+        child = _FakeChild(out=b"reading")
+        self.assertEqual(self._run(child, run_error=AdapterError("process_not_resumed"))[0], quota.AGY_FAILED)
+        self.assertTrue(child.killed)
+
+
+@unittest.skipUnless(os.name == "nt", "a Windows job object")
+class ChildlessTests(unittest.TestCase):
+    """`agy`'s look for its own update opens a terminal window from a program it starts (measured). Played by a Python
+    that tries to start another three ways and says how each went."""
+
+    TRIES = ("import subprocess, sys\n"
+             "for flags in (0x08000000, 0x08000008, 0x08000200):\n"
+             "    try:\n"
+             "        subprocess.Popen([sys.executable, '-I', '-c', 'pass'], creationflags=flags).wait()\n"
+             "        print('started')\n"
+             "    except OSError as error:\n"
+             "        print('refused', error.winerror)\n")
+
+    def said(self):
+        child = subprocess.Popen([sys.executable, "-I", "-c", self.TRIES], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, creationflags=0x08000000 | childless.SUSPENDED)
+        held = childless.let_run(child)
+        out, _ = child.communicate(timeout=60)
+        self.assertEqual(child.returncode, 0)
+        return held, out.decode().split()
+
+    def test_the_program_runs_and_can_start_no_other(self):
+        self.assertEqual(self.said(), (True, ["refused", "1816"] * 3))
+
+    def test_where_windows_refuses_the_job_it_runs_as_any_program(self):
+        with mock.patch.object(childless, "_hold", return_value=False):
+            self.assertEqual(self.said(), (False, ["started"] * 3))
 
 
 class LiveUsageTests(unittest.TestCase):

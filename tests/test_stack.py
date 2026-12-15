@@ -246,7 +246,7 @@ ITEM = {_q(name): item for item, names in {
                  # and what Windows says of power and of the internet, and the one power request.
                  "win.power", "win.network",
                  # and what it says of the watcher's own process and of this sign-in.
-                 "win.ownprocess", "win.apart",
+                 "win.ownprocess", "win.apart", "win.childless",
                  # and who it lets open the state folder.
                  "win.acl",
                  # and the text size it is set to, and the face its interface is set in.

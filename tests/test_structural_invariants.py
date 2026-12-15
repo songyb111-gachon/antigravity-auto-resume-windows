@@ -289,6 +289,8 @@ class ProcessTests(unittest.TestCase):
                                                         "hidden read of the quota that starts no turn",
         "antigravity_auto_resume/pwsh.py": "the one place PowerShell is run",
         "antigravity_auto_resume/control/watcher.py": "starts the watcher, detached (a lazy import in start_watcher)",
+        "antigravity_auto_resume/win/apart.py": "starts the watcher from a script that then ends, so that Antigravity's "
+                                          "quit does not take it along (run as a file of its own)",
         "antigravity_auto_resume/startup.py": "starts an entry point once more with remote debugging off, where Windows "
                                         "started it with it on (a lazy import in again_without_remote_debug)",
         "antigravity_auto_resume/ui/tray/dashboard.py": "opens the settings window from the icon",

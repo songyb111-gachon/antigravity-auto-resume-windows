@@ -145,6 +145,8 @@ LAYER = {_q(name): layer for layer, names in {
                  "win.ownprocess",
                  # and the start of a watcher that leaves no parent behind.
                  "win.apart",
+                 # and the start of a program that can start no other (the quota reading's `agy`).
+                 "win.childless",
                  # and who it lets open the state folder, asked from Diagnostics.
                  "win.acl",
                  # and the text size it is set to, which the popup, the card and the panel draw at.

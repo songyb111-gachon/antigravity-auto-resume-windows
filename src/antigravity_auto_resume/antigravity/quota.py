@@ -6,8 +6,8 @@ usage --json`: hidden, it exits 0 in about 7 s with strict UTF-8 JSON, starts no
 with the Desktop closed. `language_server agentapi` has no quota command, and the language server's own quota RPC sits
 on the hub's CSRF-protected port, which the product never uses.
 
-`agy` checks for updates at most once per 15 minutes, and that check once spawned a child pair whose grandchild owned
-a `PseudoConsoleWindow` (unmeasured whether it can show). So `agy` runs rarely: a reading, good or failed, is kept
+`agy` checks for updates at most once per 15 minutes, in a child pair whose grandchild opens a terminal window for a
+few seconds, so a reading runs it where it can start no other program (win/childless.py). And `agy` runs rarely: a reading, good or failed, is kept
 for CACHE_SECONDS, and it is taken only when the engine asks for usage, which it does only for a record at its usage
 gate or for a person's Retry now or Rescan (engine/freshness.py). It is taken on a background thread (QuotaReader),
 so the watcher's tick never waits for it.
@@ -28,6 +28,8 @@ import time
 from typing import Callable
 
 from .. import config
+from ..domain.errors import AdapterError
+from ..win import childless
 from .pools import KNOWN_POOLS, POOL_CLAUDE_GPT, POOL_GEMINI
 
 AGY_TIMEOUT = 30
@@ -94,14 +96,20 @@ def agy_path(environ: dict | None = None) -> Path | None:
 def run_agy(path: Path, cwd: Path | None = None, *, timeout: float = AGY_TIMEOUT) -> bytes:
     """Run `agy usage --json` hidden and return its stdout, or raise QuotaUnavailable.
 
-    No console window (CREATE_NO_WINDOW), no input (stdin is the null device), no shell. On timeout only this child
-    is killed, by its own handle; whatever it started is left to end with it.
+    No console window (CREATE_NO_WINDOW), no input (stdin is the null device), no shell, and no program started by it
+    in turn (win/childless.py). On timeout only this child is killed, by its own handle.
     """
     try:
         child = subprocess.Popen([str(path), "usage", "--json"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, cwd=None if cwd is None else str(cwd), shell=False,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | childless.SUSPENDED)
     except (OSError, ValueError):
+        raise QuotaUnavailable(AGY_FAILED) from None
+    try:
+        childless.let_run(child)
+    except (AdapterError, OSError):
+        child.kill()
+        child.communicate()
         raise QuotaUnavailable(AGY_FAILED) from None
     try:
         out, _ = child.communicate(timeout=timeout)
