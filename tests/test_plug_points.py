@@ -2042,7 +2042,7 @@ class StartRouteTests(unittest.TestCase):
                 with patch.object(control.Control, "_launch_watcher") as launch:
                     decision = layer._start_for_codex(dict(job))
                 launch.assert_not_called()
-                self.assertEqual(decision, "not started: this Codex ends what its plugins start")
+                self.assertEqual(decision, "not started: this Antigravity ends what its plugins start")
                 self.assertEqual(plug.asked, [("start_route", (job,))])
 
     def test_a_named_route_is_carried_out_outside_the_job(self):

@@ -727,7 +727,7 @@ def preview_host() -> str:
                               "style": continuation.style_from(values),
                               "source": continuation.source_for(category, values),
                               "text": text, "refusal": None}
-    return ("<script>window.__CAR_PREVIEWS__=%s;window.openai={callTool:function(name,args){"
+    return ("<script>window.__CAR_PREVIEWS__=%s;window.autoResumeHost={callTool:function(name,args){"
             "if(name==='preview_recovery_message'&&args&&window.__CAR_PREVIEWS__[args.category])"
             "{return Promise.resolve({structuredContent:{preview:window.__CAR_PREVIEWS__[args.category]}});}"
             "return new Promise(function(){});}};</script>"

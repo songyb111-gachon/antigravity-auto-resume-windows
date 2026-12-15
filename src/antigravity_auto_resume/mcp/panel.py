@@ -1,4 +1,4 @@
-"""The settings panel Codex renders inside the conversation.
+"""The settings panel Antigravity renders inside the conversation.
 
 One self-contained page: no network, no CDN, no framework, no fonts to fetch. A widget
 that reaches for a script it cannot load is a blank rectangle, and this one has to work
@@ -27,7 +27,7 @@ continuation settings. Two things about those are structural rather than stylist
   continuation of its own.
 
 v0.6.4 added the Theme setting and v0.6.6 the panel's own beside it, which the panel applies to
-itself - Light or Dark stamp `data-theme` on the root, following Codex stamps nothing - and it
+itself - Light or Dark stamp `data-theme` on the root, following Antigravity stamps nothing - and it
 speaks a newly saved Interface language at once, from every language's words for this page,
 which ship with it. An on/off setting is a switch when it turns something that runs on or
 off and a check box when it picks items of a list, as in the Windows Dashboard. A switch or a
@@ -40,7 +40,7 @@ the select, which stays underneath as the value. Since v0.6.6 the scroll bar is 
 And controls move when they change, on brand's one time and one curve: a switch's knob glides and
 its track cross-fades, a check box fades its fill and mark, a list rises into place - none of it
 with less motion or in High Contrast, and a switch that asks first moves once it is answered.
-It also shows the Codex Compatibility Registry as the Dashboard's Diagnostics page does, folded and
+It also shows the Antigravity Compatibility Registry as the Dashboard's Diagnostics page does, folded and
 read-only (`renderCompatibility`): codes in, words out, and no way to refresh the data from here.
 Its tiles - a waiting task, the master switch - stand on their cards as the popup's task tiles do
 (`tile_elevation`), and a line of Korean breaks between words and one of Japanese between phrases.
@@ -49,7 +49,7 @@ v0.6.10 draws it in the stored Design - Soft, Classic or Plain - stamped on the 
 with every design's properties in the stylesheet (`brand.css_design_blocks`) and its marks beside them
 (`design_rules`); and it follows the product's own Reduce motion as well as the host's, the one thing
 that holds its motion in any design. It draws in both and edits neither: both are the Dashboard's to
-change, not Codex's (mcp.tools.PANEL_APPEARANCE).
+change, not Antigravity's (mcp.tools.PANEL_APPEARANCE).
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def _asset(name: str) -> str:
 
     Universal newlines, on purpose. `.gitattributes` checks every text file out with CRLF and
     the release archive packs it that way, so on an installed copy these two have CRLF on
-    disk - while the page they are served in has always carried LF, and the replies Codex
+    disk - while the page they are served in has always carried LF, and the replies Antigravity
     receives are held to the byte by `tests/golden/`. Opening these with `newline=""` would
     change what every installed copy serves and nothing that builds one.
     """
@@ -203,7 +203,7 @@ def panel_catalogs() -> dict:
     """Every offered language's words for this page, and only this page's (a HELD one is never spoken).
 
     So a language chosen in the panel is spoken as soon as the save is confirmed, rather than
-    the next time Codex opens the panel. Each catalog is English with that language layered
+    the next time Antigravity opens the panel. Each catalog is English with that language layered
     over it, exactly as `l10n.catalog` gives it to every other surface.
     """
     names, prefixes = panel_keys()
@@ -272,7 +272,7 @@ def day_data(look) -> dict:
 def settings_page(data=None, theme=None, design=None, text=None, face=None, day=None) -> str:
     """The panel as one HTML document.
 
-    ``data`` is only ever used for a preview: in Codex the values arrive from the tool
+    ``data`` is only ever used for a preview: in Antigravity the values arrive from the tool
     result, so the served page carries no settings of its own and cannot go stale
     between being read and being shown.
 
@@ -283,7 +283,7 @@ def settings_page(data=None, theme=None, design=None, text=None, face=None, day=
     ``face`` stands in Windows' UI font (typeface_style, v0.6.11), which is asked each time
     the page is served unless one is given.
     """
-    # The vocabulary always ships, seed data or not. In Codex the values arrive from the
+    # The vocabulary always ships, seed data or not. In Antigravity the values arrive from the
     # tool result, but the page still has to know what to call them - and the panel must
     # not choose the language for itself. A product that speaks Korean in its
     # notifications and English in its settings panel has picked the worst of both, so
@@ -305,7 +305,7 @@ def settings_page(data=None, theme=None, design=None, text=None, face=None, day=
     if data is not None:
         seed = "<script>window.__ANTIGRAVITY_AUTO_RESUME__=%s;</script>" % _script_json(data)
     # `theme` pins the colour scheme instead of following the host or the stored Theme.
-    # Codex never passes it - inside Codex the panel follows its own theme, or the Theme's
+    # Antigravity never passes it - inside Antigravity the panel follows its own theme, or the Theme's
     # while that is Same as Theme, or the host - and the documentation capture does, because a
     # screenshot whose theme depends on whichever machine ran the build is not a
     # deterministic artefact. `data-theme-pinned` tells the script to leave it alone.

@@ -44,9 +44,13 @@ class RelayHolderTests(unittest.TestCase):
 
     def test_upgrade_and_uninstall_wait_for_the_relay_then_can_be_retried(self):
         relay = '"%s" -I -B run_relay.py "app src"' % self.pythonw
-        for mode, next_step in (("upgrade", "copy"), ("uninstall", "removal")):
-            with self.subTest(mode=mode):
-                held = self.probe(mode, relay)
+        # The server of the plugin's tools and panel, with its script's path quoted as Windows needs and without.
+        server = '"%s" -I -B -X disable-remote-debug "C:\\a b\\mcp\\run_mcp.py" "app src" --home "C:\\a b"' % self.pythonw
+        plain = '%s -I -B -X disable-remote-debug C:\\ab\\mcp\\run_mcp.py C:\\src --home C:\\ab' % "pythonw.exe"
+        for mode, next_step, command in (("upgrade", "copy", relay), ("uninstall", "removal", relay),
+                                         ("upgrade", "copy", server), ("uninstall", "removal", plain)):
+            with self.subTest(mode=mode, command=command):
+                held = self.probe(mode, command)
                 self.assertEqual(held.returncode, 1, held.stdout + held.stderr)
                 self.assertIn("Close Antigravity", held.stdout)
                 self.assertNotIn("reached " + next_step, held.stdout)
@@ -57,6 +61,7 @@ class RelayHolderTests(unittest.TestCase):
 
     def test_upgrade_spares_a_watcher_and_a_relay_from_another_installation(self):
         for command, other in (("pythonw.exe -I -B watcher_launcher.py", False),
+                               ("pythonw.exe -I -B -X disable-remote-debug C:\\x\\run_mcp.py", False),
                                ("pythonw.exe -I -B run_relay.py", True)):
             with self.subTest(command=command):
                 done = self.probe("upgrade", command, other)

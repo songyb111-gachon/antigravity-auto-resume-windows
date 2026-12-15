@@ -1,13 +1,13 @@
-"""The settings panel beside a conversation, in the Codex app's right side panel (v0.6.14).
+"""The settings panel as an MCP App: where Antigravity opens it, and what its page does there.
 
-The Codex app shows an MCP tool's page in a conversation inline or "fullscreen", and in a conversation
-its fullscreen is the right side panel; a tool that declares a `thread` entrypoint is offered in that
-side panel's New tab, under More tools..., and the tab calls it with no arguments. So the panel's tool
-declares that entrypoint and nothing else new: the one tool, the one entrypoint, the template Codex
-needs (a `ui://` resource), and arguments the tab's empty call satisfies.
+Antigravity's desktop app draws an MCP tool's page (2.34.0 and later) from a `ui://` resource of type
+`text/html;profile=mcp-app`, named in the tool's `_meta.ui.resourceUri`. A tool that declares entry points is opened
+by hand - `aux_pane`, the side panel beside a conversation, and `global`, a full page from the left sidebar - and is
+called with no arguments and no model turn; it is never drawn in the conversation itself. So the panel's tool
+declares those two and nothing else, and its arguments are ones an empty call satisfies.
 
-Whether the Codex app does what its bundle says is measured on a real machine (MP1-MP3, the advanced
-edition's harness); these hold what this product declares.
+Whether the app does what its documentation says is measured on a real machine (plans' Check 10); these hold what
+this product declares. How the page speaks to the app is tests/test_mcp_app_host.py's.
 """
 from __future__ import annotations
 
@@ -29,7 +29,9 @@ from antigravity_auto_resume.mcp import panel as mcpui, server as mcp_server, to
 import test_mcpui_v064 as panelpage  # noqa: E402
 from test_mcpui_v063 import RULES  # noqa: E402
 
-ENTRYPOINT_TYPES = ("thread", "global", "settings", "file")
+ENTRYPOINT_TYPES = ("aux_pane", "global", "file")
+PLACES = [{"type": "aux_pane", "title": "Auto Resume"}, {"type": "global", "title": "Auto Resume"}]
+ANTIGRAVITY_UI = "com.google.antigravity/ui"
 NODE = shutil.which("node")
 ENGLISH = l10n.catalog("en")
 say = panelpage.say
@@ -37,7 +39,7 @@ say = panelpage.say
 
 class StubControl:
     """Just what the server asks of a control to list its tools and serve its page: no installation,
-    no Codex home, no registry - nothing is read or started."""
+    no Antigravity home, no registry - nothing is read or started."""
     plug = types.SimpleNamespace(null=True)
 
     def get_settings(self):
@@ -57,34 +59,34 @@ def listed() -> dict:
 
 
 def entrypoints(tool) -> list:
-    ui = (tool.get("_meta") or {}).get("openai/ui")
+    ui = (tool.get("_meta") or {}).get(ANTIGRAVITY_UI)
     return list(ui.get("entrypoints", [])) if isinstance(ui, dict) else []
 
 
 class EntrypointTests(unittest.TestCase):
-    def test_open_settings_offers_itself_to_a_conversations_side_panel(self):
-        self.assertEqual(listed()["open_settings"]["_meta"]["openai/ui"], {"entrypoints": [{"type": "thread"}]})
-        self.assertEqual(list(tools.SIDE_PANEL_ENTRYPOINTS), [{"type": "thread"}])
+    def test_open_settings_opens_beside_a_conversation_and_as_a_full_page(self):
+        self.assertEqual(listed()["open_settings"]["_meta"][ANTIGRAVITY_UI], {"entrypoints": PLACES})
+        self.assertEqual([dict(entry) for entry in tools.PANEL_ENTRYPOINTS], PLACES)
 
-    def test_nothing_else_in_its_meta_changed(self):
-        meta = listed()["open_settings"]["_meta"]
-        self.assertEqual(set(meta), {"openai/outputTemplate", "openai/toolInvocation/invoking",
-                                     "openai/toolInvocation/invoked", "openai/ui"})
-        self.assertEqual(meta["openai/outputTemplate"], tools.SETTINGS_UI)
+    def test_its_meta_names_the_page_and_where_it_opens_and_nothing_of_another_host(self):
+        self.assertEqual(listed()["open_settings"]["_meta"],
+                         {"ui": {"resourceUri": tools.SETTINGS_UI}, ANTIGRAVITY_UI: {"entrypoints": PLACES}})
+        self.assertNotIn("openai", json.dumps([listed(), converse({"jsonrpc": "2.0", "id": 1,
+                                                                   "method": "resources/list"})]))
 
-    def test_its_template_is_a_ui_resource_as_codex_requires_of_an_entrypoint(self):
-        """Codex drops an entrypoint whose tool's template does not start with ui://: the tool that declares one -
-        open_settings, and only it - has such a template."""
+    def test_its_page_is_a_ui_resource_the_server_lists(self):
         tools_listed = listed()
         offered = [name for name, tool in tools_listed.items() if entrypoints(tool)]
         self.assertEqual(offered, ["open_settings"])
-        for name in offered:
-            self.assertTrue(tools_listed[name]["_meta"]["openai/outputTemplate"].startswith("ui://"))
+        (reply,) = converse({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
+        uri = tools_listed["open_settings"]["_meta"]["ui"]["resourceUri"]
+        self.assertTrue(uri.startswith("ui://"))
+        self.assertIn(uri, [resource["uri"] for resource in reply["result"]["resources"]])
 
-    def test_the_side_panel_tab_can_call_it_with_nothing_and_it_only_reads(self):
-        """The tab calls the tool itself, with {}: the tool offered to it - open_settings - takes no argument, needs
-        none, changes nothing."""
-        (tool,) = [tool for tool in listed().values() if {"type": "thread"} in entrypoints(tool)]
+    def test_the_app_can_call_it_with_nothing_and_it_only_reads(self):
+        """Opened by hand, the app calls the tool itself, with {}: open_settings takes no argument, needs none and
+        changes nothing."""
+        (tool,) = [tool for tool in listed().values() if entrypoints(tool)]
         self.assertEqual(tool["name"], "open_settings")
         self.assertEqual(tool["inputSchema"], {"type": "object", "properties": {}, "additionalProperties": False})
         self.assertNotIn("required", tool["inputSchema"])
@@ -97,23 +99,22 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(reply["result"], answered)
         opened.assert_called_once_with({})
 
-    def test_no_other_tool_has_an_entrypoint_and_none_reaches_anywhere_else(self):
-        """Only the panel's tool, and only beside a conversation: no global sidebar destination, no
-        page in Codex's settings, no file opener."""
+    def test_no_other_tool_has_an_entrypoint_and_none_opens_files(self):
+        """Only the panel's tool, beside a conversation and as a full page: it is no viewer of a file type."""
         offered = {name: entrypoints(tool) for name, tool in listed().items() if entrypoints(tool)}
-        self.assertEqual(offered, {"open_settings": [{"type": "thread"}]})
-        for tool in tools.TOOLS:
-            for entry in entrypoints(tool):
-                self.assertIn(entry.get("type"), ENTRYPOINT_TYPES)
-                self.assertEqual(entry, {"type": "thread"})
+        self.assertEqual(offered, {"open_settings": PLACES})
+        for entry in PLACES:
+            self.assertIn(entry["type"], ENTRYPOINT_TYPES)
+            self.assertNotEqual(entry["type"], "file")
 
     def test_the_declaration_is_a_copy_a_reply_cannot_change(self):
         tool = next(tool for tool in tools.TOOLS if tool["name"] == "open_settings")
-        tool["_meta"]["openai/ui"]["entrypoints"][0]["type"] = "changed"
+        entry = tool["_meta"][ANTIGRAVITY_UI]["entrypoints"][0]
+        entry["type"] = "changed"
         try:
-            self.assertEqual(list(tools.SIDE_PANEL_ENTRYPOINTS), [{"type": "thread"}])
+            self.assertEqual([dict(entry) for entry in tools.PANEL_ENTRYPOINTS], PLACES)
         finally:
-            tool["_meta"]["openai/ui"]["entrypoints"][0]["type"] = "thread"
+            entry["type"] = "aux_pane"
 
 
 def read_page() -> dict:
@@ -125,42 +126,29 @@ def read_page() -> dict:
     return item
 
 
-class DisplayModeTests(unittest.TestCase):
-    """The page tells Codex it may be shown in the conversation or beside it - in the conversation first.
-    The Codex app reads both from the resources/read item's `_meta["openai/ui"]`; a page that names its
-    modes and no preferred one starts beside the chat there."""
+class PageResourceTests(unittest.TestCase):
+    """The page as the app fetches it: one document of the MCP Apps type, asking for nothing more."""
 
-    def test_the_page_says_it_can_sit_in_the_conversation_or_beside_it_in_the_conversation_first(self):
-        self.assertEqual(read_page()["_meta"], {"openai/ui": {"availableDisplayModes": ["inline", "fullscreen"],
-                                                              "preferredDisplayMode": "inline"}})
-
-    def test_a_preferred_mode_is_one_of_its_modes_and_is_said_whenever_they_are(self):
-        ui = read_page()["_meta"]["openai/ui"]
-        self.assertTrue(ui["availableDisplayModes"])
-        self.assertIn(ui["preferredDisplayMode"], ui["availableDisplayModes"])
-        self.assertEqual(tools.PANEL_PREFERRED_MODE, "inline", "beside the chat by default waits for MP2")
-
-    def test_picture_in_picture_is_not_offered(self):
-        """The Codex app never shows a page in pip, so the page does not ask for it."""
-        self.assertNotIn("pip", read_page()["_meta"]["openai/ui"]["availableDisplayModes"])
-        self.assertEqual(set(tools.PANEL_DISPLAY_MODES), {"inline", "fullscreen"})
-
-    def test_it_is_still_the_same_skybridge_page_and_the_listing_is_unchanged(self):
-        """The page's item gained its display modes and nothing else: the same page, the same type, the same list."""
+    def test_it_is_one_mcp_app_document_that_asks_for_no_domain_and_no_permission(self):
         item = read_page()
-        self.assertEqual(set(item), {"uri", "mimeType", "text", "_meta"})
-        self.assertEqual(set(item["_meta"]), {"openai/ui"})
-        self.assertEqual((item["uri"], item["mimeType"], item["text"]),
-                         (tools.SETTINGS_UI, "text/html+skybridge", "<!doctype html>"))
+        self.assertEqual(item, {"uri": tools.SETTINGS_UI, "mimeType": "text/html;profile=mcp-app",
+                                "text": "<!doctype html>"})
         (reply,) = converse({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
         self.assertEqual(reply["result"]["resources"], [{
             "uri": tools.SETTINGS_UI, "name": "Antigravity Auto Resume settings",
-            "description": "The settings panel shown by open_settings.", "mimeType": "text/html+skybridge"}])
+            "description": "The settings panel shown by open_settings.", "mimeType": "text/html;profile=mcp-app"}])
+
+    def test_the_page_carries_everything_it_needs(self):
+        """The app refuses every connection a page did not ask for: the page must not need one."""
+        served = mcpui.settings_page()
+        self.assertLess(len(served.encode("utf-8")), 10 * 1024 * 1024, "the app's limit for one document")
+        self.assertNotRegex(served, r"""(?:src|href)=["']?https?:""")
+        self.assertNotRegex(served, r"""url\(["']?https?:""")
 
 
 # ------------------------------------------------------------------------------ the page in Node
 # The panel's own script in the stand-in document of test_mcpui_v064. Its host is the one `stored()` makes
-# there, given what the Codex app adds to it - requestDisplayMode, displayMode - after `stored()` has made it
+# there, given what a host that can move the page adds to it - requestDisplayMode, displayMode - after `stored()` has made it
 # (run_page's `host`), and listeners the test can fire: the stand-in's window and document have none.
 LISTENERS = r"""
 var LISTENED = {};
@@ -174,14 +162,14 @@ function fire(where, type, detail) {
 
 
 def host(mode="inline", request=True, answer="{mode: 'fullscreen'}"):
-    """What the Codex app adds to the page's host: the mode it says the page is shown in, and a
+    """What a host that can move the page adds: the mode it says the page is shown in, and a
     requestDisplayMode that records each request and answers `answer` (a JavaScript expression; a
     rejection is `Promise.reject(new Error('no'))`)."""
     lines = ["var MODES = [];"]
     if mode is not None:
-        lines.append("window.openai.displayMode = %s;" % json.dumps(mode))
+        lines.append("window.autoResumeHost.displayMode = %s;" % json.dumps(mode))
     if request:
-        lines.append("window.openai.requestDisplayMode = function (args) { MODES.push(args); return Promise.resolve(%s); };"
+        lines.append("window.autoResumeHost.requestDisplayMode = function (args) { MODES.push(args); return Promise.resolve(%s); };"
                      % answer)
     return "\n".join(lines)
 
@@ -203,7 +191,7 @@ function shown() { var b = beside(); return b ? (b.hidden ? 'hidden' : 'shown') 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
 class BesideButtonTests(unittest.TestCase):
     """Open beside the chat: offered only where the host can move the page and says it is inline, at
-    the save bar's leading edge, asking only from its click, and gone for good once Codex keeps it."""
+    the save bar's leading edge, asking only from its click, and gone for good once the host keeps it."""
 
     def test_it_is_offered_where_the_host_can_move_an_inline_page_first_in_the_save_bar(self):
         seen = page(SAVEBAR + say("""{shown: shown(), first: savebar().children[0] === beside(),
@@ -222,10 +210,10 @@ class BesideButtonTests(unittest.TestCase):
     def test_without_a_host_there_is_nothing_to_offer(self):
         """A host that can move the page and says it is inline, but cannot be called, is no host: no button - where
         the same host with callTool offers it."""
-        seen = page(SAVEBAR + say("shown()"), extra="window.openai = {requestDisplayMode: function () {}, "
+        seen = page(SAVEBAR + say("shown()"), extra="window.autoResumeHost = {requestDisplayMode: function () {}, "
                                                      "displayMode: 'inline'};")
         self.assertEqual(seen, "absent")
-        seen = page(SAVEBAR + say("shown()"), extra="window.openai = {requestDisplayMode: function () {}, "
+        seen = page(SAVEBAR + say("shown()"), extra="window.autoResumeHost = {requestDisplayMode: function () {}, "
                                                      "displayMode: 'inline', callTool: function () {"
                                                      " return new Promise(function () {}); }};")
         self.assertEqual(seen, "shown")
@@ -239,18 +227,18 @@ class BesideButtonTests(unittest.TestCase):
         for answer in ("{mode: 'inline'}", "Promise.reject(new Error('no'))", "undefined"):
             with self.subTest(answer=answer):
                 seen = page(SAVEBAR + """beside().onclick(); await settle(); var note = footerNote().textContent;
-                    var after = shown(); render(); fire('window', 'openai:set_globals', {globals: {displayMode: 'inline'}});"""
+                    var after = shown(); render(); fire('window', 'auto-resume:host-changed', {globals: {displayMode: 'inline'}});"""
                             + say("{note: note, after: after, redrawn: shown(), modes: MODES.length}"), answer=answer)
                 self.assertEqual(seen, {"note": ENGLISH["panel.beside_refused"], "after": "hidden",
                                         "redrawn": "absent", "modes": 1})
-        self.assertEqual(ENGLISH["panel.beside_refused"], "Codex kept the panel here.")
+        self.assertEqual(ENGLISH["panel.beside_refused"], "Antigravity kept the panel here.")
 
     def test_the_page_never_asks_by_itself(self):
         """Offered, the button asks only when pressed: drawing, the host's changes and coming back ask nothing -
         and the press that follows is the one request."""
-        seen = page(SAVEBAR + """var offered = shown(); render(); fire('window', 'openai:set_globals', {globals: {}});
-            window.openai.displayMode = 'fullscreen'; fire('window', 'openai:set_globals', {globals: {}});
-            window.openai.displayMode = 'inline'; fire('window', 'openai:set_globals', {globals: {}});
+        seen = page(SAVEBAR + """var offered = shown(); render(); fire('window', 'auto-resume:host-changed', {globals: {}});
+            window.autoResumeHost.displayMode = 'fullscreen'; fire('window', 'auto-resume:host-changed', {globals: {}});
+            window.autoResumeHost.displayMode = 'inline'; fire('window', 'auto-resume:host-changed', {globals: {}});
             fire('window', 'focus'); fire('document', 'visibilitychange'); await settle();
             var asked = MODES.slice(); beside().onclick(); await settle();"""
                     + say("{offered: offered, asked: asked, pressed: MODES}"))
@@ -258,9 +246,9 @@ class BesideButtonTests(unittest.TestCase):
 
     def test_a_change_of_mode_shows_or_hides_it_in_place(self):
         seen = page(SAVEBAR + """var drawn = ROOT_NODE.children[0], button = beside(), seen = [shown()];
-            window.openai.displayMode = 'fullscreen'; fire('window', 'openai:set_globals', {globals: {displayMode: 'fullscreen'}});
+            window.autoResumeHost.displayMode = 'fullscreen'; fire('window', 'auto-resume:host-changed', {globals: {displayMode: 'fullscreen'}});
             seen.push(shown());
-            window.openai.displayMode = 'inline'; fire('window', 'openai:set_globals', {globals: {displayMode: 'inline'}});
+            window.autoResumeHost.displayMode = 'inline'; fire('window', 'auto-resume:host-changed', {globals: {displayMode: 'inline'}});
             seen.push(shown());"""
                     + say("{seen: seen, same: ROOT_NODE.children[0] === drawn && beside() === button}"))
         self.assertEqual(seen, {"seen": ["shown", "hidden", "shown"], "same": True})
@@ -289,15 +277,15 @@ class BesideButtonTests(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
 class LateResultTests(unittest.TestCase):
-    """The side panel's tab calls the tool itself, and Codex may hand the page its result after the page
+    """The side panel's tab calls the tool itself, and the app may hand the page its result after the page
     has started: a page with nothing to draw from takes it when the host says it changed."""
 
     EMPTY = "window.__ANTIGRAVITY_AUTO_RESUME__ = undefined;"
 
     def test_a_result_that_arrives_after_the_page_started_is_drawn(self):
-        for given in ("window.openai.toolOutput = window.LATE; fire('window', 'openai:set_globals', {globals: {}});",
-                      "fire('window', 'openai:set_globals', {globals: {toolOutput: window.LATE}});",
-                      "window.openai.toolOutput = JSON.stringify(window.LATE); fire('window', 'openai:set_globals', {globals: {}});"):
+        for given in ("window.autoResumeHost.toolOutput = window.LATE; fire('window', 'auto-resume:host-changed', {globals: {}});",
+                      "fire('window', 'auto-resume:host-changed', {globals: {toolOutput: window.LATE}});",
+                      "window.autoResumeHost.toolOutput = JSON.stringify(window.LATE); fire('window', 'auto-resume:host-changed', {globals: {}});"):
             with self.subTest(given=given):
                 seen = page(SAVEBAR + "var before = ROOT_NODE.textContent; " + given + " await settle();"
                             + say("{before: before, drawn: !!savebar(), offered: shown()}"),
@@ -307,14 +295,14 @@ class LateResultTests(unittest.TestCase):
     def test_nothing_that_is_not_a_result_is_drawn_and_a_drawn_page_is_not_replaced(self):
         """Text that is not JSON and a list are not a result: the empty page stays empty - and draws the result
         handed to it after them."""
-        seen = page(SAVEBAR + """fire('window', 'openai:set_globals', {globals: {toolOutput: 'not json'}});
-            fire('window', 'openai:set_globals', {globals: {toolOutput: [1, 2]}}); var empty = ROOT_NODE.textContent;
-            fire('window', 'openai:set_globals', {globals: {toolOutput: window.LATE}}); await settle();"""
+        seen = page(SAVEBAR + """fire('window', 'auto-resume:host-changed', {globals: {toolOutput: 'not json'}});
+            fire('window', 'auto-resume:host-changed', {globals: {toolOutput: [1, 2]}}); var empty = ROOT_NODE.textContent;
+            fire('window', 'auto-resume:host-changed', {globals: {toolOutput: window.LATE}}); await settle();"""
                     + say("{empty: empty, drawn: !!savebar()}"),
                     extra=self.EMPTY + " window.LATE = %s;" % json.dumps(panelpage.snapshot()))
         self.assertEqual(seen, {"empty": ENGLISH["panel.unavailable"], "drawn": True})
         seen = page(SAVEBAR + """var drawn = ROOT_NODE.children[0];
-            fire('window', 'openai:set_globals', {globals: {toolOutput: {status: {}, settings: {}, pending: []}}});"""
+            fire('window', 'auto-resume:host-changed', {globals: {toolOutput: {status: {}, settings: {}, pending: []}}});"""
                     + say("ROOT_NODE.children[0] === drawn"))
         self.assertIs(seen, True)
 
@@ -336,8 +324,8 @@ function ANSWER() {
   return Promise.resolve({structuredContent: fresh, content: []});
 }
 var HOLD = false;
-var served = window.openai.callTool;
-window.openai.callTool = function (name, args) {
+var served = window.autoResumeHost.callTool;
+window.autoResumeHost.callTool = function (name, args) {
   if (name !== 'open_settings') return served(name, args);
   READS.push(args);
   if (!HOLD) return ANSWER();
@@ -414,7 +402,7 @@ class ReadAgainTests(unittest.TestCase):
         self.assertEqual(seen, 1)
 
     def test_in_the_conversation_it_does_not_read_again(self):
-        """Inline, the conversation's own item is the page Codex keeps; only beside the chat is it read again - the
+        """Inline, the conversation's own item is the page the host keeps; only beside the chat is it read again - the
         same return there reads once."""
         for mode, reads in (("inline", 0), (None, 0), ("fullscreen", 1)):
             with self.subTest(mode=mode):
@@ -562,7 +550,7 @@ class ReadAgainTests(unittest.TestCase):
             fire('document', 'visibilitychange'); await settle();"""
                     + say("{modes: MODES, asked: ASKED_AT !== asked, reading: READING,"
                           " readonly: ROOT_NODE.textContent.indexOf(S['panel.readonly']) >= 0}"),
-                    mode="fullscreen", extra="window.openai = {requestDisplayMode: function (a) { MODES.push(a); },"
+                    mode="fullscreen", extra="window.autoResumeHost = {requestDisplayMode: function (a) { MODES.push(a); },"
                                              " displayMode: 'fullscreen'};")
         self.assertEqual(seen, {"modes": [], "asked": False, "reading": False, "readonly": True})
         seen = beside_page("""var asked = ASKED_AT; NOW = 4102444800000; fire('window', 'focus');

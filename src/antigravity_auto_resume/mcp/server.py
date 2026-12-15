@@ -1,8 +1,8 @@
-"""An MCP server so the product can be managed from inside Codex.
+"""An MCP server so the product can be managed from inside Antigravity.
 
 What this is: a typed front end. Every tool here calls the same validated control layer
-the command line, the Codex skill and the settings window call, so a value set from a
-Codex conversation is the same value the window shows.
+the command line, the Antigravity skill and the settings window call, so a value set from an
+Antigravity conversation is the same value the window shows.
 
 What this is deliberately not:
 
@@ -13,12 +13,12 @@ What this is deliberately not:
   attempt forward; it does not decide whether that attempt happens.
 * **Not a second database.** Nothing here writes SQL or reads the state file directly.
 
-This server starts nothing. v0.6.9 measured whether it could start the watcher when Codex starts
-it - Codex runs each MCP server in a job object with KILL_ON_JOB_CLOSE and no breakaway, and every
-watcher started there died with the server seconds later - so `Control.start_for_codex` refuses and
-records what the job said. No surface offers the setting it would have read. What a person or a
-model asks for with `start_watcher` is started, in that same job, and since v0.6.10 the reply says
-it lasts only until Codex ends this server rather than reporting a lasting start.
+This server starts nothing by itself. An app may run each MCP server in a job object that ends what the
+server started (v0.6.9 measured that of Codex), and a watcher started there would die with the server, so
+`Control.start_for_codex` - the start the app's own opening would ask for - refuses in such a job and records
+what the job said. No surface offers the setting it would have read. What a person or a model asks for with
+`start_watcher` is started, and the job is read each time: where it ends what it holds, the reply says the
+watcher lasts only until Antigravity ends this server rather than reporting a lasting start.
 
 The safety consequence matters more than the architecture: a model driving these tools
 cannot make recovery less careful. It cannot retry an unclassified failure, resolve a
@@ -46,8 +46,7 @@ from ..control import Control, ControlError
 from ..control.codexstart import CONFIRM_SECONDS
 from ..domain.plug import DEFER, Surface
 from ..settings import DASHBOARD_ONLY
-from .tools import (PANEL_DISPLAY_MODES, PANEL_PREFERRED_MODE, RESOURCES, SETTINGS_UI, TOOLS, plugged_tools,
-                    settings_schema)
+from .tools import APP_MIME, RESOURCES, SETTINGS_UI, TOOLS, plugged_tools, settings_schema
 
 
 
@@ -56,8 +55,8 @@ PATH_SETTINGS = frozenset({"codex_exe"})
 
 
 def _no_homes(value):
-    """`value` with the Codex homes taken out of every settings mapping in it (v0.6.15-beta): their folders
-    are paths, which may hold the Windows user name, and this reply is part of what Codex sends on. A record's
+    """`value` with the Antigravity homes taken out of every settings mapping in it (v0.6.15-beta): their folders
+    are paths, which may hold the Windows user name, and this reply is part of what Antigravity sends on. A record's
     home is said by its alias alone (control/records.py). For the same reason a path setting (PATH_SETTINGS,
     v0.6.18) says only "<set>", or None for none: it is written in the Dashboard alone, never here."""
     if isinstance(value, dict):
@@ -77,7 +76,7 @@ class UnknownName(LookupError):
 PROTOCOL_VERSION = "2025-06-18"
 SUPPORTED_PROTOCOLS = (PROTOCOL_VERSION, "2025-03-26", "2024-11-05")
 SERVER_NAME = "antigravity-auto-resume"
-# How long a finished server waits for its start-with-Codex launch (control.start_for_codex),
+# How long a finished server waits for its start-with-the-app launch (control.start_for_codex),
 # and never more: the thread is a daemon, so once the grace is up the interpreter does not wait
 # for it at exit. Without that, the advanced WMI route's PowerShell runs on this thread under a
 # 30 s timeout (advanced control/codexstart.py), and a finished server process could linger for
@@ -223,11 +222,10 @@ class Server:
             raise UnknownName("unknown resource")
         from .panel import settings_page
         l10n.set_preference(self.control.get_settings().get("interface_language"))
-        # v0.6.14: where Codex may show it - in the conversation first, or beside it (tools.PANEL_DISPLAY_MODES).
-        return {"contents": [{"uri": SETTINGS_UI, "mimeType": "text/html+skybridge",
-                              "text": settings_page(day=brand.day_look_at(time.time())),
-                              "_meta": {"openai/ui": {"availableDisplayModes": list(PANEL_DISPLAY_MODES),
-                                                      "preferredDisplayMode": PANEL_PREFERRED_MODE}}}]}
+        # Where it opens is the tool's to say (tools.PANEL_ENTRYPOINTS). The page loads nothing, so it asks for no
+        # domain and no permission: the app's own default, which refuses every connection, is what it runs under.
+        return {"contents": [{"uri": SETTINGS_UI, "mimeType": APP_MIME,
+                              "text": settings_page(day=brand.day_look_at(time.time()))}]}
 
     # ---------------------------------------------------------------------- tools
     @staticmethod
@@ -242,8 +240,8 @@ class Server:
         settings panel could do nothing but frame an English sentence in Korean.
 
         Nothing else goes in. A code from a closed set is a machine value that carries no
-        content of its own - free text here would, and this reply is part of what Codex
-        sends on.
+        content of its own - free text here would, and this reply is part of what
+        Antigravity sends on.
         """
         return {"isError": True, "content": [{"type": "text", "text": message}],
                 "structuredContent": {"error_code": code}}
@@ -342,7 +340,7 @@ class Server:
             "on" if status["enabled"] else "paused",
             {True: "running", False: "not running"}.get(status["watcher_running"], "in an unknown state"),
             status["pending"]))
-        return self._reply(summary, data, meta={"openai/outputTemplate": SETTINGS_UI})
+        return self._reply(summary, data)
 
     def _tool_get_status(self, _arguments) -> dict:
         status = self._status()
@@ -362,15 +360,15 @@ class Server:
     def _tool_update_settings(self, arguments) -> dict:
         if not arguments:
             raise ControlError("name at least one setting to change")
-        # v0.6.15-beta: the Codex homes are the Dashboard's alone, refused by name whatever a schema offers.
+        # v0.6.15-beta: the Antigravity homes are the Dashboard's alone, refused by name whatever a schema offers.
         dashboard = sorted(set(arguments) & DASHBOARD_ONLY)
         if dashboard:
-            raise ControlError("not changeable from Codex: %s" % ", ".join(dashboard))
+            raise ControlError("not changeable from Antigravity: %s" % ", ".join(dashboard))
         # The schema already omits them; a client that ignores the schema is refused here.
         offered = set(settings_schema()["properties"])
         refused = sorted(set(arguments) - offered)
         if refused:
-            raise ControlError("not changeable from Codex: %s" % ", ".join(refused))
+            raise ControlError("not changeable from Antigravity: %s" % ", ".join(refused))
         values = self.control.update_settings(arguments)
         return self._reply("Updated %s." % ", ".join(sorted(arguments)), {"settings": values})
 
@@ -382,7 +380,7 @@ class Server:
             allowed = {"interface_language", "continuation_language", "continuation_style",
                        "custom_message_mode"}
             if set(changes) - allowed:
-                raise ControlError("only language and style can be previewed from Codex")
+                raise ControlError("only language and style can be previewed from Antigravity")
         preview = self.control.preview_continuation(arguments.get("category"), changes)
         return self._reply(preview["text"], {"preview": preview})
 
@@ -396,7 +394,7 @@ class Server:
                            result)
 
     def _tool_turn_off_power_action(self, _arguments) -> dict:
-        """v0.6.12: off, from Codex - always allowed, because it only reduces automation. Nothing here arms."""
+        """v0.6.12: off, from Antigravity - always allowed, because it only reduces automation. Nothing here arms."""
         result = self.control.disarm_power_action("mcp")
         return self._reply("The power action is off: this PC stays on when the recoveries finish."
                            if result["changed"] else "The power action was already off.", result)
@@ -475,27 +473,26 @@ class Server:
     }
 
     # How long a watcher started from here lasts, said after the state's own sentence whenever it
-    # may be running. This server runs in the job Codex puts it in, and Start watcher asks nothing
-    # of that job: measured on Codex 26.915 (v0.6.9-alpha), the job has KILL_ON_JOB_CLOSE and no
-    # breakaway, so the watcher ends when Codex ends this server - when Codex closes, if not sooner.
-    # Keyed by Control.launch_ends_with_job, read from the job each time: True, or None where
-    # Windows would not say. False - a watcher that outlives Codex - needs no sentence. The reply
-    # carries it as `ends_with_codex`.
+    # may be running. This server runs in whatever job Antigravity puts it in, and Start watcher asks
+    # nothing of that job: one that ends what it holds ends the watcher with this server - when
+    # Antigravity closes, if not sooner. Keyed by Control.launch_ends_with_job, read from the job each
+    # time: True, or None where Windows would not say. False - a watcher that outlives Antigravity -
+    # needs no sentence. The reply carries it as `ends_with_antigravity`.
     #
     # The way out it names must be one a person can take. Not "start it from the Dashboard": the
     # Dashboard starts a watcher through the bridge with no breakaway, so the watcher joins the
     # Dashboard's own job, and a Dashboard opened from this watcher's icon, card or notification
-    # is this watcher's child, in Codex's job too - and while this watcher runs there is nothing
-    # for it to start. The Start menu's entry is opened by Windows, not by Codex or a watcher, so
-    # a watcher started there once Codex has closed is in no job of Codex's; the sign-in start is
-    # launched by Windows as well.
-    ENDS_WITH_CODEX = {
-        True: "It was started from inside Codex, which ends what its plugins start, so it stops "
-              "when Codex closes, if not sooner. Once Codex has closed, open Antigravity Auto Resume "
+    # is this watcher's child, in the same job too - and while this watcher runs there is nothing
+    # for it to start. The Start menu's entry is opened by Windows, not by Antigravity or a watcher,
+    # so a watcher started there once Antigravity has closed is in no job of Antigravity's; the
+    # sign-in start is launched by Windows as well.
+    ENDS_WITH_ANTIGRAVITY = {
+        True: "It was started from inside Antigravity, which ends what its plugins start, so it stops "
+              "when Antigravity closes, if not sooner. Once Antigravity has closed, open Antigravity Auto Resume "
               "from the Start menu and start it there, or turn on Run at Windows sign-in in the "
               "Dashboard so it starts with Windows.",
-        None: "It was started from inside Codex, and Windows would not say whether Codex ends what "
-              "its plugins start, so it may stop when Codex closes. If it does, open Antigravity Auto "
+        None: "It was started from inside Antigravity, and Windows would not say whether Antigravity ends what "
+              "its plugins start, so it may stop when Antigravity closes. If it does, open Antigravity Auto "
               "Resume from the Start menu and start it there, or turn on Run at Windows sign-in in "
               "the Dashboard so it starts with Windows.",
     }
@@ -506,9 +503,9 @@ class Server:
         if result.get("started"):
             # Only a start made here: a watcher that was already running was started elsewhere.
             ends = self.control.launch_ends_with_job()
-            result["ends_with_codex"] = ends
+            result["ends_with_antigravity"] = ends
             if ends is not False and result.get("state") != "exited":
-                summary += " " + self.ENDS_WITH_CODEX[ends]
+                summary += " " + self.ENDS_WITH_ANTIGRAVITY[ends]
         return self._reply(summary, result)
 
     def _tool_retry_now(self, arguments) -> dict:
@@ -532,11 +529,11 @@ def main(argv=None) -> int:
     except AttributeError:
         pass
     control = Control(home)
-    # v0.6.9, "Start when Codex starts": Codex starts this server whenever it opens, so this is
-    # the moment to start a watcher that is not running - beside the handshake, never in front of
-    # it. Only for an installation (a home); a source checkout run without --home starts nothing.
-    # Codex cancels the first servers it starts within seconds, so the launch is made at once and
-    # given a moment to finish when the server is done, and never more.
+    # v0.6.9, the start the app's own opening asks for: the app starts this server, so this is the moment
+    # to start a watcher that is not running - beside the handshake, never in front of it. Only for an
+    # installation (a home); a source checkout run without --home starts nothing. The server may be ended
+    # within seconds, so the launch is made at once and given a moment to finish when the server is done,
+    # and never more. Nothing offers the setting it reads, so it answers "off" (settings.NOT_YET_OFFERED).
     starter = None
     if home:
         import threading

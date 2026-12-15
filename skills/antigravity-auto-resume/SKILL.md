@@ -177,7 +177,7 @@ Report what the command actually printed. Useful fields from `status` and `pendi
   switches auto resume back on if the user had paused it. A watcher `start_watcher` starts runs
   inside Codex; where Codex ends what its plugins start, as Codex 26.915 was measured to, it
   stops when Codex closes, if not sooner, and the reply reads that from the job each time. When
-  the reply says so (`ends_with_codex`), pass it on with the way out it names: once Codex has
+  the reply says so (`ends_with_antigravity`), pass it on with the way out it names: once Codex has
   closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at
   Windows sign-in in the Dashboard. Not a Dashboard opened from that watcher's own icon: it is
   inside Codex's job too. `unknown` means the check itself could not answer; do not report it

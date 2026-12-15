@@ -33,7 +33,7 @@
           "content": [
             {
               "type": "text",
-              "text": "The watcher is running. It was started from inside Codex, which ends what its plugins start, so it stops when Codex closes, if not sooner. Once Codex has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
+              "text": "The watcher is running. It was started from inside Antigravity, which ends what its plugins start, so it stops when Antigravity closes, if not sooner. Once Antigravity has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
             }
           ],
           "structuredContent": {
@@ -41,7 +41,7 @@
             "state": "running",
             "reason": null,
             "started": true,
-            "ends_with_codex": true
+            "ends_with_antigravity": true
           }
         }
       }
@@ -64,7 +64,7 @@
             "state": "running",
             "reason": null,
             "started": true,
-            "ends_with_codex": false
+            "ends_with_antigravity": false
           }
         }
       }

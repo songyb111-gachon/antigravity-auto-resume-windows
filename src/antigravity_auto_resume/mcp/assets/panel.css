@@ -1,7 +1,7 @@
 
 /* Three states, not two. An explicit choice - Light or Dark, the panel's or the Theme's - stamps
    `data-theme` on the root; following the host stamps nothing and only the media query,
-   which is Codex's own scheme, separates light from dark. The stamp goes on the root and
+   which is Antigravity's own scheme, separates light from dark. The stamp goes on the root and
    nowhere else: the `--check-*` aliases are resolved where they are declared, which is here.
    A colour whose only definition lives inside the media block is the classic unreadable
    panel, so every token is declared here first and only redefined below. */

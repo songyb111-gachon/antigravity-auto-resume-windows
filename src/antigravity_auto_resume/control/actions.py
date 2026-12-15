@@ -85,9 +85,9 @@ class ActionsMixin:
         """Stop recovering one exact interruption, and anything that continues it.
 
         Always available: cancelling only ever reduces automation, so it never needs
-        Codex to be running, and it is retried rather than lost when the watcher is
-        busy writing. A continuation that may already be in Codex is only marked; the
-        watcher takes it back if it is still queued.
+        Antigravity to be running, and it is retried rather than lost when the watcher is
+        busy writing. A continuation that may already be in Antigravity is only marked:
+        nothing takes it back.
         """
         key = _identifier(interruption_id)
         deadline = time.monotonic() + CANCEL_RETRY_SECONDS
@@ -112,8 +112,8 @@ class ActionsMixin:
         if not result["changed"]:
             message = "already finished; nothing to stop"
         elif any(effect == "cancel_requested" for effect in effects.values()):
-            message = ("cancelled; a continuation already handed to Codex is withdrawn if it is "
-                       "still queued, and one already running is not stopped")
+            message = ("cancelled; a continuation already handed to Antigravity is not taken back, "
+                       "and one already running is not stopped")
         else:
             message = "cancelled"
         return {"interruption_id": key, "thread_id": record["thread_id"], "state": record["state"],

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "auto-resume": {
+      "command": "@PYTHONW@",
+      "args": ["-I", "-B", "-X", "disable-remote-debug", "@RUN_MCP@", "@APP_SRC@", "--home", "@PRODUCT_HOME@"],
+      "cwd": "@PRODUCT_HOME@"
+    }
+  }
+}

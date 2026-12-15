@@ -96,7 +96,7 @@ class StartForCodexTests(unittest.TestCase):
         with patch.object(windows, "process_context", return_value=context):
             line = self.control.start_for_codex()
         self.assertIn("in a job (kill on close)", line)
-        self.assertTrue(line.endswith("not started: this Codex ends what its plugins start"))
+        self.assertTrue(line.endswith("not started: this Antigravity ends what its plugins start"))
         self.assertEqual(self.launches, [])
 
     def test_it_leaves_a_job_that_lets_it(self):
@@ -174,7 +174,7 @@ class StartForCodexTests(unittest.TestCase):
 
 class PlugReasonTests(unittest.TestCase):
     """v0.6.16-beta.3, issue #31: an edition's start with Codex that was on and started nothing left
-    "off" in codex-start.log, as if nobody had turned it on. Core now asks the plug why (Plug.start_held)
+    "off" in antigravity-start.log, as if nobody had turned it on. Core now asks the plug why (Plug.start_held)
     and writes it; tells a route it named what became of it (`told`); and, asked to, looks once more a
     few seconds after a start, so a watcher that ended at once is said too."""
 
@@ -330,7 +330,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
                       "there", text)
         self.assertIn("Run at Windows sign-in", text)
         self.assertNotIn("start it from the Dashboard", text)
-        self.assertEqual((data["state"], data["ends_with_codex"]), ("running", True))
+        self.assertEqual((data["state"], data["ends_with_antigravity"]), ("running", True))
 
     def test_the_job_is_read_as_the_start_with_codex_reads_it(self):
         """Start watcher asks nothing of the job, so a job that ends what it holds ends it even where
@@ -347,7 +347,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
         for context, ends in cases:
             with self.subTest(context=context):
                 self.assertIs(control.ends_with_job(context), ends)
-                self.assertIs(self.call(context)[1]["ends_with_codex"], ends)
+                self.assertIs(self.call(context)[1]["ends_with_antigravity"], ends)
         # The refusal of the start with Codex is the same reading, asked for a start that does ask
         # to leave where the job lets it.
         self.assertIs(control.ends_with_job(dict(self.KILL, breakaway_ok=True), leaving=True), False)
@@ -355,7 +355,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
     def test_a_start_that_outlives_codex_is_reported_as_it_always_was(self):
         text, data, _asked = self.call({"in_job": False})
         self.assertEqual(text, mcpserver.Server.START_WORDING["running"])
-        self.assertIs(data["ends_with_codex"], False)
+        self.assertIs(data["ends_with_antigravity"], False)
 
     def test_where_windows_would_not_say_it_may_stop(self):
         for context in ({"in_job": None}, RuntimeError("no")):
@@ -363,31 +363,31 @@ class StartWatcherFromCodexTests(unittest.TestCase):
                 text, data, _asked = self.call(context)
                 self.assertIn("it may stop when Codex closes", text)
                 self.assertNotIn("it stops when Codex closes", text)
-                self.assertIsNone(data["ends_with_codex"])
+                self.assertIsNone(data["ends_with_antigravity"])
 
     def test_an_unconfirmed_start_says_it_too_and_still_does_not_say_running(self):
         text, data, _asked = self.call(self.KILL, "unconfirmed")
         self.assertEqual(text, mcpserver.Server.START_WORDING["unconfirmed"] + " "
                          + mcpserver.Server.ENDS_WITH_CODEX[True])
         self.assertNotIn("is running", text)
-        self.assertIs(data["ends_with_codex"], True)
+        self.assertIs(data["ends_with_antigravity"], True)
 
     def test_nothing_is_said_of_a_watcher_this_start_did_not_leave_running(self):
         # Already running: started elsewhere, and the job is not even asked about.
         text, data, asked = self.call(self.KILL, "already-running")
         self.assertEqual(text, mcpserver.Server.START_WORDING["already-running"])
-        self.assertNotIn("ends_with_codex", data)
+        self.assertNotIn("ends_with_antigravity", data)
         self.assertEqual(asked, 0)
         # Exited: nothing is running to stop with Codex; the fact is still carried.
         text, data, _asked = self.call(self.KILL, "exited")
         self.assertEqual(text, mcpserver.Server.START_WORDING["exited"])
-        self.assertIs(data["ends_with_codex"], True)
+        self.assertIs(data["ends_with_antigravity"], True)
 
     def test_the_sentences_never_claim_a_running_watcher_and_the_panel_says_them_in_every_language(self):
         english = l10n._read("en")
         sentences = {("server", ends): sentence for ends, sentence in mcpserver.Server.ENDS_WITH_CODEX.items()}
         sentences.update({("panel", key): english[key]
-                          for key in ("panel.start_ends_with_codex", "panel.start_may_end_with_codex")})
+                          for key in ("panel.start_ends_with_antigravity", "panel.start_may_end_with_antigravity")})
         for where, sentence in sentences.items():
             with self.subTest(where=where):
                 self.assertNotIn("is running", sentence)
@@ -396,8 +396,8 @@ class StartWatcherFromCodexTests(unittest.TestCase):
                 self.assertNotIn("keep it running", sentence)
         script = (Path(__file__).resolve().parents[1] / "src" / "antigravity_auto_resume" / "mcp" / "assets"
                   / "panel.js").read_text(encoding="utf-8")
-        self.assertIn("payload.ends_with_codex", script)
-        for key in ("panel.start_ends_with_codex", "panel.start_may_end_with_codex"):
+        self.assertIn("payload.ends_with_antigravity", script)
+        for key in ("panel.start_ends_with_antigravity", "panel.start_may_end_with_antigravity"):
             self.assertIn("'%s'" % key, script)
             for locale in l10n.LOCALES:
                 with self.subTest(key=key, locale=locale):
@@ -419,12 +419,12 @@ class StartWatcherFromCodexTests(unittest.TestCase):
         def notice(state, ends, locale="en"):
             reply = {"state": state, "started": state != "already-running"}
             if ends != "absent":
-                reply["ends_with_codex"] = ends
+                reply["ends_with_antigravity"] = ends
             # The panel speaks the chosen language, which the snapshot's settings carry.
             data = snapshot(interface_language=locale)
             data["status"]["watcher_running"] = False
             return run_page("""
-              window.openai.callTool = HOST.callTool = function (name) {
+              window.autoResumeHost.callTool = HOST.callTool = function (name) {
                 if (name === 'start_watcher') return Promise.resolve({structuredContent: %s});
                 return new Promise(function () {});
               };
@@ -432,7 +432,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
               await settle();
               """ % json.dumps(reply) + say("HERO.message.textContent"), data=data, locale=locale)
 
-        ends, may = "panel.start_ends_with_codex", "panel.start_may_end_with_codex"
+        ends, may = "panel.start_ends_with_antigravity", "panel.start_may_end_with_antigravity"
         unconfirmed, exited = "panel.start_unconfirmed", "panel.start_exited"
         for locale in ("en", "ko"):
             words = l10n.catalog(locale)

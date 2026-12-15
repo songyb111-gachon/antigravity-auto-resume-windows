@@ -113,7 +113,7 @@ class NeedsYouFollowsItsSwitchTests(unittest.TestCase):
         self.assertFalse(drawn["notify_needs_you_policy"]["disabled"])
 
     def test_without_a_host_every_part_is_greyed_and_still_drawn(self):
-        drawn = run_page("window.openai = undefined; HOST = null; render(); var NAMES = %s;" % json.dumps(NAMES)
+        drawn = run_page("window.autoResumeHost = undefined; HOST = null; render(); var NAMES = %s;" % json.dumps(NAMES)
                          + say(SEEN), data=snapshot(notify_needs_you=True))
         for name in PARTS:
             self.assertTrue(drawn[name]["disabled"])

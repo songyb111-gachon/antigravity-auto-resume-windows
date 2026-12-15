@@ -436,7 +436,7 @@ class UninstallStatePreservationTests(unittest.TestCase):
 
 class KeepDataKeepsTheLogTests(unittest.TestCase):
     """The v0.6.17 acceptance: after an uninstall that kept the data and the reinstall, logs/auto-resume.log began
-    at the reinstall and its earlier lines were gone, while launcher.log and codex-start.log kept theirs. The bridge's
+    at the reinstall and its earlier lines were gone, while launcher.log and antigravity-start.log kept theirs. The bridge's
     keep-data uninstall (what install.ps1 runs without -Purge) never asked the core uninstall to keep the logs, and it
     deletes auto-resume.log and errors.log unless asked. In a scratch home, with the registry, autostart, notification
     identity, Start menu and Apps entry writers patched out."""

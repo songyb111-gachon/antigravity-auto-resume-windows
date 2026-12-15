@@ -1,17 +1,159 @@
 
-// The widget bridge is whatever the host provides. Try the documented shape first,
-// then the ones seen in practice, and degrade to read-only rather than pretending.
+// The host is Antigravity's desktop app, which shows this page in a frame of its own and speaks MCP Apps to
+// it: JSON-RPC by postMessage with the window that holds the frame (io.modelcontextprotocol/ui, 2026-01-26).
+// `appHost` is that conversation behind the few words the rest of the page uses: callTool, theme, displayMode.
+// A page handed a host of its own
+// (window.autoResumeHost: a test, a documentation capture) uses that one. With neither, the page is read-only
+// rather than pretending.
+var HOST_PROTOCOL = '2026-01-26';
+// The app runs at most this many calls of one page at once; a further one waits here for its turn.
+var HOST_CALLS = 4;
+// How long, in milliseconds, the host has to answer the page's first word, and then to hand over the result of
+// the call that opened it, before the page stops waiting.
+var HOST_ANSWER_MS = 10000;
+var HOST_RESULT_MS = 4000;
+
 function bridge() {
-  var hosts = [window.openai, window.webplus, window.mcp, window.parent && window.parent.openai];
-  for (var i = 0; i < hosts.length; i++) {
-    var host = hosts[i];
-    if (host && typeof host.callTool === 'function') return host;
+  var given = window.autoResumeHost;
+  if (given && typeof given.callTool === 'function') return given;
+  var holder = window.parent;
+  if (given || !holder || holder === window || typeof holder.postMessage !== 'function') return null;
+  return appHost(window, holder);
+}
+
+// `view` is this page's window and `holder` the window that holds it: the one this page talks to, and the only
+// one it listens to.
+function appHost(view, holder) {
+  var next = 1;
+  var asked = {};
+  var queue = [];
+  var out = 0;
+  // `tab`: the panel's tool declares where the app opens it (tools.PANEL_ENTRYPOINTS), so the page is always a tab
+  // of its own - the side panel or the full page - whatever display mode the app says, and never the conversation's.
+  var host = {tab: true, waiting: true, theme: '', displayMode: '', toolOutput: null};
+
+  function post(message) {
+    message.jsonrpc = '2.0';
+    holder.postMessage(message, '*');
   }
-  return null;
+
+  function request(method, params) {
+    return new Promise(function (resolve, reject) {
+      var id = next++;
+      asked[id] = {resolve: resolve, reject: reject};
+      post({id: id, method: method, params: params});
+    });
+  }
+
+  function pump() {
+    while (out < HOST_CALLS && queue.length) {
+      out += 1;
+      queue.shift()();
+    }
+  }
+
+  function landed() {
+    out -= 1;
+    pump();
+  }
+
+  // What the host says of the page: the fields it names replace the ones it named before.
+  function context(said) {
+    said = said || {};
+    if (said.theme === 'light' || said.theme === 'dark') host.theme = said.theme;
+    if (typeof said.displayMode === 'string') host.displayMode = said.displayMode;
+  }
+
+  // Nothing more comes from a host that did not answer: the page says so instead of waiting (hostGone).
+  function gone() {
+    if (!host.waiting) return;
+    host.waiting = false;
+    hostGone();
+  }
+
+  host.callTool = function (name, args) {
+    return ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        queue.push(function () {
+          request('tools/call', {name: name, arguments: args || {}}).then(function (result) {
+            landed();
+            resolve(result);
+          }, function (error) {
+            landed();
+            reject(error);
+          });
+        });
+        pump();
+      });
+    });
+  };
+
+  view.addEventListener('message', function (event) {
+    var message = event && event.data;
+    if (event.source !== holder || !message || message.jsonrpc !== '2.0') return;
+    if (typeof message.method !== 'string') {
+      var call = Object.prototype.hasOwnProperty.call(asked, message.id) ? asked[message.id] : null;
+      if (!call) return;
+      delete asked[message.id];
+      if (message.error) call.reject(new Error(String(message.error.message || '')));
+      else call.resolve(message.result);
+      return;
+    }
+    if (message.method === 'ui/notifications/tool-result') {
+      // A result with no settings in it (a refusal, a host that kept it back) leaves the page to ask for them itself.
+      var handed = parsedOutput((message.params || {}).structuredContent);
+      if (!panelState(handed)) return;
+      host.waiting = false;
+      hostChanged({detail: {globals: {toolOutput: handed}}});
+    } else if (message.method === 'ui/notifications/host-context-changed') {
+      context(message.params);
+      hostChanged({detail: {globals: {}}});
+    } else if (message.id !== undefined) {
+      // A question from the host: a ping, or its word that the page is closing. Nothing here needs to answer more.
+      if (message.method === 'ping' || message.method === 'ui/resource-teardown') post({id: message.id, result: {}});
+      else post({id: message.id, error: {code: -32601, message: 'unknown method'}});
+    }
+  });
+
+  var ready = request('ui/initialize', {appInfo: {name: 'antigravity-auto-resume', version: '1'},
+                                        appCapabilities: {availableDisplayModes: ['inline', 'fullscreen']},
+                                        protocolVersion: HOST_PROTOCOL}).then(function (answer) {
+    context(answer && answer.hostContext);
+    post({method: 'ui/notifications/initialized', params: {}});
+    followSize(post);
+    hostChanged({detail: {globals: {}}});
+    // The tab a person opens calls the tool itself and hands over its result; a host that does not is asked here.
+    setTimeout(function () {
+      if (!host.waiting) return;
+      host.callTool('open_settings', {}).then(toolPayload).then(function (payload) {
+        if (!host.waiting) return;
+        if (!panelState(payload)) throw new Error('no settings');
+        host.waiting = false;
+        hostChanged({detail: {globals: {toolOutput: payload}}});
+      }).catch(gone);
+    }, HOST_RESULT_MS);
+  });
+  ready.catch(gone);
+  setTimeout(function () { if (!answered()) gone(); }, HOST_ANSWER_MS);
+  function answered() { return !asked[1]; }
+  return host;
+}
+
+// The page's own size, told to the host whenever it changes: what a conversation's item is drawn as tall as.
+function followSize(post) {
+  var root = document.documentElement;
+  if (typeof ResizeObserver !== 'function' || !root) return;
+  var last = '';
+  new ResizeObserver(function () {
+    var size = {width: Math.ceil(root.scrollWidth), height: Math.ceil(root.getBoundingClientRect().height)};
+    if (last === size.width + 'x' + size.height) return;
+    last = size.width + 'x' + size.height;
+    post({method: 'ui/notifications/size-changed', params: size});
+  }).observe(root);
 }
 
 function initialData() {
-  var host = bridge() || window.openai || {};
+  var host = HOST || window.autoResumeHost || {};
   return parsedOutput(host.toolOutput || host.output || window.__ANTIGRAVITY_AUTO_RESUME__);
 }
 
@@ -24,7 +166,7 @@ function parsedOutput(output) {
 var HOST = bridge();
 var DATA = initialData();
 // A stamp the page was served with is a documentation capture's pinned theme, which the stored
-// setting must not undo. Codex is never served one.
+// setting must not undo. Antigravity is never served one.
 var THEME_PINNED = !!(document.documentElement && document.documentElement.hasAttribute('data-theme-pinned'));
 // And a design it was served with (v0.6.10), the same way.
 var DESIGN_PINNED = !!(document.documentElement && document.documentElement.hasAttribute('data-design-pinned'));
@@ -75,8 +217,8 @@ var CHECKING_HOLD = 30;
 var READ_AT = readAt(DATA, Date.now() / 1000);
 // v0.6.14: beside the chat the page stays open while the person works in the conversation, and what it
 // read grows old. So when they come back to it - the page shown again, or its window focused - it reads
-// open_settings again (readAgain): only beside the chat, where Codex says the page is fullscreen (inline,
-// the conversation's own item is the page Codex keeps), and at most once every READ_AGAIN_MS of its own
+// open_settings again (readAgain): only beside the chat, where Antigravity says the page is fullscreen (inline,
+// the conversation's own item is the page Antigravity keeps), and at most once every READ_AGAIN_MS of its own
 // asking. ASKED_AT is when it last asked; READ_AT cannot serve, since it is held to one watcher pass after
 // the last one the status names, and a stopped watcher's page would ask on every return. READING is a
 // read still out. OWN_CALLS counts the page's own calls - every one made, and those still out - so a read
@@ -149,10 +291,16 @@ function adoptLanguage(settings) {
   return true;
 }
 
-// Light or Dark as chosen, and nothing for Use system setting, which leaves Codex's own scheme in
-// charge - as is anything else, from a watcher older than the setting or newer than this page.
+// Light or Dark as chosen, and nothing for Use system setting, which follows Antigravity's own theme (hostTheme)
+// - as does anything else, from a watcher older than the setting or newer than this page.
 function themeStamp(preference) {
   return (preference === 'light' || preference === 'dark') ? preference : '';
+}
+
+// Antigravity's own theme, as it says it to the page: its frame's colour scheme may be Windows' instead. Nothing
+// where the host has not said one, and the frame's scheme is followed then.
+function hostTheme() {
+  return themeStamp(typeof HOST === 'object' && HOST ? HOST.theme : '');
 }
 
 // On the root, where the theme blocks are declared; High Contrast's forced colours replace any. The
@@ -160,7 +308,7 @@ function themeStamp(preference) {
 function applyTheme(root, settings, pinned) {
   if (!root || pinned) return;
   var own = (settings = settings || {}).panel_theme;
-  var stamp = themeStamp(own === 'system' || own === 'light' || own === 'dark' ? own : settings.theme);
+  var stamp = themeStamp(own === 'system' || own === 'light' || own === 'dark' ? own : settings.theme) || hostTheme();
   if (stamp) root.setAttribute('data-theme', stamp);
   else root.removeAttribute('data-theme');
 }
@@ -298,7 +446,7 @@ function setRecoveryEnabled(enable) {
 // Automatic recovery for one exact conversation, addressed by the thread id the row was
 // drawn from and by nothing else. Not optimistic: the rows change only once a tool has
 // answered for that same thread, and a reply about any other thread is a refusal.
-// Turning it back on adds automation, so Codex asks the person first; that is expected.
+// Turning it back on adds automation, so Antigravity asks the person first; that is expected.
 function setThreadRecovery(threadId, enable) {
   var tool = enable ? 'enable_conversation_recovery' : 'disable_conversation_recovery';
   return callTool(tool, {thread_id: threadId}).then(function (payload) {
@@ -348,7 +496,7 @@ function collectChanges(editors, schema) {
 }
 
 // Of the collected changes, the settings surfaces are drawn in - language and both themes - that still
-// hold what the page was drawn with. This page is not told when the Dashboard or Codex changes them,
+// hold what the page was drawn with. This page is not told when the Dashboard or Antigravity changes them,
 // so sending them back unedited would quietly undo that change; they go only when chosen here, the
 // rule the Dashboard saves by too. Every other setting is still sent whole, as it always was.
 function unedited(changes, saved) {
@@ -375,7 +523,7 @@ function previewArguments(category, read) {
 
 // One word for the whole product, in the order that matters: nothing is recovered while
 // no watcher runs or while the one that runs is not well, nothing is sent while paused, and
-// a row already in Codex outranks a row that is still waiting; then a task whose time has come
+// a row already in Antigravity outranks a row that is still waiting; then a task whose time has come
 // is checking. The rule every header keeps - the popup's and the Dashboard's too;
 // tests/data/light_states.json holds all three to it (v0.6.10).
 //
@@ -610,7 +758,7 @@ function settingRow(title, help, control, className) {
 // pointer moving over an item moves the keyboard's item there - shown by the item rising rather than
 // by the ring - so Enter takes the item under the pointer, as in the window; a move the browser makes
 // up for a pointer that stood still while the list appeared or scrolled under it leaves the keyboard
-// where it is. A press anywhere else, the page losing focus - to another window, or to Codex itself -
+// where it is. A press anywhere else, the page losing focus - to another window, or to Antigravity itself -
 // and Tab away all close it, since each takes focus from the combobox; only Tab picks on the way. A
 // press inside the list keeps focus where it is. The wheel scrolls a long list, a row at a time, and
 // stops at its ends rather than carrying on into the page.
@@ -1419,7 +1567,7 @@ function showFacts(facts, status, state, rows) {
   var shown = heroFacts(status, state, rows);
   var soonest = soonestFact(status, state, rows);
   if (soonest !== null) shown.push(soonest);
-  // v0.6.11: and Codex's usage as the watcher last read it, with its age - once it has been read.
+  // v0.6.11: and Antigravity's usage as the watcher last read it, with its age - once it has been read.
   var usage = usageLine(status.watcher && status.watcher.usage, Date.now() / 1000);
   if (usage !== null) shown.push(usage);
   shown.forEach(function (fact) { facts.appendChild(element('span', null, fact)); });
@@ -1720,7 +1868,7 @@ function renderHero(status, now) {
   var state = activity(status, DATA.pending, now, READ_AT);
   var hero = element('section', 'card hero');
   hero.setAttribute('data-state', state);
-  // The product name is an eyebrow rather than a heading: inside Codex the panel is
+  // The product name is an eyebrow rather than a heading: inside Antigravity the panel is
   // already attributed, and the question a reader arrives with is what it is doing.
   // v0.6.11: and the edition after the version, in this language's word, as every surface that shows the version
   // names it - since the owner's decision of 2026-10-02 as quiet secondary text: a space and no separator, smaller,
@@ -1755,13 +1903,13 @@ function renderHero(status, now) {
   actions.appendChild(message);
   hero.appendChild(actions);
   // v0.6.16-beta.3 (issue #31): and, under it, how the watcher starts for good - before anyone presses Start, whose
-  // start is made inside Codex, which may end it when it closes, while nothing else may be about to start it.
+  // start is made inside Antigravity, which may end it when it closes, while nothing else may be about to start it.
   var how = start ? offHow(status) : '';
   if (how) hero.appendChild(element('p', 'note', how));
   return {node: hero, message: message, start: start, word: word, facts: facts, state: state, light: light};
 }
 
-// v0.6.16-beta.3 (issue #31): a stopped watcher's way back that outlives Codex, by what the status says of the
+// v0.6.16-beta.3 (issue #31): a stopped watcher's way back that outlives Antigravity, by what the status says of the
 // sign-in entry: off, nothing starts the watcher on its own; on, it starts at the next sign-in, and the Start
 // menu's start is the one that lasts now. A status that does not say names neither.
 function offHow(status) {
@@ -1769,7 +1917,7 @@ function offHow(status) {
     return t('panel.off_no_sign_in', 'Nothing starts it on its own: Run at Windows sign-in is off. From the Start menu, open Antigravity Auto Resume and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.');
   }
   if (status.startup_enabled === true) {
-    return t('panel.off_sign_in', 'Run at Windows sign-in is on, but it is not running now. To start it so it keeps running after Codex closes, open Antigravity Auto Resume from the Start menu and start it there.');
+    return t('panel.off_sign_in', 'Run at Windows sign-in is on, but it is not running now. To start it so it keeps running after Antigravity closes, open Antigravity Auto Resume from the Start menu and start it there.');
   }
   return '';
 }
@@ -2022,13 +2170,13 @@ function renderAppearance(byName) {
   return node;
 }
 
-// v0.6.11: what to ask Codex for this product, in the panel's own language - folded, after what the
+// v0.6.11: what to ask Antigravity for this product, in the panel's own language - folded, after what the
 // continuation will say and before Appearance, which stays last before the save card, where the Windows
-// Dashboard puts it. The English ones are the prompts plugin/plugin.json offers in Codex itself
-// (tests/test_diagnostics_tools.py holds the two to each other); Codex's own list has no other language.
+// Dashboard puts it. The English ones are the prompts plugin/plugin.json offers in Antigravity itself
+// (tests/test_diagnostics_tools.py holds the two to each other); Antigravity's own list has no other language.
 function renderStarters() {
-  var fold = folding('starters', t('starter.title', 'Ask Codex'), false);
-  fold.body.appendChild(element('p', 'note', t('starter.note', 'Type one of these to Codex, in this language or any other.')));
+  var fold = folding('starters', t('starter.title', 'Ask Antigravity'), false);
+  fold.body.appendChild(element('p', 'note', t('starter.note', 'Type one of these to Antigravity, in this language or any other.')));
   [t('starter.status', 'Show auto resume status'), t('starter.pending', 'What is auto resume waiting for?'),
    t('starter.pause', 'Pause auto resume'), t('starter.settings', 'Open auto resume settings')
   ].forEach(function (prompt) { fold.body.appendChild(element('p', null, prompt)); });
@@ -2425,11 +2573,11 @@ function refreshPreview() {
   });
 }
 
-// v0.6.14: beside the chat. In a conversation the Codex app shows this page inline or "fullscreen", and
+// v0.6.14: beside the chat. In a conversation Antigravity shows this page inline or "fullscreen", and
 // there its fullscreen is the right side panel, beside the chat. Where the host can be asked to move the
 // page (requestDisplayMode) and says it is inline, the save bar offers Open beside the chat; nothing but
-// that click asks. A request Codex does not grant - answered with another mode, or refused - hides the
-// button for the page's life (BESIDE_REFUSED), and the bar says Codex kept the panel where it is. The
+// that click asks. A request Antigravity does not grant - answered with another mode, or refused - hides the
+// button for the page's life (BESIDE_REFUSED), and the bar says Antigravity kept the panel where it is. The
 // button drawn now, which a change of mode shows or hides in place (hostChanged), is BESIDE.
 var BESIDE_REFUSED = false;
 var BESIDE = null;
@@ -2447,9 +2595,9 @@ function besideOffered() {
   return !!HOST && typeof HOST.requestDisplayMode === 'function' && displayMode() === 'inline' && !BESIDE_REFUSED;
 }
 
-// Ask Codex to show the page beside the chat, from the button's click alone. The answer is the mode set
+// Ask Antigravity to show the page beside the chat, from the button's click alone. The answer is the mode set
 // (MCP Apps' ui/request-display-mode, the Apps SDK's requestDisplayMode); with none, what the host says
-// afterwards. Anything but fullscreen is Codex keeping the page here.
+// afterwards. Anything but fullscreen is Antigravity keeping the page here.
 function openBeside(footer) {
   var button = footer.beside;
   button.disabled = true;
@@ -2464,7 +2612,7 @@ function openBeside(footer) {
     BESIDE_REFUSED = true;
     button.disabled = false;
     button.hidden = true;
-    footer.message.textContent = t('panel.beside_refused', 'Codex kept the panel here.');
+    footer.message.textContent = t('panel.beside_refused', 'Antigravity kept the panel here.');
     // The button the keyboard was on is gone; the bar's commit is beside it.
     if (typeof footer.save.focus === 'function') footer.save.focus({preventScroll: true});
   });
@@ -2478,7 +2626,7 @@ function renderFooter(schema) {
   var message = element('p', 'note');
   message.setAttribute('role', 'status');
   // v0.6.14: Open beside the chat at the bar's leading edge, drawn wherever the host can be asked and
-  // Codex has not kept the page here, and hidden while the page is not inline (besideOffered).
+  // Antigravity has not kept the page here, and hidden while the page is not inline (besideOffered).
   var beside = null;
   if (HOST && typeof HOST.requestDisplayMode === 'function' && !BESIDE_REFUSED) {
     beside = element('button', 'beside', t('action.open_beside', 'Open beside the chat'));
@@ -2602,7 +2750,7 @@ function retell() {
 // When the rows in `data` were read, as best the page can tell at `now` (seconds): no later than
 // now, and - when the status says when the watcher last had a pass - no later than one pass after
 // that, since the watcher passes that often and the status was read after its last one. A page
-// Codex draws again from a tool result it kept, a day after the reading, is served that day-old
+// Antigravity draws again from a tool result it kept, a day after the reading, is served that day-old
 // reading: by this, it knows the reading is old and says nothing is being checked.
 function readAt(data, now) {
   var watcher = (data && data.status && data.status.watcher) || {};
@@ -2633,6 +2781,11 @@ function render() {
   HERO = null;
   BESIDE = null;
   if (!DATA) {
+    // Nothing yet from a host that has still to hand over the settings: an empty page for that moment.
+    if (HOST && HOST.waiting) {
+      watchClock();
+      return;
+    }
     root.appendChild(element('p', 'note',
       t('panel.unavailable', 'Settings are not available in this view.')));
     watchClock();
@@ -2648,7 +2801,7 @@ function render() {
   var page = element('main', 'page');
   root.appendChild(page);
   // State first; then what is waiting, because it is the part that changes; then whether this
-  // Codex can be relied on, folded; then what is configured, general to particular; then what
+  // Antigravity can be relied on, folded; then what is configured, general to particular; then what
   // the configuration will say; then how the panel looks, where the Dashboard puts it too.
   var hero = renderHero(status, now);
   HERO = hero;
@@ -2738,18 +2891,18 @@ function render() {
         // structured half, so look in both rather than depending on one.
         var payload = (result && result.structuredContent) || result || {};
         var state = payload.state;
-        // A watcher this panel started runs in the job Codex runs its server in (v0.6.10): where
-        // that job ends what it holds - Codex 26.915, measured - it stops when Codex closes, if
+        // A watcher this panel started runs in the job Antigravity runs its server in (v0.6.10): where
+        // that job ends what it holds, it stops when Antigravity closes, if
         // not sooner. The panel says so after every start that may have left one running - running
-        // or not yet confirmed - as the server's reply does, and names a start that outlives Codex:
-        // the Start menu's, once Codex has closed (a Dashboard opened from this watcher's own icon
+        // or not yet confirmed - as the server's reply does, and names a start that outlives Antigravity:
+        // the Start menu's, once Antigravity has closed (a Dashboard opened from this watcher's own icon
         // is in the same job), or the sign-in start. Null is a job Windows would not describe;
         // false, a watcher already running and one that exited need no sentence.
-        var ends = payload.ends_with_codex;
+        var ends = payload.ends_with_antigravity;
         var lasting = ends === true
-          ? t('panel.start_ends_with_codex', 'Codex ends what its plugins start, so this watcher stops when Codex closes, if not sooner. Once Codex has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
+          ? t('panel.start_ends_with_antigravity', 'Antigravity ends what its plugins start, so this watcher stops when Antigravity closes, if not sooner. Once Antigravity has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
           : ends === null
-            ? t('panel.start_may_end_with_codex', 'Windows would not say whether Codex ends what its plugins start, so this watcher may stop when Codex closes. If it does, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
+            ? t('panel.start_may_end_with_antigravity', 'Windows would not say whether Antigravity ends what its plugins start, so this watcher may stop when Antigravity closes. If it does, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows.')
             : '';
         if (state === 'running' || state === 'already-running') {
           status.watcher_running = true;
@@ -2782,7 +2935,7 @@ function render() {
 // that is not the panel's state, or one dropped says nothing: the page goes on showing what it showed, and the
 // next return asks again.
 function readAgain() {
-  if (!HOST || READING || displayMode() !== 'fullscreen') return;
+  if (!HOST || READING || !(HOST.tab || displayMode() === 'fullscreen')) return;
   var now = Date.now();
   if (now - ASKED_AT < READ_AGAIN_MS || OWN_CALLS.out > 0) return;
   ASKED_AT = now;
@@ -2888,23 +3041,33 @@ function keyReaches(node, root) {
   return true;
 }
 
-// v0.6.14: what the host says of the page has changed - Codex sends `openai:set_globals` when it does. The
-// button follows where the page is shown, in place, with nothing drawn anew. And a page that had no tool
-// result to draw from when it started - the side panel's tab, which calls the tool itself and may be
-// answered after the page has loaded - draws the result it is handed now; one already drawn is left as it
-// is, since a page that changed under the person would undo what they were doing.
+// v0.6.14: what the host says of the page has changed, or it handed over a result. The button follows where the
+// page is shown and the colours follow the host's theme, in place, with nothing drawn anew. A page that had no tool
+// result to draw from when it started - the side panel's tab, which calls the tool itself and may be answered
+// after the page has loaded - draws the result it is handed now; one already drawn is left as it is, since a page
+// that changed under the person would undo what they were doing (a return to it reads again: readAgain).
 function hostChanged(event) {
+  var globals = (event && event.detail && event.detail.globals) || {};
+  var output = parsedOutput(globals.toolOutput);
   if (!DATA) {
-    var globals = (event && event.detail && event.detail.globals) || {};
-    var output = parsedOutput(globals.toolOutput !== undefined ? globals.toolOutput
-                              : (HOST || window.openai || {}).toolOutput);
-    if (!output || typeof output !== 'object' || Array.isArray(output)) return;
+    output = output || parsedOutput((HOST || window.autoResumeHost || {}).toolOutput);
+    if (!output || typeof output !== 'object' || Array.isArray(output)) {
+      applyTheme(document.documentElement, null, THEME_PINNED);
+      return;
+    }
     // Just read, by the tab's own call: a return in the next moments need not ask again.
     ASKED_AT = Date.now();
     drawState(output);
     return;
   }
+  applyTheme(document.documentElement, DATA.settings, THEME_PINNED);
   if (BESIDE) BESIDE.hidden = !besideOffered();
+}
+
+// The host never answered, or could not say the settings: the page is read-only and says what it can.
+function hostGone() {
+  HOST = null;
+  render();
 }
 
 // A tool result the page is handed after it was first drawn, drawn as the first one is: read now, its stored
@@ -2918,7 +3081,7 @@ function drawState(state) {
 
 // Each listener only where the document has it: the host's frame always does, a test's stand-in may not.
 if (typeof window.addEventListener === 'function') {
-  window.addEventListener('openai:set_globals', hostChanged);
+  window.addEventListener('auto-resume:host-changed', hostChanged);
   window.addEventListener('focus', function () { readAgain(); });
 }
 if (typeof document.addEventListener === 'function') {
@@ -2927,7 +3090,7 @@ if (typeof document.addEventListener === 'function') {
   });
 }
 
-// The stored theme and language before anything is drawn: the page may be one Codex kept from an
+// The stored theme and language before anything is drawn: the page may be one Antigravity kept from an
 // earlier read, and the tool result is what is true now.
 adopt(DATA && DATA.settings);
 render();

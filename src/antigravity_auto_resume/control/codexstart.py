@@ -196,7 +196,7 @@ class CodexStartMixin:
         another. A job that lets a child leave it is left, so the watcher does not end with the
         Codex that started it.
 
-        Never raises, and returns the one line it records in logs/codex-start.log: what Windows
+        Never raises, and returns the one line it records in logs/antigravity-start.log: what Windows
         wrapped this process in (windows.process_context) and what was decided. The line carries
         no path, name or content. With `confirm_seconds` (the MCP server's starter), a watcher it
         started that is gone that many seconds later gets a second line saying so.
@@ -311,7 +311,7 @@ class CodexStartMixin:
                 if route is not DEFER:
                     named.append(route)
             if route is DEFER:
-                return "not started: this Codex ends what its plugins start"
+                return "not started: this Antigravity ends what its plugins start"
             return self._start_through_route(route)
         # The job would not end the watcher: core starts it itself, out of the job if it may
         # leave. Reached with the setting on, or with an armed capability that has turned the

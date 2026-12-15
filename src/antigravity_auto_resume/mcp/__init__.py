@@ -1,4 +1,4 @@
-"""The settings panel Codex shows, and the server that hands it over.
+"""The settings panel Antigravity shows, and the server that hands it over.
 
     tools.py      what the server offers: seventeen tools, their schemas, the one resource
     server.py     what it does about them: the JSON-RPC loop and every tool's body
@@ -12,7 +12,7 @@ stayed where it is and re-exports what moved. `panel.py` is still beside it too;
 `assets/panel.css` and `assets/panel.js` were 2,174 of `panel.py`'s 2,332 lines, written as two
 raw strings in the middle of it; they are the same bytes, read at import. Each begins with a
 blank line, which is the newline that followed the opening quotes and is part of what the page
-has always carried - the page Codex receives did not change by one byte.
+has always carried - the page Antigravity receives did not change by one byte.
 
 Being Python was what made those lines shipped, scanned and read for free, so as files each of
 those is said instead: `tests/srcscan.py` lists them beside the modules, so every rule about

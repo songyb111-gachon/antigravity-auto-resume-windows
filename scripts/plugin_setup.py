@@ -78,8 +78,10 @@ SETUP_STEPS = 7
 # seen takes the whole of it. Where a choice of Python is recorded, the launcher asks first: control.start_timeout adds
 # that question's time (v0.6.23).
 WATCHER_WAIT = control.WATCHER_START_TIMEOUT
+PLUGIN_SKILL = "skills/antigravity-auto-resume/SKILL.md"
 PLUGIN_FILES = ("plugin.json", "hooks.json", "scripts/on_stop.py",
-                "sidecars/relay/sidecar.json", "sidecars/relay/run_relay.py")
+                "sidecars/relay/sidecar.json", "sidecars/relay/run_relay.py",
+                "mcp_config.json", "mcp/run_mcp.py", PLUGIN_SKILL)
 PLUGIN_VERSION = re.compile(r"([0-9]{1,6})\.([0-9]{1,6})\.([0-9]{1,6})(?:-(alpha|beta)(?:\.([2-9]|[1-9][0-9]{1,2}))?)?")
 
 
@@ -120,11 +122,15 @@ def installed_plugin_manifest(target: Path) -> dict | None:
     return None
 
 
+def plugin_source(templates: Path, name: str) -> Path:
+    """Where a file of the plugin comes from. The skill is the app's own (skills/), which the payload has always carried."""
+    return (templates.parent if name == PLUGIN_SKILL else templates) / name
+
+
 def plugin_templates(templates: Path, target: Path, *, force: bool) -> None:
     for name in PLUGIN_FILES:
-        file = templates / name
-        if not file.is_file() or any(config.is_link(path) for path in (file, *file.parents)
-                                    if path == templates or templates in path.parents):
+        file, root = plugin_source(templates, name), templates.parent
+        if not file.is_file() or any(config.is_link(path) for path in (file, *file.parents) if root in path.parents):
             raise ValueError(f"The payload is missing a regular Antigravity plugin file: {name}")
     incoming = plugin_manifest(templates)
     if incoming.get("name") != PLUGIN_NAME:
@@ -158,7 +164,7 @@ def install_antigravity_plugin(templates: Path, target: Path, rendered: dict, *,
             if name in rendered:
                 path.write_text(json.dumps(rendered[name], indent=2, allow_nan=False) + "\n", encoding="utf-8")
             else:
-                shutil.copyfile(templates / name, path)
+                shutil.copyfile(plugin_source(templates, name), path)
         progress("plugin", 2, 3)
         # Check ownership again after staging. A folder added while we were copying is never taken over.
         plugin_templates(templates, target, force=force)
@@ -753,7 +759,7 @@ def cmd_uninstall(args) -> int:
     # uninstall is not something a user would expect or forgive.
     # The watcher's log too ("Keep settings and history"): the core uninstall deletes auto-resume.log and errors.log
     # unless --keep-logs, so the v0.6.17 acceptance's keep-data uninstall and reinstall left auto-resume.log starting
-    # at the reinstall while launcher.log and codex-start.log, which it never names, kept their lines.
+    # at the reinstall while launcher.log and antigravity-start.log, which it never names, kept their lines.
     flags = [] if getattr(args, "purge", False) else ["--keep-state", "--keep-logs"]
     code = _cli(home, ["--quiet", "uninstall"] + flags)
     if code != EXIT_OK:

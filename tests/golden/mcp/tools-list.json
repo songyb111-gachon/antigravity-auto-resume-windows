@@ -27,13 +27,18 @@
             "openWorldHint": false
           },
           "_meta": {
-            "openai/outputTemplate": "ui://antigravity-auto-resume/settings",
-            "openai/toolInvocation/invoking": "Opening Auto Resume settings",
-            "openai/toolInvocation/invoked": "Auto Resume settings",
-            "openai/ui": {
+            "ui": {
+              "resourceUri": "ui://antigravity-auto-resume/settings"
+            },
+            "com.google.antigravity/ui": {
               "entrypoints": [
                 {
-                  "type": "thread"
+                  "type": "aux_pane",
+                  "title": "Auto Resume"
+                },
+                {
+                  "type": "global",
+                  "title": "Auto Resume"
                 }
               ]
             }
@@ -122,7 +127,7 @@
                   "light",
                   "dark"
                 ],
-                "description": "Light or dark for the settings window, the popup, the notification card and, while panel_theme is same, the panel. system: Windows there, Codex in the panel."
+                "description": "Light or dark for the settings window, the popup, the notification card and, while panel_theme is same, the panel. system: Windows there, Antigravity in the panel."
               },
               "panel_theme": {
                 "type": "string",
@@ -132,7 +137,7 @@
                   "light",
                   "dark"
                 ],
-                "description": "Light or dark for the settings panel in Codex alone: same uses theme's choice, system follows Codex whatever theme is. Changes nothing but colours."
+                "description": "Light or dark for the settings panel in Antigravity alone: same uses theme's choice, system follows Antigravity whatever theme is. Changes nothing but colours."
               },
               "recover_usage_limit": {
                 "type": "boolean",
@@ -618,7 +623,7 @@
                     "pattern": "^above_[1-9][0-9]*(k|m)?$"
                   }
                 ],
-                "description": "Codex's token count for a conversation, where Codex keeps one: off (the default, nothing is read), show (on Pending), or above_100k to above_1m (also hold a recovery whose conversation has used more, for a person). Or a number of its own after above_, from 10000 to 10000000, in whole thousands (above_300k, or above_300000)."
+                "description": "Antigravity's token count for a conversation, where it keeps one: off (the default, nothing is read), show (on Pending), or above_100k to above_1m (also hold a recovery whose conversation has used more, for a person). Or a number of its own after above_, from 10000 to 10000000, in whole thousands (above_300k, or above_300000)."
               },
               "ask_after_sleep_minutes": {
                 "type": "string",
@@ -689,7 +694,7 @@
         {
           "name": "turn_off_power_action",
           "title": "Turn off the power action",
-          "description": "Turn off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. It only reduces automation, so it needs no confirmation. It cannot be turned on from Codex; only the Dashboard does that.",
+          "description": "Turn off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. It only reduces automation, so it needs no confirmation. It cannot be turned on from Antigravity; only the Dashboard does that.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -705,7 +710,7 @@
         {
           "name": "resume_auto_recovery",
           "title": "Resume automatic recovery",
-          "description": "Undo a global pause. Recovery then continues under every usual check. This turns automation back on, so Codex asks the user before running it.",
+          "description": "Undo a global pause. Recovery then continues under every usual check. This turns automation back on, so the user must have asked for it.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -721,7 +726,7 @@
         {
           "name": "cancel_recovery",
           "title": "Cancel one recovery",
-          "description": "Stop recovering one exact interruption and anything that continues it. Identify it by the interruption id from list_pending - never by title, project or recency. A continuation already in Codex's queue is withdrawn; one already running is not stopped. Cancelling only ever reduces automation.",
+          "description": "Stop recovering one exact interruption and anything that continues it. Identify it by the interruption id from list_pending - never by title, project or recency. A continuation already running in Antigravity is not stopped. Cancelling only ever reduces automation.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -773,7 +778,7 @@
         {
           "name": "start_watcher",
           "title": "Start the background watcher",
-          "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Codex. Where Codex ends what its plugins start, as Codex 26.915 was measured to, it stops when Codex closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Codex is one started from Antigravity Auto Resume in the Start menu once Codex has closed, or at Windows sign-in.",
+          "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Antigravity. Where Antigravity ends what its plugins start, it stops when Antigravity closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Antigravity is one started from Antigravity Auto Resume in the Start menu once Antigravity has closed, or at Windows sign-in.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -861,7 +866,7 @@
         {
           "name": "release_hold",
           "title": "Let one held recovery continue",
-          "description": "Let one exact recovery that waits for a person continue - one whose conversation asks first or only notifies (its hold in list_pending). Identify it by its interruption id and its thread id from the same row. Nothing is sent by this; the watcher still runs every check, and a postponement or quiet hours still apply. This lets automation run again for that recovery, so Codex asks the user first.",
+          "description": "Let one exact recovery that waits for a person continue - one whose conversation asks first or only notifies (its hold in list_pending). Identify it by its interruption id and its thread id from the same row. Nothing is sent by this; the watcher still runs every check, and a postponement or quiet hours still apply. This lets automation run again for that recovery, so the user must have asked for it.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -918,7 +923,7 @@
         {
           "name": "enable_conversation_recovery",
           "title": "Turn recovery back on for one conversation",
-          "description": "Let automatic recovery run again for one exact conversation. Nothing is sent by this; every check still applies. This turns automation back on, so Codex asks the user first.",
+          "description": "Let automatic recovery run again for one exact conversation. Nothing is sent by this; every check still applies. This turns automation back on, so the user must have asked for it.",
           "inputSchema": {
             "type": "object",
             "properties": {

@@ -245,7 +245,10 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
 
 
 def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | str | None = None) -> dict:
-    """Render the manifest templates for an installed copy before exposing it to Antigravity."""
+    """Render the manifest templates for an installed copy before exposing it to Antigravity.
+
+    The tools' server gets absolute paths throughout: Antigravity expands nothing in a server's `command`. It works in
+    the product's folder, not the plugin's, so a running server never keeps setup from replacing the plugin's."""
     product = relay_root(home).parent
     python = product / chosen_runtime.BUNDLED / "pythonw.exe"
     source = product / "app" / "src"
@@ -265,7 +268,14 @@ def render_plugin_commands(templates: Path, plugin_home: Path, *, home: Path | s
     hooks["antigravity-auto-resume-passive-stop"]["Stop"][0]["command"] = (
         '"%s" -I -B "%s" "%s" "%s"' % hook_paths
     )
-    return {"sidecars/relay/sidecar.json": sidecar, "hooks.json": hooks}
+    servers = json.loads((templates / "mcp_config.json").read_text(encoding="utf-8"))
+    words = {"@PYTHONW@": python, "@RUN_MCP@": plugin_home.resolve() / "mcp" / "run_mcp.py",
+             "@APP_SRC@": source, "@PRODUCT_HOME@": product}
+    for server in servers["mcpServers"].values():
+        server["command"] = str(words[server["command"]])
+        server["args"] = [str(words.get(arg, arg)) for arg in server["args"]]
+        server["cwd"] = str(words[server["cwd"]])
+    return {"sidecars/relay/sidecar.json": sidecar, "hooks.json": hooks, "mcp_config.json": servers}
 
 
 def plugin_copy(home: Path | None, product: Path, installed: str) -> dict:

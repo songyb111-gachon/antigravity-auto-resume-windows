@@ -834,10 +834,12 @@ function Test-FileFree {
 
 function Test-AntigravityRelayHolder {
     param($Process)
-    # The watcher can also run under pythonw. Match the bundled interpreter and the relay's script argument.
+    # What Antigravity itself runs of this product: the plugin's relay, and the server of its tools and panel.
+    # The watcher can also run under pythonw. Match the bundled interpreter and the script each is started with.
     # Win32_Process always has CommandLine; it is empty where the process cannot be read.
     return ($Process.ExecutablePath -ieq (Join-Path $RunDir 'pythonw.exe') -and
-            [string]$Process.CommandLine -match '^\s*(?:"[^"]+"|\S+)\s+-I\s+-B\s+(?:"run_relay\.py"|run_relay\.py)(?:\s|$)')
+            [string]$Process.CommandLine -match ('^\s*(?:"[^"]+"|\S+)\s+-I\s+-B\s+(?:"run_relay\.py"|run_relay\.py|' +
+                '"?-X"?\s+"?disable-remote-debug"?\s+(?:"[^"]+\\mcp\\run_mcp\.py"|\S+\\mcp\\run_mcp\.py))(?:\s|$)'))
 }
 
 function Get-UninstallBlocker {

@@ -154,7 +154,7 @@ class McpRefusalTests(Case):
                 patch.object(self.control, "update_settings") as update:
             with self.assertRaises(ControlError) as refused:
                 self.call({homes.FIELD: [self.entry(self.codex_home("work"))]})
-        self.assertIn("not changeable from Codex: codex_homes", str(refused.exception))
+        self.assertIn("not changeable from Antigravity: codex_homes", str(refused.exception))
         update.assert_not_called()
 
     def test_no_reply_to_codex_carries_a_homes_folder(self):

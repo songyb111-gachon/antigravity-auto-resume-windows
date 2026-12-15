@@ -100,7 +100,7 @@
                 "uri": "ui://antigravity-auto-resume/settings",
                 "name": "Antigravity Auto Resume settings",
                 "description": "The settings panel shown by open_settings.",
-                "mimeType": "text/html+skybridge"
+                "mimeType": "text/html;profile=mcp-app"
               }
             ]
           }

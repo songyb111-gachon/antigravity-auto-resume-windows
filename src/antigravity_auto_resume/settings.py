@@ -677,7 +677,7 @@ def update(path: Path, changes: dict) -> dict:
 # measured Codex 26.915: it runs each plugin's MCP server in a job (KILL_ON_JOB_CLOSE, no breakaway) and cancels the
 # server seconds after it starts, so every watcher started from there died within about six seconds. A switch that never
 # leaves one running would be false, so no surface offers it; `Control.start_for_codex` refuses for the same reason and
-# writes what the job said to logs/codex-start.log. The advanced edition builds it in v0.6.11, outside the host's job.
+# writes what the job said to logs/antigravity-start.log. The advanced edition builds it in v0.6.11, outside the host's job.
 NOT_YET_OFFERED = frozenset({"start_with_codex"})
 
 # Fields a task's row writes and no settings editor offers (v0.6.11): the projects set to Always and to

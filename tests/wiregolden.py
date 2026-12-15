@@ -883,7 +883,7 @@ MCP_CASES = {
         Case("a recovery still waiting has not been exhausted", {"interruption_id": WAITING_RESET})],
     "start_watcher": [
         Case("a watcher already holds the mutex", {}),
-        # v0.6.10: a start made from inside Codex says how long it lasts (`ends_with_codex`).
+        # v0.6.10: a start made from inside Codex says how long it lasts (`ends_with_antigravity`).
         Case("started inside a job that ends what it holds, as Codex 26.915 runs this server", {},
              watching=False, using=_launch_that_comes_up(KILL_ON_CLOSE_JOB)),
         Case("started in no job, so it outlives Codex", {},

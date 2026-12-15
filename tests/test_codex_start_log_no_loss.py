@@ -1,4 +1,4 @@
-"""codex-start.log keeps every line four servers write at once (v0.6.23, the owner's logs of 2026-11-10, B3).
+"""antigravity-start.log keeps every line four servers write at once (v0.6.23, the owner's logs of 2026-11-10, B3).
 
 Codex starts this plugin's servers four in a second, each a process of its own, and each read the whole log and wrote it
 back: one that read in the instant another had emptied it wrote back only its own line, and the file held 8 lines of a
@@ -36,7 +36,7 @@ class FourWritersTests(unittest.TestCase):
         """`writers` processes, released together, each noting `each` lines. The log's lines."""
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             work = Path(folder).resolve()
-            log, go = work / "codex-start.log", work / "go"
+            log, go = work / "antigravity-start.log", work / "go"
             environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
             running = [subprocess.Popen([sys.executable, "-c", WRITER, str(log), str(go), "w%d" % name, str(each)],
                                         env=environment, cwd=str(work), stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)

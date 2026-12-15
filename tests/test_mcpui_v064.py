@@ -140,7 +140,7 @@ function footerNote() {
 }
 function stored(settings) {
   window.__STORED__ = settings;
-  window.openai = {callTool: function (name, args) {
+  window.autoResumeHost = {callTool: function (name, args) {
     CALLS.push([name, args]);
     if (name === 'update_settings') {
       window.__STORED__ = Object.assign({}, window.__STORED__, args);
@@ -172,7 +172,7 @@ def snapshot(**settings):
 def run_page(body, data=None, locale="en", catalogs=None, root_attributes=None, prelude="", host=""):
     """Serve the whole panel script into the stand-in document, then run `body` against it. `prelude` runs before the
     script does - a clock of the test's own, say. `host` runs once the stand-in host is made (`stored`), so what it adds
-    to `window.openai` - the Codex app's requestDisplayMode and displayMode (v0.6.14) - is on the host the page finds."""
+    to `window.autoResumeHost` - a host's requestDisplayMode and displayMode (v0.6.14) - is on the host the page finds."""
     data = snapshot() if data is None else data
     script = "\n".join([
         FAKE_DOM,
@@ -305,7 +305,7 @@ class ControlKindTests(unittest.TestCase):
         self.assertEqual(sent["recover_" + reasons.RECOVERABLE[0]], False)
 
     def test_without_a_host_every_box_is_disabled_and_still_drawn(self):
-        observed = run_page("window.openai = undefined; HOST = null; render();" + say(
+        observed = run_page("window.autoResumeHost = undefined; HOST = null; render();" + say(
             "ROOT_NODE.all(function (n) { return n.className === 'check'; }).map(function (n) { return n.disabled; })"))
         self.assertTrue(observed)
         self.assertTrue(all(observed))
@@ -508,7 +508,7 @@ class ThemeTests(unittest.TestCase):
 
     def test_a_refused_save_leaves_the_theme_as_it_was(self):
         observed = run_page("""
-          window.openai.callTool = HOST.callTool = function (name) {
+          window.autoResumeHost.callTool = HOST.callTool = function (name) {
             if (name === 'update_settings') return Promise.resolve({isError: true, content: [], structuredContent: {error_code: 'invalid_setting'}});
             return new Promise(function () {});
           };
@@ -973,7 +973,7 @@ class PinnedControlMarkupTests(unittest.TestCase):
 
     def test_a_refused_pause_is_written_under_the_state_beside_the_button(self):
         observed = run_page("""
-          window.openai.callTool = function (name) {
+          window.autoResumeHost.callTool = function (name) {
             CALLS.push([name]);
             return name === 'pause_auto_recovery' ? Promise.reject(new Error('not now')) : new Promise(function () {});
           };
@@ -1137,7 +1137,7 @@ class LightClockTests(unittest.TestCase):
           runTimers();
           steps.push(look());
           var row = DATA.pending[0];
-          window.openai.callTool = function (name, args) {
+          window.autoResumeHost.callTool = function (name, args) {
             CALLS.push([name, args]);
             if (name === 'enable_conversation_recovery') {
               return Promise.resolve({structuredContent: {thread_id: args.thread_id, enabled: true}});

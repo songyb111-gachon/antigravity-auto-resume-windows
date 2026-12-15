@@ -1484,9 +1484,6 @@
               "th": "ไทย"
             },
             "system_language": "en"
-          },
-          "_meta": {
-            "openai/outputTemplate": "ui://antigravity-auto-resume/settings"
           }
         }
       }

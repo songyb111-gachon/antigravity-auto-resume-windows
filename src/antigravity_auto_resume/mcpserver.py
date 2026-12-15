@@ -5,7 +5,7 @@ and the launcher all name `src/antigravity_auto_resume/mcpserver.py`, so this fi
 is whatever the code inside it does. (Spelling the bootstrap's own filename here would put
 it in a third place, and `tests/test_compat_surfaces.py` counts the places it appears.) Since v0.6.10-alpha that code is `mcp/`:
 
-    mcp/tools.py    what the server offers Codex - the tools, their schemas, the resource
+    mcp/tools.py    what the server offers Antigravity - the tools, their schemas, the resource
     mcp/server.py   what it does about them - the JSON-RPC loop and every tool's body
     mcp/assets/     the settings panel's own stylesheet and script
 

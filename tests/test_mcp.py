@@ -1,4 +1,4 @@
-"""The MCP server, driven the way Codex drives it.
+"""The MCP server, driven the way Antigravity drives it.
 
 Most of these run the real transport - newline-delimited JSON-RPC over a pair of
 streams - rather than calling handlers directly, because the failures that matter in a
@@ -260,7 +260,7 @@ class ToolSurfaceTests(McpTestCase):
         self.assertIs(mcpserver.settings_schema()["additionalProperties"], False)
 
     def test_the_theme_is_offered_and_the_windows_only_preferences_are_not(self):
-        """The panel is drawn in the theme too, so Codex may change it - and, from v0.6.6, in its
+        """The panel is drawn in the theme too, so Antigravity may change it - and, from v0.6.6, in its
         own panel theme, which colours nothing else. Reduce motion and the notification-area icon
         belong to the Windows surfaces and stay out."""
         properties = mcpserver.settings_schema()["properties"]
@@ -273,7 +273,7 @@ class ToolSurfaceTests(McpTestCase):
             with self.subTest(name):
                 self.assertNotEqual(properties[name]["description"], "See the settings documentation.")
         # A model reading the Theme's description has to learn it no longer colours the panel on its
-        # own, or it will answer "make Codex dark" by darkening the window as well.
+        # own, or it will answer "make Antigravity dark" by darkening the window as well.
         self.assertIn("panel_theme", properties["theme"]["description"])
         # v0.6.10: the design carries motion, as Reduce motion does, so it stays out with it (H3).
         for name in ("reduce_motion", "design", "show_tray", "start_with_codex"):
@@ -316,7 +316,7 @@ class ToolSurfaceTests(McpTestCase):
             self.assertNotIn(name, properties)
 
     def test_automation_can_be_reduced_freely_but_only_increased_with_approval(self):
-        """Codex asks before a tool marked destructive. Content in a conversation must not
+        """A tool that adds automation is marked destructive. Content in a conversation must not
         be able to turn recovery back up behind the user's back."""
         hints = {tool["name"]: tool["annotations"]["destructiveHint"] for tool in mcpserver.TOOLS}
         self.assertNotIn("set_auto_recovery", hints, "one tool for both directions could not ask for one")
@@ -372,14 +372,14 @@ class ToolBehaviourTests(McpTestCase):
                 self.assertIs(response["result"]["isError"], True)
                 self.assertEqual(self.control.get_settings()[name], settings.DEFAULTS[name])
         # v0.6.10: the design, every one of its values, and v0.6.10's Still, which is Reduce motion now: neither
-        # the design nor the motion it would have stopped is Codex's to change.
+        # the design nor the motion it would have stopped is Antigravity's to change.
         for value in settings.DESIGNS + ("still",):
             with self.subTest(design=value):
                 response = self.call("update_settings", {"design": value})
                 self.assertIs(response["result"]["isError"], True)
                 self.assertEqual(self.control.get_settings()["design"], settings.DEFAULTS["design"])
                 self.assertEqual(self.control.get_settings()["reduce_motion"], settings.DEFAULTS["reduce_motion"])
-        # And never alongside a change Codex may make: the whole request is refused.
+        # And never alongside a change Antigravity may make: the whole request is refused.
         response = self.call("update_settings", {"theme": "dark", "design": "plain"})
         self.assertIs(response["result"]["isError"], True)
         self.assertEqual((self.control.get_settings()["theme"], self.control.get_settings()["design"]),
@@ -408,7 +408,7 @@ class ToolBehaviourTests(McpTestCase):
         self.assertEqual(len(self.control.list_pending()), 1)
 
     def test_the_power_action_is_turned_off_from_codex_and_never_on(self):
-        """v0.6.12 (H14): Codex may only turn the power action off. Its tool takes nothing, asks nothing
+        """v0.6.12 (H14): Antigravity may only turn the power action off. Its tool takes nothing, asks nothing
         - it only reduces automation, as pausing does - and no tool arms it."""
         from antigravity_auto_resume import poweraction
         self.paths.power_action_file.write_text(json.dumps({
@@ -443,7 +443,7 @@ class ToolBehaviourTests(McpTestCase):
         self.assertIsNone(self.control.get_settings().get("codex_exe"))
 
     def test_status_does_not_carry_the_install_path(self):
-        """MCP output is part of the conversation Codex sends to OpenAI, and the default
+        """MCP output is part of the conversation Antigravity sends to the model's provider, and the default
         install path contains the Windows user name."""
         status = self.call("get_status", {})["result"]["structuredContent"]
         self.assertNotIn("home", status)
@@ -536,7 +536,7 @@ class RefusalTests(McpTestCase):
                          control.FALLBACK_CODE)
 
     def test_a_refusal_carries_nothing_but_the_sentence_and_the_code(self):
-        # This reply is part of the conversation Codex sends on. The code being the
+        # This reply is part of the conversation Antigravity sends on. The code being the
         # machine-readable half is what lets everything else stay out of it.
         self.register()
         result = self.refuse("reset_recovery_budget", {"interruption_id": KEY})
@@ -553,8 +553,10 @@ class RefusalTests(McpTestCase):
 
 class WidgetTests(McpTestCase):
     def test_open_settings_points_at_the_ui_resource(self):
-        result = self.call("open_settings")["result"]
-        self.assertEqual(result["_meta"]["openai/outputTemplate"], mcpserver.SETTINGS_UI)
+        """The tool names its page where it is listed, as MCP Apps reads it; its answer is the page's data alone."""
+        tool, = [tool for tool in mcpserver.TOOLS if tool["name"] == "open_settings"]
+        self.assertEqual(tool["_meta"]["ui"]["resourceUri"], mcpserver.SETTINGS_UI)
+        self.assertNotIn("_meta", self.call("open_settings")["result"])
 
     def test_open_settings_carries_everything_the_panel_renders(self):
         self.register()

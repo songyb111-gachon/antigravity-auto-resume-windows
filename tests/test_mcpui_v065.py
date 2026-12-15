@@ -208,7 +208,7 @@ class ComboMarkupTests(unittest.TestCase):
         self.assertIsNone(observed["preview"])
 
     def test_without_a_host_the_field_cannot_be_reached_or_opened(self):
-        observed = page("""window.openai = undefined; HOST = null; render();
+        observed = page("""window.autoResumeHost = undefined; HOST = null; render();
           var p = parts('car-theme');
           send(p.box, 'click');
           var down = key(p.box, 'ArrowDown');

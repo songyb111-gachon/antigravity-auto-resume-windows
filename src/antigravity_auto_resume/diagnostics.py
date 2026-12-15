@@ -278,7 +278,7 @@ def collect(control, *, now=None, redact=None, check=None) -> dict:
         bundle[EXTRA] = _redacted(added, redact)
     logs = control.paths.logs_dir
     bundle["logs"] = {name: _tail(logs / name, redact)
-                      for name in ("auto-resume.log", "errors.log", "launcher.log", "codex-start.log")
+                      for name in ("auto-resume.log", "errors.log", "launcher.log", "antigravity-start.log")
                       if (logs / name).is_file()}
     return bundle
 

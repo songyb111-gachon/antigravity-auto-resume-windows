@@ -1,4 +1,4 @@
-"""What this server offers Codex: the tools, their schemas, and the one resource.
+"""What this server offers Antigravity: the tools, their schemas, and the one resource.
 
 Declarations only - no behaviour. Every tool here is a name, a description a model reads to
 decide whether to call it, and a JSON Schema its arguments are validated against; what happens
@@ -19,21 +19,14 @@ from ..domain import ids
 
 SETTINGS_UI = "ui://antigravity-auto-resume/settings"
 
-# v0.6.14: where else the Codex app may offer the settings panel - beside a conversation, not only in it. A
-# tool whose `_meta["openai/ui"]` declares a `thread` entrypoint is listed in a conversation's right side
-# panel - its New tab, under More tools... - and the tab it opens calls the tool itself, with no
-# arguments, and shows its template there (Codex 26.1002's app; OpenAI's documentation of
-# plugin extensions). Codex drops an entrypoint whose tool's template is not a `ui://` resource. Only the
-# panel's tool declares one, and only this: not the left sidebar's `global`, not a page in Codex's
-# Settings, not a file opener. A Codex without it ignores the key.
-SIDE_PANEL_ENTRYPOINTS = ({"type": "thread"},)
-# And how the page may be shown: in the conversation, or "fullscreen", which in a conversation is that same
-# right side panel (the panel's Open beside the chat asks for it). Said on the page's resource, as the Codex
-# app reads it, with the mode it starts in: a resource that names its modes and no preferred one starts
-# fullscreen there, and the conversation stays first until a person has seen the side panel work. No
-# picture-in-picture: the Codex app never offers it.
-PANEL_DISPLAY_MODES = ("inline", "fullscreen")
-PANEL_PREFERRED_MODE = "inline"
+# An MCP App's page: what Antigravity's desktop app renders (2.34.0 and later), one self-contained document.
+APP_MIME = "text/html;profile=mcp-app"
+# Where the Antigravity app opens the settings panel: beside a conversation (`aux_pane`, its side panel), and as a
+# full page from the left sidebar's plugins (`global`), outside any conversation. A person opens either by hand, and
+# the app then calls the tool itself with no arguments: no model turn, so no quota. A tool that declares one is
+# never drawn in the conversation itself. Only the panel's tool declares them, and never `file`, which would make it
+# the app's viewer of a file type. A client without the extension ignores the key and shows the tool's text.
+PANEL_ENTRYPOINTS = ({"type": "aux_pane", "title": "Auto Resume"}, {"type": "global", "title": "Auto Resume"})
 
 
 def _identifier_schema(title: str) -> dict:
@@ -47,10 +40,10 @@ def _identifier_schema(title: str) -> dict:
 # a model and is refused if a client sends it anyway.
 USER_GROUPS = frozenset({"general", "recovery", "limits", "notifications", "continuation"})
 # The Appearance settings the panel offers: both themes, which colour it. Reduce motion and the
-# notification-area icon ("windows") stay out: what moves is not Codex's to change (standard H3). So
+# notification-area icon ("windows") stay out: what moves is not Antigravity's to change (standard H3). So
 # does the design (v0.6.10). It was kept out because it decided what moves - v0.6.10's Still stopped
 # motion and Soft started it again - and since v0.6.11 it chooses paint alone, Still having become
-# Reduce motion; offering it to Codex now would be a decision of its own, not a side effect of that.
+# Reduce motion; offering it to Antigravity now would be a decision of its own, not a side effect of that.
 # The panel draws in both, and edits neither: they are written in the Dashboard.
 # restore_default_settings still puts both back, as it puts back every setting.
 PANEL_APPEARANCE = frozenset({"theme", "panel_theme"})
@@ -94,7 +87,7 @@ QUIET_AND_TIERS = {
                           "mode and folder's git HEAD with when it stopped: off (the default, nothing "
                           "is read), hold (a change waits for a person) or tell (it is sent, and its "
                           "notification says the task changed). Only a digest is kept.",
-    "context_guard": "Codex's token count for a conversation, where Codex keeps one: off (the "
+    "context_guard": "Antigravity's token count for a conversation, where it keeps one: off (the "
                      "default, nothing is read), show (on Pending), or above_100k to above_1m (also "
                      "hold a recovery whose conversation has used more, for a person).",
     # And how long a turn may not move before a needs-you notice says so (needsyou.py).
@@ -160,7 +153,7 @@ def settings_schema() -> dict:
         # recovery silently stopped at the next watcher start.
         if entry.get("group") not in USER_GROUPS and name not in PANEL_APPEARANCE:
             continue
-        # Custom continuation text is the one thing in the continuation group Codex may not
+        # Custom continuation text is the one thing in the continuation group Antigravity may not
         # write. Whatever it says is later sent into the user's conversations by the
         # watcher, on the user's behalf, when nobody is watching. A model that had been
         # talked into changing it by a page it read would have turned one injected
@@ -192,9 +185,9 @@ def settings_schema() -> dict:
         elif name in ("theme", "panel_theme"):
             described["description"] = {
                 "theme": "Light or dark for the settings window, the popup, the notification card and, "
-                         "while panel_theme is same, the panel. system: Windows there, Codex in the panel.",
-                "panel_theme": "Light or dark for the settings panel in Codex alone: same uses theme's "
-                               "choice, system follows Codex whatever theme is. Changes nothing but colours."}[name]
+                         "while panel_theme is same, the panel. system: Windows there, Antigravity in the panel.",
+                "panel_theme": "Light or dark for the settings panel in Antigravity alone: same uses theme's "
+                               "choice, system follows Antigravity whatever theme is. Changes nothing but colours."}[name]
         elif name in QUIET_AND_TIERS:
             described["description"] = QUIET_AND_TIERS[name]
         described.setdefault("description", "See the settings documentation.")
@@ -214,10 +207,8 @@ TOOLS = [
         "annotations": {"title": "Open Auto Resume settings", "readOnlyHint": True,
                         "destructiveHint": False, "idempotentHint": True,
                         "openWorldHint": False},
-        "_meta": {"openai/outputTemplate": SETTINGS_UI,
-                  "openai/toolInvocation/invoking": "Opening Auto Resume settings",
-                  "openai/toolInvocation/invoked": "Auto Resume settings",
-                  "openai/ui": {"entrypoints": [dict(entry) for entry in SIDE_PANEL_ENTRYPOINTS]}},
+        "_meta": {"ui": {"resourceUri": SETTINGS_UI},
+                  "com.google.antigravity/ui": {"entrypoints": [dict(entry) for entry in PANEL_ENTRYPOINTS]}},
     },
     {
         "name": "get_status",
@@ -250,7 +241,7 @@ TOOLS = [
                        "silently adjusted. There is no setting that retries an "
                        "unclassified failure; do not look for one.",
         "inputSchema": settings_schema(),
-        # Marked destructive so Codex asks first. A setting can turn recovery up - a
+        # Marked destructive, which says the person should be asked first. A setting can turn recovery up - a
         # category back on, more attempts - and content in a conversation must not be
         # able to do that on the user's behalf without the user seeing it.
         "annotations": {"readOnlyHint": False, "destructiveHint": True,
@@ -281,7 +272,7 @@ TOOLS = [
         "title": "Turn off the power action",
         "description": "Turn off the power action after usage-limit recoveries, if it is on, so this PC "
                        "is not put to sleep, hibernated or shut down when they finish. It only reduces "
-                       "automation, so it needs no confirmation. It cannot be turned on from Codex; "
+                       "automation, so it needs no confirmation. It cannot be turned on from Antigravity; "
                        "only the Dashboard does that.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         "annotations": {"readOnlyHint": False, "destructiveHint": False,
@@ -291,8 +282,8 @@ TOOLS = [
         "name": "resume_auto_recovery",
         "title": "Resume automatic recovery",
         "description": "Undo a global pause. Recovery then continues under every usual "
-                       "check. This turns automation back on, so Codex asks the user "
-                       "before running it.",
+                       "check. This turns automation back on, so the user must have "
+                       "asked for it.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         # These were one tool, set_auto_recovery, with no approval either way - so a
         # prompt-injected turn could quietly reverse the user's pause. Pausing and
@@ -306,7 +297,7 @@ TOOLS = [
         "description": "Stop recovering one exact interruption and anything that "
                        "continues it. Identify it by the interruption id from "
                        "list_pending - never by title, project or recency. A continuation "
-                       "already in Codex's queue is withdrawn; one already running is not "
+                       "already running in Antigravity is not "
                        "stopped. Cancelling only ever reduces automation.",
         "inputSchema": {"type": "object",
                         "properties": {"interruption_id": _identifier_schema("Interruption id")},
@@ -323,7 +314,7 @@ TOOLS = [
         "inputSchema": {"type": "object",
                         "properties": {"interruption_id": _identifier_schema("Interruption id")},
                         "required": ["interruption_id"], "additionalProperties": False},
-        # Destructive: it re-arms a recovery that had stopped, so Codex asks first.
+        # Destructive: it re-arms a recovery that had stopped.
         "annotations": {"readOnlyHint": False, "destructiveHint": True,
                         "idempotentHint": False, "openWorldHint": False},
     },
@@ -334,11 +325,11 @@ TOOLS = [
                        "while it is stopped, so this is the fix when the status says "
                        "it is not running. It starts the same process the installer "
                        "starts and decides nothing about any interruption. Started from "
-                       "here it runs inside Codex. Where Codex ends what its plugins start, "
-                       "as Codex 26.915 was measured to, it stops when Codex closes, if not "
+                       "here it runs inside Antigravity. Where Antigravity ends what its plugins "
+                       "start, it stops when Antigravity closes, if not "
                        "sooner; the reply reads that from the job each time and says so. A "
-                       "watcher that outlives Codex is one started from Antigravity Auto Resume in "
-                       "the Start menu once Codex has closed, or at Windows sign-in.",
+                       "watcher that outlives Antigravity is one started from Antigravity Auto Resume in "
+                       "the Start menu once Antigravity has closed, or at Windows sign-in.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         # Destructive: a watcher the user stopped would start recovering again.
         "annotations": {"readOnlyHint": False, "destructiveHint": True,
@@ -386,12 +377,12 @@ TOOLS = [
                        "Identify it by its interruption id and its thread id from the same row. "
                        "Nothing is sent by this; the watcher still runs every check, and a "
                        "postponement or quiet hours still apply. This lets automation run again for "
-                       "that recovery, so Codex asks the user first.",
+                       "that recovery, so the user must have asked for it.",
         "inputSchema": {"type": "object",
                         "properties": {"interruption_id": _identifier_schema("Interruption id"),
                                        "thread_id": _thread_schema()},
                         "required": ["interruption_id", "thread_id"], "additionalProperties": False},
-        # Destructive: it lets a recovery a person held go again, so Codex asks first (H8).
+        # Destructive: it lets a recovery a person held go again (H8).
         "annotations": {"readOnlyHint": False, "destructiveHint": True,
                         "idempotentHint": True, "openWorldHint": False},
     },
@@ -413,7 +404,7 @@ TOOLS = [
         "title": "Turn recovery back on for one conversation",
         "description": "Let automatic recovery run again for one exact conversation. "
                        "Nothing is sent by this; every check still applies. This turns "
-                       "automation back on, so Codex asks the user first.",
+                       "automation back on, so the user must have asked for it.",
         "inputSchema": {"type": "object",
                         "properties": {"thread_id": {"type": "string", "pattern": ids.THREAD_ID_SCHEMA,
                                               "description": "The conversation's exact thread id from list_pending"}},
@@ -460,7 +451,7 @@ TOOLS = [
 # Preview, read-only. It sends nothing and saves nothing: it returns the text the watcher
 # would send for one kind of interruption under the current settings, or under a language
 # and style given for the preview alone. Custom text is not accepted here, for the same
-# reason it is not writable from Codex at all.
+# reason it is not writable from Antigravity at all.
 TOOLS.append({
     "name": "preview_recovery_message",
     "title": "Preview the recovery message",
@@ -537,5 +528,5 @@ RESOURCES = [{
     "uri": SETTINGS_UI,
     "name": "Antigravity Auto Resume settings",
     "description": "The settings panel shown by open_settings.",
-    "mimeType": "text/html+skybridge",
+    "mimeType": APP_MIME,
 }]

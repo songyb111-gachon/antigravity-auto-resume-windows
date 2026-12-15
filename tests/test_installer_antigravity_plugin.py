@@ -32,6 +32,7 @@ class AntigravityPluginTests(unittest.TestCase):
         self.enterContext(mock.patch.dict(os.environ, self.environment))
         self.app = self.root / "payload" / "app"
         shutil.copytree(ROOT / "antigravity-plugin", self.app / "antigravity-plugin")
+        shutil.copytree(ROOT / "skills", self.app / "skills")
         self.enterContext(mock.patch.object(self.setup_module(), "PLUGIN_ROOT", self.app))
 
     @staticmethod
@@ -72,6 +73,47 @@ class AntigravityPluginTests(unittest.TestCase):
         hooks = json.loads((self.target / "hooks.json").read_text(encoding="utf-8"))
         self.assertEqual(next(iter(hooks.values()))["Stop"][0]["command"],
                          '"%s" -I -B "%s" "%s" "%s"' % (python, self.target / "scripts/on_stop.py", src, self.home))
+
+        server, = json.loads((self.target / "mcp_config.json").read_text(encoding="utf-8"))["mcpServers"].values()
+        self.assertEqual(server, {"command": str(python), "cwd": str(self.home), "args": [
+            "-I", "-B", "-X", "disable-remote-debug", str(self.target / "mcp" / "run_mcp.py"), str(src),
+            "--home", str(self.home)]})
+        self.assertEqual((self.target / "skills/antigravity-auto-resume/SKILL.md").read_bytes(),
+                         (ROOT / "skills/antigravity-auto-resume/SKILL.md").read_bytes())
+        for name in self.setup_module().PLUGIN_FILES:
+            self.assertNotRegex((self.target / name).read_text(encoding="utf-8"), "@[A-Z_]{3,}@", name)
+
+    def test_every_file_of_the_plugin_is_one_the_installer_publishes(self):
+        module = self.setup_module()
+        kept = {path.relative_to(ROOT / "antigravity-plugin").as_posix()
+                for path in (ROOT / "antigravity-plugin").rglob("*") if path.is_file() and "__pycache__" not in path.parts}
+        self.assertEqual(kept | {module.PLUGIN_SKILL}, set(module.PLUGIN_FILES))
+
+    def test_a_payload_without_the_skill_changes_nothing(self):
+        self.make_plugin()
+        (self.app / "skills/antigravity-auto-resume/SKILL.md").unlink()
+        code, output = self.run_plugin("install")
+        self.assertEqual(code, 1, output)
+        self.assertIn("SKILL.md", output)
+        self.assertTrue((self.target / "old.txt").exists())
+
+    def test_the_published_server_answers_as_antigravity_would_start_it(self):
+        """The rendered command, but for the interpreter, started as a stdio server from its own folder."""
+        code, output = self.run_plugin("install")
+        self.assertEqual(code, 0, output)
+        self.home.mkdir()
+        server, = json.loads((self.target / "mcp_config.json").read_text(encoding="utf-8"))["mcpServers"].values()
+        arguments = [str(ROOT / "src") if word == str(self.home / "app" / "src") else word for word in server["args"]]
+        asked = "".join(json.dumps(row) + "\n" for row in (
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
+        done = subprocess.run([sys.executable, *arguments], input=asked, capture_output=True, text=True, encoding="utf-8",
+                              cwd=server["cwd"], timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        replies = [json.loads(line) for line in done.stdout.splitlines()]
+        self.assertEqual([reply["id"] for reply in replies], [1, 2], done.stderr)
+        self.assertIn("open_settings", [tool["name"] for tool in replies[1]["result"]["tools"]])
 
     def test_upgrade_and_repair_replace_the_whole_folder(self):
         self.make_plugin(version="0.0.9-beta.2")
