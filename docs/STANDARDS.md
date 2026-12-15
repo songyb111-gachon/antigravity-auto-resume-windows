@@ -241,7 +241,7 @@ changed).
 **C12** Translations, the panel and the window fetch nothing. The MCP manifest declares no environment or network.  
 *tested*: `test_l10n.py`, `test_mcp.py`, `test_plugin.py`
 
-**C13** The continuation becomes the person's turn in that Antigravity conversation and goes to Google with it, and this is disclosed. No MCP tool or skill is offered inside Antigravity in the first release; when one is, whatever it returns goes to Google too (amended by the owner on 2026-12-13).  
+**C13** The continuation becomes the person's turn in that Antigravity conversation and goes to Google with it, and so does whatever the product's tools and commands return there. Both are disclosed (amended by the owner on 2026-12-13 and 2026-12-15).  
 *docs*
 
 ## D. Privacy and the data it keeps
@@ -314,7 +314,7 @@ changed).
 **E9** Bootstrap runs nothing from the archive until every check passes, and any failure deletes the download. For an older version the state is converted only after the archive passed every check, while nothing from the archive has run yet (amended by the owner on 2026-10-03).  
 *tested*: `test_convergence.py`, `test_version_picker.py`
 
-**E10** No skill ships inside Antigravity in the first release (C13). Where one does: if the download fails, the skill stops, and it uses no other source and no hand-assembled install (amended by the owner on 2026-12-13).  
+**E10** If the download fails, the skill stops. It uses no other source and no hand-assembled install (amended by the owner on 2026-12-13 and 2026-12-15).  
 *model*
 
 **E11** Notifications, the tray and the failure-seen file never decide or delay a recovery. The card falls back to the toast when unsure. Turning notifications off changes nothing.  
@@ -361,7 +361,7 @@ changed).
 **F10** The sign-in launcher starts this installation or the recorded copy. When it finds neither, it starts nothing (amended by the owner on 2026-12-13).  
 *tested*: `test_plugin.py`, `test_upgrade_handover.py`
 
-**F11** No skill ships inside Antigravity in the first release (C13). Where one does, it runs bootstrap.ps1 only by its absolute path, after checking the manifest names this product (amended by the owner on 2026-12-13).  
+**F11** The skill runs bootstrap.ps1 only by its absolute path, after checking the manifest names this product (amended by the owner on 2026-12-13 and 2026-12-15).  
 *model*
 
 **F12** An install is held by a named installer lock (including the bootstrap repair branch), a move-aside journal before the first move, rollback on failure, and the root claimed before the first write. State directories are never replaced.  
@@ -445,7 +445,7 @@ The first release ships no Compatibility Registry for Antigravity: the relay's f
 **H8** MCP tools that add automation or cannot be undone carry destructiveHint (resume, enable_conversation, update_settings, restore_default_settings, cancel_recovery, reset_recovery_budget, start_watcher, release_hold, clear_recovery_history). pause, conversation-off, retry_now, postpone and turn_off_power_action are unmarked. This is a request, not a lock.  
 *tested*: `test_mcp.py`, `test_mcp_v3.py`, `test_postpone_and_tiers.py`
 
-**H9** No MCP tool is offered inside Antigravity in the first release (C13). Where one is: if a marked tool is declined, the model does not run the matching command, never "forces" a resume, and does not work around a missing safety setting (amended by the owner on 2026-12-13).  
+**H9** If a marked tool is declined, the model does not run the matching command, never "forces" a resume, and does not work around a missing safety setting (amended by the owner on 2026-12-13 and 2026-12-15).  
 *model*
 
 **H10** Clear history only hides rows. Hidden rows count for every cap and duplicate check, and anything that may still change is never hidden.  
@@ -548,7 +548,7 @@ The first release ships no Compatibility Registry for Antigravity: the relay's f
 **J10** The countdown only means the watcher looks again. Retry now and budget restore replies keep the "every check still applies" caveat.  
 *tested*: `test_tray_popup.py`, `test_control.py`, `test_mcp.py`
 
-**J11** No skill ships inside Antigravity in the first release (C13). Where one does, the model reports only what the command printed, never states a digest itself, and says "removed completely" only after all four steps (amended by the owner on 2026-12-13).  
+**J11** The model reports only what the command printed, never states a digest itself, and says "removed completely" only after all four steps (amended by the owner on 2026-12-13 and 2026-12-15).  
 *model*
 
 **J12** No colour appears without a word. Contrast is 7:1 for text, 4.5:1 for secondary text and accent, and 3:1 for the focus ring.  

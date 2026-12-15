@@ -215,7 +215,7 @@ class NoWatcherReportTests(StartWithCodexCase):
     """Issue #31: after a Windows restart nothing had written the watcher's compatibility report for
     hours - only a running watcher writes it - so the report read as stale, every grade UNKNOWN, and an
     armed start-with-Codex was held back (compat_unknown) at every Codex start, answering DEFER with no
-    journal line and "off" in codex-start.log. The capability that exists to start the watcher needed
+    journal line and "off" in antigravity-start.log. The capability that exists to start the watcher needed
     what only the running watcher provides."""
 
     def setUp(self):
@@ -421,7 +421,7 @@ class CoreCarryOutTests(CoreCase):
 class CoreOutcomeTests(CoreCase):
     """Issue #31: a named route used to leave `acted` and nothing else, whatever core did after -
     so "acted" with no watcher (2026-10-13 15:55) could not be told from a start. What core made of
-    it is now in the journal as well as in codex-start.log, and a held-back start is in both."""
+    it is now in the journal as well as in antigravity-start.log, and a held-back start is in both."""
 
     def run_start(self, *, running=False, wmi_code=0, confirm=0, there=True):
         layer, plug = self.armed_layer()

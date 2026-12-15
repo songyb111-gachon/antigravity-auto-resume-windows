@@ -702,7 +702,7 @@ def _mp1(ctx):
     server is started; where Codex lists it under another name, it lists the home's servers - tools
     only, a few at a time, so no page outgrows the session's one-megabyte line - and starts each of
     them, as the app does when it starts. Starting this product's installed server runs its own
-    start-with-Codex step: a line in the installation's codex-start log, and where Start with Codex
+    start-with-Codex step: a line in the installation's antigravity-start log, and where Start with Codex
     is on and no watcher runs, the watcher started. Run it with the watcher running."""
     with ctx.open() as session:
         try:
