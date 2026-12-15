@@ -286,7 +286,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
 
     The server runs in the job Codex puts it in, and Start watcher asks nothing of that job. Codex
     26.915 (measured, v0.6.9-alpha) gives it KILL_ON_JOB_CLOSE and no breakaway, so a watcher started
-    from the panel or the tool stops when Codex ends that server; the reply may not report that as a
+    from the panel or the tool stops when Antigravity ends that server; the reply may not report that as a
     lasting start. It reads the job as the start with Codex does (control.ends_with_job)."""
 
     KILL = {"in_job": True, "kill_on_close": True, "breakaway_ok": False, "silent_breakaway_ok": False}
@@ -321,12 +321,12 @@ class StartWatcherFromCodexTests(unittest.TestCase):
     def test_a_start_inside_a_job_that_ends_it_is_not_a_lasting_start(self):
         text, data, _asked = self.call(self.KILL)
         self.assertTrue(text.startswith(mcpserver.Server.START_WORDING["running"] + " "), text)
-        self.assertIn("it stops when Codex closes, if not sooner", text)
+        self.assertIn("it stops when Antigravity closes, if not sooner", text)
         # The way out has to be one a person can take. "Start it from the Dashboard" was not: the
         # Dashboard starts a watcher in its own job, and one opened from this watcher's icon is in
         # Codex's; while this watcher runs it has nothing to start. The Start menu's entry, once Codex
         # has closed, and the sign-in start are launched by Windows.
-        self.assertIn("Once Codex has closed, open Antigravity Auto Resume from the Start menu and start it "
+        self.assertIn("Once Antigravity has closed, open Antigravity Auto Resume from the Start menu and start it "
                       "there", text)
         self.assertIn("Run at Windows sign-in", text)
         self.assertNotIn("start it from the Dashboard", text)
@@ -361,14 +361,14 @@ class StartWatcherFromCodexTests(unittest.TestCase):
         for context in ({"in_job": None}, RuntimeError("no")):
             with self.subTest(context=repr(context)):
                 text, data, _asked = self.call(context)
-                self.assertIn("it may stop when Codex closes", text)
-                self.assertNotIn("it stops when Codex closes", text)
+                self.assertIn("it may stop when Antigravity closes", text)
+                self.assertNotIn("it stops when Antigravity closes", text)
                 self.assertIsNone(data["ends_with_antigravity"])
 
     def test_an_unconfirmed_start_says_it_too_and_still_does_not_say_running(self):
         text, data, _asked = self.call(self.KILL, "unconfirmed")
         self.assertEqual(text, mcpserver.Server.START_WORDING["unconfirmed"] + " "
-                         + mcpserver.Server.ENDS_WITH_CODEX[True])
+                         + mcpserver.Server.ENDS_WITH_ANTIGRAVITY[True])
         self.assertNotIn("is running", text)
         self.assertIs(data["ends_with_antigravity"], True)
 
@@ -385,7 +385,7 @@ class StartWatcherFromCodexTests(unittest.TestCase):
 
     def test_the_sentences_never_claim_a_running_watcher_and_the_panel_says_them_in_every_language(self):
         english = l10n._read("en")
-        sentences = {("server", ends): sentence for ends, sentence in mcpserver.Server.ENDS_WITH_CODEX.items()}
+        sentences = {("server", ends): sentence for ends, sentence in mcpserver.Server.ENDS_WITH_ANTIGRAVITY.items()}
         sentences.update({("panel", key): english[key]
                           for key in ("panel.start_ends_with_antigravity", "panel.start_may_end_with_antigravity")})
         for where, sentence in sentences.items():
@@ -557,7 +557,7 @@ class SurfaceTests(unittest.TestCase):
 
 class PanelOffTests(unittest.TestCase):
     """v0.6.16-beta.3, issue #31 item 4: Codex started its plugin, no watcher runs and nothing starts it. The panel
-    said "Watcher not running" and offered Start watcher, whose start is made inside Codex and may end with it;
+    said "Watcher not running" and offered Start watcher, whose start is made inside Antigravity and may end with it;
     what lasts was said only after a start. Now, under Start watcher, it says how the watcher starts for good -
     and that nothing will start it where Run at Windows sign-in is off. The standard edition starts nothing
     itself for it; it only says so."""

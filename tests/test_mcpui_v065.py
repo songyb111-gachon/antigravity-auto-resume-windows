@@ -1108,8 +1108,8 @@ class ScriptTests(unittest.TestCase):
         for forbidden in ("setInterval", "requestAnimationFrame"):
             self.assertNotIn(forbidden, script)
         # The page's one timeout is the clock's (watchClock, v0.6.10), never the list's: typing times its search by
-        # the moment each key comes, and nothing waits.
-        self.assertEqual(script.count("setTimeout("), 1)
+        # the moment each key comes, and nothing waits. The host's own two waits are apart (appHost, test_mcpui_v063).
+        self.assertEqual(script.replace(javascript_function("appHost"), "").count("setTimeout("), 1)
         self.assertIn("setTimeout(", javascript_function("watchClock"))
         # A pick is a select's own change, heard by whatever listens to the select.
         self.assertEqual(script.count("select.dispatchEvent(new Event('change', {bubbles: true}));"), 1)

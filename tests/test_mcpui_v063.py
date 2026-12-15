@@ -553,7 +553,11 @@ class StyleTests(unittest.TestCase):
         checking - and which retell() uses to say again what that changes."""
         for forbidden in ("setInterval", "requestAnimationFrame"):
             self.assertNotIn(forbidden, mcpui._SCRIPT)
-        self.assertEqual(mcpui._SCRIPT.count("setTimeout("), 1)
+        # The conversation with the host has two waits of its own, for an answer that may never come (appHost).
+        page = mcpui._SCRIPT.replace(javascript_function("appHost"), "")
+        self.assertEqual(page.count("setTimeout("), 1)
+        self.assertEqual(re.findall(r"setTimeout\(.*?(HOST_\w+)\);", javascript_function("appHost"), re.S),
+                         ["HOST_RESULT_MS", "HOST_ANSWER_MS"])
         self.assertIn("CLOCK = setTimeout(retell, wait);", javascript_function("watchClock"))
         self.assertIn("clearTimeout(CLOCK);", javascript_function("watchClock"))
         self.assertIn("watchClock();", javascript_function("render"))

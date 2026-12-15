@@ -412,9 +412,9 @@ class CheckBoxStyleTests(unittest.TestCase):
 # ------------------------------------------------------------------------------------ the theme
 @unittest.skipUnless(NODE, "needs Node to run the panel's own code")
 class ThemeTests(unittest.TestCase):
-    def test_light_and_dark_stamp_and_everything_else_follows_codex(self):
+    def test_light_and_dark_stamp_and_everything_else_follows_the_app(self):
         cases = ["light", "dark", "system", None, "", "Dark", "high-contrast", 1]
-        observed = run_javascript(["themeStamp", "applyTheme"], """
+        observed = run_javascript(["themeStamp", "hostTheme", "applyTheme"], """
           function root(stamp) {
             var attributes = stamp ? {'data-theme': stamp} : {};
             return {attributes: attributes,
@@ -442,12 +442,12 @@ class ThemeTests(unittest.TestCase):
         pairs = [
             # (theme, panel_theme) -> the stamp on the root
             ("light", "dark"), ("dark", "light"),           # its own choice, whatever the Theme is
-            ("dark", "system"), ("light", "system"),        # Codex's own: no stamp at all
+            ("dark", "system"), ("light", "system"),        # Antigravity's own: no stamp at all
             ("dark", "same"), ("light", "same"), ("system", "same"),
             ("dark", None), ("light", None), ("system", None),   # an older watcher sends none
             ("dark", "Dark"), ("light", "codex"), ("dark", 1),   # nothing this page knows: the Theme's
         ]
-        observed = run_javascript(["themeStamp", "applyTheme"], """
+        observed = run_javascript(["themeStamp", "hostTheme", "applyTheme"], """
           function root() {
             var attributes = {};
             return {getAttribute: function (n) { return n in attributes ? attributes[n] : null; },

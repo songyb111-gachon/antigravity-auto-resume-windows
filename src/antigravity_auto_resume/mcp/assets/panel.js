@@ -95,7 +95,8 @@ function appHost(view, holder) {
       var call = Object.prototype.hasOwnProperty.call(asked, message.id) ? asked[message.id] : null;
       if (!call) return;
       delete asked[message.id];
-      if (message.error) call.reject(new Error(String(message.error.message || '')));
+      var refused = message.error;
+      if (refused) call.reject(new Error(String(refused.message || '')));
       else call.resolve(message.result);
       return;
     }
