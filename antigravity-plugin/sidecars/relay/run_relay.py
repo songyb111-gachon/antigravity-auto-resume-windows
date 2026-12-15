@@ -250,6 +250,11 @@ class Relay:
         working = self.claims / f"{request_id}-{uuid4().hex}.part"
         try:
             path.rename(working)
+        except (FileNotFoundError, PermissionError):
+            # Another relay took it: Windows answers either way while that rename is under way. A request something
+            # else holds for a moment is still in the drop, and the next look takes it.
+            return
+        try:
             request = self.protocol.read_json(working)
             working.unlink()
         except FileNotFoundError:

@@ -184,6 +184,18 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.result(path)["outcome"], "sent")
         self.assertEqual(len(self.calls()), 1)
 
+    def test_a_request_windows_will_not_let_go_of_is_taken_at_a_later_look(self):
+        # What the loser of the race above was once told instead of "not found" (CI, 2026-12-15).
+        sidecar = self.make_worker()
+        path, _ = self.request()
+        with patch.object(type(path), "rename", side_effect=PermissionError(13, "Access is denied")):
+            sidecar.handle(path)
+        self.assertTrue(path.exists())
+        self.assertEqual(self.calls(), [])
+        sidecar.handle(path)
+        self.assertEqual(self.result(path)["outcome"], "sent")
+        self.assertEqual(len(self.calls()), 1)
+
     def test_failed_result_write_does_not_make_a_claim_sendable_again(self):
         sidecar = self.make_worker()
         path, row = self.request()
