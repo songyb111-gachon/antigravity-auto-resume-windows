@@ -1498,7 +1498,7 @@ function heroFacts(status, state, rows) {
             : cause === 'compatibility_failed_here'
               ? t('overlay.compatibility_failed_here', 'Antigravity checks failed on this computer')
             : cause === 'held' ? t('popup.held', 'Waiting for you to let it continue')
-            : cause === 'app_server_unmatched' ? t('overlay.app_server_unmatched', "Codex app's server not matched")
+            : cause === 'app_server_unmatched' ? t('overlay.app_server_unmatched', "Desktop app relay not matched")
             : cause === 'codex_changed' ? t('overlay.codex_changed', 'Antigravity changed; recovery cannot work here')
             : cause === 'engine_unavailable' ? t('status.not_running', 'Watcher not running')
             : t('status.not_responding', 'Watcher not responding');

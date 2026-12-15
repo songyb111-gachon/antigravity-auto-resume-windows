@@ -932,7 +932,7 @@ namespace AntigravityAutoResume
             else if (cause == "held")
                 recovery = Said(strings, "popup.held", "Waiting for you to let it continue");
             else if (cause == "app_server_unmatched")
-                recovery = Said(strings, "overlay.app_server_unmatched", "Codex app's server not matched");
+                recovery = Said(strings, "overlay.app_server_unmatched", "Desktop app relay not matched");
             else if (cause == "codex_changed")
                 recovery = Said(strings, "overlay.codex_changed", "Antigravity changed; recovery cannot work here");
             else if (cause != null)
@@ -1169,10 +1169,8 @@ namespace AntigravityAutoResume
                                               S("explain.once_words", "Words for this time go with its next continuation, once.")));
         }
 
-        /// v0.6.11: under a usage limit's checks, what the watcher last read of Codex's usage, with its age - and first,
-        /// when a weekly limit is what it waits for, the day and time that one resets, and the one fixed sentence that
-        /// Codex's /usage can redeem a reset credit (decision C13: the standard edition keeps no credit, so it never says
-        /// whether there is one). Any other task's note is as it was.
+        /// v0.6.11: under a usage limit's checks, what the watcher last read of Antigravity's usage, with its age - and first,
+        /// when a weekly limit is what it waits for, the day and time that one resets. Any other task's note is as it was.
         ///
         /// v0.6.19 (the owner's decision of 2026-10-24): this panel is the one place on Pending that says the usage
         /// readings. After the watcher's last reading, the one a person's Retry now or Rescan asked for this recovery,
@@ -1185,11 +1183,7 @@ namespace AntigravityAutoResume
             var said = new List<string>();
             if (!string.IsNullOrEmpty(note)) said.Add(note);
             string weekly = WeeklyBlock(reading), line = UsageLine(reading);
-            if (weekly != null)
-            {
-                said.Add(weekly);
-                said.Add(S("usage.weekly_credit", "If your account has a reset credit, /usage in Codex can redeem it."));
-            }
+            if (weekly != null) said.Add(weekly);
             if (line != null) said.Add(line);
             string asked = UsageReadText(Map(row, "usage_check"));
             if (asked != null) said.Add(asked);

@@ -352,15 +352,12 @@ class WindowTests(unittest.TestCase):
                 self.assertEqual(full, english["diag." + key].replace("{time}", time.strftime(
                     "%Y-%m-%d %H:%M", time.localtime(self.now - 2 * 86400))))
 
-    def test_a_weekly_limit_is_said_only_while_its_reset_is_ahead_with_the_credit_sentence(self):
-        """A reading older than its weekly reset said "It resets <a time already past>" as if current (J7), and the
-        fixed sentence that Codex's /usage can redeem a reset credit (decision C13) was said nowhere."""
+    def test_a_weekly_limit_is_said_only_while_its_reset_is_ahead(self):
+        """A reading older than its weekly reset said "It resets <a time already past>" as if current (J7)."""
         english = l10n.catalog("en")
         ahead, past = self.answer["weekly"]["ahead"], self.answer["weekly"]["past"]
         self.assertTrue(ahead["block"].startswith(english["usage.weekly_block"].split("{time}")[0]))
-        self.assertIn(english["usage.weekly_credit"], ahead["note"].splitlines())
         self.assertIsNone(past["block"])
-        self.assertNotIn(english["usage.weekly_credit"], past["note"])
         self.assertNotIn(english["usage.weekly_block"].split("{time}")[0], past["note"])
         self.assertIn("Antigravity usage, read 10d ago", past["note"], "what was read is still said, with its age")
 

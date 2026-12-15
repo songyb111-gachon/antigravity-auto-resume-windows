@@ -429,7 +429,7 @@ namespace AntigravityAutoResume
             if (word == "recovery_open") return S("power.wait.recovery_open", "Waiting: a recovery still waits or runs.");
             if (word == "delivery_unknown") return S("power.wait.delivery_unknown", "Waiting: a continuation may still arrive, for up to a day.");
             if (word == "turn_running") return S("power.wait.turn_running", "Waiting: a turn is still running in Antigravity.");
-            if (word == "queued_input") return S("power.wait.queued_input", "Waiting: input is queued in Codex.");
+            if (word == "queued_input") return S("power.wait.queued_input", "Waiting: input is queued.");
             if (word == "codex_unknown") return S("power.wait.codex_unknown", "Waiting: Antigravity's state could not be read.");
             if (word == "history_behind") return S("power.wait.history_behind", "Waiting: Antigravity has not finished recording a conversation.");
             if (word == "other_people") return S("power.wait.other_people", "Waiting: someone else is signed in to this PC.");

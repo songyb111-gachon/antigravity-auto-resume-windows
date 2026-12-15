@@ -109,7 +109,7 @@ class ReasonTests(unittest.TestCase):
         # Where a (state, reason) pair has been given words, those words are what is
         # written - the appended code would be noise beside them.
         self.assertEqual(logbook.render(THREAD, "waiting_for_app", "desktop_app_unavailable"),
-                         "thread " + THREAD + ": ChatGPT app or its Codex server not "
+                         "thread " + THREAD + ": Antigravity Desktop or its relay not "
                          "running; waiting")
         self.assertEqual(logbook.render(THREAD, "failed", "daily_submission_cap"),
                          "thread " + THREAD + ": daily submission cap reached; giving up "

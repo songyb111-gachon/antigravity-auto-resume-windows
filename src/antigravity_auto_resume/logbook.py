@@ -74,15 +74,15 @@ _MESSAGES = {
     ("blocking_limit_uncertain", None): "blocking limit bucket uncertain; live usage will be verified before resume",
     ("checking_eligibility", None): "checking eligibility",
     ("loaded", None): "loaded",
-    ("queue_submission_started", None): "reserved interruption; submitting continuation via codex queue",
-    # The CLI may have accepted a continuation even when its receipt was lost or changed.
+    ("queue_submission_started", None): "reserved interruption; submitting continuation via Antigravity relay",
+    # The relay may have accepted a continuation even when its receipt was lost or changed.
     # None of these read or print stdout, stderr, the message or any error text.
     ("queue_receipt_exit_nonzero", None):
-        "Codex queue exited without a confirmed receipt (exit code {detail}); delivery unknown, held for reconciliation",
+        "Antigravity relay exited without a confirmed receipt (exit code {detail}); delivery unknown, held for reconciliation",
     ("queue_receipt_empty_stdout", None):
-        "Codex queue exited successfully without a receipt; delivery unknown, held for reconciliation",
+        "Antigravity relay exited successfully without a receipt; delivery unknown, held for reconciliation",
     ("queue_receipt_unrecognized_stdout", None):
-        "Codex queue returned an unrecognized receipt; delivery unknown, held for reconciliation",
+        "Antigravity relay returned an unrecognized receipt; delivery unknown, held for reconciliation",
     ("continuation_submitted", None): "continuation submitted",
     # v0.6.16-beta.3: the words for this time a person added for one waiting recovery (oncewords.py) - never the words.
     ("once_words_sent", None): "the words for this time go with this continuation, and are deleted",
@@ -91,17 +91,17 @@ _MESSAGES = {
     ("resume_confirmed", None): "resume confirmed",
     ("waiting_reset", None): "waiting for reset",
     ("waiting_poll", None): "waiting (no reset timestamp; conservative polling)",
-    ("waiting_for_app", "desktop_app_unavailable"): "ChatGPT app or its Codex server not running; waiting",
-    ("waiting_for_app", "app_server_unmatched"): "ChatGPT app is running, but its Codex server could not be matched; waiting",
+    ("waiting_for_app", "desktop_app_unavailable"): "Antigravity Desktop or its relay not running; waiting",
+    ("waiting_for_app", "app_server_unmatched"): "desktop app is running, but its relay could not be matched; waiting",
     # v0.6.26: and the engine set in Settings is not the one the app runs (update resilience, proposal 9).
     ("waiting_for_app", "app_server_unmatched:named_engine"):
-        "ChatGPT app is running a different Codex engine from the one set in Settings; waiting until they match",
-    ("waiting_for_loaded_thread", "notLoaded"): "notLoaded\nwaiting until user opens this thread in ChatGPT app",
+        "desktop app is running a different engine from the one set in Settings; waiting until they match",
+    ("waiting_for_loaded_thread", "notLoaded"): "notLoaded\nwaiting until Antigravity Desktop relay is on",
     ("waiting_for_loaded_thread", "loaded_state_unknown"): "loaded state unknown; waiting safely without queueing",
     ("waiting_for_loaded_thread", "held_by_other_session"):
-        "open in another Codex session (a terminal or VS Code); waiting until Codex holds it",
+        "open in another session; waiting until Antigravity Desktop holds it",
     ("waiting_for_loaded_thread", "version_newer_than_engine"):
-        "a newer Codex wrote this conversation than the engine here; waiting until Codex is updated",
+        "a newer version wrote this conversation than the one here; waiting until Antigravity is updated",
     ("waiting_for_loaded_thread", "loaded_recheck_failed"): "loaded re-check failed at dispatch time; waiting",
     ("waiting_for_usage", "usage_unavailable"): "usage still unavailable; waiting for reset",
     ("waiting_for_usage", "usage_unknown"): "usage status unknown; waiting without queueing",
@@ -130,7 +130,7 @@ _MESSAGES = {
     ("cancelled", "owned_queue_removed"): "undelivered continuation removed from queue; cancelled",
     ("cancelled", None): "cancelled",
     ("reconciliation_unavailable", None): "reconciliation unavailable this tick; no submission",
-    ("detection_unavailable_no_submission", None): "Codex local state unavailable; detection skipped, no submission",
+    ("detection_unavailable_no_submission", None): "Antigravity local state unavailable; detection skipped, no submission",
     ("eligibility_check_failed_no_submission", None): "eligibility check failed; no submission",
     ("would_send", None): "observe only: every other check passed; a continuation would have been sent now, and none was",
     # v0.6.14: P8's errand of the edition's plug raised; nothing else of the tick was lost.
@@ -143,8 +143,8 @@ _MESSAGES = {
     ("plug_record_sent", None): "an advanced record was sent",
     ("plug_record_not_started", None): "an advanced record's send never started; it waits again",
     # v0.6.15-beta: one taken back out of Codex's queue on a Cancel or a Pause, or one Codex would not give back.
-    ("plug_record_withdrawn", None): "an advanced record was taken back out of Codex's queue; nothing was sent",
-    ("plug_record_withdraw_refused", None): "Codex did not give an advanced record back; it is left there, never sent again",
+    ("plug_record_withdrawn", None): "an advanced record was taken back before sending; nothing was sent",
+    ("plug_record_withdraw_refused", None): "Antigravity did not give an advanced record back; it is left there, never sent again",
     # v0.6.14: a failure the edition's plug took up (domain/plug.py, P17); never in the standard edition.
     ("failure_taken_up", None): "failure of a kind recovered only on request taken up (interruption {detail12})",
     # v0.6.11: the two guards (guards.py), each only when it is on.
@@ -180,7 +180,7 @@ SKIP_WORDS = {
     skips.BEFORE_WINDOW: "it completed before the look-back window (automatic recovery turned on, minus the look-back)",
     skips.NEWER_TURN: "a newer turn came after it in its conversation",
     skips.OTHER_KIND: "its conversation is not a desktop conversation of a person's own",
-    skips.UNKNOWN_CONVERSATION: "Codex knows no conversation by its id",
+    skips.UNKNOWN_CONVERSATION: "Antigravity knows no conversation by its id",
     skips.CONTINUED_ELSEWHERE: "its conversation goes on under another id",
     skips.NOT_RECOVERED: "it is not a kind of failure this recovers",
     skips.CATEGORY_OFF: "recovery of this kind is turned off in Settings",

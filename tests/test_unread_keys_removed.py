@@ -25,8 +25,10 @@ import srcscan  # noqa: E402
 from antigravity_auto_resume import l10n  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-GONE = ("action.refresh", "panel.col_conversation", "panel.col_state", "timeline.empty", "custom.placeholder")
-KEPT = ("starter.setup", "msg.toast_button_open_codex")
+GONE = ("action.refresh", "panel.col_conversation", "panel.col_state", "timeline.empty", "custom.placeholder",
+        "msg.toast_button_open_codex", "check.codex", "usage.weekly_credit",
+        "diag.plugin_copy.standard", "diag.plugin_copy.advanced")
+KEPT = ("starter.setup",)
 
 
 class UnreadKeysTests(unittest.TestCase):

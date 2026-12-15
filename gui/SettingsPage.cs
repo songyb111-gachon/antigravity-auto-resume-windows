@@ -737,7 +737,7 @@ namespace AntigravityAutoResume
                     // v0.6.9: when the watcher starts, said under its switch - beside sign-in, not instead of it.
                     if (name == "start_with_codex")
                         host.Controls.Add(HelpText(S("help.start_with_codex",
-                            "Codex starts this plugin whenever it opens, and the watcher starts with it if it is not already running. This is separate from starting at sign-in: either or both can be on. It changes nothing about what is recovered.")));
+                            "Antigravity starts this plugin whenever it opens, and the watcher starts with it if it is not already running. This is separate from starting at sign-in: either or both can be on. It changes nothing about what is recovered.")));
                     // v0.6.11: what a needs-you notice is and what its sound changes, under the last of its settings.
                     if (name == "needs_you_sound")
                         host.Controls.Add(HelpText(S("help.needs_you_sound",

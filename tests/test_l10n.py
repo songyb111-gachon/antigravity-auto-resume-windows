@@ -425,6 +425,70 @@ class OneNameTests(unittest.TestCase):
         self.assertGreater(seen, 1500)
 
 
+class NoCodexWordsTests(unittest.TestCase):
+    """No user-visible text in the 22 shipped standard catalogs or gui/*.cs fallbacks still says Codex,
+    except the explicitly listed keys that wait for another seat or maintainer decision."""
+
+    FORBIDDEN = re.compile(r"Codex|ChatGPT|CODEX_HOME|/usage|VS Code", re.I)
+    # Keys that may name Codex: until a maintainer decision lands, or because it is Codex that they are about.
+    ALLOWED_CODEX_KEYS = frozenset({
+        # Group 4: "Several homes" — waits for a maintainer decision on multi-home support.
+        "homes.title",
+        "homes.help",
+        "homes.unmeasured",
+        "homes.add",
+        "homes.pick",
+        "homes.alias",
+        "homes.state.other_home",
+        "homes.suggest.line",
+        "homes.suggest.full",
+        "homes.suggest.switch",
+        "homes.suggest.help",
+        "why.home_removed",
+        "check.homes_title",
+        "check.home_default",
+        "check.home_other",
+        # Codex's own Windows sandbox group, where Codex runs on the same PC: a fact about the folder, named as it is.
+        "diag.state_access.codex_sandbox",
+    })
+    # Also matches Said(strings, "key", "fallback") in addition to S/Say/Named.
+    FALLBACK_CALL = (r'(?<![\w.@])(?:(?:f|form)\.)?(?:S|Say|Named)\(\s*"([\w.:\-]+)"\s*,\s*'
+                     r'((?:%s)(?:\s*\+\s*(?:%s))*)\s*(?=[,)])'
+                     r'|(?<![\w.@])Said\(\s*\w+\s*,\s*"([\w.:\-]+)"\s*,\s*'
+                     r'((?:%s)(?:\s*\+\s*(?:%s))*)\s*(?=[,)])')
+
+    def test_no_catalog_value_says_codex_outside_the_allowed_list(self):
+        offenders = []
+        for locale in l10n.LOCALES:
+            table = l10n._read(locale)
+            for key, value in table.items():
+                if key in self.ALLOWED_CODEX_KEYS:
+                    continue
+                if self.FORBIDDEN.search(value):
+                    offenders.append("%s:%s = %r" % (locale, key, value))
+        self.assertEqual(offenders, [])
+
+    def test_no_window_fallback_says_codex_outside_the_allowed_list(self):
+        import ast
+        cs = OneNameTests.CS_LITERAL
+        call = re.compile(self.FALLBACK_CALL % (cs, cs, cs, cs))
+        seen, offenders = 0, []
+        for path in sorted((ROOT / "gui").glob("*.cs")):
+            text = path.read_text(encoding="utf-8")
+            for match in call.finditer(text):
+                key = match.group(1) or match.group(3)
+                literals = match.group(2) or match.group(4)
+                said = "".join(ast.literal_eval(lit) for lit in re.findall(cs, literals))
+                seen += 1
+                if key in self.ALLOWED_CODEX_KEYS:
+                    continue
+                if self.FORBIDDEN.search(said):
+                    offenders.append("%s:%d %s: %r" % (
+                        path.relative_to(ROOT).as_posix(), text.count("\n", 0, match.start()) + 1, key, said))
+        self.assertEqual(offenders, [])
+        self.assertGreater(seen, 500)
+
+
 class EditionWordOnceTests(unittest.TestCase):
     """The edition-switch page's sentence names the editions by the catalog's own words (edition.advanced and
     edition.standard, InstallerWords.EditionWord), and those already say "edition" in Korean (고급판, 표준판) and in

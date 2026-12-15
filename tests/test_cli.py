@@ -833,7 +833,7 @@ class LogbookTests(unittest.TestCase):
         self.assertEqual(logbook.render(THREAD, "loaded", None), "thread %s: loaded" % THREAD)
         text = logbook.render(THREAD, "waiting_for_loaded_thread", "notLoaded")
         self.assertIn("notLoaded", text)
-        self.assertIn("waiting until user opens this thread in ChatGPT app", text)
+        self.assertIn("waiting until Antigravity Desktop relay is on", text)
         # The engine passes untrusted values as the `detail` argument; it must never leak.
         self.assertNotIn("secret", logbook.render(THREAD, "usageLimitExceeded_detected", None, "secret prompt text"))
         self.assertIn("unknown-time", logbook.render(THREAD, "reset_expected", None, "not-a-number"))

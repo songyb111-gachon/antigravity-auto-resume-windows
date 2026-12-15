@@ -279,7 +279,7 @@ def cmd_uninstall(args) -> int:
     if foreign_autostart:
         _print("kept the login autostart value: it starts a different installation, not this one")
         _print("  %s" % foreign_autostart)
-    _print("ChatGPT/Codex files and repositories were not touched")
+    _print("Antigravity files and repositories were not touched")
     return EXIT_OK
 
 
@@ -335,7 +335,7 @@ def cmd_downgrade_state(args) -> int:
            "was saved beside it" % (target, result["rows"]))
     # What the older release could not have kept as it was (store/downgrade.py, _to_v3).
     if result.get("made_final"):
-        _print("%d continuation(s) already handed to Codex were marked final: the older release "
+        _print("%d continuation(s) already handed to Antigravity were marked final: the older release "
                "could not follow them, and never sends them again" % result["made_final"])
     if result.get("extra_home_rows"):
         _print("%d record(s) of other Codex homes were kept, and none of them is waiting any more: the "
@@ -345,7 +345,7 @@ def cmd_downgrade_state(args) -> int:
                "switch them back on in the older release to let them resume"
                % result["conversations_off"])
     if result.get("unfollowed_off"):
-        _print("%d conversation(s) were switched off because Codex may still deliver a continuation "
+        _print("%d conversation(s) were switched off because Antigravity may still deliver a continuation "
                "the older release could not follow, and it would take a failure of that one for a new "
                "task; switch them back on in the older release when you want them to resume"
                % result["unfollowed_off"])
