@@ -29,42 +29,71 @@ def _remove_older(paths, cutoff: float) -> None:
             pass  # A reader or another relay can win this cleanup race.
 
 
+def _same_path(left: str | Path, right: str | Path) -> bool:
+    return os.path.normcase(str(Path(left))) == os.path.normcase(str(Path(right)))
+
+
+def _desktop_tree():
+    """Bind the measured sidecar process tree (Antigravity.exe -> language_server.exe -> self)."""
+    from antigravity_auto_resume.antigravity import binary
+    from antigravity_auto_resume.compat import probes
+    from antigravity_auto_resume.win import kernel
+
+    expected = binary.desktop_binary_paths()
+    parent = os.getppid()
+    try:
+        server = kernel.process_identity(parent)
+        entries = kernel.processes_named(("language_server.exe",))
+        app_pid = next(item["parent"] for item in entries if item["pid"] == parent)
+        app = kernel.process_identity(app_pid)
+        own = kernel.process_identity(os.getpid())
+        if (not isinstance(server.get("path"), str) or not isinstance(app.get("path"), str)
+                or not app["created"] <= server["created"] <= own["created"]):
+            return None
+        server_path = Path(server["path"])
+        app_path = Path(app["path"])
+        if not app_path.is_absolute() or not server_path.is_absolute():
+            return None
+        default_match = (_same_path(server_path, expected["language_server"])
+                         and _same_path(app_path, expected["desktop"]))
+        if not default_match:
+            relative_server = expected["language_server"].relative_to(expected["desktop"].parent)
+            if (os.path.normcase(app_path.name) != os.path.normcase(expected["desktop"].name)
+                    or not _same_path(server_path, app_path.parent / relative_server)
+                    or not probes.signed_desktop(app_path)):
+                return None
+    except (StopIteration, OSError, RuntimeError, ValueError, TypeError):
+        return None
+    return {"parent": parent, "server": server, "app_pid": app_pid, "app": app, "server_path": server_path}
+
+
 def agentapi_command() -> tuple[str, ...]:
     """Resolve the app-supplied launcher as in Check 6 and invoke its measured A-M1 target directly."""
-    from antigravity_auto_resume.antigravity.binary import desktop_binary_paths
-
     if sys.platform != "win32" or "ANTIGRAVITY_LS_ADDRESS" not in os.environ:
         return ()
     wrapper = shutil.which("agentapi")
     if not wrapper or Path(wrapper).name.lower() != "agentapi.bat":
         return ()
     # The batch launcher forwards %* through cmd.exe. Calling the same executable avoids shell expansion of the text.
-    executable = desktop_binary_paths()["language_server"]
+    bound = _desktop_tree()
+    if bound is None:
+        return ()
+    executable = bound["server_path"]
     return (str(executable), "agentapi") if executable.is_file() else ()
 
 
 def desktop_liveness():
     """Bind the measured sidecar process tree and check it again at launch."""
-    from antigravity_auto_resume.antigravity.binary import desktop_binary_paths
-    from antigravity_auto_resume.win.kernel import process_identity, processes_named
+    from antigravity_auto_resume.win import kernel
 
-    expected = desktop_binary_paths()
-    parent = os.getppid()
-    try:
-        server = process_identity(parent)
-        entries = processes_named(("language_server.exe",))
-        app_pid = next(item["parent"] for item in entries if item["pid"] == parent)
-        app = process_identity(app_pid)
-        own = process_identity(os.getpid())
-        if (Path(server["path"]) != expected["language_server"] or Path(app["path"]) != expected["desktop"]
-                or not app["created"] <= server["created"] <= own["created"]):
-            return lambda: False
-    except (StopIteration, OSError, RuntimeError, ValueError):
+    bound = _desktop_tree()
+    if bound is None:
         return lambda: False
+    parent, server, app_pid, app = bound["parent"], bound["server"], bound["app_pid"], bound["app"]
 
     def alive():
         try:
-            return process_identity(parent) == server and process_identity(app_pid) == app
+            return kernel.process_identity(parent) == server and kernel.process_identity(app_pid) == app
         except (OSError, RuntimeError, ValueError):
             return False
 

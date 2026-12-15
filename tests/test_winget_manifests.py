@@ -273,6 +273,7 @@ class InstallerPointTests(Made):
         if release["sha256"]:
             for version in release["sha256"]:
                 self.assertTrue(wm.pinned(release, "standard", version))
+            for version in release.get("advanced", {}).get("sha256", {}):
                 self.assertTrue(wm.pinned(release, "advanced", version))
         else:
             self.assertFalse(wm.pinned(release, "standard", "0.6.15"))
@@ -300,6 +301,18 @@ class InstallerPointTests(Made):
         self.assertIn("advanced edition", advanced["defaultLocale"]["Description"])
         self.assertNotIn("advanced edition", self.files("standard")["defaultLocale"]["Description"])
 
+    def test_descriptions_and_tags_are_for_antigravity_not_codex(self):
+        for edition in wm.EDITIONS:
+            english = self.files(edition)["defaultLocale"]
+            korean = self.files(edition)["locale"]
+            for data in (english, korean):
+                self.assertIn("Antigravity", data["ShortDescription"])
+                self.assertIn("Antigravity", data["Description"])
+                self.assertNotIn("codex", data["ShortDescription"].lower())
+                self.assertNotIn("codex", data["Description"].lower())
+            self.assertIn("antigravity", english["Tags"])
+            self.assertNotIn("codex", [tag.lower() for tag in english["Tags"]])
+
 
 class RefusalTests(unittest.TestCase):
     def build(self, version="0.6.15", digests=None, draft=False, release=None):
@@ -319,6 +332,22 @@ class RefusalTests(unittest.TestCase):
             self.build(release=release)
         self.assertIn("advanced archive", str(raised.exception))
         self.assertTrue(self.build(release=release, draft=True))
+        std_unpinned = json.loads(json.dumps(SAMPLE))
+        del std_unpinned["sha256"]["0.6.15"]
+        del std_unpinned["advanced"]["sha256"]["0.6.15"]
+        with self.assertRaises(SystemExit) as raised:
+            self.build(digests={"standard": DIGESTS["standard"]}, release=std_unpinned)
+        self.assertIn("standard archive", str(raised.exception))
+
+    def test_standard_only_release_writes_only_standard_when_advanced_is_unpinned_and_omitted(self):
+        release = json.loads(json.dumps(SAMPLE))
+        del release["advanced"]["sha256"]["0.1.0"]
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            written = wm.build("0.1.0", {"standard": DIGESTS["standard"]}, out, release=release)
+            self.assertEqual(len(written), 4)
+            self.assertTrue(all(path.parent == out / wm.folder("standard", "0.1.0") for path in written))
+            self.assertFalse((out / wm.folder("advanced", "0.1.0")).exists())
 
     def test_a_setup_program_with_no_unattended_mode_makes_nothing_unless_drafted(self):
         # Nothing older than 0.1.0 was published under this name: 0.0.9 stands for a version before the switch.
@@ -380,6 +409,50 @@ class SidecarTests(unittest.TestCase):
                                 "--sha256", "advanced=" + DIGESTS["advanced"]])
             self.assertEqual(code, 0)
             self.assertEqual(len(list(Path(directory).rglob("*.yaml"))), 8)
+
+    def test_the_command_line_handles_standard_only_releases_and_from_dir(self):
+        std_only = json.loads(json.dumps(SAMPLE))
+        del std_only["advanced"]["sha256"]["0.1.0"]
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            sidecars = base / "sidecars"
+            sidecars.mkdir()
+            std_name = "AntigravityAutoResume-Setup-v0.1.0.exe"
+            (sidecars / (std_name + ".sha256")).write_text(
+                "%s  %s\n" % (DIGESTS["standard"], std_name), encoding="utf-8"
+            )
+            fake_root = base / "repo"
+            (fake_root / "scripts").mkdir(parents=True)
+            (fake_root / "plugin").mkdir(parents=True)
+            (fake_root / "plugin" / "plugin.json").write_bytes((ROOT / "plugin" / "plugin.json").read_bytes())
+
+            (fake_root / "scripts" / "release.json").write_text(json.dumps(std_only), encoding="utf-8")
+            out_dir = base / "out-dir"
+            with patch.object(wm, "ROOT", fake_root), contextlib.redirect_stdout(io.StringIO()):
+                code = wm.main(["--version", "0.1.0", "--from-dir", str(sidecars), "--out", str(out_dir)])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(list(out_dir.rglob("*.yaml"))), 4)
+
+            out_sha = base / "out-sha"
+            with patch.object(wm, "ROOT", fake_root), contextlib.redirect_stdout(io.StringIO()):
+                code = wm.main(["--version", "0.1.0", "--sha256", "standard=" + DIGESTS["standard"],
+                                "--out", str(out_sha)])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(list(out_sha.rglob("*.yaml"))), 4)
+
+            (fake_root / "scripts" / "release.json").write_text(json.dumps(SAMPLE), encoding="utf-8")
+            with patch.object(wm, "ROOT", fake_root), self.assertRaises(SystemExit):
+                wm.main(["--version", "0.1.0", "--from-dir", str(sidecars), "--out", str(base / "out-missing")])
+
+            adv_name = "AntigravityAutoResume-Advanced-Setup-v0.1.0.exe"
+            (sidecars / (adv_name + ".sha256")).write_text(
+                "%s  %s\n" % (DIGESTS["advanced"], adv_name), encoding="utf-8"
+            )
+            out_both = base / "out-both"
+            with patch.object(wm, "ROOT", fake_root), contextlib.redirect_stdout(io.StringIO()):
+                code = wm.main(["--version", "0.1.0", "--from-dir", str(sidecars), "--out", str(out_both)])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(list(out_both.rglob("*.yaml"))), 8)
 
 
 class ReaderTests(unittest.TestCase):

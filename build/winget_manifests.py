@@ -60,15 +60,15 @@ EDITION_CHANGE_REFUSED = 14
 LOCALES = ("en-US", "ko-KR")
 EDITIONS = ("standard", "advanced")
 SUFFIX = {"standard": "AntigravityAutoResume", "advanced": "AntigravityAutoResume.Advanced"}
-SHORT = "Waits out a Codex usage limit, then continues the same conversation."
-SHORT_KO = "Codex \uc791\uc5c5\uc774 \uc0ac\uc6a9\ub7c9 \ud55c\ub3c4\ub85c \uba48\ucd94\uba74 \ud55c\ub3c4\uac00 \ud480\ub9b4 \ub54c\uae4c\uc9c0 \uae30\ub2e4\ub838\ub2e4\uac00 \uac19\uc740 \ub300\ud654\ub97c \uc774\uc5b4 \uac11\ub2c8\ub2e4."
-LONG = ("A Windows watcher for the Codex desktop app. When a task stops because of a usage limit, a rate limit or a "
-        "temporary failure, it waits until it is safe again and continues that exact conversation. It installs "
-        "for your Windows user only and needs no administrator rights.")
-LONG_KO = "Windows\uc6a9 \uac10\uc2dc \ud504\ub85c\uadf8\ub7a8\uc785\ub2c8\ub2e4. Codex \ub370\uc2a4\ud06c\ud1b1 \uc571\uc758 \uc791\uc5c5\uc774 \uc0ac\uc6a9\ub7c9 \ud55c\ub3c4, \uc18d\ub3c4 \uc81c\ud55c \ub610\ub294 \uc77c\uc2dc\uc801\uc778 \uc624\ub958\ub85c \uba48\ucd94\uba74, \uc548\uc804\ud574\uc9c8 \ub54c\uae4c\uc9c0 \uae30\ub2e4\ub9b0 \ub4a4 \uac19\uc740 \ub300\ud654\ub97c \uadf8\ub300\ub85c \uc774\uc5b4 \uac11\ub2c8\ub2e4. \ud604\uc7ac Windows \uc0ac\uc6a9\uc790 \uacc4\uc815\uc5d0\ub9cc \uc124\uce58\ub418\uace0 \uad00\ub9ac\uc790 \uad8c\ud55c\uc774 \ud544\uc694 \uc5c6\uc2b5\ub2c8\ub2e4."
+SHORT = "Waits out an Antigravity usage limit, then continues the same conversation."
+SHORT_KO = "Antigravity \uc791\uc5c5\uc774 \uc0ac\uc6a9\ub7c9 \ud55c\ub3c4\ub85c \uba48\ucd94\uba74 \ud55c\ub3c4\uac00 \ud480\ub9b4 \ub54c\uae4c\uc9c0 \uae30\ub2e4\ub838\ub2e4\uac00 \uac19\uc740 \ub300\ud654\ub97c \uc774\uc5b4 \uac11\ub2c8\ub2e4."
+LONG = ("A Windows watcher for the Google Antigravity desktop app. When a task stops because of a usage limit, a rate "
+        "limit or a temporary failure, it waits until it is safe again and continues that exact conversation without "
+        "spending AI credits. It installs for your Windows user only and needs no administrator rights.")
+LONG_KO = "Windows\uc6a9 \uac10\uc2dc \ud504\ub85c\uadf8\ub7a8\uc785\ub2c8\ub2e4. Google Antigravity \ub370\uc2a4\ud06c\ud1b1 \uc571\uc758 \uc791\uc5c5\uc774 \uc0ac\uc6a9\ub7c9 \ud55c\ub3c4, \uc18d\ub3c4 \uc81c\ud55c \ub610\ub294 \uc77c\uc2dc\uc801\uc778 \uc624\ub958\ub85c \uba48\ucd94\uba74, AI \ud06c\ub808\ub527\uc744 \uc4f0\uc9c0 \uc54a\uace0 \uc548\uc804\ud574\uc9c8 \ub54c\uae4c\uc9c0 \uae30\ub2e4\ub9b0 \ub4a4 \uac19\uc740 \ub300\ud654\ub97c \uadf8\ub300\ub85c \uc774\uc5b4 \uac11\ub2c8\ub2e4. \ud604\uc7ac Windows \uc0ac\uc6a9\uc790 \uacc4\uc815\uc5d0\ub9cc \uc124\uce58\ub418\uace0 \uad00\ub9ac\uc790 \uad8c\ud55c\uc774 \ud544\uc694 \uc5c6\uc2b5\ub2c8\ub2e4."
 ADVANCED_NOTE = " The advanced edition is the standard edition plus features you turn on yourself."
 ADVANCED_NOTE_KO = " \uace0\uae09\ud310\uc740 \ud45c\uc900\ud310\uc5d0 \ub354\ud574, \uc9c1\uc811 \ucf1c\uc11c \uc4f0\ub294 \uae30\ub2a5\uc744 \ub2f4\uc740 \ud310\uc785\ub2c8\ub2e4."
-TAGS = ("codex", "auto-resume", "auto-retry", "usage-limit", "rate-limit", "watcher", "windows", "developer-tools")
+TAGS = ("antigravity", "auto-resume", "auto-retry", "usage-limit", "rate-limit", "watcher", "windows", "developer-tools")
 BLOB = "https://github.com/{owner}/{repo}/blob/main/{path}"
 
 
@@ -105,10 +105,21 @@ def pinned(release: dict, edition: str, version: str) -> bool:
     return bool(table.get(version))
 
 
+def sidecar_path(directory: Path, edition: str, version: str) -> Path:
+    return directory / (make_setup.setup_name(edition, version) + ".sha256")
+
+
+def editions_for(release: dict, version: str, digests: dict) -> tuple[str, ...]:
+    """Editions to emit: standard always; advanced when release.json pins it or a digest is given."""
+    if pinned(release, "advanced", version) or "advanced" in digests:
+        return EDITIONS
+    return ("standard",)
+
+
 def read_sidecar(directory: Path, edition: str, version: str) -> str:
     """The digest in `<sha256>  <name>`, the .sha256 file published beside the Setup program."""
     name = make_setup.setup_name(edition, version)
-    path = directory / (name + ".sha256")
+    path = sidecar_path(directory, edition, version)
     try:
         text = path.read_text(encoding="utf-8-sig")
     except OSError as error:
@@ -248,15 +259,17 @@ def manifests(release: dict, edition: str, version: str, digest: str, root: Path
 
 def build(version: str, digests: dict, out: Path, draft: bool = False, release: dict | None = None,
           root: Path = ROOT) -> list[Path]:
-    """Writes both editions' manifests under `out`; returns the files. Refuses what cannot be submitted."""
-    release = release or json.loads((root / "scripts" / "release.json").read_text(encoding="utf-8-sig"))
+    """Writes the published editions' manifests under `out`; returns the files. Refuses what cannot be submitted."""
+    release = (release if release is not None
+               else json.loads((root / "scripts" / "release.json").read_text(encoding="utf-8-sig")))
     if not final_version(version):
         raise SystemExit("%s is not a release (X.Y.Z): winget packages are releases, never pre-releases." % version)
-    for edition in EDITIONS:
+    editions = editions_for(release, version, digests)
+    for edition in editions:
         if not pinned(release, edition, version) and not draft:
             raise SystemExit("the %s archive of %s has no digest in scripts/release.json yet: pin the published "
                              "release first (docs/CONTRIBUTING.md), then make the manifests." % (edition, version))
-        if not re.fullmatch(r"[A-Fa-f0-9]{64}", digests.get(edition, "")):
+        if not re.fullmatch(r"[A-Fa-f0-9]{64}", digests.get(edition) or ""):
             raise SystemExit("no SHA-256 for the %s Setup program" % edition)
     if not draft and (UNATTENDED_FROM is None or
                       legacy_bootstraps.order(version) < legacy_bootstraps.order(UNATTENDED_FROM)):
@@ -264,7 +277,7 @@ def build(version: str, digests: dict, out: Path, draft: bool = False, release: 
                          "needs a person (from %s on it has). Write the files anyway, to look at, with --draft."
                          % (version, UNATTENDED_FROM))
     written = []
-    for edition in EDITIONS:
+    for edition in editions:
         target = out / folder(edition, version)
         target.mkdir(parents=True, exist_ok=True)
         for name, text in manifests(release, edition, version, digests[edition], root).items():
@@ -285,6 +298,7 @@ def main(argv=None) -> int:
                         help="write the files although the Setup program has no unattended mode or the archive "
                              "is not pinned yet")
     arguments = parser.parse_args(argv)
+    release = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8-sig"))
     digests = {}
     for item in arguments.sha256:
         edition, _, value = item.partition("=")
@@ -293,9 +307,12 @@ def main(argv=None) -> int:
         digests[edition] = value
     if arguments.from_dir:
         for edition in EDITIONS:
-            if edition not in digests:
+            if edition in digests:
+                continue
+            if (edition == "standard" or pinned(release, edition, arguments.version)
+                    or sidecar_path(arguments.from_dir, edition, arguments.version).exists()):
                 digests[edition] = read_sidecar(arguments.from_dir, edition, arguments.version)
-    for path in build(arguments.version, digests, arguments.out, draft=arguments.draft):
+    for path in build(arguments.version, digests, arguments.out, draft=arguments.draft, release=release, root=ROOT):
         print(path)
     return 0
 

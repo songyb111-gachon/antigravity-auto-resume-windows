@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 import importlib.util
 import io
 import json
@@ -518,17 +518,120 @@ class RelayTests(unittest.TestCase):
             self.assertFalse(alive())
             self.assertFalse(worker.desktop_liveness()())
 
+    @contextmanager
+    def _process_tree(self, desktop: Path | str, server: Path | str, *, app_created=10, server_created=20,
+                      own_created=30):
+        from antigravity_auto_resume.domain.errors import AdapterError
+        from antigravity_auto_resume.win import kernel
+
+        parent = 301
+        pids = {parent: {"path": str(server), "created": server_created},
+                201: {"path": str(desktop), "created": app_created},
+                os.getpid(): {"path": "pythonw.exe", "created": own_created}}
+
+        def identity(pid):
+            if pid not in pids:
+                raise AdapterError("process_exited")
+            return pids[pid]
+
+        with (patch.object(worker.os, "getppid", return_value=parent),
+              patch.object(kernel, "processes_named", return_value=[{"pid": parent, "parent": 201}]),
+              patch.object(kernel, "process_identity", side_effect=identity)):
+            yield pids, parent
+
     def test_windows_wrapper_is_located_but_only_its_executable_is_run(self):
+        desktop = self.home / "Programs/Antigravity/Antigravity.exe"
         executable = self.home / "Programs/Antigravity/resources/bin/language_server.exe"
         executable.parent.mkdir(parents=True)
+        desktop.touch()
         executable.touch()
         with (patch.dict(os.environ, {"LOCALAPPDATA": str(self.home), "ANTIGRAVITY_LS_ADDRESS": "test"}),
               patch.object(sys, "platform", "win32"),
-              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT")) as which):
+              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT")) as which,
+              self._process_tree(desktop, executable)):
             self.assertEqual(worker.agentapi_command(), (str(executable), "agentapi"))
             which.assert_called_once_with("agentapi")
             which.return_value = str(self.home / "agentapi.cmd")
             self.assertEqual(worker.agentapi_command(), ())
+
+    def test_default_folder_accepts_case_insensitively_without_signature_check(self):
+        from antigravity_auto_resume.compat import probes
+
+        desktop = self.home / "Programs/Antigravity/Antigravity.exe"
+        server = self.home / "Programs/Antigravity/resources/bin/language_server.exe"
+        server.parent.mkdir(parents=True)
+        desktop.touch()
+        server.touch()
+        with (patch.dict(os.environ, {"LOCALAPPDATA": str(self.home), "ANTIGRAVITY_LS_ADDRESS": "test"}),
+              patch.object(sys, "platform", "win32"),
+              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT")),
+              patch.object(probes, "signed_desktop", side_effect=AssertionError("default folder skips signing")),
+              self._process_tree(str(desktop).lower(), str(server).lower())):
+            self.assertTrue(worker.desktop_liveness()())
+            self.assertEqual(worker.agentapi_command(), (str(server).lower(), "agentapi"))
+
+    def test_signed_custom_install_folder_is_accepted_and_drives_agentapi_command(self):
+        from antigravity_auto_resume.compat import probes
+
+        default_server = self.home / "Programs/Antigravity/resources/bin/language_server.exe"
+        default_server.parent.mkdir(parents=True)
+        default_server.touch()
+        custom_root = self.home / "CustomInstall" / "Antigravity"
+        custom_desktop = custom_root / "Antigravity.exe"
+        custom_server = custom_root / "resources" / "bin" / "language_server.exe"
+        custom_server.parent.mkdir(parents=True)
+        custom_desktop.touch()
+        custom_server.touch()
+        with (patch.dict(os.environ, {"LOCALAPPDATA": str(self.home), "ANTIGRAVITY_LS_ADDRESS": "test"}),
+              patch.object(sys, "platform", "win32"),
+              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT")),
+              patch.object(probes, "signed_desktop", return_value=True) as signed,
+              self._process_tree(str(custom_desktop).lower(), str(custom_server).lower()) as (pids, parent)):
+            alive = worker.desktop_liveness()
+            self.assertTrue(alive())
+            self.assertEqual(worker.agentapi_command(), (str(custom_server).lower(), "agentapi"))
+            self.assertEqual(os.path.normcase(str(signed.call_args.args[0])),
+                             os.path.normcase(str(custom_desktop)))
+            pids[parent] = {**pids[parent], "created": 40}
+            self.assertFalse(alive())
+            self.assertFalse(worker.desktop_liveness()())
+            self.assertEqual(worker.agentapi_command(), ())
+
+    def test_custom_install_refuses_unsigned_renamed_or_server_in_another_folder(self):
+        from antigravity_auto_resume.compat import probes
+
+        default_desktop = self.home / "Programs/Antigravity/Antigravity.exe"
+        default_server = self.home / "Programs/Antigravity/resources/bin/language_server.exe"
+        default_server.parent.mkdir(parents=True)
+        default_desktop.touch()
+        default_server.touch()
+
+        custom_root = self.home / "CustomInstall" / "Antigravity"
+        custom_desktop = custom_root / "Antigravity.exe"
+        custom_renamed = custom_root / "OtherApp.exe"
+        custom_server = custom_root / "resources" / "bin" / "language_server.exe"
+        flat_server = custom_root / "language_server.exe"
+        other_server = self.home / "OtherInstall" / "resources" / "bin" / "language_server.exe"
+        for target in (custom_desktop, custom_renamed, custom_server, flat_server, other_server):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
+
+        cases = (
+            ("unsigned", custom_desktop, custom_server, False),
+            ("differently_named", custom_renamed, custom_server, True),
+            ("server_in_another_folder", custom_desktop, other_server, True),
+            ("server_at_wrong_relative_path", custom_desktop, flat_server, True),
+            ("server_in_default_folder", custom_desktop, default_server, True),
+        )
+        with (patch.dict(os.environ, {"LOCALAPPDATA": str(self.home), "ANTIGRAVITY_LS_ADDRESS": "test"}),
+              patch.object(sys, "platform", "win32"),
+              patch.object(worker.shutil, "which", return_value=str(self.home / "agentapi.BAT"))):
+            for label, app_path, server_path, is_signed in cases:
+                with (self.subTest(case=label),
+                      patch.object(probes, "signed_desktop", return_value=is_signed),
+                      self._process_tree(app_path, server_path)):
+                    self.assertFalse(worker.desktop_liveness()())
+                    self.assertEqual(worker.agentapi_command(), ())
 
 
 class PluginTests(unittest.TestCase):
