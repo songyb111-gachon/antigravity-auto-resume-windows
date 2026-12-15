@@ -1,7 +1,7 @@
 """Whether anything has been accepted on a real machine, and whether the record says so honestly.
 
 `docs/LIVE_ACCEPTANCE.md` is a procedure a person runs on real Windows against a real
-Codex installation, and each of its steps ends in one JSON file under
+Antigravity Desktop installation, and each of its steps ends in one JSON file under
 `docs/evidence/live/`. This reads those files.
 
 It exists because of the failure mode every written-down procedure has: it is run once,
@@ -13,7 +13,8 @@ refuse to call an empty directory a pass.
 What it refuses, and why each is worth refusing:
 
 * **A missing required field.** A file that does not say which product version, which
-  Codex, which Windows or what was observed is not evidence about anything.
+  Antigravity Desktop version, which Windows build or what was observed is not evidence
+  about anything.
 * **`"verdict": "pass"` with nothing observed.** The one shape that turns a procedure
   into a formality, and the easiest one to write by accident at the end of a long
   session.
@@ -32,8 +33,8 @@ What it refuses, and why each is worth refusing:
 
 What it cannot do is check that any of it happened. The verdict is the person's; this
 checks the shape of what they wrote and the vocabulary they wrote it in - the codes,
-categories, turn statuses and overlays come from the engine itself, so a value here
-cannot drift away from the product without this saying so.
+categories, quota pools, relay outcomes, turn statuses and overlays come from the
+product itself, so a value here cannot drift away from the product without this saying so.
 
 And the thing it says loudest: an empty `docs/evidence/live/` is not a pass. It is
 nothing having been accepted yet, and those are different sentences.
@@ -59,15 +60,20 @@ DOCUMENT = "docs/LIVE_ACCEPTANCE.md"
 
 sys.path.insert(0, str(ROOT / "src"))
 from antigravity_auto_resume import config, failures, machine      # noqa: E402
+from antigravity_auto_resume.antigravity import relay              # noqa: E402
+from antigravity_auto_resume.compat import desktopdata             # noqa: E402
+from antigravity_auto_resume.domain import pools                   # noqa: E402
+from antigravity_auto_resume.domain.vocabulary import SendOutcome  # noqa: E402
 
-FORMAT = "codex-auto-resume-live-acceptance/1"
+FORMAT = "antigravity-auto-resume-live-acceptance/1"
 # The advanced edition's measurement harness writes its records here too, in this same envelope
-# but with its own format tag and its own step ids (the M-list, decided per Codex version, not
-# the release-acceptance steps below). Those files are the harness's, not this procedure's: this
-# validator does not count them towards acceptance and does not know their steps, but it still
-# holds them to the one rule every committed file here keeps - nothing in them that identifies a
-# person, a path or a conversation. The advanced package writes the same tag; the standard
-# edition never writes one, and tests/test_live_evidence.py keeps the two spellings identical.
+# but with its own format tag and its own step ids (the M-list and A-M8, decided per target
+# version, not the release-acceptance steps below). Those files are the harness's, not this
+# procedure's: this validator does not count them towards acceptance and does not know their
+# steps, but it still holds them to the one rule every committed file here keeps - nothing in
+# them that identifies a person, a path or a conversation. The advanced package writes the same
+# tags; the standard edition never writes one, and tests/test_live_evidence.py keeps the
+# spellings identical.
 MEASUREMENT_FORMAT = "codex-auto-resume-measurement/1"
 AGY_MEASUREMENT_FORMAT = "antigravity-auto-resume-measurement/1"
 MEASUREMENT_FORMATS = (MEASUREMENT_FORMAT, AGY_MEASUREMENT_FORMAT)
@@ -85,38 +91,42 @@ EXIT_NOT_A_PASS = 2
 STEPS = {
     "install-verify": ("archive_sha256_matches_published", "archive_sha256_matches_pin",
                        "attestation"),
-    "install-run": ("route", "setup_exit_code", "install_root", "plugin_registered"),
+    "install-run": ("route", "setup_exit_code", "install_root", "plugin_installed",
+                    "relay_reachable"),
     "watcher-starts": ("watcher_running", "tray_icon_present", "tooltip_reports"),
-    "interruption-detected": ("category", "code", "thread", "record"),
-    "continuation-exact-thread": ("thread", "record", "queue_items_owned",
+    "interruption-detected": ("category", "code", "pool", "thread", "record"),
+    "continuation-exact-thread": ("thread", "record", "relay_outcome", "marker_confirmed",
                                   "other_threads_touched"),
     "follows-its-turn": ("record", "marker_matched_turns", "turn_status", "code"),
     "outcome-recorded": ("record", "code", "outcome_at_recorded"),
     "dashboard-shows-it": ("pages_seen", "code_shown", "agrees_with_command_line"),
-    "cancel": ("code_before", "code_after", "queued_item",
+    "cancel": ("code_before", "code_after", "relay_request",
                "confirmation_named_the_conversation"),
     "retry-now": ("code_before", "code_after", "continuation_sent"),
     "give-attempts-back": ("code_before", "code_after", "budget_resets", "continuation_sent"),
-    "pause-resume": ("withdrawn_on_pause", "code_while_paused", "overlay_while_paused",
-                     "code_after_resume", "continuation_sent_while_paused"),
+    "pause-resume": ("code_while_paused", "overlay_while_paused", "code_after_resume",
+                     "continuation_sent_while_paused"),
     "upgrade-keeps-decisions": ("paused_before", "paused_after", "startup_entry_before",
                                 "startup_entry_after"),
     "repair": ("outcome", "paused_unchanged", "startup_entry_unchanged"),
-    "uninstall": ("route", "watcher_stopped", "startup_entry", "state_kept"),
+    "uninstall": ("route", "watcher_stopped", "startup_entry", "plugin_removed", "state_kept"),
 }
 
 REQUIRED_FIELDS = ("format", "step", "verdict", "recorded_at", "product_version",
-                   "codex_version", "windows_build", "observed")
-# `note` is required for anything that is not a pass: a step that failed or could not be
-# reached is only useful if it says what happened instead.
-OPTIONAL_FIELDS = ("codex_app_version", "note")
+                   "antigravity_version", "windows_build", "observed")
+# `agy_version` is optional because `agy` is only needed for temporary-error quota reads and
+# manual quota checks; `note` is required for anything that is not a pass: a step that failed
+# or could not be reached is only useful if it says what happened instead.
+OPTIONAL_FIELDS = ("agy_version", "note")
 VERDICTS = ("pass", "fail", "blocked")
 
-# Values the engine defines. Reading them from the engine rather than repeating them is
-# the point: a public code that is renamed renames itself here too, and evidence written
-# in the old words stops validating instead of quietly meaning nothing.
+# Values the product defines. Reading them from the product rather than repeating them is
+# the point: a public code, pool or relay outcome that is renamed renames itself here too,
+# and evidence written in the old words stops validating instead of quietly meaning nothing.
 VOCABULARY = {
     "category": frozenset(failures.CATEGORIES),
+    "pool": frozenset(pools.KNOWN_POOLS) | {pools.POOL_UNKNOWN},
+    "relay_outcome": frozenset({SendOutcome.ACCEPTED.value, SendOutcome.UNKNOWN.value}) | relay.NOT_STARTED,
     "turn_status": frozenset(machine.TURN_STATUSES),
     "overlay_while_paused": frozenset(machine.OVERLAYS),
 }
@@ -130,12 +140,15 @@ ALIAS_RE = re.compile(r"^(?:thread|record)-[0-9a-f]{8}$")
 
 # Shapes that must not appear anywhere in a file, in a key or in a value. The first four
 # are `diagnostics.py`'s, deliberately: what the diagnostics bundle removes before a user
-# may share it is exactly what a committed file may not contain either.
-UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
-# Record ids are 64 hex characters. Anything from twelve up is refused, which also
-# refuses a SHA-256 and a millisecond epoch - neither belongs in a file where a person
-# might paste an id instead. Times are ISO-8601 text here, and a digest is recorded as
-# whether it matched, not as itself.
+# may share it is exactly what a committed file may not contain either. Antigravity
+# Desktop conversation ids are canonical UUIDs (8-4-4-4-12), and its error ids append a
+# step index (`<uuid>-<step>`), so non-hex boundaries catch them even beside underscores.
+UUID_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                     r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])")
+# Record ids are 64 hex characters, relay request ids are 32, and delivery markers carry 16.
+# Anything from twelve up is refused, which also refuses a SHA-256 and a millisecond epoch -
+# neither belongs in a file where a person might paste an id instead. Times are ISO-8601 text
+# here, and a digest is recorded as whether it matched, not as itself.
 HEX_RE = re.compile(r"\b[0-9a-fA-F]{12,}\b")
 PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\\?\\|\\\\)[^\s'\"<>|]*")
 # Anything holding a backslash at all. Every value this schema asks for is an alias, a
@@ -143,8 +156,9 @@ PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\\?\\|\\\\)[^\s'\"<>|]*")
 # is a path fragment that lost its drive letter, which the rule above would let through.
 BACKSLASH_RE = re.compile(r"[^\s'\"<>|]*\\[^\s'\"<>|]*")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# A home directory carries an account name whether or not it carries a drive letter.
-HOME_RE = re.compile(r"(?:\bUsers[\\/]|/home/)[^\\/\s'\"]+", re.IGNORECASE)
+# A home directory carries an account name whether or not it carries a drive letter, and a
+# tilde path (`~/.gemini/...`) points into the user's home as well.
+HOME_RE = re.compile(r"(?:\bUsers[\\/]|/home/|~[\\/])[^\\/\s'\"]+", re.IGNORECASE)
 
 # Field names that promise content. None of them can be filled in without writing down
 # something this schema exists to keep out, so the name is refused rather than the value:
@@ -154,12 +168,15 @@ FORBIDDEN_KEYS = frozenset({
     "answer", "content", "title", "thread_title", "conversation_title", "subject",
     "user", "username", "user_name", "account", "operator", "tester", "author",
     "email", "path", "file_path", "filepath", "home", "directory", "folder", "cwd",
+    "workspace", "workspace_uri", "error_text",
 })
 
 RECORDED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?"
                             r"(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
-CODEX_VERSION_RE = re.compile(r"^\d[0-9A-Za-z.+-]*$")
+# The Antigravity Desktop file version as compat/probes.py reads it and compat/desktopdata.py validates it.
+DESKTOP_VERSION_RE = re.compile(r"^(?:%s)$" % desktopdata.VERSION_KEY.pattern)
+AGY_VERSION_RE = VERSION_RE
 BUILD_RE = re.compile(r"^\d+\.\d+\.\d+$")
 # The example is a shape to copy, not something that happened. It is validated like any
 # other file so it cannot rot, and it counts towards nothing.
@@ -224,7 +241,7 @@ def content_refusals(document) -> list:
                          "hex characters and belongs here only as `record-xxxxxxxx`. A time "
                          "is ISO-8601 text, and a digest is recorded as whether it matched"
                          % (where, _excerpt(text)))
-        if PATH_RE.search(text) or HOME_RE.search(text):
+        if PATH_RE.search(text) or BACKSLASH_RE.search(text) or HOME_RE.search(text):
             found.append("%s holds a file-system path (%s); record where something is as "
                          "`default` or `custom`, never as a path"
                          % (where, _excerpt(text)))
@@ -266,7 +283,8 @@ def _field_refusals(document) -> list:
         found.append('"verdict" is %r; it is one of %s' % (verdict, ", ".join(VERDICTS)))
     for field, pattern, shape in (("recorded_at", RECORDED_AT_RE, "an ISO-8601 date or time"),
                                   ("product_version", VERSION_RE, "X.Y.Z"),
-                                  ("codex_version", CODEX_VERSION_RE, "a version"),
+                                  ("antigravity_version", DESKTOP_VERSION_RE, "a Desktop file version (X.Y.Z)"),
+                                  ("agy_version", AGY_VERSION_RE, "X.Y.Z"),
                                   ("windows_build", BUILD_RE, "10.0.NNNNN")):
         value = document.get(field)
         if value is not None and not (isinstance(value, str) and pattern.match(value)):
@@ -291,10 +309,16 @@ def _recorded(value) -> bool:
 # What a step cannot have seen and still be a pass. Each one is a safety property of the
 # product rather than a detail of the procedure: a continuation sent while recovery was
 # paused, a Retry now that sent something, an action that reached a conversation nobody
-# chose, an upgrade or a repair that changed a decision its owner had made. Recording one
-# of these and calling the step a pass is the single way this evidence could say the
-# opposite of what it saw, so it is refused rather than believed.
+# chose, a send whose delivery marker was never confirmed, or an upgrade or a repair that
+# changed a decision its owner had made. Recording one of these and calling the step a pass
+# is the single way this evidence could say the opposite of what it saw, so it is refused
+# rather than believed.
 PASS_VALUES = {
+    ("install-run", "setup_exit_code"): 0,
+    ("install-run", "plugin_installed"): True,
+    ("install-run", "relay_reachable"): True,
+    ("continuation-exact-thread", "relay_outcome"): SendOutcome.ACCEPTED.value,
+    ("continuation-exact-thread", "marker_confirmed"): True,
     ("continuation-exact-thread", "other_threads_touched"): 0,
     ("retry-now", "continuation_sent"): False,
     ("give-attempts-back", "continuation_sent"): False,
@@ -337,7 +361,7 @@ def _observation_refusals(document) -> list:
             if step != at_step:
                 continue
             value = observed.get(key)
-            if _recorded(value) and value != expected:
+            if _recorded(value) and (type(value) is not type(expected) or value != expected):
                 found.append('"verdict" is "pass" but "observed.%s" is %r, and this step '
                              "passes only with %r; that value is the thing the step exists "
                              "to catch" % (key, value, expected))
@@ -411,7 +435,7 @@ def review(directory: Path, *, product_version: str) -> dict:
                 found.append("%s: %s" % (name, refusal))
             continue
         if entry.suffix.lower() != ".json":
-            found.append("%s: evidence is JSON. A screenshot of a real Codex window "
+            found.append("%s: evidence is JSON. A screenshot of a real Antigravity window "
                          "publishes a conversation permanently, which is the one thing "
                          "this schema exists to prevent" % name)
             continue

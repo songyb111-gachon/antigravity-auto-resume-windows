@@ -3,7 +3,7 @@
 `docs/LIVE_ACCEPTANCE.md` is a procedure a person runs on a real machine;
 `scripts/live_evidence.py` is what keeps the files it produces honest. Neither is
 exercised by anything else in this suite, because nothing else in this suite touches a
-real Codex - which is exactly why both need tests of their own.
+real Antigravity Desktop - which is exactly why both need tests of their own.
 
 Two failures are worth guarding against, and they are different:
 
@@ -17,7 +17,7 @@ Two failures are worth guarding against, and they are different:
   directly.
 
 Every fixture here is synthetic and from the project's fixture families. Nothing in this
-file reads a real Codex home, installs anything, or writes into `docs/evidence/live/`.
+file reads a real Antigravity home, installs anything, or writes into `docs/evidence/live/`.
 """
 from __future__ import annotations
 
@@ -26,7 +26,6 @@ import io
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -59,6 +58,7 @@ def generated_branch() -> bool:
     """
     return languages.generated_ko_branch()
 
+
 # Never the manifest's version: a test that happened to agree with the product would pass
 # whether or not the check it is about still exists.
 VERSION = "9.9.9"
@@ -66,11 +66,12 @@ VERSION = "9.9.9"
 # point of the schema, and which tests/test_repo_hygiene.py would object to otherwise.
 THREAD = "thread-0a1b2c3d"
 RECORD = "record-0a1b2c3e"
-FIXTURE_UUID = "0a1b2c3d-0001-7000-8000-000000000001"
+# Antigravity Desktop conversation ids are canonical UUIDv4 strings.
+FIXTURE_UUID = "0a1b2c3d-0001-4000-8000-000000000001"
 
 
 def observation(step: str) -> dict:
-    """Values a `pass` for this step needs, in the vocabulary the engine defines.
+    """Values a `pass` for this step needs, in the vocabulary the product defines.
 
     Built from the validator's own tables rather than written out, so a step that gains a
     required value gets a valid fixture instead of a test that fails for the wrong reason.
@@ -93,14 +94,14 @@ def evidence(step: str = "install-verify", verdict: str = "pass", **changes) -> 
         "format": live_evidence.FORMAT,
         "step": step,
         "verdict": verdict,
-        "recorded_at": "2026-09-12",
-        "codex_version": "0.153.4",
+        "recorded_at": "2026-12-15",
+        "antigravity_version": "2.38.0",
         "windows_build": "10.0.26200",
         "product_version": VERSION,
         "observed": observation(step),
     }
     if verdict != "pass":
-        document["note"] = "the usage limit did not happen during the acceptance"
+        document["note"] = "the quota stop did not happen during the acceptance"
     document.update(changes)
     return document
 
@@ -141,11 +142,19 @@ class WellFormedTests(unittest.TestCase):
             with self.subTest(step):
                 self.assertEqual(refusals(evidence(step)), [])
 
+    def test_a_valid_optional_agy_version_and_four_part_desktop_version_are_accepted(self):
+        document = evidence(antigravity_version="2.38.0.1", agy_version="1.5.30")
+        self.assertEqual(refusals(document), [])
+
     def test_a_blocked_step_with_a_note_is_accepted(self):
         """Not every honest file is a pass, and a validator that only accepted passes
         would push whoever ran the procedure towards writing one."""
         document = evidence("interruption-detected", "blocked", observed={})
         self.assertEqual(refusals(document), [])
+        # A non-pass may also record a relay refusal outcome from the relay vocabulary.
+        refused_send = evidence("continuation-exact-thread", "blocked",
+                                observed={"relay_outcome": "refused:consent"})
+        self.assertEqual(refusals(refused_send), [])
 
     def test_the_shipped_example_is_valid_and_is_not_evidence(self):
         example = EVIDENCE / "example.json"
@@ -167,7 +176,7 @@ class WellFormedTests(unittest.TestCase):
             with self.subTest(path.name):
                 document = json.loads(path.read_text(encoding="utf-8"))
                 if isinstance(document, dict) and document.get("format") in live_evidence.MEASUREMENT_FORMATS:
-                    # The advanced harness's measurement record (v0.6.11): not a step of this
+                    # The advanced harness's measurement record: not a step of this
                     # procedure, held - as the validator holds it - to the content rule alone.
                     self.assertEqual(live_evidence.content_refusals(document), [])
                     continue
@@ -203,6 +212,10 @@ class RefusalTests(unittest.TestCase):
 
     def test_a_raw_conversation_id_is_refused(self):
         self.assertRefused(evidence(note="looked at %s" % FIXTURE_UUID), "raw id")
+        # Antigravity error_id appends a step index (`<uuid>-<step>`), and filenames/notes may
+        # prefix an underscore (`conv_<uuid>`): both must be refused as raw ids.
+        self.assertRefused(evidence(note="error id %s-17" % FIXTURE_UUID), "raw id")
+        self.assertRefused(evidence(note="brain_%s" % FIXTURE_UUID), "raw id")
         self.assertRefused(evidence("interruption-detected",
                                     observed=dict(observation("interruption-detected"),
                                                   thread=FIXTURE_UUID)),
@@ -214,11 +227,15 @@ class RefusalTests(unittest.TestCase):
                            "only as the alias")
 
     def test_a_long_hexadecimal_run_is_refused(self):
-        # A record id is 64 hex characters, and so is a digest. Nothing can tell them
-        # apart by looking, so neither is written down.
+        # A record id is 64 hex characters, a relay request id is 32, a delivery marker carries
+        # 16, and a SHA-256 digest is 64. Nothing can tell them apart by looking, so none is written.
         digest = "a" * 64
         self.assertRefused(evidence(observed=dict(observation("install-verify"),
                                                   archive_sha256=digest)),
+                           "long hexadecimal run")
+        self.assertRefused(evidence(note="marker [antigravity-auto-resume:0123456789abcdef]"),
+                           "long hexadecimal run")
+        self.assertRefused(evidence(note="relay request %s" % ("b" * 32)),
                            "long hexadecimal run")
 
     def test_a_windows_path_is_refused(self):
@@ -226,6 +243,10 @@ class RefusalTests(unittest.TestCase):
                            "file-system path")
         self.assertRefused(evidence(observed=dict(observation("install-verify"),
                                                   install_root=r"D:\tools")),
+                           "file-system path")
+        self.assertRefused(evidence(note=r"under .gemini\antigravity\brain"),
+                           "file-system path")
+        self.assertRefused(evidence(note="under ~/.gemini/antigravity"),
                            "file-system path")
 
     def test_an_e_mail_address_is_refused(self):
@@ -245,7 +266,8 @@ class RefusalTests(unittest.TestCase):
             self.assertEqual(refusals(evidence(note="the tab was already open")), [])
 
     def test_a_field_that_promises_content_is_refused(self):
-        for field in ("prompt", "reply", "title", "username", "path"):
+        for field in ("prompt", "reply", "title", "username", "path",
+                      "workspace", "workspace_uri", "error_text"):
             with self.subTest(field):
                 observed = dict(observation("install-verify"))
                 observed[field] = "x"
@@ -258,22 +280,56 @@ class RefusalTests(unittest.TestCase):
 
     def test_an_unknown_top_level_field_is_refused(self):
         self.assertRefused(evidence(transcript="..."), "unknown top-level field")
+        self.assertRefused(evidence(codex_version="0.153.4"), "unknown top-level field")
 
     def test_a_code_the_engine_does_not_define_is_refused(self):
         observed = dict(observation("outcome-recorded"), code="worked_fine")
         self.assertRefused(evidence("outcome-recorded", observed=observed),
                            "which the engine does not define")
 
-    def test_every_vocabulary_comes_from_the_product(self):
-        """The codes are read out of the engine, not repeated here.
+    def test_an_unknown_pool_or_relay_outcome_is_refused(self):
+        bad_pool = dict(observation("interruption-detected"), pool="openai")
+        self.assertRefused(evidence("interruption-detected", observed=bad_pool),
+                           "which the engine does not define")
+        bad_relay = dict(observation("continuation-exact-thread"), relay_outcome="queued")
+        self.assertRefused(evidence("continuation-exact-thread", "blocked", observed=bad_relay),
+                           "which the engine does not define")
 
-        A public code that is renamed has to invalidate the evidence written in the old
-        word rather than quietly mean nothing, which only holds while these are the
-        engine's own sets.
+    def test_a_pass_that_contradicts_a_safety_or_delivery_value_is_refused(self):
+        for step, key, bad in (
+            ("install-run", "setup_exit_code", 2),
+            ("install-run", "setup_exit_code", False),
+            ("install-run", "plugin_installed", False),
+            ("install-run", "relay_reachable", False),
+            ("continuation-exact-thread", "relay_outcome", "withdrawn"),
+            ("continuation-exact-thread", "marker_confirmed", False),
+            ("continuation-exact-thread", "other_threads_touched", 1),
+            ("continuation-exact-thread", "other_threads_touched", False),
+            ("pause-resume", "continuation_sent_while_paused", True),
+        ):
+            with self.subTest((step, key, bad)):
+                observed = dict(observation(step))
+                observed[key] = bad
+                self.assertRefused(evidence(step, observed=observed),
+                                   '"observed.%s" is %r' % (key, bad))
+
+    def test_every_vocabulary_comes_from_the_product(self):
+        """The vocabularies are read out of the product, not repeated here.
+
+        A public code, pool or relay outcome that is renamed has to invalidate the
+        evidence written in the old word rather than quietly mean nothing, which only
+        holds while these are the product's own sets.
         """
         from antigravity_auto_resume import failures, machine
+        from antigravity_auto_resume.antigravity import relay
+        from antigravity_auto_resume.domain import pools
+        from antigravity_auto_resume.domain.vocabulary import SendOutcome
         self.assertEqual(live_evidence.VOCABULARY["code"], frozenset(machine.PUBLIC_CODES))
         self.assertEqual(live_evidence.VOCABULARY["category"], frozenset(failures.CATEGORIES))
+        self.assertEqual(live_evidence.VOCABULARY["pool"],
+                         frozenset(pools.KNOWN_POOLS) | {pools.POOL_UNKNOWN})
+        self.assertEqual(live_evidence.VOCABULARY["relay_outcome"],
+                         frozenset({SendOutcome.ACCEPTED.value, SendOutcome.UNKNOWN.value}) | relay.NOT_STARTED)
         self.assertEqual(live_evidence.VOCABULARY["turn_status"],
                          frozenset(machine.TURN_STATUSES))
         self.assertEqual(live_evidence.VOCABULARY["overlay_while_paused"],
@@ -291,11 +347,19 @@ class RefusalTests(unittest.TestCase):
         self.assertRefused(evidence(product_version="0.0.1"), "run the acceptance again")
 
     def test_a_malformed_field_is_refused(self):
-        for field, value in (("format", "something-else/1"), ("recorded_at", "last Tuesday"),
-                             ("windows_build", "Windows 11"), ("codex_version", "the latest"),
-                             ("product_version", "v1.2"), ("observed", "everything"),
+        for field, value in (("format", "codex-auto-resume-live-acceptance/1"),
+                             ("format", "something-else/1"),
+                             ("recorded_at", "last Tuesday"),
+                             ("windows_build", "Windows 11"),
+                             ("antigravity_version", "the latest"),
+                             ("antigravity_version", "v2.38.0"),
+                             ("antigravity_version", "2.38.0.0"),
+                             ("agy_version", "the latest"),
+                             ("agy_version", 1530),
+                             ("product_version", "v1.2"),
+                             ("observed", "everything"),
                              ("note", 3)):
-            with self.subTest(field):
+            with self.subTest((field, value)):
                 self.assertTrue(refusals(evidence(**{field: value})),
                                 "%s=%r was accepted" % (field, value))
 
@@ -334,7 +398,7 @@ class DirectoryTests(unittest.TestCase):
         self.assertNotIn("refused", printed)
 
     def test_a_screenshot_is_refused(self):
-        """A picture of a real Codex window publishes a conversation permanently."""
+        """A picture of a real Antigravity window publishes a conversation permanently."""
         with Directory() as scratch:
             scratch.write("dashboard-shows-it.png", "not really a png")
             code, printed = run(scratch.path)
@@ -432,6 +496,9 @@ class DocumentTests(unittest.TestCase):
         text = DOCUMENT.read_text(encoding="utf-8")
         self.assertIn("scripts/live_evidence.py", text)
         self.assertIn("docs/evidence/live/", text)
+        self.assertIn(live_evidence.FORMAT, text)
+        self.assertIn("antigravity_version", text)
+        self.assertIn("plugin/plugin.json", text)
 
     def test_the_document_and_the_validator_name_the_same_steps(self):
         self.assertEqual(document_steps(DOCUMENT), set(live_evidence.STEPS),
@@ -466,7 +533,7 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(set(table), set(live_evidence.STEPS))
         self.assertTrue(table["interruption-detected"].startswith("yes"))
         self.assertTrue(table["install-verify"].startswith("no"))
-        # And the sentence a reader needs most: a usage limit cannot be arranged.
+        # And the sentence a reader needs most: a quota stop cannot be arranged.
         self.assertIn("cannot be summoned", DOCUMENT.read_text(encoding="utf-8"))
 
     def test_the_korean_document_documents_the_same_steps(self):
