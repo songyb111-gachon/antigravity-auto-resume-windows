@@ -155,6 +155,15 @@ class MessageTests(unittest.TestCase):
                     + say("{first: first, second: second, all: called().length, answers: answers}"))
         self.assertEqual(seen, {"first": 4, "second": 5, "all": 6, "answers": [0, 1, 2, 3, 4, 5]})
 
+    def test_no_tool_is_called_before_the_app_has_answered_the_pages_first_word(self):
+        """MCP Apps: nothing is asked of the app until ui/initialize is answered; what the page wants meanwhile waits."""
+        seen = page("""HOST.callTool('get_status', {}); await settle(); var early = methods(); answerFirst(); await settle();"""
+                    + say("{early: early, then: methods()}"),
+                    "var answerFirst; var WORD = ANSWERS['ui/initialize'](); ANSWERS['ui/initialize'] = function () {"
+                    " return new Promise(function (r) { answerFirst = function () { r(WORD); }; }); };")
+        self.assertEqual(seen, {"early": ["ui/initialize"],
+                                "then": ["ui/initialize", "ui/notifications/initialized", "tools/call"]})
+
     def test_the_hosts_own_questions_are_answered(self):
         seen = page("""hear({jsonrpc: '2.0', id: 'a', method: 'ping'}); hear({jsonrpc: '2.0', id: 'b', method: 'ui/resource-teardown', params: {}});
             hear({jsonrpc: '2.0', id: 'c', method: 'something/else'});"""
