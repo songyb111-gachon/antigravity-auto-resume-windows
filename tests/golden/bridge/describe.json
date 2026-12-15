@@ -150,13 +150,6 @@
             "category": "usage_limit"
           },
           {
-            "name": "recover_network_transient",
-            "default": true,
-            "type": "boolean",
-            "group": "recovery",
-            "category": "network_transient"
-          },
-          {
             "name": "recover_timeout",
             "default": true,
             "type": "boolean",
@@ -176,13 +169,6 @@
             "type": "boolean",
             "group": "recovery",
             "category": "server_5xx"
-          },
-          {
-            "name": "recover_stream_interrupted",
-            "default": true,
-            "type": "boolean",
-            "group": "recovery",
-            "category": "stream_interrupted"
           },
           {
             "name": "notify_interruption",
@@ -390,15 +376,6 @@
             "category": "rate_limit_transient"
           },
           {
-            "name": "custom_message_network_transient",
-            "default": null,
-            "type": "string",
-            "group": "continuation",
-            "multiline": true,
-            "max_length": 2000,
-            "category": "network_transient"
-          },
-          {
             "name": "custom_message_timeout",
             "default": null,
             "type": "string",
@@ -415,15 +392,6 @@
             "multiline": true,
             "max_length": 2000,
             "category": "server_5xx"
-          },
-          {
-            "name": "custom_message_stream_interrupted",
-            "default": null,
-            "type": "string",
-            "group": "continuation",
-            "multiline": true,
-            "max_length": 2000,
-            "category": "stream_interrupted"
           },
           {
             "name": "quiet_hours_start",
@@ -1171,13 +1139,6 @@
             "category": "usage_limit"
           },
           {
-            "name": "recover_network_transient",
-            "default": true,
-            "type": "boolean",
-            "group": "recovery",
-            "category": "network_transient"
-          },
-          {
             "name": "recover_timeout",
             "default": true,
             "type": "boolean",
@@ -1197,13 +1158,6 @@
             "type": "boolean",
             "group": "recovery",
             "category": "server_5xx"
-          },
-          {
-            "name": "recover_stream_interrupted",
-            "default": true,
-            "type": "boolean",
-            "group": "recovery",
-            "category": "stream_interrupted"
           },
           {
             "name": "notify_interruption",
@@ -1411,15 +1365,6 @@
             "category": "rate_limit_transient"
           },
           {
-            "name": "custom_message_network_transient",
-            "default": null,
-            "type": "string",
-            "group": "continuation",
-            "multiline": true,
-            "max_length": 2000,
-            "category": "network_transient"
-          },
-          {
             "name": "custom_message_timeout",
             "default": null,
             "type": "string",
@@ -1436,15 +1381,6 @@
             "multiline": true,
             "max_length": 2000,
             "category": "server_5xx"
-          },
-          {
-            "name": "custom_message_stream_interrupted",
-            "default": null,
-            "type": "string",
-            "group": "continuation",
-            "multiline": true,
-            "max_length": 2000,
-            "category": "stream_interrupted"
           },
           {
             "name": "quiet_hours_start",

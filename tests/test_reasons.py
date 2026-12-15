@@ -159,6 +159,36 @@ class ReachabilityTests(unittest.TestCase):
                     self.assertTrue(l10n._read(locale).get("field.recover_" + category, "").strip())
 
 
+class UntoldTests(unittest.TestCase):
+    """The kinds Antigravity never names (reasons.UNTOLD) have no switch, no message and no preview on any surface, and
+    only while it never names them (the maintainer, 2026-12-15)."""
+
+    def test_what_is_held_back_is_exactly_what_antigravitys_errors_never_say(self):
+        """Fails when antigravity/errors.py learns to tell one of them, so its switch comes back with it - and when it
+        stops telling another, whose switch would then do nothing."""
+        tree = ast.parse((Path(reasons.__file__).parent / "antigravity" / "errors.py").read_text(encoding="utf-8"))
+        said = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        said |= {str(getattr(failures.FailureCategory, node.attr, "")) for node in ast.walk(tree)
+                 if isinstance(node, ast.Attribute)} | {str(getattr(failures, node.attr, "")) for node in ast.walk(tree)
+                                                        if isinstance(node, ast.Attribute)}
+        self.assertEqual(set(reasons.RECOVERABLE) - said, set(reasons.UNTOLD))
+        self.assertEqual(set(reasons.OFFERED), set(reasons.RECOVERABLE) - reasons.UNTOLD)
+
+    def test_no_surface_offers_them_and_what_a_file_holds_stays(self):
+        from antigravity_auto_resume.mcp import tools
+        offered = {entry["name"] for entry in settings.describe()}
+        for category in reasons.UNTOLD:
+            for field in ("recover_" + category, "custom_message_" + category):
+                with self.subTest(field):
+                    self.assertNotIn(field, offered)
+                    self.assertIn(field, settings.FIELDS)
+            self.assertNotIn(category, str(tools.TOOLS))
+        self.assertIn("recover_timeout", offered)
+        kept = settings.coerce({"recover_network_transient": False, "custom_message_stream_interrupted": "Go on."})
+        self.assertIs(kept["recover_network_transient"], False)
+        self.assertEqual(kept["custom_message_stream_interrupted"], "Go on.")
+
+
 class EntryTests(unittest.TestCase):
     def test_every_label_and_message_key_exists_in_english(self):
         english = l10n._read(l10n.DEFAULT)

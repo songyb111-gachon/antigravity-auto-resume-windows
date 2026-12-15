@@ -102,6 +102,13 @@ RECOVERABLE = tuple(entry.category for entry in
                     sorted((e for e in _ENTRIES if e.recoverable),
                            key=lambda e: e.order))
 
+# Recoverable, and never met on Antigravity: it writes a dropped connection and a response cut off as the same error, with
+# no code that tells either from any other (Check 7, 2026-12-13), so antigravity/errors.py gives neither name.
+# No surface offers their switch, their message or their preview (the maintainer, 2026-12-15), since none would do a
+# thing; what a settings file holds for them stays. They come back when Antigravity tells the two apart.
+UNTOLD = frozenset({"network_transient", "stream_interrupted"})
+OFFERED = tuple(category for category in RECOVERABLE if category not in UNTOLD)
+
 ALL = tuple(entry.category for entry in sorted(_ENTRIES, key=lambda e: e.order))
 
 

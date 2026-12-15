@@ -143,10 +143,6 @@
                 "type": "boolean",
                 "description": "Recover interruptions classified as usage limit. Turning this on can never widen what counts as recoverable; the classifier decides that."
               },
-              "recover_network_transient": {
-                "type": "boolean",
-                "description": "Recover interruptions classified as network transient. Turning this on can never widen what counts as recoverable; the classifier decides that."
-              },
               "recover_timeout": {
                 "type": "boolean",
                 "description": "Recover interruptions classified as timeout. Turning this on can never widen what counts as recoverable; the classifier decides that."
@@ -158,10 +154,6 @@
               "recover_server_5xx": {
                 "type": "boolean",
                 "description": "Recover interruptions classified as server 5xx. Turning this on can never widen what counts as recoverable; the classifier decides that."
-              },
-              "recover_stream_interrupted": {
-                "type": "boolean",
-                "description": "Recover interruptions classified as stream interrupted. Turning this on can never widen what counts as recoverable; the classifier decides that."
               },
               "notify_interruption": {
                 "type": "boolean",
@@ -1021,10 +1013,8 @@
                 "enum": [
                   "usage_limit",
                   "rate_limit_transient",
-                  "network_transient",
                   "timeout",
-                  "server_5xx",
-                  "stream_interrupted"
+                  "server_5xx"
                 ],
                 "description": "The kind of interruption to preview."
               },

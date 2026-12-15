@@ -461,7 +461,7 @@ TOOLS.append({
     "inputSchema": {
         "type": "object",
         "properties": {
-            "category": {"type": "string", "enum": list(_reasons.RECOVERABLE),
+            "category": {"type": "string", "enum": list(_reasons.OFFERED),
                          "description": "The kind of interruption to preview."},
             "changes": {
                 "type": "object",
