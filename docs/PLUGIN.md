@@ -161,12 +161,13 @@ in the same store operations.
 
 It is a front end and nothing more. No tool detects a failure, reserves an interruption or sends a
 continuation; the watcher stays the only thing that recovers, and it keeps running when this server
-is not. The server starts no watcher on its own at handshake. What `start_watcher` starts when
-asked runs inside Antigravity's process tree: where Antigravity runs its plugin servers in a
-Windows job object that ends what they start, a watcher started there stops when Antigravity
-closes, if not sooner. The server reads the Windows job object each time (`ends_with_job`)
-and carries `ends_with_antigravity` in its reply so both the tool reply and the panel say so plainly
-and name a start that outlives Antigravity (opening Antigravity Auto Resume from the Start menu
+is not. The server starts no watcher on its own at handshake. Antigravity ends its plugin servers
+and everything below them when it quits, so what `start_watcher` starts when asked is started
+outside that process tree and keeps running after Antigravity closes (measured on Antigravity
+Desktop 2.38.0). One thing could still end it: a Windows job object that ends what it holds, which
+that version does not use for its plugin servers. The server reads the job each time (`ends_with_job`)
+and carries `ends_with_antigravity` in its reply, so where that is so both the tool reply and the panel
+say that the watcher stops when Antigravity closes, if not sooner, and name a start that outlives Antigravity (opening Antigravity Auto Resume from the Start menu
 once Antigravity has closed, or turning on **Run at Windows sign-in** in the Dashboard).
 
 Two tools change *when* the watcher next looks at a record: `retry_now` moves a waiting record's
@@ -205,7 +206,7 @@ five that only reduce or delay automation).
 | `reset_recovery_budget` | Returns an exhausted record to waiting, as above (at most three times per task). | yes |
 | `release_hold` | Lets one exact record that waits for a person continue, named by both its interruption id and its conversation id. Nothing is sent by it; every check still runs, and a postponement or quiet hours still apply. | yes |
 | `clear_recovery_history` | Hides finished recoveries from the history. Deletes nothing and cancels nothing; a recovery that may still change stays visible, and hidden rows still count for every safety check. | yes |
-| `start_watcher` | Starts the watcher the installer starts, if it is not running. Started this way it runs inside Antigravity; where Antigravity's job ends what its plugins start, the reply says it stops when Antigravity closes, if not sooner (`ends_with_antigravity`, read from the job each time), and names a start that outlives Antigravity: Antigravity Auto Resume in the Start menu once Antigravity has closed, or Run at Windows sign-in in the Dashboard. | yes |
+| `start_watcher` | Starts the watcher the installer starts, if it is not running. It keeps running after Antigravity closes; where Windows says Antigravity's job ends what its plugins start, the reply says it stops when Antigravity closes, if not sooner (`ends_with_antigravity`, read from the job each time), and names a start that outlives Antigravity: Antigravity Auto Resume in the Start menu once Antigravity has closed, or Run at Windows sign-in in the Dashboard. | yes |
 
 "Marked destructive" is MCP's `destructiveHint` annotation, which the server declares for each
 tool. Per Antigravity's documentation (`https://antigravity.google/docs/mcp/`), Antigravity asks
@@ -273,7 +274,7 @@ Top to bottom, the panel shows:
 
 * **The state**: what the watcher is doing beside a status light — monitoring, waiting, recovering,
   paused, or needing you when the watcher is not running, which is the only case that offers
-  **Start watcher** (and notes `ends_with_antigravity` when a started watcher stops with
+  **Start watcher** (and notes `ends_with_antigravity` where a started watcher would stop with
   Antigravity).
 * **Waiting to resume**, when anything is: up to eight tasks, each with its public code, reason,
   next check and attempts, and an **Auto-resume** switch for that task's conversation

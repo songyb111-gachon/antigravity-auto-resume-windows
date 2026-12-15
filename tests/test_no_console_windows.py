@@ -237,6 +237,9 @@ class PythonStartTests(unittest.TestCase):
             "the watcher started again, on the bundled pythonw.exe, after a Python was chosen or taken back",
         ("src/antigravity_auto_resume/startup.py", "again_without_remote_debug"):
             "src/auto_resume.py or setup again, once, with remote debugging off",
+        # The tool server's Start watcher, through a process that ends at once (measured: Antigravity ends the
+        # server's whole tree when it quits); the same launcher and arguments as _launch_watcher, which hands them to it.
+        ("src/antigravity_auto_resume/win/apart.py", "main"): "Start watcher from the panel or a tool",
     }
     INTERPRETERS = {"startup.python_launcher()", "python_for_watcher(home)",
                     "Path(sys.executable).resolve().with_name('pythonw.exe')",

@@ -143,6 +143,8 @@ LAYER = {_q(name): layer for layer, names in {
                  "win.power", "win.network",
                  # and what it says of the watcher's own process and of this sign-in.
                  "win.ownprocess",
+                 # and the start of a watcher that leaves no parent behind.
+                 "win.apart",
                  # and who it lets open the state folder, asked from Diagnostics.
                  "win.acl",
                  # and the text size it is set to, which the popup, the card and the panel draw at.
@@ -332,6 +334,8 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # Taken from Codex Auto Resume's v0.6.27 line: the command line writes UTF-8 into a pipe or a file.
     ("cli", "controlcli"): ("cost", "use_utf8, the one place a front end states its encoding, as the command "
                                     "line starts; importing cli alone loads no bridge"),
+    ("win.apart", "win.kernel"): ("cost", "the file is also run alone, with `-I`, where nothing of the package can "
+                                           "be imported; only the process that asked for the start needs the handle"),
     ("runtime.app", "control"): ("cost", "only a card's button and the icon's thread use the control layer"),
     ("runtime.app", "control.policy"): ("cost", "the administrator's policy keys, asked where the control "
                                                 "layer asks them, when the settings are read"),

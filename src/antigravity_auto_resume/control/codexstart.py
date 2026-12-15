@@ -174,10 +174,10 @@ class CodexStartMixin:
         closes: True, False, or None where Windows would not say. Never raises.
 
         Start watcher asks nothing of the job, so a job that ends what it holds ends that watcher.
-        The MCP server asks this after a start (v0.6.10): Codex 26.915 runs it in a job with
-        KILL_ON_JOB_CLOSE and no breakaway (measured, v0.6.9-alpha), so a watcher started from the
-        panel or the start_watcher tool stops when Codex ends that server - when Codex closes, if not
-        sooner - and its reply has to say so rather than report a lasting start.
+        The MCP server asks this after a start, and its reply has to say so rather than report a
+        lasting start. Antigravity Desktop 2.38.0 runs the server in a job without KILL_ON_JOB_CLOSE
+        (measured, 2026-12-15): the answer there is False. What does end the server there is the end of
+        its process tree, which the watcher is started outside of (win/apart.py).
         """
         try:
             return ends_with_job(windows.process_context())
@@ -321,13 +321,14 @@ class CodexStartMixin:
         if windows.install_in_progress() is not False:
             return "not started: an installation is in progress"
         try:
+            # Outside this server's process tree as well, which Antigravity ends when it quits (win/apart.py).
             process = self._launch_watcher(windows.CREATE_BREAKAWAY_FROM_JOB if breakaway else 0,
-                                           launcher_only=True)
+                                           launcher_only=True, on_its_own=True)
         except OSError:
             if not breakaway:
                 raise
             # The job refused to let it go after all; a watcher inside it is still a watcher.
-            process = self._launch_watcher(0, launcher_only=True)
+            process = self._launch_watcher(0, launcher_only=True, on_its_own=True)
             breakaway = False
         return "started pid %d%s" % (process.pid, ", out of the job" if breakaway else
                                      ", inside the job" if context.get("in_job") else "")

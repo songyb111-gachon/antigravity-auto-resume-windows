@@ -35,7 +35,7 @@ class StartForCodexTests(unittest.TestCase):
         (self.paths.home / "watcher-launcher.py").write_text("# launcher\n", encoding="utf-8")
         self.launches = []
 
-        def launch(_self, extra_flags=0, *, launcher_only=False):
+        def launch(_self, extra_flags=0, *, launcher_only=False, on_its_own=False):
             self.assertTrue(launcher_only, "a start for Codex goes through the stable launcher only")
             self.launches.append(extra_flags)
             return FakeProcess()
@@ -135,7 +135,7 @@ class StartForCodexTests(unittest.TestCase):
         self.turn_on()
         attempts = []
 
-        def launch(_self, extra_flags=0, *, launcher_only=False):
+        def launch(_self, extra_flags=0, *, launcher_only=False, on_its_own=False):
             attempts.append(extra_flags)
             if extra_flags:
                 raise PermissionError(5, "Access is denied")

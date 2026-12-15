@@ -324,11 +324,11 @@ TOOLS = [
         "description": "Start the watcher if it is not running. Nothing is recovered "
                        "while it is stopped, so this is the fix when the status says "
                        "it is not running. It starts the same process the installer "
-                       "starts and decides nothing about any interruption. Started from "
-                       "here it runs inside Antigravity. Where Antigravity ends what its plugins "
-                       "start, it stops when Antigravity closes, if not "
-                       "sooner; the reply reads that from the job each time and says so. A "
-                       "watcher that outlives Antigravity is one started from Antigravity Auto Resume in "
+                       "starts and decides nothing about any interruption. It keeps "
+                       "running after Antigravity closes. Where Windows says Antigravity ends what "
+                       "its plugins start, it would stop when Antigravity closes, if not "
+                       "sooner; the reply reads that each time and says so, with the way out: start "
+                       "it from Antigravity Auto Resume in "
                        "the Start menu once Antigravity has closed, or at Windows sign-in.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         # Destructive: a watcher the user stopped would start recovering again.

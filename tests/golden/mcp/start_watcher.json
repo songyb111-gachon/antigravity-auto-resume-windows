@@ -70,6 +70,29 @@
       }
     },
     {
+      "case": "started in the job Antigravity Desktop 2.38.0 runs this server in, which ends nothing",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_antigravity": false
+          }
+        }
+      }
+    },
+    {
       "case": "refused while an installation holds the install lock",
       "arguments": {},
       "response": {

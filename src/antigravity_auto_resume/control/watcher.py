@@ -17,7 +17,7 @@ from ..domain.plug import DEFER, EXTRA, Surface
 from ..domain.public import self_check
 from ..domain.vocabulary import WatcherEnd
 from ..store import TERMINAL, LegacyStore, Store, StoreError
-from ..win import ownprocess
+from ..win import apart, ownprocess
 from ..windows import AdapterError, Mutex, StopEvent
 from .errors import ControlError
 
@@ -107,6 +107,30 @@ def start_timeout(home, wait=None) -> float:
     except (OSError, TypeError, ValueError):
         recorded = False
     return wait + CHOSEN_ASK_SECONDS + INTERPRETER_STARTS_SECONDS if recorded else wait
+
+
+# How long the script in the middle has to start the watcher and end. It imports nothing of the product's; a cold
+# interpreter behind an antivirus scan is what the rest of the time is for.
+APART_TIMEOUT = 30.0
+
+
+def _start_apart(interpreter, script, folder, extra_flags: int):
+    """`script` (its path and its arguments) started on `interpreter` by a process that then ends (win/apart.py).
+
+    OSError where Windows refused it. A middle process that could not be followed to its end may or may not have
+    started it: that is the number 0, and the watcher's mutex answers instead."""
+    import subprocess
+    try:
+        done = subprocess.run([str(interpreter), *startup.NO_REMOTE_DEBUG, "-I", str(apart.__file__), str(extra_flags),
+                               str(folder), *script], cwd=str(folder), close_fds=True, timeout=APART_TIMEOUT,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return apart.Started(0)
+    if done.returncode != 0:
+        raise OSError("Windows refused to start it")
+    number = done.stdout.strip()
+    return apart.Started(int(number) if number.isdigit() else 0)
 
 
 def await_watcher(probe, process, *, timeout=None, interval=None) -> dict:
@@ -328,8 +352,11 @@ class WatcherMixin:
             raise ControlError(str(exc), code="request_failed") from None
         return self.startup_enabled()
 
-    def start_watcher(self) -> dict:
+    def start_watcher(self, *, on_its_own: bool = False) -> dict:
         """Start the watcher if it is not already running.
+
+        `on_its_own` is the tool server's: the watcher is started outside its process tree, which Antigravity
+        ends when it quits (win/apart.py). The window's bridge and the command line end on their own.
 
         Still not a recovery engine: this launches the same process the installer
         launches, with the same arguments, and then has nothing more to do with it. It
@@ -354,7 +381,7 @@ class WatcherMixin:
         if windows.install_in_progress() is not False:
             raise ControlError(INSTALLING, code="start_failed")
         try:
-            process = self._launch_watcher()
+            process = self._launch_watcher(on_its_own=on_its_own)
         except OSError as exc:
             raise ControlError("could not start the watcher: %s" % exc,
                                code="start_failed") from None
@@ -362,12 +389,15 @@ class WatcherMixin:
         result["started"] = True
         return result
 
-    def _launch_watcher(self, extra_flags: int = 0, *, launcher_only: bool = False):
+    def _launch_watcher(self, extra_flags: int = 0, *, launcher_only: bool = False,
+                        on_its_own: bool = False):
         """Start the watcher the way the installer and sign-in do, and return its Popen.
 
         Raises ControlError `not_installed` when there is nothing to start - with `launcher_only`,
         when the installation's stable launcher is missing, whatever else is there, and when
         there is no pythonw.exe to run it under - and OSError when Windows refuses the process.
+        With `on_its_own` it is started by a process that has ended by the time this returns, and what
+        comes back is that start's number with a Popen's `pid` and `poll` (win/apart.py).
         """
         import subprocess
 
@@ -393,6 +423,8 @@ class WatcherMixin:
             # The stable launcher already knows its home; the raw entry point does not.
             arguments += ["--home", str(self.paths.home), "--quiet"]
         arguments.append("run")
+        if on_its_own:
+            return _start_apart(interpreter, arguments[1 + len(startup.NO_REMOTE_DEBUG):], self.paths.home, extra_flags)
         return subprocess.Popen(arguments, cwd=str(self.paths.home), close_fds=True,
                                 creationflags=flags, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

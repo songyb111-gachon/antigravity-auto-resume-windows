@@ -722,10 +722,11 @@ settings, starting the watcher, cancelling a recovery, giving a recovery its att
 a held recovery continue and clearing the history — also carry MCP's `destructiveHint` annotation;
 the other eleven (six read-only tools and five that only pause, postpone, turn off the power
 action, disable a conversation or move a check earlier) do not. The annotation is a hint, not a
-lock. A watcher started through `start_watcher` runs inside Antigravity; where Antigravity ends
-what its plugins start, both the reply (`ends_with_antigravity`) and the panel say it stops when
-Antigravity closes, if not sooner, and point to starting Antigravity Auto Resume from the Start
-menu once Antigravity has closed, or turning on **Run at Windows sign-in** in the Dashboard.
+lock. A watcher started through `start_watcher` keeps running after Antigravity closes. Where
+Windows says Antigravity ends what its plugins start, both the reply (`ends_with_antigravity`) and
+the panel say it stops when Antigravity closes, if not sooner, and point to starting Antigravity
+Auto Resume from the Start menu once Antigravity has closed, or turning on **Run at Windows
+sign-in** in the Dashboard.
 
 The plugin's tools and skill are a thin front end over the same validated control layer the
 Dashboard and the command line use: no tool sends a continuation or skips a safety check, and the

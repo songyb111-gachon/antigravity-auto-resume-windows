@@ -398,6 +398,7 @@ def _launch_that_comes_up(context):
     @contextmanager
     def using(workspace):
         from antigravity_auto_resume import config, windows
+        from antigravity_auto_resume.control import watcher as control_watcher
 
         paths = config.Paths(workspace / "home")
         with ExitStack() as held:
@@ -410,14 +411,16 @@ def _launch_that_comes_up(context):
                 def poll(self):
                     return None
 
-            with patch.object(subprocess, "Popen", CameUp), \
+            with patch.object(control_watcher, "_start_apart", CameUp), \
                     patch.object(windows, "process_context", return_value=dict(context)):
                 yield
     return using
 
 
-# What `windows.process_context` said of the MCP server on Codex 26.915 (v0.6.9-alpha), and what it
-# says of a process in no job at all.
+# What `windows.process_context` said of the tool server on Antigravity Desktop 2.38.0 (2026-12-15), what it said of
+# the MCP server on Codex 26.915 (v0.6.9-alpha), and what it says of a process in no job at all.
+ANTIGRAVITY_JOB = {"in_job": True, "kill_on_close": False, "breakaway_ok": True,
+                   "silent_breakaway_ok": False, "packaged": False}
 KILL_ON_CLOSE_JOB = {"in_job": True, "kill_on_close": True, "breakaway_ok": False,
                      "silent_breakaway_ok": False, "packaged": False}
 NO_JOB = {"in_job": False, "kill_on_close": False, "breakaway_ok": False,
@@ -888,6 +891,8 @@ MCP_CASES = {
              watching=False, using=_launch_that_comes_up(KILL_ON_CLOSE_JOB)),
         Case("started in no job, so it outlives Codex", {},
              watching=False, using=_launch_that_comes_up(NO_JOB)),
+        Case("started in the job Antigravity Desktop 2.38.0 runs this server in, which ends nothing", {},
+             watching=False, using=_launch_that_comes_up(ANTIGRAVITY_JOB)),
         # v0.6.12: no start while an installation holds its lock (the picker's Q7).
         Case("refused while an installation holds the install lock", {},
              watching=False, using=_installation_in_progress)],

@@ -473,11 +473,12 @@ class Server:
     }
 
     # How long a watcher started from here lasts, said after the state's own sentence whenever it
-    # may be running. This server runs in whatever job Antigravity puts it in, and Start watcher asks
-    # nothing of that job: one that ends what it holds ends the watcher with this server - when
-    # Antigravity closes, if not sooner. Keyed by Control.launch_ends_with_job, read from the job each
-    # time: True, or None where Windows would not say. False - a watcher that outlives Antigravity -
-    # needs no sentence. The reply carries it as `ends_with_antigravity`.
+    # may be running. Antigravity ends this server's whole process tree when it quits, so the watcher
+    # is started outside that tree (win/apart.py) and outlives Antigravity: measured on Desktop 2.38.0,
+    # whose job ends nothing. A job could still end it - one that ends what it holds, which Start
+    # watcher asks nothing of - when Antigravity closes, if not sooner. Keyed by
+    # Control.launch_ends_with_job, read from the job each time: True, or None where Windows would not
+    # say. False, the measured answer, needs no sentence. The reply carries it as `ends_with_antigravity`.
     #
     # The way out it names must be one a person can take. Not "start it from the Dashboard": the
     # Dashboard starts a watcher through the bridge with no breakaway, so the watcher joins the
@@ -498,7 +499,7 @@ class Server:
     }
 
     def _tool_start_watcher(self, _arguments) -> dict:
-        result = self.control.start_watcher()
+        result = self.control.start_watcher(on_its_own=True)
         summary = self.START_WORDING.get(result.get("state"), self.START_WORDING["unconfirmed"])
         if result.get("started"):
             # Only a start made here: a watcher that was already running was started elsewhere.

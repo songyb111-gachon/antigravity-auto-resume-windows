@@ -170,13 +170,13 @@ Report what the command actually printed. Useful fields from `status` and `pendi
 - `auto-resume` — whether it is on at all.
 - `watcher` — `running` means it is waiting in the background. `not running` means nothing
   will be resumed; offer the `start_watcher` tool, or `enable`, which also starts it but
-  switches auto resume back on if the user had paused it. A watcher `start_watcher` starts runs
-  inside Antigravity's process tree; if Antigravity closes child processes its plugins start, it
-  stops when Antigravity closes, if not sooner, and the reply checks that from the job each
-  time. When the reply says so (`ends_with_antigravity`), pass it on with the way out it names:
-  once Antigravity has closed, open Antigravity Auto Resume from the Start menu and start it
-  there, or turn on Run at Windows sign-in in the Dashboard. Not a Dashboard opened from that
-  watcher's own icon: it is inside Antigravity's job too. `unknown` means the check itself
+  switches auto resume back on if the user had paused it. A watcher `start_watcher` starts keeps
+  running after Antigravity closes, unless the reply says otherwise: it checks each time whether
+  Windows would end the watcher with Antigravity. When the reply says so
+  (`ends_with_antigravity`), pass it on with the way out it names: once Antigravity has closed,
+  open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows
+  sign-in in the Dashboard. Not a Dashboard opened from that watcher's own icon: there it would be
+  inside Antigravity's job too. `unknown` means the check itself
   could not answer; do not report it as running, and offer `doctor`.
 - the `status` line on a pending entry — the stable public code, which is what `pending`
   prints there and what `list_pending` returns as `code`. It never depends on a setting, so
