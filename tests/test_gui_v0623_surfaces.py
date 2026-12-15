@@ -384,7 +384,9 @@ class PanelTests(unittest.TestCase):
             for never in ("callTool", "call(", "fetch(", "sendMessage", "control", "localStorage"):
                 self.assertNotIn(never, body, name)
         self.assertIn("eyebrow.onclick = function () { versionPressed(); };", self.SCRIPT)
-        self.assertEqual(self.SCRIPT.count("setTimeout("), 1, "the page's one clock")
+        # The conversation with the app waits for its answers on timers of its own, which draw nothing.
+        page = self.SCRIPT.replace(self.body("appHost"), "")
+        self.assertEqual(page.count("setTimeout("), 1, "the page's one clock")
 
     def test_held_still_there_is_no_sweep_and_the_sentence_still_shows(self):
         body = self.body("versionPressed")

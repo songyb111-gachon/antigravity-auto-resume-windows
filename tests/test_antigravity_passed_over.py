@@ -27,7 +27,7 @@ from antigravity_auto_resume.store import Store
 from test_antigravity_errors import _step
 from test_antigravity_quota import MEASURED_SUMMARY, USER_EPOCH, USER_TIME, _field, _stop, _summary
 
-SECRET = "secret-prompt-title-and-error-never-logged"
+PRIVATE = "secret-prompt-title-and-error-never-logged"
 
 
 def _cid(number: int) -> str:
@@ -113,7 +113,7 @@ class PassedOverHome:
                 "source": "USER_EXPLICIT",
                 "created_at": user_time,
                 "model": "gemini-2.5-pro",
-                "content": SECRET,
+                "content": PRIVATE,
             }
         ]
         if stop is None:
@@ -434,8 +434,8 @@ class PassedOverReasonTests(unittest.TestCase):
         self.sim.seed(
             cid,
             stop=_step(code=429, reason="PREPAID_BALANCE_EXHAUSTED"),
-            title=SECRET,
-            workspace_uris='["file:///C:/Users/ExampleUser/' + SECRET + '"]',
+            title=PRIVATE,
+            workspace_uris='["file:///C:/Users/ExampleUser/' + PRIVATE + '"]',
         )
         db_file = paths.conversation_db(self.sim.home, cid)
         sum_file = paths.summaries_db(self.sim.home)
@@ -446,7 +446,7 @@ class PassedOverReasonTests(unittest.TestCase):
         self.assertEqual(len(read["passed"]), 1)
         self.assertEqual(read["passed"][0]["reason"], skips.NOT_RECOVERED)
         dumped = json.dumps(read)
-        self.assertNotIn(SECRET, dumped)
+        self.assertNotIn(PRIVATE, dumped)
         self.assertNotIn("ExampleUser", dumped)
         self.assertEqual(db_file.read_bytes(), before_db)
         self.assertEqual(sum_file.read_bytes(), before_sum)
@@ -555,7 +555,7 @@ class WatcherLogIntegrationTests(unittest.TestCase):
         )
         self.assertNotIn(c_brought, "\n".join(skip_lines))
         self.assertNotIn(c_normal, "\n".join(skip_lines))
-        self.assertNotIn(SECRET, "\n".join(lines))
+        self.assertNotIn(PRIVATE, "\n".join(lines))
         seen_lines = [line for line in lines if "failed turn(s) seen" in line]
         self.assertEqual(len(seen_lines), 2, seen_lines)  # once for initial engine, once for restarted
         self.assertTrue(all("4 failed turn(s) seen" in line for line in seen_lines), seen_lines)

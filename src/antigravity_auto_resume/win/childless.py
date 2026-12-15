@@ -2,10 +2,10 @@
 
 `agy` looks for an update of itself when it starts, at most once per 15 minutes: it starts itself again without a
 console, and that one starts `agy` once more, to which Windows gives a console of its own - a Windows Terminal window
-for about three seconds (measured 2026-12-15, agy 1.5.30). A hidden start (CREATE_NO_WINDOW) covers the program started
+for about three seconds (measured 2026-12-15). A hidden start (CREATE_NO_WINDOW) covers the program started
 and not what it starts in turn, and `agy`'s own AGY_CLI_DISABLE_AUTO_UPDATE did not stop it. A quota reading must open
 nothing and change nothing, so `agy` is started suspended, put in a job object that holds one process, and let run: its
-attempt to start a child is refused (ERROR_NOT_ENOUGH_QUOTA) and the reading goes on (measured the same day). The console
+attempt to start a child is refused (ERROR_NOT_ENOUGH_QUOTA) and the reading goes on (measured the same day, agy 1.5.31). The console
 host Windows makes for it is not counted.
 """
 from __future__ import annotations
@@ -17,8 +17,8 @@ import os
 from ..domain.errors import AdapterError
 from .kernel import _ExtendedLimits, _kernel
 
-# CREATE_SUSPENDED: the program's first thread waits until `let_run`.
-SUSPENDED = 0x00000004 if os.name == "nt" else 0
+# The program's first thread waits until `let_run`.
+CREATE_SUSPENDED = 0x00000004 if os.name == "nt" else 0
 JOB_ACTIVE_PROCESS = 0x8
 _EXTENDED_LIMITS = 9
 
@@ -43,7 +43,7 @@ def _hold(k, handle) -> bool:
 
 
 def let_run(child) -> bool:
-    """Let `child`, a Popen started with SUSPENDED, run where it can start no other program; whether it is held so.
+    """Let `child`, a Popen started with CREATE_SUSPENDED, run where it can start no other program; whether it is held so.
     Where Windows refuses the job it runs as any program does: what it was started for matters more than a window.
     Raises AdapterError where it could not be let run at all; the caller ends it."""
     if os.name != "nt":

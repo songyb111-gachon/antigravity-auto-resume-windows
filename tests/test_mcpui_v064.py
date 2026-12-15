@@ -218,7 +218,7 @@ class ControlKindTests(unittest.TestCase):
         self.assertEqual(kinds["notifications"], "switch")
         self.assertEqual(kinds["show_tray"], "switch")
         self.assertEqual(kinds["reduce_motion"], "switch")
-        for name in reasons.RECOVERABLE:
+        for name in reasons.OFFERED:
             self.assertEqual(kinds["recover_" + name], "check", name)
         self.assertTrue([name for name in kinds if name.startswith("notify_")])
         for name in kinds:

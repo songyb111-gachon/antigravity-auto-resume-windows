@@ -470,4 +470,8 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.requests, [])
         self.assertEqual(len(store.all_records()), 1)
         now[0] = BASE_TIME + 400
+        # The relay beats every two seconds: on a slow machine the one beat of the set-up is stale by now, and the
+        # engine rightly sends nothing.
+        beat = json.loads((self.root / "heartbeat.json").read_bytes())
+        self.beat(pid=beat["pid"], started=beat["started_at"])
         return engine, store, now
