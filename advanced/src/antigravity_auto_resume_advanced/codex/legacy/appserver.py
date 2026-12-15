@@ -26,8 +26,7 @@ from .usage import parse_usage
 PROTOCOL_METHODS = ("initialize", "account/rateLimits/read", "thread/queue/delete")
 # v0.6.26 (update resilience, proposal 7): what the helper last met, by method - "ok", or the AdapterError's code - with
 # a count that orders them, in this process (RESULTS) and on the backend it served (`protocol_results`): the
-# compatibility report's protocol checks read the one (compat/probes.py), the engine's usage wait the other
-# (engine/outcome.py), so a usage read Codex answered unknowably says which way it broke.
+# compatibility report's protocol checks read the one (compat/probes.py), `usage_reason` the other, so a usage read Codex answered unknowably says which way it broke.
 RESULTS = {}
 _RESULTS_LOCK = threading.Lock()
 _SEQUENCE = [0]
@@ -89,6 +88,30 @@ def last_result(method, results=None):
     if start is not None and start[0] != "ok" and (own is None or start[1] > own[1]):
         return start[0]
     return own[0] if own is not None else None
+
+
+# Which way a usage read of Codex's helper broke, by what it last met (v0.6.26, proposal 7). It left core with the rest
+# of Codex's adapter: core names its own reading's faults (engine/impossible.py, `agy usage --json`).
+_USAGE_BROKEN = {"protocol_home_mismatch": "usage_probe_broken_answer",
+                 "protocol_platform_mismatch": "usage_probe_broken_answer",
+                 "protocol_reply_unknown": "usage_probe_broken_answer",
+                 METHOD_UNKNOWN: "usage_probe_broken_request",
+                 "protocol_unavailable": "usage_probe_broken_start",
+                 "protocol_timeout": "usage_probe_broken_start"}
+
+
+def usage_reason(limits, results):
+    """The word for a usage read of Codex that said neither available nor not (`limits`, the transport's usage()
+    answer), given what the helper last met (`results`, the backend's protocol_results): usage_probe_broken_* where that
+    names how it broke, else usage_unknown."""
+    reason = limits.get("reason") if isinstance(limits, dict) else None
+    if reason == "usage_snapshot_unknown":
+        return "usage_probe_broken_answer"
+    if reason != "usage_probe_unavailable" or not isinstance(results, dict):
+        return "usage_unknown"
+    return _USAGE_BROKEN.get(last_result("account/rateLimits/read", results), "usage_unknown")
+
+
 # The Compatibility Registry's local-check words, which the adapter's own probes answer with.
 
 # v0.6.22: a line up to LINE_LIMIT is parsed whole. A longer one - Codex echoes a message's pictures inline, and one

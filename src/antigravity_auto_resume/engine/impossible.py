@@ -73,11 +73,10 @@ _USAGE_BROKEN = {
 }
 
 
-def usage_reason(limits, results=None):
+def usage_reason(limits):
     """The reason a record waits on a usage read that said neither available nor not (`limits`, the pool's usage
     answer): a usage_probe_broken_* reason where `agy usage --json` answered in an unknown shape or timed out, else
     usage_unknown."""
-    _ = results
     reason = limits.get("reason") if isinstance(limits, dict) else None
     return _USAGE_BROKEN.get(reason, "usage_unknown")
 

@@ -106,7 +106,7 @@ class HelperTests(unittest.TestCase):
     def read(self, start=None, usage=USAGE):
         with patch.object(appserver.S, "Popen", lambda *a, **k: Helper(self.home, start, usage)):
             limits = self.backend.usage()
-        return limits, impossible.usage_reason(limits, getattr(self.backend, "protocol_results", None))
+        return limits, appserver.usage_reason(limits, getattr(self.backend, "protocol_results", None))
 
     def test_an_answer_without_codex_home_names_the_answer(self):
         limits, reason = self.read(start={"platformOs": "windows"})
@@ -137,33 +137,8 @@ class HelperTests(unittest.TestCase):
             raise OSError("cannot start")
         with patch.object(appserver.S, "Popen", refuse):
             limits = self.backend.usage()
-        self.assertEqual(impossible.usage_reason(limits, getattr(self.backend, "protocol_results", None)),
+        self.assertEqual(appserver.usage_reason(limits, getattr(self.backend, "protocol_results", None)),
                          "usage_unknown")
-
-
-class RecordTests(EngineCase):
-    """The record waits under the reason that names it, where it waited under usage_unknown."""
-
-    def wait_on(self, results):
-        self.h.home.fail_usage(T1)
-        self.h.backend.loaded_map[T1] = "loaded"
-        self.h.tick()
-        self.h.now = RESET + 61
-        self.h.engine._usage_cache = None
-        self.h.backend.usage_result = {"available": None, "reset_at": None, "limit_type": "unknown",
-                                       "reason": "usage_probe_unavailable"}
-        self.h.backend.protocol_results = results
-        self.h.tick(advance=1900)
-        return self.h.record()
-
-    def test_a_record_waits_under_the_broken_answer(self):
-        row = self.wait_on({"initialize": ("protocol_home_mismatch", 3)})
-        self.assertEqual((row["state"], row["last_error"]), ("waiting_for_usage", "usage_probe_broken_answer"))
-        self.assertEqual(self.h.backend.send_calls, [])
-
-    def test_with_nothing_said_by_the_helper_it_is_usage_unknown_as_before(self):
-        row = self.wait_on(None)
-        self.assertEqual(row["last_error"], "usage_unknown")
 
 
 if __name__ == "__main__":

@@ -27,11 +27,12 @@ import os
 from pathlib import Path
 
 from antigravity_auto_resume import config
-from antigravity_auto_resume.edition import MARKETPLACE, PLUGIN
 
 from ..hook.format import FORMAT, commands_in, declaration
 
 CAPABILITY = "stop_hook_continuation"
+# The marketplace this product was published under in Codex and its plugin's name there: where Codex keeps its copies.
+MARKETPLACE, PLUGIN = "antigravity-auto-resume-windows", "antigravity-auto-resume"
 HOOK_DIR = "hook"
 HOOK_EXE = "codex-auto-resume-hook.exe"
 MANIFEST = ("plugin", "plugin.json")

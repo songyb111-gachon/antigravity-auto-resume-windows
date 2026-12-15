@@ -138,9 +138,6 @@ ENGINE_TO_BACKEND = {"app_identity", "delete_queue", "holder", "loaded", "send",
                      # beside others (domain/plughands.Channel) - read off the sender, never set; core's own backend has
                      # none, so the engine reads it with a default and pools its own sends as before.
                      "concurrent",
-                     # v0.6.26: what Codex's helper last met, by method (codex/appserver.py), which a usage wait reads
-                     # to say which way a usage read broke (engine/outcome.py) - read, never set.
-                     "protocol_results",
                      # v0.6.26 (update resilience #9): which kind of unmatched server the last look found (the named
                      # engine is not the app's), read where a record waits for the app - read, never set.
                      "app_unmatched_reason"}

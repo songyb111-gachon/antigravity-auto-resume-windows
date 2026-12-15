@@ -53,7 +53,7 @@ class LayoutFileTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.watcher = Watcher(Path(temp.name) / "product")
-        self.path = self.watcher.paths.codex_layout_file
+        self.path = self.watcher.paths.state_dir / "codex-layout.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         stub = patch.object(self.watcher, "relay_status", return_value=("off", None), create=True)
         stub.start()

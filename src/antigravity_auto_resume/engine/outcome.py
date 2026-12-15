@@ -152,8 +152,8 @@ class OutcomeMixin:
                 return
         wait = (max(60, probe_reset + self.options["reset_grace_seconds"] - now) if probe_reset
                 else self.options["conservative_poll_seconds"])
-        # v0.6.26: and a read that said neither says which way it broke, where the helper's last answer names it.
+        # v0.6.26: and a read that said neither says which way it broke, where the reading's answer names it.
         self.transition(row, "waiting_for_usage",
                         "usage_unavailable" if available is False
-                        else usage_reason(limits, getattr(self.backend, "protocol_results", None)),
+                        else usage_reason(limits),
                         delay=wait, **extra)

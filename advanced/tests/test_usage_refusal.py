@@ -57,7 +57,7 @@ def read(backend, home, error):
         maker = lambda *a, **k: Answering(home, error)  # noqa: E731
     with patch.object(appserver.S, "Popen", maker):
         limits = backend.usage()
-    return (limits, impossible.usage_reason(limits, getattr(backend, "protocol_results", None)),
+    return (limits, appserver.usage_reason(limits, getattr(backend, "protocol_results", None)),
             probes.protocol_check(METHOD))
 
 
