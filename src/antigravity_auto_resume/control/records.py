@@ -54,6 +54,8 @@ def describe_record(row, *, enabled=True, thread_enabled=True, watcher=None) -> 
         "eligible_at": described["eligible_at"],
         "terminal": described["terminal"],
         "category": row["category"],
+        # Which of Antigravity's two quotas stopped it (domain/pools.py), or "" where that is not known.
+        "blocked_pool": row.get("blocked_pool") or "",
         "detected_at": row["detected_at"],
         "reset_at": row["reset_at"],
         "next_retry_at": row["next_retry_at"],

@@ -76,6 +76,7 @@ WHERE = {
     wire.CheckConversation: [("bridge:detection-check", "result.conversations[]")],
     wire.CheckHome: [("bridge:detection-check", "result.homes[]")],
     wire.CheckUsage: [("bridge:detection-check", "result.usage")],
+    wire.CheckUsagePool: [("bridge:detection-check", "result.usage.pools[]")],
     wire.CheckNotices: [("bridge:detection-check", "result.notices")],
     wire.CheckLeftOut: [("bridge:detection-check", "result.left_out")],
     # v0.6.12: the power action after usage-limit recoveries - what the card draws, what an arming

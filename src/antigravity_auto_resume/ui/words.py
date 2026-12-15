@@ -48,7 +48,23 @@ def clock_time(at, now) -> str:
     return time.strftime("%Y-%m-%d %H:%M", moment)
 
 
-WEEK_MINUTES = 7 * 24 * 60              # Codex's weekly window, which is named "weekly"
+WEEK_MINUTES = 7 * 24 * 60              # Antigravity's weekly window, which is named "weekly"
+POOLS = ("gemini", "claude_gpt")
+_POOL_KEYS = {"gemini": "usage.pool.gemini", "claude_gpt": "usage.pool.claude_gpt"}
+
+
+def pool_name(pool, say) -> str | None:
+    """How one Antigravity quota pool is named in the catalog, or None for an unknown bucket."""
+    key = _POOL_KEYS.get(pool)
+    return say(key) if key else None
+
+
+def _window_text(window, say, now, keep) -> str:
+    name = window_name(window.get("window_minutes"), say)
+    if window.get("reset_at"):
+        return say("usage.window_resets", window=name, percent=left(window),
+                   time=keep(clock_time(window["reset_at"], now)))
+    return say("usage.window", window=name, percent=left(window))
 
 
 def window_name(minutes, say) -> str:
@@ -84,18 +100,27 @@ def left(window) -> int:
 
 
 def usage_windows(windows, say, now, keep=None) -> str:
-    """Each window of a reading: its length, the share left of it (v0.6.24 final), and when it resets where Codex said. `keep` (v0.6.23) is
+    """Each window of a reading: grouped by pool in fixed order (Gemini first, each pool named once before its
+    windows), its length, the share left of it (v0.6.24 final), and when it resets. `keep` (v0.6.23) is
     given each reset time before it goes into its sentence - the popup's keeps it one left-to-right run in a
     right-to-left language (l10n.embedded), or the bidi algorithm turned a date's parts round (Persian, 2026-11-11)."""
     keep = keep or (lambda value: value)
-    parts = []
+    grouped = {pool: [] for pool in POOLS}
+    other = []
     for window in windows or ():
-        name = window_name(window.get("window_minutes"), say)
-        if window.get("reset_at"):
-            parts.append(say("usage.window_resets", window=name, percent=left(window),
-                             time=keep(clock_time(window["reset_at"], now))))
+        if not isinstance(window, dict):
+            continue
+        text = _window_text(window, say, now, keep)
+        bucket = window.get("bucket")
+        if bucket in grouped:
+            grouped[bucket].append(text)
         else:
-            parts.append(say("usage.window", window=name, percent=left(window)))
+            other.append(text)
+    parts = []
+    for pool in POOLS:
+        if grouped[pool]:
+            parts.append(pool_name(pool, say) + ": " + " · ".join(grouped[pool]))
+    parts.extend(other)
     return " · ".join(parts)
 
 
@@ -103,5 +128,7 @@ def usage_line(reading, say, now, keep=None):
     """The last usage reading as one line, with its age - or None when there is none. `keep`: usage_windows'."""
     if not isinstance(reading, dict) or not reading.get("windows") or not reading.get("read_at"):
         return None
-    return say("usage.line", age=age(now - reading["read_at"], say),
-               windows=usage_windows(reading["windows"], say, now, keep))
+    windows = usage_windows(reading["windows"], say, now, keep)
+    if not windows:
+        return None
+    return say("usage.line", age=age(now - reading["read_at"], say), windows=windows)

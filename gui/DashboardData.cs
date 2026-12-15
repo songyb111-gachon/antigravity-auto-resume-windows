@@ -416,14 +416,17 @@ namespace AntigravityAutoResume
             return 100 - (used >= 100 ? 100 : (int)Math.Floor(Math.Max(0, used)));
         }
 
-        /// The last usage reading in one line - each window's length, share left and reset, and how long ago it was read - as
-        /// the popup and the panel say it; null until usage has been read.
+        /// The last usage reading in one line - grouped by pool in fixed order (Gemini first, each pool named once before
+        /// its windows), each window's length, share left and reset, and how long ago it was read - as the popup and the
+        /// panel say it; null until usage has been read.
         private string UsageLine(Dictionary<string, object> reading)
         {
             var windows = Items(reading, "windows");
             double at = Number(reading, "read_at");
             if (windows == null || windows.Count == 0 || at <= 0) return null;
-            var parts = new List<string>();
+            var gemini = new List<string>();
+            var claudeGpt = new List<string>();
+            var other = new List<string>();
             foreach (object entry in windows)
             {
                 var window = entry as Dictionary<string, object>;
@@ -433,8 +436,16 @@ namespace AntigravityAutoResume
                 string text = reset > 0
                     ? S("usage.window_resets", "{window} {percent}% left, resets {time}").Replace("{time}", Mirror.Embed(ClockTime(reset)))
                     : S("usage.window", "{window} {percent}% left");
-                parts.Add(text.Replace("{window}", WindowName(Get(window, "window_minutes"))).Replace("{percent}", Mirror.Embed(share)));
+                string formatted = text.Replace("{window}", WindowName(Get(window, "window_minutes"))).Replace("{percent}", Mirror.Embed(share));
+                string bucket = Str(window, "bucket");
+                if (bucket == "gemini") gemini.Add(formatted);
+                else if (bucket == "claude_gpt") claudeGpt.Add(formatted);
+                else other.Add(formatted);
             }
+            var parts = new List<string>();
+            if (gemini.Count > 0) parts.Add(S("usage.pool.gemini", "Gemini") + ": " + string.Join(" · ", gemini.ToArray()));
+            if (claudeGpt.Count > 0) parts.Add(S("usage.pool.claude_gpt", "Claude and GPT") + ": " + string.Join(" · ", claudeGpt.ToArray()));
+            parts.AddRange(other);
             if (parts.Count == 0) return null;
             return S("usage.line", "Antigravity usage, read {age}: {windows}").Replace("{age}", Age(Now() - at))
                                                                        .Replace("{windows}", string.Join(" · ", parts.ToArray()));
@@ -477,13 +488,14 @@ namespace AntigravityAutoResume
         /// for, whatever else is used up beside it; null when no weekly window is, or its reset was not said. A reset
         /// already past says nothing: the reading is older than it, and what it found is no longer so - it is never told
         /// as current (J7). The usage line under it still says what was read, with its age.
-        private string WeeklyBlock(Dictionary<string, object> reading)
+        /// Only of the pool that stopped the task (the row's `blocked_pool`): the other pool's weekly limit holds nothing here.
+        private string WeeklyBlock(Dictionary<string, object> reading, string pool)
         {
             double latest = 0;
             foreach (object entry in Items(reading, "windows") ?? new List<object>())
             {
                 var window = entry as Dictionary<string, object>;
-                if (window == null || Number(window, "window_minutes") < 10080 || Number(window, "used_percent") < 100) continue;
+                if (window == null || Str(window, "bucket") != pool || Number(window, "window_minutes") < 10080 || Number(window, "used_percent") < 100) continue;
                 latest = Math.Max(latest, Number(window, "reset_at"));
             }
             if (latest <= Now()) return null;

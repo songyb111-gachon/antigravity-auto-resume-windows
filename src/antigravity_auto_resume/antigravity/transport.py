@@ -56,7 +56,7 @@ class AntigravityBackend:
         """Each pool from its newest quota stop and the live `agy usage` reading (usage.probe_usage). The engine asks
         only for a record at its usage gate or a person's Retry now or Rescan, and `agy` runs at most once per
         quota.CACHE_SECONDS."""
-        return usage.probe_usage(self.home, live=self.quota.read)
+        return usage.probe_usage(self.home, live=self.quota.read, age=self.quota.age)
 
     def app_identity(self):
         """The heartbeat's pid and start time identify one desktop-managed relay."""

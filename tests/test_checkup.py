@@ -141,20 +141,35 @@ class FactTests(CheckupCase):
         self.assertIn("Notices are shown as Windows notifications. Do not disturb: off.", said)
         self.assertIn("Antigravity Desktop unknown, relay unknown, quota CLI (agy) unknown.", said)
 
-    def test_the_usage_line_says_what_is_used_as_codex_reported_it(self):
-        """The owner, 2026-11-18: a diagnosis says what is USED of each window, as Codex reported it, with the word
+    def test_the_usage_line_says_what_is_used_as_antigravity_reported_it(self):
+        """The owner, 2026-11-18: a diagnosis says what is USED of each window, as Antigravity reported it, with the word
         "used" said plainly - the at-a-glance surfaces say what is left - and "?" for a window not read."""
         result = self.run_check()
-        result["usage"] = {"read": True, "read_at": NOW - 120, "five_hour": 37.5, "weekly": 130, "reset_at": NOW + 3600}
+        gemini = {"pool": "gemini", "five_hour": 37.5, "weekly": 130, "reset_at": NOW + 3600}
+        result["usage"] = {"read": True, "read_at": NOW - 120, "pools": [gemini]}
         said = "\n".join(checkup.lines(result, NOW, "en"))
         self.assertIn("5-hour 37.5% used, weekly 130% used", said)
         self.assertNotIn("% left", said)
-        result["usage"].update(five_hour=42, weekly=None)
+        gemini.update(five_hour=42, weekly=None)
         said = "\n".join(checkup.lines(result, NOW, "en"))
         self.assertIn("5-hour 42% used, weekly ?% used", said)
         self.assertIn("5시간 42% 사용", "\n".join(checkup.lines(result, NOW, "ko")))
-        self.assertEqual(checkup._usage({"watcher": {"usage": {"read_at": NOW, "windows": [
-            {"window_minutes": checkup.FIVE_HOURS, "used_percent": 37.5}]}}}, NOW)["five_hour"], 37.5)
+
+    def test_each_quota_pool_has_a_line_of_its_own_with_its_own_numbers_and_reset(self):
+        def window(pool, minutes, used, ahead):
+            return {"bucket": pool, "window_minutes": minutes, "used_percent": used, "reset_at": NOW + ahead}
+        status = {"watcher": {"usage": {"read_at": NOW - 120, "windows": [
+            window("claude_gpt", checkup.WEEK, 100, 7200), window("gemini", checkup.FIVE_HOURS, 37.5, 10800)]}}}
+        found = checkup._usage(status, NOW)
+        self.assertEqual(found["pools"], [
+            {"pool": "gemini", "five_hour": 37.5, "weekly": None, "reset_at": NOW + 10800},
+            {"pool": "claude_gpt", "five_hour": None, "weekly": 100, "reset_at": NOW + 7200}])
+        result = self.run_check()
+        result["usage"] = found
+        said = [line for line in checkup.lines(result, NOW, "en") if "Last usage reading" in line]
+        self.assertEqual(len(said), 2)
+        self.assertTrue(said[0].startswith("Gemini: ") and "5-hour 37.5% used, weekly ?% used" in said[0], said[0])
+        self.assertTrue(said[1].startswith("Claude and GPT: ") and "5-hour ?% used, weekly 100% used" in said[1], said[1])
 
     def test_the_last_skip_lines_come_from_the_log_as_aliases(self):
         self.paths.logs_dir.mkdir(parents=True, exist_ok=True)

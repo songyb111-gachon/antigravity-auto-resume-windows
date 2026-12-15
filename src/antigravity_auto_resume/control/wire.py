@@ -37,6 +37,8 @@ class RecordView(TypedDict):
     eligible_at: float | None
     terminal: bool
     category: str
+    # The quota pool that stopped it ("gemini", "claude_gpt"), or "" where that is not known.
+    blocked_pool: str
     detected_at: float
     reset_at: float | None
     next_retry_at: float | None
@@ -173,13 +175,19 @@ class CheckHome(TypedDict):
     cloud_tasks: int | None
 
 
-class CheckUsage(TypedDict):
-    """Whether the watcher's last usage reading worked, and what it said."""
-    read: bool
-    read_at: float | None
+class CheckUsagePool(TypedDict):
+    """What the last quota reading said of one of Antigravity's two pools ("gemini", "claude_gpt")."""
+    pool: str
     five_hour: float | None
     weekly: float | None
     reset_at: float | None
+
+
+class CheckUsage(TypedDict):
+    """Whether the watcher's last usage reading worked, and what it said of each pool."""
+    read: bool
+    read_at: float | None
+    pools: list[CheckUsagePool]
 
 
 class CheckNotices(TypedDict):
@@ -531,5 +539,5 @@ CONTRACTS = (RecordView, PendingRow, TimelineEvent, Receipt, UsageWindow, UsageR
              StatusSnapshot, DesktopView, Outcomes, Statistics, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
              DesktopCompatData, DesktopCompatImport, DesktopCompatRefresh,
              StateAccessReply, HostAppPart, HostAppReply, PowerArmed, PowerShown, PowerLast, PowerView, PowerChoice, PowerOptions,
-             PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckNotices, CheckLeftOut,
+             PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckUsagePool, CheckNotices, CheckLeftOut,
              DetectionCheck)

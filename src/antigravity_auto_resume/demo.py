@@ -36,7 +36,7 @@ def _row(record: dict) -> dict:
         "interruption_id": DEMO_KEY, "thread_id": DEMO_THREAD, "state": record["state"],
         "code": described["code"], "reason": described["reason"], "overlays": described["overlays"],
         "eligible_at": described["eligible_at"], "terminal": described["terminal"],
-        "category": CATEGORY, "detected_at": record["detected_at"], "reset_at": record["reset_at"],
+        "category": CATEGORY, "blocked_pool": "gemini", "detected_at": record["detected_at"], "reset_at": record["reset_at"],
         "next_retry_at": record["next_retry_at"], "recovery_attempts": 0, "no_progress_count": 0,
         "chain_continuations": 0, "chain_origin_id": DEMO_KEY, "parent_interruption_id": None,
         "budget_resets": 0, "budget_resets_left": 0, "cancel_requested": False,

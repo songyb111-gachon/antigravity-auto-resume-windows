@@ -29,16 +29,16 @@ from test_control import ControlTestCase  # noqa: E402
 
 NOW = 1_800_000_000
 WATCHER = {"read_at": NOW - 4 * 86400, "windows": [
-    {"bucket": "codex", "window": "primary", "used_percent": 0, "window_minutes": 300, "reset_at": NOW + 3600},
-    {"bucket": "codex", "window": "secondary", "used_percent": 0, "window_minutes": 10080, "reset_at": NOW + 86400}]}
+    {"bucket": "gemini", "window": "primary", "used_percent": 0, "window_minutes": 300, "reset_at": NOW + 3600},
+    {"bucket": "gemini", "window": "secondary", "used_percent": 0, "window_minutes": 10080, "reset_at": NOW + 86400}]}
 METER = {"read_at": NOW - 4 * 86400 + 600, "notices": [], "windows": [
-    {"bucket": "codex", "window_minutes": 300, "used_percent": 12, "reset_at": NOW + 3600, "band": "none"},
-    {"bucket": "codex", "window_minutes": 10080, "used_percent": 2, "reset_at": NOW + 86400, "band": "none"}]}
+    {"bucket": "gemini", "window_minutes": 300, "used_percent": 12, "reset_at": NOW + 3600, "band": "none"},
+    {"bucket": "gemini", "window_minutes": 10080, "used_percent": 2, "reset_at": NOW + 86400, "band": "none"}]}
 
 
 # The meter's windows as core keeps a window: the slot the watcher's reading gave each, the band left out.
-SHAPED = [{"bucket": "codex", "window": "primary", "used_percent": 12, "window_minutes": 300, "reset_at": NOW + 3600},
-          {"bucket": "codex", "window": "secondary", "used_percent": 2, "window_minutes": 10080, "reset_at": NOW + 86400}]
+SHAPED = [{"bucket": "gemini", "window": "primary", "used_percent": 12, "window_minutes": 300, "reset_at": NOW + 3600},
+          {"bucket": "gemini", "window": "secondary", "used_percent": 2, "window_minutes": 10080, "reset_at": NOW + 86400}]
 
 
 class MeterPlug(Plug):

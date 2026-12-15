@@ -1182,8 +1182,12 @@ namespace AntigravityAutoResume
             var reading = Map(Map(Map(snapshot, "status"), "watcher"), "usage");
             var said = new List<string>();
             if (!string.IsNullOrEmpty(note)) said.Add(note);
-            string weekly = WeeklyBlock(reading), line = UsageLine(reading);
-            if (weekly != null) said.Add(weekly);
+            string weekly = WeeklyBlock(reading, Str(row, "blocked_pool")), line = UsageLine(reading);
+            if (weekly != null)
+            {
+                said.Add(weekly);
+                said.Add(S("usage.weekly_credit", "If your account has a banked reset, you can use it in Antigravity to refill the quota now."));
+            }
             if (line != null) said.Add(line);
             string asked = UsageReadText(Map(row, "usage_check"));
             if (asked != null) said.Add(asked);

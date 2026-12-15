@@ -1259,7 +1259,7 @@ class TickTests(PluggedCase):
     def test_the_view_shows_the_engines_last_usage_reading_and_reading_it_asks_codex_nothing(self):
         """v0.6.14: P2 and P8's view shows what core last read of usage - (when, the windows), None before
         it has read any with windows - and reading it is no usage read: the backend is not asked."""
-        windows = [{"bucket": "codex", "window": "primary", "used_percent": 40, "window_minutes": 300,
+        windows = [{"bucket": "gemini", "window": "primary", "used_percent": 40, "window_minutes": 300,
                     "reset_at": int(RESET) + 18000}]
         self.h.backend.usage_result = {"available": True, "reset_at": None, "limit_type": "exposed_windows",
                                        "reason": "ok", "windows": windows}

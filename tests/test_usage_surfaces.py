@@ -18,9 +18,9 @@ from antigravity_auto_resume.ui.tray import words
 
 NOW = 1_800_000_000
 METER = {"read_at": NOW - 60, "notices": [],
-         "windows": [{"bucket": "codex", "window_minutes": 300, "used_percent": 87.6, "reset_at": NOW + 3600,
+         "windows": [{"bucket": "gemini", "window_minutes": 300, "used_percent": 87.6, "reset_at": NOW + 3600,
                       "band": "warn"},
-                     {"bucket": "codex", "window_minutes": 10080, "used_percent": 40, "reset_at": None,
+                     {"bucket": "gemini", "window_minutes": 10080, "used_percent": 40, "reset_at": None,
                       "band": "none"}]}
 
 
@@ -36,7 +36,7 @@ class KeyTests(unittest.TestCase):
 class TooltipTests(unittest.TestCase):
     def test_the_meter_is_one_line_after_what_the_tooltip_said(self):
         tip = words.tooltip({"waiting": 0, EXTRA: {"meter": METER}}, {}, NOW, "advanced")
-        self.assertEqual(tip.split("\n")[-1], "5-hour 13% left · weekly 60% left")
+        self.assertEqual(tip.split("\n")[-1], "Gemini: 5-hour 13% left · weekly 60% left")
         self.assertLess(len(tip), words.TIP_CHARS)
 
     def test_without_a_meter_the_tooltip_is_what_it_always_was(self):
@@ -47,15 +47,15 @@ class TooltipTests(unittest.TestCase):
 
 
 class PopupTests(unittest.TestCase):
-    WATCHER = {"read_at": NOW - 600, "windows": [{"bucket": "codex", "window_minutes": 300, "used_percent": 10,
+    WATCHER = {"read_at": NOW - 600, "windows": [{"bucket": "gemini", "window_minutes": 300, "used_percent": 10,
                                                   "reset_at": NOW + 3600}]}
 
     def test_the_meters_reading_is_shown_where_it_is_newer(self):
         status = {"watcher": {"usage": self.WATCHER}, EXTRA: {"meter": METER}}
         # v0.6.26 final: in core's own window shape (domain/usage.meter_windows): the slot core names, no band.
         self.assertEqual(model.newest_reading(status), {"read_at": METER["read_at"], "windows": [
-            {"bucket": "codex", "window": "primary", "used_percent": 87.6, "window_minutes": 300, "reset_at": NOW + 3600},
-            {"bucket": "codex", "window": "secondary", "used_percent": 40, "window_minutes": 10080, "reset_at": None}]})
+            {"bucket": "gemini", "window": "primary", "used_percent": 87.6, "window_minutes": 300, "reset_at": NOW + 3600},
+            {"bucket": "gemini", "window": "secondary", "used_percent": 40, "window_minutes": 10080, "reset_at": None}]})
 
     def test_the_watchers_own_reading_stays_where_it_is_newer_or_there_is_no_meter(self):
         newer = dict(self.WATCHER, read_at=NOW)

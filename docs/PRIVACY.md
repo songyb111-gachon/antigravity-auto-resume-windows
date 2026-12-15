@@ -484,13 +484,15 @@ default (or wherever `ANTIGRAVITY_AUTO_RESUME_HOME` points):
   journal of what happened to each recovery - codes, ids, actor, turn references, counters and
   times, at most 5,000 entries and 90 days, with no prompt, reply or error text - and one row
   for the watcher itself: its process id, session id, start and last-tick times, and which code
-  version wrote them; while it keeps the PC awake, since when; and the most memory its process has
+  version wrote them; the last quota reading and when it was taken - for each of Antigravity's two quota pools
+  (`gemini`, `claude_gpt`) and its 5-hour and weekly limits only how much is used, the limit's length and when it
+  resets, no account, plan or credit; while it keeps the PC awake, since when; and the most memory its process has
   committed, whether it last stopped on purpose (and when), the number Windows gives the sign-in it
   ran in and when Windows started. None of it is content;
 - `config/status.json` — only while **Write a status file for other tools** is on (off
   by default): whether the watcher runs, whether recovery is on, the compatibility word, how many
-  recoveries are pending at each state and when the next is looked at, the product's version, when
-  it was written and the file's format word. No id, name, title or path. Nothing in this product
+  recoveries are pending at each state and when the next is looked at, the last quota reading's numbers,
+  the product's version, when it was written and the file's format word. No id, name, title or path. Nothing in this product
   reads it, and it goes when the setting is turned off;
 - `config/state.vN-backup-<timestamp>.sqlite` — a copy of the state file, taken before the first
   watcher of a new version upgrades the schema and before `downgrade-state` rewrites it. It holds

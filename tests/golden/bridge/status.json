@@ -25,14 +25,14 @@
               "read_at": 1799999880.0,
               "windows": [
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "primary",
                   "used_percent": 100,
                   "window_minutes": 300,
                   "reset_at": 1800002540
                 },
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "secondary",
                   "used_percent": 62,
                   "window_minutes": 10080,
@@ -193,14 +193,14 @@
               "read_at": 1799999880.0,
               "windows": [
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "primary",
                   "used_percent": 100,
                   "window_minutes": 300,
                   "reset_at": 1800002540
                 },
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "secondary",
                   "used_percent": 62,
                   "window_minutes": 10080,
@@ -367,14 +367,14 @@
               "read_at": 1799999880.0,
               "windows": [
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "primary",
                   "used_percent": 100,
                   "window_minutes": 300,
                   "reset_at": 1800002540
                 },
                 {
-                  "bucket": "codex",
+                  "bucket": "gemini",
                   "window": "secondary",
                   "used_percent": 62,
                   "window_minutes": 10080,

@@ -17,6 +17,7 @@ from .domain.errors import HistoryNotYet
 from .runtime.homes import desktop_home
 from .diagnostics import Redactor
 from .domain import skips
+from .domain.pools import KNOWN_POOLS
 from .engine import Engine
 
 # How far back conversations are looked at, how many of them at most (the newest), the longest the check may take
@@ -75,21 +76,25 @@ def _reason(code, kind, locale):
 
 
 def _usage(status, now):
+    """The last quota reading, each of Antigravity's two pools on its own: one's share or reset says nothing of the other's."""
     usage = ((status or {}).get("watcher") or {}).get("usage")
     if not isinstance(usage, dict) or not isinstance(usage.get("windows"), list):
-        return {"read": False, "read_at": None, "five_hour": None, "weekly": None, "reset_at": None}
-    found = {"read": True, "read_at": usage.get("read_at"), "five_hour": None, "weekly": None, "reset_at": None}
-    resets = []
-    for window in usage["windows"]:
-        if not isinstance(window, dict):
-            continue
-        minutes, used = window.get("window_minutes"), window.get("used_percent")
-        name = "five_hour" if minutes == FIVE_HOURS else "weekly" if minutes == WEEK else None
-        if name and found[name] is None and type(used) in (int, float):
-            found[name] = used
-        if type(window.get("reset_at")) in (int, float) and window["reset_at"] > now:
-            resets.append(window["reset_at"])
-    found["reset_at"] = min(resets) if resets else None
+        return {"read": False, "read_at": None, "pools": []}
+    found = {"read": True, "read_at": usage.get("read_at"), "pools": []}
+    for pool in KNOWN_POOLS:
+        said, resets = {"pool": pool, "five_hour": None, "weekly": None, "reset_at": None}, []
+        for window in usage["windows"]:
+            if not isinstance(window, dict) or window.get("bucket") != pool:
+                continue
+            minutes, used = window.get("window_minutes"), window.get("used_percent")
+            name = "five_hour" if minutes == FIVE_HOURS else "weekly" if minutes == WEEK else None
+            if name and said[name] is None and type(used) in (int, float):
+                said[name] = used
+            if type(window.get("reset_at")) in (int, float) and window["reset_at"] > now:
+                resets.append(window["reset_at"])
+        said["reset_at"] = min(resets) if resets else None
+        if said["five_hour"] is not None or said["weekly"] is not None:
+            found["pools"].append(said)
     return found
 
 
@@ -327,12 +332,14 @@ def lines(result, now, locale) -> list:
         said.append(t("check.cloud", count=str(count)) if count else t("check.cloud_none"))
     usage = result["usage"]
     if usage["read"]:
-        # The share USED of each window, as Codex reported it - a diagnosis (the owner, 2026-11-18): the word "used" is
-        # in the sentence, since the at-a-glance surfaces say what is left.
+        # The share USED of each window, as Antigravity reported it - a diagnosis (the owner, 2026-11-18): the word "used"
+        # is in the sentence, since the at-a-glance surfaces say what is left. One line a quota pool, led by its name.
         percent = lambda value: "?" if value is None else "%g" % value  # noqa: E731
-        said.append(t("check.usage", when=_ago(now - usage["read_at"], locale) if usage["read_at"] else "?",
-                      five=percent(usage["five_hour"]), weekly=percent(usage["weekly"]),
-                      reset=_within(usage["reset_at"] - now, locale) if usage["reset_at"] else "?"))
+        for pool in usage["pools"]:
+            said.append(t("usage.pool." + pool["pool"]) + ": " + t(
+                "check.usage", when=_ago(now - usage["read_at"], locale) if usage["read_at"] else "?",
+                five=percent(pool["five_hour"]), weekly=percent(pool["weekly"]),
+                reset=_within(pool["reset_at"] - now, locale) if pool["reset_at"] else "?"))
     else:
         said.append(t("check.usage_none"))
     notices = result["notices"]

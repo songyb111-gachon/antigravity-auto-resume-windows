@@ -259,15 +259,22 @@ foreach ($ended in @('memory_guard', 'unexpected')) {
 }
 $out.weekly = @{}
 foreach ($case in @(@('ahead', 3), @('past', -3))) {
-  $window = Map @{ bucket = 'codex'; window = 'secondary'; used_percent = [double]100; window_minutes = [double]10080; reset_at = ($now + $case[1] * 86400) }
+  $window = Map @{ bucket = 'gemini'; window = 'secondary'; used_percent = [double]100; window_minutes = [double]10080; reset_at = ($now + $case[1] * 86400) }
   $windows = New-Object 'System.Collections.Generic.List[object]'
   $windows.Add((Base $window))
   $reading = Map @{ read_at = ($now - 10 * 86400); windows = $windows.PSObject.BaseObject }
-  $block = Call 'WeeklyBlock' $form @($reading)
+  $block = Call 'WeeklyBlock' $form @($reading, 'gemini')
   $F.GetField('snapshot', $flags).SetValue($form, (Map @{ status = (Map @{ watcher = (Map @{ usage = $reading }) }) }))
-  $note = Call 'WithUsage' $form @((Map @{ category = 'usage_limit' }), $null)
-  $out.weekly[$case[0]] = @{ block = $block; note = $note }
+  $note = Call 'WithUsage' $form @((Map @{ category = 'usage_limit'; blocked_pool = 'gemini' }), $null)
+  $other = Call 'WithUsage' $form @((Map @{ category = 'usage_limit'; blocked_pool = 'claude_gpt' }), $null)
+  $unknown = Call 'WithUsage' $form @((Map @{ category = 'usage_limit'; blocked_pool = '' }), $null)
+  $out.weekly[$case[0]] = @{ block = $block; note = $note; other = $other; unknown = $unknown }
 }
+$windows = New-Object 'System.Collections.Generic.List[object]'
+foreach ($case in @(@('claude_gpt', 29, 10080), @('gemini', 100, 300), @('gemini', 62, 10080))) {
+  $windows.Add((Base (Map @{ bucket = $case[0]; used_percent = [double]$case[1]; window_minutes = [double]$case[2] })))
+}
+$out.grouped = Call 'UsageLine' $form @((Map @{ read_at = ($now - 180); windows = $windows.PSObject.BaseObject }))
 $form.Dispose()
 $out | ConvertTo-Json -Depth 6 -Compress
 """
@@ -352,13 +359,25 @@ class WindowTests(unittest.TestCase):
                 self.assertEqual(full, english["diag." + key].replace("{time}", time.strftime(
                     "%Y-%m-%d %H:%M", time.localtime(self.now - 2 * 86400))))
 
+    def test_each_quota_pool_is_named_once_gemini_first(self):
+        self.assertTrue(self.answer["grouped"].endswith(
+            ": Gemini: 5-hour 0% left · weekly 38% left · Claude and GPT: weekly 71% left"), self.answer["grouped"])
+
     def test_a_weekly_limit_is_said_only_while_its_reset_is_ahead(self):
         """A reading older than its weekly reset said "It resets <a time already past>" as if current (J7)."""
         english = l10n.catalog("en")
         ahead, past = self.answer["weekly"]["ahead"], self.answer["weekly"]["past"]
         self.assertTrue(ahead["block"].startswith(english["usage.weekly_block"].split("{time}")[0]))
+        self.assertIn(english["usage.weekly_credit"], ahead["note"])
+        self.assertIn("Gemini:", ahead["note"])
+        for of in ("other", "unknown"):
+            with self.subTest(of):      # the Gemini pool's weekly limit holds nothing of another pool's task
+                self.assertNotIn(english["usage.weekly_block"].split("{time}")[0], ahead[of])
+                self.assertNotIn(english["usage.weekly_credit"], ahead[of])
+                self.assertIn("Gemini:", ahead[of])
         self.assertIsNone(past["block"])
         self.assertNotIn(english["usage.weekly_block"].split("{time}")[0], past["note"])
+        self.assertNotIn(english["usage.weekly_credit"], past["note"])
         self.assertIn("Antigravity usage, read 10d ago", past["note"], "what was read is still said, with its age")
 
 

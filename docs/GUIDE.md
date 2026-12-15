@@ -408,7 +408,6 @@ postponed by you.
 For a task waiting for its quota reset, Retry now and **Rescan** also ask for one quota reading (from
 `agy usage --json`, which is taken at most once every 5 minutes); a reading that shows quota left lets the task go on
 through every other check, and anything else changes nothing.
-<!-- TODO(port): whether the Dashboard shows a usage line from the reading, as Codex Auto Resume did, is not settled. -->
 **Cancel** stops recovering that interruption and
 everything that continues it: a record that was never sent is cancelled outright, one that may
 already have been handed to the send relay is marked, and a finished one is
@@ -453,6 +452,20 @@ waiting there; **Remove words for this time** takes them away at once, as in the
 
 When a quota stop is waiting, **Why it is waiting** also says the day and time it resets, as written in the stop, and
 which of Antigravity's two quota pools stopped it.
+
+The Overview's **Waiting** card, **Why it is waiting** for a quota stop, the notification-area popup and the panel in
+Antigravity also show your Antigravity quota as the watcher last read it, with how long ago: for each of the two pools,
+each limit's length, how much of it is left and when it resets - "Antigravity usage, read 2m ago: Gemini: 5-hour 0%
+left, resets 14:42 · weekly 38% left, resets 2027-01-18 13:00 · Claude and GPT: 5-hour 100% left · weekly 71% left". A
+limit Antigravity says does not apply now is left out: while a pool's weekly limit is used up, its 5-hour one is not
+counted. `get_status` returns the same reading with each limit's share used, not what is left. What is left is 100 minus
+the whole share used, so 0% is said only once a limit is used up (99.6% used leaves 1%). On the Overview it is one line,
+ending in "..." where the card is too narrow; the others say it whole. When the weekly limit of the pool that stopped a
+task is used up, **Why it is waiting** also says the day and time it resets, and that a banked reset, if your account
+has one, can be used in Antigravity - this product never knows whether it does and never uses one. A reset that has
+already passed is not said that way: the reading is older than it. Nothing is read for this: the quota is read only when
+a recovery needs it, or when you press Retry now or Rescan, and what is shown is the last reading, with the time it was
+taken. Until there has been one, no line is shown.
 
 <img src="images/settings-window.png" alt="The Continuation message section of the Dashboard's Settings page: the continuation language, the four message styles with Standard selected, and a Preview of the message sent for a usage limit" width="680">
 
@@ -1305,7 +1318,8 @@ Then the Antigravity Desktop version, relay state and `agy` presence; how each c
 taken up, or why not (before the look-back window, a newer turn, a kind
 it does not recover); for one it would take up, anything else that holds it (automatic recovery or the
 conversation switched off, that kind switched off in Settings, a record it already has, the watcher not
-running, the plugin's relay not there); how notices reach you; and the watcher's last reasons from its log, which says
+running, the plugin's relay not there); the last quota reading, a line for each of the two pools, as the share of each
+limit used; how notices reach you; and the watcher's last reasons from its log, which says
 once per turn why a stopped turn was not taken up. It only reads: nothing of any conversation's words, and conversations
 appear as aliases valid only in that answer. Export diagnostics... includes the same check.
 

@@ -1,14 +1,20 @@
 """Per-pool usage: Antigravity's recorded quota stops, combined with a live reading of `agy usage --json`."""
 from __future__ import annotations
 
+import math
 from pathlib import Path
 import sqlite3
 import time
 from typing import Callable
 
 from .. import failures
+from ..domain.states import EPOCH_USAGE
+from ..domain import usage as readings
 from . import errors, history, paths
 from .pools import KNOWN_POOLS
+
+_WINDOWS = {"5h": ("primary", 300), "weekly": ("secondary", 10080)}
+_SLOT_ORDER = {slot: index for index, slot in enumerate(readings.SLOTS)}
 
 # A-M3 (the reset is read from the stop itself) and A-M9 (credits are safe by sending only after it) are settled;
 # a 5-hour and a Claude/GPT-pool stop are unmeasured, but they carry the same ErrorInfo shape or are refused.
@@ -68,12 +74,56 @@ def _combined(reset: float | None, live: dict | None, now: float) -> dict:
     return {"available": None, "reset_at": None, "reason": named if isinstance(named, str) else "quota_stop_unknown"}
 
 
+def _live_windows(reading: dict) -> list[dict] | None:
+    """Allowlisted usage windows from `live`'s reading only (never from a stop's reset), in fixed pool and slot order."""
+    if not isinstance(reading, dict):
+        return None
+    found = []
+    for pool in KNOWN_POOLS:
+        entry = reading.get(pool)
+        buckets = entry.get("buckets") if isinstance(entry, dict) else None
+        if not isinstance(buckets, list):
+            continue
+        pool_windows = []
+        for bucket in buckets:
+            if not isinstance(bucket, dict) or bucket.get("disabled") is not False:
+                continue
+            if bucket.get("fraction") is not True:
+                continue
+            mapped = _WINDOWS.get(bucket.get("window"))
+            if mapped is None:
+                continue
+            remaining = bucket.get("remaining")
+            if type(remaining) not in (int, float) or not math.isfinite(remaining) or not 0.0 <= remaining <= 1.0:
+                continue
+            used = round((1.0 - float(remaining)) * 100.0, 6)
+            if remaining > 0.0 and used >= 100.0:
+                used = 99.999999
+            if used < 0.0:
+                used = 0.0
+            reset = bucket.get("reset_at")
+            reset_at = (int(reset) if type(reset) in (int, float) and math.isfinite(reset)
+                        and EPOCH_USAGE[0] <= int(reset) <= EPOCH_USAGE[1] else None)
+            slot, minutes = mapped
+            pool_windows.append({
+                "bucket": pool,
+                "window": slot,
+                "used_percent": used,
+                "window_minutes": minutes,
+                "reset_at": reset_at,
+            })
+        pool_windows.sort(key=lambda item: _SLOT_ORDER[item["window"]])
+        found.extend(pool_windows)
+    return readings.windows_of({"windows": found})
+
+
 def probe_usage(home: Path | None = None, *, now: float | None = None,
-                live: Callable[[], dict] | None = None) -> dict:
+                live: Callable[[], dict] | None = None, age: Callable[[], float | None] | None = None) -> dict:
     """Report each pool's usage from its newest quota stop and, where that does not hold it, `live`'s reading.
 
     `live` is a quota.QuotaReader's `read`: called only when some pool is not held by a stop's reset still ahead,
-    and at most once. Without it, only the stops decide.
+    and at most once. Without it, only the stops decide. `age` is its `age`: a reading it returns may be minutes old,
+    and is said with the time it was taken (`windows_at`).
     """
     home = Path(home) if home is not None else paths.default_home()
     now = time.time() if now is None else now
@@ -87,17 +137,24 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         stops = {pool: [] for pool in KNOWN_POOLS}
     resets = {pool: _newest_reset(records) for pool, records in stops.items()}
-    reading = {}
+    reading, taken_ago = {}, None
     if live is not None and any(reset is None or now >= reset for reset in resets.values()):
         try:
+            # Asked first: a refresh that ends between the two makes the reading younger than it is said to be, never older.
+            taken_ago = age() if age is not None else None
             taken = live()
         except Exception:
             taken = None
         reading = taken if isinstance(taken, dict) else {}
     snapshot = {pool: _combined(resets[pool], reading.get(pool), now) for pool in KNOWN_POOLS}
-    return {
+    result = {
         "pools": snapshot,
         "ai_credits_safe": safe,
         "reason": reason,
         "awaits": AWAITS_MEASUREMENTS,
     }
+    windows = _live_windows(reading)
+    if windows is not None:
+        result["windows"] = windows
+        result["windows_at"] = round(now - (taken_ago or 0))
+    return result

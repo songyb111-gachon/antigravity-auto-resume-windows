@@ -224,7 +224,7 @@ class StatusFileTests(HealthCase):
         a_record(self.store)
         self.store.heartbeat(NOW, pid=1, session_id="s", started_at=NOW - 60, ok=True, engine_state="verified",
                              code_version="0.6.11",
-                             usage=(NOW - 5, [{"bucket": "codex", "window": "primary", "used_percent": 42.0,
+                             usage=(NOW - 5, [{"bucket": "gemini", "window": "primary", "used_percent": 42.0,
                                                "window_minutes": 300, "reset_at": int(NOW) + 3600}]))
         self.write(status_file=True)
         text = self.paths.status_file.read_text(encoding="utf-8")

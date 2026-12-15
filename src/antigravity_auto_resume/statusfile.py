@@ -21,7 +21,7 @@ anyone wrote:
     pending         how many recoveries are pending
     states          how many of them are at each public code (a closed list)
     next_check_at   the soonest time a waiting one is looked at again, or null
-    usage           Codex's usage as last read - when, and its allowlisted windows (domain/usage.py) -
+    usage           Antigravity's usage as last read - when, and its allowlisted windows (domain/usage.py) -
                     or null
 
 Turned off, the file is removed - only a regular file, in this directory, that says it is this one.

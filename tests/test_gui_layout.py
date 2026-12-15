@@ -454,12 +454,16 @@ def fullest_snapshot(now: float) -> dict:
 
 
 def fullest_usage(now: float) -> dict:
-    """The last usage reading at its longest as Codex gives it: the 5-hour and the weekly window, read two hours
-    ago, each resetting on another day - so each reset is said with its date - as the heartbeat hands it over."""
+    """The last usage reading at its longest as Antigravity gives it: both pools' 5-hour and weekly windows, read two
+    hours ago, each resetting on another day - so each reset is said with its date - as the heartbeat hands it over."""
     return {"read_at": now - 7200, "windows": [
-        {"bucket": "codex", "window": "primary", "used_percent": 100, "window_minutes": 300,
+        {"bucket": "gemini", "window": "primary", "used_percent": 100, "window_minutes": 300,
          "reset_at": int(now) + 2 * 86400 + 3600},
-        {"bucket": "codex", "window": "secondary", "used_percent": 62, "window_minutes": 10080,
+        {"bucket": "gemini", "window": "secondary", "used_percent": 62, "window_minutes": 10080,
+         "reset_at": int(now) + 3 * 86400 + 3600},
+        {"bucket": "claude_gpt", "window": "primary", "used_percent": 55, "window_minutes": 300,
+         "reset_at": int(now) + 2 * 86400 + 3600},
+        {"bucket": "claude_gpt", "window": "secondary", "used_percent": 44, "window_minutes": 10080,
          "reset_at": int(now) + 3 * 86400 + 3600}]}
 
 

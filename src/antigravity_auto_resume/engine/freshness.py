@@ -138,14 +138,18 @@ class FreshnessMixin:
 
     def last_usage(self):
         """The last usage reading this engine made that had windows, as (time, windows) - None until it
-        has made one (v0.6.11). What the watcher's heartbeat keeps (domain/usage.py). It reads nothing:
+        has made one (v0.6.11). What the watcher's heartbeat keeps (domain/usage.py). The time is the one the
+        reading was taken at where the backend says it (`windows_at`), else when it was asked. It reads nothing:
         usage is still read only when a recovery is due, and a reading reused for 30 seconds is the
         same reading (C4, C9)."""
         cached = self._usage_cache
         if cached is None:
             return None
         windows = readings.windows_of(cached[1])
-        return None if windows is None else (cached[0], windows)
+        if windows is None:
+            return None
+        taken = cached[1].get("windows_at")
+        return (taken if type(taken) in (int, float) and 0 < taken <= cached[0] else cached[0]), windows
 
     def loaded(self, thread_id):
         """The loaded state of one thread, re-read at most every few seconds."""

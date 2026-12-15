@@ -1595,18 +1595,39 @@ function windowName(minutes) {
 }
 
 // v0.6.11: the last usage reading in one line - each window's length, share left and reset, and the reading's
-// age - as the popup (ui/words.usage_line) and the window say it; null until usage has been read.
+// age - grouped by pool in fixed order (Gemini first, each pool named once before its windows), as the popup
+// (ui/words.usage_line) and the window say it; null until usage has been read.
 function usageLine(reading, now) {
   if (!reading || typeof reading !== 'object' || !Array.isArray(reading.windows) || !reading.windows.length ||
       typeof reading.read_at !== 'number') return null;
-  var parts = reading.windows.map(function (entry) {
+  var pools = ['gemini', 'claude_gpt'];
+  var poolNames = {
+    gemini: t('usage.pool.gemini', 'Gemini'),
+    claude_gpt: t('usage.pool.claude_gpt', 'Claude and GPT')
+  };
+  var grouped = {gemini: [], claude_gpt: []};
+  var other = [];
+  reading.windows.forEach(function (entry) {
+    if (!entry || typeof entry !== 'object') return;
     var used = Number(entry.used_percent) || 0;
     // v0.6.24 final: the share LEFT (ui/words.left): 100 minus the whole share used, 0 only when used up.
     var values = {window: windowName(entry.window_minutes), percent: 100 - (used >= 100 ? 100 : Math.floor(Math.max(0, used)))};
-    if (typeof entry.reset_at !== 'number') return fill('usage.window', '{window} {percent}% left', values);
-    values.time = clockTime(entry.reset_at);
-    return fill('usage.window_resets', '{window} {percent}% left, resets {time}', values);
+    var text;
+    if (typeof entry.reset_at !== 'number') {
+      text = fill('usage.window', '{window} {percent}% left', values);
+    } else {
+      values.time = clockTime(entry.reset_at);
+      text = fill('usage.window_resets', '{window} {percent}% left, resets {time}', values);
+    }
+    if (entry.bucket === 'gemini' || entry.bucket === 'claude_gpt') grouped[entry.bucket].push(text);
+    else other.push(text);
   });
+  var parts = [];
+  pools.forEach(function (pool) {
+    if (grouped[pool].length) parts.push(poolNames[pool] + ': ' + grouped[pool].join(' · '));
+  });
+  other.forEach(function (text) { parts.push(text); });
+  if (!parts.length) return null;
   return fill('usage.line', 'Antigravity usage, read {age}: {windows}', {age: age(now - reading.read_at), windows: parts.join(' · ')});
 }
 

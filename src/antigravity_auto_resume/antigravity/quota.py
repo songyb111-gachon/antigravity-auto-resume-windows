@@ -43,6 +43,8 @@ STALE_SECONDS = 1200
 MAX_OUTPUT = 256 * 1024
 # How long a killed child's pipes are waited for: a grandchild holding them must not hold the watcher.
 _KILL_WAIT = 5
+# Closed window words this version reads from `agy usage --json` (Check 9).
+KNOWN_WINDOWS = ("5h", "weekly")
 
 READ = "live_reading"
 REFRESHING = "agy_reading_pending"
@@ -159,15 +161,16 @@ def _bucket(raw: dict) -> dict:
     if not isinstance(disabled, bool):
         raise ValueError("Invalid quota bucket")
     # QuotaSummaryBucket: 4 remaining_fraction or 5 remaining_amount, a oneof; proto3 JSON omits whichever is unset.
-    remaining = (_number(raw["remaining_fraction"]) if "remaining_fraction" in raw
+    is_fraction = "remaining_fraction" in raw
+    remaining = (_number(raw["remaining_fraction"]) if is_fraction
                  else _number(raw["remaining_amount"]) if "remaining_amount" in raw else None)
     reset = raw.get("reset_time")
     reset_at = None if reset is None else _epoch(reset)
     if not disabled and (remaining is None or (reset is not None and reset_at is None)):
         raise ValueError("Unreadable quota bucket")
     window = raw.get("window")
-    return {"id": raw["id"], "window": window if isinstance(window, str) else None, "disabled": disabled,
-            "remaining": remaining, "reset_at": reset_at}
+    return {"id": raw["id"], "window": window if window in KNOWN_WINDOWS else None, "disabled": disabled,
+            "remaining": remaining, "fraction": is_fraction, "reset_at": reset_at}
 
 
 def _pool_reading(buckets: list[dict]) -> dict:
@@ -292,6 +295,12 @@ class QuotaReader:
                 with self._lock:
                     self._running = False
         return current
+
+    def age(self) -> float | None:
+        """How many seconds ago the reading `read` would return now was taken, or None where there is none."""
+        with self._lock:
+            age = None if self._cached is None else self._clock() - self._cached[0]
+        return age if age is not None and 0 <= age < self._stale else None
 
     def refreshing(self) -> bool:
         """Whether a refresh is running now."""

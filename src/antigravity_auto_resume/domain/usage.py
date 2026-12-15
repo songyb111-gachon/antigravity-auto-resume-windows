@@ -1,13 +1,13 @@
-"""Codex's usage, the last reading (v0.6.11): what the watcher keeps of it, and how it is said.
+"""Antigravity's quota, the last reading: what the watcher keeps of it, and how it is said.
 
 The engine reads usage only when a recovery is due, and reuses a reading for 30 seconds
 (engine/freshness.py); that has not changed, and nothing here reads anything (C4, C9). What is new
 is that the watcher's heartbeat keeps the last reading that had windows, so every surface can show
 it with its age. It keeps the allowlisted numbers the reply was already cut down to
-(codex/usage.py) and nothing else (B10, D2):
+(antigravity/usage.py) and nothing else (B10, D2):
 
-    bucket          codex, premium, legacy or other - never the account's own name for it
-    window          primary or secondary
+    bucket          gemini or claude_gpt - never the account's own name for it
+    window          primary (5-hour) or secondary (weekly)
     used_percent    a finite number, 0 or more
     window_minutes  a whole number of minutes, or None
     reset_at        whole seconds since 1970, or None
@@ -20,14 +20,15 @@ from __future__ import annotations
 import json
 import math
 
+from .pools import KNOWN_POOLS
 from .states import EPOCH_USAGE, epoch
 
-BUCKETS = ("codex", "premium", "legacy", "other")
+BUCKETS = KNOWN_POOLS
 SLOTS = ("primary", "secondary")
 KEYS = ("bucket", "window", "used_percent", "window_minutes", "reset_at")
-# At most every bucket's two windows; a reply that names more is not one this product reads.
+# At most every pool's two windows; a reply that names more is not one this product reads.
 MAX_WINDOWS = len(BUCKETS) * len(SLOTS)
-# What the stored text may come to, at most: eight windows of five numbers and words.
+# What the stored text may come to, at most: four windows of five numbers and words.
 MAX_TEXT = 2048
 # A week, in minutes: no window is kept that is ten of them or longer.
 WEEK_MINUTES = 7 * 24 * 60
@@ -50,7 +51,7 @@ def _window(value):
 
 
 def windows_of(reply) -> list | None:
-    """The windows of one usage reply (codex/usage.py: parse_usage), as they are kept - or None when
+    """The windows of one usage reply (antigravity/usage.py: probe_usage), as they are kept - or None when
     the reply has none, or any one of them is not what the allowlist keeps."""
     found = reply.get("windows") if isinstance(reply, dict) else None
     if not isinstance(found, list) or not found or len(found) > MAX_WINDOWS:

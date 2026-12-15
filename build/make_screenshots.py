@@ -350,9 +350,9 @@ WEEKLY_RESET_IN = 3 * 86400 + 5 * 3600
 def sample_usage(now: float):
     """The last reading every surface is pictured showing, as the heartbeat is handed one."""
     return (now - USAGE_READ_AGO, [
-        {"bucket": "codex", "window": "primary", "used_percent": 100, "window_minutes": 300,
+        {"bucket": "gemini", "window": "primary", "used_percent": 100, "window_minutes": 300,
          "reset_at": int(now) + USAGE_RESET_IN},
-        {"bucket": "codex", "window": "secondary", "used_percent": 62, "window_minutes": 10080,
+        {"bucket": "gemini", "window": "secondary", "used_percent": 62, "window_minutes": 10080,
          "reset_at": int(now) + WEEKLY_RESET_IN}])
 
 
