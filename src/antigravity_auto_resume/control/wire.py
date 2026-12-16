@@ -210,6 +210,17 @@ class DesktopCompatData(TypedDict):
     sequence: int | None
 
 
+class ReportedCounts(TypedDict):
+    """What other people's filed reports add up to for this Antigravity Desktop version (compat/reported.py).
+    Display only: never a tier and never read by anything that decides."""
+    state: str
+    reports: int
+    worked: int
+    failed: int
+    neither: int
+    both: int
+
+
 class DesktopView(TypedDict):
     """Current Desktop facts. Home paths and relay identities are local-only. `version_source` is where the version
     was read: the running app's executable, the default folder's, or none (compat/probes.py SOURCES).
@@ -224,6 +235,7 @@ class DesktopView(TypedDict):
     agy_found: bool
     compatibility: str
     compatibility_data: DesktopCompatData
+    reported: ReportedCounts
     home: NotRequired[str | None]
     identity: NotRequired[list[int | float] | None]
 
@@ -241,6 +253,30 @@ class DesktopCompatRefresh(TypedDict):
     sequence: int | None
     reason: str | None
     compatibility: DesktopView
+
+
+OwnReportEngine = TypedDict("OwnReportEngine", {"current": str, "from": str, "agy": str | None})
+
+
+class OwnReportVersion(TypedDict):
+    """One Antigravity Desktop version row in the Dashboard's own compatibility report (`own-report`)."""
+    antigravity_version: str
+    refusal: str | None
+    verdict: str | None
+    records: int | None
+    delivered: int | None
+    worked: bool | None
+    failed: bool | None
+    neither: bool | None
+    both: bool | None
+
+
+class OwnReportLeftOut(TypedDict):
+    """What records the Dashboard's own compatibility report left out, by reason."""
+    hidden: int
+    another_route: int
+    beyond_reach: int
+    unplaced: dict[str, int]
 
 
 class DetectionCheck(TypedDict):
@@ -528,7 +564,8 @@ class SchemaField(TypedDict):
 # Every contract, by name, for the test that holds each to the goldens.
 CONTRACTS = (RecordView, PendingRow, TimelineEvent, Receipt, UsageWindow, UsageReading, WatcherView,
              StatusSnapshot, DesktopView, Outcomes, Statistics, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
-             DesktopCompatData, DesktopCompatImport, DesktopCompatRefresh,
+             DesktopCompatData, ReportedCounts, DesktopCompatImport, DesktopCompatRefresh,
+             OwnReportEngine, OwnReportVersion, OwnReportLeftOut,
              StateAccessReply, HostAppPart, HostAppReply, PowerArmed, PowerShown, PowerLast, PowerView, PowerChoice, PowerOptions,
              PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckUsagePool, CheckNotices, CheckLeftOut,
              DetectionCheck)

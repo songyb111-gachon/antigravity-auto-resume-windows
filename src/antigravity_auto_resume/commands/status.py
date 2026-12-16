@@ -73,6 +73,28 @@ PROBLEM = "health check     : problem - "
 
 # Where the app's version was read (compat/probes.py SOURCES).
 _FOUND = {"running": "running app", "default_folder": "default folder", "none": "not found"}
+# Said after every Reported line that says something, whichever state it is in.
+_REPORTED_QUALIFIER = " (others' reports; changes nothing)"
+
+
+def _reported_words(view) -> str:
+    """What other people's filed reports add up to for the Antigravity Desktop version a view names, in one line.
+    Counts of reports, beside the version and never a verdict: nothing reads them to decide, and the line says so."""
+    reported = view.get("reported") if isinstance(view, dict) else None
+    reported = reported if isinstance(reported, dict) else {}
+    state = reported.get("state")
+    if state == "reported":
+        counts = {name: reported.get(name) if isinstance(reported.get(name), int) else 0
+                  for name in ("worked", "failed", "neither", "both")}
+        text = "worked %(worked)d, failed %(failed)d, neither %(neither)d" % counts
+        if counts["both"] > 0:
+            text += ", counted in both %(both)d" % counts
+        return text + _REPORTED_QUALIFIER
+    if state == "none_yet":
+        return "none yet" + _REPORTED_QUALIFIER
+    if state == "rejected":
+        return "could not be read" + _REPORTED_QUALIFIER
+    return "-"
 
 
 def _desktop_lines(app):
@@ -86,11 +108,13 @@ def _desktop_lines(app):
     # With the app's version, the word the engine's gate reads for it and the data that said it (compat/desktopdata.py):
     # one check of the doctor's count (DOCTOR_CHECKS), as the app's version always was.
     data = view["compatibility_data"]
-    yield ("relay identity   : %s\nAntigravity app  : %s\nQuota CLI (agy)  : %s\ncompatibility    : %s (data %s%s)" %
+    yield ("relay identity   : %s\nAntigravity app  : %s\nQuota CLI (agy)  : %s\ncompatibility    : %s (data %s%s)"
+           "\nreported         : %s" %
            (identity_word, ("Antigravity %s (%s)" % (view["version"], _FOUND[view["version_source"]])
                             if view["version"] else "unavailable (%s)" % _FOUND[view["version_source"]]),
             "found" if view["agy_found"] else "not found", view["compatibility"], data["source"],
-            " #%d" % data["sequence"] if data["sequence"] is not None else "")), False
+            " #%d" % data["sequence"] if data["sequence"] is not None else "",
+            _reported_words(view))), False
     if home is None or not desktop.summaries_db(home).is_file():
         yield "local history    : unavailable", False
     else:

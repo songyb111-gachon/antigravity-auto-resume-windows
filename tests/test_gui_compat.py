@@ -102,6 +102,14 @@ try {
     Set-Field $window 'compatView' (Read-Json 'view.json')
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $current = Facts $window
+    $reportedNow = (Get-Field $window 'compatReported').Text
+    $legendNow = (Get-Field $window 'compatLegend').Text
+    $withCounts = Read-Json 'view.json'
+    $withCounts['reported'] = $parse.Invoke($null, [object[]]@('{"state":"reported","reports":3,"worked":2,"failed":1,"neither":1,"both":1}'))
+    Set-Field $window 'compatView' $withCounts
+    Invoke-Window $window 'WriteCompatibility' @() | Out-Null
+    $reportedCounts = (Get-Field $window 'compatReported').Text
+    $legendCounts = (Get-Field $window 'compatLegend').Text
     Set-Field $window 'compatView' $null
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $lost = Facts $window
@@ -125,7 +133,8 @@ try {
         $said[$case] = Invoke-Window $window 'CompatibilitySaid' @($case, '3', 'rollback')
     }
     [IO.File]::WriteAllText((Join-Path $work 'result.json'),
-        (@{ unread = $unread; current = $current; lost = $lost; strange = $strange; lines = $lines; said = $said } |
+        (@{ unread = $unread; current = $current; lost = $lost; strange = $strange; lines = $lines; said = $said;
+            reportedNow = $reportedNow; legendNow = $legendNow; reportedCounts = $reportedCounts; legendCounts = $legendCounts } |
          ConvertTo-Json -Compress), $utf8)
 } finally {
     $window.Dispose()
@@ -149,7 +158,8 @@ class CompiledCardTests(unittest.TestCase):
             view = {"home": r"C:\Users\Example User\.gemini\antigravity", "version": "2.38.0",
                     "version_source": "running",
                     "app": "Antigravity", "relay": "on", "relay_reachable": True, "agy_found": True,
-                    "compatibility": "COMPATIBLE", "compatibility_data": {"source": "cache", "sequence": 3}}
+                    "compatibility": "COMPATIBLE", "compatibility_data": {"source": "cache", "sequence": 3},
+                    "reported": {"state": "none_yet", "reports": 0, "worked": 0, "failed": 0, "neither": 0, "both": 0}}
             words = l10n.catalog("en")
             for name, payload in (("strings", {"ok": True, "language": "en", "strings": words}), ("view", view)):
                 (work / (name + ".json")).write_text(json.dumps(payload), encoding="utf-8")
@@ -187,3 +197,9 @@ class CompiledCardTests(unittest.TestCase):
         for answer in ("unavailable", "incomplete", "busy", "failed"):
             self.assertEqual(said[answer], words["diag.compat_" + answer])
         self.assertEqual(said["other"], words["diag.compat_failed"])
+        self.assertEqual(shown["reportedNow"], words["compat.reported.none_yet"])
+        self.assertEqual(shown["legendNow"], "")
+        expected_counts = (words["compat.reported.counts"].replace("{worked}", "2").replace("{failed}", "1")
+                           .replace("{neither}", "1") + " · " + words["compat.reported.both"].replace("{both}", "1"))
+        self.assertEqual(shown["reportedCounts"], expected_counts)
+        self.assertEqual(shown["legendCounts"], words["compat.reported.meaning"])

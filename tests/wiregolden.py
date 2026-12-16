@@ -272,6 +272,42 @@ def _check_pinned(workspace):
 
 
 @contextmanager
+def _no_desktop(_workspace):
+    """No Antigravity Desktop executable found, regardless of what runs on the test PC."""
+    from antigravity_auto_resume.compat import probes
+
+    with patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)), \
+            patch.object(probes, "agy_version", return_value=None):
+        yield
+
+
+@contextmanager
+def _own_report_pinned(workspace):
+    """The Desktop version, agy version, Windows build and product version pinned for the own-report golden,
+    plus a matching compatibility log line in the scratch installation's log."""
+    import calendar
+    import time
+    from antigravity_auto_resume import config
+    from antigravity_auto_resume.compat import probes
+    from antigravity_auto_resume.ownreport import document, evidence
+
+    paths = config.Paths(workspace / "home")
+    paths.logs_dir.mkdir(parents=True, exist_ok=True)
+    when = generator.ENVELOPE_NOW - 7 * 86400
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(when))
+    line = "[%s] compatibility: COMPATIBLE for Desktop 2.38.0 (running app; data bundled #1)\n" % stamp
+    paths.log_file.write_text(line, encoding="utf-8")
+    running = probes.DesktopFound(Path(r"C:\Users\Example User\Apps\Antigravity\Antigravity.exe"), probes.RUNNING)
+    with patch.object(document, "windows_version", return_value="10.0.26100"), \
+            patch.object(document.config, "version", return_value="0.0.0"), \
+            patch.object(evidence.time, "mktime", side_effect=calendar.timegm), \
+            patch.object(probes, "find_desktop", return_value=running), \
+            patch.object(probes, "desktop_version", return_value="2.38.0"), \
+            patch.object(probes, "agy_version", return_value=None):
+        yield
+
+
+@contextmanager
 def _desktop_online(workspace):
     from antigravity_auto_resume import config
     from antigravity_auto_resume.antigravity import relay
@@ -578,6 +614,11 @@ BRIDGE_CASES = {
         Case("the watcher and the bridge outside every app", using=_host_app(False)),
         Case("the watcher inside the Codex app, the bridge outside", using=_host_app(True))],
     "demo": [Case("the made-up rows, and no watcher's icon to ask for the card")],
+    # Diagnostics' compatibility report from this PC's own records, read only and sent nowhere (ownreport/):
+    # with no Antigravity Desktop version named anywhere, and with the pinned records on 2.38.0.
+    "own-report": [Case("no Antigravity Desktop version is named yet", using=_no_desktop),
+                   Case("the pinned records, on the Antigravity Desktop version in use",
+                        using=_own_report_pinned)],
     # v0.6.16-beta.3: Diagnostics' check of why a failure was not taken up, read only (checkup.py).
     "detection-check": [Case("recent Desktop stops, what passed, and why a background task holds one", using=_check_pinned)],
     # v0.6.11: Diagnostics compares the edition installed with Codex's copy of the plugin, read only.
@@ -982,6 +1023,8 @@ def installation(*, watching=True, mcp=False, engine=False):
         # Inside the pinned installation's environment, which is put back whole after it.
         os.environ[l10n.ENV_LANG] = "en"
         from antigravity_auto_resume import config
+        from antigravity_auto_resume.compat import probes
+        stack.enter_context(patch.object(probes, "running_desktops", return_value=[]))
         os.environ[config.ENV_AGY_EXE] = str(workspace / "absent-agy.exe")
         if not engine:
             # A LOCALAPPDATA of its own, with no engine in it, so a live compatibility check finds

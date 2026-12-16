@@ -183,6 +183,8 @@ class FromTheServerTests(unittest.TestCase):
             [ENGLISH["desktop.agy"], ENGLISH["check.not_found"]],
         ])
         self.assertEqual(view["compatibility_data"]["source"], "bundled")
+        self.assertNotIn("reported", view)
+        self.assertEqual(seen["pointer"], [["p", "help compat-reported", ENGLISH["panel.compat_reported"]]])
         self.assertEqual(seen["buttons"], 0)
 
 class ReadOnlyTests(unittest.TestCase):

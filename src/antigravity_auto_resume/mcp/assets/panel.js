@@ -2155,6 +2155,10 @@ function renderCompatibility(status) {
     rows.appendChild(row);
   });
   fold.body.appendChild(rows);
+  // What others report of this Antigravity Desktop version is the Dashboard's to show, beside the version:
+  // this page is handed no counts of anyone's reports, so it points there by the row's name.
+  fold.body.appendChild(element('p', 'help compat-reported', t('panel.compat_reported',
+    "What other people report about this Antigravity Desktop version is shown under Reported by others, beside the version on the Dashboard's Diagnostics page. It changes nothing here.")));
   return fold.node;
 }
 

@@ -138,9 +138,12 @@ class CommandLineTests(Home):
                                            "app": None, "version": None, "version_source": "none",
                                            "agy_found": False,
                                            "compatibility": "UNKNOWN",
-                                           "compatibility_data": {"source": "bundled", "sequence": BUNDLED_SEQUENCE}})
+                                           "compatibility_data": {"source": "bundled", "sequence": BUNDLED_SEQUENCE},
+                                           "reported": {"state": "unavailable", "reports": 0, "worked": 0,
+                                                        "failed": 0, "neither": 0, "both": 0}})
         code, out = self.cli("compat")
         self.assertIn("compatibility    : UNKNOWN (data bundled #%d)" % BUNDLED_SEQUENCE, out)
+        self.assertIn("reported         : -", out)
         # No Desktop executable running or in the default folder here: the version is unread, and says so.
         self.assertIn("Antigravity app  : unavailable (not found)", out)
 

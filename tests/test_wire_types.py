@@ -57,8 +57,14 @@ WHERE = {
     wire.DesktopCompatData: [(source, path + ".compatibility_data") for source, path in COMPAT]
                             + [("bridge:status", "status.desktop.compatibility_data"),
                                ("bridge:compat-refresh", "result.compatibility.compatibility_data")],
+    wire.ReportedCounts: [(source, path + ".reported") for source, path in COMPAT]
+                         + [("bridge:status", "status.desktop.reported"),
+                            ("bridge:compat-refresh", "result.compatibility.reported")],
     wire.DesktopCompatImport: [("bridge:compat-import", "result")],
     wire.DesktopCompatRefresh: [("bridge:compat-refresh", "result")],
+    wire.OwnReportEngine: [("bridge:own-report", "result.engine")],
+    wire.OwnReportVersion: [("bridge:own-report", "result.versions[]")],
+    wire.OwnReportLeftOut: [("bridge:own-report", "result.left_out")],
     wire.SchemaField: [("bridge:describe", "schema[]")],
     # v0.6.11: Custom... - what a drop-down takes of a person's own.
     wire.OwnValue: [("bridge:describe", "schema[].custom")],

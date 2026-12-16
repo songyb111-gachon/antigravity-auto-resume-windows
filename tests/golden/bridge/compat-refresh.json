@@ -23,6 +23,14 @@
               "source": "bundled",
               "sequence": 1
             },
+            "reported": {
+              "state": "none_yet",
+              "reports": 0,
+              "worked": 0,
+              "failed": 0,
+              "neither": 0,
+              "both": 0
+            },
             "home": "<scratch>\\desktop",
             "identity": null
           }
@@ -50,6 +58,14 @@
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
+            },
+            "reported": {
+              "state": "none_yet",
+              "reports": 0,
+              "worked": 0,
+              "failed": 0,
+              "neither": 0,
+              "both": 0
             },
             "home": "<scratch>\\desktop",
             "identity": null
@@ -79,6 +95,14 @@
               "source": "bundled",
               "sequence": 1
             },
+            "reported": {
+              "state": "none_yet",
+              "reports": 0,
+              "worked": 0,
+              "failed": 0,
+              "neither": 0,
+              "both": 0
+            },
             "home": "<scratch>\\desktop",
             "identity": null
           }
@@ -106,6 +130,14 @@
             "compatibility_data": {
               "source": "bundled",
               "sequence": 1
+            },
+            "reported": {
+              "state": "none_yet",
+              "reports": 0,
+              "worked": 0,
+              "failed": 0,
+              "neither": 0,
+              "both": 0
             },
             "home": "<scratch>\\desktop",
             "identity": null

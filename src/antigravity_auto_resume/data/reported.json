@@ -1,0 +1,12 @@
+{
+  "_comment": [
+    "Reported: other people's filed compatibility reports, counted per Antigravity Desktop version.",
+    "src/antigravity_auto_resume/compat/reported.py reads this file only to show the counts. Nothing",
+    "that decides reads it, and it is not the compatibility data: antigravity_compat.json carries",
+    "no counts. Each report counts as worked, failed, neither, or both at once, so",
+    "worked + failed - both + neither = reports: one report per GitHub login per Antigravity Desktop",
+    "version, so these are reports, not machines."
+  ],
+  "format": "antigravity-auto-resume-reported/1",
+  "versions": []
+}

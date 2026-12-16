@@ -127,6 +127,11 @@ _RECEIVERS = {
     },
     "gui/DashboardActions.cs": {"found": [("bridge:rescan", "result.records[]")]},
     "gui/DashboardData.cs": {"desktop": [("bridge:status", "status.desktop"), ("bridge:dashboard", "status.desktop")]},
+    "gui/DashboardOwnReport.cs": {
+        "ownVersion": [("bridge:own-report", "result.versions[]")],
+        "ownLeftOut": [("bridge:own-report", "result.left_out")],
+        "ownUnplaced": [("bridge:own-report", "result.left_out.unplaced")],
+    },
     "gui/SettingsApp.cs": {
         "reply": [("@", ""), REFUSAL],
         "result": [("@", "result")],
@@ -307,7 +312,8 @@ _TYPED = {
         "offer": wire.PowerChoice, "choice": wire.PowerChoice, "powerView": wire.PowerView,
         "armed": wire.PowerArmed, "shown": wire.PowerShown, "last": wire.PowerLast,
     },
-    "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData},
+    "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData, "reported": wire.ReportedCounts},
+    "gui/DashboardOwnReport.cs": {"ownVersion": wire.OwnReportVersion, "ownLeftOut": wire.OwnReportLeftOut},
     "panel": {"view": wire.DesktopView},
 }
 TYPED = {(name, receiver): contract for name, table in _spread(_TYPED).items()

@@ -170,8 +170,8 @@ ITEM = {_q(name): item for item, names in {
               # edition's codex/legacy/ since step 7); the Desktop's version and view stayed, and the registry's
               # atomic JSON writer, which outlived it.
               "compat.probes", "compat.views", "jsonfile",
-              # The Antigravity Desktop compatibility data (the maintainer, 2026-12-14).
-              "compat.desktopdata",
+              # The Antigravity Desktop compatibility data (the maintainer, 2026-12-14) and Reported counts.
+              "compat.desktopdata", "compat.reported",
               # v0.6.11: a conversation's folder's git HEAD, as a digest.
               "codex.workspace",
               # v0.6.16-beta.3: a conversation's rollout file, read no further than needed (issue #30),
@@ -207,6 +207,8 @@ ITEM = {_q(name): item for item, names in {
                 # v0.6.16-beta.3: the words for this time, in a file of their own beside the state, as that one is.
                 "oncewords",
                 "auto_resume", "cli", "controlcli", "diagnostics",
+                # This PC's own compatibility report, which Diagnostics shows and the export carries.
+                "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading",
                 "commands", "commands.base", "commands.install", "commands.records",
                 "commands.status", "commands.watcher",
                 "mcp", "mcp.panel", "mcp.server", "mcp.tools", "mcpserver"),

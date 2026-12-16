@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import desktopdata, probes
+from . import desktopdata, probes, reported
 
 # A picture's capture (build/make_screenshots.py) pins the Desktop this view reports to the running app's, at the
 # version it names, on every machine: the pictures are made on a PC whose own Desktop may be running, and a capture
@@ -33,6 +33,17 @@ def _desktop_now():
     return found, probes.desktop_version(found)
 
 
+def reported_for(version) -> dict:
+    """What other people's filed reports add up to for the Antigravity Desktop version a view names, for a
+    person to read beside that version.
+
+    Always every key, so each reply carries the same shape. Attached here, to what a reader is shown, and never
+    to the watcher's verdict, which decides nothing about it: the watcher never reads Reported. Nor is it in the
+    MCP summary (`mcp/server.py _status`), which stays codes only."""
+    answer = reported.lookup(version)
+    return dict(answer, state=str(answer["state"]))
+
+
 def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=None) -> dict:
     """Facts about this Desktop setup, with the compatibility data's word for its version, and no executable start.
 
@@ -49,6 +60,7 @@ def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=
             "app": "Antigravity" if version is not None else None,
             "version": version, "version_source": found.source, "agy_found": quota.agy_path() is not None}
     view.update(desktopdata.desktop_compatibility(paths, version))
+    view["reported"] = reported_for(version)
     if private:
         view.update(home=str(home) if home is not None else None,
                     identity=list(identity) if identity is not None else None)

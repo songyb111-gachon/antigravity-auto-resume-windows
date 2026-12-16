@@ -109,8 +109,8 @@ LAYER = {_q(name): layer for layer, names in {
                  # adapters; the Desktop's version and view stayed (compat.probes, compat.views).
                  "compat.probes", "compat.views",
                  # The Antigravity Desktop compatibility data: its reader, the copy in force, the verdict, the import
-                 # and the refresh (the maintainer, 2026-12-14).
-                 "compat.desktopdata",
+                 # and the refresh (the maintainer, 2026-12-14), and what others report (compat.reported).
+                 "compat.desktopdata", "compat.reported",
                  # Step 7: the registry's atomic JSON writer and path digest, which outlived it.
                  "jsonfile",
                  "pwsh", "notify", "notice_uris", "notice_presence", "tray_place",
@@ -229,6 +229,8 @@ LAYER = {_q(name): layer for layer, names in {
               "checkup",
               # v0.6.16: and its own rules asked again of every waiting recovery, for Rescan and reconcile (issue #39).
               "rescan",
+              # This PC's own compatibility report, for Diagnostics and the export.
+              "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading",
               # v0.6.10-alpha: cli.py's command bodies became commands/; cli.py is the parser.
               "commands", "commands.base", "commands.install", "commands.records",
               "commands.status", "commands.watcher",
@@ -347,6 +349,14 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # v0.6.16-beta.3: Diagnostics' check, which builds an engine, only when it is asked for or exported.
     ("controlcli", "checkup"): ("cost", "Diagnostics' check and the engine it asks, only when it runs"),
     ("commands.install", "checkup"): ("cost", "Diagnostics' check, only while a bundle is exported"),
+    # This PC's own compatibility report, written only when Diagnostics or the export asks for one.
+    ("controlcli", "ownreport"): ("cost", "the own-report command and the export only"),
+    ("commands.install", "ownreport"): ("cost", "this PC's own compatibility report, only while a bundle is exported"),
+    ("ownreport", "ownreport.document"): ("cost", "the report's code, imported only when one is written"),
+    ("ownreport", "ownreport.reading"): ("cost", "the report's code, imported only when one is written"),
+    ("ownreport.reading", "compat"): ("cost", "the Desktop compatibility package, only when a report is written"),
+    ("ownreport.reading", "compat.desktopdata"): ("cost", "the Desktop compatibility verdict, only when a report is written"),
+    ("ownreport.reading", "compat.probes"): ("cost", "the Desktop and agy version probes, only when a report is written"),
     # v0.6.16: Rescan and reconcile, which builds an engine for each Codex home, only when a person asks for it.
     ("controlcli", "runtime"): ("cost", "the package containing the Desktop home resolver"),
     ("controlcli", "runtime.homes"): ("cost", "resolve a Desktop home only for commands that read conversation labels"),
@@ -379,6 +389,7 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # signature checked, only when the version is read (compat/probes.py find_desktop).
     ("compat.probes", "antigravity"): ("cost", "load the Desktop adapters only to check a Desktop executable's signature"),
     ("compat.probes", "antigravity.binary"): ("cost", "the Desktop executable's signer, checked only when it is read"),
+    ("compat.probes", "antigravity.quota"): ("cost", "locate agy.exe only when agy's file version is read"),
     ("compat.probes", "win"): ("cost", "load the Win32 layer only to list the running Desktop's executables"),
     ("compat.probes", "win.kernel"): ("cost", "the running Desktop's image paths, asked only when the version is read"),
     ("controlcli", "compat"): ("cost", "the package of the Desktop compatibility data, only for its import and refresh"),

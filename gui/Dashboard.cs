@@ -1500,7 +1500,7 @@ namespace AntigravityAutoResume
         private Button exportButton, repairButton, stopButton, updateButton;
         // Current local facts beneath Diagnostics, with the Desktop compatibility data's word for its version and the data
         // in force (the maintainer, 2026-12-14), and the refresh with what it last answered (DashboardCompat.cs).
-        private Label compatOverall, compatEngine, compatServer, compatData, compatWord, compatSource;
+        private Label compatOverall, compatEngine, compatReported, compatServer, compatData, compatWord, compatSource, compatLegend;
         private NoteLabel compatNote;
         private Button compatButton;
         private string compatSaid = "";

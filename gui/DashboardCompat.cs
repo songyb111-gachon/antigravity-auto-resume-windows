@@ -29,11 +29,21 @@ namespace AntigravityAutoResume
             TableLayoutPanel facts = Facts(card);
             compatOverall = Fact(facts, S("desktop.home", "Conversation folder"));
             compatEngine = Fact(facts, S("desktop.version", "Desktop version"));
+            // What others report of that version, directly under it: one muted line, its words and its value both
+            // in the secondary text colour, as the fact names are. No chip, no light, never the success or danger colour:
+            // Reported stands beside the ladder and is never a step of it.
+            compatReported = Fact(facts, S("compat.reported", "Reported by others"));
+            compatReported.ForeColor = Secondary;
             compatWord = Fact(facts, S("desktop.compat", "Compatibility"));
             compatSource = Fact(facts, S("compat.data", "Data in force"));
             compatServer = Fact(facts, S("desktop.relay", "Desktop relay"));
             compatData = Fact(facts, S("desktop.agy", "Quota CLI (agy)"));
-            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatWord, compatSource, compatServer, compatData);
+            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatReported, compatWord, compatSource, compatServer, compatData);
+            // What the Reported line means, shown only while it carries counts.
+            compatLegend = HelpText("");
+            compatLegend.Margin = Pad(0, Brand.SpaceM, 0, 0);
+            compatLegend.MaximumSize = System.Drawing.Size.Empty;
+            card.Controls.Add(compatLegend);
             // The refresh, at the card's bottom left as every card's button is, and beside it what it last answered.
             var row = new SoftStack();
             row.ColumnCount = 2;
@@ -127,6 +137,8 @@ namespace AntigravityAutoResume
             string state = Str(view, "relay") ?? "unknown";
             compatOverall.Text = Mirror.Embed(Str(view, "home") ?? unknown);
             compatEngine.Text = view == null ? unknown : DesktopVersion(view, unknown);
+            var reported = Map(view, "reported");
+            compatReported.Text = ReportedLine(view != null, reported);
             compatServer.Text = S("desktop.relay." + state, unknown);
             compatData.Text = view == null ? unknown : Equals(Get(view, "agy_found"), true)
                 ? S("check.found", "found") : S("check.not_found", "not found");
@@ -134,6 +146,38 @@ namespace AntigravityAutoResume
             string word = CompatState(Str(view, "compatibility"));
             compatWord.Text = S("compat.state." + word, word.ToLowerInvariant());
             compatSource.Text = view == null ? unknown : CompatData(Map(view, "compatibility_data"));
+            var meanings = new List<string>();
+            if (view != null && Str(reported, "state") == "reported")
+                meanings.Add(S("compat.reported.meaning", "Reported by others: how many of the reports other people filed for this exact Antigravity Desktop version saw a recovery work, saw one fail, or saw neither; a report that saw both is counted in each. They are not checks made on this computer, and they change nothing here."));
+            SetLines(compatLegend, meanings);
+        }
+
+        /// What others report of the Antigravity Desktop version a view names (the view's `reported`), as the one line
+        /// beside it: the counts, words first so no language needs a plural form; "none yet"; the counts file unreadable;
+        /// or "-" when no view or no version is available. Only ever words and numbers - never a state colour.
+        internal string ReportedLine(bool usable, Dictionary<string, object> reported)
+        {
+            if (!usable || reported == null) return "-";
+            string state = Str(reported, "state");
+            if (state == "none_yet") return S("compat.reported.none_yet", "none yet");
+            if (state == "rejected") return S("compat.reported.rejected", "could not be read");
+            if (state != "reported") return "-";
+            string line = S("compat.reported.counts", "worked {worked} · failed {failed} · neither {neither}")
+                .Replace("{worked}", Mirror.Embed(Count(Number(reported, "worked")))).Replace("{failed}", Mirror.Embed(Count(Number(reported, "failed"))))
+                .Replace("{neither}", Mirror.Embed(Count(Number(reported, "neither"))));
+            double both = Number(reported, "both");
+            if (both > 0)
+                line += " · " + S("compat.reported.both", "counted in both: {both}").Replace("{both}", Mirror.Embed(Count(both)));
+            return line;
+        }
+
+        /// Lines of text in a label that says nothing, and takes no room, while it has none.
+        private static void SetLines(Label label, List<string> lines)
+        {
+            string text = string.Join(Environment.NewLine, lines.ToArray());
+            if (label.Text != text) label.Text = text;
+            bool any = text.Length > 0;
+            if (Soft.OwnVisible(label) != any) label.Visible = any;
         }
 
         /// The Desktop's version and where it was read: the running app's executable, the default folder's, or none
