@@ -12,6 +12,7 @@ from antigravity_auto_resume.antigravity import relay
 from antigravity_auto_resume.control import Control
 from antigravity_auto_resume.domain.plug import DEFER
 from antigravity_auto_resume_advanced import plug
+from antigravity_auto_resume_advanced.codex.legacy import discovery
 from antigravity_auto_resume_advanced.runtime import Runtime
 
 
@@ -28,7 +29,7 @@ class DesktopRoutesTests(unittest.TestCase):
             self.assertEqual(relay.relay_state(home=paths.home), "on")
             made = plug.create(paths)
             control = Control(paths, plug=made)
-            with patch.object(config, "codex_home", side_effect=AssertionError) as lookup, \
+            with patch.object(discovery, "codex_home", side_effect=AssertionError) as lookup, \
                     patch("subprocess.Popen", side_effect=AssertionError) as process, \
                     patch.object(relay, "request_send", side_effect=AssertionError) as send, \
                     patch.object(Runtime, "records", side_effect=AssertionError) as records:

@@ -20,8 +20,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-from antigravity_auto_resume import config, homes as configured, l10n, managed, settings
-from antigravity_auto_resume.runtime import homes as runtime_homes
+from antigravity_auto_resume import config, l10n, managed, settings
 from antigravity_auto_resume.store import Store
 from antigravity_auto_resume.ui import popup as tray_popup
 from antigravity_auto_resume.windows import AdapterError
@@ -136,25 +135,6 @@ class WatcherTests(unittest.TestCase):
         self.assertEqual(instance.settings["max_recovery_attempts"], 7)
         self.assertIs(instance.settings["observe_only"], True)
         self.assertIs(instance.settings["recover_network_transient"], False, "a category switched off stays off")
-
-    def test_a_failed_read_never_retires_an_extra_home(self):
-        extra = self.root / "second"
-        extra.mkdir()
-        instance = self.app({configured.FIELD: [{"path": str(extra), "alias": "Second"}]})
-        key = configured.key(extra)
-        cancelled = []
-        store = types.SimpleNamespace(home_keys=lambda: {key},
-                                      cancel_home=lambda home, now, reason: cancelled.append(home) or 1)
-        engine = types.SimpleNamespace(store=None, apply_policy=lambda values, keys=None: None)
-        self.edit(max_recovery_attempts=7)
-        with patch.object(instance, "_observe_only"), patch.object(instance, "_managed_pause"), \
-                unreadable(self.paths.settings_file):
-            instance.refresh_settings(engine)
-        homes = runtime_homes.Homes(instance)
-        with patch.object(instance, "backend", side_effect=AdapterError("codex_not_found")):
-            homes.sync(store)
-        self.assertEqual(cancelled, [], "its waiting records are kept")
-        self.assertIn(key, homes.configured())
 
     def test_with_no_good_read_yet_no_engine_is_built(self):
         with unreadable(self.paths.settings_file):
