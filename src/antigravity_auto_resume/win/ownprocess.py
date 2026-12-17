@@ -1,7 +1,7 @@
 """What Windows is asked about the watcher's own process, and about this sign-in (v0.6.11).
 
-Three documented Win32 questions, each about this process or this PC and none about anything a
-person has written, read or opened:
+Documented Win32 questions, each about this process or this PC - or, for the Dashboard, about the running
+watcher's own process (private_bytes_of) - and none about anything a person has written, read or opened:
 
 * K32GetProcessMemoryInfo, of this process only (GetCurrentProcess) - how much private memory it has
   committed now, and the most it has (PrivateUsage, PeakPagefileUsage). The watcher asks every tick:
@@ -27,6 +27,11 @@ import time
 from .dll import library
 
 TOKEN_STATISTICS = 10
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+EPOCH_AS_FILETIME = 116444736000000000              # 1970-01-01, in 100 ns since 1601
+# How long before its heartbeat's `started_at` a watcher's process may have been made, and how long after, in seconds.
+CREATED_BEFORE, CREATED_AFTER = 300.0, 5.0
+MIB = 1024 * 1024
 # GetCurrentProcessToken(), which the headers define inline as this pseudo-handle: it needs no
 # opening and no closing, and it can only be asked (TOKEN_QUERY).
 _CURRENT_PROCESS_TOKEN = -4
@@ -61,19 +66,56 @@ def _call(dll, name, result, *arguments):
     return function
 
 
+def _counters(process):
+    """What K32GetProcessMemoryInfo says of `process`, or None."""
+    counters = _MemoryCounters()
+    counters.cb = C.sizeof(_MemoryCounters)
+    asked = _call("kernel32", "K32GetProcessMemoryInfo", W.BOOL, W.HANDLE, C.POINTER(_MemoryCounters), W.DWORD)
+    return counters if asked(process, C.byref(counters), counters.cb) else None
+
+
 def memory():
     """(private bytes now, the most private bytes so far) of this process, or None."""
     if os.name != "nt":
         return None
     try:
-        counters = _MemoryCounters()
-        counters.cb = C.sizeof(_MemoryCounters)
-        process = _call("kernel32", "GetCurrentProcess", W.HANDLE)()
-        asked = _call("kernel32", "K32GetProcessMemoryInfo", W.BOOL, W.HANDLE, C.POINTER(_MemoryCounters), W.DWORD)
-        if not asked(process, C.byref(counters), counters.cb):
+        counters = _counters(_call("kernel32", "GetCurrentProcess", W.HANDLE)())
+        if counters is None:
             return None
         private = int(counters.PrivateUsage)
         return private, max(private, int(counters.PeakPagefileUsage))
+    except Exception:
+        return None
+
+
+def private_bytes_of(pid, started_at):
+    """The private memory process `pid` has committed now - the measure `memory` takes of this one - when it is the
+    watcher whose heartbeat says it started at `started_at`, else None and never a zero.
+
+    It is that watcher by the number and the time alone, never by a name: still running, and made between a few
+    minutes before the recorded start (a runtime that loads first) and a moment after it (two clocks' difference).
+    Windows gives a number to another process the moment its own ends, and one made outside that time is another."""
+    if (os.name != "nt" or type(pid) is not int or not 0 < pid < 1 << 32 or type(started_at) not in (int, float)
+            or not 0 < started_at < float("inf")):
+        return None
+    try:
+        process = _call("kernel32", "OpenProcess", W.HANDLE, W.DWORD, W.BOOL, W.DWORD)(
+            PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not process:
+            return None
+        try:
+            made, ended, kernel, user = (W.FILETIME() for _ in range(4))
+            times = _call("kernel32", "GetProcessTimes", W.BOOL, W.HANDLE, *[C.POINTER(W.FILETIME)] * 4)
+            if not times(process, C.byref(made), C.byref(ended), C.byref(kernel), C.byref(user)):
+                return None
+            created = (((made.dwHighDateTime << 32) | made.dwLowDateTime) - EPOCH_AS_FILETIME) / 1e7
+            if (ended.dwHighDateTime or ended.dwLowDateTime
+                    or not started_at - CREATED_BEFORE <= created <= started_at + CREATED_AFTER):
+                return None
+            found = _counters(process)
+            return None if found is None else int(found.PrivateUsage) or None
+        finally:
+            _call("kernel32", "CloseHandle", W.BOOL, W.HANDLE)(process)
     except Exception:
         return None
 

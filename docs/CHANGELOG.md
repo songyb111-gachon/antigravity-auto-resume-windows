@@ -78,6 +78,8 @@ endorsed by Google.
     days, as many as you set, or two dates with every day between them, both included.
 - **The power action's card in Settings (*When usage-limit recoveries finish*) has a *View logs...* button** under its
   *Last time* line. It opens the Log window already searched for the power action's lines.
+- **Diagnostics shows the watcher's memory now under its peak.** *Current memory* is read from the running watcher's own
+  process only when the Dashboard asks, and is not shown while the watcher is not running or cannot be read.
 
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 

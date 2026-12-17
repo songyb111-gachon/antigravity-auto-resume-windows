@@ -302,6 +302,7 @@
   "diag.last_check": "Ostatnie sprawdzenie",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Szczytowe użycie pamięci",
+  "diag.memory_now": "Bieżące użycie pamięci",
   "diag.no": "nie",
   "diag.not_responding": "nie odpowiada",
   "diag.not_running": "nie działa",

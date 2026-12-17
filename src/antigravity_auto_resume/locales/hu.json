@@ -302,6 +302,7 @@
   "diag.last_check": "Legutóbbi ellenőrzés",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Csúcsmemória",
+  "diag.memory_now": "Jelenlegi memória",
   "diag.no": "nem",
   "diag.not_responding": "nem válaszol",
   "diag.not_running": "nem fut",

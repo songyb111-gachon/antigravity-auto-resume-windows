@@ -302,6 +302,7 @@
   "diag.last_check": "Остання перевірка",
   "diag.memory_mb": "{n} МБ",
   "diag.memory_peak": "Пік пам’яті",
+  "diag.memory_now": "Поточна пам’ять",
   "diag.no": "ні",
   "diag.not_responding": "не відповідає",
   "diag.not_running": "не працює",

@@ -302,6 +302,7 @@
   "diag.last_check": "上次检查",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "峰值内存",
+  "diag.memory_now": "当前内存",
   "diag.no": "否",
   "diag.not_responding": "未响应",
   "diag.not_running": "未运行",

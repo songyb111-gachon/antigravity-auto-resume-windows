@@ -795,6 +795,11 @@ namespace AntigravityAutoResume
             diagUpdate.Text = S("diag.update_unasked", "not checked");
             // v0.6.11: the most memory the watcher has used - always, whatever the memory guard is set to.
             diagMemory = Fact(facts, S("diag.memory_peak", "Peak memory"));
+            // And what it holds now, in the row below. Not there until the bridge says it (a watcher that is not
+            // running, a process that is not the one its heartbeat names, a refusal: no row, never a zero).
+            diagMemoryNow = Fact(facts, S("diag.memory_now", "Current memory"));
+            diagMemoryNowName = (Label)facts.Controls[facts.Controls.Count - 2];
+            diagMemoryNow.Visible = diagMemoryNowName.Visible = false;
             // v0.6.11: who Windows lets open the state folder (LoadStateAccess), and - only while other accounts can -
             // what that means, under the facts.
             diagStateAccess = Fact(facts, S("diag.state_access", "State folder"));
@@ -815,7 +820,7 @@ namespace AntigravityAutoResume
             // memory guard at a time on another day, a state folder other accounts can open - wraps under itself in every
             // language rather than being cut off. A value that fits is drawn where it always was.
             foreach (Label value in new[] { diagVersion, diagWatcher, diagLastCheck, diagRecovery, diagStartup,
-                                            diagUpdate, diagMemory, diagStateAccess, diagWaiting, diagHostApp })
+                                            diagUpdate, diagMemory, diagMemoryNow, diagStateAccess, diagWaiting, diagHostApp })
                 value.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             diagUpgrade = Value("");
             diagUpgrade.ForeColor = Accent;

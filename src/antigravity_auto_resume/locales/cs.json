@@ -302,6 +302,7 @@
   "diag.last_check": "Poslední kontrola",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Nejvyšší využití paměti",
+  "diag.memory_now": "Aktuální využití paměti",
   "diag.no": "ne",
   "diag.not_responding": "neodpovídá",
   "diag.not_running": "neběží",

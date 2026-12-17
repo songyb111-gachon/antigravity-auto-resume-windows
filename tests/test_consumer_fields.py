@@ -285,6 +285,10 @@ KNOWN_DRIFT = {
         "carried only while the watcher's judge names an unknown error code; tests/test_recovery_blocked.py pins it",
     ("gui/DashboardData.cs", "CodexNote", "check", "unknown_error.count"):
         "carried only while the watcher's judge names an unknown error code; tests/test_recovery_blocked.py pins it",
+    # What the running watcher's own process holds now: only where Windows let the Dashboard's read ask it, and the goldens
+    # have no running watcher.
+    ("gui/DashboardData.cs", "ApplySnapshot", "watcher", "memory_now"):
+        "carried only while a watcher runs and its process can be read; tests/test_memory_now.py pins the key and the row",
 }
 
 # The typed contracts (control/wire.py, v0.6.10-alpha), by the receiver they type. Every name a
@@ -750,6 +754,9 @@ class ConsumerFieldTests(unittest.TestCase):
         missing = []
         for read in self.reads:
             contract = TYPED.get((read.file, read.receiver))
+            # A key no golden carries may not be declared (test_wire_types); KNOWN_DRIFT says which test holds it.
+            if drift_key(read) in KNOWN_DRIFT:
+                continue
             if contract is not None and not read.path and read.kind == "exact":
                 missing += ["%s %s.%s" % (read.file, read.receiver, name) for name in read.names
                             if name not in getattr(contract, "__annotations__", {})]

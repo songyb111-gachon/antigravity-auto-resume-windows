@@ -302,6 +302,7 @@
   "diag.last_check": "Pemeriksaan terakhir",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Memori tertinggi",
+  "diag.memory_now": "Memori saat ini",
   "diag.no": "tidak",
   "diag.not_responding": "tidak merespons",
   "diag.not_running": "tidak berjalan",

@@ -302,6 +302,7 @@
   "diag.last_check": "最終確認",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "最大メモリ",
+  "diag.memory_now": "現在のメモリ",
   "diag.no": "いいえ",
   "diag.not_responding": "応答なし",
   "diag.not_running": "停止中",

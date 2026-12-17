@@ -302,6 +302,7 @@
   "diag.last_check": "การตรวจสอบล่าสุด",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "หน่วยความจำสูงสุด",
+  "diag.memory_now": "หน่วยความจำปัจจุบัน",
   "diag.no": "ไม่",
   "diag.not_responding": "ไม่ตอบสนอง",
   "diag.not_running": "ไม่ได้ทำงาน",

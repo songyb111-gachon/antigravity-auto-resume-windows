@@ -302,6 +302,7 @@
   "diag.last_check": "Letzte Prüfung",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Höchster Arbeitsspeicher",
+  "diag.memory_now": "Aktueller Arbeitsspeicher",
   "diag.no": "nein",
   "diag.not_responding": "reagiert nicht",
   "diag.not_running": "läuft nicht",

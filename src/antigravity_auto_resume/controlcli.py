@@ -387,7 +387,7 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
         if command == "dashboard":
             # What the Overview needs, in one round trip. Each part fails on its own:
             # a state that cannot be read must not also take the status away.
-            reply = {"ok": True, "status": control.get_status()}
+            reply = {"ok": True, "status": control.add_memory_now(control.get_status())}
             labels = _labels()
             for key, read in (("pending", lambda: control.list_pending(source=labels)),
                               ("history", lambda: control.history(source=labels)),

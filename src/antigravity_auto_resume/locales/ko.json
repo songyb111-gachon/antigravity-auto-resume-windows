@@ -302,6 +302,7 @@
   "diag.last_check": "마지막 확인",
   "diag.memory_mb": "{n}MB",
   "diag.memory_peak": "최대 메모리",
+  "diag.memory_now": "현재 메모리",
   "diag.no": "아니요",
   "diag.not_responding": "응답 없음",
   "diag.not_running": "실행 중 아님",

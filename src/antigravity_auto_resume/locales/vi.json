@@ -302,6 +302,7 @@
   "diag.last_check": "Kiểm tra cuối",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Bộ nhớ cao nhất",
+  "diag.memory_now": "Bộ nhớ hiện tại",
   "diag.no": "không",
   "diag.not_responding": "không phản hồi",
   "diag.not_running": "không chạy",

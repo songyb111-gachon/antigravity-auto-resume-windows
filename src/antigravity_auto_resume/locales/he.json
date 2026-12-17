@@ -302,6 +302,7 @@
   "diag.last_check": "בדיקה אחרונה",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "שיא הזיכרון",
+  "diag.memory_now": "הזיכרון כעת",
   "diag.no": "לא",
   "diag.not_responding": "לא מגיב",
   "diag.not_running": "לא פועל",

@@ -302,6 +302,7 @@
   "diag.last_check": "آخرین بررسی",
   "diag.memory_mb": "{n} مگابایت",
   "diag.memory_peak": "بیشترین مصرف حافظه",
+  "diag.memory_now": "مصرف فعلی حافظه",
   "diag.no": "خیر",
   "diag.not_responding": "پاسخ نمی‌دهد",
   "diag.not_running": "در حال اجرا نیست",

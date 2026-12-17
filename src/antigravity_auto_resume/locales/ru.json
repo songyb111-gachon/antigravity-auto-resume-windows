@@ -302,6 +302,7 @@
   "diag.last_check": "Проверено",
   "diag.memory_mb": "{n} МБ",
   "diag.memory_peak": "Пик памяти",
+  "diag.memory_now": "Текущая память",
   "diag.no": "нет",
   "diag.not_responding": "не отвечает",
   "diag.not_running": "не запущен",

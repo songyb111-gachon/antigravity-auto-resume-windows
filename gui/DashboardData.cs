@@ -668,6 +668,13 @@ namespace AntigravityAutoResume
                         diagLastCheck.Text = Ago(last);
                         // v0.6.11: the most private memory the watcher committed, in whole MB, rounded up (memguard.mib).
                         double peak = Number(watcher, "memory_peak");
+                        // What it holds now (memory_now), only where the bridge read it from the running watcher's own
+                        // process - otherwise no row. The peak is never below it: the heartbeat's peak is a moment old.
+                        double now = Number(watcher, "memory_now");
+                        diagMemoryNow.Visible = diagMemoryNowName.Visible = now > 0;
+                        if (now > 0) diagMemoryNow.Text = S("diag.memory_mb", "{n} MB", "n",
+                                                            Math.Ceiling(now / (1024.0 * 1024.0)).ToString("0", CultureInfo.InvariantCulture));
+                        peak = Math.Max(peak, now);
                         diagMemory.Text = peak > 0 ? S("diag.memory_mb", "{n} MB", "n",
                                                        Math.Ceiling(peak / (1024.0 * 1024.0)).ToString("0", CultureInfo.InvariantCulture))
                                                    : "-";

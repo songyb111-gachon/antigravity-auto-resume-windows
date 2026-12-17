@@ -302,6 +302,7 @@
   "diag.last_check": "آخر فحص",
   "diag.memory_mb": "{n} ميغابايت",
   "diag.memory_peak": "أقصى استخدام للذاكرة",
+  "diag.memory_now": "الذاكرة الحالية",
   "diag.no": "لا",
   "diag.not_responding": "لا يستجيب",
   "diag.not_running": "لا يعمل",

@@ -313,6 +313,18 @@ class WatcherMixin:
                 # this version has not been tested on - or None: of no other watcher, and never of one not running.
                 "self_check": read_self_check(self.paths, status) if running is True else None}
 
+    def add_memory_now(self, status: dict) -> dict:
+        """`status` with what the running watcher holds in memory now, as `memory_now` beside its `memory_peak`.
+
+        Asked of Windows only here, and only for the Dashboard's own read: by the pid and the start the heartbeat
+        recorded, while the mutex says the watcher runs. Where it cannot be read there is no key, never a zero."""
+        watcher = status.get("watcher")
+        if isinstance(watcher, dict) and watcher.get("running") is True:
+            held = ownprocess.private_bytes_of(watcher.get("pid"), watcher.get("started_at"))
+            if held is not None:
+                watcher["memory_now"] = held
+        return status
+
     def desktop_view(self, *, private: bool = True) -> dict:
         from ..compat.views import desktop_view
         from ..antigravity.paths import resolve_home

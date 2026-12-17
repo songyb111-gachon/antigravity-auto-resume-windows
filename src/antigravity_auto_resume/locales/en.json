@@ -930,6 +930,7 @@
   "msg.toast_restart_gave_up_body": "It stopped unexpectedly three times in an hour and was left stopped. Start it again from the Dashboard.",
   "msg.near_limit_not_continued_body": "The limit has reset, but a conversation stopped near it is not open in Antigravity, so it could not be continued. Open it in Antigravity; it is continued once it is open.",
   "diag.memory_peak": "Peak memory",
+  "diag.memory_now": "Current memory",
   "diag.memory_mb": "{n} MB",
   "diag.stopped_unexpectedly": "stopped unexpectedly at {time}",
   "diag.stopped_memory_guard": "stopped by the memory guard at {time}",

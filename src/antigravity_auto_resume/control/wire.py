@@ -372,6 +372,8 @@ class WatcherView(TypedDict):
     awake_since: float | None
     # v0.6.11: the most private memory the watcher committed, in bytes, or None.
     memory_peak: int | None
+    # Beside these, the Dashboard's own read (`dashboard`) alone carries `memory_now`, the bytes the watcher's process holds
+    # now, where it could be read (control/watcher.add_memory_now). No golden has a running watcher to carry it.
     # v0.6.11: how a watcher that is not running ended - clean, memory_guard or unexpected - and when;
     # None and None for one that runs, or of which nothing can be said.
     ended: str | None

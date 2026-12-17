@@ -302,6 +302,7 @@
   "diag.last_check": "Son kontrol",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "En yüksek bellek",
+  "diag.memory_now": "Şu anki bellek",
   "diag.no": "hayır",
   "diag.not_responding": "yanıt vermiyor",
   "diag.not_running": "çalışmıyor",

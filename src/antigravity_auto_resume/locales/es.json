@@ -302,6 +302,7 @@
   "diag.last_check": "Última comprobación",
   "diag.memory_mb": "{n} MB",
   "diag.memory_peak": "Memoria máxima",
+  "diag.memory_now": "Memoria actual",
   "diag.no": "no",
   "diag.not_responding": "no responde",
   "diag.not_running": "no se está ejecutando",
