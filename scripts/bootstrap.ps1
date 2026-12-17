@@ -2348,6 +2348,22 @@ function Start-CurrentWatcher {
     $script:CurrentWatcherCode = (Invoke-InstalledSetup -Home_ $Home_ -Arguments $arguments -Outside).Code
 }
 
+function Start-WatcherAfterOlder {
+    <#
+        The watcher the conversion for an older version stopped, running again once that version's installer ended 0 -
+        now the older version's. That installer found no watcher, so it told its setup none ran, and where the start at
+        sign-in is off its setup left recovery off: nobody had asked for that. The version installed now is asked whether
+        its watcher runs, and where it does not, its own `setup --keep-state` starts it (Start-CurrentWatcher without
+        -WasStopped: one did run). 'running' (its setup started it already), 'started', or 'not-started'.
+    #>
+    param([string]$Home_, [switch]$NoStartup)
+    if ((Test-CurrentWatcherStopped -Home_ $Home_) -eq $false) { return 'running' }
+    $script:CurrentWatcherCode = $null
+    Start-CurrentWatcher -Home_ $Home_ -NoStartup:$NoStartup
+    if ($script:CurrentWatcherCode -eq 0) { return 'started' }
+    return 'not-started'
+}
+
 function Test-CurrentWatcherStopped {
     # $true when the installed version says its watcher is not running (`watcher-running` exits 1), $false when it
     # runs (0), $null when the version cannot say (no such command before v0.6.17: argparse's 2).
@@ -3179,11 +3195,30 @@ try {
     if ($Pick -and $code -eq 0) { Write-Host ('pick: installed ' + $target + ' ' + $targetEdition) }
     # A failed pick leaves the version that was installed as it was: its state, its entry in Add or remove programs
     # and its watcher (v0.6.18 installer audit, R4). The exit code stays the installer's.
+    $restored = $null
     if ($Pick -and $code -ne 0) {
         Write-Host ''
-        $null = Restore-AfterFailedPick -Home_ $installHome -Installed ([string]$installed) -Converted $converted `
+        $restored = Restore-AfterFailedPick -Home_ $installHome -Installed ([string]$installed) -Converted $converted `
                                         -Since $pickSince -KeptCopy $pickKeptCopy -NoStartup:$NoStartup `
                                         -WasStopped:($pickWatcherStopped -eq $true) -Backup $pickBackup
+    }
+    # The watcher a conversion stopped runs again, on whichever version is installed now - except where none ran when the
+    # pick began, and where the put-back above started it already. `$converted` and `$pickWatcherStopped` are set on the
+    # pick route alone, so each is read only where it exists (StrictMode 2.0).
+    $startAgain = (Test-Path variable:converted) -and $converted -clike 'converted *' -and
+                  (Test-Path variable:pickWatcherStopped) -and $pickWatcherStopped -eq $false
+    if ($startAgain -and -not ($restored -ceq 'restored')) {
+        # A start that throws is a watcher not started, never the install's failure: the exit code stays the installer's.
+        try { $after = Start-WatcherAfterOlder -Home_ $installHome -NoStartup:$NoStartup }
+        catch {
+            Warn ('The watcher could not be started: ' + $_.Exception.Message)
+            $after = 'not-started'
+        }
+        if ($after -ceq 'started') { Ok 'The watcher that was stopped for the older version was started again' }
+        elseif ($after -ceq 'not-started') {
+            Warn 'The watcher that was stopped for the older version is not running, so nothing is being recovered now.'
+            Write-Host '       Open Start Menu > Antigravity Auto Resume and use Start watcher, or sign out and back in.'
+        }
     }
     exit $code
 } catch {

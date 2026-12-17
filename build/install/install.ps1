@@ -740,8 +740,9 @@ function Close-OwnedDashboard {
     # which a pipeline or @() would take as a single item.
     try {
         # The answers: every window closed, or said why it stays.
-        $deadline = (Get-Date).AddSeconds($AnswerSeconds)
-        while ((Get-Date) -lt $deadline) {
+        # Every wait here is timed by a Stopwatch: a clock set back would stretch one that reads the time of day.
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while ($clock.Elapsed.TotalSeconds -lt $AnswerSeconds) {
             $windows = Get-OwnedDashboardProcess
             $silent = @($windows | Where-Object { -not (Test-DashboardAnswered $_.ProcessId) })
             if ($silent.Count -eq 0) { break }
@@ -756,8 +757,8 @@ function Close-OwnedDashboard {
             }
         }
         # Every window but one that keeps unsaved changes closes now, and its bridge with it.
-        $deadline = (Get-Date).AddSeconds($CloseSeconds)
-        while ((Get-Date) -lt $deadline) {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while ($clock.Elapsed.TotalSeconds -lt $CloseSeconds) {
             $windows = Get-OwnedDashboardProcess
             $open = @($windows | Where-Object { -not (Test-DashboardUnsaved $_.ProcessId) })
             if ($open.Count -eq 0) { break }
@@ -788,7 +789,7 @@ function Get-InstallationHolder {
     #>
     param([int]$Seconds = 10)
     $roots = @($OwnedHome, $InstallHome) | Where-Object { $_ } | Select-Object -Unique
-    $deadline = (Get-Date).AddSeconds($Seconds)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($true) {
         $all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
         # Each list taken whole first: the two hand back one array (their leading comma).
@@ -812,7 +813,7 @@ function Get-InstallationHolder {
             foreach ($root in $roots) { if ($exe.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { $near = $true } }
             if ($near -and (Test-PathInside $exe $OwnedHome)) { $held += $process }
         }
-        if ($held.Count -eq 0 -or (Get-Date) -ge $deadline) { return ,$held }
+        if ($held.Count -eq 0 -or $clock.Elapsed.TotalSeconds -ge $Seconds) { return ,$held }
         Start-Sleep -Milliseconds 500
     }
 }
@@ -2017,8 +2018,8 @@ try {
         if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath (Join-Path $AppDir 'scripts\plugin_setup.py'))) {
             $null = Invoke-Setup @('stop')
         }
-        $deadline = (Get-Date).AddSeconds(60)
-        while ((Get-Date) -lt $deadline -and (Get-OwnedWatcherProcess).Count -gt 0) {
+        $stopClock = [Diagnostics.Stopwatch]::StartNew()
+        while ($stopClock.Elapsed.TotalSeconds -lt 60 -and (Get-OwnedWatcherProcess).Count -gt 0) {
             Start-Sleep -Milliseconds 500
         }
         if ((Get-OwnedWatcherProcess).Count -gt 0) {
