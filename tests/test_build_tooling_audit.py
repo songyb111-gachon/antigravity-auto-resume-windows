@@ -130,7 +130,7 @@ class TagOnMainTests(unittest.TestCase):
 
 
 class ForkGuardTests(unittest.TestCase):
-    GUARD = "github.repository == 'songyb111-gachon/codex-auto-resume-windows'"
+    GUARD = "github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'"
 
     def _condition(self, workflow: str, name: str) -> str:
         found = re.search(r"^    if: (>-\n(?:      .*\n)+|.*\n)", _job(workflow, name), re.M)

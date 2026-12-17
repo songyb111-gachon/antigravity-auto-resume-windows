@@ -649,7 +649,7 @@ class WatcherLookedAtAgainTests(unittest.TestCase):
     word is now decided after one more look (plugin_setup.py watcher-running). Lifted verbatim from the health check
     to the last word and run with setup stubbed: the look's answer is the only thing the cases change."""
 
-    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change settings"
+    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change anything"
 
     def finish(self, probe_code, previous_running=False):
         import subprocess

@@ -64,6 +64,7 @@ from antigravity_auto_resume import addremove, config, control, edition, l10n, s
 from antigravity_auto_resume.app import App                        # noqa: E402
 from antigravity_auto_resume.commands.base import PROGRESS_LINES, progress  # noqa: E402
 from antigravity_auto_resume.commands.install import make_desktop_shortcut  # noqa: E402
+from antigravity_auto_resume.compat import probes                  # noqa: E402
 
 # Setup's own steps, counted for the setup window's bar while the installer runs it (progress): the launcher, the
 # state, recovery switched on, the sign-in start, the link handler, the entry in Add or remove programs, the watcher.
@@ -700,6 +701,34 @@ def cmd_verify_home(args) -> int:
     return EXIT_OK
 
 
+def cmd_find_desktop(args) -> int:
+    """Whether the Antigravity desktop app is on this PC, for the installer's first check: 0 and where it was found, or
+    EXIT_ERROR. Found as the watcher finds it (compat/probes.py): a running Antigravity.exe signed by Google, whatever
+    folder it runs from, else the one in its default folder. Nothing is started.
+
+    An app installed in another folder and closed is not found that way, and a first installation then asks for it to be
+    opened. An update cannot ask that - an open Antigravity runs this product's plugin, which an update needs closed -
+    so over an installation of ours the app's own data folder is enough."""
+    found = probes.find_desktop()
+    if found.path is None:
+        try:
+            running = [path for path in probes.running_desktops() if probes.signed_desktop(path)]
+        except Exception:
+            running = []
+        if running:                     # two copies run: no one version to read, but the app is here
+            found = probes.DesktopFound(Path(running[0]), probes.RUNNING)
+    if found.path is not None:
+        print(found.source)
+        return EXIT_OK
+    from antigravity_auto_resume.antigravity.paths import resolve_home
+    home = resolve_home()
+    if config.Paths(runtime_home()).owns_home() and home is not None and home.is_dir():
+        print("data_folder")
+        return EXIT_OK
+    print(probes.NONE)
+    return EXIT_ERROR
+
+
 def cmd_claim_home(args) -> int:
     """The same question as `verify-home`, asked before the first install rather than after.
 
@@ -856,6 +885,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor")
     sub.add_parser("watcher-running", help="exit 0 only if this installation's watcher holds its mutex now")
     sub.add_parser("verify-home", help="exit 0 only if the install root is provably ours")
+    sub.add_parser("find-desktop", help="exit 0 only if the Antigravity desktop app is found on this PC")
     sub.add_parser("claim-home",
                    help="exit 0 only if the install root is ours or holds nothing of ours")
     p = sub.add_parser("antigravity-plugin", help="manage the local Antigravity plugin folder")
@@ -882,7 +912,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "pending": cmd_pending, "enable": cmd_enable,
     "disable": cmd_disable, "cancel": cmd_cancel, "uninstall": cmd_uninstall,
     "verify-home": cmd_verify_home, "watcher-running": cmd_watcher_running,
-    "claim-home": cmd_claim_home, "downgrade-state": cmd_downgrade_state, "remove-entry": cmd_remove_entry,
+    "find-desktop": cmd_find_desktop, "claim-home": cmd_claim_home, "downgrade-state": cmd_downgrade_state, "remove-entry": cmd_remove_entry,
     "antigravity-plugin": cmd_antigravity_plugin,
     "desktop-shortcut": cmd_desktop_shortcut,
     "stop": passthrough("stop"), "doctor": passthrough("doctor"), "logs": passthrough("logs"),

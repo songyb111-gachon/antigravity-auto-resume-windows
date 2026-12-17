@@ -44,11 +44,13 @@ def reported_for(version) -> dict:
     return dict(answer, state=str(answer["state"]))
 
 
-def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=None) -> dict:
+def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=None,
+                 agy_exe: Path | None = None) -> dict:
     """Facts about this Desktop setup, with the compatibility data's word for its version, and no executable start.
 
     `relay_state` is a (state, identity) the caller already read - the CLI's through its App, so the
-    relay is read once and the same way as the watcher reads it; None reads it here."""
+    relay is read once and the same way as the watcher reads it; None reads it here. `agy_exe` is the `agy` a command named
+    (`--agy-exe`)."""
     from ..antigravity import quota, relay
 
     state, identity = relay.relay_status(home=paths.home) if relay_state is None else relay_state
@@ -58,7 +60,7 @@ def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=
     view = {"home_found": home is not None and home.is_dir(),
             "relay": state, "relay_reachable": state == "on",
             "app": "Antigravity" if version is not None else None,
-            "version": version, "version_source": found.source, "agy_found": quota.agy_path() is not None}
+            "version": version, "version_source": found.source, "agy_found": quota.agy_path(named=agy_exe) is not None}
     view.update(desktopdata.desktop_compatibility(paths, version))
     view["reported"] = reported_for(version)
     if private:

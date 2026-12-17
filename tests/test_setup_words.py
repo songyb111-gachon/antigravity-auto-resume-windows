@@ -394,7 +394,7 @@ class RepairIsToldFromUpdateTests(unittest.TestCase):
         decision = self.text.index("    $repair = $false")
         self.assertLess(decision, self.text.index("Step 'Updating program files'"))
 
-    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change settings"
+    START, END = "    Step 'Checking the installation'", "    Write-Host 'To change anything"
 
     def last_words(self, repair, upgrade=True, unconfirmed=False, previous_running=False):
         """install.ps1's closing block, lifted from the health check to the last word, with setup stubbed."""

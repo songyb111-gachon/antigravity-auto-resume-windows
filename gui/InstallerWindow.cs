@@ -85,6 +85,8 @@ namespace AntigravityAutoResume
         private bool leftStopped;
         // The watcher had ended unexpectedly before this update or repair and was started again (InstallerFlow.StartedAgainLine).
         private bool startedAgain;
+        // `agy` was not found, so temporary stops are not continued (InstallerFlow.NoAgyLine).
+        private bool noAgy;
         // What the Finish page says of the shortcut on the Desktop: what install.ps1 said of it (-DesktopShortcut given on
         // the command line), and what became of the Finish page's own box.
         private bool desktopFailed, desktopTaken;
@@ -964,6 +966,8 @@ namespace AntigravityAutoResume
                 Row(new SoftCallout(words.Say("installer.done.started_again", "The watcher had ended unexpectedly before, so it was started again and is running.")), 12);
             if (code == 0 && previousRunning)
                 Row(new SoftCallout(words.Say("installer.done.previous_running", "The previous watcher is still finishing what it was doing. Once it has stopped, start the watcher from the Dashboard.")), 12);
+            if (code == 0 && noAgy)
+                Row(new SoftCallout(words.Say("desktop.agy_missing", "Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset.")), 12);
             if (code == 0 && desktopFailed)
                 Row(new SoftCallout(words.Say("installer.done.desktop_failed", "The desktop shortcut could not be changed. Everything else went on as usual; the log says more.")), 12);
             if (code == 0 && desktopTaken)
@@ -1384,6 +1388,7 @@ namespace AntigravityAutoResume
             if (said.StartsWith("The previous version of the watcher was asked to stop", StringComparison.Ordinal)) previousRunning = true;
             if (said.StartsWith(InstallerFlow.LeftStoppedLine, StringComparison.Ordinal)) leftStopped = true;
             if (said.StartsWith(InstallerFlow.StartedAgainLine, StringComparison.Ordinal)) startedAgain = true;
+            if (said.StartsWith(InstallerFlow.NoAgyLine, StringComparison.Ordinal)) noAgy = true;
             if (said.StartsWith("[ok] The Dashboard was opened again on the new version", StringComparison.Ordinal)) reopened = true;
             if (said.StartsWith(DesktopShortcut.FailedLine, StringComparison.Ordinal)) desktopFailed = true;
             if (said.StartsWith(DesktopShortcut.TakenLine, StringComparison.Ordinal)) desktopTaken = true;

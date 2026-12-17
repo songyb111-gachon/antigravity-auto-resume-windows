@@ -251,6 +251,22 @@ def read_conversation_steps(home: Path, conversation_id: str) -> list[dict]:
     ]
 
 
+def _metadata_column(db: sqlite3.Connection) -> str:
+    """The `metadata` expression of a steps read (?1 is MAX_BYTES), or NULL where the table has no such column."""
+    cols = {row[1] for row in db.execute("PRAGMA table_info(steps)").fetchall()}
+    return ("CASE WHEN typeof(metadata) = 'blob' AND length(metadata) <= ?1 THEN metadata END" if "metadata" in cols
+            else "NULL")
+
+
+def _error_step(row: sqlite3.Row) -> dict:
+    """One type-17 row. `stop_epoch`, when it ended its turn, is its completed_at, else its created_at: the quota
+    stops of Check 4 carried created_at alone, and such a step is written at once (Check 7)."""
+    times = _step_times(row["metadata"], row["step_payload"])
+    return {"step_index": row["idx"], "step_status": row["status"], "step_payload": row["step_payload"],
+            "user_step_index": row["user_step_index"],
+            "stop_epoch": times["created_at"] if times["completed_at"] is None else times["completed_at"]}
+
+
 def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = False) -> list[dict]:
     """Read type-17 payloads newest first, optionally requiring the latest turn step."""
     if not ids.is_uuid(conversation_id):
@@ -260,8 +276,8 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
         return []
     path = assert_safe_read_path(path.resolve(strict=True))
     query = (
-        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
-        "THEN step_payload END AS step_payload, "
+        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ?1 "
+        "THEN step_payload END AS step_payload, %s AS metadata, "
         "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx < err.idx) AS user_step_index "
         "FROM steps AS err WHERE step_type = 17"
     )
@@ -269,9 +285,8 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
         # The error and the absence of a later user turn must be read from the same snapshot.
         query += " AND idx = (SELECT MAX(idx) FROM steps WHERE step_type IN (14, 15, 17))"
     with closing(_open_readonly(path)) as db:
-        rows = db.execute(query + " ORDER BY idx DESC", (MAX_BYTES,)).fetchall()
-    return [{"step_index": row["idx"], "step_status": row["status"], "step_payload": row["step_payload"],
-             "user_step_index": row["user_step_index"]} for row in rows]
+        rows = db.execute((query + " ORDER BY idx DESC") % _metadata_column(db), (MAX_BYTES,)).fetchall()
+    return [_error_step(row) for row in rows]
 
 
 def read_error_steps_with_latest(home: Path, conversation_id: str, *,
@@ -284,8 +299,8 @@ def read_error_steps_with_latest(home: Path, conversation_id: str, *,
         return [], None
     path = assert_safe_read_path(path.resolve(strict=True))
     query = (
-        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ? "
-        "THEN step_payload END AS step_payload, "
+        "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ?1 "
+        "THEN step_payload END AS step_payload, %s AS metadata, "
         "(SELECT MAX(idx) FROM steps WHERE step_type = 14 AND idx < err.idx) AS user_step_index, "
         "(SELECT MAX(idx) FROM steps WHERE step_type IN (14, 15, 17)) AS latest_turn_step_index "
         "FROM steps AS err WHERE step_type = 17 ORDER BY idx DESC"
@@ -293,15 +308,10 @@ def read_error_steps_with_latest(home: Path, conversation_id: str, *,
     if newest_only:
         query += " LIMIT 1"
     with closing(_open_readonly(path)) as db:
-        rows = db.execute(query, (MAX_BYTES,)).fetchall()
+        rows = db.execute(query % _metadata_column(db), (MAX_BYTES,)).fetchall()
     if not rows:
         return [], None
-    latest = rows[0]["latest_turn_step_index"]
-    return (
-        [{"step_index": row["idx"], "step_status": row["status"], "step_payload": row["step_payload"],
-          "user_step_index": row["user_step_index"]} for row in rows],
-        latest,
-    )
+    return [_error_step(row) for row in rows], rows[0]["latest_turn_step_index"]
 
 
 def _summary_stamp(path: Path) -> tuple:

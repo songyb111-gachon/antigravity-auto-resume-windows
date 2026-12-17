@@ -42,7 +42,7 @@ from .toasts import Toasts
 
 
 class App(WatchLoop, PlugNotices):
-    def __init__(self, paths: config.Paths, *, desktop_home=None, console=False, enable_logging=True,
+    def __init__(self, paths: config.Paths, *, desktop_home=None, agy_exe=None, console=False, enable_logging=True,
                  log_mark=""):
         self.paths = paths
         if enable_logging:
@@ -79,6 +79,8 @@ class App(WatchLoop, PlugNotices):
         # v0.6.11: notices about the watcher itself - the memory guard's - off the tick path.
         self._watcher_toasts = None
         self._desktop_home_override = desktop_home
+        # The `agy` this command named (--agy-exe), as a path; None looks for it (antigravity/quota.py agy_path).
+        self.agy_exe = agy_exe
         self.lock_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "antigravity-auto-resume" / "homes"
         self._backend = None
         self._settings_stamp_seen = self._settings_stamp() if self._settings_good else False
@@ -118,7 +120,7 @@ class App(WatchLoop, PlugNotices):
         if self.desktop_home is None:
             raise AdapterError("home_unavailable")
         if self._backend is None:
-            self._backend = AntigravityBackend(self.desktop_home, product_home=self.paths.home)
+            self._backend = AntigravityBackend(self.desktop_home, product_home=self.paths.home, agy_exe=self.agy_exe)
         return self._backend
 
     def source(self) -> AntigravitySource:

@@ -105,13 +105,13 @@ _MESSAGES = {
     ("waiting_for_loaded_thread", "loaded_recheck_failed"): "loaded re-check failed at dispatch time; waiting",
     ("waiting_for_usage", "usage_unavailable"): "usage still unavailable; waiting for reset",
     ("waiting_for_usage", "usage_unknown"): "usage status unknown; waiting without queueing",
-    # v0.6.26: and which way the usage read broke, where Codex's helper said (engine/impossible.py usage_reason).
+    # v0.6.26: and which way the usage read broke, where the reading said (engine/impossible.py usage_reason).
     ("waiting_for_usage", "usage_probe_broken_answer"):
-        "usage could not be read: Codex answered in a way this version does not know; waiting without queueing",
+        "usage could not be read: Antigravity answered in a way this version does not know; waiting without queueing",
     ("waiting_for_usage", "usage_probe_broken_request"):
-        "usage could not be read: Codex refused the usage request; waiting without queueing",
+        "usage could not be read: Antigravity refused the usage request; waiting without queueing",
     ("waiting_for_usage", "usage_probe_broken_start"):
-        "usage could not be read: Codex's usage helper did not answer; waiting without queueing",
+        "usage could not be read: Antigravity's usage helper did not answer; waiting without queueing",
     ("waiting_for_usage", "usage_recheck_failed"): "usage re-check failed at dispatch time; waiting",
     # v0.6.11: Wait for an internet connection (power.py), only when it is on.
     ("waiting_for_usage", "offline"): "Windows reports no internet connection; waiting without reading usage",

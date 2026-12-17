@@ -16,6 +16,7 @@ import sys
 import time
 
 from . import config, edition, machine, notify, settings, shortcut, startup
+from .antigravity.paths import ENV_ANTIGRAVITY_HOME
 from .app import EXIT_ERROR, EXIT_OK, App
 from .domain import ids
 from .logbook import format_local, tail
@@ -36,6 +37,10 @@ from .commands.install import (cmd_diagnostics, cmd_downgrade_state, cmd_install
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PROG, description="Local usage-limit recovery for Antigravity Desktop conversations on Windows.")
     parser.add_argument("--home", help="root for owned config/ and logs/ (default: project directory or %s)" % config.ENV_HOME)
+    parser.add_argument("--agy-exe", help="explicit agy.exe, which the quota is read with (default: %s, then "
+                                          "%%%%LOCALAPPDATA%%%%\\agy\\bin, then PATH)" % config.ENV_AGY_EXE)
+    parser.add_argument("--antigravity-home", help="Antigravity data folder (default: %s or "
+                                                   "%%%%USERPROFILE%%%%\\.gemini\\antigravity)" % ENV_ANTIGRAVITY_HOME)
     parser.add_argument("--quiet", action="store_true", help="do not mirror log lines to stderr")
     sub = parser.add_subparsers(dest="command", required=True)
 

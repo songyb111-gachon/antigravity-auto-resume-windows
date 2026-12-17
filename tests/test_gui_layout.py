@@ -470,9 +470,9 @@ def fullest_usage(now: float) -> dict:
 def fullest_compatibility(now: float) -> dict:
     """The Desktop's facts, as the bridge's `compatibility` command answers (wire.DesktopView), with the most the
     Diagnostics page's card shows: a deep conversation folder, a version at its longest, the relay on and reachable -
-    the longest of the relay's words - and the quota CLI found."""
+    the longest of the relay's words - and no quota CLI, whose absence the card explains in a sentence."""
     return {"home_found": True, "relay": "on", "relay_reachable": True, "app": "Antigravity",
-            "version": "2.38.123456789.987654321", "agy_found": True,
+            "version": "2.38.123456789.987654321", "agy_found": False,
             "home": r"C:\Users\Example User\AppData\Local\Some Very Long Folder Name\.gemini\antigravity",
             "identity": [4242, now - 90]}
 

@@ -418,7 +418,7 @@ namespace AntigravityAutoResume
                             window.Finished(ended, ended == 0
                                 ? "The watcher could not be confirmed running, so nothing is being watched yet.\n" +
                                   "The previous version of the watcher was asked to stop and is still finishing\n" +
-                                  DesktopShortcut.FailedLine + "\n" + DesktopShortcut.TakenLine + "\n" +
+                                  DesktopShortcut.FailedLine + "\n" + DesktopShortcut.TakenLine + "\n" + InstallerFlow.NoAgyLine + "\n" +
                                   // Never both in one run: one finish has the left-stopped box, the other the started-again one.
                                   (again ? InstallerFlow.StartedAgainLine + "update (in this sign-in, not by a stop or a restart), so it was started again and is running."
                                          : InstallerFlow.LeftStoppedLine + "update, so it was left stopped; nothing is being watched yet.")

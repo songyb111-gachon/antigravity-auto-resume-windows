@@ -83,11 +83,8 @@
   "check.held": "1c535d8f8ca6bc60",
   "check.held_none": "321c6a3802e26fa1",
   "check.home_current": "7aaf381c1ca1ee7d",
-  "check.home_default": "8a3d21bc632d83dd",
-  "check.home_other": "34b6629fe8f0c461",
   "check.home_row": "acecc566fd332056",
   "check.home_unreadable": "f2ee4afcf6e14622",
-  "check.homes_title": "65a99febe0170542",
   "check.in_hours": "4c7ec2fae223d06e",
   "check.in_minutes": "330d2c064bad6c7d",
   "check.left_out": "f12df5e2bd999ada",
@@ -1251,7 +1248,6 @@
   "why.held": "4508803feec1ffbb",
   "why.held_by_other_session": "50889da370f23e9d",
   "why.home_lock_unavailable": "e60f2ac9602cda25",
-  "why.home_removed": "3d22edcf2c1ae774",
   "why.loaded_state_unknown": "607dba1fb60e3c33",
   "why.no_progress_budget": "17e48fd50be57978",
   "why.notLoaded": "e74b1cd882def00e",
@@ -1308,5 +1304,7 @@
   "ownreport.both": "c45fe3f2234c04d2",
   "ownreport.note": "15d9c267f0cfd2d1",
   "ownreport.copy": "ffedb1c8424a6b44",
-  "ownreport.again": "0042e4c546557dba"
+  "ownreport.again": "0042e4c546557dba",
+  "desktop.agy_missing": "20515ce95a4fa6d5",
+  "panel.compat_refresh": "7ff4a06fd0765f2c"
 }

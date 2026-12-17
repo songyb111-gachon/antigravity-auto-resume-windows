@@ -115,6 +115,13 @@ class ReasonTests(unittest.TestCase):
                          "thread " + THREAD + ": daily submission cap reached; giving up "
                          "on this interruption")
 
+    def test_no_sentence_names_the_program_this_one_was_converted_from(self):
+        for (state, reason), said in logbook._MESSAGES.items():
+            with self.subTest(state=state, reason=reason):
+                self.assertNotIn("codex", said.lower())
+        self.assertIn("Antigravity refused the usage request",
+                      logbook.render(THREAD, "waiting_for_usage", "usage_probe_broken_request"))
+
 
 class PrivacyTests(unittest.TestCase):
     """Saying the reason for every state says nothing that was not already allowed."""

@@ -297,11 +297,11 @@ class AntigravitySource:
             if not ((wanted_needs and category in wanted_needs) or (admissible and category in failures.ADMISSIBLE)):
                 return None
             err_index = meta["step_index"]
-            completed_at = meta["completed_at"]
-            started_at = passed._started_at(parsed, err_index, completed_at)
+            identity_at = meta["identity_at"]
+            started_at = passed._started_at(parsed, err_index, identity_at)
             conv_model = parsed["conversation_model"] if is_default else (step.get("model") or parsed["conversation_model"])
             built = passed._build_record(
-                conversation_id, meta["turn_id"], err_index, started_at, completed_at,
+                conversation_id, meta["turn_id"], err_index, started_at, meta["completed_at"], identity_at,
                 conv_model, parsed["conversation_pool"], {"category": category},
             )
             allowed = wanted_needs | (failures.ADMISSIBLE if admissible else frozenset())
@@ -480,9 +480,9 @@ class AntigravitySource:
         users = [turn for turn in parsed["user_inputs"] if turn["step_index"] == step["user_step_index"]]
         if len(users) != 1 or users[0]["created_at_epoch"] is None:
             raise ValueError("The stopped turn has no matching user step")
-        at = users[0]["created_at_epoch"]
-        if not math.isfinite(at):
+        if not math.isfinite(users[0]["created_at_epoch"]):
             raise ValueError("The stopped turn has no valid time")
+        at = passed.stop_time(step, users[0]["created_at_epoch"])
         classified = errors.classify_error(
             {**step, "summary_cut_off": summary["cut_off"] or summary["killed"],
              "summary_refusal": history.stop_refusal(summary)},
@@ -797,7 +797,11 @@ class AntigravitySource:
         if not self._projection_agrees(summary, parsed) or claim["marker"] in parsed["markers"]:
             return False
         found = self._failure_record_for(thread, parsed, self._effective_classifier(None), summary)
-        return found is not None and all(found[field] == claim[field] for field in ("turn_id", "ordinal", "completed_at"))
+        if found is None or any(found[field] != claim[field] for field in ("turn_id", "ordinal")):
+            return False
+        # By the id, never by `completed_at`: a record of 0.1.0-beta keeps the time of the person's message there.
+        detected = domain_errors.normalize(found)
+        return detected is not None and domain_errors.identify(detected, claim["home_key"]) == claim["interruption_id"]
 
     def _pending_relay_requests(self, booted: float) -> int | None:
         """Count unfinished relay requests created since `booted`, or None when unreadable."""

@@ -312,10 +312,9 @@ def lines(result, now, locale) -> list:
         for pair in result["split"]:
             said.append("  " + t("check.split_row", thread=pair["thread"], other=pair["turns_under"]))
         said.append("")
-    said.append(t("check.desktop_history" if desktop_check else "check.homes_title"))
+    said.append(t("check.desktop_history"))
     for home in result["homes"]:
-        name = (t("check.desktop_home") if desktop_check else t("check.home_default")
-                if home["home"] is None else t("check.home_other", n=str(home["home"])))
+        name = t("check.desktop_home")
         if not home["readable"]:
             said.append("  " + t("check.home_unreadable", home=name))
             continue

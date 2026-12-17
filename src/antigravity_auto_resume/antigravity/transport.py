@@ -28,11 +28,13 @@ class AntigravityBackend:
         *,
         product_home: Path | str | None = None,
         quota_reader: quota.QuotaReader | None = None,
+        agy_exe: Path | None = None,
     ):
         self.home = Path(home) if home is not None else paths.default_home()
         self.product_home = relay.relay_root(product_home).parent
         # One reading of `agy usage --json` serves every record for five minutes (Check 9: run it rarely).
-        self.quota = quota_reader if quota_reader is not None else quota.QuotaReader(cwd=self.product_home)
+        self.quota = quota_reader if quota_reader is not None else quota.QuotaReader(
+            cwd=self.product_home, locate=lambda: quota.agy_path(named=agy_exe))
         # The last outcome returned by the relay and the relay identity it came from, for the watcher's self-check.
         self.last_relay_result: tuple[str, tuple[int, int | float] | None] | None = None
 

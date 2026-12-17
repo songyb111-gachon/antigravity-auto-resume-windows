@@ -68,10 +68,12 @@ def _combined(reset: float | None, live: dict | None, now: float) -> dict:
         return {"available": False, "reset_at": reset, "reason": "quota_stop_reset"}
     if isinstance(live, dict) and live.get("available") in (True, False):
         return {"available": live["available"], "reset_at": live.get("reset_at"), "reason": "live_reading"}
-    if reset is not None:
-        return {"available": True, "reset_at": reset, "reason": "quota_stop_reset"}
     named = live.get("reason") if isinstance(live, dict) else None
-    return {"available": None, "reset_at": None, "reason": named if isinstance(named, str) else "quota_stop_unknown"}
+    named = named if isinstance(named, str) else "quota_stop_unknown"
+    if reset is not None:
+        # With why no live reading said it: for a temporary stop this opens nothing (domain/pools.py pool_usage).
+        return {"available": True, "reset_at": reset, "reason": "quota_stop_reset", "unread": named}
+    return {"available": None, "reset_at": None, "reason": named}
 
 
 def _live_windows(reading: dict) -> list[dict] | None:

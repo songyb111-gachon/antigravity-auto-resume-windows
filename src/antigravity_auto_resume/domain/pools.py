@@ -51,7 +51,7 @@ def pool_ready(usage_snapshot: dict | None, blocked_pool: str | None) -> tuple[b
     return (False, str(reason) if reason else "pool_unavailable")
 
 
-def pool_usage(usage_snapshot: dict | None, blocked_pool: str | None) -> dict:
+def pool_usage(usage_snapshot: dict | None, blocked_pool: str | None, *, live_only: bool = False) -> dict:
     """Project a backend usage reading onto a record's exact blocked quota pool.
 
     For legacy single-pool records (`blocked_pool` empty and no `"pools"` dict in
@@ -59,6 +59,10 @@ def pool_usage(usage_snapshot: dict | None, blocked_pool: str | None) -> dict:
     pool (or the snapshot carries `"pools"`), availability and `reset_at` come ONLY
     from `usage_snapshot["pools"][blocked_pool]` and fail closed when unknown or
     when `ai_credits_safe` is not explicitly True.
+
+    `live_only` is for a record that is no quota stop: an earlier quota stop's reset having passed (antigravity/usage.py
+    `quota_stop_reset`) says nothing of the quota now, so only a live reading opens the pool for it - without one
+    (no `agy`, or a reading that failed) it is unknown, and nothing is sent (the maintainer, 2026-12-13).
     """
     if not isinstance(usage_snapshot, dict):
         return {"available": None, "reset_at": None}
@@ -69,6 +73,9 @@ def pool_usage(usage_snapshot: dict | None, blocked_pool: str | None) -> dict:
     entry = (pools.get(blocked_pool)
              if isinstance(pools, dict) and blocked_pool in KNOWN_POOLS else None)
     reset_at = entry.get("reset_at") if isinstance(entry, dict) else None
+    if ready and live_only and entry.get("reason") == "quota_stop_reset":
+        return {"available": None, "reset_at": None, "pool": blocked_pool,
+                "reason": entry.get("unread") or "quota_stop_reset"}
     if ready:
         return {"available": True, "reset_at": reset_at, "pool": blocked_pool, "reason": reason}
     if (usage_snapshot.get("ai_credits_safe") is True

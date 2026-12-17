@@ -37,7 +37,7 @@ jobs:
     # A green run of dev's own push or dispatch, from this repository, whose head is not a refresh this
     # workflow made. A fork's pull request cannot satisfy head_repository, and a red run the conclusion.
     if: >-
-      github.repository == 'songyb111-gachon/codex-auto-resume-windows' &&
+      github.repository == 'songyb111-gachon/antigravity-auto-resume-windows' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'dev' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
@@ -126,7 +126,7 @@ jobs:
 
   write:
     needs: measure
-    if: github.repository == 'songyb111-gachon/codex-auto-resume-windows' && needs.measure.outputs.refresh == 'yes'
+    if: github.repository == 'songyb111-gachon/antigravity-auto-resume-windows' && needs.measure.outputs.refresh == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

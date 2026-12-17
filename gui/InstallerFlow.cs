@@ -206,6 +206,10 @@ namespace AntigravityAutoResume
         /// Not LeftStoppedLine's start, so the two never read each other's line.
         internal const string StartedAgainLine = "The watcher had ended unexpectedly before this ";
 
+        /// The start of install.ps1's line where Antigravity's `agy` command line was not found: the Finish page then says
+        /// what is not continued without it (desktop.agy_missing).
+        internal const string NoAgyLine = "Without agy, tasks stopped by temporary errors ";
+
         /// The status light for each phase the window shows, in one place (the owner, 2026-10-20: the light is the state
         /// that is true there, in every phase). Only the Dashboard's own states, by its rule (DashboardActions.HeaderLight):
         /// grey "idle" for a watcher not known to be running, a lit state only for one that is.

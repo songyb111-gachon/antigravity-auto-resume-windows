@@ -15,8 +15,8 @@ from __future__ import annotations
 
 from .. import failures, guards, ladder, machine, needsyou
 from ..machine import OBSERVING, TERMINAL, WAITING, WATCHED
-from ..domain.errors import HistoryNotYet, admissible as admissible_failure, detect
-from ..domain import ids, skips
+from ..domain.errors import HistoryNotYet, admissible as admissible_failure, detect, identify
+from ..domain import skips
 from ..domain.plug import DEFER, PACED_AS, Alternative, Point
 from .compaction import COMPACTED
 from .relaxed import UNADMITTED_SECONDS
@@ -59,8 +59,7 @@ class DetectMixin:
         """A failure as this engine's home knows it (v0.6.15-beta): its id derived with the home's key, which
         the default home's never is - so the same turn in two homes is two interruptions."""
         if found is not None and self.home_key:
-            found["interruption_id"] = ids.interruption_id(
-                found["thread_id"], found["turn_id"], found["completed_at"], found["ordinal"], home_key=self.home_key)
+            found["interruption_id"] = identify(found, self.home_key)
         return found
 
     def valid_interruption(self, row):
