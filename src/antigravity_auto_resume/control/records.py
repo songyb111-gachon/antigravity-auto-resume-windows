@@ -116,13 +116,25 @@ class RecordsMixin:
             checked = store.usage_checks_shown(time.time() - 86400)
         except Exception:
             checked = {}
+        # The names of all of them from one read of Antigravity's records, never one read a record: an open Dashboard
+        # lists every saved recovery again every few seconds.
+        named = None
+        if desktop_key is not None:
+            named = {}
+            if any(row.get("home_key") == desktop_key for row in rows):
+                try:
+                    named = source.identities()
+                except Exception:
+                    named = {}
         listed = []
         for row in rows:
             identity = {}
-            reader = source if desktop_key is None or row.get("home_key") == desktop_key else None
-            if reader is not None:
+            if named is not None:
+                if row.get("home_key") == desktop_key:
+                    identity = named.get(row["thread_id"]) or {}
+            elif source is not None:
                 try:
-                    identity = reader.identity(row["thread_id"]) or {}
+                    identity = source.identity(row["thread_id"]) or {}
                 except Exception:
                     identity = {}
             item = describe_record(row, enabled=settings_row["enabled"],

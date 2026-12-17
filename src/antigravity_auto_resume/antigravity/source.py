@@ -546,7 +546,15 @@ class AntigravitySource:
 
     def identity(self, thread_id: str) -> dict:
         """Return display labels (`name`, `project`) from `conversation_summaries.db`."""
-        row = self._conversation_row(thread_id, include_subagents=False)
+        return self._labels(self._conversation_row(thread_id, include_subagents=False))
+
+    def identities(self) -> dict:
+        """`identity` of every conversation there is, by its id, from one read of `conversation_summaries.db`: for a
+        list of records, which would open that file again for each of them. One that is not here has no labels."""
+        return {row["conversation_id"]: self._labels(row) for row in self.conversations(include_subagents=False)}
+
+    @staticmethod
+    def _labels(row: dict | None) -> dict:
         if row is None:
             return {"name": None, "project": None}
         ws_path = _first_workspace_path(row.get("workspace_uris"))
