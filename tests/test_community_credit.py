@@ -4,7 +4,7 @@ A report that says `"credit": true` adds its pull request's author - the login t
 community_check holds equal to the report's folder - to docs/CONTRIBUTORS.md and README.md's thanks line on main, and
 to their Korean twins on dev, once per person, in a fixed sentence. Each rule here fails with that rule reverted:
 default off writes nothing; the login is the author's, never the file's; nothing a report says can reach the
-documents; a person is credited once; a bot and the owner never; whatever stops a filing stops its credit; a withdrawal
+documents; a person is credited once; a bot and the maintainer never; whatever stops a filing stops its credit; a withdrawal
 leaves a credit as it is; and the workflow's write step takes a credit only in the planner's shape.
 
 Scratch worlds of tests/test_community_file.py: no network, no GitHub.
@@ -18,7 +18,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 
 import test_community_file as base  # noqa: E402
@@ -90,12 +90,12 @@ def credit_world(root) -> World:
     world = World(root)
     main = commit(world.origin, world.base, {"README.md": THANKS.encode("utf-8"),
                                              filer.CONTRIBUTORS: CONTRIBUTORS.encode("utf-8"),
-                                             filer.KO_BRANCH: mapping()}, "docs", date="2026-09-20T12:00:00Z")
+                                             filer.KO_BRANCH: mapping()}, "docs", date="2026-12-20T12:00:00Z")
     git(world.origin, "update-ref", "refs/heads/main", main)
     dev = commit(world.origin, main, {"docs/GUIDE.ko.md": "# 안내\n".encode("utf-8"),
                                       filer.THANKS_KO: THANKS_KO.encode("utf-8"),
                                       filer.CONTRIBUTORS_KO: CONTRIBUTORS_KO.encode("utf-8")},
-                 "Korean", date="2026-09-21T00:00:00Z")
+                 "Korean", date="2026-12-21T00:00:00Z")
     git(world.origin, "update-ref", "refs/heads/dev", dev)
     world.base, world.dev = main, dev
     return world
@@ -161,7 +161,7 @@ class FilingCreditTests(CreditCase):
         self.assertEqual(self.changed(), sorted([reader.canonical_path("User7", VERSION), filer.INDEX, filer.README,
                                                  filer.COUNTS, filer.CONTRIBUTORS, "README.md", filer.KO_BRANCH]))
         contributors = self.tip(filer.CONTRIBUTORS)
-        line = "- [@User7](https://github.com/User7) reported compatibility on Codex %s." % VERSION
+        line = "- [@User7](https://github.com/User7) reported compatibility on Antigravity %s." % VERSION
         self.assertEqual(contributors.count(line), 1)
         # At the end of the list of people, before the next section.
         self.assertLess(contributors.index("[@kano0222]"), contributors.index(line))
@@ -190,7 +190,7 @@ class FilingCreditTests(CreditCase):
         for login in hostile:
             with self.subTest(login=login):
                 self.assertEqual(filer.credit_files(show, login, VERSION), {})
-        for version in ("codex-cli 0.1.0\n- [@evil](x)", "0.1.0", "codex-cli 0.1.0 <b>", "codex-cli 01.0.0"):
+        for version in ("2.38.0\n- [@evil](x)", "codex-cli 2.38.0", "2.38.0 <b>", "02.38.0"):
             with self.subTest(version=version):
                 self.assertEqual(filer.credit_files(show, "User7", version), {})
         report = credited(note="# heading\n<img src=x>\n[link](y)")
@@ -200,17 +200,47 @@ class FilingCreditTests(CreditCase):
             self.assertNotIn("heading", self.tip(name))
             self.assertNotIn("<img", self.tip(name))
 
+    def test_a_readme_that_names_nobody_is_left_as_it_is(self):
+        """This repository's README points at the contributors list and thanks nobody by name, so a credit is the one
+        line in the list (and its reviewed digest). A thanks line the planner cannot read is still no credit at all."""
+        shipped = (ROOT / "README.md").read_text(encoding="utf-8")
+        listed = (ROOT / filer.CONTRIBUTORS).read_text(encoding="utf-8")
+        show = {filer.CONTRIBUTORS: listed.encode("utf-8"), "README.md": shipped.encode("utf-8")}.get
+        files = filer.credit_files(show, "User7", VERSION)
+        self.assertEqual(list(files), [filer.CONTRIBUTORS])
+        self.assertIn("- [@User7](https://github.com/User7) reported compatibility on Antigravity 2.38.0.\n",
+                      files[filer.CONTRIBUTORS].decode("utf-8"))
+        for odd in (THANKS + THANKS, "# Tool\n\nThanks to all of you among them;\n"):
+            show = {filer.CONTRIBUTORS: CONTRIBUTORS.encode(), "README.md": odd.encode()}.get
+            self.assertEqual(filer.credit_files(show, "User7", VERSION), {})
+
+    def test_dev_with_no_korean_documents_takes_the_credit(self):
+        """This repository's dev has no Korean twin today: the credit comes over as main has it, and nothing waits."""
+        self.world.on_dev({filer.CONTRIBUTORS_KO: None, filer.THANKS_KO: None})
+        self.world.pr(7, credited())
+        self.world.plan()
+        merge = (self.world.out / "dev").read_text(encoding="utf-8").split()[1]
+        self.assertIn("[@User7]", self.world.show(merge, filer.CONTRIBUTORS).decode("utf-8"))
+        self.assertIsNone(self.world.show(merge, filer.CONTRIBUTORS_KO))
+
+    def test_dev_with_half_its_korean_documents_is_left_for_the_maintainer(self):
+        self.world.on_dev({filer.THANKS_KO: None})
+        self.world.pr(7, credited())
+        planner = self.world.plan()
+        self.assertEqual((self.world.out / "dev").read_text(encoding="utf-8"), "")
+        self.assertTrue(any("Korean documents" in line for line in planner.summary), planner.summary)
+
     def test_a_person_is_credited_once(self):
         self.world.filed_by_hand(credited(), reporter_id=507, number=6)
         show = {filer.CONTRIBUTORS: self.world.show("refs/heads/main", filer.CONTRIBUTORS, self.world.origin),
                 "README.md": THANKS.encode()}.get
         once = filer.credit_files(show, "User7", VERSION)
         twice_show = {name: data for name, data in once.items()}
-        self.assertEqual(filer.credit_files(lambda name: twice_show.get(name), "user7", "codex-cli 0.156.0"), {})
+        self.assertEqual(filer.credit_files(lambda name: twice_show.get(name), "user7", "2.39.0"), {})
         self.assertEqual(filer.credit_files({filer.CONTRIBUTORS: CONTRIBUTORS.encode(),
                                              "README.md": THANKS.encode()}.get, "KANO0222", VERSION), {})
 
-    def test_a_bot_or_the_owner_is_never_credited(self):
+    def test_a_bot_or_the_maintainer_is_never_credited(self):
         for login in ("songyb111-gachon", "SONGYB111-GACHON", "github-actions[bot]", "dependabot[bot]"):
             with self.subTest(login=login):
                 self.assertFalse(filer.credit_login(login))
@@ -244,7 +274,7 @@ class FilingCreditTests(CreditCase):
         self.planned_world()
         merge = (self.world.out / "dev").read_text(encoding="utf-8").split()[1]
         korean = self.world.show(merge, filer.CONTRIBUTORS_KO).decode("utf-8")
-        self.assertIn("- [@User7](https://github.com/User7) 님은 Codex %s에서 호환성을 보고해 주셨습니다." % VERSION, korean)
+        self.assertIn("- [@User7](https://github.com/User7) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION, korean)
         self.assertIn("[@kano0222](https://github.com/kano0222), [@User7](https://github.com/User7) 님 등)",
                       self.world.show(merge, filer.THANKS_KO).decode("utf-8"))
         for name in (filer.CONTRIBUTORS, "README.md", filer.KO_BRANCH):
@@ -291,13 +321,13 @@ class WriteStepCreditTests(CreditCase):
         self.assertEqual(self.world.main(), before)
 
     def test_a_credit_for_another_login_is_refused(self):
-        line = "- [@Mallory](https://github.com/Mallory) reported compatibility on Codex %s." % VERSION
+        line = "- [@Mallory](https://github.com/Mallory) reported compatibility on Antigravity %s." % VERSION
         self.tampered({filer.CONTRIBUTORS: CONTRIBUTORS.replace("## A note", line + "\n\n## A note").encode("utf-8")})
         self.assertRefused("a credit is not")
 
     def test_a_credit_for_a_report_that_did_not_choose_it_is_refused(self):
         """The W7 review's C1: the report says nothing of credit (or says false), and the plan credits it anyway."""
-        line = "- [@User7](https://github.com/User7) reported compatibility on Codex %s." % VERSION
+        line = "- [@User7](https://github.com/User7) reported compatibility on Antigravity %s." % VERSION
         contributors = CONTRIBUTORS.replace("\n\n## A note", "\n" + line + "\n\n## A note")
         thanks = THANKS.replace("and [@kano0222](https://github.com/kano0222) among them;",
                                 ", [@kano0222](https://github.com/kano0222) and [@User7](https://github.com/User7) "
@@ -366,7 +396,7 @@ class WriteStepCreditTests(CreditCase):
         self.assertDevRefused("dev's credit names no one this run credited")
 
     def test_a_korean_contributors_line_for_someone_this_run_did_not_credit_is_refused(self):
-        line = "- [@User8](https://github.com/User8) 님은 Codex %s에서 호환성을 보고해 주셨습니다." % VERSION
+        line = "- [@User8](https://github.com/User8) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         self.world.filed_by_hand(sample(login="User8", failed=True), reporter_id=508, number=8)
         korean = CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + line + "\n\n## AI")
         self.forged_dev({filer.CONTRIBUTORS_KO: korean.encode("utf-8")})
@@ -374,7 +404,7 @@ class WriteStepCreditTests(CreditCase):
 
     def test_a_credit_for_someone_listed_already_is_refused(self):
         """The W7 review's C3: kano0222 is listed; a report from Kano0222 chose credit, and the plan lists them again."""
-        line = "- [@Kano0222](https://github.com/Kano0222) reported compatibility on Codex %s." % VERSION
+        line = "- [@Kano0222](https://github.com/Kano0222) reported compatibility on Antigravity %s." % VERSION
         contributors = CONTRIBUTORS.replace("\n\n## A note", "\n" + line + "\n\n## A note")
         self.world.pr(7, credited(login="Kano0222"), login="Kano0222")
         self.world.plan()
@@ -396,15 +426,15 @@ class WriteStepCreditTests(CreditCase):
         listed = "- [@user7](https://github.com/user7) 님은 문제를 알렸습니다."
         self.world.on_dev({filer.CONTRIBUTORS_KO: CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + listed + "\n\n## AI")
                            .encode("utf-8")})
-        line = "- [@User7](https://github.com/User7) 님은 Codex %s에서 호환성을 보고해 주셨습니다." % VERSION
+        line = "- [@User7](https://github.com/User7) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         korean = CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + listed + "\n" + line + "\n\n## AI")
         self.forged_dev({filer.CONTRIBUTORS_KO: korean.encode("utf-8")})
         self.assertDevRefused("dev's credit names someone the document lists already")
 
-    def test_a_korean_credit_for_the_owner_is_refused(self):
-        """The W7 review's C4: the English step refuses the owner; the Korean ones do too, by their own check."""
-        owner = "- [@songyb111-gachon](https://github.com/songyb111-gachon) 님은 Codex %s에서 호환성을 보고해 주셨습니다." % VERSION
-        user = "- [@User7](https://github.com/User7) 님은 Codex %s에서 호환성을 보고해 주셨습니다." % VERSION
+    def test_a_korean_credit_for_the_maintainer_is_refused(self):
+        """The W7 review's C4: the English step refuses the maintainer; the Korean ones do too, by their own check."""
+        owner = "- [@songyb111-gachon](https://github.com/songyb111-gachon) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
+        user = "- [@User7](https://github.com/User7) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         for name, data in (
                 (filer.CONTRIBUTORS_KO, CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + user + "\n" + owner + "\n\n## AI")),
                 (filer.THANKS_KO, THANKS_KO.replace(" 님 등)", ", [@User7](https://github.com/User7), "
@@ -412,7 +442,7 @@ class WriteStepCreditTests(CreditCase):
             with self.subTest(name):
                 self.setUp()
                 self.forged_dev({name: data.encode("utf-8")}, shared=True)
-                self.assertDevRefused("dev's credit names the owner or a bot")
+                self.assertDevRefused("dev's credit names the maintainer or a bot")
 
     def test_a_language_map_change_beyond_a_digest_is_refused(self):
         changed = json.loads(mapping())

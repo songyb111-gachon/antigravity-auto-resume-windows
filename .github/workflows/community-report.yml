@@ -1,8 +1,8 @@
 name: community report
 
 # Someone else's compatibility report arrives as a pull request that adds one file under
-# docs/evidence/community/<their login>/, written by codex-compat-reporter. This judges it as
-# data: build/community_check.py says which rules it holds to.
+# docs/evidence/community/<their login>/, made from the product's own report (docs/CONTRIBUTING.md).
+# This judges it as data: build/community_check.py says which rules it holds to.
 #
 # pull_request_target, because under pull_request the workflow file would come from the pull
 # request itself, and a fork could rewrite the check it is judged by. Here the definition is
@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   judge:
+    # Only in the public repository, where the reports come in.
+    if: github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

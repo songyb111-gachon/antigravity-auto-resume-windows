@@ -45,9 +45,9 @@ ISO = re.compile(r"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
 
 
 def receiver():
-    """build/community_report.py, the project's own reader of a report as it arrives."""
+    """codex_community_report.py: the reader of a report as it arrives, Codex Auto Resume's own, frozen."""
     spec = importlib.util.spec_from_file_location("community_report_for_reader_tests",
-                                                  fixtures.ROOT / "build" / "community_report.py")
+                                                  fixtures.ROOT / "advanced" / "tests" / "codex_community_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -19,20 +19,23 @@ from pathlib import Path
 import sys
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build"))
 
 import community_report as reader  # noqa: E402
-from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
-from antigravity_auto_resume_advanced.codex.legacy.compat import reported as product_reported  # noqa: E402
+from antigravity_auto_resume.compat import desktopdata, reported as product_reported  # noqa: E402
 from antigravity_auto_resume.domain import vocabulary as words  # noqa: E402
+from antigravity_auto_resume.domain.compat_vocabulary import Capability  # noqa: E402
+from antigravity_auto_resume.ownreport import document, evidence  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures"
-SAMPLE = FIXTURES / "community" / "codex-cli-0.155.0-alpha.9.2.json"
+SAMPLE = FIXTURES / "community" / "antigravity-2.38.0.json"
 CASES = json.loads((FIXTURES / "reported_cases.json").read_text(encoding="utf-8"))["cases"]
-NOW = calendar.timegm((2026, 9, 25, 0, 0, 0))
-RELEASES = {"v0.6.0": calendar.timegm((2026, 9, 12, 0, 0, 0)), "v0.6.9": calendar.timegm((2026, 9, 22, 20, 27, 0)),
-            "v0.6.10-alpha": calendar.timegm((2026, 9, 24, 20, 55, 0))}
+NOW = calendar.timegm((2026, 12, 25, 0, 0, 0))
+RELEASES = {"v0.1.0-alpha": calendar.timegm((2026, 12, 14, 0, 0, 0)),
+            "v0.1.0-beta": calendar.timegm((2026, 12, 15, 0, 0, 0)),
+            "v0.1.0": calendar.timegm((2026, 12, 22, 20, 27, 0)),
+            "v0.1.1-alpha": calendar.timegm((2026, 12, 24, 20, 55, 0))}
 HOSTILE = "::error::pwned%0A\r\n<script>"
 
 
@@ -54,7 +57,7 @@ def refusals(change, **options):
 def with_records(records) -> dict:
     """The sample, carrying exactly these records and nothing that counts them."""
     report = sample()
-    start = calendar.timegm((2026, 9, 21, 0, 0, 0))
+    start = calendar.timegm((2026, 12, 21, 0, 0, 0))
     report["records"] = []
     for number, (delivered, state) in enumerate(records):
         detected = start + number * 3600
@@ -82,7 +85,7 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(inspect(kept)[1], [])
         self.assertEqual(kept["note"], reader.OURS["note"])
         self.assertEqual(kept["attribution"]["rule"], reader.OURS["rule"])
-        self.assertEqual(kept["recorded_by"], reader.OURS["recorded_by"] % ("codex-compat-reporter", "1.1.0"))
+        self.assertEqual(kept["recorded_by"], reader.OURS["recorded_by"] % ("antigravity-auto-resume", "0.1.0"))
         self.assertEqual(reader.filed_copy(kept), kept)
 
     def test_the_words_are_the_products_own_and_other(self):
@@ -90,7 +93,9 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(reader.REASONS, frozenset(words.ReasonCode) | {"other"})
         self.assertEqual(reader.CATEGORIES, frozenset(words.FailureCategory) | {"other"})
         self.assertEqual(reader.TURN_STATUSES, frozenset(words.TurnStatus))
-        self.assertLessEqual(set(reader.REPORTABLE), set(compat.CAPABILITIES))
+        self.assertLessEqual(set(reader.REPORTABLE), set(Capability))
+        self.assertEqual(reader.REPORTABLE, evidence.REPORTABLE)
+        self.assertEqual(reader.GATE, evidence.GATE)
         self.assertEqual(len(reader.REPORTABLE), 10)
         self.assertLessEqual(set(reader.GATE), set(reader.REPORTABLE))
         self.assertLessEqual(reader.WORKED | reader.FAILED, reader.STATES)
@@ -163,11 +168,12 @@ class RefusalTests(unittest.TestCase):
         self.assertRefused(refusals(lambda r: r["capabilities"]["usage_probe"].update(x=1)),
                            "capabilities.usage_probe: its keys")
         self.assertRefused(refusals(lambda r: r["local_checks"].pop("covers")), "local_checks: its keys")
-        self.assertRefused(refusals(lambda r: r.update(format="codex-auto-resume-compat-evidence/2")), "format is not")
+        for other in ("antigravity-auto-resume-compat-evidence/2", "codex-auto-resume-compat-evidence/1", document.FORMAT):
+            self.assertRefused(refusals(lambda r: r.update(format=other)), "format is not")
 
     def test_only_the_ten_capabilities(self):
-        """A report names the ten a record can exercise and no other (codex-compat-reporter 1.0.0 once
-        wrote queue_withdraw and transient_classification)."""
+        """A report names the ten a record can exercise and no other (not
+        queue_withdraw or transient_classification, which the product knows too)."""
         def extra(report):
             report["capabilities"]["queue_withdraw"] = dict(report["capabilities"]["usage_probe"])
         self.assertRefused(refusals(extra), "not the ten capabilities")
@@ -183,31 +189,32 @@ class RefusalTests(unittest.TestCase):
         self.assertRefused(refusals(lambda r: r.update(verdict="GREAT")), "verdict")
         self.assertRefused(refusals(lambda r: r["capabilities"]["usage_probe"].update(level="REPORTED")),
                            "usage_probe.level")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(progress_items={"x": 1})), "progress_items")
+        self.assertRefused(refusals(lambda r: r["records"][0].update(progress_items={"fileChange": 1})),
+                           "progress_items is not null")
         self.assertEqual(refusals(lambda r: r["records"][0].update(state="other", reason="other")), [])
 
     def test_the_times(self):
-        self.assertRefused(refusals(lambda r: r.update(recorded_at="2026-09-22 21:33:35")), "recorded_at is not")
+        self.assertRefused(refusals(lambda r: r.update(recorded_at="2026-12-22 21:33:35")), "recorded_at is not")
         self.assertRefused(refusals(lambda r: r.update(recorded_at="2026-9-22T21:33:35Z")), "recorded_at is not")
-        self.assertRefused(refusals(lambda r: r.update(recorded_at="2026-09-27T00:00:00Z")), "recorded_at is in the future")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(detected_at="2026-09-01T00:00:00Z")),
+        self.assertRefused(refusals(lambda r: r.update(recorded_at="2026-12-27T00:00:00Z")), "recorded_at is in the future")
+        self.assertRefused(refusals(lambda r: r["records"][0].update(detected_at="2026-12-01T00:00:00Z")),
                            "before this project existed")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(outcome_at="2026-09-21T05:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["records"][0].update(outcome_at="2026-12-21T05:00:00Z")),
                            "records[1]: detected_at, outcome_at are out of order")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(delivered_at="2026-09-21T05:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["records"][0].update(delivered_at="2026-12-21T05:00:00Z")),
                            "records[1]: detected_at, delivered_at are out of order")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(outcome_at="2026-09-21T09:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["records"][0].update(outcome_at="2026-12-21T09:00:00Z")),
                            "records[1]: delivered_at, outcome_at are out of order")
-        self.assertRefused(refusals(lambda r: r["records"][3].update(detected_at="2026-09-23T00:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["records"][3].update(detected_at="2026-12-23T00:00:00Z")),
                            "records[4].detected_at is after the report was written")
-        self.assertRefused(refusals(lambda r: r["local_checks"].update(last="2026-09-23T00:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["local_checks"].update(last="2026-12-23T00:00:00Z")),
                            "local_checks.last is after the report was written")
-        self.assertRefused(refusals(lambda r: r["local_checks"].update(first="2026-09-21T18:00:00Z")),
+        self.assertRefused(refusals(lambda r: r["local_checks"].update(first="2026-12-21T18:00:00Z")),
                            "first is after last")
         self.assertRefused(refusals(lambda r: r["local_checks"].update(reports=0)), "exactly when a check passed")
         self.assertRefused(refusals(lambda r: r["local_checks"].update(first=None)), "exactly when a check passed")
         self.assertRefused(refusals(lambda r: r["capabilities"]["usage_probe"].update(
-            last_confirmed="2026-09-24T00:00:00Z")), "last_confirmed is after the report was written")
+            last_confirmed="2026-12-24T00:00:00Z")), "last_confirmed is after the report was written")
 
     def test_the_counts(self):
         self.assertRefused(refusals(lambda r: r["local_checks"].update(reports=-1)), "local_checks.reports")
@@ -217,8 +224,6 @@ class RefusalTests(unittest.TestCase):
         self.assertRefused(refusals(lambda r: r["capabilities"]["usage_probe"].update(confirmed=4, missed=1)),
                            "more judgements than the report has records")
         self.assertRefused(refusals(lambda r: r["records"][0].update(gates_passed=14)), "gates_passed")
-        self.assertRefused(refusals(lambda r: r["records"][0].update(progress_items={"fileChange": 1.5})),
-                           "progress_items")
 
     def test_at_most_500_records(self):
         def many(report):
@@ -234,21 +239,31 @@ class RefusalTests(unittest.TestCase):
     def test_the_fingerprint(self):
         """The setup that measured, each part one that could have written this file."""
         cases = {
-            "codex_version is not a Codex version": [
-                lambda r: r.update(codex_version="codex-cli 0.155.0-beta.1"),
-                lambda r: r.update(codex_version="0.155.0"),
-                lambda r: r.update(codex_version="codex-cli 0.155.0.lock")],
-            "reporter.tool is not": [lambda r: r["reporter"].update(tool="my-own-tool")],
-            "reporter.tool_version": [lambda r: r["reporter"].update(tool_version="1.1"),
-                                      lambda r: r["reporter"].update(tool_version="0.9.0")],
-            "v0.6.0 or later": [lambda r: r["reporter"].update(product_version="0.5.7"),
-                                lambda r: r["reporter"].update(product_version="v0.6.9"),
-                                # A number the version rule does not give (tests/test_version_rule.py).
-                                lambda r: r["reporter"].update(product_version="0.6.11-beta.1"),
-                                lambda r: r["reporter"].update(product_version="0.6.11-beta.02")],
-            "not one of this repository's releases": [lambda r: r["reporter"].update(product_version="0.6.99")],
+            "antigravity_version is not an Antigravity Desktop version": [
+                lambda r: r.update(antigravity_version="codex-cli 0.155.0"),
+                lambda r: r.update(antigravity_version="Antigravity 2.38.0"),
+                lambda r: r.update(antigravity_version="2.38"),
+                lambda r: r.update(antigravity_version="2.38.0-beta"),
+                lambda r: r.update(antigravity_version="2.38.65536"),
+                lambda r: r.update(antigravity_version="2.38.0.lock")],
+            "reporter.tool is not": [lambda r: r["reporter"].update(tool="my-own-tool"),
+                                     lambda r: r["reporter"].update(tool="codex-compat-reporter")],
+            "reporter.tool_version is not the product_version": [
+                lambda r: r["reporter"].update(tool_version="1.1.0"),
+                lambda r: r["reporter"].update(tool_version=None)],
+            "not a release of this product": [
+                lambda r: r["reporter"].update(product_version="v0.1.0"),
+                # A number the version rule does not give (tests/test_version_rule.py).
+                lambda r: r["reporter"].update(product_version="0.1.1-beta.1"),
+                lambda r: r["reporter"].update(product_version="0.1.1-beta.02")],
+            "the first comes after v0.1.0-beta": [
+                lambda r: r["reporter"].update(product_version="0.0.9"),
+                lambda r: r["reporter"].update(product_version="0.1.0-alpha"),
+                lambda r: r["reporter"].update(product_version="0.1.0-alpha.2"),
+                lambda r: r["reporter"].update(product_version="0.1.0-beta")],
+            "not one of this repository's releases": [lambda r: r["reporter"].update(product_version="0.6.26")],
             "not released yet when the report was written": [
-                lambda r: r["reporter"].update(product_version="0.6.10-alpha")],
+                lambda r: r["reporter"].update(product_version="0.1.1-alpha")],
             "reporter.windows": [lambda r: r["reporter"].update(windows="6.1.7601"),
                                  lambda r: r["reporter"].update(windows="10.0.9200"),
                                  lambda r: r["reporter"].update(windows="10.0.26200.1")],
@@ -260,18 +275,28 @@ class RefusalTests(unittest.TestCase):
 
     def test_a_version_has_one_spelling(self):
         """The product orders these as the version on the right, so each would file it again under
-        another name: 0.1.0 three times from one login, beside the one-per-version rule."""
-        for spelling, canonical in (("codex-cli 00.155.0", "codex-cli 0.155.0"),
-                                    ("codex-cli 0.0155.0", "codex-cli 0.155.0"),
-                                    ("codex-cli 0.155.0-alpha.09.2", "codex-cli 0.155.0-alpha.9.2"),
-                                    ("codex-cli 0.155.0-alpha.9.0", "codex-cli 0.155.0-alpha.9")):
+        another name: 2.38.0 three times from one login, beside the one-per-version rule."""
+        for spelling, canonical in (("02.38.0", "2.38.0"), ("2.038.0", "2.38.0"), ("2.38.0.0", "2.38.0"),
+                                    ("2.38.0.04", "2.38.0.4")):
             with self.subTest(spelling):
                 self.assertEqual(reader.canonical_version(spelling), canonical)
-                self.assertFalse(reader.engine_version(spelling))
-                self.assertTrue(reader.engine_version(canonical))
-                self.assertRefused(refusals(lambda r: r.update(codex_version=spelling)), "no leading zero")
-        self.assertIsNone(reader.canonical_version("codex-cli latest"))
-        self.assertEqual(reader.canonical_version("codex-cli 0.155.0-alpha.0"), "codex-cli 0.155.0-alpha.0")
+                self.assertFalse(reader.desktop_version(spelling))
+                self.assertTrue(reader.desktop_version(canonical))
+                self.assertRefused(refusals(lambda r: r.update(antigravity_version=spelling)), "no leading zero")
+        for other in ("latest", "2.38", "2.38.0.1.2", "2.38.70000", "2.38.0\n", "\u0662.38.0", None, 2.38):
+            self.assertIsNone(reader.canonical_version(other), other)
+            self.assertFalse(reader.desktop_version(other), other)
+
+    def test_every_version_it_takes_is_one_the_product_reads(self):
+        """The grammar is the product's: what its data and its counts file name versions by, and the one spelling
+        its own report writes (compat/desktopdata.py VERSION_KEY, ownreport/evidence.py canonical_version)."""
+        for version in ("2.38.0", "2.38.0.4", "0.0.1", "65535.65535.65535.65535"):
+            with self.subTest(version):
+                self.assertTrue(reader.desktop_version(version))
+                self.assertTrue(desktopdata.VERSION_KEY.fullmatch(version))
+                self.assertEqual(evidence.canonical_version(version), version)
+        ordered = ["2.9.0", "2.10.0", "2.38.0", "2.38.0.4", "2.38.1", "3.0.0"]
+        self.assertEqual(sorted(reversed(ordered), key=reader.version_key), ordered)
 
     def test_a_login_windows_keeps_for_a_device_is_refused(self):
         for login in ("nul", "NUL", "Con", "aux", "prn", "com0", "COM9", "lpt1"):
@@ -283,21 +308,28 @@ class RefusalTests(unittest.TestCase):
             self.assertTrue(reader.login_name(login), login)
 
     def test_a_numbered_pre_release_is_a_release_of_this_product(self):
-        """A stage's later pre-release (v0.6.11-beta.2) is published like any other, and a report
+        """A stage's later pre-release (v0.1.1-beta.2) is published like any other, and a report
         made with it counts once it exists."""
-        change = lambda r: r["reporter"].update(product_version="0.6.11-beta.2")  # noqa: E731
-        self.assertEqual(refusals(change, releases=dict(RELEASES, **{"v0.6.11-beta.2": RELEASES["v0.6.0"]})), [])
+        def change(report):
+            report["reporter"].update(product_version="0.1.1-beta.2", tool_version="0.1.1-beta.2")
+        self.assertEqual(refusals(change, releases=dict(RELEASES, **{"v0.1.1-beta.2": RELEASES["v0.1.0"]})), [])
         self.assertRefused(refusals(change), "not one of this repository's releases")
 
+    def test_releases_are_in_the_products_own_order(self):
+        order = ["0.1.0-alpha", "0.1.0-alpha.2", "0.1.0-beta", "0.1.0-beta.2", "0.1.0-beta.10", "0.1.0", "0.1.1-alpha"]
+        self.assertEqual(sorted(reversed(order), key=reader.product_key), order)
+        self.assertIsNone(reader.product_key("0.1.0-rc.1"))
+
     def test_the_release_rule_is_only_skipped_when_no_releases_are_given(self):
-        change = lambda r: r["reporter"].update(product_version="0.6.99")  # noqa: E731
+        def change(report):
+            report["reporter"].update(product_version="0.6.26", tool_version="0.6.26")
         self.assertEqual(refusals(change, releases=None), [])
         self.assertTrue(refusals(change, releases={}))
 
     def test_nothing_the_file_says_is_repeated(self):
         """A refusal names a field of the format, never a value from the file: a hostile value is not
         echoed, so it cannot become a workflow command in the check's output."""
-        changes = [lambda r: r.update(codex_version=HOSTILE), lambda r: r.update(verdict=HOSTILE),
+        changes = [lambda r: r.update(antigravity_version=HOSTILE), lambda r: r.update(verdict=HOSTILE),
                    lambda r: r.update(recorded_at=HOSTILE), lambda r: r["reporter"].update(windows=HOSTILE),
                    lambda r: r["reporter"].update(github_login=HOSTILE),
                    lambda r: r["reporter"].update(product_version=HOSTILE),
@@ -313,50 +345,52 @@ class RefusalTests(unittest.TestCase):
 
 
 class ProductWrittenTests(unittest.TestCase):
-    """From v0.6.14 the product writes a report itself, in the advanced edition's Dashboard
-    (advanced/src/antigravity_auto_resume_advanced/report/): the same format from the same records, naming
-    itself as the tool, with its own version as the tool's. codex-compat-reporter's reports are read
-    as before."""
+    """The body of a report is the product's own (src/antigravity_auto_resume/ownreport/), word for word: what the
+    Dashboard's report says of one version, in the envelope docs/CONTRIBUTING.md has a person write."""
 
-    WITH_BETA = dict(RELEASES, **{"v0.6.14-beta": RELEASES["v0.6.0"], "v0.6.13": RELEASES["v0.6.0"],
-                               "v0.6.12": RELEASES["v0.6.0"]})
+    LOG = ["[2026-12-22 %02d:00:00] compatibility: COMPATIBLE for Desktop 2.38.0 (default, sequence 1)" % hour
+           for hour in (1, 9)]
 
-    def written_by_the_product(self, version="0.6.14-beta", tool_version=None) -> dict:
-        report = sample()
-        report["reporter"].update(tool=reader.PRODUCT_TOOL, tool_version=tool_version or version,
-                                  product_version=version)
-        return report
+    def body(self):
+        detected = evidence.moment(calendar.timegm((2026, 12, 22, 3, 0, 0)))
+        row = {"detected_at": detected, "resumed_at": detected + 60, "outcome_at": detected + 600,
+               "submitted_at": detected + 30, "reset_at": detected + 10, "category": "usage_limit", "state": "recovered",
+               "last_error": "progress_observed", "recovery_turn_status": "completed",
+               "gate_eval": json.dumps({str(name): ["pass", None] for name in words.GateName})}
+        lines = evidence.log_lines(["\n".join(self.LOG)])
+        self.assertEqual(len(lines), 2)
+        return evidence.body("2.38.0", [row], lines, None, [None])
 
-    def test_a_report_the_product_wrote_itself_is_read_and_filed_under_its_name(self):
-        report = self.written_by_the_product()
-        found, refused, recomputed = inspect(report, releases=self.WITH_BETA)
+    def envelope(self) -> dict:
+        """The JSON block of docs/CONTRIBUTING.md's "Sending a compatibility report", as a person fills it in."""
+        text = (ROOT / "docs" / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        section = text.split("## Sending a compatibility report\n", 1)[1].split("\n## ", 1)[0]
+        blocks = section.split("```json\n")[1:]
+        self.assertEqual(len(blocks), 1, "one template, so there is one way to write the file")
+        return json.loads(blocks[0].split("```", 1)[0])
+
+    def test_the_documented_file_with_the_products_own_body_is_accepted(self):
+        report = self.envelope()
+        body = self.body()
+        self.assertLessEqual(set(document.BODY_KEYS), set(report))
+        report.update(body)
+        report["recorded_at"] = "2026-12-23T00:00:00Z"
+        found, refused, recomputed = inspect(report, author=report["reporter"]["github_login"])
         self.assertEqual((refused, recomputed), ([], []))
-        kept = reader.filed_copy(found)
-        self.assertEqual(kept["recorded_by"], reader.OURS["recorded_by"] % ("codex-auto-resume", "0.6.14-beta"))
-        self.assertEqual(inspect(kept, releases=self.WITH_BETA)[1], [])
-        self.assertEqual(reader.TOOLS, ("codex-compat-reporter", "codex-auto-resume"))
+        self.assertEqual(reader.graded(found), evidence.graded(body["records"]))
+        self.assertTrue(reader.graded(found)["worked"])
 
-    def test_the_products_tool_version_is_its_own_version_from_v0_6_14(self):
-        cases = {"reporter.tool_version is not the product_version": [
-                     self.written_by_the_product(tool_version="0.6.14"),
-                     self.written_by_the_product(tool_version="1.5.0")],
-                 "before v0.6.14": [self.written_by_the_product("0.6.13")]}
-        for fragment, reports in cases.items():
-            for report in reports:
-                with self.subTest(fragment, reporter=report["reporter"]):
-                    found = inspect(report, releases=self.WITH_BETA)[1]
-                    self.assertTrue(any(fragment in line for line in found), found)
-        mixed = sample()
-        mixed["reporter"].update(tool_version="0.6.9")
-        self.assertTrue(any("not a release of codex-compat-reporter" in line for line in inspect(mixed)[1]),
-                        "the reporter's own version rule is unchanged")
+    def test_what_the_product_calls_a_body_is_what_this_reads(self):
+        self.assertEqual(tuple(self.body()), document.BODY_KEYS)
+        self.assertEqual(set(document.LOCAL_KEYS), reader.LOCAL_KEYS)
+        self.assertEqual(set(document.RECORD_KEYS), reader.RECORD_KEYS)
+        self.assertEqual(set(document.CAPABILITY_KEYS), reader.CAPABILITY_KEYS)
+        self.assertEqual(document.VERDICTS, reader.VERDICTS)
 
-    def test_the_reporters_own_reports_are_read_as_before(self):
-        for version in ("1.0.0", "1.5.0", "1.5.1"):
-            with self.subTest(version):
-                report = sample()
-                report["reporter"].update(tool_version=version)
-                self.assertEqual(inspect(report)[1], [])
+    def test_a_report_is_filed_under_the_products_name(self):
+        kept = reader.filed_copy(sample())
+        self.assertEqual(kept["recorded_by"], "a contributor's Windows machine, through antigravity-auto-resume 0.1.0")
+        self.assertEqual(inspect(kept)[1], [])
 
 
 class RecomputeTests(unittest.TestCase):
@@ -427,26 +461,26 @@ class IndexTests(unittest.TestCase):
         nothing = with_records([])
         nothing["reporter"]["github_login"] = "ExampleUser3"
         other = with_records([(True, "failed")])
-        other["codex_version"] = "codex-cli 0.153.4"
-        return {reader.canonical_path(r["reporter"]["github_login"], r["codex_version"]): r
+        other["antigravity_version"] = "2.37.4"
+        return {reader.canonical_path(r["reporter"]["github_login"], r["antigravity_version"]): r
                 for r in (worked, failed, nothing, other)}
 
     def test_the_index_counts_per_version(self):
         index = reader.build_index(self.reports(), generated_at=NOW)
         self.assertEqual(index["format"], reader.INDEX_FORMAT)
-        self.assertEqual(index["generated_at"], "2026-09-25T00:00:00Z")
-        self.assertEqual(index["versions"]["codex-cli 0.155.0-alpha.9.2"]["reported"],
+        self.assertEqual(index["generated_at"], "2026-12-25T00:00:00Z")
+        self.assertEqual(index["versions"]["2.38.0"]["reported"],
                          {"reports": 3, "worked": 2, "failed": 1, "neither": 1, "both": 1})
-        self.assertEqual(index["versions"]["codex-cli 0.153.4"]["reported"],
+        self.assertEqual(index["versions"]["2.37.4"]["reported"],
                          {"reports": 1, "worked": 0, "failed": 1, "neither": 0, "both": 0})
-        entry = index["versions"]["codex-cli 0.155.0-alpha.9.2"]["reports"][0]
+        entry = index["versions"]["2.38.0"]["reports"][0]
         self.assertEqual((entry["reported_by"], entry["verified"], entry["checked"], entry["worked"]),
                          ("ExampleUser", 8, 0, True))
 
     def test_the_counts_file_is_the_index_projected_and_the_product_reads_it(self):
         projected = reader.project(reader.build_index(self.reports(), generated_at=NOW))
         table = product_reported.parse(json.dumps(projected).encode("ascii"))
-        self.assertEqual(table["codex-cli 0.153.4"], {"reports": 1, "worked": 0, "failed": 1, "neither": 0, "both": 0})
+        self.assertEqual(table["2.37.4"], {"reports": 1, "worked": 0, "failed": 1, "neither": 0, "both": 0})
         self.assertEqual(list(projected), ["_comment", "format", "versions"])
         self.assertEqual(reader.project(None)["versions"], [])
         self.assertEqual(product_reported.parse(json.dumps(reader.project(None)).encode("ascii")), {})
@@ -456,15 +490,15 @@ class IndexTests(unittest.TestCase):
         text = reader.build_readme(index)
         self.assertEqual(text, reader.build_readme(json.loads(json.dumps(index))))
         self.assertTrue(text.isascii() and text.endswith("\n"))
-        self.assertIn("| `codex-cli 0.153.4` | 1 | 0 | 1 | 0 | 0 |", text)
-        self.assertIn("| `codex-cli 0.155.0-alpha.9.2` | 3 | 2 | 1 | 1 | 1 |", text)
-        self.assertIn("| `codex-cli 0.155.0-alpha.9.2` | [ExampleUser3](ExampleUser3/) | neither | 0 | 0 |", text)
+        self.assertIn("| `2.37.4` | 1 | 0 | 1 | 0 | 0 |", text)
+        self.assertIn("| `2.38.0` | 3 | 2 | 1 | 1 | 1 |", text)
+        self.assertIn("| `2.38.0` | [ExampleUser3](ExampleUser3/) | neither | 0 | 0 |", text)
         self.assertNotIn("machine ", text.split("|", 1)[1], "reports are counted, not machines")
         self.assertIn("| - | none yet | - | - | - | - |", reader.build_readme(reader.build_index({}, generated_at=NOW)))
 
     def test_a_report_path_is_its_login_and_version(self):
-        self.assertEqual(reader.canonical_path("ExampleUser", "codex-cli 0.155.0-alpha.9.2"),
-                         "docs/evidence/community/ExampleUser/codex-cli-0.155.0-alpha.9.2.json")
+        self.assertEqual(reader.canonical_path("ExampleUser", "2.38.0"),
+                         "docs/evidence/community/ExampleUser/antigravity-2.38.0.json")
 
 
 if __name__ == "__main__":

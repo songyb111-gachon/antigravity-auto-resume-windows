@@ -53,7 +53,7 @@ BUILD, SAVE, CHECK, SEND, JOB = (str(BridgeCommand.ADVANCED_REPORT_BUILD), str(B
 
 def receiver():
     spec = importlib.util.spec_from_file_location("community_report_for_flow_tests",
-                                                  fixtures.ROOT / "build" / "community_report.py")
+                                                  fixtures.ROOT / "advanced" / "tests" / "codex_community_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

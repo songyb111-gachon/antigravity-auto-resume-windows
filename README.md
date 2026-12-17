@@ -229,7 +229,7 @@ folder in Antigravity's plugins folder, and Windows registrations that belong to
 | [PRIVACY.md](docs/PRIVACY.md) | What is read, what is stored, and what is sent anywhere. |
 | [SECURITY.md](docs/SECURITY.md) | The threat model and how to report a vulnerability. |
 | [SUPPORT.md](docs/SUPPORT.md) | Where to report each kind of problem, and what not to paste into a public issue. |
-| [CONTRIBUTING.md](docs/CONTRIBUTING.md) | Tests, the release build, and the safety properties a change has to keep. |
+| [CONTRIBUTING.md](docs/CONTRIBUTING.md) | Tests, the release build, the safety properties a change has to keep, and [how to send a compatibility report](docs/CONTRIBUTING.md#sending-a-compatibility-report). |
 | [CHANGELOG.md](docs/CHANGELOG.md) | What each release changed. |
 | [CONTRIBUTORS.md](docs/CONTRIBUTORS.md) | Who built it, the tools that helped, and the people who reported, suggested and tested. |
 

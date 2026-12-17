@@ -3,7 +3,8 @@ envelope, naming this product as its writer, and the self-check every report pas
 
 The homes are reportfixtures'; golden/report/ holds, beside each body, the envelope 1.5.0's own
 `build` wrote around it (its keys in order, the format, the attribution, the note). The project's own
-reader of an arriving report is build/community_report.py, and every document here passes it.
+reader of an arriving report is codex_community_report.py (Codex Auto Resume's, frozen), and every
+document here passes it.
 """
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ WINDOWS = "10.0.26200"
 
 def receiver():
     spec = importlib.util.spec_from_file_location("community_report_for_document_tests",
-                                                  fixtures.ROOT / "build" / "community_report.py")
+                                                  fixtures.ROOT / "advanced" / "tests" / "codex_community_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -72,7 +73,7 @@ class AssemblyTests(unittest.TestCase):
                                                        "windows": WINDOWS})
 
     def test_the_project_takes_every_one_as_it_is(self):
-        """build/community_report.py, as the pull request's check runs it: nothing refused, and
+        """codex_community_report.py, as that repository's pull-request check runs it: nothing refused, and
         nothing its recomputation would change."""
         project = receiver()
         for name in fixtures.SCENARIOS:
@@ -83,6 +84,15 @@ class AssemblyTests(unittest.TestCase):
                 self.assertEqual(raw, project.encode(report), "the project's own bytes for it")
                 self.assertEqual(project.filed_copy(report)["recorded_by"],
                                  project.OURS["recorded_by"] % ("codex-auto-resume", VERSION))
+
+    def test_this_repository_refuses_every_one_by_its_format(self):
+        """This repository's own reader takes reports about Antigravity Desktop only (build/community_report.py)."""
+        spec = importlib.util.spec_from_file_location("community_report_of_this_repository",
+                                                      fixtures.ROOT / "build" / "community_report.py")
+        here = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(here)
+        refused = here.inspect(document.encode(made(body("state4_ledger2"))), now=fixtures.NOW + 60)[1]
+        self.assertEqual(refused, ["keys: missing antigravity_version; 1 the format does not have"])
 
     def test_the_bytes_are_ascii_two_space_json_with_one_newline(self):
         written = made(body("state4_ledger2"))

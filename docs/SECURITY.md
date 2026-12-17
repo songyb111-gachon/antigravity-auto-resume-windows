@@ -513,47 +513,63 @@ edition](#the-advanced-edition).
   than deleted. Every reason that reaches a person or a model is a code from a closed list, never
   text from a document, and the MCP server cannot refresh or import anything. A failing evaluation
   fails closed: the gate reads unknown and sends nothing.
-- **What others report decides nothing.** (The standard edition carries neither `data/reported.json`
-  nor `compat/reported.py`; where the advanced code carries them, the rules below hold.) The
-  Diagnostics page can show, beside the version of the
+- **What others report decides nothing.** The Diagnostics page can show, beside the version of the
   app, how many of the reports other people filed for that exact version saw it work, fail or
   neither. Nothing can prove such a report was not written by hand, so it is built to
   inform and never to decide. Its counts are a file of their own that ships with each release,
   `src/antigravity_auto_resume/data/reported.json`, beside the compatibility data and never inside it,
   and no request fetches it. One module reads it (`compat/reported.py`), with a reader of its own:
-  a size cap checked before parsing, the registry's decoder (a duplicate key, a number that is not
-  finite or too deep a structure refused), exact keys, and counts that must add up. Only the view
-  a person reads imports that module; the engine, the watcher's loop, the gates, the registry's
-  standing, permits, evaluator and cache, the popup and the tray never do, and
+  a size cap checked before parsing, a duplicate key, a number that is not finite or too deep a
+  structure refused, exact keys, and counts that must add up. Only the view
+  a person reads imports that module; the engine, the watcher's loop, the gates, the compatibility
+  data's own reader, the popup and the tray never do, and
   `tests/test_reported_isolation.py` holds that by structure and by behaviour - a thousand reports
-  that a version worked leave one with no evidence of its own *compatible*, a thousand that it
-  failed leave a verified one verified, and neither moves a permit or what the watcher writes. A
-  damaged file reads as *could not be read* and can never refuse the registry. The MCP summary
-  never carries the counts. And the compatibility data cannot rest on someone else's report: the
-  validator refuses a claim whose evidence is under `docs/evidence/community/`, in any spelling
-  Windows would still open as that folder.
-- **Community reports are judged and filed by `main`'s code, as data.** This is the repository's
-  own machinery rather than the product's. `.github/workflows/community-report.yml` runs on
+  that a version worked leave one with no entry of its own *compatible*, a thousand that it
+  failed leave a verified one verified, and neither moves the gate or what the watcher logs. A
+  damaged file reads as *could not be read* and can never refuse the compatibility data. And that
+  data cannot rest on someone else's report: it holds a word for each version and nothing else, and
+  its validator refuses a file with any other field.
+- **A report's pull request is judged by `main`'s check, as data.** This is the repository's own
+  machinery rather than the product's. `.github/workflows/community-report.yml` runs on
   `pull_request_target`, so its definition is always `main`'s and a fork cannot rewrite the check
   it is judged by. It never runs the head: it checks out the base commit with no token left on
   disk, holds `contents: read` and no secret, installs nothing, keeps no cache or artifact, runs
   for at most five minutes, and reads the head's commits with git plumbing only
-  (`build/community_check.py`) - nothing in them is checked out, merged or run. A pull request may
-  add one new report file under `docs/evidence/community/<their GitHub login>/`, of at most 1 MB
+  (`build/community_check.py`) - nothing in them is checked out, merged or run. A contributor's pull
+  request, from a branch whose name starts with `compat-report/`, may add one new file, at
+  `docs/evidence/community/<their GitHub login>/antigravity-<its own version>.json`, of at most 1 MB
   known before it is read, that the report reader (`build/community_report.py`) accepts, and that
   is not a copy of a filed report; anything else is refused. The report's own levels and verdict
-  are recomputed from what it measured, and only ever lowered.
-  `.github/workflows/community-file.yml` files what the check accepted in two jobs, so that nothing
-  a stranger sends can reach its write access: `plan` holds no write access and runs the tests on
-  the tree that would become `main`; `write` runs no Python and no repository code, re-derives every
-  commit from git, and moves `main` only forward and only from the exact commit the plan was made
-  on. The limits - account age, one open report per account, reports per account and per version
-  per week - are counted from `main`'s own history and keyed by numeric account id.
-  `tests/test_workflow_privilege.py`, `tests/test_community_check.py` and
-  `tests/test_community_file.py` hold each rule.
-  <!-- TODO(port): both workflows are held in `.github/workflows-disabled/` in this repository, and the report format
-  (`build/community_report.py`) still names the app this product was ported from; whether community reports are taken
-  for Antigravity is not settled. -->
+  are recomputed from what it measured, and only ever lowered. `tests/test_workflow_privilege.py`
+  and `tests/test_community_check.py` hold each rule.
+- **A report that passes is filed by `main`'s code, as data.**
+  `.github/workflows/community-file.yml` files what the check accepted with no step by the
+  maintainer, in two jobs, so that nothing a stranger sends can reach its write access. The first,
+  `plan`, holds no write access at all: a read-only token is given only to the steps that ask
+  GitHub's list and read endpoints and run nothing else, and the steps that run Python
+  (`build/community_file.py`) have no token. It fetches each pull request's commits anonymously,
+  with no file over 1 MB brought over, judges them again with the same check against `main` as it
+  is then, builds this project's own regeneration of the report - never the sender's bytes - and
+  runs the tests that read what a filing writes on the tree that would become `main`. Its whole
+  answer is a git bundle and a few lines of text, kept for a day. The second, `write`, starts on a
+  fresh runner, runs no Python and no repository code, uses git and gh by absolute path with no
+  configuration of the runner's and no hooks, and trusts nothing it is handed: it re-derives every
+  commit from git and refuses one that adds more than one report, changes a filed one, touches any
+  path but that report, the index, README and counts every filing rewrites and the one line of a
+  credit the sender chose, names a folder Windows keeps for a device, or carries a message other than
+  the filer's own. GitHub's hash for every blob and tree it uploads has to equal the one tested, and
+  `main` moves only forward and only from the exact commit the plan was made on, so a race is lost
+  rather than won wrongly. `dev` takes the same files only when that cannot touch anything else on
+  it. What a sender is told is fixed text, with no mention, link or markup. The limits a maintainer
+  would apply by hand - account age, one open report per account, reports per account and per
+  Antigravity Desktop version per week, a budget of versions the project's data does not name - are
+  counted from `main`'s own history and keyed by numeric account id, which a rename does not change.
+  The repository variable `COMMUNITY_AUTOFILE` pauses it on anything but unset or `on`,
+  `COMMUNITY_BLOCKED` refuses an account, and cancelling a running job stops it at once. A pull
+  request whose comment the survey's page of recent comments misses is read on its own before
+  anything is decided about it, so none is told twice. `tests/test_workflow_privilege.py` and
+  `tests/test_community_file.py` hold each of these, the second by running the write step itself
+  against a stand-in for GitHub.
 
 ## The advanced edition
 

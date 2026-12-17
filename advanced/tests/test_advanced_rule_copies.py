@@ -40,7 +40,7 @@ class VersionBoundsDifferOnPurpose(unittest.TestCase):
         self.assertIsNone(PRODUCT_VERSION.match("12345.0.0"))
 
     def test_the_report_takes_the_receivers_four_digits(self):
-        receiver = (ROOT / "build" / "community_report.py").read_text(encoding="utf-8")
+        receiver = (ROOT / "advanced" / "tests" / "codex_community_report.py").read_text(encoding="utf-8")
         self.assertIn(r'PRODUCT = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})', receiver)
 
     def test_a_version_we_publish_is_every_one_of_them(self):
