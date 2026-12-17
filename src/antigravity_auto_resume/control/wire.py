@@ -221,6 +221,16 @@ class ReportedCounts(TypedDict):
     both: int
 
 
+class LocalCounts(TypedDict):
+    """What this PC's own recoveries came to on this Antigravity Desktop version (ownreport/worked.py), and the day of
+    the newest that recovered. Display only, as ReportedCounts is."""
+    state: str
+    recovered: int
+    failed: int
+    neither: int
+    last_day: str | None
+
+
 class DesktopView(TypedDict):
     """Current Desktop facts. Home paths and relay identities are local-only. `version_source` is where the version
     was read: the running app's executable, the default folder's, or none (compat/probes.py SOURCES).
@@ -236,6 +246,8 @@ class DesktopView(TypedDict):
     compatibility: str
     compatibility_data: DesktopCompatData
     reported: ReportedCounts
+    # Where a person reads it (the card, the tools' status, the diagnostics export), and not in the status polled.
+    local: NotRequired[LocalCounts]
     home: NotRequired[str | None]
     identity: NotRequired[list[int | float] | None]
 
@@ -569,7 +581,7 @@ class SchemaField(TypedDict):
 # Every contract, by name, for the test that holds each to the goldens.
 CONTRACTS = (RecordView, PendingRow, TimelineEvent, Receipt, UsageWindow, UsageReading, WatcherView,
              StatusSnapshot, DesktopView, Outcomes, Statistics, SchemaField, OwnValue, DemoRow, DemoReply, LogLine, LogSearch,
-             DesktopCompatData, ReportedCounts, DesktopCompatImport, DesktopCompatRefresh,
+             DesktopCompatData, ReportedCounts, LocalCounts, DesktopCompatImport, DesktopCompatRefresh,
              OwnReportEngine, OwnReportVersion, OwnReportLeftOut,
              StateAccessReply, HostAppPart, HostAppReply, PowerArmed, PowerShown, PowerLast, PowerView, PowerChoice, PowerOptions,
              PowerDisarmed, CheckConversation, CheckHome, CheckUsage, CheckUsagePool, CheckNotices, CheckLeftOut,

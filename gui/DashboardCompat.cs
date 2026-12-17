@@ -34,13 +34,20 @@ namespace AntigravityAutoResume
             // Reported stands beside the ladder and is never a step of it.
             compatReported = Fact(facts, S("compat.reported", "Reported by others"));
             compatReported.ForeColor = Secondary;
+            // What this computer's own recoveries on that version came to, directly under what others report and drawn as it
+            // is: a count to read, never a state's colour.
+            compatLocal = Fact(facts, S("compat.local", "Worked here"));
+            compatLocal.ForeColor = Secondary;
             compatWord = Fact(facts, S("desktop.compat", "Compatibility"));
             compatSource = Fact(facts, S("compat.data", "Data in force"));
             compatServer = Fact(facts, S("desktop.relay", "Desktop relay"));
+            // How a continuation reaches Antigravity, under whether that way is open now.
+            compatRoute = Fact(facts, S("compat.route", "Send route"));
             compatData = Fact(facts, S("desktop.agy", "Quota CLI (agy)"));
-            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatReported, compatWord, compatSource, compatServer, compatData);
-            // What is missing without `agy`, shown only while it is not found, and what the Reported line means, shown
-            // only while it carries counts.
+            ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatReported, compatLocal, compatWord, compatSource,
+                        compatServer, compatRoute, compatData);
+            // What is missing without `agy`, shown only while it is not found, and what the Reported and Worked here lines
+            // mean, each shown only while its line carries counts.
             compatLegend = HelpText("");
             compatLegend.Margin = Pad(0, Brand.SpaceM, 0, 0);
             compatLegend.MaximumSize = System.Drawing.Size.Empty;
@@ -140,6 +147,9 @@ namespace AntigravityAutoResume
             compatEngine.Text = view == null ? unknown : DesktopVersion(view, unknown);
             var reported = Map(view, "reported");
             compatReported.Text = ReportedLine(view != null, reported);
+            var local = Map(view, "local");
+            compatLocal.Text = LocalLine(view != null, local);
+            compatRoute.Text = RouteLine(view != null);
             compatServer.Text = S("desktop.relay." + state, unknown);
             compatData.Text = view == null ? unknown : Equals(Get(view, "agy_found"), true)
                 ? S("check.found", "found") : S("check.not_found", "not found");
@@ -152,6 +162,8 @@ namespace AntigravityAutoResume
                 meanings.Add(S("desktop.agy_missing", "Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset."));
             if (view != null && Str(reported, "state") == "reported")
                 meanings.Add(S("compat.reported.meaning", "Reported by others: how many of the reports other people filed for this exact Antigravity Desktop version saw a recovery work, saw one fail, or saw neither; a report that saw both is counted in each. They are not checks made on this computer, and they change nothing here."));
+            if (view != null && Str(local, "state") == "counted")
+                meanings.Add(S("compat.local.meaning", "Worked here: how many recoveries this product made on this computer, with this exact Antigravity Desktop version, worked, failed, or neither. They are counted from this computer's own records, are never sent anywhere, and change nothing: this is not a check, and it does not make a version verified."));
             SetLines(compatLegend, meanings);
         }
 
@@ -172,6 +184,27 @@ namespace AntigravityAutoResume
             if (both > 0)
                 line += " · " + S("compat.reported.both", "counted in both: {both}").Replace("{both}", Mirror.Embed(Count(both)));
             return line;
+        }
+
+        /// What this computer's own recoveries came to on the Antigravity Desktop version a view names (the view's `local`),
+        /// in the form of the line above it: the counts, words first so no language needs a plural form; "none yet"; or "-"
+        /// when no view or no version is available, or the records and the log cannot tell. Only ever words and numbers.
+        internal string LocalLine(bool usable, Dictionary<string, object> local)
+        {
+            if (!usable || local == null) return "-";
+            string state = Str(local, "state");
+            if (state == "none_yet") return S("compat.local.none_yet", "none yet");
+            if (state != "counted") return "-";
+            return S("compat.local.counts", "recovered {recovered} · failed {failed} · neither {neither}")
+                .Replace("{recovered}", Mirror.Embed(Count(Number(local, "recovered")))).Replace("{failed}", Mirror.Embed(Count(Number(local, "failed"))))
+                .Replace("{neither}", Mirror.Embed(Count(Number(local, "neither"))));
+        }
+
+        /// How a continuation reaches Antigravity: through the plugin this product installs there, the one way there is -
+        /// whether it is open now is the relay line's. "-" when no view is available, as the version is then.
+        internal string RouteLine(bool usable)
+        {
+            return usable ? S("compat.route.relay", "through this product's Antigravity plugin") : "-";
         }
 
         /// The card's wait is over (compatSkeleton): something to show is in hand - a view, or a read that failed - and no

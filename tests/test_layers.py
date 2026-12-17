@@ -230,7 +230,7 @@ LAYER = {_q(name): layer for layer, names in {
               # v0.6.16: and its own rules asked again of every waiting recovery, for Rescan and reconcile (issue #39).
               "rescan",
               # This PC's own compatibility report, for Diagnostics and the export.
-              "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading",
+              "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading", "ownreport.worked",
               # v0.6.10-alpha: cli.py's command bodies became commands/; cli.py is the parser.
               "commands", "commands.base", "commands.install", "commands.records",
               "commands.status", "commands.watcher",
@@ -353,6 +353,8 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("controlcli", "ownreport"): ("cost", "the own-report command and the export only"),
     ("commands.install", "ownreport"): ("cost", "this PC's own compatibility report, only while a bundle is exported"),
     ("ownreport", "ownreport.document"): ("cost", "the report's code, imported only when one is written"),
+    ("controlcli", "ownreport.worked"): ("cost", "Worked here, read only when the card or a refresh asks"),
+    ("ownreport", "ownreport.worked"): ("cost", "Worked here, read only while a bundle is exported"),
     ("ownreport", "ownreport.reading"): ("cost", "the report's code, imported only when one is written"),
     # v0.6.16: Rescan and reconcile, which builds an engine for each Codex home, only when a person asks for it.
     ("controlcli", "runtime"): ("cost", "the package containing the Desktop home resolver"),

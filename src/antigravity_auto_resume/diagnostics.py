@@ -162,12 +162,19 @@ def _installation(control) -> dict:
     return found
 
 
-def _compatibility(control) -> dict:
-    """Current Desktop facts with local paths and relay process identity omitted."""
+def _compatibility(control, local=None) -> dict:
+    """Current Desktop facts with local paths and relay process identity omitted, and with Worked here for its version
+    where `local` (ownreport.local_for_bundle) is given: counts, a word and a day."""
     try:
-        return control.desktop_view(private=False)
+        view = control.desktop_view(private=False)
     except Exception as exc:
         return {"status": "invalid", "error": type(exc).__name__}
+    if local is not None:
+        try:
+            view["local"] = local(view.get("version"))
+        except Exception as exc:
+            view["local"] = {"error": type(exc).__name__}
+    return view
 
 
 def _redacted(value, redact: Redactor):
@@ -204,7 +211,7 @@ def _system() -> dict:
     return {"windows": windows, "python": sys.version.split()[0], "machine": machine}
 
 
-def collect(control, *, now=None, redact=None, check=None, report=None) -> dict:
+def collect(control, *, now=None, redact=None, check=None, report=None, local=None) -> dict:
     """The whole bundle, redacted. Works with the watcher stopped and Antigravity closed. `check`,
     the Diagnostics check as the bundle runs it (checkup.for_bundle), is asked with this bundle's
     Redactor, so its aliases are the bundle's. `report`, this PC's own compatibility report as the
@@ -259,7 +266,7 @@ def collect(control, *, now=None, redact=None, check=None, report=None) -> dict:
         bundle["events"] = []
         bundle["state_error"] = redact.text(str(exc))[:200]
     bundle["installation"] = _installation(control)
-    bundle["compatibility"] = _compatibility(control)
+    bundle["compatibility"] = _compatibility(control, local)
     if check is not None:
         try:
             bundle["detection_check"] = check(redact)
@@ -280,8 +287,9 @@ def collect(control, *, now=None, redact=None, check=None, report=None) -> dict:
     return bundle
 
 
-def write(control, target: Path, check=None, report=None) -> Path:
-    """Write the bundle as one JSON file. Refuses to overwrite anything. `check` and `report` as `collect` takes them."""
+def write(control, target: Path, check=None, report=None, local=None) -> Path:
+    """Write the bundle as one JSON file. Refuses to overwrite anything. `check`, `report` and `local` as `collect` takes
+    them."""
     target = Path(target)
     if target.exists():
         raise FileExistsError("refusing to overwrite %s" % target.name)

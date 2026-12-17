@@ -83,6 +83,10 @@ endorsed by Google.
 - **With the `ANTIGRAVITY_AR_NO_POWER_ACTION` environment variable set, no power action is offered or taken:** the
   Dashboard offers none and its power card says so in one line, and the watcher's check before a countdown says it is
   unavailable.
+- **The Antigravity Desktop card in Diagnostics has a *Worked here* line:** how many recoveries made on this computer with
+  that exact version of Antigravity Desktop recovered, failed or neither, or "none yet". It is counted from this
+  computer's own records, is sent nowhere and changes no verdict; where the log cannot place them it shows "-", never
+  "none yet". A *Send route* line says how a continuation goes: through this product's Antigravity plugin.
 
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 

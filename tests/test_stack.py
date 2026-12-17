@@ -208,7 +208,7 @@ ITEM = {_q(name): item for item, names in {
                 "oncewords",
                 "auto_resume", "cli", "controlcli", "diagnostics",
                 # This PC's own compatibility report, which Diagnostics shows and the export carries.
-                "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading",
+                "ownreport", "ownreport.document", "ownreport.evidence", "ownreport.reading", "ownreport.worked",
                 "commands", "commands.base", "commands.install", "commands.records",
                 "commands.status", "commands.watcher",
                 "mcp", "mcp.panel", "mcp.server", "mcp.tools", "mcpserver"),

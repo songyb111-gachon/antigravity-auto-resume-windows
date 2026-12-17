@@ -226,6 +226,15 @@ class ReportedState(StrEnum):
     REJECTED = "rejected"                    # the counts file failed its own validation
 
 
+class LocalState(StrEnum):
+    """What this PC's own records say of one Antigravity Desktop version (ownreport/worked.py STATES).
+
+    Worked here stands beside Reported and, as it, never on the ladder: nothing that decides reads it."""
+    COUNTED = "counted"                      # at least one recovery here is placed on this version
+    NONE_YET = "none_yet"                    # nothing was recovered on it
+    UNAVAILABLE = "unavailable"              # no version, or the records and the log cannot tell
+
+
 class RefreshAnswer(StrEnum):
     """What a request to refresh the registry data came to (the registry's refresh answers)."""
     REFRESHED = "refreshed"

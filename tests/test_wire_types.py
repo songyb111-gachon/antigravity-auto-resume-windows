@@ -60,6 +60,8 @@ WHERE = {
     wire.ReportedCounts: [(source, path + ".reported") for source, path in COMPAT]
                          + [("bridge:status", "status.desktop.reported"),
                             ("bridge:compat-refresh", "result.compatibility.reported")],
+    wire.LocalCounts: [(source, path + ".local") for source, path in COMPAT]
+                      + [("bridge:compat-refresh", "result.compatibility.local")],
     wire.DesktopCompatImport: [("bridge:compat-import", "result")],
     wire.DesktopCompatRefresh: [("bridge:compat-refresh", "result")],
     wire.OwnReportEngine: [("bridge:own-report", "result.engine")],

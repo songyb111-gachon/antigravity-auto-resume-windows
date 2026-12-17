@@ -28,7 +28,14 @@
             "both": 0
           },
           "home": "<scratch>\\desktop",
-          "identity": null
+          "identity": null,
+          "local": {
+            "state": "unavailable",
+            "recovered": 0,
+            "failed": 0,
+            "neither": 0,
+            "last_day": null
+          }
         }
       }
     },
@@ -64,7 +71,14 @@
           "identity": [
             1234,
             1799999970.0
-          ]
+          ],
+          "local": {
+            "state": "unavailable",
+            "recovered": 0,
+            "failed": 0,
+            "neither": 0,
+            "last_day": null
+          }
         }
       }
     },
@@ -106,7 +120,14 @@
             "both": 0
           },
           "home": "<scratch>\\desktop",
-          "identity": null
+          "identity": null,
+          "local": {
+            "state": "unavailable",
+            "recovered": 0,
+            "failed": 0,
+            "neither": 0,
+            "last_day": null
+          }
         }
       }
     }

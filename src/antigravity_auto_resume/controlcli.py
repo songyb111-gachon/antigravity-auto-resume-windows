@@ -283,10 +283,16 @@ def _boolean(payload, name):
     return value
 
 
+def _with_local(control: Control, view: dict) -> dict:
+    """The card's view with Worked here beside it (ownreport/worked.py), read only for the card."""
+    from .ownreport import worked
+    return worked.with_local(view, control.paths)
+
+
 def _compatibility(control: Control, payload: dict) -> dict:
     """Read current local Desktop facts. Older clients may still pass the live flag."""
     _boolean(payload, "live")
-    return control.desktop_view()
+    return _with_local(control, control.desktop_view())
 
 
 def _compat_import(control: Control, payload: dict) -> dict:
@@ -311,7 +317,7 @@ def _compat_refresh(control: Control) -> dict:
     the view as it is now, with the word the data in force says."""
     from .compat import desktopdata
     outcome = desktopdata.refresh_from_main(control.paths.home)
-    return dict(outcome, compatibility=control.desktop_view())
+    return dict(outcome, compatibility=_with_local(control, control.desktop_view()))
 
 
 def dispatch(control: Control, command: str, payload: dict) -> dict:
@@ -493,7 +499,8 @@ def dispatch(control: Control, command: str, payload: dict) -> dict:
                 raise ControlError("choose a .json file to write")
             try:
                 written = diagnostics.write(control, Path(target), check=checkup.for_bundle(control),
-                                            report=ownreport.for_bundle(control.paths))
+                                            report=ownreport.for_bundle(control.paths),
+                                            local=ownreport.local_for_bundle(control.paths))
             except FileExistsError:
                 raise ControlError("that file already exists; choose a new name",
                                    code="file_exists") from None

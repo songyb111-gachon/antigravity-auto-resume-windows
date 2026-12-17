@@ -290,7 +290,8 @@ def cmd_diagnostics(args) -> int:
     try:
         surface = control.Control(paths)
         written = diagnostics.write(surface, target, check=checkup.for_bundle(surface),
-                                    report=ownreport.for_bundle(paths))
+                                    report=ownreport.for_bundle(paths),
+                                    local=ownreport.local_for_bundle(paths))
     except FileExistsError as exc:
         raise CliError(str(exc)) from None
     _print("diagnostics written to %s" % written)

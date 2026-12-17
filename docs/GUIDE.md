@@ -1319,6 +1319,15 @@ release ships with no reports in it. They are other people's reports, not checks
 nothing here: the watcher never reads them. The same line is in `doctor` and `compat`, and the settings panel
 points to it without carrying a number.
 
+**Worked here**, directly under it, says what this computer's own recoveries on this exact Desktop version came to:
+recovered, failed, or neither (one that was never delivered included). It is counted from this product's records and
+log, as the report below counts them, leaves out what **Clear history** removed, and is sent nowhere. It reads **none
+yet** when nothing was recovered on that version, and a dash when that cannot be said - the log is what names the
+version, so a recovery it does not place on one version is not counted, and is not called none. It is not a check and
+changes no verdict, and no tool hands it to Antigravity; the diagnostics export carries it. **Send route**, under the
+relay line, says how a continuation reaches Antigravity: through the plugin this product installs there, the one way
+it has.
+
 **Compatibility report from this PC...**, in the Tools card, writes a report from this product's own records of how
 recoveries went here, one block for each Antigravity Desktop version the log names: how many records, how many were
 delivered, and whether they worked, failed or neither, with the times, the states and the checks that were seen to

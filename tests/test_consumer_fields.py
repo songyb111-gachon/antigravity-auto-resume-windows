@@ -109,6 +109,8 @@ _RECEIVERS = {
         "entry": _under(COMPAT_VIEW, ".capabilities.*"),
         # v0.6.10: what others report, beside the version (the bridge's only; never the MCP summary).
         "reported": _under(COMPAT_VIEW, ".reported"),
+        # What this computer's own records came to on that version, beside it.
+        "local": _under(COMPAT_VIEW, ".local"),
         "week": [("bridge:dashboard", "week")],
         "stats": [("bridge:statistics", "result"), ("bridge:dashboard", "week")],
         "outcomes": [("bridge:statistics", "result.outcomes"), ("bridge:dashboard", "week.outcomes")],
@@ -316,7 +318,8 @@ _TYPED = {
         "offer": wire.PowerChoice, "choice": wire.PowerChoice, "powerView": wire.PowerView,
         "armed": wire.PowerArmed, "shown": wire.PowerShown, "last": wire.PowerLast,
     },
-    "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData, "reported": wire.ReportedCounts},
+    "gui/DashboardCompat.cs": {"view": wire.DesktopView, "data": wire.DesktopCompatData, "reported": wire.ReportedCounts,
+                              "local": wire.LocalCounts},
     "gui/DashboardOwnReport.cs": {"ownVersion": wire.OwnReportVersion, "ownLeftOut": wire.OwnReportLeftOut},
     "panel": {"view": wire.DesktopView},
 }

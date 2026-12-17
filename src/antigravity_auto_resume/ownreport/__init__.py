@@ -5,6 +5,7 @@ SHA-256 in the Dashboard's Diagnostics page and put in the diagnostics export - 
     evidence   what those records say, counted by the project's rule: pure
     document   the file: every version's body in an envelope that names nobody, and the self-check
                every report passes before it is shown or exported
+    worked     the same records counted for one version, for a person to read beside it (Worked here)
 """
 
 
@@ -29,3 +30,12 @@ def for_bundle(paths):
             return {"refusal": found["refusal"]}
         return {"sha256": found["sha256"], "bytes": found["bytes"], "report": json.loads(found["text"])}
     return report
+
+
+def local_for_bundle(paths):
+    """What the diagnostics export asks for the `local` of its Desktop view (diagnostics.collect `local`): Worked here
+    for the version that view names (worked.py)."""
+    def local(version) -> dict:
+        from . import worked
+        return worked.worked_here(paths, version)
+    return local

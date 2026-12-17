@@ -379,7 +379,7 @@ class SourceTests(unittest.TestCase):
         """B17: the Dashboard's bridge never imports conversation readers; the report reads only this product's files."""
         import srcscan
         paths = srcscan.files_of("antigravity_auto_resume.ownreport")
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
         for path in paths:
             source = srcscan.read(path)
             with self.subTest(srcscan.relative(path)):
