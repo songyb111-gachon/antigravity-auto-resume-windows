@@ -1057,6 +1057,7 @@
   "power.title": "عند انتهاء استعادات حدّ الاستخدام",
   "power.unavailable.hibernate": "الإسبات غير معروض: إنه متوقف في Windows، وهذا المنتج لا يشغّله.",
   "power.unavailable.privilege": "لا شيء معروض: لا يسمح Windows لهذا الحساب بإدخال هذا الكمبيوتر في السكون أو إيقاف تشغيله.",
+  "power.unavailable.no_power_action": "لا شيء معروض: المتغير ANTIGRAVITY_AR_NO_POWER_ACTION مضبوط لهذا البرنامج، لذا لا يُدخل هذا الكمبيوتر في السكون ولا يوقف تشغيله أبدًا.",
   "power.unavailable.sleep": "السكون غير معروض: لا يسمح Windows لبرنامج بإدخال هذا الكمبيوتر في السكون.",
   "power.upgrade": "متاح بعد أن يرقّي المراقِب حالته.",
   "power.wait.codex_unknown": "في الانتظار: تعذّرت قراءة حالة Antigravity.",

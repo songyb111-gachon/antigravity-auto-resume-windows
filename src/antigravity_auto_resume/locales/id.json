@@ -1057,6 +1057,7 @@
   "power.title": "Saat pemulihan batas penggunaan selesai",
   "power.unavailable.hibernate": "Hibernasi tidak ditawarkan: fitur ini nonaktif di Windows, dan produk ini tidak mengaktifkannya.",
   "power.unavailable.privilege": "Tidak ada yang ditawarkan: Windows tidak mengizinkan akun ini menidurkan atau mematikan PC ini.",
+  "power.unavailable.no_power_action": "Tidak ada yang ditawarkan: ANTIGRAVITY_AR_NO_POWER_ACTION disetel untuk program ini, jadi program ini tidak pernah menidurkan atau mematikan PC ini.",
   "power.unavailable.sleep": "Tidur tidak ditawarkan: Windows tidak mengizinkan program menidurkan PC ini.",
   "power.upgrade": "Tersedia setelah pemantau meningkatkan statusnya.",
   "power.wait.codex_unknown": "Menunggu: status Antigravity tidak dapat dibaca.",

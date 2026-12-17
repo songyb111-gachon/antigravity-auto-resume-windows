@@ -46,6 +46,8 @@ WTS_ACTIVE, WTS_DISCONNECTED = 0, 4              # WTS_CONNECTSTATE_CLASS
 # The actions, and why one is not offered, as poweraction.ACTIONS and .UNAVAILABLE spell them.
 SLEEP, HIBERNATE, SHUT_DOWN = "sleep", "hibernate", "shut_down"
 NO_PRIVILEGE, NO_SLEEP_STATE, HIBERNATE_OFF = "no_privilege", "no_sleep_state", "hibernate_off"
+# Set in this process's environment, to anything: no action is offered, armed or taken, and this is the reason given.
+NO_POWER_ACTION, TURNED_OFF = "ANTIGRAVITY_AR_NO_POWER_ACTION", "no_power_action"
 
 _LIBRARIES = {}
 _last_error = None
@@ -171,12 +173,20 @@ def _capabilities():
         return None
 
 
+def turned_off() -> bool:
+    """Whether ANTIGRAVITY_AR_NO_POWER_ACTION is set for this process."""
+    return os.environ.get(NO_POWER_ACTION) is not None
+
+
 def available(action):
-    """(True, None) when Windows lets this account do `action` on this PC now, else (False, why): no
+    """(True, None) when Windows lets this account do `action` on this PC now, else (False, why): turned off for this
+    program, for all three and with Windows asked nothing; no
     SeShutdownPrivilege - for all three, before anything else is asked - no sleep state reported, or
     hibernation off (or its file missing). An answer that cannot be had is not an offer."""
     if action not in (SLEEP, HIBERNATE, SHUT_DOWN):
         return False, None
+    if turned_off():
+        return False, TURNED_OFF
     if holds_shutdown_privilege() is not True:
         return False, NO_PRIVILEGE
     if action == SHUT_DOWN:
@@ -246,6 +256,8 @@ def act(action) -> bool:
     """Do `action` now: True when Windows took it. Sleep and hibernate return once this PC wakes;
     a shut down returns at once, before any program has answered - so a refused one looks taken."""
     global _last_error
+    if turned_off():
+        return False
     if "unittest" in sys.modules:
         return False                                  # a test never puts its machine to sleep
     if os.name != "nt" or action not in (SLEEP, HIBERNATE, SHUT_DOWN):

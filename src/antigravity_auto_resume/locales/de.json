@@ -1057,6 +1057,7 @@
   "power.title": "Wenn Wiederherstellungen nach einem Nutzungslimit fertig sind",
   "power.unavailable.hibernate": "Ruhezustand wird nicht angeboten: Er ist in Windows ausgeschaltet, und dieses Produkt schaltet ihn nicht ein.",
   "power.unavailable.privilege": "Nichts wird angeboten: Windows lässt dieses Konto diesen PC weder in den Energiesparmodus versetzen noch herunterfahren.",
+  "power.unavailable.no_power_action": "Nichts wird angeboten: Für dieses Programm ist ANTIGRAVITY_AR_NO_POWER_ACTION gesetzt, daher versetzt es diesen PC nie in den Energiesparmodus und fährt ihn nie herunter.",
   "power.unavailable.sleep": "Energie sparen wird nicht angeboten: Windows lässt kein Programm diesen PC in den Energiesparmodus versetzen.",
   "power.upgrade": "Verfügbar, sobald der Watcher seinen Zustand aktualisiert hat.",
   "power.wait.codex_unknown": "Wartet: Der Zustand von Antigravity konnte nicht gelesen werden.",

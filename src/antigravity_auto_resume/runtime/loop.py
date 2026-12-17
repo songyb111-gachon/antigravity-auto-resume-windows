@@ -258,8 +258,10 @@ class WatchLoop:
         had."""
         from ..control import Control
         try:
-            return AfterWork(control=Control(self.paths, plug=self.plug), log=self.logger.info,
+            made = AfterWork(control=Control(self.paths, plug=self.plug), log=self.logger.info,
                              notice=self._watcher_notice)
+            made.say_if_turned_off()
+            return made
         except Exception:
             self._record_failure("the power action")
             return None

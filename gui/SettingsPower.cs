@@ -219,10 +219,12 @@ namespace AntigravityAutoResume
             ShowLine(powerWait, wait);
 
             // The Then list: the actions Windows will do for this account here. None, when it does not let this
-            // account do any of them; all three, greyed with the switch, until that is known.
+            // account do any of them, or while ANTIGRAVITY_AR_NO_POWER_ACTION is set for the program;
+            // all three, greyed with the switch, until that is known.
             var offered = new List<string>();
             var reasons = new List<string>();
             bool privilege = false;
+            bool turnedOff = false;
             List<object> actions = Items(powerOptions, "actions");
             if (actions == null) offered.AddRange(PowerActions);
             else
@@ -238,14 +240,17 @@ namespace AntigravityAutoResume
                     if (choice != null && Equals(Get(choice, "available"), true)) { offered.Add(name); continue; }
                     string reason = Str(choice, "reason");
                     if (reason == "no_privilege") privilege = true;
+                    else if (reason == "no_power_action") turnedOff = true;
                     else reasons.Add(PowerUnavailableLine(name, reason));
                 }
             }
-            if (privilege) offered.Clear();
+            if (privilege || turnedOff) offered.Clear();
             // Armed, the rows show what was armed - even an action Windows no longer offers.
             if (action != null && !offered.Contains(action)) offered.Add(action);
             OfferPowerActions(offered);
-            ShowLine(powerUnavailable, privilege
+            ShowLine(powerUnavailable, turnedOff
+                ? S("power.unavailable.no_power_action", "Nothing is offered: ANTIGRAVITY_AR_NO_POWER_ACTION is set for this program, so it never puts this PC to sleep or shuts it down.")
+                : privilege
                 ? S("power.unavailable.privilege", "Nothing is offered: Windows does not let this account put this PC to sleep or shut it down.")
                 : string.Join(Environment.NewLine, reasons.ToArray()));
 
@@ -257,12 +262,12 @@ namespace AntigravityAutoResume
                 string grace = ((int)(Number(armed, "grace_seconds") / 60)).ToString(CultureInfo.InvariantCulture);
                 Pick(powerGrace, Known(grace, PowerGraceMinutes));
             }
-            bool rows = armed == null && powerOptions != null && !managed && !upgrade && !privilege;
+            bool rows = armed == null && powerOptions != null && !managed && !upgrade && !privilege && !turnedOff;
             powerAction.Enabled = rows && powerAction.Items.Count > 0;
             powerAfter.Enabled = powerRepeat.Enabled = powerGrace.Enabled = rows;
 
             powerCanSwitch = powerOptions != null && !managed && !upgrade
-                          && (armed != null || (!privilege && powerAction.Items.Count > 0));
+                          && (armed != null || (!privilege && !turnedOff && powerAction.Items.Count > 0));
             powerSwitch.Enabled = busy == 0 && powerCanSwitch;
             ShowLine(powerLast, PowerLastLine(last));
             // The whole card greyed while an administrator holds it or an older watcher holds the state (E4).
@@ -454,8 +459,8 @@ namespace AntigravityAutoResume
             return "";
         }
 
-        /// Why Windows will not do `action` here (PowerUnavailable). An account without the privilege is said once, for
-        /// all three, by the caller.
+        /// Why Windows will not do `action` here (PowerUnavailable). An account without the privilege, and a program
+        /// whose ANTIGRAVITY_AR_NO_POWER_ACTION is set, are said once, for all three, by the caller.
         private string PowerUnavailableLine(string action, string reason)
         {
             if (reason == "hibernate_off" || (reason != "no_sleep_state" && action == "hibernate"))

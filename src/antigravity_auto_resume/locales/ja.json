@@ -1057,6 +1057,7 @@
   "power.title": "使用量の上限からの復旧が終わったら",
   "power.unavailable.hibernate": "休止状態は選べません。Windows でオフになっており、この製品はそれをオンにしません。",
   "power.unavailable.privilege": "選べる動作がありません。Windows はこのアカウントがこの PC をスリープまたはシャットダウンすることを許可していません。",
+  "power.unavailable.no_power_action": "選べる動作がありません。このプログラムには ANTIGRAVITY_AR_NO_POWER_ACTION が設定されているため、この PC をスリープさせたりシャットダウンしたりすることはありません。",
   "power.unavailable.sleep": "スリープは選べません。Windows はプログラムがこの PC をスリープさせることを許可していません。",
   "power.upgrade": "監視プロセスが状態をアップグレードすると使えます。",
   "power.wait.codex_unknown": "待機中: Antigravity の状態を読み取れませんでした。",

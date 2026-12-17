@@ -55,6 +55,12 @@ class AfterWork:
         # and whether a file that cannot be believed has been logged.
         self._said, self._shown, self._known, self._invalid = None, None, None, False
 
+    def say_if_turned_off(self) -> None:
+        """One line of the log, as a watcher starts, while ANTIGRAVITY_AR_NO_POWER_ACTION is set for it."""
+        if self._port.turned_off():
+            self._log("power action turned off: %s is set for this watcher, so it never puts this PC to sleep, "
+                      "hibernates it or shuts it down" % self._port.NO_POWER_ACTION)
+
     @property
     def counting(self) -> bool:
         return self._countdown is not None

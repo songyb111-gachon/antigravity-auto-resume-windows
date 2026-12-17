@@ -1057,6 +1057,7 @@
   "power.title": "כששחזורי מגבלת השימוש מסתיימים",
   "power.unavailable.hibernate": "תרדמה אינה מוצעת: היא כבויה ב-Windows, והמוצר הזה לא מפעיל אותה.",
   "power.unavailable.privilege": "שום דבר לא מוצע: Windows לא מאפשרת לחשבון הזה להעביר את המחשב לשינה או לכבות אותו.",
+  "power.unavailable.no_power_action": "שום דבר לא מוצע: ANTIGRAVITY_AR_NO_POWER_ACTION מוגדר לתוכנה הזו, ולכן היא אף פעם לא מעבירה את המחשב הזה לשינה ולא מכבה אותו.",
   "power.unavailable.sleep": "שינה אינה מוצעת: Windows לא מאפשרת לתוכנה להעביר את המחשב הזה לשינה.",
   "power.upgrade": "יהיה זמין אחרי שתהליך הניטור ישדרג את המצב שלו.",
   "power.wait.codex_unknown": "ממתין: לא ניתן היה לקרוא את מצב Antigravity.",

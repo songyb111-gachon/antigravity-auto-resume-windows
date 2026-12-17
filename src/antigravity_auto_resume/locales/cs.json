@@ -1057,6 +1057,7 @@
   "power.title": "Po dokončení obnovení po limitu využití",
   "power.unavailable.hibernate": "Hibernace se nenabízí: ve Windows je vypnutá a tento produkt ji nezapíná.",
   "power.unavailable.privilege": "Nic se nenabízí: Windows tomuto účtu nedovoluje uspat ani vypnout tento počítač.",
+  "power.unavailable.no_power_action": "Nic se nenabízí: pro tento program je nastavena proměnná ANTIGRAVITY_AR_NO_POWER_ACTION, takže tento počítač nikdy neuspí ani nevypne.",
   "power.unavailable.sleep": "Režim spánku se nenabízí: Windows nedovoluje programu uspat tento počítač.",
   "power.upgrade": "K dispozici, jakmile hlídač upgraduje svůj stav.",
   "power.wait.codex_unknown": "Čeká se: stav Antigravity nebylo možné přečíst.",

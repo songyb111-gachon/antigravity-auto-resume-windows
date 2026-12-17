@@ -1057,6 +1057,7 @@
   "power.title": "Gdy odzyskiwanie po limicie użycia się skończy",
   "power.unavailable.hibernate": "Hibernacja nie jest dostępna: jest wyłączona w Windows, a ten produkt jej nie włącza.",
   "power.unavailable.privilege": "Nic nie jest dostępne: Windows nie pozwala temu kontu uśpić ani zamknąć tego komputera.",
+  "power.unavailable.no_power_action": "Nic nie jest dostępne: dla tego programu ustawiono ANTIGRAVITY_AR_NO_POWER_ACTION, więc nigdy nie usypia ani nie zamyka tego komputera.",
   "power.unavailable.sleep": "Uśpienie nie jest dostępne: Windows nie pozwala programowi uśpić tego komputera.",
   "power.upgrade": "Dostępne, gdy monitor zaktualizuje swój stan.",
   "power.wait.codex_unknown": "Czeka: nie udało się odczytać stanu Antigravity.",

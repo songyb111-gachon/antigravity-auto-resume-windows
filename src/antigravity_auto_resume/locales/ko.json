@@ -1057,6 +1057,7 @@
   "power.title": "사용량 한도 복구가 끝나면",
   "power.unavailable.hibernate": "최대 절전은 쓸 수 없습니다. Windows에서 꺼져 있고, 이 프로그램은 그것을 켜지 않습니다.",
   "power.unavailable.privilege": "쓸 수 있는 동작이 없습니다. Windows가 이 계정이 이 PC를 절전시키거나 종료하도록 허용하지 않습니다.",
+  "power.unavailable.no_power_action": "쓸 수 있는 동작이 없습니다. 이 프로그램에 ANTIGRAVITY_AR_NO_POWER_ACTION이 설정되어 있어, 이 PC를 절전시키거나 종료하는 일이 없습니다.",
   "power.unavailable.sleep": "절전은 쓸 수 없습니다. Windows가 프로그램이 이 PC를 절전시키도록 허용하지 않습니다.",
   "power.upgrade": "워처가 상태를 업그레이드하면 쓸 수 있습니다.",
   "power.wait.codex_unknown": "기다리는 중: Antigravity의 상태를 읽지 못했습니다.",

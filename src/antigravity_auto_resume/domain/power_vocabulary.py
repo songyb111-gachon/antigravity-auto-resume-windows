@@ -106,3 +106,4 @@ class PowerUnavailable(StrEnum):
     NO_PRIVILEGE = "no_privilege"
     NO_SLEEP_STATE = "no_sleep_state"
     HIBERNATE_OFF = "hibernate_off"
+    NO_POWER_ACTION = "no_power_action"      # ANTIGRAVITY_AR_NO_POWER_ACTION is set for the program, whatever Windows says

@@ -1057,6 +1057,7 @@
   "power.title": "Quando as recuperações do limite de uso terminarem",
   "power.unavailable.hibernate": "Hibernar não é oferecido: está desativado no Windows, e este produto não o ativa.",
   "power.unavailable.privilege": "Nada é oferecido: o Windows não deixa esta conta suspender nem desligar este PC.",
+  "power.unavailable.no_power_action": "Nada é oferecido: ANTIGRAVITY_AR_NO_POWER_ACTION está definida para este programa, então ele nunca suspende nem desliga este PC.",
   "power.unavailable.sleep": "Suspender não é oferecido: o Windows não deixa um programa suspender este PC.",
   "power.upgrade": "Disponível quando o monitor tiver atualizado seu estado.",
   "power.wait.codex_unknown": "Aguardando: não foi possível ler o estado do Antigravity.",

@@ -868,6 +868,7 @@
           "power.unavailable.hibernate": "Hibernate is not offered: it is off in Windows, and this product does not turn it on.",
           "power.unavailable.sleep": "Sleep is not offered: Windows does not let a program start this PC's sleep.",
           "power.unavailable.privilege": "Nothing is offered: Windows does not let this account put this PC to sleep or shut it down.",
+          "power.unavailable.no_power_action": "Nothing is offered: ANTIGRAVITY_AR_NO_POWER_ACTION is set for this program, so it never puts this PC to sleep or shuts it down.",
           "power.last.done.sleep": "Last time: this PC went to sleep at {time}.",
           "power.last.done.hibernate": "Last time: this PC hibernated at {time}.",
           "power.last.done.shut_down": "Last time: this PC shut down at {time}.",

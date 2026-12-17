@@ -80,6 +80,9 @@ endorsed by Google.
   *Last time* line. It opens the Log window already searched for the power action's lines.
 - **Diagnostics shows the watcher's memory now under its peak.** *Current memory* is read from the running watcher's own
   process only when the Dashboard asks, and is not shown while the watcher is not running or cannot be read.
+- **With the `ANTIGRAVITY_AR_NO_POWER_ACTION` environment variable set, no power action is offered or taken:** the
+  Dashboard offers none and its power card says so in one line, and the watcher's check before a countdown says it is
+  unavailable.
 
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 

@@ -1057,6 +1057,7 @@
   "power.title": "Kullanım sınırı kurtarmaları bittiğinde",
   "power.unavailable.hibernate": "Hazırda Beklet sunulmuyor: Windows'ta kapalı ve bu ürün onu açmaz.",
   "power.unavailable.privilege": "Hiçbir şey sunulmuyor: Windows bu hesabın bu bilgisayarı uyutmasına veya kapatmasına izin vermiyor.",
+  "power.unavailable.no_power_action": "Hiçbir şey sunulmuyor: Bu program için ANTIGRAVITY_AR_NO_POWER_ACTION ayarlı, bu yüzden bu bilgisayarı asla uyutmaz veya kapatmaz.",
   "power.unavailable.sleep": "Uyku sunulmuyor: Windows bir programın bu bilgisayarı uyutmasına izin vermiyor.",
   "power.upgrade": "İzleyici durumunu yükselttiğinde kullanılabilir.",
   "power.wait.codex_unknown": "Bekleniyor: Antigravity'nin durumu okunamadı.",

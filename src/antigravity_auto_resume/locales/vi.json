@@ -1057,6 +1057,7 @@
   "power.title": "Khi các lần khôi phục giới hạn sử dụng kết thúc",
   "power.unavailable.hibernate": "Không có Ngủ đông: nó đang tắt trong Windows, và sản phẩm này không bật nó.",
   "power.unavailable.privilege": "Không có lựa chọn nào: Windows không cho phép tài khoản này đưa PC này vào chế độ ngủ hoặc tắt máy.",
+  "power.unavailable.no_power_action": "Không có lựa chọn nào: ANTIGRAVITY_AR_NO_POWER_ACTION đã được đặt cho chương trình này, nên nó không bao giờ đưa PC này vào chế độ ngủ hoặc tắt máy.",
   "power.unavailable.sleep": "Không có Ngủ: Windows không cho phép chương trình đưa PC này vào chế độ ngủ.",
   "power.upgrade": "Có sẵn khi bộ theo dõi đã nâng cấp trạng thái của nó.",
   "power.wait.codex_unknown": "Đang chờ: không đọc được trạng thái của Antigravity.",

@@ -1057,6 +1057,7 @@
   "power.title": "Amikor a használati korlát utáni helyreállítások befejeződnek",
   "power.unavailable.hibernate": "A hibernálás nem választható: ki van kapcsolva a Windowsban, és ez a termék nem kapcsolja be.",
   "power.unavailable.privilege": "Semmi sem választható: a Windows nem engedi, hogy ez a fiók alvó állapotba helyezze vagy leállítsa ezt a számítógépet.",
+  "power.unavailable.no_power_action": "Semmi sem választható: ennél a programnál be van állítva a ANTIGRAVITY_AR_NO_POWER_ACTION, ezért soha nem helyezi alvó állapotba és nem állítja le ezt a számítógépet.",
   "power.unavailable.sleep": "Az alvó állapot nem választható: a Windows nem engedi, hogy egy program alvó állapotba helyezze ezt a számítógépet.",
   "power.upgrade": "Akkor érhető el, ha a figyelő frissítette az állapotát.",
   "power.wait.codex_unknown": "Várakozás: az Antigravity állapotát nem lehetett beolvasni.",

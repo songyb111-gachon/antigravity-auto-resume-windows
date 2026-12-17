@@ -208,8 +208,8 @@ class ShapeTests(unittest.TestCase):
 
     def test_its_words_are_the_power_action_s(self):
         self.assertEqual((powerdown.SLEEP, powerdown.HIBERNATE, powerdown.SHUT_DOWN), poweraction.ACTIONS)
-        self.assertEqual((powerdown.NO_PRIVILEGE, powerdown.NO_SLEEP_STATE, powerdown.HIBERNATE_OFF),
-                         poweraction.UNAVAILABLE)
+        self.assertEqual((powerdown.NO_PRIVILEGE, powerdown.NO_SLEEP_STATE, powerdown.HIBERNATE_OFF,
+                          powerdown.TURNED_OFF), poweraction.UNAVAILABLE)
 
     def test_the_power_capabilities_are_windows_own_layout(self):
         self.assertEqual(C.sizeof(powerdown._PowerCapabilities), 76)

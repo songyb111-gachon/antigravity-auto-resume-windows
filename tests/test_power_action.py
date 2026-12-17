@@ -69,7 +69,7 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(pa.AFTERS, ("all_recovered", "handed_over_too", "any_end"))
         self.assertEqual(pa.REPEATS, ("once", "always"))
         self.assertEqual(pa.ENDS, ("done", "failed", "skipped", "not_met", "stale", "lapsed", "unavailable"))
-        self.assertEqual(pa.UNAVAILABLE, ("no_privilege", "no_sleep_state", "hibernate_off"))
+        self.assertEqual(pa.UNAVAILABLE, ("no_privilege", "no_sleep_state", "hibernate_off", "no_power_action"))
         self.assertIn("history_behind", pa.WAITS)
         self.assertEqual(pa.GRACE_SECONDS, (120, 300, 600, 900, 1800))
 

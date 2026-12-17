@@ -1228,7 +1228,9 @@ default button is Cancel; the switch stays off unless you answer **Turn on**. Th
 Save does not change it. An action Windows will not do here is left out of Then, with a line
 saying why: Hibernate while it is off in Windows (this product never turns it on), Sleep while Windows
 reports no sleep state a program may start, and all three while this account does not hold Windows'
-shut-down privilege.
+shut-down privilege. All three are left out too while the environment variable `ANTIGRAVITY_AR_NO_POWER_ACTION` is set,
+to anything: the card says so in one line, and a watcher started with it ends an action armed earlier as unavailable
+instead of starting its countdown.
 
 **What counts.** Only recoveries from a usage limit start it and decide it. The recoveries that count are the usage
 limits waiting when it was turned on and every one detected after, the next limit a recovered task runs into included.

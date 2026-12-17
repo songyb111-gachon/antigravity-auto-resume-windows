@@ -1057,6 +1057,7 @@
   "power.title": "Quando i recuperi dal limite di utilizzo finiscono",
   "power.unavailable.hibernate": "Iberna non è disponibile: è disattivato in Windows, e questo prodotto non lo attiva.",
   "power.unavailable.privilege": "Non è disponibile nulla: Windows non permette a questo account di sospendere o arrestare questo PC.",
+  "power.unavailable.no_power_action": "Non è disponibile nulla: ANTIGRAVITY_AR_NO_POWER_ACTION è impostata per questo programma, quindi non sospende né arresta mai questo PC.",
   "power.unavailable.sleep": "Sospendi non è disponibile: Windows non permette a un programma di sospendere questo PC.",
   "power.upgrade": "Disponibile quando il monitor avrà aggiornato il suo stato.",
   "power.wait.codex_unknown": "In attesa: non è stato possibile leggere lo stato di Antigravity.",

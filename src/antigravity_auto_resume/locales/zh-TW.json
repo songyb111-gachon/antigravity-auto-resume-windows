@@ -1057,6 +1057,7 @@
   "power.title": "使用量限制復原完成後",
   "power.unavailable.hibernate": "無法選擇休眠：它在 Windows 中已關閉，本產品不會將其開啟。",
   "power.unavailable.privilege": "沒有可選的動作：Windows 不允許此帳戶讓這台電腦睡眠或關機。",
+  "power.unavailable.no_power_action": "沒有可選的動作：已為此程式設定 ANTIGRAVITY_AR_NO_POWER_ACTION，因此它絕不會讓這台電腦睡眠或關機。",
   "power.unavailable.sleep": "無法選擇睡眠：Windows 不允許程式讓這台電腦睡眠。",
   "power.upgrade": "監看程式升級其狀態後即可使用。",
   "power.wait.codex_unknown": "等待中：無法讀取 Antigravity 的狀態。",
