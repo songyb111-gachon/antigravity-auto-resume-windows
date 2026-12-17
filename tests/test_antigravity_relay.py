@@ -232,24 +232,26 @@ class RelayTests(unittest.TestCase):
                     self.assertEqual(self.result(path)["outcome"], expected)
         run.assert_not_called()
 
-    def claimed_worker(self):
+    def claimed_worker(self, *, metadata=None, as_beta=False):
         from antigravity_auto_resume.antigravity import AntigravitySource
         from antigravity_auto_resume.domain import ids
         from antigravity_auto_resume.store import Store
         from test_antigravity_quota import QuotaHistoryTests, _stop
 
         fake = SimpleNamespace(home=self.desktop, summaries=[])
-        database = QuotaHistoryTests._seed(fake, CONVERSATION, stop=_stop())
+        database = QuotaHistoryTests._seed(fake, CONVERSATION, stop=_stop(), metadata=metadata)
         now = time.time()
         source = AntigravitySource(self.desktop)
         failure = source.latest(CONVERSATION)
         self.assertIsNotNone(failure)
         home_key = paths.record_home_key(self.desktop)
-        key = ids.interruption_id(CONVERSATION, failure["turn_id"], failure["completed_at"], failure["ordinal"],
+        key = ids.interruption_id(CONVERSATION, failure["turn_id"], failure["identity_at"], failure["ordinal"],
                                   home_key=home_key)
         record = {field: failure[field] for field in ("thread_id", "turn_id", "started_at", "completed_at",
                                                      "ordinal", "category", "limit_type", "uncertain")}
         record.update(interruption_id=key, reset_at=now - 5)
+        if as_beta:
+            record["completed_at"] = failure["identity_at"]     # 0.1.0-beta kept the time of the message here
         store = Store(config.Paths(self.home).state_dir)
         self.addCleanup(store.close)
         store.set_enabled(True, now)
@@ -289,6 +291,25 @@ class RelayTests(unittest.TestCase):
         restarted.handle(second)
         self.assertEqual(self.result(second)["outcome"], "unanswered")
         self.assertEqual(self.calls(), [["send-message", "--as-user", CONVERSATION, prompt]])
+
+    def test_a_claim_is_matched_by_its_id_whichever_time_its_record_keeps(self):
+        # A record of 0.1.0-beta keeps the time of the message, one made now the time the turn stopped.
+        from test_antigravity_quota import USER_EPOCH
+        from test_antigravity_source import _step_metadata
+
+        stopped = _step_metadata(created=USER_EPOCH + 3600)
+        for as_beta in (True, False):
+            with self.subTest(as_beta=as_beta):
+                self.doCleanups()
+                self.setUp()
+                sidecar, store, key, _, _ = self.claimed_worker(metadata=stopped, as_beta=as_beta)
+                self.assertEqual(store.get(key)["completed_at"], USER_EPOCH if as_beta else USER_EPOCH + 3600)
+                prompt = "Continue\n\n" + store.get(key)["marker"]
+                for expected in ("sent", "unanswered"):         # and the second request starts no second child
+                    pending, _ = self.request(text=prompt)
+                    sidecar.handle(pending)
+                    self.assertEqual(self.result(pending)["outcome"], expected)
+                self.assertEqual(self.calls(), [["send-message", "--as-user", CONVERSATION, prompt]])
 
     def test_missing_durable_claim_refuses_even_with_the_same_relay_and_home(self):
         sidecar, store, key, _, _ = self.claimed_worker()
@@ -654,6 +675,10 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(manifest["name"], "antigravity-auto-resume")
         self.assertEqual(manifest["displayName"], "Antigravity Auto Resume")
         self.assertEqual(manifest["version"], config.version())
+        # What the card in Antigravity says of it: each thing the plugin gives, short enough to be read there.
+        for given in ("settings panel", "tools", "skill", "relay"):
+            self.assertIn(given, manifest["description"])
+        self.assertLessEqual(len(manifest["description"]), 200)
         with tempfile.TemporaryDirectory(prefix="installed product ") as temporary:
             # The long form: the runtime is found by resolving, and a runner's TEMP can be an 8.3 short name.
             home = Path(temporary).resolve()

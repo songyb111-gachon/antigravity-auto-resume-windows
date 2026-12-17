@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
-from .. import config, machine, startup
+from .. import config, l10n, machine, startup
 from ..app import EXIT_ERROR, EXIT_OK
 from ..antigravity import paths as desktop, usage
 from ..compat import desktopdata
 from ..compat.views import desktop_view
+from ..domain.compat_vocabulary import CompatState
 from ..domain.plug import Surface
 from ..logbook import format_local
 from ..store import StoreError
@@ -69,10 +71,24 @@ def cmd_status(args) -> int:
 # The health check's checks, counted for the setup window's bar during installation.
 DOCTOR_CHECKS = 8
 PROBLEM = "health check     : problem - "
+# v0.6.26's rule (update resilience, proposal 8): the app simply closed is no failure - its relay starts and ends with it,
+# and recoveries wait until it opens - and the line that says so says it is not a problem.
+CLOSED_APP = "not a problem while Antigravity is closed: recoveries wait until it opens"
+# The app runs and its relay does not: nothing can be sent, as when Codex Auto Resume could not match the app's server.
+NO_RELAY = "Antigravity is running without it: restart Antigravity, and check that the plugin is turned on there"
+# A home with no conversation yet has no list of them either: no failure. One with a conversation and no list is.
+HISTORY_NOT_YET = "not created yet (Antigravity makes it with the first conversation)"
+NO_HISTORY = "conversations are there, but the list of them is missing"
+# How long the health check waits for the relay of a running app. Antigravity starts a plugin just put in place within a
+# second and its plugins about nine seconds after its own start (plans/MEASUREMENTS.md, Checks 6 and 10), so a check that
+# ran right after setup, or right after the app, would call a relay on its way a missing one.
+RELAY_WAIT, RELAY_LOOK = 15.0, 0.5
 
 
 # Where the app's version was read (compat/probes.py SOURCES).
 _FOUND = {"running": "running app", "default_folder": "default folder", "none": "not found"}
+# The compatibility words of a version nothing is sent to, which were a failure here in v0.6.26 too.
+_HELD = (CompatState.INCOMPATIBLE, CompatState.FAILED_HERE)
 # Said after every Reported line that says something, whichever state it is in.
 _REPORTED_QUALIFIER = " (others' reports; changes nothing)"
 
@@ -97,13 +113,43 @@ def _reported_words(view) -> str:
     return "-"
 
 
-def _desktop_lines(app):
-    """The local Desktop home, relay and history. Neither the app nor the CLI is started."""
+def _relay_awaited(app, view) -> None:
+    """Where the app runs and its relay is not on, look again for RELAY_WAIT; `view` then says the relay found."""
+    until = time.monotonic() + RELAY_WAIT
+    while view["version_source"] == "running" and not view["relay_reachable"] and time.monotonic() < until:
+        time.sleep(RELAY_LOOK)
+        state, identity = app.relay_status()
+        view.update(relay=state, relay_reachable=state == "on",
+                    identity=list(identity) if identity is not None else None)
+
+
+def _has_conversation(home: Path) -> bool:
+    """Whether a conversation is saved in this home; True too where that cannot be told."""
+    try:
+        with os.scandir(home / "conversations") as entries:
+            return any(entry.name.endswith(".db") for entry in entries)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
+def _desktop_lines(app, *, wait=False):
+    """(line, problem) for the local Desktop home, relay, app and history; `problem` is the words of what fails here, or
+    None. What fails is what failed in Codex Auto Resume: an app that runs and cannot be reached, a version nothing is
+    sent to, and a history that cannot be read - never an app that is simply closed. Neither the app nor the CLI is
+    started. `wait` gives the relay of a running app a moment (the health check's)."""
     home = app.desktop_home
-    yield "Antigravity home : %s" % (home or "unavailable"), home is None
-    view = desktop_view(app.paths, home, relay_state=app.relay_status())
+    line = "Antigravity home : %s" % (home or "unavailable")
+    yield line, line if home is None else None
+    view = desktop_view(app.paths, home, relay_state=app.relay_status(), agy_exe=app.agy_exe)
+    if wait:
+        _relay_awaited(app, view)
     state, identity = view["relay"], view["identity"]
-    yield "Desktop relay    : %s (%s)" % (state, "reachable" if view["relay_reachable"] else "not reachable"), False
+    missing = not view["relay_reachable"] and view["version_source"] == "running"
+    line = "Desktop relay    : %s (%s)" % (state, "reachable" if view["relay_reachable"] else
+                                           "not reachable; " + (NO_RELAY if missing else CLOSED_APP))
+    yield line, line if missing else None
     identity_word = "pid %d, started %s" % (identity[0], format_local(identity[1])) if identity else "unavailable"
     # With the app's version, the word the engine's gate reads for it and the data that said it (compat/desktopdata.py):
     # one check of the doctor's count (DOCTOR_CHECKS), as the app's version always was.
@@ -112,18 +158,28 @@ def _desktop_lines(app):
            "\nreported         : %s" %
            (identity_word, ("Antigravity %s (%s)" % (view["version"], _FOUND[view["version_source"]])
                             if view["version"] else "unavailable (%s)" % _FOUND[view["version_source"]]),
-            "found" if view["agy_found"] else "not found", view["compatibility"], data["source"],
+            "found" if view["agy_found"] else "not found\n                   "
+            + l10n.text("desktop.agy_missing", l10n.DEFAULT), view["compatibility"], data["source"],
             " #%d" % data["sequence"] if data["sequence"] is not None else "",
-            _reported_words(view))), False
-    if home is None or not desktop.summaries_db(home).is_file():
-        yield "local history    : unavailable", False
+            _reported_words(view))), (
+        "compatibility    : %s (nothing is sent to this version)" % view["compatibility"]
+        if view["compatibility"] in _HELD else None)
+    if home is None:
+        yield "local history    : unavailable", None        # the home's own line already failed
+    elif not desktop.summaries_db(home).is_file():
+        if _has_conversation(home):
+            line = "local history    : FAIL (%s)" % NO_HISTORY
+            yield line, line
+        else:
+            yield "local history    : " + HISTORY_NOT_YET, None
     else:
         try:
             app.source().conversations()
         except Exception as exc:
-            yield "local history    : FAIL (%s)" % type(exc).__name__, True
+            line = "local history    : FAIL (%s)" % type(exc).__name__
+            yield line, line
         else:
-            yield "local history    : readable", False
+            yield "local history    : readable", None
 
 
 def _autostart_line():
@@ -152,8 +208,10 @@ def cmd_doctor(args) -> int:
     def fail(line):
         failed.append(line)
         _print(line)
-    for done, (line, failed_check) in enumerate(_desktop_lines(app), start=1):
-        (fail if failed_check else _print)(line)
+    for done, (line, problem) in enumerate(_desktop_lines(app, wait=True), start=1):
+        _print(line)
+        if problem is not None:
+            failed.append(problem)
         progress("check", done, DOCTOR_CHECKS)
     running = app.watcher_running()
     _print("watcher mutex    : %s" % {True: "held by a running watcher", False: "free", None: "unavailable"}[running])
@@ -206,7 +264,7 @@ def cmd_compat(args) -> int:
         _print("imported compatibility data #%d" % result["sequence"])
         return EXIT_OK
     if args.json:
-        view = desktop_view(app.paths, app.desktop_home, relay_state=app.relay_status())
+        view = desktop_view(app.paths, app.desktop_home, relay_state=app.relay_status(), agy_exe=app.agy_exe)
         _print(json.dumps(view, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line, _ in _desktop_lines(app):

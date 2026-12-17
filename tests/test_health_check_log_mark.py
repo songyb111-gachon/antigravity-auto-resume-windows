@@ -44,7 +44,7 @@ class LogMarkTests(unittest.TestCase):
             logger.removeHandler(handler)
 
     def written_by(self, command):
-        args = argparse.Namespace(command=command, home=str(self.home), codex_exe=None, codex_home=str(self.codex),
+        args = argparse.Namespace(command=command, home=str(self.home), agy_exe=None, antigravity_home=str(self.codex),
                                   quiet=True)
         app = base._app(args)
         app.logger.info("engine 1.2.3 is verified. Delivery is still proven")

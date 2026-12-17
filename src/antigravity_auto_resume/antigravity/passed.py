@@ -22,6 +22,8 @@ from .pools import POOL_UNKNOWN
 _STEP_TURN_NS = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:step-turn-id")
 # Bounded per-source cache of unchanged conversation inspections (FIFO eviction).
 MAX_CACHE = 4096
+# A step time further past the PC's clock than this is impossible (the skew source.py allows a file's time).
+STOP_SKEW_SECONDS = 300.0
 
 
 def step_turn_id(conversation_id: str, step_index: int) -> str:
@@ -63,12 +65,26 @@ def _started_at(parsed: dict, err_step: object, completed_at: float | None) -> f
     return completed_at
 
 
+def stop_time(step: dict, user_at: float) -> float:
+    """When the turn of error step `step` stopped: the step's own time, as v0.6.26 took the turn's completion (A16).
+
+    One that is missing or impossible - before the person's message, or past the PC's clock - leaves the time of
+    that message, which the interruption's id is made from either way (domain/errors.identify). Detection, the skip
+    reasons and the Diagnostics check all ask this one function.
+    """
+    when = step.get("stop_epoch")
+    if not domain_errors.epoch(when) or not user_at <= when <= time.time() + STOP_SKEW_SECONDS:
+        return user_at
+    return when
+
+
 def _build_record(
     conversation_id: str,
     turn_uuid: str | None,
     err_step: object,
     started_at: float | None,
     completed_at: float | None,
+    identity_at: float | None,
     conv_model: str | None,
     conversation_pool: str,
     classified: dict,
@@ -81,6 +97,7 @@ def _build_record(
         "status": "failed",
         "started_at": started_at,
         "completed_at": completed_at,
+        "identity_at": identity_at,
         "conversation_model": classified.get("conversation_model", conv_model),
         "conversation_pool": classified.get("conversation_pool", conversation_pool),
         "blocked_pool": classified.get("blocked_pool", POOL_UNKNOWN),
@@ -120,7 +137,7 @@ def evaluate_error_step(
 
     Returns `(record, why, meta)` where `record` is the exact failure dict when brought,
     `why` is `(reason, kind)` when refused (or `None` when brought), and `meta` holds
-    scalar turn fields (`valid`, `turn_id`, `step_index`, `completed_at`, `later`, `category`).
+    scalar turn fields (`valid`, `turn_id`, `step_index`, `completed_at`, `identity_at`, `later`, `category`).
     """
     err_index = step.get("step_index")
     valid_idx = _is_int(err_index) and err_index >= 0
@@ -142,7 +159,7 @@ def evaluate_error_step(
         )
         user_ts = users[0].get("created_at_epoch") if len(users) == 1 else None
         has_valid_ts = user_ts is not None and math.isfinite(user_ts)
-        completed_at = user_ts if has_valid_ts else None
+        completed_at = stop_time(step, user_ts) if has_valid_ts else None
 
         later_db = _is_int(latest_turn_step_index) and latest_turn_step_index > err_index
         later_tx = (
@@ -162,6 +179,7 @@ def evaluate_error_step(
                 "turn_id": turn_id,
                 "step_index": err_index,
                 "completed_at": completed_at,
+                "identity_at": user_ts if has_valid_ts else None,
                 "later": later,
                 "category": cat,
                 "unknown_code": unknown_code,
@@ -196,9 +214,9 @@ def evaluate_error_step(
         unknown_code = raw_code if isinstance(raw_code, str) and failures.TAG_SHAPE.fullmatch(raw_code) else None
         if not isinstance(classified, dict) or not classified.get("recoverable"):
             return None, _unrecoverable_why(classified), _meta(category, unknown_code)
-        started_at = _started_at(parsed, err_index, completed_at)
+        started_at = _started_at(parsed, err_index, user_ts)
         record = _build_record(
-            conversation_id, turn_id, err_index, started_at, completed_at,
+            conversation_id, turn_id, err_index, started_at, completed_at, user_ts,
             conv_model, parsed["conversation_pool"], classified,
         )
         return record, None, _meta(category)
@@ -218,6 +236,7 @@ def evaluate_error_step(
             "turn_id": turn_id,
             "step_index": err_index,
             "completed_at": completed_at if has_valid_ts else None,
+            "identity_at": completed_at if has_valid_ts else None,
             "later": later,
             "category": cat,
             "unknown_code": unknown_code,
@@ -239,7 +258,7 @@ def evaluate_error_step(
         return None, _unrecoverable_why(classified), _custom_meta(category, unknown_code)
     started_at = _started_at(parsed, err_index, completed_at)
     record = _build_record(
-        conversation_id, turn_id, err_index, started_at, completed_at,
+        conversation_id, turn_id, err_index, started_at, completed_at, completed_at,
         conv_model, parsed["conversation_pool"], classified,
     )
     return record, None, _custom_meta(category)

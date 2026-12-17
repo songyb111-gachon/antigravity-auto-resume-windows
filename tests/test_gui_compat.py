@@ -110,9 +110,13 @@ try {
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $reportedCounts = (Get-Field $window 'compatReported').Text
     $legendCounts = (Get-Field $window 'compatLegend').Text
+    $withCounts['agy_found'] = $false
+    Invoke-Window $window 'WriteCompatibility' @() | Out-Null
+    $legendBoth = (Get-Field $window 'compatLegend').Text
     Set-Field $window 'compatView' $null
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $lost = Facts $window
+    $legendLost = (Get-Field $window 'compatLegend').Text
     $odd = Read-Json 'view.json'
     $odd['compatibility'] = 'SOMETHING_NEW'
     $odd['compatibility_data'] = $null
@@ -134,7 +138,8 @@ try {
     }
     [IO.File]::WriteAllText((Join-Path $work 'result.json'),
         (@{ unread = $unread; current = $current; lost = $lost; strange = $strange; lines = $lines; said = $said;
-            reportedNow = $reportedNow; legendNow = $legendNow; reportedCounts = $reportedCounts; legendCounts = $legendCounts } |
+            reportedNow = $reportedNow; legendNow = $legendNow; reportedCounts = $reportedCounts; legendCounts = $legendCounts;
+            legendBoth = $legendBoth; legendLost = $legendLost } |
          ConvertTo-Json -Compress), $utf8)
 } finally {
     $window.Dispose()
@@ -203,3 +208,6 @@ class CompiledCardTests(unittest.TestCase):
                            .replace("{neither}", "1") + " · " + words["compat.reported.both"].replace("{both}", "1"))
         self.assertEqual(shown["reportedCounts"], expected_counts)
         self.assertEqual(shown["legendCounts"], words["compat.reported.meaning"])
+        # Without `agy`, what is not continued - said only where it is known to be missing.
+        self.assertEqual(shown["legendBoth"].splitlines(), [words["desktop.agy_missing"], words["compat.reported.meaning"]])
+        self.assertEqual(shown["legendLost"], "")

@@ -483,6 +483,8 @@ details.inner > .fold-body > .setting { border-top: 1px solid var(--line); }
 .compat-rows .setting { flex-wrap: nowrap; }
 /* Where what others report is shown: muted help text under the card's rows, never a chip. */
 .compat-reported { margin-top: var(--space-m); }
+/* And when that data changes. */
+.compat-data { margin-top: var(--space-m); }
 
 /* What is waiting, as soft rows rather than a table. Wide content wraps inside its row;
    the panel itself never scrolls sideways. */

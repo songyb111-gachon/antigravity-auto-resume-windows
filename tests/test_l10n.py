@@ -432,11 +432,6 @@ class NoCodexWordsTests(unittest.TestCase):
     FORBIDDEN = re.compile(r"Codex|ChatGPT|CODEX_HOME|/usage|VS Code", re.I)
     # Keys that may name Codex: until a maintainer decision lands, or because it is Codex that they are about.
     ALLOWED_CODEX_KEYS = frozenset({
-        # Legacy home terminal/checkup keys retained while checkup/reason vocabulary still reference them.
-        "why.home_removed",
-        "check.homes_title",
-        "check.home_default",
-        "check.home_other",
         # Codex's own Windows sandbox group, where Codex runs on the same PC: a fact about the folder, named as it is.
         "diag.state_access.codex_sandbox",
     })

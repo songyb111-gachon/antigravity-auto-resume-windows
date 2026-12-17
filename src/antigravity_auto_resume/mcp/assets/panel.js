@@ -2159,6 +2159,8 @@ function renderCompatibility(status) {
   // this page is handed no counts of anyone's reports, so it points there by the row's name.
   fold.body.appendChild(element('p', 'help compat-reported', t('panel.compat_reported',
     "What other people report about this Antigravity Desktop version is shown under Reported by others, beside the version on the Dashboard's Diagnostics page. It changes nothing here.")));
+  fold.body.appendChild(element('p', 'help compat-data', t('panel.compat_refresh',
+    "This data changes only when you ask: with Refresh compatibility data on the Dashboard's Diagnostics page, or with Check for updates.")));
   return fold.node;
 }
 

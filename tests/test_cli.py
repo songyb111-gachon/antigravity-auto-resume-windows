@@ -975,10 +975,12 @@ class DoctorProtocolCheckTests(unittest.TestCase):
 
     def doctor(self, registered):
         from antigravity_auto_resume import cli
+        from antigravity_auto_resume.compat import probes
         args = cli.build_parser().parse_args(["--home", str(self.home), "--quiet", "doctor"])
         out = io.StringIO()
         with patch.object(cli.App, "watcher_running", return_value=False), \
              patch.object(cli.startup, "protocol_value", return_value=registered), \
+             patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)), \
              contextlib.redirect_stdout(out):
             cli.cmd_doctor(args)
         return out.getvalue()

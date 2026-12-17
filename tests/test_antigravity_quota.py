@@ -167,7 +167,7 @@ class QuotaHistoryTests(unittest.TestCase):
         self.summaries = []
 
     def _seed(self, conversation, *, status="CASCADE_RUN_STATUS_IDLE", stop=None,
-              later_step=False, user_time=USER_TIME, extra_transcript=(), raw_summary=MEASURED_SUMMARY):
+              later_step=False, user_time=USER_TIME, extra_transcript=(), raw_summary=MEASURED_SUMMARY, metadata=None):
         db_rows = [(34, 14, 3, None)]
         db_rows.append((35, 17, 3, stop) if stop is not None else (35, 15, 3, None))
         if later_step:
@@ -179,6 +179,9 @@ class QuotaHistoryTests(unittest.TestCase):
             conn.execute("CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER, status INTEGER, "
                          "has_subtrajectory INTEGER, error_details BLOB, step_payload BLOB)")
             conn.executemany("INSERT INTO steps (idx, step_type, status, step_payload) VALUES (?, ?, ?, ?)", db_rows)
+            if metadata is not None:
+                conn.execute("ALTER TABLE steps ADD COLUMN metadata BLOB")
+                conn.execute("UPDATE steps SET metadata = ? WHERE idx = 35", (metadata,))
             conn.commit()
         # The summary and transcript can still be behind the per-conversation database.
         self.summaries.append((conversation, None, 0, status, 36, 34, 0, 0, raw_summary))
@@ -195,7 +198,8 @@ class QuotaHistoryTests(unittest.TestCase):
         db = self._seed(UUID_TOP_A, stop=payload)
         before = db.read_bytes()
         self.assertEqual(history.read_error_steps(self.home, UUID_TOP_A),
-                         [{"step_index": 35, "step_status": 3, "step_payload": payload, "user_step_index": 34}])
+                         [{"step_index": 35, "step_status": 3, "step_payload": payload, "user_step_index": 34,
+                           "stop_epoch": None}])
         self.assertEqual(db.read_bytes(), before)
         self.assertFalse(db.with_name(db.name + "-wal").exists())
         self.assertFalse(db.with_name(db.name + "-shm").exists())

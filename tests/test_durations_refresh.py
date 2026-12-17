@@ -300,7 +300,7 @@ class WorkflowShapeTests(unittest.TestCase):
         self.assertIn("timeout-minutes: 15", self.measure)
         self.assertIn("timeout-minutes: 10", self.write)
         for block in (self.measure, self.write):
-            self.assertIn("github.repository == 'songyb111-gachon/codex-auto-resume-windows'", block)
+            self.assertIn("github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'", block)
 
     def test_it_deals_as_many_parts_as_test_yml_runs_and_runs_no_test(self):
         weigh = self.measure_steps["Weigh a new deal"]

@@ -99,7 +99,7 @@ class ReaderTests(unittest.TestCase):
 class DoctorTests(DoctorCase):
     def test_a_fresh_desktop_home_has_no_history_to_report(self):
         code, said = self.doctor()
-        self.assertIn("local history    : unavailable", said)
+        self.assertIn("local history    : " + status.HISTORY_NOT_YET, said)
         self.assertNotIn(status.PROBLEM, said)
         self.assertEqual(code, status.EXIT_OK, said)
 

@@ -66,15 +66,16 @@ class QuotaUnavailable(Exception):
         self.reason = reason
 
 
-def agy_path(environ: dict | None = None) -> Path | None:
+def agy_path(environ: dict | None = None, *, named: Path | str | None = None) -> Path | None:
     """`agy.exe` where it is installed, without running it, or None.
 
-    The product's own variable wins alone (tests point it at a path that does not exist, so nothing finds the real
-    one). Otherwise its official default `%LOCALAPPDATA%\\agy\\bin\\agy.exe` (A-M8), then PATH's absolute folders - never
-    the current folder. `agy` updates itself in place, so no hash is pinned.
+    A path named for one command (`--agy-exe`) wins alone, then the product's own variable, alone too (tests point it at
+    a path that does not exist, so nothing finds the real one). Otherwise its official default
+    `%LOCALAPPDATA%\\agy\\bin\\agy.exe` (A-M8), then PATH's absolute folders - never the current folder. `agy` updates
+    itself in place, so no hash is pinned.
     """
     environ = os.environ if environ is None else environ
-    explicit = environ.get(config.ENV_AGY_EXE)
+    explicit = named or environ.get(config.ENV_AGY_EXE)
     if explicit:
         path = Path(explicit)
         return path if path.is_absolute() and path.is_file() else None

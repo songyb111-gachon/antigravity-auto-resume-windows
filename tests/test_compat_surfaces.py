@@ -391,10 +391,13 @@ class ReportedTests(Home):
     def test_compat_and_doctor_say_what_others_report_and_decide_nothing_by_it(self):
         """One line beside the version, saying it is others' reports and changes nothing - and it does not: every
         other line, and the exit code, are the same whatever the counts claim."""
+        from antigravity_auto_resume.commands import status
         said = {}
         for name, entries in (("none_yet", ()), ("worked", ((self.VERSION, 1000, 0, 0, 0),)),
                               ("failed", ((self.VERSION, 0, 1000, 0, 0),)), ("both", ((self.VERSION, 3, 2, 1, 1),))):
-            with patch.object(self.reported, "BUNDLED", counts_file(self.folder, *entries)):
+            # The pinned Desktop is a running one with no relay, whose relay the check would wait for.
+            with patch.object(self.reported, "BUNDLED", counts_file(self.folder, *entries)), \
+                    patch.object(status, "RELAY_WAIT", 0.0):
                 said[name] = (self.cli("doctor"), self.cli("compat"))
         lines = {name: [line for line in doctor[1].splitlines() + compat_[1].splitlines()
                         if line.startswith("reported ")] for name, (doctor, compat_) in said.items()}

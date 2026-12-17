@@ -39,7 +39,8 @@ namespace AntigravityAutoResume
             compatServer = Fact(facts, S("desktop.relay", "Desktop relay"));
             compatData = Fact(facts, S("desktop.agy", "Quota CLI (agy)"));
             ShowWaiting(compatSkeleton, 120, compatOverall, compatEngine, compatReported, compatWord, compatSource, compatServer, compatData);
-            // What the Reported line means, shown only while it carries counts.
+            // What is missing without `agy`, shown only while it is not found, and what the Reported line means, shown
+            // only while it carries counts.
             compatLegend = HelpText("");
             compatLegend.Margin = Pad(0, Brand.SpaceM, 0, 0);
             compatLegend.MaximumSize = System.Drawing.Size.Empty;
@@ -147,6 +148,8 @@ namespace AntigravityAutoResume
             compatWord.Text = S("compat.state." + word, word.ToLowerInvariant());
             compatSource.Text = view == null ? unknown : CompatData(Map(view, "compatibility_data"));
             var meanings = new List<string>();
+            if (view != null && Equals(Get(view, "agy_found"), false))
+                meanings.Add(S("desktop.agy_missing", "Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset."));
             if (view != null && Str(reported, "state") == "reported")
                 meanings.Add(S("compat.reported.meaning", "Reported by others: how many of the reports other people filed for this exact Antigravity Desktop version saw a recovery work, saw one fail, or saw neither; a report that saw both is counted in each. They are not checks made on this computer, and they change nothing here."));
             SetLines(compatLegend, meanings);

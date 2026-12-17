@@ -133,7 +133,7 @@ class FactTests(CheckupCase):
         [home] = self.run_check()["homes"]
         self.assertEqual((home["home"], home["current"], home["readable"]), (None, True, True))
         self.assertEqual(home["history_written"], NOW - 120)
-        self.assertIn("The default Codex home: its state written", "\n".join(self.run_check()["lines"]))
+        self.assertIn("The Antigravity conversation folder: its state written", "\n".join(self.run_check()["lines"]))
 
     def test_usage_notices_and_desktop_are_said_even_when_unknown(self):
         said = "\n".join(self.run_check()["lines"])

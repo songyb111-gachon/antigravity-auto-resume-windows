@@ -23,6 +23,7 @@ from test_mcpui_compat import NODE, page, with_desktop  # noqa: E402
 from test_mcpui_v063 import run_javascript  # noqa: E402
 from antigravity_auto_resume import l10n, machine, startup  # noqa: E402
 from antigravity_auto_resume.antigravity import relay  # noqa: E402
+from antigravity_auto_resume.compat import probes  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
 from antigravity_auto_resume.ui import popup, tray  # noqa: E402
 from antigravity_auto_resume.ui.popup import model as popup_model  # noqa: E402
@@ -47,6 +48,8 @@ class CommandLineTests(unittest.TestCase):
         scratch = {"ANTIGRAVITY_HOME": str(desktop)}
         for stub in (patch.dict(os.environ, scratch), patch.object(App, "watcher_running", return_value=False),
                      patch.object(startup, "current_value", return_value=None),
+                     # The Desktop this PC may have running is never looked at: a closed app's relay is no failure.
+                     patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)),
                      patch.object(startup, "protocol_value", return_value=None)):
             stub.start()
             self.addCleanup(stub.stop)

@@ -39,6 +39,11 @@ def ps_literal(value) -> str:
     return "'" + str(value).replace("'", "''") + "'"
 
 
+# The claim's lines, with the two names they share with the look for Antigravity above them.
+CLAIM = (block("$claimer = Join-Path $Payload", "function Test-AntigravityDesktop")
+         + block("$ErrorActionPreference = 'Continue'\n$claim = ", "$OwnedHome = Resolve-Canonical (@($claim)[1])"))
+
+
 @unittest.skipUnless(sys.platform == "win32", "the installer is Windows PowerShell")
 class NativeStderrTests(unittest.TestCase):
     def setUp(self):
@@ -62,7 +67,7 @@ class NativeStderrTests(unittest.TestCase):
                               capture_output=True, encoding="locale", errors="replace", timeout=120, creationflags=NO_WINDOW)
 
     def test_claim_home_failing_with_stderr_gives_the_installers_refusal(self):
-        done = self.run_lifted(block("$claimer = Join-Path $Payload", "$OwnedHome = Resolve-Canonical (@($claim)[1])"))
+        done = self.run_lifted(CLAIM)
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("holds files no installation of ours has claimed", done.stdout, done.stderr)
         self.assertNotIn("NativeCommandError", done.stderr)
@@ -77,7 +82,7 @@ class NativeStderrTests(unittest.TestCase):
         (self.payload / "app" / "scripts" / "plugin_setup.py").write_text(
             "import sys\nsys.stderr.write('a warning\\n')\nprint('claimed')\nprint(r'%s')\n" % self.home,
             encoding="utf-8")
-        done = self.run_lifted(block("$claimer = Join-Path $Payload", "$OwnedHome = Resolve-Canonical (@($claim)[1])"))
+        done = self.run_lifted(CLAIM)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("went on", done.stdout)
 

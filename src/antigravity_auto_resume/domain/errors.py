@@ -46,16 +46,30 @@ def normalize(row) -> dict | None:
     if not isinstance(category, str) or category not in failures.CATEGORIES:
         category = None
     wait = failures.wait_seconds(row.get("retry_after"))
+    identity = row.get("identity_at")
+    if identity is not None and not epoch(identity):
+        return None
     found = {"thread_id": tid, "turn_id": turn, "status": status,
              "started_at": started, "completed_at": completed,
              "ordinal": ordinal, "category": category}
     if wait is not None and category in failures.TRANSIENT:
         found["retry_after"] = wait
+    if identity is not None:
+        found["identity_at"] = identity
     for key in ("conversation_pool", "blocked_pool"):
         pool = row.get(key)
         if isinstance(pool, str) and pool and pool in pools.STORED_POOLS:
             found[key] = pool
     return found
+
+
+def identify(failure, home_key="") -> ids.InterruptionId:
+    """The interruption id of a failure: of its `identity_at` where the source gives one, else of `completed_at`.
+    Antigravity's stops are known by the time of the person's message, which never changes and which every record
+    of 0.1.0-beta was made from; when the turn stopped is `completed_at` alone (antigravity/passed.stop_time)."""
+    when = failure.get("identity_at")
+    return ids.interruption_id(failure["thread_id"], failure["turn_id"],
+                               failure["completed_at"] if when is None else when, failure["ordinal"], home_key=home_key)
 
 
 def needing(row, kinds):
@@ -64,8 +78,7 @@ def needing(row, kinds):
     if (normalized is None or normalized["status"] != "failed"
             or normalized["category"] not in kinds or normalized["completed_at"] is None):
         return None
-    normalized["interruption_id"] = ids.interruption_id(
-        *(normalized[k] for k in ("thread_id", "turn_id", "completed_at", "ordinal")))
+    normalized["interruption_id"] = identify(normalized)
     return normalized
 
 

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import time
 
 from .. import config
@@ -62,9 +63,22 @@ def log_mark(args) -> str:
     return "(%s, pid %d) " % (command, os.getpid()) if command in HEALTH_CHECKS else ""
 
 
+def _named_agy(value: str | None) -> Path | None:
+    """`--agy-exe` as a path, or a refusal: a file named for this command is never second-guessed, so one that is not
+    there is said at once rather than another one found."""
+    if not value:
+        return None
+    path = Path(value).expanduser().resolve()
+    if not path.is_file():
+        raise config.ConfigError("Configured agy.exe does not exist")
+    return path
+
+
 def _app(args) -> App:
     paths = config.Paths(args.home)
-    return App(paths, console=not args.quiet,
+    # Made absolute here and checked as every home is (antigravity/paths.py resolve_home).
+    home = os.path.abspath(os.path.expanduser(args.antigravity_home)) if args.antigravity_home else None
+    return App(paths, desktop_home=home, agy_exe=_named_agy(args.agy_exe), console=not args.quiet,
                log_mark=log_mark(args))
 
 

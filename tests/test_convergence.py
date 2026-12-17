@@ -402,6 +402,15 @@ class ReleaseManifestTests(unittest.TestCase):
                     "build/make_release.py", ".github/workflows/test.yml"):
             with self.subTest(rel):
                 self.assertNotIn("codex-auto-resume-windows", (ROOT / rel).read_text(encoding="utf-8"))
+        # The ones not switched on yet too: each runs only where its guard names this repository.
+        waiting = sorted((ROOT / ".github" / "workflows-disabled").glob("*.yml"))
+        self.assertEqual([path.name for path in waiting],
+                         ["durations.yml", "ko-watch.yml", "rerun-once.yml", "sync-ko.yml"])
+        for path in waiting:
+            with self.subTest(path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("codex", text.lower())
+                self.assertIn("github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'", text)
         script = (
             "$ErrorActionPreference = 'Stop'\n"
             "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_BOOTSTRAP, [ref]$null, [ref]$null)\n"

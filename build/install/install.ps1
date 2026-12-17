@@ -1758,6 +1758,31 @@ if (-not (Test-Path -LiteralPath $Payload)) { Fail 'This installer is missing it
 $edition = Get-Edition -Src (Join-Path $Payload 'app\src')
 Write-Host ('edition: ' + $edition)
 
+$claimer = Join-Path $Payload 'app\scripts\plugin_setup.py'
+$claimPython = Join-Path $Payload 'runtime\python.exe'
+if (-not (Test-Path -LiteralPath $claimPython)) { $claimPython = $Python }
+
+function Test-AntigravityDesktop {
+    <# Whether the Antigravity desktop app is on this PC, asked of the product itself (plugin_setup.py find-desktop): a
+       running one signed by Google, wherever it is installed, else the one in its default folder. Nothing is started.
+       'Continue' for this call, as for claim-home below: the exit code decides, never a stderr line (M1). #>
+    param([string]$Interpreter, [string]$SetupScript)
+    $ErrorActionPreference = 'Continue'
+    $global:LASTEXITCODE = 1
+    $null = & $Interpreter -X disable-remote-debug $SetupScript 'find-desktop' 2>$null
+    return $LASTEXITCODE -eq 0
+}
+
+# Before anything is claimed or written, and for every route in - the window, -Silent, winget: there is nothing to
+# recover without the app.
+if (-not (Test-AntigravityDesktop -Interpreter $claimPython -SetupScript $claimer)) {
+    Fail 'The Antigravity desktop app was not found.'
+    Write-Host '       Install it and run it once, then run this installer again.'
+    Write-Host '       If it is in a folder of its own, open it and run this installer while it is open.'
+    exit 1
+}
+Ok 'Found Antigravity'
+
 # Nothing under this root is destroyed unless the installation can claim it.
 #
 # `$InstallHome` comes from an environment variable, and three deletions below act on
@@ -1770,9 +1795,6 @@ Write-Host ('edition: ' + $edition)
 # the same rule: ours already, or empty of anything of ours - in which case it is claimed
 # now, before a byte is written. That ordering is the whole point. A marker written after
 # the deletions would authorise them backwards, which is not authorisation.
-$claimer = Join-Path $Payload 'app\scripts\plugin_setup.py'
-$claimPython = Join-Path $Payload 'runtime\python.exe'
-if (-not (Test-Path -LiteralPath $claimPython)) { $claimPython = $Python }
 # 'Continue' for this call, as for verify-home above: the exit code decides, never a stderr line (M1).
 $ErrorActionPreference = 'Continue'
 $claim = & $claimPython -X disable-remote-debug $claimer 'claim-home' 2>$null
@@ -2322,10 +2344,13 @@ try {
 
     Step 'Checking the installation'
     $null = Invoke-Setup @('doctor')
+    $doctorCode = $LASTEXITCODE
+    # Without Antigravity's `agy` command line no quota is read, so temporary stops are not continued: said at the end.
+    $agyMissing = @($script:SetupLines | Where-Object { $_ -like 'Quota CLI (agy)  : not found*' }).Count -gt 0
     # v0.6.26 (update resilience, proposal 8): the health check's own problem line, which the last word repeats in place
     # of "Nothing else to do." - a ChatGPT app that is only closed is no problem there, and says so.
     $doctorProblem = $null
-    if ($LASTEXITCODE -ne 0) {
+    if ($doctorCode -ne 0) {
         Warn 'The health check reported a problem. Recovery is installed but may not be ready.'
         $doctorProblem = @($script:SetupLines | Where-Object { $_ -like 'health check     : problem - *' }) | Select-Object -Last 1
         if (-not $doctorProblem) { $doctorProblem = 'health check     : problem - see the lines above' }
@@ -2383,8 +2408,16 @@ try {
         else { Write-Host 'Installed and running.' }
         Write-Host $nothingElse
     }
+    if ($agyMissing) {
+        # The setup window reads this line for its Finish page (InstallerFlow.NoAgyLine); the words are the catalog's
+        # desktop.agy_missing.
+        Write-Host ''
+        Write-Host ('Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. ' +
+                    'Tasks stopped by a usage limit still are, after the reset.')
+    }
     Write-Host ''
-    Write-Host 'To change settings, open Start Menu > Antigravity Auto Resume.'
+    Write-Host 'To change anything: ask in Antigravity "open auto resume settings",'
+    Write-Host 'or use Start Menu > Antigravity Auto Resume.'
     exit 0
 } finally {
     # Every way out before the setup step - a put-back installation, a stop, an error - starts the stopped watcher again.

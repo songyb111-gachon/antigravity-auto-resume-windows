@@ -46,7 +46,7 @@ function look() {
           rows: rows,
           legend: card.all(function (n) { return n.parentNode && n.parentNode.classList.contains('compat-legend'); })
                       .map(function (n) { return n.textContent; }),
-          hint: card.all(function (n) { return n.classList.contains('compat-refresh'); }).map(function (n) { return n.textContent; }),
+          hint: card.all(function (n) { return n.classList.contains('compat-data'); }).map(function (n) { return n.textContent; }),
           pointer: card.all(function (n) { return n.classList.contains('compat-reported'); })
                        .map(function (n) { return [n.tagName, n.className, n.textContent]; }),
           buttons: card.all(function (n) { return n.tagName === 'button' || n.tagName === 'input'; }).length,
@@ -188,6 +188,8 @@ class FromTheServerTests(unittest.TestCase):
         self.assertEqual(view["compatibility_data"]["source"], "bundled")
         self.assertNotIn("reported", view)
         self.assertEqual(seen["pointer"], [["p", "help compat-reported", ENGLISH["panel.compat_reported"]]])
+        # And when the data changes, as v0.6.26's card said it, after the pointer.
+        self.assertEqual(seen["hint"], [ENGLISH["panel.compat_refresh"]])
         self.assertEqual(seen["buttons"], 0)
 
 class ReadOnlyTests(unittest.TestCase):
@@ -210,6 +212,7 @@ class ReadOnlyTests(unittest.TestCase):
 
     def test_the_pointer_is_muted_help_text_with_a_style_of_its_own(self):
         self.assertEqual(declared(".compat-reported", "margin-top"), "var(--space-m)")
+        self.assertEqual(declared(".compat-data", "margin-top"), "var(--space-m)")
 
 
 class PointerWordingTests(unittest.TestCase):
@@ -220,3 +223,6 @@ class PointerWordingTests(unittest.TestCase):
             words = l10n._read(locale)
             with self.subTest(locale):
                 self.assertIn(words["compat.reported"], words["panel.compat_reported"])
+
+    def test_the_sentence_on_the_data_is_the_panels_own_english(self):
+        self.assertIn('"%s")' % ENGLISH["panel.compat_refresh"], mcpui._SCRIPT)
