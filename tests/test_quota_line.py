@@ -14,6 +14,7 @@ import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
@@ -117,8 +118,11 @@ class TimeTests(unittest.TestCase):
 
 class WordTests(unittest.TestCase):
     def test_a_reading_stored_with_codexs_buckets_is_no_reading(self):
-        self.assertIsNone(readings.decode('[{"bucket":"codex","window":"primary","used_percent":40,"window_minutes":300,'
-                                          '"reset_at":null}]'))
+        # What the standard edition knows: in the advanced lane this process has loaded that edition, which
+        # registers Codex's buckets for its own readings (domain/usage.register_buckets).
+        with mock.patch.object(readings, "BUCKETS", readings.CORE_BUCKETS):
+            self.assertIsNone(readings.decode('[{"bucket":"codex","window":"primary","used_percent":40,"window_minutes":300,'
+                                              '"reset_at":null}]'))
 
     def test_every_language_names_each_pool_once_gemini_first(self):
         self.assertEqual(words.POOLS, pools.KNOWN_POOLS)
