@@ -52,9 +52,9 @@ send or start a turn, never
 reads or writes your real Antigravity data under `.gemini`, never sends a prompt or a message
 into a conversation, and never writes to your real registry. The live read-only checks stay
 skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.
-That check is `advanced/tests/test_integration_live.py`, which still reads a Codex home and `codex.exe`: no test of the
-standard edition reads a real Antigravity, and an Antigravity read-only check comes with the advanced edition
-(v0.1.1).
+Those are `tests/test_integration_live.py`, which reads this PC's Antigravity, and
+`advanced/tests/test_integration_live.py`, which still reads a Codex home and `codex.exe` until the advanced edition is
+ported (v0.1.1).
 
 Other parts skip quietly when the tool they need is missing, so a green run is not always a
 full run. The schema-migration and downgrade tests build their databases from the store

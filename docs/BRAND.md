@@ -430,7 +430,7 @@ hairline rows in every design.
 cards on a blue-grey canvas, a hairline round each and a 3 px accent bar at its left, and its current
 tab underlined. There was no popup (it came in v0.6.3) and no notification card (v0.6.5), so Classic's
 popup and card are v0.6.2's card language laid on today's layout. Its ten colours in each theme are
-what `git show v0.6.2:src/antigravity_auto_resume/brand.py` holds, and `tests/test_brand.py` holds its
+what `git show v0.6.2:src/codex_auto_resume/brand.py` holds in Codex Auto Resume's repository, and `tests/test_brand.py` holds its
 neutrals to that release, so no later change to Soft can move them. Since 2026-12-11 its accent, its
 focus ring and its running light are Soft's, the icon's colours, as its other colours already were
 (the table keeps v0.6.2's for the record):

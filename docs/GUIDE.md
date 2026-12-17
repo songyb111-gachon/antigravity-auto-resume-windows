@@ -643,10 +643,12 @@ so there is nothing to resume.
 - Windows 10/11.
 - The Google Antigravity 2.0 desktop app, running, with this product's plugin switched on (it is on by default once
   the setup program has copied it). Only conversations of the desktop app are recovered; conversations of the `agy`
-  command line are not.
+  command line are not. Setup looks for the app first and stops, having changed nothing, where it finds none. An app
+  installed in a folder of its own is found while it is open: open it, then run setup.
 - Optional: Antigravity's `agy` command line, at its default place (`%LOCALAPPDATA%\agy\bin\agy.exe`) or on PATH.
   The product reads the quota with it; it does not install it. Without it, quota stops are still recovered after
-  their reset, but temporary stops (rate limits, server errors, timeouts) are not.
+  their reset, but temporary stops (rate limits, server errors, timeouts) are not. Setup's last page, **Diagnostics**
+  and `doctor` say so where `agy` is not found.
 - An installation from the setup program or the release archive, which brings its own runtime.
 
 **Python is not required by either install route** — the installation brings its own runtime
@@ -794,6 +796,11 @@ compatibility status and data in force, what other people report about that vers
 "none yet"; it changes nothing), whether local conversation history is readable, the watcher
 lock, AI-credits safety, the notification action protocol and start-at-sign-in.
 
+It ends with a problem where Antigravity is running and the plugin's relay is not, after giving the relay 15 seconds to
+start; where the compatibility data holds that version back; and where local conversation history is missing or cannot
+be read although conversations are there. An app that is simply closed is no problem, and neither is a missing `agy`:
+the line about each says what it means. Setup runs the same check at its end.
+
 ## Quick start
 
 ```bash
@@ -857,7 +864,10 @@ records. `stop` asks a running watcher process to exit.
 | `downgrade-state --to N` | Rewrite the state file for an older schema, 2 to 5 - the schemas of the Codex Auto Resume releases this product started from; every release of this product so far reads schema 6, so nothing of this product's own needs it yet. Stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
 
 
-Global options: `--home` (where this tool keeps its own state), `--quiet`.
+Global options: `--home` (where this tool keeps its own state), `--antigravity-home` (Antigravity's data folder; else
+the `ANTIGRAVITY_HOME` variable, else `.gemini\antigravity` in your profile), `--agy-exe` (the `agy` that reads the quota;
+else the `ANTIGRAVITY_AUTO_RESUME_AGY_EXE` variable, else its default place, else PATH), `--quiet`. They go before the
+command and hold for that command alone.
 
 By default, stops up to 6 hours old at the moment you run `enable` are still eligible. Change it with
 `enable --lookback-hours N`.
@@ -1673,9 +1683,6 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
 - The settings panel, the twenty tools and the skill inside Antigravity were built from Antigravity's documentation and a
   throwaway probe of the same shape. Nobody has yet seen them in the app, and what Antigravity asks you before the model
   runs a tool that changes something has not been measured.
-- A stopped turn's age is counted from the message that began it, not from the moment it stopped. A turn that began
-  longer before the watcher was turned on than the look-back (6 hours by default) and stopped after it is therefore not
-  taken up, and *Check why a failure was not taken up...* shows the age of that message.
 - A message handed to Antigravity cannot be taken back, so **Don't resume**, **Cancel** and **Pause** stop only what has
   not been handed over yet: a request the relay has not taken is withdrawn, and one it has taken is left to arrive.
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.
@@ -1696,10 +1703,16 @@ message to any conversation, so they are safe to run anywhere and are what CI ru
 of them on Python 3.13, 3.14 and 3.15, each of which has to pass, and each job takes the newest release of
 its line there is, so the source is always tested on the newest Python.
 
-There is no opt-in test of the standard edition against a real Antigravity: nothing in the suite reads one. What a
-person does on a real machine instead is the procedure in [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md). The opt-in read-only
-check that `advanced/tests/test_integration_live.py` holds still reads a Codex home; it belongs to the advanced edition,
-which is planned for v0.1.1 ([roadmap](ROADMAP.md)).
+There is also an opt-in, read-only check against your real Antigravity. It sends no message to any conversation and
+prints no path, name, id or text of what it reads; the one program it starts is `agy usage --json`, as the watcher does:
+
+```powershell
+$env:ANTIGRAVITY_AR_LIVE = '1'; $env:PYTHONPATH = 'src'; python -m unittest tests.test_integration_live
+```
+
+What a person does on a real machine is the procedure in [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md). The same variable
+also switches on `advanced/tests/test_integration_live.py`, which still reads a Codex home; it belongs to the advanced
+edition, which is planned for v0.1.1 ([roadmap](ROADMAP.md)).
 
 ## Security
 

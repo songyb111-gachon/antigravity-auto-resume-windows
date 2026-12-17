@@ -49,7 +49,8 @@ python src/auto_resume.py status
 `doctor` reports Antigravity's conversation folder, the Desktop relay state and identity, the
 Antigravity Desktop version (and where it was read), whether `agy` was found, the compatibility word
 and data in force, whether local history is readable, the watcher lock, credit safety, the
-notification action registration and sign-in autostart. `status` adds enablement, the watcher state
+notification action registration and sign-in autostart. An app that is closed and a missing `agy` are
+said there and are no problem; a running app without its relay is. `status` adds enablement, the watcher state
 and record counts.
 
 ## What to include

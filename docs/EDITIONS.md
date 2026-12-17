@@ -43,7 +43,7 @@ release carries.
 ## The advanced edition
 
 **Not released yet.** The first release carries the standard edition only. The advanced edition
-follows once each of its capabilities has been judged again for Antigravity: most of the capabilities
+is planned for v0.1.1, once each of its capabilities has been judged again for Antigravity: most of the capabilities
 below were built around another agent tool's own interfaces, and none is offered until it has a route
 in Antigravity that was measured on this kind of PC ([Its capabilities](#its-capabilities-and-where-each-stands)
 says where each stands). What follows is how the edition works, and keeps working, when it is
