@@ -6,29 +6,28 @@ request: it reads the head's commits with git plumbing - which paths changed, an
 - as data, and judges those bytes with build/community_report.py.
 
 A pull request that changes nothing under docs/evidence/community/ is not a report and passes,
-so the check can be required on every pull request. One that does, from anyone but the owner,
+so the check can be required on every pull request. One that does, from anyone but the maintainer,
 passes only when:
 
-* it comes from a branch whose name starts with compat-report/, as codex-compat-reporter's `submit`
-  and the Dashboard's report (the advanced edition's) make it: the filer answers for those pull
-  requests only, so one from another branch (patch-1, GitHub's name for an edit on the web) would
-  pass here and then wait for no one;
+* it comes from a branch whose name starts with compat-report/, as docs/CONTRIBUTING.md says: the
+  filer answers for those pull requests only, so one from another branch (patch-1, GitHub's name
+  for an edit on the web) would pass here and then wait for no one;
 * it changes exactly one path, and adds it, as an ordinary file (mode 100644: no link, no
   submodule);
-* that path is docs/evidence/community/<the login that opened it>/codex-cli-<version>.json, where
-  <version> is the report's own `codex_version`, in the one spelling the product writes it, and
-  `reporter.github_login` is that login;
+* that path is docs/evidence/community/<the login that opened it>/antigravity-<version>.json, where
+  <version> is the report's own `antigravity_version`, in the one spelling the product writes it,
+  and `reporter.github_login` is that login;
 * the login is not a name Windows keeps for a device (con, nul, com1...): no Windows checkout
   could hold that folder, and one such file on main would stop every one of them;
 * no folder already filed differs from that login only in letter case (the product and its CI
   run on Windows, where the two are one folder);
 * nothing is filed at that path yet, on the base or on main: reports are add-only, one per login
-  per Codex version;
+  per Antigravity Desktop version;
 * the file is at most 1 MB, which is known before it is read;
 * the reader refuses nothing in it (the format, the words, the times, the counts, the
   fingerprint), with this repository's own releases as the product versions a report may name;
 * it is not a copy. That rule is narrower than it sounds: it applies only to a report with at
-  least one record, and compares only with reports filed for the same Codex version, whose
+  least one record, and compares only with reports filed for the same Desktop version, whose
   records - their times and states, in order - must not be the same. A report with no records has
   nothing to copy; many honest machines will send exactly that.
 
@@ -37,7 +36,7 @@ What a report claims beyond its records is recomputed, not refused, and said.
 Passing this check files nothing. An accepted report is filed by .github/workflows/community-file.yml,
 which judges it again with this same function (`judge_coded`, whose codes say what the sender can do
 about each refusal) against main as it is by then, and writes main's own regeneration of it, never
-the sender's bytes. The owner's pull requests are the maintainer's tool filing a report the filer
+the sender's bytes. The maintainer's pull requests are the maintainer's tool filing a report the filer
 held back, rewriting the index, or withdrawing one. For those every report the pull request adds or
 changes is read the same way, without the one-file and own-folder rules; the test suite then holds
 the index to the files (tests/test_reported_data.py).
@@ -70,8 +69,8 @@ ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CO
 MAIN = "refs/remotes/origin/main"
 REFUSED = "<refused>"
 ACCEPTED, REFUSES, CANNOT = 0, 1, 2
-# What the owner's filing may touch in the folder, beside reports: the index and README every filing
-# rewrites, and the list of withdrawn reports, which only the owner writes and the filer reads.
+# What the maintainer's filing may touch in the folder, beside reports: the index and README every filing
+# rewrites, and the list of withdrawn reports, which only the maintainer writes and the filer reads.
 OWNER_FILES = (PREFIX + "index.json", PREFIX + "README.md", PREFIX + "withdrawn.json")
 
 # What each line is, as a word the filer turns into what the sender can do about it
@@ -80,11 +79,12 @@ NOT_A_REPORT, ACCEPTED_LINE, RECOMPUTED, OWNER_LINE = "not-a-report", "accepted"
 PATHS, CHANGED, MODE, FOLDER, RESERVED_NAME, CASE, FILED, SIZE, READER, NAME, COPY, BRANCH = (
     "paths", "changed", "mode", "folder", "reserved", "case", "filed", "size", "reader", "name", "copy", "branch")
 CODES = (PATHS, CHANGED, MODE, FOLDER, RESERVED_NAME, CASE, FILED, SIZE, READER, NAME, COPY, BRANCH)
-# The branch codex-compat-reporter's `submit` and the Dashboard's report send a report from; the filer
+# The branch a report is sent from (docs/CONTRIBUTING.md, "Sending a compatibility report"); the filer
 # answers for those only, so a report from any other branch would pass here and then wait for no one.
 BRANCH_PREFIX = "compat-report/"
-# docs/evidence/community/<login>/codex-cli-<version>.json, and nothing else, is a report's path.
-REPORT_PATH = re.compile(r"%s(%s)/codex-cli-(\d[0-9A-Za-z.\-]{0,39})\.json"
+# docs/evidence/community/<login>/antigravity-<version>.json, and nothing else, is a report's path. A version
+# spelled as the product does not write it still matches here, so that the reader says what is wrong with it.
+REPORT_PATH = re.compile(r"%s(%s)/antigravity-([0-9][0-9.]{0,39})\.json"
                          % (re.escape(PREFIX), reader.LOGIN.pattern))
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "LC_ALL": "C"}
 
@@ -231,8 +231,8 @@ def judge_coded(git, *, base, head, author, association, now=None, branch=None):
         filed.update(git.filed(ref))
     refused = []
     if branch is not None and not branch.startswith(BRANCH_PREFIX):
-        refused.append((BRANCH, "a report is sent from a branch named %s<its name>, as codex-compat-reporter's "
-                                "submit and the Dashboard's report make it; this pull request's branch is another"
+        refused.append((BRANCH, "a report is sent from a branch named %s<its name>; this pull request's branch is "
+                                "another"
                         % BRANCH_PREFIX))
     status, mode, blob, path = changes[0]
     if len(changes) != 1:
@@ -246,7 +246,7 @@ def judge_coded(git, *, base, head, author, association, now=None, branch=None):
     else:
         expected = REPORT_PATH.fullmatch(path or "")
         if not expected or expected.group(1) != author:
-            refused.append((FOLDER, "a report is added as %s/%s/codex-cli-<version>.json, under the login "
+            refused.append((FOLDER, "a report is added as %s/%s/antigravity-<version>.json, under the login "
                                     "that opened the pull request"
                             % (reader.COMMUNITY, shown(author, reader.LOGIN.pattern))))
         elif not reader.login_name(author):
@@ -265,19 +265,19 @@ def judge_coded(git, *, base, head, author, association, now=None, branch=None):
     report, problems, recomputed = reader.inspect(git.blob(blob), author=author, now=now, releases=releases)
     refused.extend((READER, problem) for problem in problems)
     if not problems:
-        if path != reader.canonical_path(author, report["codex_version"]):
-            refused.append((NAME, "the file is not named for its own codex_version: codex-cli-<version>.json"))
+        if path != reader.canonical_path(author, report["antigravity_version"]):
+            refused.append((NAME, "the file is not named for its own antigravity_version: antigravity-<version>.json"))
         mine = sequence(report)
         for _path, raw in sorted(filed.items()):
             other = _readable(raw)
-            if mine and other is not None and other.get("codex_version") == report["codex_version"] \
+            if mine and other is not None and other.get("antigravity_version") == report["antigravity_version"] \
                     and sequence(other) == mine:
                 refused.append((COPY, "its records are the same, in order, as a report already filed for "
                                       "this version"))
                 break
     if refused:
         return REFUSES, refused
-    return ACCEPTED, [(ACCEPTED_LINE, "a report for %s from %s" % (shown(report["codex_version"],
+    return ACCEPTED, [(ACCEPTED_LINE, "a report for %s from %s" % (shown(report["antigravity_version"],
                                                                          reader.VERSION.pattern),
                                                                    shown(author, reader.LOGIN.pattern)))] + [
         (RECOMPUTED, "recomputed: " + said) for said in recomputed]
@@ -285,15 +285,15 @@ def judge_coded(git, *, base, head, author, association, now=None, branch=None):
 
 def _readable(raw):
     try:
-        found = reader.compat.decode(raw, reader.MAX_BYTES)
-    except reader.compat.DocumentError:
+        found = reader.decode(raw)
+    except reader.desktopdata.DataRefused:
         return None
     return found if isinstance(found, dict) else None
 
 
 def _owner(git, ours, releases, now):
     """The maintainer's tool: every report it adds or changes is read; the suite holds the index."""
-    refused, lines = [], [(OWNER_LINE, "the owner's filing")]
+    refused, lines = [], [(OWNER_LINE, "the maintainer's filing")]
     for status, mode, blob, path in ours:
         if status == "D":
             continue
@@ -313,7 +313,7 @@ def _owner(git, ours, releases, now):
             continue
         report, problems, _recomputed = reader.inspect(git.blob(blob), now=now, releases=releases)
         refused.extend((READER, problem) for problem in problems)
-        if not problems and path != reader.canonical_path(report["reporter"]["github_login"], report["codex_version"]):
+        if not problems and path != reader.canonical_path(report["reporter"]["github_login"], report["antigravity_version"]):
             refused.append((NAME, "a report is not filed under its own login and version"))
         if not problems and report != reader.filed_copy(report):
             refused.append((READER, "a filed report holds its recomputed reading and our sentences"))

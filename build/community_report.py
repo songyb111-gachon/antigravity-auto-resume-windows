@@ -9,12 +9,13 @@ file from main rather than keeping a copy, so the index, the README and the coun
 one implementation whoever files. It is not shipped: build/ never enters a release
 (build/make_release.py), so nothing here runs on anyone's machine, and it has no network code.
 
-The format is `codex-auto-resume-compat-evidence/1`, the maintainer's own evidence format, as
-codex-compat-reporter writes it - and, from v0.6.14, as the product writes it itself in the
-advanced edition's Dashboard, from the same records by the same rules. A report is refused whole
-for anything outside it: a missing or unknown key, a word outside the product's own vocabularies,
-a time that cannot be true, a count that cannot be, or a fingerprint that is not plausible. What
-it concludes - each capability's level and the verdict - is not refused but worked out again from
+The format is `antigravity-auto-resume-compat-evidence/1`: one Antigravity Desktop version's body
+from the report the product makes of its own records (src/antigravity_auto_resume/ownreport/), in
+an envelope that names the sender and the setup. The product writes the body; it sends nothing, so
+a person puts the file together and opens the pull request (docs/CONTRIBUTING.md, "Sending a
+compatibility report"). A report is refused whole for anything outside the format: a missing or
+unknown key, a word outside the product's own vocabularies, a time that cannot be true, a count
+that cannot be, or a fingerprint that is not plausible. What it concludes - each capability's level and the verdict - is not refused but worked out again from
 its records (`recompute`), and the filed copy holds that recomputation with our own sentences in
 place of the sender's (`filed_copy`), so a hand-edited conclusion does not survive and no sentence
 is shown as written.
@@ -23,22 +24,20 @@ A report's path is its login and its version, so both have to be names every che
 A login Windows reserves as a device (con, nul, aux, prn, com0-9, lpt0-9, in any letter case) is
 refused: git for Windows will not check out `docs/evidence/community/nul/...`, and one such file on
 main would stop every Windows checkout of it - the tests, the ko sync, the release and the filer
-itself. And a version has one spelling: the product orders `0.1.0`, `00.1.0` and `0.01.0` as one
-engine, so only the spelling it would write back (`canonical_version`) is accepted, and one login
+itself. And a version has one spelling: `2.38.0`, `02.38.0` and `2.38.0.0` are one Antigravity
+Desktop, so only the spelling the product writes (`canonical_version`) is accepted, and one login
 cannot file the same version three times under three names.
 
-The fingerprint. A report names the setup that measured: the Codex version the product read from
-the engine (`codex_version`), and the product's, the reporter's and Windows' own versions
+The fingerprint. A report names the setup that measured: the Antigravity Desktop version the
+product read (`antigravity_version`), and the product's and Windows' own versions
 (`reporter.product_version`, `.tool_version`, `.windows`). Each has to be one that could have
-written this file: a Codex version in the grammar the product itself names engines by; a product
-version that is one of this repository's releases, v0.6.0 or later, published before the report
-was written; a plain release number for the reporter, or, for a report the product wrote itself
-(`reporter.tool` codex-auto-resume), its own version again, v0.6.14 or later, the first that
-writes one; Windows 10 or later. It names the setup, not the binary. The format carries no
-digest of codex.exe, and the product's own digest is of the path, which holds the Windows user
-name and never leaves the machine. A SHA-256 of codex.exe's bytes - the same on every machine with
-that build, and naming nobody - is the stronger check; it needs a new format version in every
-writer, and docs/ROADMAP.md records it as the next step.
+written this file: a Desktop version in the grammar the product's compatibility data names versions
+by (compat/desktopdata.py VERSION_KEY), each part one Windows' file version can hold; a product
+version that is one of this repository's releases, later than v0.1.0-beta - the last one with no
+report of its own - and published before the report was written; the same version again as the
+tool's, because the product is the only writer there is; Windows 10 or later. It names the setup,
+not the binary: the format carries no digest of Antigravity, and nothing here can prove that a
+person did not write the numbers by hand. That is why Reported grants nothing.
 
 Counting (docs/ROADMAP.md): a report is worked when at least one delivered record ended in
 `recovered`; failed when at least one delivered record ended in `recovery_turn_failed`, `failed`
@@ -56,53 +55,50 @@ import re
 import sys
 import time
 
-# The Codex Compatibility Registry, whose reports this reads and whose counts it writes, is the advanced edition's
-# since the runtime switch (advanced/src/.../codex/legacy/compat/): both trees are on the path.
-for _SRC in (str(Path(__file__).resolve().parents[1] / "src"),
-             str(Path(__file__).resolve().parents[1] / "advanced" / "src")):
-    if _SRC not in sys.path:
-        sys.path.insert(0, _SRC)
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 from antigravity_auto_resume import machine  # noqa: E402
-from antigravity_auto_resume_advanced.codex.legacy import compat  # noqa: E402
-from antigravity_auto_resume_advanced.codex.legacy.compat import reported as product_reported  # noqa: E402
-from antigravity_auto_resume_advanced.ownreport import evidence as product_evidence  # noqa: E402
+from antigravity_auto_resume.compat import desktopdata  # noqa: E402
+from antigravity_auto_resume.compat import reported as product_reported  # noqa: E402
+from antigravity_auto_resume.ownreport import evidence as product_evidence  # noqa: E402
 from antigravity_auto_resume.domain import vocabulary as words  # noqa: E402
+from antigravity_auto_resume.domain.compat_vocabulary import CompatState  # noqa: E402
 
-FORMAT = "codex-auto-resume-compat-evidence/1"
-INDEX_FORMAT = "codex-auto-resume-compat-community/1"
+FORMAT = "antigravity-auto-resume-compat-evidence/1"
+INDEX_FORMAT = "antigravity-auto-resume-compat-community/1"
 COMMUNITY = "docs/evidence/community"
 MAX_BYTES, MAX_RECORDS = 1_000_000, 500
 MAX_COUNT = 10 ** 6
 MAX_PROSE = 1000
 SKEW = 86400                                     # a clock a day ahead is still believed
-# Nothing a report can say happened before the project's first commit, 2026-09-06.
-FLOOR = calendar.timegm((2026, 9, 6, 0, 0, 0))
+# Nothing a report can say happened before this repository's first commit, 2026-12-08.
+FLOOR = calendar.timegm((2026, 12, 8, 0, 0, 0))
 
-OTHER = "other"                                  # what the reporter writes for a word it does not know
+OTHER = "other"                                  # what the product writes for a word it does not know
 CATEGORIES = frozenset(words.FailureCategory) | {OTHER}
 STATES = frozenset(words.RecordState) | {OTHER}
 REASONS = frozenset(words.ReasonCode) | {OTHER}
 TURN_STATUSES = frozenset(words.TurnStatus) | {OTHER}
-PROGRESS = ("agentMessage", "commandExecution", "fileChange", "mcpToolCall")
 GATES = len(words.GateName)                       # a record cannot pass more gates than there are
 
 # The ten capabilities a recovery a record shows can exercise: a report names these and no
-# others. The watcher judges sixteen; the other six are not something a record can show.
+# others; the rest of domain/compat_vocabulary.py Capability is not something a record can show.
 REPORTABLE = ("engine_present", "exact_thread_recovery", "loaded_state_detection",
               "outcome_observation", "projection_freshness", "recovery_turn_tracking",
               "thread_eligibility", "usage_limit_detection", "usage_probe", "usage_reset_hint")
-GATE = tuple(compat.SEND_GATE)
+GATE = tuple(product_evidence.GATE)
 # An outcome the product observed. `outcome_unverified` says it could not observe one.
 OUTCOMES = frozenset(machine.OUTCOMES) - {"outcome_unverified"}
-# The counting rule is the product's own (v0.6.19: ownreport/evidence.py graded, now the advanced edition's, which its
-# own report counts this PC's records by): one rule, so a report filed here and one read on the PC are counted alike.
+# The counting rule is the product's own (ownreport/evidence.py graded, which its own report counts this PC's
+# records by): one rule, so a report filed here and one read on the PC are counted alike.
 WORKED, FAILED = product_evidence.WORKED, product_evidence.FAILED
-VERIFIED, CHECKED = compat.VERIFIED, compat.CHECKED
+VERIFIED, CHECKED = CompatState.VERIFIED.value, CompatState.CHECKED.value
 LEVELS = (VERIFIED, CHECKED, None)
 VERDICTS = ("PASS", "CHECKED", "NONE")
 
-TOP_KEYS = frozenset({"format", "codex_version", "verdict", "recorded_at", "recorded_by", "reporter",
+TOP_KEYS = frozenset({"format", "antigravity_version", "verdict", "recorded_at", "recorded_by", "reporter",
                       "attribution", "local_checks", "records", "capabilities", "note"})
 REPORTER_KEYS = frozenset({"github_login", "tool", "tool_version", "product_version", "windows"})
 ATTRIBUTION_KEYS = frozenset({"rule", "window", "basis"})
@@ -110,27 +106,28 @@ LOCAL_KEYS = frozenset({"reports", "first", "last", "covers"})
 RECORD_KEYS = frozenset({"detected_at", "delivered_at", "outcome_at", "category", "state", "reason",
                          "turn_status", "gates_passed", "progress_items"})
 CAPABILITY_KEYS = frozenset({"confirmed", "missed", "last_confirmed", "level"})
-# What a report may carry beside those (codex-compat-reporter 1.5.4 on): `advanced_records`, the records an advanced-edition
-# feature carried by a route of its own, with RECORD_KEYS each, counted apart as the advanced edition's Reported and never
-# read by recompute(); and `credit`, the sender's own choice to be named in the contributors list - a boolean, never a
-# name: the login credited is the pull request's author as GitHub reports it (build/community_file.py credit_files).
+# What a report may carry beside those: `advanced_records`, the records an advanced-edition feature carried by a route of
+# its own, with RECORD_KEYS each, counted apart as the advanced edition's Reported and never read by recompute(); and
+# `credit`, the sender's own choice to be named in the contributors list - a boolean, never a name: the login credited is
+# the pull request's author as GitHub reports it (build/community_file.py credit_files).
 OPTIONAL_KEYS = frozenset({"advanced_records", "credit"})
+# No advanced edition of this product has been released, so no machine can have such records yet and a report that
+# carries them is refused. The release that brings the advanced edition sets this, and everything below is ready for it.
+ADVANCED_RELEASED = False
 
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
 # Names Windows gives to devices, which no folder can have there (LOGIN already keeps out the dots,
 # spaces and `$` of the rest of the list, such as conin$). Compared casefolded.
 RESERVED = frozenset({"con", "prn", "aux", "nul"} | {"com%d" % n for n in range(10)}
                      | {"lpt%d" % n for n in range(10)})
-VERSION = re.compile(r"codex-cli \d[0-9A-Za-z.\-]{0,39}")
-TOOL = "codex-compat-reporter"                  # the separate program, any release from 1.0.0
-TOOL_VERSION = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
-# The product itself, writing a report in the advanced edition's Dashboard (its report/ package):
-# its tool_version is its own product_version, and v0.6.14 is the first release that writes one.
-PRODUCT_TOOL = "codex-auto-resume"
-FIRST_PRODUCT_TOOL = (0, 6, 14)
-TOOLS = (TOOL, PRODUCT_TOOL)                     # the writers a report may name, and no others
-PRODUCT = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-(?:alpha|beta)(?:\.(?:[2-9]|[1-9][0-9]{1,2}))?)?")
-FIRST_PRODUCT = (0, 6, 0)                        # the first release whose state the reporter reads
+VERSION = desktopdata.VERSION_KEY                # an Antigravity Desktop version as the compatibility data names it
+SPELLED = re.compile(r"[0-9]{1,9}(?:\.[0-9]{1,9}){2,3}")    # the same, however it is spelled
+MAX_PART = 0xFFFF                                # a Windows file version is four 16-bit parts
+# The one writer of a report's body: this product (ownreport/). Its tool_version is its own product_version.
+TOOL = "antigravity-auto-resume"
+PRODUCT = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-(alpha|beta)(?:\.([2-9]|[1-9][0-9]{1,2}))?)?")
+STAGES = {"alpha": 0, "beta": 1, None: 2}        # a pre-release comes before its final
+LAST_WITHOUT_REPORT = "0.1.0-beta"               # the last release that has no compatibility report of its own
 WINDOWS = re.compile(r"10\.0\.(\d{5})")
 FIRST_WINDOWS_BUILD = 10240                      # Windows 10's first build
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
@@ -139,30 +136,29 @@ TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # tool both write them from here, through filed_copy().
 OURS = {
     "recorded_by": "a contributor's Windows machine, through %s %s",
-    "rule": "a record counts for this version only when the product's engine reports before and "
-            "after it - or the version installed now - name this version and no other",
+    "rule": "a record counts for this version only when the product's compatibility log lines before "
+            "and after it - or the Antigravity Desktop version installed now - name this version and "
+            "no other",
     "note": "Reported by someone other than the maintainer: counts, states and times from their "
             "own machine, kept apart from this project's own evidence. It does not raise any "
             "version's tier and does not change what the product allows itself to do.",
 }
 
+# data/reported.json's own comment, word for word: project() writes the whole file, and
+# tests/test_reported_data.py holds it equal to what the index gives.
 COUNTS_COMMENT = [
-    # The file ships in the advanced edition's package (codex/legacy/data/), whose every file says so at the top.
-    "ADVANCED-EDITION-" + "CODE: in the advanced edition's archive, never the standard one's.",
-    "Reported: other people's filed compatibility reports, counted per Codex version.",
-    "codex/legacy/compat/reported.py (the advanced edition's) reads this file only to show the counts. Nothing",
-    "that decides reads it, and it is not the compatibility data: codex_compat.json carries",
-    "no counts. Written from docs/evidence/community/index.json by build/community_report.py",
-    "project(), whether the filer or the maintainer's tool files, and",
-    "tests/test_reported_data.py holds it equal to that index. Each report counts as worked,",
-    "failed, neither, or both at once, so worked + failed - both + neither = reports: one",
-    "report per GitHub login per Codex version, so these are reports, not machines.",
+    "Reported: other people's filed compatibility reports, counted per Antigravity Desktop version.",
+    "src/antigravity_auto_resume/compat/reported.py reads this file only to show the counts. Nothing",
+    "that decides reads it, and it is not the compatibility data: antigravity_compat.json carries",
+    "no counts. Each report counts as worked, failed, neither, or both at once, so",
+    "worked + failed - both + neither = reports: one report per GitHub login per Antigravity Desktop",
+    "version, so these are reports, not machines.",
 ]
 
 
 # ------------------------------------------------------------------------------ small readers
 def moment(value):
-    """Seconds since the epoch for `2026-09-22T17:27:30Z`, or None for anything else."""
+    """Seconds since the epoch for `2026-12-22T17:27:30Z`, or None for anything else."""
     if not isinstance(value, str) or not TIME.fullmatch(value):
         return None
     try:
@@ -179,36 +175,43 @@ def is_count(value, limit=MAX_COUNT) -> bool:
     return not isinstance(value, bool) and isinstance(value, int) and 0 <= value <= limit
 
 
+def decode(raw, limit=MAX_BYTES):
+    """The bytes as a JSON value by the product's own hardened reading (compat/reported.py): a cap before anything
+    is parsed, no duplicate key, no NaN or infinity, no deep nesting. Raises desktopdata.DataRefused."""
+    return product_reported._decode(raw, limit)
+
+
 def file_name(version: str) -> str:
-    """codex-cli-<version>.json, the one name a report for that version has."""
-    return "codex-cli-%s.json" % version[len("codex-cli "):]
+    """antigravity-<version>.json, the one name a report for that version has."""
+    return "antigravity-%s.json" % version
 
 
 def canonical_path(login: str, version: str) -> str:
     return "%s/%s/%s" % (COMMUNITY, login, file_name(version))
 
 
-def canonical_version(value):
-    """`codex-cli <version>` as the product would write it back from the order it gives it, or None.
-
-    The product reads `0.1.0`, `00.1.0` and `0.01.0` as one engine, and an alpha's `.0` sub-number
-    as none, so each of those is one version with several spellings; this is the one spelling."""
-    key = compat.parse_version(value) if isinstance(value, str) else None
-    if key is None:
+def version_key(value):
+    """The order the product gives an Antigravity Desktop version: its four numbers, a missing fourth as 0, or
+    None for what is not one. Reads every spelling of a version, so that `canonical_version` can say the one."""
+    if not isinstance(value, str) or not SPELLED.fullmatch(value):
         return None
-    major, minor, patch, final, alpha, sub = key
-    text = "codex-cli %d.%d.%d" % (major, minor, patch)
-    if not final:
-        text += "-alpha.%d" % alpha + (".%d" % sub if sub else "")
-    return text
+    parts = [int(part) for part in value.split(".")]
+    return tuple(parts + [0] * (4 - len(parts))) if max(parts) <= MAX_PART else None
 
 
-def engine_version(value) -> bool:
-    """A Codex version the product itself names engines by, in its one spelling, and safe as a file
-    and branch name."""
-    return (isinstance(value, str) and bool(VERSION.fullmatch(value))
-            and compat.parse_version(value) is not None and canonical_version(value) == value
-            and ".." not in value and not value.endswith((".", ".lock")))
+def canonical_version(value):
+    """An Antigravity Desktop version as the product writes it (probes.desktop_version()), or None.
+
+    `2.38.0`, `02.38.0` and `2.38.0.0` are one Desktop with several spellings; this is the one spelling: no
+    leading zero, and a fourth part only when it is not zero."""
+    key = version_key(value)
+    return None if key is None else ".".join(str(part) for part in (key if key[3] else key[:3]))
+
+
+def desktop_version(value) -> bool:
+    """An Antigravity Desktop version the product's compatibility data could name, in its one spelling, and so
+    safe as a file and branch name: digits and dots only."""
+    return (isinstance(value, str) and bool(VERSION.fullmatch(value)) and canonical_version(value) == value)
 
 
 def login_name(value) -> bool:
@@ -217,8 +220,12 @@ def login_name(value) -> bool:
 
 
 def product_key(value):
+    """A release's place in this product's own order - alpha, beta and beta.2 before their final - or None."""
     found = PRODUCT.fullmatch(value) if isinstance(value, str) else None
-    return tuple(int(part) for part in found.groups()) if found else None
+    if not found:
+        return None
+    major, minor, patch, stage, number = found.groups()
+    return int(major), int(minor), int(patch), STAGES[stage], int(number or 1)
 
 
 # ------------------------------------------------------------------------------ the report
@@ -238,7 +245,7 @@ class _Reading:
             return None
         seconds = moment(value)
         if seconds is None:
-            self.refuse("%s is not a UTC time like 2026-09-22T17:27:30Z" % field)
+            self.refuse("%s is not a UTC time like 2026-12-22T17:27:30Z" % field)
             return None
         if seconds < FLOOR:
             self.refuse("%s is before this project existed" % field)
@@ -274,8 +281,8 @@ def inspect(raw, *, author=None, now=None, releases=None):
     except UnicodeDecodeError:
         return None, ["the file is not UTF-8"], []
     try:
-        report = compat.decode(raw, MAX_BYTES)
-    except compat.DocumentError as error:
+        report = decode(raw, MAX_BYTES)
+    except desktopdata.DataRefused as error:
         return None, ["the file is not JSON the product would read: %s" % error.code], []
     if not isinstance(report, dict):
         return None, ["the file is not one JSON object"], []
@@ -300,9 +307,9 @@ def _envelope(reading, author, releases):
     report, refuse = reading.report, reading.refuse
     if report["format"] != FORMAT:
         refuse("format is not %s" % FORMAT)
-    if not engine_version(report["codex_version"]):
-        refuse("codex_version is not a Codex version the product names engines by, written as the "
-               "product writes it (no leading zero, no alpha .0)")
+    if not desktop_version(report["antigravity_version"]):
+        refuse("antigravity_version is not an Antigravity Desktop version, written as the product "
+               "writes it (like 2.38.0: no leading zero, no fourth part of .0)")
     if report["verdict"] not in VERDICTS:
         refuse("verdict is not PASS, CHECKED or NONE")
     reading.written = None
@@ -332,20 +339,15 @@ def _envelope(reading, author, releases):
         refuse("reporter.github_login is not the login that opened the pull request")
     # The fingerprint: the setup that measured, each part one that could have written this file.
     product = product_key(sender["product_version"])
-    if sender["tool"] not in TOOLS:
-        refuse("reporter.tool is not %s or %s" % TOOLS)
-    elif sender["tool"] == TOOL:
-        tool = TOOL_VERSION.fullmatch(sender["tool_version"]) if isinstance(sender["tool_version"], str) else None
-        if not tool or tuple(int(part) for part in tool.groups()) < (1, 0, 0):
-            refuse("reporter.tool_version is not a release of %s" % TOOL)
+    if sender["tool"] != TOOL:
+        refuse("reporter.tool is not %s, the one program that writes a report" % TOOL)
     elif not isinstance(sender["tool_version"], str) or sender["tool_version"] != sender["product_version"]:
-        refuse("reporter.tool_version is not the product_version, as a report %s writes itself names it"
-               % PRODUCT_TOOL)
-    elif product is not None and product < FIRST_PRODUCT_TOOL:
-        refuse("reporter.product_version is before v0.6.14, the first release of %s that writes a report"
-               % PRODUCT_TOOL)
-    if product is None or product < FIRST_PRODUCT:
-        refuse("reporter.product_version is not a release of this product, v0.6.0 or later")
+        refuse("reporter.tool_version is not the product_version, as a report %s writes names it" % TOOL)
+    if product is None:
+        refuse("reporter.product_version is not a release of this product")
+    elif product <= product_key(LAST_WITHOUT_REPORT):
+        refuse("reporter.product_version is not a release that writes a report: the first comes after v%s"
+               % LAST_WITHOUT_REPORT)
     elif releases is not None:
         made = releases.get("v" + sender["product_version"])
         if made is None:
@@ -403,10 +405,9 @@ def _records(reading, listed="records", records=None):
                 refuse("%s.%s is not one of the product's own words" % (where, field))
         if not is_count(record["gates_passed"], GATES):
             refuse("%s.gates_passed is not a count of the product's %d gates" % (where, GATES))
-        items = record["progress_items"]
-        if items is not None and (not isinstance(items, dict) or not set(items) <= set(PROGRESS)
-                                  or not all(is_count(many) for many in items.values())):
-            refuse("%s.progress_items is not a count of what the product counts" % where)
+        # The product does not read Antigravity's conversation files for a report, so it counts no items.
+        if record["progress_items"] is not None:
+            refuse("%s.progress_items is not null, and the product counts no items for a report" % where)
     return records
 
 
@@ -417,7 +418,9 @@ def _optional(reading, records):
         refuse("credit is not true or false")
     if "advanced_records" in report:
         advanced = report["advanced_records"]
-        if not isinstance(advanced, list) or not advanced or len(records) + len(advanced) > MAX_RECORDS:
+        if not ADVANCED_RELEASED:
+            refuse("advanced_records: no advanced edition of this product is released, so no report has any")
+        elif not isinstance(advanced, list) or not advanced or len(records) + len(advanced) > MAX_RECORDS:
             refuse("advanced_records is not a list of 1 to %d, with records counted in" % MAX_RECORDS)
         else:
             _records(reading, "advanced_records", advanced)
@@ -553,7 +556,7 @@ def build_index(reports, *, generated_at=None) -> dict:
     A listing, not a claim: the Reported grade and nothing else."""
     versions = {}
     for path, report in sorted(reports.items()):
-        versions.setdefault(report["codex_version"], []).append(index_entry(path, report))
+        versions.setdefault(report["antigravity_version"], []).append(index_entry(path, report))
     listing = {}
     for version, entries in sorted(versions.items()):
         listing[version] = {"reported": tally(graded_of_entry(entry) for entry in entries),
@@ -578,14 +581,11 @@ def graded_of_entry(entry) -> dict:
 
 
 def project(index) -> dict:
-    """The counts file a release carries (advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json)."""
+    """The counts file a release carries (src/antigravity_auto_resume/data/reported.json)."""
     return {"_comment": list(COUNTS_COMMENT), "format": product_reported.FORMAT,
             "versions": [dict(version=version, **{name: held["reported"][name]
                                                   for name in product_reported.COUNTS})
                          for version, held in sorted((index or {}).get("versions", {}).items())]}
-
-
-REPORTER_URL = "https://github.com/songyb111-gachon/codex-compat-reporter"
 
 
 def build_readme(index) -> str:
@@ -595,12 +595,12 @@ def build_readme(index) -> str:
     tests/test_reported_data.py holds the file equal to this. ASCII, one newline at the end."""
     versions = (index or {}).get("versions", {})
     lines = ["# Reported: what other people's machines say", "",
-             "Written by [codex-compat-reporter](%s), the tool anyone can run on their own Windows"
-             " machine, or by the compatibility report in the Dashboard of Codex Auto Resume's advanced"
-             " edition, which writes the same file from the same records. Each file holds counts, states"
-             " and times from that machine - no conversation text, no identifiers, no paths."
-             % REPORTER_URL, "",
-             "**Reported is a grade of its own.** What is known about a Codex version is said with four"
+             "Compatibility reports people sent, each from the report Antigravity Auto Resume makes of its"
+             " own records on their Windows machine"
+             " ([how to send one](../../CONTRIBUTING.md#sending-a-compatibility-report)). Each file holds"
+             " counts, states and times from that machine - no conversation text, no identifiers, no"
+             " paths.", "",
+             "**Reported is a grade of its own.** What is known about an Antigravity Desktop version is said with four"
              " words, and they are a ladder: *verified*, *checked*, *compatible*, and *failed here*."
              " Reported is not one of them and never becomes one. Nothing can prove that a report was"
              " not written by hand on the machine that sent it, so a report never moves a version up"
@@ -612,11 +612,11 @@ def build_readme(index) -> str:
              " in `recovery_turn_failed`, `failed` or `terminal_failure`; and as **neither** when no"
              " delivered record ended in either, which includes a report that delivered nothing. One"
              " report can be counted as both, and that is shown rather than resolved. There is one"
-             " report per GitHub login per Codex version, so these are reports, not machines.", "",
+             " report per GitHub login per Antigravity Desktop version, so these are reports, not machines.", "",
              "Every conclusion in a report is recomputed from the records it carries when it is filed,"
              " and every sentence in it is replaced by one of ours, so nothing here is displayed as its"
              " sender wrote it.", "",
-             "| Codex version | Reports | Worked | Failed | Neither | Both |",
+             "| Desktop version | Reports | Worked | Failed | Neither | Both |",
              "| --- | --- | --- | --- | --- | --- |"]
     for version, held in sorted(versions.items()):
         said = held["reported"]
@@ -625,7 +625,7 @@ def build_readme(index) -> str:
     if not versions:
         lines.append("| - | none yet | - | - | - | - |")
     lines += ["", "### Every report", "",
-              "| Codex version | Reported by | Says | Records | Delivered | Recorded |",
+              "| Desktop version | Reported by | Says | Records | Delivered | Recorded |",
               "| --- | --- | --- | --- | --- | --- |"]
     for version, held in sorted(versions.items()):
         for entry in held["reports"]:
@@ -641,7 +641,7 @@ def build_readme(index) -> str:
                   "Records an advanced-edition feature carried by a route of its own, which a report keeps apart from"
                   " the standard route's. Counted by the same rule, and Reported only: they move no verdict, no tier"
                   " and none of the counts above.", "",
-                  "| Codex version | Reports | Worked | Failed | Neither | Both |",
+                  "| Desktop version | Reports | Worked | Failed | Neither | Both |",
                   "| --- | --- | --- | --- | --- | --- |"]
         for version, said in advanced:
             lines.append("| `%s` | %d | %d | %d | %d | %d |" % (version, said["reports"], said["worked"],

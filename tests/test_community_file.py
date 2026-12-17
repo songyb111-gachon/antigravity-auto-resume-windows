@@ -29,33 +29,33 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build"))
 
 import community_check as check  # noqa: E402
 import community_file as filer  # noqa: E402
 import community_report as reader  # noqa: E402
 
-SAMPLE = ROOT / "tests" / "fixtures" / "community" / "codex-cli-0.155.0-alpha.9.2.json"
-WORKFLOW = ROOT / ".github" / "workflows-disabled" / "community-file.yml"
+SAMPLE = ROOT / "tests" / "fixtures" / "community" / "antigravity-2.38.0.json"
+WORKFLOW = ROOT / ".github" / "workflows" / "community-file.yml"
 FAKE = ROOT / "tests" / "fakegithub.py"
-NOW = calendar.timegm((2026, 9, 25, 0, 0, 0))
+NOW = calendar.timegm((2026, 12, 25, 0, 0, 0))
 OLD = "2020-01-01T00:00:00Z"
 REPO = "owner/repo"
-VERSION = "codex-cli 0.155.0-alpha.9.2"
+VERSION = "2.38.0"
 HOSTILE = "::error::pwned%0A@everyone<script>"
 
 
 def sample(login="ExampleUser", version=VERSION, failed=False) -> dict:
     report = json.loads(SAMPLE.read_text(encoding="utf-8"))
     report["reporter"]["github_login"] = login
-    report["codex_version"] = version
+    report["antigravity_version"] = version
     if failed:
         report["records"][1]["state"] = "recovery_turn_failed"
     return report
 
 
-def git(root, *args, date="2026-09-20T00:00:00Z", data=None, env=None) -> str:
+def git(root, *args, date="2026-12-20T00:00:00Z", data=None, env=None) -> str:
     environment = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_NAME="t",
                        GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
                        GIT_COMMITTER_EMAIL="t@example.invalid", GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date,
@@ -67,7 +67,7 @@ def git(root, *args, date="2026-09-20T00:00:00Z", data=None, env=None) -> str:
     return done.stdout.decode("utf-8").strip()
 
 
-def commit(repo, parent, files, message, date="2026-09-20T00:00:00Z") -> str:
+def commit(repo, parent, files, message, date="2026-12-20T00:00:00Z") -> str:
     """A commit on `parent` with `files` ({path: bytes or None}) set or removed, written by one git fast-import.
 
     The same commit `git commit-tree` makes from `parent`'s tree with those files changed (author and committer
@@ -121,10 +121,16 @@ def step_script(name) -> str:
     return "\n".join(body) + "\n"
 
 
+# main's compatibility data in the scratch world: one version verified, two more named. The shipped data names none
+# (test_while_the_data_names_no_version_the_budget_is_all_there_is).
+DATA = {"format": reader.desktopdata.DESKTOP_DATA_FORMAT, "sequence": 2, "published": "2026-12-14",
+        "default": "COMPATIBLE", "versions": {"2.37.4": "CHECKED", "2.37.5": "COMPATIBLE", "2.38.0": "VERIFIED"}}
+
+
 def base_files() -> dict:
     index = reader.build_index({}, generated_at=NOW - 5 * 86400)
     return {"README.md": b"# Tool\n",
-            filer.COMPAT_DATA: (ROOT / filer.COMPAT_DATA).read_bytes(),
+            filer.COMPAT_DATA: json.dumps(DATA).encode("ascii"),
             filer.COUNTS: reader.encode(reader.project(index)),
             filer.INDEX: reader.encode(index),
             filer.README: reader.build_readme(index).encode("ascii")}
@@ -147,9 +153,9 @@ class World:
             git(self.origin, "config", "uploadpack.allowAnySHA1InWant", "true")
             self.base = commit(self.origin, None, base_files(), "start")
             git(self.origin, "update-ref", "refs/heads/main", self.base)
-            git(self.origin, "tag", "v0.6.9", self.base)
+            git(self.origin, "tag", "v0.1.0", self.base)
             self.dev = commit(self.origin, self.base, {"docs/GUIDE.ko.md": "# 안내\n".encode("utf-8")},
-                              "Korean", date="2026-09-21T00:00:00Z")
+                              "Korean", date="2026-12-21T00:00:00Z")
             git(self.origin, "update-ref", "refs/heads/dev", self.dev)
         self.queue.mkdir()
         self.pulls, self.comments, self.runs, self.rate = [], [], [], 5000
@@ -171,27 +177,27 @@ class World:
     def main(self) -> str:
         return git(self.origin, "rev-parse", "refs/heads/main")
 
-    def on_main(self, files, message="change", date="2026-09-24T00:00:00Z") -> str:
+    def on_main(self, files, message="change", date="2026-12-24T00:00:00Z") -> str:
         made = commit(self.origin, self.main(), files, message, date=date)
         git(self.origin, "update-ref", "refs/heads/main", made)
         return made
 
     def on_dev(self, files, message="dev work"):
         made = commit(self.origin, git(self.origin, "rev-parse", "refs/heads/dev"), files, message,
-                      date="2026-09-24T00:00:00Z")
+                      date="2026-12-24T00:00:00Z")
         git(self.origin, "update-ref", "refs/heads/dev", made)
         return made
 
-    def filed_by_hand(self, report, *, reporter_id=1, number=1, date="2026-09-24T00:00:00Z"):
+    def filed_by_hand(self, report, *, reporter_id=1, number=1, date="2026-12-24T00:00:00Z"):
         """A report on main as the filer or the maintainer's tool would have put it there."""
-        path = reader.canonical_path(report["reporter"]["github_login"], report["codex_version"])
+        path = reader.canonical_path(report["reporter"]["github_login"], report["antigravity_version"])
         filed = {}
         for name in git(self.origin, "ls-tree", "-r", "--name-only", "refs/heads/main", "--",
                         reader.COMMUNITY).splitlines():
             if check.REPORT_PATH.fullmatch(name):
                 filed[name] = json.loads(git(self.origin, "cat-file", "blob", "refs/heads/main:" + name))
         files = filer.filing(filed, path, report, NOW)
-        message = filer.commit_message(report["reporter"]["github_login"], report["codex_version"],
+        message = filer.commit_message(report["reporter"]["github_login"], report["antigravity_version"],
                                        reporter_id, number)
         return self.on_main(files, message, date=date)
 
@@ -200,14 +206,14 @@ class World:
         report = report if report is not None else sample()
         login = login or report["reporter"]["github_login"]
         user_id = user_id if user_id is not None else 500 + number
-        path = path or reader.canonical_path(login, report["codex_version"])
+        path = path or reader.canonical_path(login, report["antigravity_version"])
         raw = raw if raw is not None else reader.encode(report)
-        made = commit(self.origin, self.main(), {path: raw}, "Compatibility report", date="2026-09-23T00:00:00Z")
+        made = commit(self.origin, self.main(), {path: raw}, "Compatibility report", date="2026-12-23T00:00:00Z")
         if head:
             git(self.origin, "update-ref", "refs/pull/%d/head" % number, made)
         self.pulls.append({"number": number, "draft": False,
                            "created_at": opened or reader.iso(NOW - 86400 + number), "head_sha": made,
-                           "head_ref": "compat-report/" + reader.file_name(report["codex_version"])[:-5],
+                           "head_ref": "compat-report/" + reader.file_name(report["antigravity_version"])[:-5],
                            "user_id": user_id, "login": login, "type": "User", "association": association})
         self.save("pull-%d.json" % number, {"state": "open", "draft": False, "base": "main", "head_sha": made,
                                             "commits": commits, "changed_files": changed, "user_id": user_id})
@@ -419,25 +425,25 @@ class FilingTests(Case):
         self.assertIsNone(files[path])
         self.assertEqual(json.loads(files[filer.INDEX])["versions"], {})
         self.assertEqual(json.loads(files[filer.WITHDRAWN]), {"format": filer.WITHDRAWN_FORMAT, "withdrawn": [
-            {"reporter_id": 507, "login": "ExampleUser", "version": "0.155.0-alpha.9.2", "at": reader.iso(NOW)}]})
+            {"reporter_id": 507, "login": "ExampleUser", "version": "2.38.0", "at": reader.iso(NOW)}]})
         again = filer.withdrawal(filed, path, 507, files[filer.WITHDRAWN], NOW + 60)
         self.assertEqual(len(json.loads(again[filer.WITHDRAWN])["withdrawn"]), 1, "withdrawn once, listed once")
         self.world.on_main(files, "Community report withdrawn")
         self.world.pr(8, sample(), user_id=507)
         self.world.plan()
-        action = self.assertTold(8, filer.REFUSED, "report for this Codex version was withdrawn")
+        action = self.assertTold(8, filer.REFUSED, "report for this Antigravity Desktop version was withdrawn")
         self.assertIn(filer.ACTIONS["withdrawn"], action["text"])
         self.assertNotIn("not accepted from this account", action["text"])
         self.assertFalse(self.world.fetched(8))
 
     def test_a_withdrawal_keeps_out_that_report_and_no_other(self):
         """CONTRIBUTING says the same report is not filed again; the account's report for another
-        Codex version is judged as anyone's. COMMUNITY_BLOCKED is what refuses an account."""
+        Desktop version is judged as anyone's. COMMUNITY_BLOCKED is what refuses an account."""
         self.world.filed_by_hand(sample(), reporter_id=507, number=7)
         path = reader.canonical_path("ExampleUser", VERSION)
         filed = {path: json.loads(git(self.world.origin, "cat-file", "blob", "refs/heads/main:" + path))}
         self.world.on_main(filer.withdrawal(filed, path, 507, None, NOW), "Community report withdrawn")
-        self.world.pr(8, sample(version="codex-cli 0.153.4"), user_id=507)
+        self.world.pr(8, sample(version="2.37.4"), user_id=507)
         self.world.plan()
         self.assertTold(8, filer.FILED)
         self.assertEqual(len(self.world.chain()), 1)
@@ -452,8 +458,8 @@ class FilingTests(Case):
 
     def test_a_filing_that_fails_the_tests_is_dropped_and_the_maintainer_told(self):
         self.world.pr(7, sample())
-        self.world.pr(8, sample(login="BadUser", version="codex-cli 0.153.4"))
-        bad = reader.canonical_path("BadUser", "codex-cli 0.153.4")
+        self.world.pr(8, sample(login="BadUser", version="2.37.4"))
+        bad = reader.canonical_path("BadUser", "2.37.4")
         self.world.plan(run_tests=lambda tree: not (tree / bad).exists())
         chain = self.world.chain()
         self.assertEqual(len(chain), 1)
@@ -493,44 +499,67 @@ class LimitTests(Case):
     def test_a_young_account_is_closed_with_the_day_it_can_send_again(self):
         self.world.pr(7, created=reader.iso(NOW - 10 * 86400))
         self.world.plan()
-        self.assertTold(7, filer.CLOSED, "this one is on 2026-10-15", close=True)
+        self.assertTold(7, filer.CLOSED, "this one is on 2027-01-14", close=True)
         self.assertFalse(self.world.fetched(7))
         self.assertEqual(self.world.chain(), [])
 
     def test_three_filings_from_one_account_in_a_week_make_the_fourth_wait(self):
-        for number, version in enumerate(("0.153.4", "0.154.0-alpha.6.2", "0.155.0-alpha.2.6"), 1):
-            self.world.filed_by_hand(sample(version="codex-cli " + version), reporter_id=507, number=number,
+        for number, version in enumerate(("2.37.4", "2.37.5", "2.39.0"), 1):
+            self.world.filed_by_hand(sample(version=version), reporter_id=507, number=number,
                                      date=reader.iso(NOW - (5 - number) * 86400))
         self.world.pr(7)
         self.world.plan()
         action = self.assertTold(7, filer.QUEUED, "3 reports filed in the last 7 days", close=False)
-        self.assertIn("Looked at again automatically on 2026-09-28", action["text"])
-        self.assertIn("until=2026-09-28T00:00:00Z", action["text"])
+        self.assertIn("Looked at again automatically on 2026-12-28", action["text"])
+        self.assertIn("until=2026-12-28T00:00:00Z", action["text"])
 
     def test_five_filings_for_one_version_in_a_week_make_the_sixth_wait(self):
         for number in range(1, 6):
             self.world.filed_by_hand(sample(login="Someone%d" % number), reporter_id=600 + number, number=number,
                                      date=reader.iso(NOW - 86400))
         mine = sample()
-        mine["records"][3]["detected_at"] = "2026-09-22T17:27:31Z"          # not a copy of theirs
+        mine["records"][3]["detected_at"] = "2026-12-22T17:27:31Z"          # not a copy of theirs
         self.world.pr(7, mine)
         self.world.plan()
-        self.assertTold(7, filer.QUEUED, "this Codex version has had 5 reports filed")
+        self.assertTold(7, filer.QUEUED, "this Antigravity Desktop version has had 5 reports filed")
 
     def test_a_version_older_than_the_data_names_waits_for_the_maintainer(self):
-        self.world.pr(7, sample(version="codex-cli 0.150.0"))
+        self.world.pr(7, sample(version="2.30.0"))
         self.world.plan()
         self.assertTold(7, filer.QUEUED, "older than the ones the project's own data names")
 
     def test_newer_versions_the_data_does_not_name_are_filed_up_to_the_budget(self):
-        self.world.pr(7, sample(version="codex-cli 99.0.0"))
-        self.world.pr(8, sample(login="ExampleUser2", version="codex-cli 99.1.0"))
-        self.world.pr(9, sample(login="ExampleUser3", version="codex-cli 99.0.0"))
+        self.world.pr(7, sample(version="99.0.0"))
+        self.world.pr(8, sample(login="ExampleUser2", version="99.1.0"))
+        self.world.pr(9, sample(login="ExampleUser3", version="99.0.0"))
         with mock.patch.object(filer, "MAX_UNLISTED", 1):
             self.world.plan()
         self.assertTold(7, filer.FILED)
-        self.assertTold(8, filer.QUEUED, "Codex versions the project's own data does not name")
+        self.assertTold(8, filer.QUEUED, "Antigravity Desktop versions the project's own data does not name")
         self.assertTold(9, filer.REFUSED, "same, in order")
+
+    def test_while_the_data_names_no_version_the_budget_is_all_there_is(self):
+        """The shipped data names no version: nothing is older than it, nothing in it is verified, and reports for
+        MAX_UNLISTED versions are filed before the next waits for the maintainer to name some."""
+        shipped = (ROOT / filer.COMPAT_DATA).read_bytes()
+        if json.loads(shipped)["versions"]:
+            self.skipTest("the shipped data names versions now")
+        self.world.on_main({filer.COMPAT_DATA: shipped})
+        for number in range(filer.MAX_UNLISTED + 1):
+            self.world.pr(10 + number, sample(login="User%d" % number, version="2.3%d.0" % number, failed=True))
+        self.world.plan()
+        for number in range(filer.MAX_UNLISTED):
+            self.assertTold(10 + number, filer.FILED)
+        self.assertTold(10 + filer.MAX_UNLISTED, filer.QUEUED, "5 Antigravity Desktop versions")
+
+    def test_data_the_product_would_refuse_names_nothing(self):
+        self.world.on_main({filer.COMPAT_DATA: json.dumps(dict(DATA, extra=1)).encode("ascii")})
+        planner = self.world.plan()
+        self.assertEqual((planner.listed, planner.verified), (set(), set()))
+
+    def test_the_data_is_read_as_the_product_reads_it(self):
+        planner = self.world.plan()
+        self.assertEqual((planner.listed, planner.verified), (set(DATA["versions"]), {"2.38.0"}))
 
     def test_a_counts_file_without_half_its_room_left_waits(self):
         self.world.pr(7)
@@ -546,14 +575,14 @@ class LimitTests(Case):
         self.assertEqual(self.world.chain(), [])
 
     def test_a_failure_on_a_version_nobody_verified_is_filed(self):
-        self.world.pr(7, sample(failed=True, version="codex-cli 0.155.0-alpha.16.4"))
+        self.world.pr(7, sample(failed=True, version="2.39.1"))
         self.world.plan()
         self.assertTold(7, filer.FILED)
 
     def test_a_blocked_account_or_a_withdrawn_report_is_refused(self):
         self.world.on_main({filer.WITHDRAWN: json.dumps({"format": filer.WITHDRAWN_FORMAT, "withdrawn": [
-            {"reporter_id": 508, "login": "ExampleUser2", "version": "0.155.0-alpha.9.2",
-             "at": "2026-09-24T00:00:00Z"}]}).encode("ascii")})
+            {"reporter_id": 508, "login": "ExampleUser2", "version": "2.38.0",
+             "at": "2026-12-24T00:00:00Z"}]}).encode("ascii")})
         self.world.pr(7)
         self.world.pr(8, sample(login="ExampleUser2"))
         self.world.plan(environ={"BLOCKED": "507, 9999"})
@@ -563,7 +592,7 @@ class LimitTests(Case):
             self.assertFalse(self.world.fetched(number))
 
     def test_a_blocked_accounts_report_the_maintainer_filed_is_closed_as_filed(self):
-        """codex-compat-admin's `community accept` files a blocked account's report too; the filer then
+        """The maintainer files a blocked account's report too; the filer then
         closes the pull request as filed, in its own words - also when its refusal is 14 days old."""
         for age in (2 * 86400, filer.STALE_DAYS * 86400):
             with self.subTest(days=age // 86400):
@@ -645,8 +674,8 @@ class LimitTests(Case):
 # ============================================================================== the queue itself
 class QueueTests(Case):
     def test_one_open_report_per_account_the_others_are_closed(self):
-        first = self.world.pr(7, opened="2026-09-20T00:00:00Z")
-        self.world.pr(8, sample(version="codex-cli 0.153.4"), user_id=507, opened="2026-09-21T00:00:00Z")
+        first = self.world.pr(7, opened="2026-12-20T00:00:00Z")
+        self.world.pr(8, sample(version="2.37.4"), user_id=507, opened="2026-12-21T00:00:00Z")
         self.world.plan()
         self.assertTold(8, filer.CLOSED, "#7 is still open", close=True)
         self.assertFalse(self.world.fetched(8))
@@ -656,7 +685,7 @@ class QueueTests(Case):
     def test_a_thousand_pull_requests_from_one_account_cost_one_look(self):
         for number in range(10, 40):
             self.world.pulls.append({"number": number, "draft": False, "created_at": reader.iso(NOW - 3600 + number),
-                                     "head_sha": "%040x" % number, "head_ref": "compat-report/codex-cli-9.9.%d" % number,
+                                     "head_sha": "%040x" % number, "head_ref": "compat-report/antigravity-9.9.%d" % number,
                                      "user_id": 4242, "login": "Flooder", "type": "User",
                                      "association": "FIRST_TIME_CONTRIBUTOR"})
         self.world.pr(7)
@@ -684,10 +713,10 @@ class QueueTests(Case):
         behind them is read closer and filed."""
         for number in range(10, 18):
             head = self.world.pr(number, sample(login="Old%d" % number), user_id=2000 + number,
-                                 opened="2026-09-15T00:00:00Z")
+                                 opened="2026-12-15T00:00:00Z")
             self.world.sticky(number, filer.REFUSED, head, NOW - 3 * 86400, why="copy")
         self.world.comments = []
-        self.world.pr(30, sample(login="Fresh", version="codex-cli 0.153.4"), user_id=3030)
+        self.world.pr(30, sample(login="Fresh", version="2.37.4"), user_id=3030)
         looked = self.world.choose()
         self.assertEqual([pull["number"] for pull in looked], [30])
         self.world.plan()
@@ -767,7 +796,7 @@ class QueueTests(Case):
         self.assertEqual((action["state"], action["close"], action["text"]), (filer.FILED, True, None))
 
     def test_a_report_the_maintainer_filed_is_closed_as_filed(self):
-        """codex-compat-admin's `community accept` files a held report through a pull request of its own,
+        """The maintainer files a held report through a pull request of its own,
         with the same trailer; the next run finds it filed and closes the sender's pull request."""
         report = sample(failed=True)
         head = self.world.pr(7, report)
@@ -814,7 +843,7 @@ class MetadataTests(Case):
         report = sample(login="nul")
         self.refused_unfetched(7, "a name Windows keeps for a device", report=report,
                                path=reader.canonical_path("ExampleUser", VERSION),
-                               files=[{"filename": "docs/evidence/community/nul/codex-cli-0.155.0-alpha.9.2.json",
+                               files=[{"filename": "docs/evidence/community/nul/antigravity-2.38.0.json",
                                        "status": "added"}])
         self.assertIn(filer.ACTIONS[check.RESERVED_NAME], self.world.actions()[7]["text"])
 
@@ -824,7 +853,7 @@ class MetadataTests(Case):
 
     def test_a_head_that_cannot_be_fetched_is_refused_and_the_run_goes_on(self):
         self.world.pr(7, head=False)
-        self.world.pr(8, sample(login="ExampleUser2", version="codex-cli 0.153.4"))
+        self.world.pr(8, sample(login="ExampleUser2", version="2.37.4"))
         self.world.plan()
         self.assertTold(7, filer.REFUSED, "could not be fetched")
         self.assertIn(filer.ACTIONS["cannot"], self.world.actions()[7]["text"])
@@ -838,8 +867,7 @@ class MetadataTests(Case):
         self.assertTrue(self.world.fetched(7))
 
     def test_a_version_in_another_spelling_is_refused(self):
-        spellings = ("codex-cli 00.155.0", "codex-cli 0.155.00", "codex-cli 0.155.0-alpha.09.2",
-                     "codex-cli 0.155.0-alpha.9.0")
+        spellings = ("02.38.0", "2.38.00", "2.038.0", "2.38.0.0")
         for number, version in enumerate(spellings, 10):
             self.world.pr(number, sample(login="User%d" % number, version=version))
         self.world.plan()
@@ -858,7 +886,7 @@ class HostileTests(Case):
         for value in values:
             # Every free field at once, in the file; then the same value as the file's name.
             report = sample(login="User%d" % number)
-            report.update(codex_version=value, note=value, recorded_by=value)
+            report.update(antigravity_version=value, note=value, recorded_by=value)
             report["records"][0]["state"] = value
             report["reporter"]["windows"] = value
             self.world.pr(number, report, path=reader.canonical_path("User%d" % number, VERSION))
@@ -903,14 +931,16 @@ class HostileTests(Case):
             filer.clean(text.replace("%s", "x").replace("%d", "1"))
 
     def test_every_way_to_send_again_starts_by_closing_this_one(self):
-        """codex-compat-reporter's `submit` sends nothing while a report pull request of the same
-        account is open, the refused one included; a text that said only "submit again" could not be
-        followed."""
+        """One report per account is open at a time, the refused one included; a text that said only
+        "send it again" could not be followed."""
+        told = 0
         for code, text in filer.ACTIONS.items():
-            if "submit" in text:
+            if " send" in text:
+                told += 1
                 with self.subTest(code):
                     self.assertIn("close this pull request", text)
-                    self.assertLess(text.index("close this pull request"), text.index("submit"), text)
+                    self.assertLess(text.index("close this pull request"), text.index(" send"), text)
+        self.assertGreaterEqual(told, 9)
         self.assertIn("once this one is closed", filer.TEXTS["again"])
         self.assertEqual(set(check.CODES) - set(filer.ACTIONS), set(), "every refusal says what to do")
 
@@ -1056,7 +1086,7 @@ class WriteStepTests(unittest.TestCase):
 
     def test_main_moved_backwards_is_a_lost_race_too(self):
         world = self.fresh()
-        world.on_main({"README.md": b"# a commit the owner drops\n"})
+        world.on_main({"README.md": b"# a commit the maintainer drops\n"})
         world.pr(7, sample(login="User7"))
         world.plan()
         git(world.origin, "update-ref", "refs/heads/main", world.base)
@@ -1131,7 +1161,7 @@ class WriteStepTests(unittest.TestCase):
                 entries[name] = "040000 tree %s\t%s" % (put(inner, parts[1:]), name)
             return git(checkout, "mktree", data="".join(line + "\n" for line in entries.values()).encode("utf-8"))
 
-        tree = put(main + "^{tree}", "docs/evidence/community/nul/codex-cli-0.155.0-alpha.9.2.json".split("/"))
+        tree = put(main + "^{tree}", "docs/evidence/community/nul/antigravity-2.38.0.json".split("/"))
         self.replace_plan(git(checkout, "commit-tree", tree, "-p", main, "-F", "-",
                               data=filer.commit_message("nul", VERSION, 507, 7).encode("utf-8")))
         self.assertRefusedWrite("no Windows checkout can hold")
@@ -1187,28 +1217,27 @@ class WriteStepTests(unittest.TestCase):
 # ============================================================================== what holds the code
 class WritableTests(unittest.TestCase):
     def test_what_the_planner_writes_is_writable_and_nothing_else_is(self):
-        for path in (reader.canonical_path("ExampleUser", VERSION), reader.canonical_path("a", "codex-cli 0.1.0"),
-                     reader.canonical_path("a-b-c" + "d" * 34, "codex-cli 999999.999999.999999"),
+        for path in (reader.canonical_path("ExampleUser", VERSION), reader.canonical_path("a", "0.1.0"),
+                     reader.canonical_path("a-b-c" + "d" * 34, "65535.65535.65535.65535"),
                      filer.INDEX, filer.README, filer.COUNTS):
             self.assertTrue(filer.writable(path), path)
         # README.md is a credit's (CREDITED, v0.6.20) and checked by its own shape; docs/GUIDE.md is no one's.
         for path in (filer.WITHDRAWN, "docs/GUIDE.md", filer.COMPAT_DATA, ".github/workflows/test.yml",
-                     "docs/evidence/community/ExampleUser/codex-cli-00.1.0.json",
-                     "docs/evidence/community/ExampleUser/codex-cli-0.1.0-alpha.9.0.json",
-                     "docs/evidence/community/-x/codex-cli-0.1.0.json",
-                     "docs/evidence/community/a--b/codex-cli-0.1.0.json",
-                     "docs/evidence/community/" + "a" * 40 + "/codex-cli-0.1.0.json",
-                     "docs/evidence/community/ExampleUser/codex-cli-0.1.0.json\n",
-                     "docs/evidence/community/ExampleUser/../codex-cli-0.1.0.json",
-                     "docs/evidence/Community/ExampleUser/codex-cli-0.1.0.json"):
+                     "docs/evidence/community/ExampleUser/antigravity-02.38.0.json",
+                     "docs/evidence/community/ExampleUser/antigravity-2.38.0.0.json",
+                     "docs/evidence/community/-x/antigravity-2.38.0.json",
+                     "docs/evidence/community/a--b/antigravity-2.38.0.json",
+                     "docs/evidence/community/" + "a" * 40 + "/antigravity-2.38.0.json",
+                     "docs/evidence/community/ExampleUser/antigravity-2.38.0.json\n",
+                     "docs/evidence/community/ExampleUser/../antigravity-2.38.0.json",
+                     "docs/evidence/Community/ExampleUser/antigravity-2.38.0.json"):
             self.assertFalse(filer.writable(path), path)
         for name in sorted(reader.RESERVED) + ["NUL", "Con", "cOm1", "LPT9"]:
-            self.assertFalse(filer.writable("docs/evidence/community/%s/codex-cli-0.1.0.json" % name), name)
+            self.assertFalse(filer.writable("docs/evidence/community/%s/antigravity-2.38.0.json" % name), name)
 
     def test_every_canonical_version_names_a_writable_file(self):
-        for version in ("codex-cli 0.155.0", "codex-cli 0.155.0-alpha.9.2", "codex-cli 0.155.0-alpha.0",
-                        "codex-cli 10.0.1-alpha.16.4"):
-            self.assertTrue(reader.engine_version(version), version)
+        for version in ("2.38.0", "2.38.0.4", "0.0.1", "65535.65535.65535.65535"):
+            self.assertTrue(reader.desktop_version(version), version)
             self.assertTrue(filer.writable(reader.canonical_path("ExampleUser", version)), version)
 
     @unittest.skipUnless(os.name == "nt", "a Windows checkout is the point")
@@ -1240,12 +1269,12 @@ class WritableTests(unittest.TestCase):
                                        str(Path(folder) / name), made], capture_output=True).returncode == 0
 
             fine = [reader.canonical_path(login, version) for login in ("ExampleUser", "a", "com10", "nul0", "a" * 39)
-                    for version in ("codex-cli 0.1.0", "codex-cli 999999.999999.999999-alpha.9.2")]
+                    for version in ("2.38.0", "65535.65535.65535.65535")]
             fine += [filer.INDEX, filer.README, filer.COUNTS]
             self.assertTrue(all(filer.writable(path) for path in fine))
             self.assertTrue(checks_out(fine, "fine"))
             for number, name in enumerate(("nul", "con", "aux", "prn", "com1", "lpt1", "NUL", "Con")):
-                path = "docs/evidence/community/%s/codex-cli-0.1.0.json" % name
+                path = "docs/evidence/community/%s/antigravity-2.38.0.json" % name
                 self.assertFalse(filer.writable(path), name)
                 self.assertFalse(checks_out([path], "reserved-%d" % number), name)
 
@@ -1262,7 +1291,7 @@ class WorkflowAgreementTests(unittest.TestCase):
         self.assertIn("reserved='%s'" % filer.RESERVED_LOGIN, self.write)
         self.assertIn("credited='%s'" % filer.CREDITED, self.write)
         self.assertIn("korean_credited='%s'" % filer.KOREAN_CREDITED, self.write)
-        self.assertIn('[ "$login_lower" != %s ] || fail "a filing credits the owner"' % filer.NEVER_CREDITED[0],
+        self.assertIn('[ "$login_lower" != %s ] || fail "a filing credits the maintainer"' % filer.NEVER_CREDITED[0],
                       self.write)
         self.assertIn('[ "${#login}" -le %d ]' % filer.MAX_LOGIN, self.write)
         self.assertIn('-le %d ] || fail "a text is missing or too long"' % filer.MAX_TEXT, self.write)
@@ -1361,12 +1390,6 @@ class FixedModulesTests(unittest.TestCase):
     # Modules that name those files but read their own copies, never the tree being filed.
     OWN_COPIES = {
         "test_compat_surfaces": "points reported.BUNDLED at counts files it writes itself",
-        "test_gui_compat": "reads the frozen stand-in (tests/frozen_registry.py)",
-        "test_screenshots": "reads the frozen stand-in (tests/frozen_registry.py)",
-        "test_wire_types": "writes its own reported.json",
-        "test_reported_counts": "the standard edition's counts reader, on files it writes itself",
-        "test_reported_data": "the standard edition's shipped counts, which no filing writes (the filer writes the advanced copy)",
-        "test_reported_isolation": "the standard edition's reader and what decides, which no filing touches",
         "test_community_file": "builds its own scratch world",
         "test_community_credit": "builds its own scratch worlds (test_community_file's)",
         "test_community_advanced_records": "reads its own copies of the fixture report",

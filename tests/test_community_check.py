@@ -21,22 +21,22 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build"))
 
 import community_check as check  # noqa: E402
 import community_report as reader  # noqa: E402
 
-SAMPLE = ROOT / "tests" / "fixtures" / "community" / "codex-cli-0.155.0-alpha.9.2.json"
-NOW = calendar.timegm((2026, 9, 25, 0, 0, 0))
-VERSION = "codex-cli 0.155.0-alpha.9.2"
+SAMPLE = ROOT / "tests" / "fixtures" / "community" / "antigravity-2.38.0.json"
+NOW = calendar.timegm((2026, 12, 25, 0, 0, 0))
+VERSION = "2.38.0"
 HOSTILE = "::error::pwned%0A"
 
 
 def sample(login="ExampleUser", version=VERSION, records=None) -> dict:
     report = json.loads(SAMPLE.read_text(encoding="utf-8"))
     report["reporter"]["github_login"] = login
-    report["codex_version"] = version
+    report["antigravity_version"] = version
     if records is not None:
         report["records"] = records
         for entry in report["capabilities"].values():
@@ -47,7 +47,7 @@ def sample(login="ExampleUser", version=VERSION, records=None) -> dict:
 
 
 def path_of(report) -> str:
-    return reader.canonical_path(report["reporter"]["github_login"], report["codex_version"])
+    return reader.canonical_path(report["reporter"]["github_login"], report["antigravity_version"])
 
 
 class Scratch:
@@ -69,10 +69,10 @@ class Scratch:
             self.git("config", key, value)
         self.write({"README.md": b"# Tool\n"})
         self.start = self.commit("start")
-        self.git("tag", "v0.6.9")
+        self.git("tag", "v0.1.0")
 
     def git(self, *args: str) -> str:
-        environment = {"GIT_COMMITTER_DATE": "2026-09-20T00:00:00Z", "GIT_AUTHOR_DATE": "2026-09-20T00:00:00Z",
+        environment = {"GIT_COMMITTER_DATE": "2026-12-20T00:00:00Z", "GIT_AUTHOR_DATE": "2026-12-20T00:00:00Z",
                        "GIT_CONFIG_NOSYSTEM": "1"}
         done = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True,
                               env=dict(os.environ, **environment))
@@ -161,7 +161,7 @@ class CheckTests(unittest.TestCase):
 
     def test_exactly_one_path(self):
         self.assertRefused(self.judge(self.report_pr(more={"README.md": b"changed\n"})), "exactly one file")
-        second = sample(version="codex-cli 0.153.4")
+        second = sample(version="2.37.4")
         self.assertRefused(self.judge(self.report_pr(more={path_of(second): report_bytes(second)})),
                            "exactly one file")
 
@@ -192,19 +192,19 @@ class CheckTests(unittest.TestCase):
         self.assertRefused(self.judge(self.report_pr(path="docs/evidence/community/ExampleUser/report.json")),
                            "under the login that opened")
         self.assertRefused(self.judge(self.report_pr(path="Docs/Evidence/Community/ExampleUser/"
-                                                         "codex-cli-0.155.0-alpha.9.2.json")),
+                                                         "antigravity-2.38.0.json")),
                            "under the login that opened")
 
     def test_named_for_its_own_version(self):
-        self.assertRefused(self.judge(self.report_pr(path="docs/evidence/community/ExampleUser/codex-cli-0.153.4.json")),
-                           "named for its own codex_version")
+        self.assertRefused(self.judge(self.report_pr(path="docs/evidence/community/ExampleUser/antigravity-2.37.4.json")),
+                           "named for its own antigravity_version")
 
     def test_the_sender_is_the_login_that_opened_it(self):
         other = sample(login="SomeoneElse")
         self.assertRefused(self.judge(self.report_pr(other, path=path_of(sample()))), "not the login that opened")
 
     def test_no_folder_differing_only_in_letter_case(self):
-        filed = sample(login="exampleuser", version="codex-cli 0.153.4")
+        filed = sample(login="exampleuser", version="2.37.4")
         self.repo.main({path_of(filed): report_bytes(reader.filed_copy(filed))})
         self.assertRefused(self.judge(self.report_pr()), "only in letter case")
 
@@ -233,7 +233,7 @@ class CheckTests(unittest.TestCase):
         broken["records"][0]["state"] = "exploded"
         self.assertRefused(self.judge(self.report_pr(broken)), "records[1].state")
         unreleased = sample()
-        unreleased["reporter"]["product_version"] = "0.6.8"
+        unreleased["reporter"]["product_version"] = "0.1.1"
         self.assertRefused(self.judge(self.report_pr(unreleased)), "not one of this repository's releases")
 
     def test_what_a_report_claims_beyond_its_records_is_recomputed_and_said(self):
@@ -243,6 +243,43 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(verdict, check.ACCEPTED, lines)
         self.assertIn("recomputed: capabilities.usage_probe: VERIFIED is more than its records show; kept as null",
                       lines)
+
+    def test_a_report_that_says_who_or_where_is_refused_whole(self):
+        """A path, a Windows user name, a conversation id and a field of the sender's own each refuse the file, and
+        none of them is printed: the sender sees the field's name, or only how many fields there are."""
+        private = {"path": "C:/Users/Example User/project", "user name": "Example User",
+                   "conversation id": "00000000-1111-2222-3333-444444444444"}
+        places = {"records[1].state": lambda report, value: report["records"][0].update(state=value),
+                  "records[1].reason": lambda report, value: report["records"][0].update(reason=value),
+                  "records[1]: its keys": lambda report, value: report["records"][0].update(conversation_id=value),
+                  "reporter: its keys": lambda report, value: report["reporter"].update(user=value),
+                  "local_checks.covers": lambda report, value: report["local_checks"]["covers"].append(value),
+                  "keys: 1 the format does not have": lambda report, value: report.update(path=value)}
+        for name, value in private.items():
+            for said, put in places.items():
+                with self.subTest(name, place=said):
+                    report = sample()
+                    put(report, value)
+                    code, printed = self.run_main(self.report_pr(report))
+                    self.assertEqual(code, check.REFUSES)
+                    self.assertIn(said, printed)
+                    self.assertNotIn(value, printed)
+
+    def test_a_private_value_where_a_sentence_goes_is_never_kept(self):
+        """The three sentences are free text, so a value there passes - and the filed copy holds ours instead."""
+        report = sample()
+        report["recorded_by"] = report["note"] = report["attribution"]["rule"] = "C:/Users/Example User/project"
+        self.assertAccepted(self.judge(self.report_pr(report)))
+        self.assertNotIn(b"Example User", reader.encode(reader.filed_copy(report)))
+
+    def test_a_product_version_that_is_not_a_release_is_refused(self):
+        for version, said in (("0.1.1", "not one of this repository's releases"), ("0.6.26", "not one of"),
+                              ("0.1.0-beta", "not a release that writes a report"),
+                              ("0.1.0-rc.1", "not a release of this product")):
+            with self.subTest(version):
+                report = sample()
+                report["reporter"].update(product_version=version, tool_version=version)
+                self.assertRefused(self.judge(self.report_pr(report)), said)
 
     # ---------------------------------------------------------------- copies
     def test_a_copy_under_another_login_is_refused(self):
@@ -256,7 +293,7 @@ class CheckTests(unittest.TestCase):
         self.assertAccepted(self.judge(self.report_pr(sample(records=[]))))
 
     def test_the_same_records_under_another_version_are_not_a_copy(self):
-        other = sample(login="ExampleUser2", version="codex-cli 0.153.4")
+        other = sample(login="ExampleUser2", version="2.37.4")
         self.repo.main({path_of(other): report_bytes(reader.filed_copy(other))})
         self.assertAccepted(self.judge(self.report_pr()))
 
@@ -264,10 +301,10 @@ class CheckTests(unittest.TestCase):
         other = sample(login="ExampleUser2")
         self.repo.main({path_of(other): report_bytes(reader.filed_copy(other))})
         mine = sample()
-        mine["records"][3]["detected_at"] = "2026-09-22T17:27:31Z"
+        mine["records"][3]["detected_at"] = "2026-12-22T17:27:31Z"
         self.assertAccepted(self.judge(self.report_pr(mine)))
 
-    # ---------------------------------------------------------------- the owner's filing
+    # ---------------------------------------------------------------- the maintainer's filing
     def owner_pr(self, files):
         return self.repo.on("filing", "main", files)
 
@@ -302,12 +339,12 @@ class CheckTests(unittest.TestCase):
         head = self.report_pr(sample(login="nul"), path=path_of(sample()))
         blob = self.repo.git("rev-parse", "%s:%s" % (head, path_of(sample()))).strip()
         for login in ("nul", "CON", "Aux", "prn", "com1", "LPT9"):
-            listed = [("A", "100644", blob, "docs/evidence/community/%s/codex-cli-0.155.0-alpha.9.2.json" % login)]
+            listed = [("A", "100644", blob, "docs/evidence/community/%s/antigravity-2.38.0.json" % login)]
             with self.subTest(login), mock.patch.object(check.Git, "changes", return_value=listed):
                 self.assertRefused(self.judge(head, author=login), "a name Windows keeps for a device")
 
     def test_a_version_has_one_spelling(self):
-        for version in ("codex-cli 00.155.0", "codex-cli 0.155.0-alpha.09.2", "codex-cli 0.155.0-alpha.9.0"):
+        for version in ("02.38.0", "2.038.0", "2.38.0.0"):
             with self.subTest(version):
                 self.assertRefused(self.judge(self.report_pr(sample(version=version))), "no leading zero")
 
@@ -347,7 +384,7 @@ class CheckTests(unittest.TestCase):
     def run_main(self, head, **environ):
         environment = {"BASE_SHA": self.repo.git("rev-parse", "main").strip(), "HEAD_SHA": head,
                        "PR_AUTHOR": "ExampleUser", "AUTHOR_ASSOCIATION": "CONTRIBUTOR",
-                       "HEAD_REF": "compat-report/codex-cli-0.155.0-alpha.9.2"}
+                       "HEAD_REF": "compat-report/antigravity-2.38.0"}
         environment.update(environ)
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed), mock.patch.object(check.time, "time", return_value=NOW):
@@ -359,7 +396,7 @@ class CheckTests(unittest.TestCase):
         code, printed = self.run_main(head)
         self.assertEqual(code, check.REFUSES)
         hostile = sample()
-        hostile["codex_version"] = "codex-cli 0.155.0-%s" % "::error::"
+        hostile["antigravity_version"] = "2.38.0-%s" % "::error::"
         head = self.report_pr(hostile, path=path_of(sample()))
         code, printed_too = self.run_main(head, PR_AUTHOR="ExampleUser")
         self.assertEqual(code, check.REFUSES)
@@ -383,7 +420,7 @@ class CheckTests(unittest.TestCase):
 
     def test_without_this_repositorys_releases_it_judges_nothing(self):
         head = self.report_pr()
-        self.repo.git("tag", "-d", "v0.6.9")
+        self.repo.git("tag", "-d", "v0.1.0")
         self.assertEqual(self.run_main(head)[0], check.CANNOT)
 
     def test_a_run_leaves_the_checkout_as_it_was(self):

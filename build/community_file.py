@@ -14,7 +14,7 @@ from git, and is the only thing that writes to GitHub (community-file.yml says h
 
 What it files is never the sender's bytes. A report is read by build/community_report.py and kept
 as `encode(filed_copy(report))`; the index, the folder's README and the counts a release carries
-(advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json) are written again from the reports on main by that same
+(src/antigravity_auto_resume/data/reported.json) are written again from the reports on main by that same
 file. One commit per filing, adding exactly one report and rewriting only those three.
 
 The limits a person used to apply are constants here, and every number they count comes from
@@ -22,15 +22,17 @@ main's own history, never from what a pull request says:
 
 * an account under MIN_AGE_DAYS old is closed with the date it can send again;
 * one open report per account: the oldest is looked at, the others are closed;
-* PER_REPORTER filings per account and PER_VERSION per Codex version in WINDOW_DAYS, counted
-  from the `Community-reporter-id:` and `Community-report:` trailers on main; more wait;
-* a Codex version the project's data does not name waits, unless it is newer than every version
-  that data names and fewer than MAX_UNLISTED such versions are filed; so one sender cannot fill
-  the counts file with invented versions, and the counts file keeps at least half its room;
+* PER_REPORTER filings per account and PER_VERSION per Antigravity Desktop version in WINDOW_DAYS,
+  counted from the `Community-reporter-id:` and `Community-report:` trailers on main; more wait;
+* a Desktop version the project's data (data/antigravity_compat.json) does not name waits, unless
+  it is newer than every version that data names and fewer than MAX_UNLISTED such versions are
+  filed; so one sender cannot fill the counts file with invented versions, and the counts file
+  keeps at least half its room. While the data names no version, at most MAX_UNLISTED versions
+  have reports;
 * a failure reported on a version this project's own evidence verifies waits for the maintainer;
 * the repository variable COMMUNITY_AUTOFILE pauses everything unless it is unset or `on`,
   COMMUNITY_BLOCKED (numeric account ids) refuses an account, and docs/evidence/community/
-  withdrawn.json refuses a withdrawn report sent again: that account, that Codex version;
+  withdrawn.json refuses a withdrawn report sent again: that account, that Desktop version;
 * nothing is filed while main's own tests are red, or while fewer than MIN_RATE requests of the
   hour's budget are left.
 
@@ -97,19 +99,18 @@ MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")
 BRANCH_PREFIX = check.BRANCH_PREFIX   # the branches the filer answers for, and the check requires
 MAIN = "refs/remotes/origin/main"
 DEV = "refs/remotes/origin/dev"
-COMPAT_DATA = "advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/codex_compat.json"
-COUNTS = "advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported.json"
+COMPAT_DATA = "src/antigravity_auto_resume/data/antigravity_compat.json"
+COUNTS = "src/antigravity_auto_resume/data/reported.json"
 INDEX = reader.COMMUNITY + "/index.json"
 README = reader.COMMUNITY + "/README.md"
 WITHDRAWN = reader.COMMUNITY + "/withdrawn.json"
-WITHDRAWN_FORMAT = "codex-auto-resume-compat-withdrawn/1"
+WITHDRAWN_FORMAT = "antigravity-auto-resume-compat-withdrawn/1"
 
 # The tests that read the files a filing writes: they run on the tree that would become main before
 # anything is written. tests/test_community_file.py holds that every test module naming those files
 # is here or says why it need not be.
-FIXED_MODULES = ("advanced.tests.test_community_report", "advanced.tests.test_community_check", "advanced.tests.test_reported_data",
-                 "advanced.tests.test_reported_counts", "advanced.tests.test_reported_isolation", "advanced.tests.test_compat",
-                 "advanced.tests.test_credited_tree")
+FIXED_MODULES = ("tests.test_community_report", "tests.test_community_check", "tests.test_reported_data",
+                 "tests.test_reported_counts", "tests.test_reported_isolation", "tests.test_credited_tree")
 TEST_TIMEOUT = 20 * 60
 FETCH_TIMEOUT = 120
 
@@ -117,11 +118,10 @@ FETCH_TIMEOUT = 120
 # files every filing writes again. community-file.yml holds these three lines verbatim, and
 # tests/test_workflow_privilege.py holds them equal. POSIX extended regular expressions, so bash's
 # [[ =~ ]] reads them as Python does; a login's length (at most MAX_LOGIN) is checked beside them.
-REPORT_ADD = (r"^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/codex-cli-(0|[1-9][0-9]{0,5})"
-              r"[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})(-alpha[.](0|[1-9][0-9]{0,8})([.][1-9][0-9]{0,8})?)?"
-              r"[.]json$")
+REPORT_ADD = (r"^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/antigravity-(0|[1-9][0-9]{0,4})"
+              r"[.](0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})([.][1-9][0-9]{0,4})?[.]json$")
 REGENERATED = (r"^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md"
-               r"|advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported[.]json)$")
+               r"|src/antigravity_auto_resume/data/reported[.]json)$")
 RESERVED_LOGIN = r"^(con|prn|aux|nul|com[0-9]|lpt[0-9])$"
 MAX_LOGIN = 39
 # CREDIT (v0.6.20): a report whose sender chose `credit` (build/community_report.py credited) names its pull request's
@@ -134,17 +134,17 @@ KOREAN_CREDITED = r"^(README[.]ko[.]md|docs/CONTRIBUTORS[.]ko[.]md)$"
 CONTRIBUTORS, THANKS, KO_BRANCH = "docs/CONTRIBUTORS.md", "README.md", "scripts/ko_branch.json"
 CONTRIBUTORS_KO, THANKS_KO = "docs/CONTRIBUTORS.ko.md", "README.ko.md"
 CREDIT_LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
-NEVER_CREDITED = ("songyb111-gachon",)          # the owner: his own evidence goes in through the admin, uncredited
+NEVER_CREDITED = ("songyb111-gachon",)          # the maintainer: their own evidence goes in through the admin, uncredited
 CREDIT_SECTION = {False: "## People who reported, suggested and tested", True: "## 문제를 알리고, 제안하고, 시험해 주신 분들"}
-CREDIT_LINE = {False: "- [@{login}](https://github.com/{login}) reported compatibility on Codex {version}.",
-               True: "- [@{login}](https://github.com/{login}) 님은 Codex {version}에서 호환성을 보고해 주셨습니다."}
+CREDIT_LINE = {False: "- [@{login}](https://github.com/{login}) reported compatibility on Antigravity {version}.",
+               True: "- [@{login}](https://github.com/{login}) 님은 Antigravity {version}에서 호환성을 보고해 주셨습니다."}
 THANKS_LAST = re.compile(r" and (\[@[A-Za-z0-9-]{1,39}\]\(https://github\.com/[A-Za-z0-9-]{1,39}\)) among them;")
 THANKS_KO_END = " 님 등)"
 
 # The commit that files a report, word for word; the write job rebuilds it from the trailers and
 # refuses a commit whose message is anything else. No quotation mark, backslash, percent sign,
 # dollar sign or backtick, so bash's printf builds it and JSON carries it with only newlines escaped.
-COMMIT_SUBJECT = "Community report: codex-cli %s from %s"
+COMMIT_SUBJECT = "Community report: Antigravity %s from %s"
 COMMIT_BODY = ("Filed by .github/workflows/community-file.yml from the pull request named below: the counts,"
                " states and times the sender measured, with every conclusion recomputed from its records and"
                " every sentence replaced by ours. It raises the tier of no version.")
@@ -166,7 +166,7 @@ TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 FORBIDDEN = re.compile(r"[@<>\"\\\r\t\x00-\x08\x0b-\x1f\x7f]|\]\(|://")
 
 # ---------------------------------------------------------------------------------------- texts
-# Why the filing gates stand (the owner, 2026-11-10), said wherever one of them stops a report. No period: each text ends
+# Why the filing gates stand (the maintainer, 2026-11-10), said wherever one of them stops a report. No period: each text ends
 # the sentence its own way.
 WHY_GATED = "This limit keeps one account or one script from outweighing everyone else's reports"
 # Why a report waits, and when it is looked at again.
@@ -174,34 +174,36 @@ WAITING = {
     "paused": "filing is paused for now",
     "red": "the project's own tests on main are not passing, and nothing is filed onto that",
     "reporter": "this account has had %d reports filed in the last %d days. %s" % (PER_REPORTER, WINDOW_DAYS, WHY_GATED),
-    "version": "this Codex version has had %d reports filed in the last %d days. %s" % (PER_VERSION, WINDOW_DAYS, WHY_GATED),
-    "unlisted": "this Codex version is older than the ones the project's own data names, so the maintainer files it",
-    "unlisted-many": "%d Codex versions the project's own data does not name already have reports" % MAX_UNLISTED,
+    "version": "this Antigravity Desktop version has had %d reports filed in the last %d days. %s"
+               % (PER_VERSION, WINDOW_DAYS, WHY_GATED),
+    "unlisted": "this Antigravity Desktop version is older than the ones the project's own data names, so the "
+                "maintainer files it",
+    "unlisted-many": "%d Antigravity Desktop versions the project's own data does not name already have reports"
+                     % MAX_UNLISTED,
     "full": "the counts file a release carries has no room for another version until the maintainer makes some",
 }
 # What a sender can do about each refusal, by its code (community_check.CODES, and the filer's own).
-# A report comes from codex-compat-reporter or from the Dashboard's report (the advanced edition's);
-# neither sends while a report pull request of the same account is open, this one included, so every
-# step that sends again starts by closing this one.
-AGAIN = ("close this pull request, then send it again - `submit --yes`, or Send in the Dashboard's report: it "
-         "resets the branch to main and adds only the file")
-REGENERATE = ("close this pull request, write the report again with the latest codex-compat-reporter or the "
-              "Dashboard's report, do not edit it, and send it: `submit --yes`, or Send in the Dashboard")
+# A report is a file a person puts together from the product's own report and sends as a pull request
+# (docs/CONTRIBUTING.md, "Sending a compatibility report"), one open at a time from one account, this one
+# included, so every step that sends again starts by closing this one.
+AGAIN = ("close this pull request, then send the report again from a new compat-report/ branch made from main "
+         "that adds only the file")
+REGENERATE = ("close this pull request, take the report again from the Dashboard of Antigravity Auto Resume, change "
+              "nothing it measured, and send it as docs/CONTRIBUTING.md says")
 ISSUE = "open an issue"
 ACTIONS = {
     check.PATHS: AGAIN, check.CHANGED: AGAIN, check.MODE: AGAIN, "commits": AGAIN,
-    check.FOLDER: "close this pull request, then submit from the account whose login was given to `report --login`",
+    check.FOLDER: "close this pull request, then send the report from the account its folder and its github_login name",
     check.RESERVED_NAME: ISSUE, check.CASE: ISSUE,
-    check.FILED: "nothing to do; close this pull request to report a newer Codex version",
+    check.FILED: "nothing to do; close this pull request to report a newer Antigravity Desktop version",
     check.SIZE: REGENERATE, check.READER: REGENERATE, check.NAME: REGENERATE,
     check.COPY: "close this pull request, then send this machine's own records, or " + ISSUE,
-    check.NOT_A_REPORT: "close this pull request; a report adds one file under docs/evidence/community/, and "
-                        "is sent with codex-compat-reporter's `submit` or the Dashboard's report",
-    check.BRANCH: "close this pull request, and send the report with codex-compat-reporter's `submit` or the "
-                  "Dashboard's report",
+    check.NOT_A_REPORT: "close this pull request; a report adds one file under docs/evidence/community/, as "
+                        "docs/CONTRIBUTING.md says",
+    check.BRANCH: "close this pull request, and send the report from a branch whose name starts with compat-report/",
     "cannot": "it could not be read; " + AGAIN,
     "blocked": "not accepted from this account; " + ISSUE,
-    "withdrawn": "close this pull request; a report for another Codex version is welcome, and about this one, "
+    "withdrawn": "close this pull request; a report for another Antigravity Desktop version is welcome, and about this one, "
                  + ISSUE,
 }
 TEXTS = {
@@ -214,17 +216,17 @@ TEXTS = {
     QUEUED: "Waiting, nothing for you to do: %s. Looked at again automatically %s.",
     NEEDS_OWNER: ("A check on our side failed; the maintainer has been told. Nothing is known to be wrong "
                   "with your file."),
-    "contradicts": ("Held for the maintainer: this report says a recovery failed on a Codex version this "
-                    "project's own evidence verifies, and a person looks at that first. Nothing is known to be "
+    "contradicts": ("Held for the maintainer: this report says a recovery failed on an Antigravity Desktop "
+                    "version this project's own evidence verifies, and a person looks at that first. Nothing is known to be "
                     "wrong with your file."),
     REFUSED: "Not filed.",
     "again": ("A new commit here is judged again; unchanged, this closes in %d days. One report pull request "
-              "per account is open at a time, so `submit` sends another once this one is closed." % STALE_DAYS),
+              "per account is open at a time, so another can be sent once this one is closed." % STALE_DAYS),
     "young": ("Closed, and nothing is wrong with your file: reports are filed from accounts at least %d days "
-              "old, and this one is on %%s. Send it again then with `submit --yes`; nothing was filed. %s."
+              "old, and this one is on %%s. Send it again then; nothing was filed. %s."
               % (MIN_AGE_DAYS, WHY_GATED)),
     "one": ("Closed, and nothing is wrong with your file: one report at a time from one account, and #%s is "
-            "still open. Send this one again with `submit --yes` once that one is closed; nothing was filed. "
+            "still open. Send this one again once that one is closed; nothing was filed. "
             + WHY_GATED + "."),
     "stale": ("Closed: refused %d days ago and unchanged since. Nothing was filed; send a new report any time."
               % STALE_DAYS),
@@ -259,9 +261,8 @@ def writable(path) -> bool:
 
 
 def commit_message(login, version, reporter_id, number) -> str:
-    bare = version[len("codex-cli "):]
     return "%s\n\n%s\n\nCommunity-report: %s %s\nCommunity-reporter-id: %d\nPull-request: #%d\n" % (
-        COMMIT_SUBJECT % (bare, login), COMMIT_BODY, login, bare, reporter_id, number)
+        COMMIT_SUBJECT % (version, login), COMMIT_BODY, login, version, reporter_id, number)
 
 
 def marker(state, head, at, until=None, why=None) -> str:
@@ -393,7 +394,7 @@ class Repo(check.Git):
             ids = re.findall(r"(?m)^Community-reporter-id: (\d{1,12})$", body)
             reports = re.findall(r"(?m)^Community-report: (\S{1,39}) (\S{1,40})$", body)
             if ids and reports and stamp.strip().isdigit():
-                found.append((int(stamp.strip()), int(ids[-1]), "codex-cli " + reports[-1][1]))
+                found.append((int(stamp.strip()), int(ids[-1]), reports[-1][1]))
         return found
 
     def worktree(self, work, name, commit) -> Path:
@@ -435,7 +436,7 @@ def withdrawal(filed, path, reporter_id, withdrawn_raw, now) -> dict:
             and isinstance(document.get("withdrawn"), list)):
         document = {"format": WITHDRAWN_FORMAT, "withdrawn": []}
     entry = {"reporter_id": int(reporter_id), "login": report["reporter"]["github_login"],
-             "version": report["codex_version"][len("codex-cli "):], "at": iso(now)}
+             "version": report["antigravity_version"], "at": iso(now)}
     document["withdrawn"] = [kept for kept in document["withdrawn"]
                              if not (isinstance(kept, dict) and kept.get("reporter_id") == entry["reporter_id"]
                                      and kept.get("version") == entry["version"])] + [entry]
@@ -447,7 +448,7 @@ def withdrawal(filed, path, reporter_id, withdrawn_raw, now) -> dict:
 
 def credit_login(login) -> bool:
     """Whether a login may be credited: GitHub's spelling of a person's login, never a bot's ([bot] cannot match)
-    and never the owner's."""
+    and never the maintainer's."""
     return (isinstance(login, str) and bool(CREDIT_LOGIN.fullmatch(login)) and bool(reader.LOGIN.fullmatch(login))
             and login.lower() not in NEVER_CREDITED)
 
@@ -476,14 +477,17 @@ def credit_contributors(text, login, version, *, korean=False):
 
 
 def credit_thanks(text, login, *, korean=False):
-    """The README's thanks line with `login` added last, or `text` itself where the person is linked already, or None
-    where the line is not there to add to."""
+    """The README's thanks line with `login` added last, or `text` itself where the person is linked already or the
+    README names nobody - this project's only points at the contributors list - or None where it is not one line."""
     if _listed(text, login):
         return text
     link = "[@%s](https://github.com/%s)" % (login, login)
     if korean:
-        return text.replace(THANKS_KO_END, ", %s%s" % (link, THANKS_KO_END), 1) if text.count(THANKS_KO_END) == 1 else None
+        many = text.count(THANKS_KO_END)
+        return text.replace(THANKS_KO_END, ", %s%s" % (link, THANKS_KO_END), 1) if many == 1 else None if many else text
     found = THANKS_LAST.findall(text)
+    if not found and " among them;" not in text:
+        return text
     if len(found) != 1:
         return None
     return THANKS_LAST.sub(lambda match: ", %s and %s among them;" % (match.group(1), link), text, count=1)
@@ -500,7 +504,7 @@ def credit_files(show, login, version, *, korean=False) -> dict:
     before (so dev's Korean twins, credited by heal_dev in the same move, stay reviewed); with `korean`, dev's Korean
     twins instead. Empty where the login may not be credited, the person is listed already, or a document has no place
     for the line - never a part of a credit."""
-    if not credit_login(login) or not reader.engine_version(version):
+    if not credit_login(login) or not reader.desktop_version(version):
         return {}
     names = (CONTRIBUTORS_KO, THANKS_KO) if korean else (CONTRIBUTORS, THANKS)
     before, after = {}, {}
@@ -532,8 +536,8 @@ def credit_files(show, login, version, *, korean=False) -> dict:
 
 def _decoded(raw):
     try:
-        found = reader.compat.decode(raw, reader.MAX_BYTES)
-    except reader.compat.DocumentError:
+        found = reader.decode(raw)
+    except reader.desktopdata.DataRefused:
         return None
     return found if isinstance(found, dict) else None
 
@@ -541,7 +545,7 @@ def _decoded(raw):
 def run_fixed_tests(tree: Path) -> bool:
     """The tests that read the files a filing writes, on the tree that would become the branch."""
     environment = {key: value for key, value in os.environ.items() if "TOKEN" not in key.upper()}
-    environment.update(PYTHONPATH=os.pathsep.join(("src", "advanced/src", "tests")), PYTHONDONTWRITEBYTECODE="1", GIT_NO_LAZY_FETCH="1")
+    environment.update(PYTHONPATH="src", PYTHONDONTWRITEBYTECODE="1", GIT_NO_LAZY_FETCH="1")
     try:
         done = subprocess.run([sys.executable, "-m", "unittest", *FIXED_MODULES], cwd=str(tree), env=environment,
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -829,22 +833,19 @@ class Planner:
 
     # -------------------------------------------------------------- what main says
     def _compat_data(self):
+        """(named, verified): the Desktop versions main's data names, and those it calls VERIFIED, read by the
+        product's own validator. Data it refuses names nothing."""
         raw = self.git.show(MAIN, COMPAT_DATA) if self.main else None
-        document = _decoded(raw) if raw else None
-        listed, verified = set(), set()
-        for engine in (document or {}).get("engines", []) if isinstance(document, dict) else []:
-            version = engine.get("version") if isinstance(engine, dict) else None
-            if isinstance(version, str) and reader.compat.parse_version(version) is not None:
-                listed.add(version)
-                claims = engine.get("capabilities") if isinstance(engine.get("capabilities"), dict) else {}
-                if any(isinstance(claim, dict) and claim.get("state") == "VERIFIED" for claim in claims.values()):
-                    verified.add(version)
-        return listed, verified
+        try:
+            named = reader.desktopdata.parse_desktop_data(raw)["versions"]
+        except reader.desktopdata.DataRefused:
+            named = {}
+        return set(named), {version for version, word in named.items() if word == reader.VERIFIED}
 
     def _withdrawn(self):
         """{(account id, version)} for the reports the maintainer withdrew (docs/evidence/community/
         withdrawn.json): a withdrawal sticks, so that report sent again from that account is not filed
-        again. The account's reports for other Codex versions are judged as anyone's; an account is
+        again. The account's reports for other Desktop versions are judged as anyone's; an account is
         refused as a whole by COMMUNITY_BLOCKED."""
         raw = self.git.show(MAIN, WITHDRAWN) if self.main else None
         document = _decoded(raw) if raw else None
@@ -852,7 +853,7 @@ class Planner:
         if isinstance(document, dict) and document.get("format") == WITHDRAWN_FORMAT:
             for entry in document.get("withdrawn", []) if isinstance(document.get("withdrawn"), list) else []:
                 if (isinstance(entry, dict) and _int(entry.get("reporter_id")) and isinstance(entry.get("version"), str)
-                        and reader.engine_version("codex-cli " + entry["version"])):
+                        and reader.desktop_version(entry["version"])):
                     pairs.add((entry["reporter_id"], entry["version"]))
         return pairs
 
@@ -915,14 +916,14 @@ class Planner:
             return refused([(check.CHANGED, "a report adds a new file; this pull request changes or removes one")])
         shape = check.REPORT_PATH.fullmatch(path)
         if not shape or shape.group(1) != login:
-            return refused([(check.FOLDER, "a report is added as %s/%s/codex-cli-<version>.json, under the login "
+            return refused([(check.FOLDER, "a report is added as %s/%s/antigravity-<version>.json, under the login "
                                            "that opened the pull request"
                              % (reader.COMMUNITY, check.shown(login, reader.LOGIN.pattern)))])
         if not reader.login_name(login):
             return refused([(check.RESERVED_NAME, "a report's folder cannot be a name Windows keeps for a device")])
         if account is None and (pull["user_id"], shape.group(2)) in self.withdrawn:
-            account = refused([("withdrawn", "this account's report for this Codex version was withdrawn, and "
-                                             "is not filed again")])
+            account = refused([("withdrawn", "this account's report for this Antigravity Desktop version was "
+                                             "withdrawn, and is not filed again")])
             if not filed_here:
                 return account
 
@@ -970,7 +971,7 @@ class Planner:
 
     def limits(self, pull, report, sticky):
         """What waits, and until when: a person's limits, counted from main's history."""
-        version = report["codex_version"]
+        version = report["antigravity_version"]
 
         def wait(why, until):
             return Action(pull, QUEUED, why, self.now, text=_waiting(why, until), until=until, sticky=sticky)
@@ -983,10 +984,10 @@ class Planner:
         if len(same) >= PER_VERSION:
             return wait("version", same[len(same) - PER_VERSION] + WINDOW_DAYS * DAY)
         filed = self.reports()
-        on_main = {kept["codex_version"] for kept in filed.values()}
+        on_main = {kept["antigravity_version"] for kept in filed.values()}
         if version not in self.listed:
-            newest = max((reader.compat.parse_version(v) for v in self.listed), default=None)
-            if newest is not None and reader.compat.parse_version(version) <= newest:
+            newest = max((reader.version_key(v) for v in self.listed), default=None)
+            if newest is not None and reader.version_key(version) <= newest:
                 return wait("unlisted", self.now + UNLISTED_AGAIN_DAYS * DAY)
             unlisted = {kept for kept in on_main if kept not in self.listed}
             if version not in unlisted and len(unlisted) >= MAX_UNLISTED:
@@ -996,7 +997,7 @@ class Planner:
             generated_at=self.now)))
         try:
             table = reader.product_reported.parse(counts)
-        except reader.compat.DocumentError:
+        except reader.desktopdata.DataRefused:
             table = None
         if (table is None or len(counts) > reader.product_reported.MAX_BYTES // 2
                 or len(table) > reader.product_reported.MAX_VERSIONS // 2):
@@ -1011,17 +1012,17 @@ class Planner:
         """What one filing writes on the tip: the report and the files regenerated with it, and - where the sender
         chose credit - the credit for `login`, the pull request's author (CREDIT), never a login from the file."""
         files = filing(filed, path, report, self.now)
-        if login is not None and reader.credited(report) and path == reader.canonical_path(login, report["codex_version"]):
-            files.update(credit_files(lambda name: self.git.show(self.tip, name), login, report["codex_version"]))
+        if login is not None and reader.credited(report) and path == reader.canonical_path(login, report["antigravity_version"]):
+            files.update(credit_files(lambda name: self.git.show(self.tip, name), login, report["antigravity_version"]))
         return files
 
     def file(self, pull, report, sticky):
-        path = reader.canonical_path(pull["login"], report["codex_version"])
+        path = reader.canonical_path(pull["login"], report["antigravity_version"])
         files = self.filing_files(self.reports(), path, report, pull["login"])
         if not all(writable(name) for name in files):
             return Action(pull, REFUSED, check.RESERVED_NAME, self.now, sticky=sticky,
                           text=refusal([(check.RESERVED_NAME, "this report's path is not one this project keeps")]))
-        message = commit_message(pull["login"], report["codex_version"], pull["user_id"], pull["number"])
+        message = commit_message(pull["login"], report["antigravity_version"], pull["user_id"], pull["number"])
         commit = self.git.commit(self.tip, files, message, self.now)
         self.tip = commit
         self.filings.append({"pull": pull, "report": report, "path": path, "commit": commit, "message": message})
@@ -1149,18 +1150,20 @@ class Planner:
         if not re.fullmatch(CREDITED, path):
             return True
         subjects = self.git.must("log", "--format=%s", "%s..%s" % (base, self.tip), "--", path).splitlines()
-        return all(subject.startswith("Community report: codex-cli ") for subject in subjects if subject)
+        return all(subject.startswith(COMMIT_SUBJECT.split("%s")[0]) for subject in subjects if subject)
 
     def _korean_credits(self, base):
         """{path: bytes} for dev's Korean twins with every credit line main's contributors list gained since `base`,
         or None where one could not be put there - or names a login none of this run's filings credited, which the
-        write job would refuse: dev is then left for promote.py."""
+        write job would refuse: dev is then left for promote.py. Nothing where dev has neither twin."""
+        if not any(self.git.blob_of(self.dev, name) for name in (CONTRIBUTORS_KO, THANKS_KO)):
+            return {}
         this_run = {filing["pull"]["login"] for filing in self.filings if reader.credited(filing["report"])}
         def lines(ref):
             raw = self.git.show(ref, CONTRIBUTORS)
             return (raw or b"").decode("utf-8").replace("\r\n", "\n").split("\n")
-        pattern = re.compile(r"- \[@([A-Za-z0-9-]{1,39})\]\(https://github\.com/\1\) reported compatibility on Codex "
-                             r"(codex-cli \S{1,40})\.$")
+        pattern = re.compile(r"- \[@([A-Za-z0-9-]{1,39})\]\(https://github\.com/\1\) reported compatibility on Antigravity "
+                             r"(\S{1,40})\.$")
         added = [pattern.fullmatch(line) for line in lines(self.tip) if line not in set(lines(base))]
         texts = {}
         for found in added:

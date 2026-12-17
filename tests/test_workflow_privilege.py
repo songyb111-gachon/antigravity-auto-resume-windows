@@ -33,15 +33,19 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DISABLED_WORKFLOWS = ROOT / ".github" / "workflows-disabled"
-# Only read-only CI checks remain active, and the release: writing, publishing and scheduled workflows
-# are archived. The release was enabled for the first release, a 0.1.0 pre-release of the standard
-# edition (the maintainer, 2026-12-13); it is the one active workflow that writes, and only from its
-# publish job (test_active_workflows_never_write_publish_or_name_codex_repo).
-KNOWN = ["release.yml", "test.yml"]
-DISABLED = ["community-file.yml", "community-report.yml", "durations.yml", "ko-watch.yml",
-            "rerun-once.yml", "sync-ko.yml"]
-# The active workflow that publishes, and the one job of it that holds the rights to.
-PUBLISHING = ("release.yml", "publish")
+# Every workflow, named: a new one is looked at here before anything else. The read-only CI checks, the release
+# (enabled for the first release, a 0.1.0 pre-release of the standard edition; the maintainer, 2026-12-13) and the two
+# that take other people's compatibility reports (the maintainer, 2026-12-15) are active; the rest are archived.
+KNOWN = ["community-file.yml", "community-report.yml", "release.yml", "test.yml"]
+DISABLED = ["durations.yml", "ko-watch.yml", "rerun-once.yml", "sync-ko.yml"]
+# The active workflows that write, and the one job of each that holds the rights to.
+WRITING = {"release.yml": "publish", "community-file.yml": "write"}
+# What an active workflow may hold beside reading on a push, a pull request or a dispatch, and no other one may:
+# the report check its trigger, and the filer the two that wake it and the token its named steps are given
+# (CommunityReportPrivilegeTests and CommunityFilePrivilegeTests hold how each is used).
+ALLOWED = {"community-report.yml": {"pull_request_target"},
+           "community-file.yml": {"schedule:", "workflow_run:", "secrets."}}
+REPOSITORY = "songyb111-gachon/antigravity-auto-resume-windows"
 
 
 def text(name):
@@ -92,25 +96,38 @@ class WorkflowPrivilegeTests(unittest.TestCase):
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path.name):
-                if path.name == PUBLISHING[0]:
-                    # The release writes, and only from its publish job: everything outside that job is
-                    # held to the rule every other active workflow is held to.
-                    publishing = job(source, PUBLISHING[1])
-                    self.assertIn(publishing, source)
-                    self.assertRegex(publishing, r"(?m)^\s*contents:\s*write\s*$")
-                    source = source.replace(publishing, "")
+                if path.name in WRITING:
+                    # It writes, and only from its one job: everything outside that job is held to the rule
+                    # every other active workflow is held to.
+                    writing = job(source, WRITING[path.name])
+                    self.assertIn(writing, source)
+                    self.assertRegex(writing, r"(?m)^\s*contents:\s*write\s*$")
+                    source = source.replace(writing, "")
                 self.assertNotRegex(source, r"(?m)^\s*[a-z-]+:\s*write\s*$")
-                self.assertNotIn("pull_request_target", source)
-                self.assertNotIn("schedule:", source)
-                self.assertNotIn("workflow_run:", source)
-                self.assertNotIn("secrets.", source)
+                held = {word for word in ("pull_request_target", "schedule:", "workflow_run:", "secrets.")
+                        if word in source}
+                self.assertEqual(held, ALLOWED.get(path.name, set()))
+                self.assertLessEqual(set(re.findall(r"secrets\.([A-Za-z0-9_]+)", source)), {"GITHUB_TOKEN"})
                 self.assertNotIn("codex-auto-resume-windows", source)
 
     def test_only_the_report_check_runs_on_a_strangers_pull_request_with_the_bases_token(self):
-        for path in sorted(WORKFLOWS.glob("*.yml")):
+        for path in sorted(list(WORKFLOWS.glob("*.y*ml")) + list(DISABLED_WORKFLOWS.glob("*.y*ml"))):
             with self.subTest(path.name):
-                self.assertNotIn("pull_request_target", path.read_text(encoding="utf-8"))
-        self.assertIn("pull_request_target", (DISABLED_WORKFLOWS / "community-report.yml").read_text(encoding="utf-8"))
+                if path.name == "community-report.yml":
+                    self.assertIn("pull_request_target", path.read_text(encoding="utf-8"))
+                else:
+                    self.assertNotIn("pull_request_target", path.read_text(encoding="utf-8"))
+
+    def test_the_report_workflows_run_in_this_repository_only(self):
+        """Every job of both: a fork with Actions on, or a copy under another name, runs neither."""
+        for name, jobs in (("community-report.yml", ["judge"]), ("community-file.yml", ["plan", "write"])):
+            source = text(name)
+            body = source[re.search(r"(?m)^jobs:\s*$", source).end():]
+            self.assertEqual(re.findall(r"(?m)^  ([A-Za-z0-9_-]+):\s*$", body), jobs)
+            for key in jobs:
+                with self.subTest(name, job=key):
+                    self.assertEqual(re.findall(r"(?m)^    if: (.+)$", job(source, key)),
+                                     ["github.repository == '%s'" % REPOSITORY])
 
     def test_no_checkout_leaves_its_token_behind(self):
         for path in sorted(list(WORKFLOWS.glob("*.yml")) + list(DISABLED_WORKFLOWS.glob("*.yml"))):
@@ -657,7 +674,7 @@ class CommunityFilePrivilegeTests(unittest.TestCase):
         self.assertIn("timeout-minutes: 30", self.plan)
         self.assertIn("timeout-minutes: 15", self.write)
         for block in (self.plan, self.write):
-            self.assertIn("if: github.repository ==", block)
+            self.assertIn("if: github.repository == '%s'" % REPOSITORY, block)
         for line in self.source.splitlines():
             if "vars." in line:
                 self.assertRegex(line, r"^          [A-Z]+: \$\{\{ vars\.[A-Z_]+ \}\}$")

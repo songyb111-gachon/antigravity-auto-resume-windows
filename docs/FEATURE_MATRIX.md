@@ -609,8 +609,9 @@ with Codex; its code stays in the advanced edition as it came, for Codex engines
 claims anything for Antigravity from it. Two of its parts are back in the standard edition for
 Antigravity, written again against what this product can read: Reported by others (the counts of other
 people's reports for the Desktop version, shipped with a release) and this PC's own compatibility
-report (a report of how recoveries went here, from this product's own records). The community report
-workflow that files reports is not part of the product and is not claimed here.
+report (a report of how recoveries went here, from this product's own records). The
+workflows that check and file a report someone sends belong to this repository, not to the product
+([CONTRIBUTING.md](CONTRIBUTING.md#sending-a-compatibility-report)).
 
 | Capability | Evidence | What backs it | What is still missing |
 | --- | --- | --- | --- |

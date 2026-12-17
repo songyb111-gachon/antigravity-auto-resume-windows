@@ -1,4 +1,4 @@
-"""Why the community report's filing gates stand, said to the person they stop (v0.6.23, the owner's decision of
+"""Why the community report's filing gates stand, said to the person they stop (v0.6.23, the maintainer's decision of
 2026-11-10): the gates stay as they are, and the comment says what they are for in one plain sentence."""
 from __future__ import annotations
 
@@ -6,10 +6,9 @@ from pathlib import Path
 import sys
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build"))
 sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "advanced" / "src"))
 
 import community_file as filer  # noqa: E402
 

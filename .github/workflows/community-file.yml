@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.repository == 'songyb111-gachon/codex-auto-resume-windows'
+    if: github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'
     # Windows, where the product and its tests run; the tests below read what a filing writes.
     runs-on: windows-latest
     timeout-minutes: 30
@@ -198,7 +198,7 @@ jobs:
 
   write:
     needs: plan
-    if: github.repository == 'songyb111-gachon/codex-auto-resume-windows'
+    if: github.repository == 'songyb111-gachon/antigravity-auto-resume-windows'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -235,8 +235,8 @@ jobs:
           scratch="$RUNNER_TEMP/scratch"
           mkdir -p "$scratch"
           # What a filing may put on main, word for word as the planner has it.
-          report_add='^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/codex-cli-(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})(-alpha[.](0|[1-9][0-9]{0,8})([.][1-9][0-9]{0,8})?)?[.]json$'
-          regenerated='^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md|advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/reported[.]json)$'
+          report_add='^docs/evidence/community/[A-Za-z0-9](-?[A-Za-z0-9]){0,38}/antigravity-(0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})([.][1-9][0-9]{0,4})?[.]json$'
+          regenerated='^(docs/evidence/community/index[.]json|docs/evidence/community/README[.]md|src/antigravity_auto_resume/data/reported[.]json)$'
           reserved='^(con|prn|aux|nul|com[0-9]|lpt[0-9])$'
           # A credit the sender chose (build/community_file.py CREDIT): main's two English documents and the reviewed
           # digests of their Korean twins in a filing, and dev's two Korean twins in dev's merge - each only in the
@@ -257,7 +257,7 @@ jobs:
           counted() { g diff --no-renames --numstat "$1" "$2" -- "$3" | cut -f1,2 | tr '\t' ' '; }
           # Whether a path at a commit links a login already, in any letter case (GitHub's logins are): a person is
           # credited once. The file is read into a variable first, so grep stopping early cannot fail the pipeline.
-          # The owner and a bot are never credited, in either language.
+          # The maintainer and a bot are never credited, in either language.
           uncredited() { [ "${1,,}" = songyb111-gachon ] || [[ $1 == *"[bot]"* ]]; }
           listed() { local text; text=$(g cat-file blob "$1:$2"); grep -qiE "\]\(https://github\.com/$3/?\)" <<< "$text"; }
           api() { "$gh" api "$@"; }
@@ -343,7 +343,7 @@ jobs:
               [ -n "$report" ] || fail "a filing adds no report"
               rest="${report#docs/evidence/community/}"
               login="${rest%%/*}"
-              version="${rest#*/codex-cli-}"
+              version="${rest#*/antigravity-}"
               version="${version%.json}"
               [ "${#login}" -le 39 ] || fail "a report folder longer than a login"
               login_lower="${login,,}"
@@ -360,14 +360,14 @@ jobs:
                   || fail "a credit for a report that did not choose it"
               fi
               for path in "${credits[@]}"; do
-                [ "$login_lower" != songyb111-gachon ] || fail "a filing credits the owner"
+                [ "$login_lower" != songyb111-gachon ] || fail "a filing credits the maintainer"
                 if [[ $path != *ko_branch.json ]] && listed "$local_parent" "$path" "$login"; then
                   fail "a credit names someone the document lists already"
                 fi
                 case "$path" in
                   docs/CONTRIBUTORS.md)
                     [ "$(counted "$local_parent" "$commit" "$path")" = "1 0" ] || fail "a credit is not one added line"
-                    [ "$(gained "$local_parent" "$commit" "$path")" = "- $link reported compatibility on Codex codex-cli $version." ] \
+                    [ "$(gained "$local_parent" "$commit" "$path")" = "- $link reported compatibility on Antigravity $version." ] \
                       || fail "a credit is not the filer's sentence"
                     ;;
                   README.md)
@@ -390,7 +390,7 @@ jobs:
               message=$(g cat-file commit "$commit" | sed '1,/^$/d')
               number=$(sed -n 's/^Pull-request: #\([0-9]\{1,7\}\)$/\1/p' <<< "$message")
               reporter_id=$(sed -n 's/^Community-reporter-id: \([0-9]\{1,12\}\)$/\1/p' <<< "$message")
-              expected=$(printf 'Community report: codex-cli %s from %s\n\n%s\n\nCommunity-report: %s %s\nCommunity-reporter-id: %s\nPull-request: #%s\n' \
+              expected=$(printf 'Community report: Antigravity %s from %s\n\n%s\n\nCommunity-report: %s %s\nCommunity-reporter-id: %s\nPull-request: #%s\n' \
                 "$version" "$login" "$commit_body" "$login" "$version" "$reporter_id" "$number")
               [ "$message" = "$expected" ] || fail "a filing's message is not the filer's"
               [[ $number =~ ^[0-9]{1,7}$ && $reporter_id =~ ^[0-9]{1,12}$ ]] || fail "a filing names no pull request"
@@ -441,10 +441,10 @@ jobs:
                 if [ "$path" = docs/CONTRIBUTORS.ko.md ]; then
                   [ "$(counted "$dev_base" "$dev_merge" "$path" | cut -d' ' -f2)" = 0 ] || fail "dev's credit removes a line"
                   while IFS= read -r line; do
-                    [[ $line =~ ^-\ \[@([A-Za-z0-9-]{1,39})\]\(https://github\.com/([A-Za-z0-9-]{1,39})\)\ 님은\ Codex\ codex-cli\ [0-9A-Za-z.-]{1,40}에서\ 호환성을\ 보고해\ 주셨습니다\.$ ]] \
+                    [[ $line =~ ^-\ \[@([A-Za-z0-9-]{1,39})\]\(https://github\.com/([A-Za-z0-9-]{1,39})\)\ 님은\ Antigravity\ [0-9.]{1,40}에서\ 호환성을\ 보고해\ 주셨습니다\.$ ]] \
                       && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] || fail "dev's credit is not the filer's sentence"
                     who="${BASH_REMATCH[1]}"
-                    ! uncredited "$who" || fail "dev's credit names the owner or a bot"
+                    ! uncredited "$who" || fail "dev's credit names the maintainer or a bot"
                     ! listed "$dev_base" "$path" "$who" || fail "dev's credit names someone the document lists already"
                     [ "${credited_in[${who,,}]:-}" = "$who" ] || fail "dev's credit names no one this run credited"
                   done < <(gained "$dev_base" "$dev_merge" "$path")
@@ -461,7 +461,7 @@ jobs:
                     [[ $added =~ ^,\ \[@([A-Za-z0-9-]{1,39})\]\(https://github\.com/([A-Za-z0-9-]{1,39})\)(.*)$ ]] \
                       && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] || fail "dev's credit is not the filer's thanks"
                     who="${BASH_REMATCH[1]}" added="${BASH_REMATCH[3]}"
-                    ! uncredited "$who" || fail "dev's credit names the owner or a bot"
+                    ! uncredited "$who" || fail "dev's credit names the maintainer or a bot"
                     ! listed "$dev_base" "$path" "$who" || fail "dev's credit names someone the document lists already"
                     [ "${credited_in[${who,,}]:-}" = "$who" ] || fail "dev's credit names no one this run credited"
                   done

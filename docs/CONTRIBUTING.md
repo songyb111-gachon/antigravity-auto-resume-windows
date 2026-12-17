@@ -151,8 +151,8 @@ A failed run on `main` gets one more try: `.github/workflows/rerun-once.yml` rer
 once, on the first attempt only. A runner's hiccup then does not leave the README's badge saying
 failing, and a fault that comes back fails the second attempt too and stays on the badge. It checks
 nothing out and runs nothing of the repository's.
-<!-- TODO(port): `.github/workflows/test.yml` and `release.yml` are switched on in this repository;
-     `durations.yml`, `rerun-once.yml`, `sync-ko.yml`, `ko-watch.yml` and the community workflows remain in
+<!-- TODO(port): `.github/workflows/test.yml`, `release.yml`, `community-report.yml` and `community-file.yml` are
+     switched on in this repository; `durations.yml`, `rerun-once.yml`, `sync-ko.yml` and `ko-watch.yml` remain in
      `.github/workflows-disabled/`. This page describes them as they will run once switched on. -->
 
 ## Measuring the window
@@ -739,9 +739,134 @@ in a commit like any other.
   the test above also requires the same ids in the same order, naming the same tests. Then record
   it with `python scripts/ko_sync.py --reviewed docs/STANDARDS.md`.
 
-<!-- TODO(port): "Sending a compatibility report" was the Codex-version report flow (community-report.yml and
-     community-file.yml, held in `.github/workflows-disabled/`). Community reports stay out for now; restore a
-     section here only if community reports are ported for Antigravity. -->
+## Sending a compatibility report
+
+A report says how the product did on one version of Antigravity Desktop on your own machine: counts,
+states and times from this installation's own records, no conversation text and no identifiers. The
+product writes what it measured and sends nothing, so you put the file together and open the pull
+request yourself. Read the file before you send it.
+
+1. Open the Dashboard's Diagnostics page, choose *Compatibility report from this PC...* and then
+   *Copy report*. That report covers every Antigravity Desktop version your records name; a report
+   for this repository covers one. Pick the entry of `versions` for it and take its `body`.
+2. Write a file that holds exactly these keys. `antigravity_version`, `verdict`, `local_checks`,
+   `records` and `capabilities` are the five keys of that `body`, copied as they are. `recorded_at`,
+   `product_version` and `windows` are the copied report's own, and `tool_version` is the
+   `product_version` again. `github_login` is your GitHub login.
+
+   ```json
+   {
+     "format": "antigravity-auto-resume-compat-evidence/1",
+     "antigravity_version": "2.38.0",
+     "verdict": "NONE",
+     "recorded_at": "2026-12-23T00:00:00Z",
+     "recorded_by": "my own Windows machine",
+     "reporter": {
+       "github_login": "ExampleUser",
+       "tool": "antigravity-auto-resume",
+       "tool_version": "0.1.0",
+       "product_version": "0.1.0",
+       "windows": "10.0.26200"
+     },
+     "attribution": {"rule": "as the product counts", "window": null, "basis": null},
+     "local_checks": {},
+     "records": [],
+     "capabilities": {},
+     "note": "sent by hand"
+   }
+   ```
+
+3. Open a pull request to `main` from a branch whose name starts with `compat-report/`, such as
+   `compat-report/antigravity-2.38.0`, made from `main`. It adds exactly one new file, at
+
+       docs/evidence/community/<your GitHub login>/antigravity-<version>.json
+
+   where `<version>` is the report's own `antigravity_version` and the login is the one that opens
+   the pull request.
+
+One opened from another branch (`patch-1`, say, GitHub's name for an edit on the web) is refused by
+the check: the filer below answers for `compat-report/` branches only. Reports are add-only: one per
+GitHub login per Antigravity Desktop version, and a filed report is never edited. A pull request that
+changes anything else, adds a second file, or adds one at a path already filed on the base or on
+`main` is refused, and so is a folder that differs from a filed one only in letter case, since
+Windows opens the two as one.
+
+The pull request is judged by `.github/workflows/community-report.yml`, which runs `main`'s own
+check (`build/community_check.py`) on `pull_request_target`, so no pull request can change the check
+it is judged by. It checks out the base commit under a read-only token and no secret, and reads your
+commits as data with git plumbing only: nothing in them is checked out, merged or run
+([SECURITY.md](SECURITY.md) has the whole list). The file must be at most 1 MB, UTF-8 JSON in the
+report format with exactly its keys, read by `build/community_report.py`, the one reader of a
+report. Its fingerprint has to be a setup that could have written it - an Antigravity Desktop version
+as the product's compatibility data names versions, a product version that is one of this
+repository's releases, later than v0.1.0-beta (the last with no report of its own) and out before
+the report was written, Windows 10 or later - and its times ones the machine could have recorded. A
+report with at least one record must not repeat the records of a report already filed for the same
+version; a report with no records is never refused as a copy. The levels and verdict a report claims
+are recomputed from what it measured and only ever lowered, so a hand-edited conclusion does not
+survive. The Antigravity Desktop version is written the one way the product writes it (`2.38.0`: no
+leading zero, no fourth part of `.0`), and the login may not be a name Windows keeps for a device
+(`con`, `nul`, `com1` and the rest), since no Windows checkout could hold that folder.
+
+A report that passes is filed with no step by the maintainer, by
+`.github/workflows/community-file.yml`: usually within minutes of the check finishing, and
+otherwise on its daily run. It judges the report again, against `main` as it is by then, with the
+same check, and files this project's own regeneration of it - never your bytes: every conclusion
+recomputed from your records and every sentence replaced by ours. Your pull request is then closed,
+not merged, with one comment that says where the file went. That one comment is edited, never
+repeated, whenever what it says changes. What a maintainer would decide by hand is a rule here, and a
+report that meets one waits rather than being refused:
+
+- the account has to be at least 30 days old; a younger one's pull request is closed, with the date
+  it can be sent again;
+- one open report pull request per account at a time; another is closed, and can be sent again
+  once the first is closed;
+- at most 3 reports are filed from one account, and 5 for one Antigravity Desktop version, in any 7
+  days; more wait, with the date they are looked at again;
+- an Antigravity Desktop version older than those the project's own compatibility data names waits
+  for the maintainer; a newer one, or any while the data names none, is filed while fewer than five
+  such versions have reports;
+- a report that a recovery failed on a version this project's own data calls verified waits for the
+  maintainer, who looks at that first;
+- nothing is filed while `main`'s own tests are failing, or while filing is paused.
+
+A waiting pull request's comment gives the reason and when it is looked at again; there is nothing
+for you to do. A refused one's says, line by line, what to do about each reason; a new commit on
+it is judged again, and one refused and left unchanged for 14 days is closed. One report pull
+request per account is open at a time, so sending the report again starts by closing the refused
+one - its comment says so. Filing is paused by the repository variable `COMMUNITY_AUTOFILE`
+(anything but unset or `on`), an account's reports are refused by listing its numeric id in
+`COMMUNITY_BLOCKED`, and the maintainer can still file a report that waits or is refused that way, or
+withdraw one, with the same code; the pull request of a report filed so is then closed as filed, with
+the same one comment.
+
+Once filed, a report counts towards *Reported by others* beside its Antigravity Desktop version on
+the Dashboard's Diagnostics page, from the next release on: the same commit that files it writes
+`docs/evidence/community/index.json`, the folder's README and the counts in
+`src/antigravity_auto_resume/data/reported.json` again, with the same code whoever files
+(`build/community_report.py`), and `tests/test_reported_data.py` holds the files, the index, the
+README and the shipped counts to each other. The commit names your login and your account's numeric
+id, which is what the weekly limits count. A report file the index does not list counts nowhere,
+which is why your pull request stays green under the ordinary tests. A report found to be wrong is
+withdrawn in the open, by removing its file and its index entry together, and the account and that
+Antigravity Desktop version are listed in `docs/evidence/community/withdrawn.json` (created at the
+first withdrawal), so the same report is not filed again; the account's reports on other versions are
+judged like any other. No report enters the compatibility data, and none changes a version's standing.
+
+**Credit, only if you ask for it.** A report that holds one more key, `"credit": true`, asks for your
+name in the contributors list and says nothing more. When such a report is filed, the login of the
+pull request's author - as GitHub reports it for your account, never anything typed into the file -
+is added once to [CONTRIBUTORS.md](CONTRIBUTORS.md), at the end of the people who helped, in one
+fixed sentence ("reported compatibility on Antigravity" and the version). A login that is listed
+already is not added again, and a bot or the maintainer is never added. Whatever stops a filing stops
+its credit (the switch, a blocked account, a red `main`). A report withdrawn later leaves its credit
+as it is: you did report; the maintainer removes a credit by hand only if the report was abusive.
+Without `credit`, nothing about you is written anywhere outside your report's own folder.
+
+A filing is a commit on `main` that `dev` did not make. The same run gives `dev` a merge commit with
+the same files, so `main` is again behind `dev` and can be fast-forwarded to it. When `dev` moved
+during the run, changed one of those files itself, or fails its tests with them, it is left as it is:
+merge `origin/main` into `dev` and let its tests pass before `main` is moved again.
 
 ## How the code is layered
 
