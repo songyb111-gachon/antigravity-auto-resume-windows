@@ -2847,6 +2847,12 @@ namespace AntigravityAutoResume
                 least[i] = LeastWidth(list, i);
             }
             int[] floor = ColumnFloors(heading, cells, least, Px(ReadableCells), available);
+            // A column that must always be shown whole - the Log's time, cut to "20..." beside long lines and its minutes cut
+            // beside shorter ones - keeps its heading and widest cell whole, taken from the others, the widest first, never
+            // below their least (WholeColumn).
+            int whole;
+            if (wholeColumns.TryGetValue(list, out whole) && whole >= 0 && whole < floor.Length)
+                WholeColumn(floor, least, Math.Max(heading[whole], cells != null && whole < cells.Length ? cells[whole] : 0), whole);
             int floors = 0;
             foreach (int width in floor) floors += width;
             int spare = Math.Max(0, available - floors);
@@ -2857,6 +2863,29 @@ namespace AntigravityAutoResume
                           : floor[i] + (int)Math.Floor(spare * (double)weights[i] / total);
                 if (list.Columns[i].Width != width) list.Columns[i].Width = width;
                 used += width;
+            }
+        }
+
+        /// The column of each list that is always drawn whole, whatever the others hold (FitColumns): the Log's time.
+        private readonly Dictionary<ListView, int> wholeColumns = new Dictionary<ListView, int>();
+
+        /// `floor` (ColumnFloors' widths) with `column` at least `need` wide: what it lacks is taken from the other columns,
+        /// the widest past its least first, each never below its `least`.
+        internal static void WholeColumn(int[] floor, int[] least, int need, int column)
+        {
+            int lacking = need - floor[column];
+            if (lacking <= 0) return;
+            floor[column] = need;
+            while (lacking > 0)
+            {
+                int widest = -1;
+                for (int i = 0; i < floor.Length; i++)
+                    if (i != column && floor[i] > least[i] && (widest < 0 || floor[i] - least[i] > floor[widest] - least[widest]))
+                        widest = i;
+                if (widest < 0) return;
+                int taken = Math.Min(lacking, floor[widest] - least[widest]);
+                floor[widest] -= taken;
+                lacking -= taken;
             }
         }
 
