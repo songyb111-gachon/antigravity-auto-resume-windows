@@ -1181,6 +1181,31 @@ namespace AntigravityAutoResume
         private System.Threading.RegisteredWaitHandle updateWait;
         /// While this window's own update runs: the close an installer asks for is not this window's to answer.
         private bool updatingHere;
+        /// The installer window of this window's own update or pick while it is open (InstallUpdate, InstallPick).
+        private InstallerWindow ownInstall;
+        /// An update asked this window to close while its own install's finished page stood (CloseForUpdate).
+        private bool askedAfterOwn;
+
+        /// Whether `own`, this window's own installer window, is open on a run that has ended: its finished page. Pure.
+        internal static bool OwnRunEnded(InstallerWindow own)
+        {
+            return own != null && !own.IsDisposed && !own.Running && own.Code != int.MinValue;
+        }
+
+        /// Once this window's own install has returned (InstallUpdate, InstallPick, right after updatingHere is cleared):
+        /// where an update asked it to close while that install's finished page stood, it answers now as any other window
+        /// does (CloseForUpdate) - its record and its own close, or its unsaved changes kept and said. True where it
+        /// answered, closed or kept: the install says nothing more, opens no new Dashboard and closes nothing, and the
+        /// update opens a window that closed again on the new version.
+        private bool AnsweredAfterOwn()
+        {
+            ownInstall = null;
+            if (!askedAfterOwn) return false;
+            askedAfterOwn = false;
+            CloseForUpdate();
+            return true;
+        }
+
         /// A request this window did not answer (CloseForUpdate returned early): it listens again once the installer has
         /// let the event go, so the next update finds it listening (ListenForUpdateAgain).
         private bool updateRearm;
@@ -1316,6 +1341,26 @@ namespace AntigravityAutoResume
         /// request it does not answer leaves it listening for the next one (updateRearm).
         private void CloseForUpdate()
         {
+            // This window's own update or pick has ended and only its finished page stands - nothing of the run is lost by
+            // closing it. Left open, it kept the next update waiting its 10 + 20 seconds on "Closing the Dashboard", which
+            // then said a window could not be closed. The page closes, and once its install has returned the window answers
+            // as any other does (AnsweredAfterOwn).
+            //
+            // Only for a later update that runs now - an installer holds its lock from its start to its end
+            // (InstallationRunsNow). The run this window started has ended, and its installer with it; anything else heard
+            // now is no update, and the finished page stands until the person closes it, the request left to be heard again
+            // (updateRearm).
+            if (updatingHere && OwnRunEnded(ownInstall))
+            {
+                if (!InstallationRunsNow())
+                {
+                    updateRearm = true;
+                    return;
+                }
+                askedAfterOwn = true;
+                ownInstall.Close();
+                return;
+            }
             if (updatingHere || reopening || auditing || Dirty())
             {
                 // Unsaved changes are the one reason it says: the others are moments, not answers.

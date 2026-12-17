@@ -192,6 +192,40 @@ namespace AntigravityAutoResume
             }
         }
 
+        /// Whether an installation runs now (WindowReopen's CloseForUpdate): the installer's lock - the one Repair takes
+        /// above, which install.ps1 and the bootstrap's older-version route hold while they change the installation - is
+        /// held by someone else. The window's look is LookAtInstallLock; a test puts a look at a lock of its own name here
+        /// (InstallLockHeld), never the real one.
+        internal static Func<bool> InstallationRunsNow = LookAtInstallLock;
+
+        /// The installer's lock by its own name, looked at as the compatibility refresh looks (DashboardCompat,
+        /// RunCompatibilityRefresh) - taken and let go at once, never kept. Nothing here throws: a lock that cannot be
+        /// looked at is no installation.
+        private static bool LookAtInstallLock()
+        {
+            try
+            {
+                using (var gate = new System.Threading.Mutex(false, "Local\\AntigravityAutoResume.Install"))
+                {
+                    bool held = InstallLockHeld(gate);
+                    return held;
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// Whether `gate` is held by someone else: taken and let go at once where it is free; an abandoned lock is a
+        /// holder that is gone, so it is free.
+        internal static bool InstallLockHeld(System.Threading.Mutex gate)
+        {
+            bool free;
+            try { free = gate.WaitOne(0); }
+            catch (System.Threading.AbandonedMutexException) { free = true; }
+            if (!free) return true;
+            gate.ReleaseMutex();
+            return false;
+        }
+
         /// The last few lines setup printed, which is where it says what went wrong. The
         /// line naming the installation folder is dropped: it is the one line that is a
         /// path rather than a reason.
@@ -347,7 +381,7 @@ namespace AntigravityAutoResume
                                      out answer, out from, out to, out detail, out compatibility, out prerelease,
                                      out releases);
                     }
-                    finally { Heard = null; Asked = null; OwnRunEnded(answer); }
+                    finally { Heard = null; Asked = null; }
                     return answer == "installed" ? 0 : answer == "later" ? InstallerFlow.Later
                          : answer == "handover" ? InstallerFlow.HandedOver
                          // Not finished: the window keeps its log and ends on that program's code, as a failed installer's.
@@ -355,13 +389,30 @@ namespace AntigravityAutoResume
                          : answer == "running" ? InstallerFlow.StillRunning
                          : answer == "incomplete" ? InstallerFlow.NotStarted : HeardCode == 0 ? 1 : HeardCode;
                 }, null, Font);
+            ownInstall = window;
             window.ShowDialog(this);
-            // Cleared once the run ended (OwnRunEnded); here too for a run still going when its window closed.
+            // As Install another version... follows its window (InstallPick): hidden with the Dashboard minimized under it,
+            // WinForms ends its loop with no close - shown again, this window back as it was, until it was closed (Shut).
+            // Taken as closed, an update's finished page went unread and this window opened the new version and closed.
+            while (!window.Shut && !window.IsDisposed && !IsDisposed)
+            {
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                window.ShowDialog(this);
+            }
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             updatingHere = false;
-            // Closed for the next update while this one's Finish page stood (CloseForUpdate, answered once the run ended):
-            // that update opens the Dashboard again itself, where this window wrote it was. Nothing is said or opened here -
-            // a new Dashboard started now would run from the files that update is replacing.
-            if (IsDisposed || !IsHandleCreated) return;
+            // Another update asked this window to close while the finished page stood: it has answered it, closed or kept for
+            // its unsaved changes. Nothing is opened here - a new Dashboard started now would run from the files that update
+            // is replacing. Kept, the card is free again and says what the check found.
+            if (AnsweredAfterOwn())
+            {
+                if (!IsDisposed)
+                {
+                    SetBusy(false);
+                    diagUpdate.Text = UpdateFact(answer, from, to);
+                }
+                return;
+            }
             // v0.6.26: handed over to the release's own setup program, which opens the new version's Dashboard as it ends:
             // this one, the old version's, closes as after an update. One that did not finish ended the window on its code, with
             // the log (HandoverCode), and the card stays as it was.
@@ -394,26 +445,6 @@ namespace AntigravityAutoResume
                 try { if (IsHandleCreated && !IsDisposed) BeginInvoke(finish); }
                 catch (Exception) { }
             });
-        }
-
-        /// Taken from Codex Auto Resume's v0.6.27 line: this window's own update or pick (InstallUpdate, InstallPick) has
-        /// ended - installed, failed, put off or handed over, `ran` being what its bootstrap run came to - so the close the
-        /// next update asks for (CloseForUpdate) is this window's to answer again, while the installer window may still
-        /// stand on its Finish page. Cleared only once that window closed, the next update - a setup program run beside the
-        /// Finish page - was refused, waited 10 + 20 s on "Closing the Dashboard" and warned. A bootstrap still at work past
-        /// the window's limit ("running") has not ended: the flag stays until its window closes, as before. Told on the
-        /// run's worker, and cleared on this window's thread, where CloseForUpdate reads it.
-        private void OwnRunEnded(string ran)
-        {
-            if (!RunEnded(ran)) return;
-            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(delegate { updatingHere = false; })); }
-            catch (Exception) { /* cleared once its window closes, as before */ }
-        }
-
-        /// Whether a bootstrap run that came to `ran` is over: everything but "running", the one it has not seen end. Pure.
-        internal static bool RunEnded(string ran)
-        {
-            return ran != "running";
         }
 
         /// The update's lines, for the installer window: told each line StartBootstrap reads while it is set, on the

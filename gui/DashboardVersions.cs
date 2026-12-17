@@ -543,8 +543,6 @@ namespace AntigravityAutoResume
                     Heard = line;
                     try { ran = StartBootstrap(root, script, flag, UpdateMilliseconds, out printed, out errors, out code); }
                     finally { Heard = null; }
-                    // Ended: the next update's close is this window's to answer again, the Finish page still up.
-                    OwnRunEnded(ran);
                     releases = ran == "done" ? ReleasesLine(printed) : null;
                     outcome = ran;
                     if (ran == "done")
@@ -559,22 +557,28 @@ namespace AntigravityAutoResume
                     // A handover that did not finish ends the window on that program's code, with the log (HandoverCode).
                     return outcome == "handover-unfinished" ? HandoverCode(reason) : PickCode(ran, outcome, code);
                 }, null, Font);
+            ownInstall = window;
             window.ShowDialog(this);
             // WinForms ends a modal window's loop once the window is hidden, with no close asked - the Dashboard
             // minimized under it hid it (v0.6.18 acceptance, B2). The pick follows its run to the end all the same: this
-            // window back as it was, and the setup window shown again, until the installer has ended.
-            while (window.Running && !window.IsDisposed)
+            // window back as it was, and the setup window shown again, until its finished page was closed, not only hidden
+            // (Shut): a page whose loop ended so was taken as closed, and this window opened the new version and closed.
+            while (!window.Shut && !window.IsDisposed && !IsDisposed)
             {
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 window.ShowDialog(this);
             }
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-            // Cleared once the run ended (OwnRunEnded); here too for a run still going when its window closed.
             updatingHere = false;
-            // Closed for the next update while this pick's Finish page stood: that update opens the Dashboard again itself
-            // (InstallUpdate says why nothing more is done here).
-            if (IsDisposed || !IsHandleCreated) return;
             SetBusy(false);
+            // Another update asked this window to close while the finished page stood: it has answered it, closed or kept for
+            // its unsaved changes; either way nothing more is opened or closed here (InstallUpdate), and the card says what
+            // it said.
+            if (AnsweredAfterOwn())
+            {
+                if (!IsDisposed) diagUpdate.Text = shown;
+                return;
+            }
             // The window stays until the run has ended (InstallerWindow.OnFormClosing); only Windows ending the session
             // closes it sooner, and then the bootstrap may still be at work: said so, never as a failure with nothing
             // under it (v0.6.18 acceptance).
