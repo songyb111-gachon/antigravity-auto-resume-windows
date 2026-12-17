@@ -856,12 +856,34 @@ namespace AntigravityAutoResume
             foreach (Milestone milestone in Of(mode))
             {
                 if (!said.StartsWith(milestone.Starts, StringComparison.Ordinal)) continue;
-                if (milestone.At <= at) return false;
+                if (milestone.At <= at)
+                {
+                    // A step whose place the bar has passed already - an uninstall's first steps, whose places lie inside a
+                    // setup program's unpacking share - still begins where it comes after the step under way, so the list
+                    // never stands on a step that is done while the next one runs. The bar stays where it is.
+                    if (!After(mode, milestone.Step, step)) return false;
+                    step = milestone.Step;
+                    return true;
+                }
                 at = milestone.At;
                 step = milestone.Step;
                 return true;
             }
             return false;
+        }
+
+        /// Whether `later` comes after `now` in `mode`'s table, by each step's first milestone: any step does after one the
+        /// table has not (the setup program's unpacking, the start). Pure.
+        internal static bool After(string mode, string later, string now)
+        {
+            int at = -1, nowAt = -1, i = 0;
+            foreach (Milestone milestone in Of(mode))
+            {
+                if (at < 0 && milestone.Step == later) at = i;
+                if (nowAt < 0 && milestone.Step == now) nowAt = i;
+                i++;
+            }
+            return at > nowAt;
         }
 
         // ------------------------------------------------------------------ the steps listed under the bar

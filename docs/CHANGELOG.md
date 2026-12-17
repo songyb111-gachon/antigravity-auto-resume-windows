@@ -56,6 +56,22 @@ endorsed by Google.
 - **Every word a person can read names Antigravity**, and a test keeps it so. The documents describe the tools, the
   panel and the skill, and say plainly what has not been watched yet.
 
+- **The finished page of an update and of *Install another version...* stays until you close it,** even when the Dashboard
+  under it is minimized or another program asks it to close; only a later update that is really running still closes it.
+- **Switching to History or Pending while the Dashboard is still loading no longer shows the column headings, or an empty
+  scroll bar, as a dark strip for a moment.**
+- **While the Dashboard waits for GitHub, quiet placeholder bars show where the answer will be:** *Check for updates*, the
+  list in *Install another version...* and a refresh of the compatibility data.
+- **The Log window always shows the whole time of each line**, however long the line beside it is.
+- **An open Dashboard reads the conversations' records once for its list**, not once for each saved recovery, and shows
+  the same names.
+- **A notice raised just as the watcher ends is still shown.**
+- **The watcher keeps at most 256 KB of its record file in memory**, where it could reach 2 MB.
+- **Going to an older version that keeps its records in another form starts the watcher again** after the install, or says
+  how to start it; and no wait of the installer is stretched by a clock that is set back.
+- **The setup window's list of steps goes on with the run when a setup program uninstalls**: it stood on *Unpacking*
+  while the Dashboard was closed and the watcher removed.
+
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 
 - A message handed to Antigravity cannot be taken back. **Don't resume**, **Cancel** and **Pause** stop only what the

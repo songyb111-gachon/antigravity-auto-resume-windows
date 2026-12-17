@@ -299,6 +299,9 @@ you pick by name and confirm is installed as a release would be, an older one wi
 first where it needs that. *Check for updates* still offers only the newest pre-release newer than both
 the version you have and the newest release; this list is where you choose any other.
 
+The page an update or **Install another version...** ends on stays until you close it, even when you minimize the
+Dashboard under it. Only another update that is really running closes it.
+
 Choosing a row and pressing **Install...** asks first, and **Not now** is the button Enter and Escape
 press. The question says only what applies: that it is a pre-release, tested less than a release; that
 it is older, so what came since is not in it, and a setting or a value it does not know reads as its
