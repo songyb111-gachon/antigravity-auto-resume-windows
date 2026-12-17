@@ -52,9 +52,9 @@ send or start a turn, never
 reads or writes your real Antigravity data under `.gemini`, never sends a prompt or a message
 into a conversation, and never writes to your real registry. The live read-only checks stay
 skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.
-<!-- TODO(port): advanced/tests/test_integration_live.py still reads the Codex home and `codex.exe`; the
-     sentence above about the live checks holds for Antigravity only once Antigravity live read-only checks are
-     written. -->
+Those are `tests/test_integration_live.py`, which reads this PC's Antigravity, and
+`advanced/tests/test_integration_live.py`, which still reads a Codex home and `codex.exe` until the advanced edition is
+ported (v0.1.1).
 
 Other parts skip quietly when the tool they need is missing, so a green run is not always a
 full run. The schema-migration and downgrade tests build their databases from the store
@@ -151,9 +151,9 @@ A failed run on `main` gets one more try: `.github/workflows/rerun-once.yml` rer
 once, on the first attempt only. A runner's hiccup then does not leave the README's badge saying
 failing, and a fault that comes back fails the second attempt too and stays on the badge. It checks
 nothing out and runs nothing of the repository's.
-<!-- TODO(port): `.github/workflows/test.yml`, `release.yml`, `community-report.yml` and `community-file.yml` are
-     switched on in this repository; `durations.yml`, `rerun-once.yml`, `sync-ko.yml` and `ko-watch.yml` remain in
-     `.github/workflows-disabled/`. This page describes them as they will run once switched on. -->
+`test.yml`, `release.yml`, `community-report.yml` and `community-file.yml` are switched on in this repository.
+`durations.yml`, `rerun-once.yml`, `sync-ko.yml` and `ko-watch.yml` are in `.github/workflows-disabled/`: this page
+describes them as they will run once switched on, which is the maintainer's to do.
 
 ## Measuring the window
 
@@ -502,8 +502,8 @@ The code on `ko` is main's code, and the only difference is the language of the
 documents: a second copy of a codebase goes stale when somebody has to remember to merge it, and
 a stale Korean page would tell its readers about a tool that no longer exists. To change
 something there:
-<!-- TODO(port): `dev` and `main` both exist and hold English only for now (`tests/languages.py` `RULES`);
-     the `*.ko.md` pages and the generated `ko` branch (`sync-ko.yml`, `ko-watch.yml`) are not set up yet. -->
+`dev` and `main` both exist and hold English only for now (`tests/languages.py`, `RULES`); the `*.ko.md` pages and
+the generated `ko` branch (`sync-ko.yml`, `ko-watch.yml`) are not set up yet.
 
 - **code, installer, workflows, tests** — change them on `dev`; they reach `main` at the
   next promotion and `ko` at the sync after it.

@@ -203,8 +203,8 @@ knowing what each one does and does not prove:
 | `gh attestation verify`, with the options in step 4 | The file was built by a run of the release workflow in this repository for that tag, from the commit the attestation names. | That the commit contains what you would want it to. |
 | Rebuilding it yourself | The bytes come from the tagged source. | See [the limitation](#what-a-rebuild-can-and-cannot-show-today) below. |
 
-<!-- TODO(port): Codex Auto Resume's repository refuses force pushes and deletion of main through a
-ruleset; whether this repository has the same protection is not recorded. Say so here once it is set. -->
+This repository refuses force pushes to, and deletion of, `main` and `dev` through a branch ruleset set
+on 2026-12-15, as Codex Auto Resume's repository does. A repository administrator can still change the ruleset.
 
 ## What the update check checks for you
 
@@ -337,9 +337,6 @@ fresh clones of one commit, on one machine with the same compiler and Python, pr
 byte-identical archive, and an archive published by GitHub's runner matched a rebuild on a
 different Windows machine with the same in-box compiler build. No release of this product has been
 compared that way yet.
-
-<!-- TODO(port): record this product's own first cross-machine comparison (published archive against a
-rebuild of its tag) and its evidence file; the base product's 2026-09-13 records were removed from docs/evidence/. -->
 
 The result depends on the build of the in-box compiler, which can differ from one Windows
 installation to another, and two *different* compiler builds have never been compared. So a match

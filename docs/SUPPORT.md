@@ -49,7 +49,8 @@ python src/auto_resume.py status
 `doctor` reports Antigravity's conversation folder, the Desktop relay state and identity, the
 Antigravity Desktop version (and where it was read), whether `agy` was found, the compatibility word
 and data in force, whether local history is readable, the watcher lock, credit safety, the
-notification action registration and sign-in autostart. `status` adds enablement, the watcher state
+notification action registration and sign-in autostart. An app that is closed and a missing `agy` are
+said there and are no problem; a running app without its relay is. `status` adds enablement, the watcher state
 and record counts.
 
 ## What to include
@@ -98,8 +99,8 @@ wait, and only when a live reading of the conversation's quota (`agy usage --jso
 every 5 minutes) shows quota left. If Antigravity's `agy` command line is not installed, or its reading
 fails, temporary stops wait for you; quota stops are still continued after their reset. Errors about
 AI credits or spending caps, account verification, the Terms of Service or an expired sign-in are
-never continued: a person must act. Nor is a turn cut off by closing the desktop app, which
-Antigravity continues it by itself at its next start.
+never continued: a person must act. Nor is a turn cut off by closing the desktop app: Antigravity
+continues that one by itself at its next start.
 
 **A recovery stopped after a few attempts.** Recovery is bounded. A usage limit has no limit on
 recovery attempts; it is limited instead by the cap every recovery is under, five sends per
@@ -142,6 +143,6 @@ log lines.
 
 ## Security issues
 
-Open an issue like any other: that is how [SECURITY.md](SECURITY.md) asks for security reports,
-and the project names no private channel. Read it first anyway: it sets out what the tool is
+[SECURITY.md](SECURITY.md) says how to report one: privately through the repository's security advisories on GitHub,
+or as an issue like any other when it is not sensitive. Read it first: it sets out what the tool is
 allowed to touch, which is usually enough to tell a finding from expected behaviour.

@@ -587,6 +587,8 @@ and no screenshot.
 | Check | Do it during | Where it is written | Result |
 | --- | --- | --- | --- |
 | A real recovery, end to end, on 0.1.0 | Steps 4 to 7 | `interruption-detected` to `outcome-recorded` | not run |
+| The settings panel, the tools and the skill inside Antigravity | Step 2 | `install-run` | not run |
+| Whether Antigravity asks you before a tool that changes something runs | Step 2 | `install-run` | not run |
 | Interface language, and that it survives a restart | Step 3 | `watcher-starts` | not run |
 | The notification-area popup | Step 3 | `watcher-starts` | not run |
 | Continuation message styles, Preview, and Custom refusal/fallback | Step 4 | `interruption-detected` | not run |
@@ -606,6 +608,26 @@ an induced transient failure with `agy` installed — detected with its pool (`g
 without passing `--model`, ending in `[antigravity-auto-resume:` and sixteen hexadecimal
 digits, followed to the turn its own continuation started, and given an outcome. *A pass:*
 the four steps pass and no credit overage was spent.
+
+**The settings panel, the tools and the skill inside Antigravity — step 2, noted in
+`install-run`.** Nothing of this has been seen on a real Desktop: the plugin was written from
+Antigravity's documentation, and only a throwaway probe plugin was ever opened there. With
+the plugin installed and switched on (Customizations > Installed), start Antigravity and open
+the disposable conversation. Open the panel from the left sidebar as a full page, and
+beside the conversation. Ask in the conversation to "show auto resume status", then to
+"open auto resume settings". Change Antigravity's theme between light and dark with the panel
+open. Then switch the plugin off and on again on its card. *A pass:* both places open the
+panel with no model turn; the status the conversation gives and the panel agree with the
+Dashboard; the panel follows the theme change; with the plugin off the panel and tools are
+gone and the Dashboard says nothing is sent, and with it on again they come back. Note which
+of the two places opened, the Desktop version, and anything that did not appear.
+
+**Whether Antigravity asks you before a tool that changes something runs — step 2, noted in
+`install-run`.** In the same conversation ask it to "pause auto resume", then to "turn auto
+resume back on" (a tool carrying MCP's `destructiveHint`). This takes one short turn, which
+draws on the quota and never on AI credits, so check again that AI credit overages are OFF.
+*A pass:* you write down whether Antigravity asked you first for each of the two, and what it
+showed; either answer is a result. Leave recovery turned on at the end.
 
 **Interface language — step 3, noted in `watcher-starts`.** If
 `ANTIGRAVITY_AUTO_RESUME_LANG` is set in your environment it overrides the setting, so
@@ -707,7 +729,7 @@ enabled), pause recovery on an installed copy, press **Check for updates** on Di
 and accept the offered release. *A pass:* the check names the new release, verifies its
 archive before extracting, installs it, and keeps recovery paused.
 
-<!-- TODO(port): The advanced edition's live-acceptance checklist is ported with the advanced edition (0.1.0 ships the standard edition only). -->
+The advanced edition has no checklist yet: it is written with the advanced edition, planned for v0.1.1 ([roadmap](ROADMAP.md)).
 
 #### A-M8 · agy on Windows
 
@@ -730,15 +752,17 @@ archive before extracting, installs it, and keeps recovery paused.
 ## The power action's checklist
 
 The standard edition can sleep, hibernate or shut the PC down once every usage-limit
-recovery has ended (`power.py` / `poweraction.py`). **Not yet reachable on Antigravity
-0.1.0:** Antigravity's boot-scoped running-turn and pending-input activity check is not
-measured yet, so `AntigravitySource.activity()` returns `None` for every field and
-`poweraction.judge_activity()` holds the action in waiting (*"Waiting: Antigravity's state
-could not be read."*) instead of starting a countdown. Until that measurement lands and
-`AntigravitySource.activity()` is wired, the Sleep, Hibernate, Shut down and stop-button
-rows below stay *not reached* (blocked on the unmeasured activity check) — verifying that
-the armed card holds in that waiting state rather than acting blindly is itself the safe
-behavior.
+recovery has ended (`power.py` / `poweraction.py`). Before it acts it asks Antigravity
+whether anything still runs: `AntigravitySource.activity()` reads the Desktop's local data
+for a turn or a background task still running (work left over from before the Desktop last
+started is ignored), for queued input (the product's own unfinished relay requests and
+queued steps), and for whether the Desktop's history has caught up with its conversation
+files. It is built from what was measured on Desktop 2.38.0, tested over synthetic homes,
+and has never read a real Desktop with a real recovery. Where any of the three cannot be
+read, `poweraction.judge_activity()` holds the action in waiting (*"Waiting: Antigravity's
+state could not be read."*) instead of starting a countdown, so an unreadable Desktop never
+puts the PC to sleep; a turn still running, queued input and history not yet recorded each
+have their own waiting line.
 
 No running watcher has made a power-down call yet, so these checks are the owner's, on the
 owner's PC, and are never made by an agent or a script on its own. Each comes after steps
@@ -751,11 +775,11 @@ handed over to you*, *Each one ended, however it ended*) are outside this checkl
 | Check | Do it during | Where it is written | Result |
 | --- | --- | --- | --- |
 | MP: what each action's availability says, and each available action made once | Before any check below | This table | not run |
-| Armed card waits honestly while Antigravity activity is unmeasured | After a real quota stop recovers | This table | not run |
-| Sleep, after a usage limit really recovered | Once Antigravity activity is measured and a usage limit happens | This table | not reached (activity check unmeasured) |
-| Hibernate, after a usage limit really recovered | Once Antigravity activity is measured, if Windows offers Hibernate | This table | not reached (activity check unmeasured) |
-| Shut down, after a usage limit really recovered | Once Antigravity activity is measured and a usage limit happens | This table | not reached (activity check unmeasured) |
-| The stop button on the countdown notice | During any of the three above | This table | not reached (activity check unmeasured) |
+| Armed card says what it waits for at each stage, and never says it is about to act while a turn runs | After a real quota stop recovers | This table | not run |
+| Sleep, after a usage limit really recovered | When a usage limit happens | This table | not run |
+| Hibernate, after a usage limit really recovered | When a usage limit happens, if Windows offers Hibernate | This table | not run |
+| Shut down, after a usage limit really recovered | When a usage limit happens | This table | not run |
+| The stop button on the countdown notice | During any of the three above | This table | not run |
 
 **MP.** On the owner's PC, ask Windows, through the product's own port (`win/powerdown.py`),
 whether Sleep, Hibernate and Shut down are each available and why not, then make each
@@ -765,13 +789,16 @@ notes whether this account holds the shut-down privilege. There is no harness fo
 this release: write the answers here by hand. *A pass:* each answer matches what the PC
 did. Until MP passes, Sleep is offered only where Windows reports S1 to S3.
 
-**Armed card waits honestly while activity is unmeasured.** Arm **Settings → General →
-When usage-limit recoveries finish** (Once, Every recovery succeeded) before a real quota
-stop recovers, let the recovery finish, and read the card's second line. *A pass:* the
-card holds at *"Waiting: Antigravity's state could not be read."* and starts no countdown
-because `AntigravitySource.activity()` returns `None`.
+**Armed card says what it waits for.** Arm **Settings → General → When usage-limit
+recoveries finish** (Once, Every recovery succeeded) before a real quota stop recovers, and
+read the card's second line while the recovery runs and after it has finished. *A pass:*
+the line names what it waits for at each stage (*a recovery still waits or runs*, *a turn
+is still running in Antigravity*, *Antigravity has not finished recording a conversation*,
+*input is queued*), never says it is about to act while a turn runs, and, if it ever says
+*"Waiting: Antigravity's state could not be read."*, no countdown starts. Note any stage at
+which it said that, since it means the activity check could not read a real Desktop.
 
-**Each action, once Antigravity activity is measured.** It acts only on a usage limit,
+**Each action.** It acts only on a usage limit,
 which cannot be summoned, so each check waits for one to happen in a disposable
 conversation (with AI credit overages OFF). Before it does, in **Settings → General → When
 usage-limit recoveries finish**, choose the action under **Then**, *Every recovery

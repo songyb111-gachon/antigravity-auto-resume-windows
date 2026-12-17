@@ -408,7 +408,7 @@ its own:
   so the watcher knows the app is running, and the outcome of each request as a word.
 - **A Stop hook**, which Antigravity runs when a turn ends. It discards what Antigravity hands it
   without reading it, and writes only one file in this product's folder: the word *stop* and the
-  time, so that the watcher looks again sooner.
+  time. Nothing in this version reads that file.
 - **The MCP server and settings panel** (`mcp_config.json`, `mcp/run_mcp.py`), one local stdio
   server under key `auto-resume` that Antigravity starts with this installation's bundled
   `pythonw.exe`, running the installed product's code with its working folder set to the product's
@@ -583,12 +583,22 @@ default (or wherever `ANTIGRAVITY_AUTO_RESUME_HOME` points):
   with the rest of `config/` under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless
   you pass `--keep-state`;
 - `config/selfcheck.json` — the watcher's judgement of its own looks, written beside its heartbeat when
-  it changes: when that watcher started (`started_at`) and one closed word (`blocked`) when the
-  Desktop relay is on while the adapter is missing or local history cannot be read, with its other
-  optional fields currently left `null`. Closed words and a timestamp only: no id, path or text. A
-  reader shows it only while the watcher that wrote it still runs. It goes with the rest of `config/`
-  under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless you pass
-  `--keep-state`;
+  it changes: when that watcher started (`started_at`); one closed word (`blocked`) when recovery cannot
+  work here - the Desktop relay is on while the adapter is missing or local history cannot be read, the
+  relay refuses every request in a way no waiting cures, or the quota reading from `agy` is in a shape
+  this version does not know; the newest error code Antigravity wrote in the last day that this version
+  does not know, in letters, digits and underscores, with how many turns failed with it
+  (`unknown_error`); and the version of this product that was updated from, where the relay has not been
+  seen on since (`updated_from`). A fourth field, `layout_untested`, is always empty. Closed words, a
+  code, counts, versions and a timestamp only: no id, path or text. A reader shows it only while the
+  watcher that wrote it still runs. It goes with the rest of `config/` under `Uninstall.cmd -Purge`,
+  and the command line's `uninstall` deletes it unless you pass `--keep-state`;
+- `config/relay-seen.json` — which version of this product last saw Antigravity's send relay on, the
+  version this one was updated from while no look since has seen the relay on, and one yes or no for
+  whether that was said. Version words and a yes or no only: no id, path or text. It lets the watcher say,
+  after an update, that Antigravity has to be restarted for its relay to start again. It goes with the
+  rest of `config/` under `Uninstall.cmd -Purge`, and the command line's `uninstall` deletes it unless
+  you pass `--keep-state`;
 - `config/settings.unreadable-<time>.json`, only when **Restore defaults** meets a settings file it
   cannot read: that file, renamed beside it before the defaults are written, with the UTC time in its name. It holds
   whatever the settings file held - a Custom message included - and nothing else reads it. At most five
@@ -757,7 +767,7 @@ choose is stored in `config/settings.json` with your other settings.
 
 ## The advanced edition
 
-The advanced edition is not part of the first release. Its capabilities, each off until a person
+The advanced edition is not part of the first release; it is planned for v0.1.1 ([roadmap](ROADMAP.md)). Its capabilities, each off until a person
 turns it on, were built for Codex Auto Resume and are being looked at again, one by one, against
 what Antigravity offers; this section will say what each one that comes back adds to everything
 above, before that edition is released. What holds for its code already: its package imports no
@@ -770,7 +780,7 @@ edition's code (`tests/test_privacy_claims.py`).
   exception: a switch that did not finish is
   still undone. A change to the standard edition keeps any saved accounts, unused, and the setup window says so; a
   box there, off unless you tick it, deletes them with the change.
-<!-- TODO(port): v0.6.26's section described the courier (push notices, the folder you sync, the status server, Telegram), the weekly update check, the compatibility report sent through gh, saved accounts (including "a switch that did not finish is still undone" and "change to the standard edition", pinned by advanced/tests/test_advanced_autoswitch_security.py and tests/test_edition_change_accounts.py), runs and measurements on Codex's app server, and OpenAI's status page. Restore the parts that carry over once the advanced edition is ported. -->
+v0.6.26's section described more than this page does yet - the courier (push notices, the folder you sync, the status server, Telegram), a weekly update check, the compatibility report sent through `gh`, runs and measurements on Codex's app server, and OpenAI's status page - and the parts that carry over are restored once the advanced edition is ported.
 
 ## Third parties
 

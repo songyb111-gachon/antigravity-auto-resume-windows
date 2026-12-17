@@ -134,13 +134,18 @@ The plugin declares one hook, on Antigravity's `Stop` event, which Antigravity r
 of every turn in every conversation (a plugin's hook is global). It is passive: `scripts/on_stop.py`
 reads and discards what Antigravity hands it, writes one file, `relay\stop.json` in the product's
 folder, holding only the word `stop` and the time, and answers Antigravity that the turn may stop.
-It never continues a turn, never sends anything and never records which conversation stopped. The
-watcher may treat that file as a hint to look again sooner; what it decides still comes from
-Antigravity's own records.
+It never continues a turn, never sends anything and never records which conversation stopped.
+Nothing in this version reads that file; what the watcher decides comes only from Antigravity's own
+records.
 
 ## The MCP server
 
-*Built from Antigravity's documentation; not yet tried on a real Desktop.*
+*Built from Antigravity's documentation, and from a throwaway probe plugin of the same shape that was opened
+on Antigravity Desktop 2.38.0 (2026-12-15): its stdio server, declared with an absolute `pythonw.exe` command
+and a `cwd`, started with no console window; both of its entry points opened by hand with no model turn; and
+a call made by its page, a read and one marked as a write, ran with no approval card. This product's own
+server, tools, panel and skill have not been seen in the app, and whether Antigravity asks before the model
+runs a tool that changes something has not been measured.*
 
 `antigravity-plugin/mcp_config.json` declares one local stdio MCP server under key `auto-resume`
 (which Antigravity namespaces as `antigravity-auto-resume_auto-resume` per its documentation).
@@ -331,9 +336,8 @@ relay is back.
 The Dashboard's Overview and Diagnostics pages both show the **Desktop relay** state (`on and reachable`,
 `off`, `heartbeat stale`, or `unknown`), Diagnostics notes when the plugin copy is missing or does not
 match this installation, and *Why it is waiting* says when Antigravity Desktop or its relay is not running.
-<!-- TODO(port): Overview and Diagnostics now show the Desktop relay state and Diagnostics notes a missing
-plugin copy (`gui/DashboardData.cs`, `gui/DashboardCompat.cs`), and Why it is waiting names a stopped relay;
-a dedicated notice pointing to Customizations -> Installed in Antigravity is not built yet. -->
+None of them tells you where to switch the plugin back on: that is **Customizations -> Installed** in
+Antigravity.
 
 The relay's own failure is handled the same way. Antigravity restarts it after a failure; a relay
 that ended normally stays down until the app restarts, or until the plugin is disabled and enabled.
@@ -377,7 +381,8 @@ Antigravity runs the plugin's relay or its tools' server from the installed file
 them: setup, an update and the uninstaller then stop before changing the installation, keep the
 runtime so it can be run again, and ask you to close Antigravity first.
 
-<!-- TODO(port): deleting the plugin folder by hand is still unmeasured (plans/MEASUREMENTS.md Check 6). -->
+What Antigravity does when the plugin's folder is deleted by hand, outside its own menu, has not been
+measured.
 
 ## Two installations are refused, not merged
 

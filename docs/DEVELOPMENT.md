@@ -1,11 +1,14 @@
 # Development history
 
-This project was built in five phases (0 to 4) by one human maintainer working with two AI coding tools.
-This page covers the work up to the v0.5 releases; [CHANGELOG.md](CHANGELOG.md) and
-[ROADMAP.md](ROADMAP.md) tell what came after.
-It is recorded here because the *investigation* is a large part of the value: most of the effort went
+Antigravity Auto Resume is Codex Auto Resume v0.6.26 converted to work with Google Antigravity. This page
+is the history of the program it started from, Codex Auto Resume, which was built in five phases (0 to 4) by one
+human maintainer working with two AI coding tools. It covers that work up to the v0.5 releases; [CHANGELOG.md](CHANGELOG.md)
+and [ROADMAP.md](ROADMAP.md) tell what came after, for this product. Everything on this page about "the app" and
+"Codex" is about OpenAI's Codex, which this product never starts or reads.
+It is kept because the *investigation* is a large part of the value: most of the effort went
 into finding out what the Windows ChatGPT/Codex desktop app actually supports, and into proving what
-it does **not** support.
+it does **not** support. What is shown about Antigravity's side, and what nobody has watched yet, is in
+[FEATURE_MATRIX.md](FEATURE_MATRIX.md).
 
 Identifiers in the linked evidence files are pseudonymised, and absolute paths and process ids are
 generalised. No conversation content, prompt text, or credential ever left the local machine.
@@ -140,7 +143,7 @@ list and nothing else, in one change on `dev`:
    the zip, `zipfile/_path/_functools.pyc` is added, and these imports wait to be read: `importlib.metadata` of its `_context` and
    `_typing`, `sqlite3.__main__` of `_completer`, `xml` of `xml.utils`, `zipimport` of `_zstd`.
 3. **The CI.** Nothing: the 3.15 lanes block a merge already (`experimental: false` in `test.yml`).
-4. **Lazy imports.** `LAZY_IMPORTS` in `src/codex_auto_resume/__init__.py`, off until this day. Set in that one place because
+4. **Lazy imports.** `LAZY_IMPORTS` in `src/antigravity_auto_resume/__init__.py`, off until this day. Set in that one place because
    every interpreter the product starts imports that package first, from any of eight command lines in three languages. On, every
    import on the bundled runtime waits for its name's first use; a source run is left alone, and `build/runtime_check.py` refuses
    it so that a missing module cannot pass as imported. Cold start, median of 20 on a working laptop under load:
