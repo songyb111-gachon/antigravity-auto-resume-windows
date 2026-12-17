@@ -402,6 +402,7 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("ui.tray.animation", "ui.popup"): ("cost", "a frame's drawing, only while the icon moves"),
     ("ui.tray.cards", "ui.popup"): ("cost", "the card's look, only when one is shown"),
     ("ui.tray.cards", "notice_window"): ("cost", "the card's window, only when one is shown"),
+    ("runtime.app", "notice_window"): ("cost", "the notices still being shown, waited for as the watcher ends"),
     ("ui.tray.clicks", "ui.popup"): ("cost", "the popup, built when the icon is clicked"),
     ("ui.tray.menu", "ui.popup"): ("cost", "the theme the menu is drawn in, only when it opens"),
     ("ui.tray.motion", "ui.popup"): ("cost", "whether the popup asks for attention"),
