@@ -354,9 +354,6 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("commands.install", "ownreport"): ("cost", "this PC's own compatibility report, only while a bundle is exported"),
     ("ownreport", "ownreport.document"): ("cost", "the report's code, imported only when one is written"),
     ("ownreport", "ownreport.reading"): ("cost", "the report's code, imported only when one is written"),
-    ("ownreport.reading", "compat"): ("cost", "the Desktop compatibility package, only when a report is written"),
-    ("ownreport.reading", "compat.desktopdata"): ("cost", "the Desktop compatibility verdict, only when a report is written"),
-    ("ownreport.reading", "compat.probes"): ("cost", "the Desktop and agy version probes, only when a report is written"),
     # v0.6.16: Rescan and reconcile, which builds an engine for each Codex home, only when a person asks for it.
     ("controlcli", "runtime"): ("cost", "the package containing the Desktop home resolver"),
     ("controlcli", "runtime.homes"): ("cost", "resolve a Desktop home only for commands that read conversation labels"),
@@ -389,7 +386,6 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # signature checked, only when the version is read (compat/probes.py find_desktop).
     ("compat.probes", "antigravity"): ("cost", "load the Desktop adapters only to check a Desktop executable's signature"),
     ("compat.probes", "antigravity.binary"): ("cost", "the Desktop executable's signer, checked only when it is read"),
-    ("compat.probes", "antigravity.quota"): ("cost", "locate agy.exe only when agy's file version is read"),
     ("compat.probes", "win"): ("cost", "load the Win32 layer only to list the running Desktop's executables"),
     ("compat.probes", "win.kernel"): ("cost", "the running Desktop's image paths, asked only when the version is read"),
     ("controlcli", "compat"): ("cost", "the package of the Desktop compatibility data, only for its import and refresh"),

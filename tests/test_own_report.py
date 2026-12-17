@@ -8,7 +8,7 @@ that held the advanced edition's state counts no claimed record it cannot tell a
 `own-report` and the export carries the report whole.
 
 The homes are made on disk in a temporary folder, by core's own schema code, with log lines exactly as
-compat/desktopdata.py writes them; the Desktop and `agy` probes are handed in through the reader's `view`
+compat/desktopdata.py writes them; the Desktop probe is handed in through the reader's `view`
 seam, so this machine's Antigravity is never asked. The made-up person is ExampleUser.
 """
 from __future__ import annotations
@@ -35,7 +35,6 @@ from antigravity_auto_resume.store import Store  # noqa: E402
 
 ENGINE = "2.38.0"
 OLDER = "2.37.0"
-AGY = "1.5.30"
 PASSED = json.dumps({name: ["PASS", "ok"] for name in ("consent", "engine_compatible", "identity",
                                                        "thread_available", "usage")})
 
@@ -82,9 +81,8 @@ ROWS = [record(1, 11),                                                  # OLDER:
         record(5, 23, history_hidden_at=dec(25))]                       # hidden with Clear history
 
 
-def view(version=ENGINE, compatibility="COMPATIBLE", agy_version=AGY, relay_reachable=True):
-    return lambda: {"version": version, "compatibility": compatibility, "agy_version": agy_version,
-                    "relay_reachable": relay_reachable}
+def view(version=ENGINE, compatibility="COMPATIBLE"):
+    return lambda: {"version": version, "compatibility": compatibility}
 
 
 class Home:
@@ -132,8 +130,8 @@ class Case(unittest.TestCase):
         self.addCleanup(home.close)
         return home
 
-    def written(self, home, version=ENGINE, agy_version=AGY):
-        return ownreport.write(home.paths, now=dec(30, 12), view=view(version, agy_version=agy_version))
+    def written(self, home, version=ENGINE, compatibility="COMPATIBLE"):
+        return ownreport.write(home.paths, now=dec(30, 12), view=view(version, compatibility))
 
 
 class ReportTests(Case):
@@ -148,7 +146,7 @@ class ReportTests(Case):
         self.assertEqual((on_older["worked"], on_older["failed"], on_older["neither"], on_older["both"]),
                          (True, True, False, True))
         self.assertEqual(found["left_out"]["hidden"], 1)
-        self.assertEqual(found["engine"], {"current": ENGINE, "from": "desktop_view", "agy": AGY})
+        self.assertEqual(found["engine"], {"current": ENGINE, "from": "desktop_view"})
 
     def test_the_sha256_is_of_the_text_shown_and_the_text_passes_its_own_check(self):
         found = self.written(self.home())
@@ -168,7 +166,7 @@ class ReportTests(Case):
                 self.assertEqual(tuple(entry["body"]), document.BODY_KEYS)
                 self.assertEqual(entry["counted"], evidence.graded(entry["body"]["records"]))
                 self.assertTrue(all(row["progress_items"] is None for row in entry["body"]["records"]))
-                # usage_reset_hint is confirmed from reset_at without needing a Codex limit_type prefix.
+                # usage_reset_hint is confirmed from reset_at alone: limit_type is always "unknown" for Antigravity.
                 self.assertGreater(entry["body"]["capabilities"]["usage_reset_hint"]["confirmed"], 0)
         self.assertIn("engine_present", made["versions"][0]["body"]["local_checks"]["covers"])
 
@@ -210,15 +208,14 @@ class RefusalTests(Case):
     def test_no_records_and_no_engine_are_refusals_by_code(self):
         self.assertEqual(self.written(self.home(state=False)), {"refusal": "no_state"})
         home = self.home(log=None)
-        self.assertEqual(ownreport.write(home.paths, view=lambda: {"version": None, "compatibility": "UNKNOWN",
-                                                                   "agy_version": None}),
+        self.assertEqual(ownreport.write(home.paths, view=lambda: {"version": None, "compatibility": "UNKNOWN"}),
                          {"refusal": "no_engine_version"})
 
     def test_with_no_desktop_probe_the_log_names_the_version(self):
         home = self.home()
         found = ownreport.write(home.paths, now=dec(30, 12),
-                                view=lambda: {"version": None, "compatibility": "UNKNOWN", "agy_version": None})
-        self.assertEqual(found["engine"], {"current": ENGINE, "from": "log", "agy": None})
+                                view=lambda: {"version": None, "compatibility": "UNKNOWN"})
+        self.assertEqual(found["engine"], {"current": ENGINE, "from": "log"})
 
 
 class SelfCheckTests(Case):
@@ -236,6 +233,145 @@ class SelfCheckTests(Case):
                 change(copy)
                 with self.assertRaises(document.DocumentError):
                     document.check(copy)
+
+
+class EvidenceTests(unittest.TestCase):
+    """The pure rules the report is counted by, one at a time (evidence.py)."""
+
+    TIMELINE = [(dec(10), OLDER), (dec(20), ENGINE)]
+
+    def test_a_record_belongs_to_a_version_only_when_the_logs_lines_say_so(self):
+        place = evidence.placement
+        # Between two lines naming the same version.
+        self.assertEqual(place(self.TIMELINE + [(dec(25), ENGINE)], dec(21), dec(22), ENGINE), (ENGINE, None))
+        # No line before it.
+        self.assertEqual(place(self.TIMELINE, dec(5), dec(6), ENGINE), (None, evidence.Unplaced.NO_ENGINE_LINE_BEFORE))
+        # Another version is named while it ran.
+        self.assertEqual(place(self.TIMELINE, dec(11), dec(21), ENGINE),
+                         (None, evidence.Unplaced.ENGINE_CHANGED_DURING))
+        # The next line after it names another version.
+        self.assertEqual(place(self.TIMELINE, dec(11), dec(12), ENGINE),
+                         (None, evidence.Unplaced.NEXT_LINE_OTHER_VERSION))
+        # No line after it: it is the version in use now, or the version changed since.
+        self.assertEqual(place(self.TIMELINE, dec(21), dec(22), ENGINE), (ENGINE, None))
+        self.assertEqual(place(self.TIMELINE, dec(21), dec(22), OLDER),
+                         (None, evidence.Unplaced.ENGINE_CHANGED_AFTER))
+
+    def test_only_a_compatibility_line_that_passes_and_names_the_version_counts_as_a_check(self):
+        for word, passes in (("COMPATIBLE", True), ("CHECKED", True), ("VERIFIED", True),
+                             ("INCOMPATIBLE", False), ("FAILED_HERE", False), ("UNKNOWN", False)):
+            with self.subTest(word):
+                line = compat_line(dec(20), ENGINE, word)
+                text = line.split("] ", 1)[1]
+                self.assertEqual(evidence.passes_checks(text, ENGINE), passes)
+                self.assertFalse(evidence.passes_checks(text, OLDER), "another version's line vouches for nothing")
+        self.assertIsNone(evidence.desktop_version_of("compatibility: UNKNOWN for Desktop unknown (not found; data bundled #1)"))
+        self.assertIsNone(evidence.desktop_version_of("engine 2.38.0 verified."))
+
+    def test_the_desktop_compatibility_word_vouches_for_the_engine_being_there_and_nothing_more(self):
+        for word, expected in (("COMPATIBLE", {"engine_present"}), ("CHECKED", {"engine_present"}),
+                               ("VERIFIED", {"engine_present"}), ("INCOMPATIBLE", set()),
+                               ("FAILED_HERE", set()), ("UNKNOWN", set())):
+            with self.subTest(word):
+                found = reading.current_engine({"version": ENGINE, "compatibility": word}, [])
+                self.assertEqual((found[0], str(found[1]), found[2]), (ENGINE, "desktop_view", expected))
+        # In the log, too: a passing line covers the engine and not a conversation's recovery.
+        body = evidence.body(ENGINE, [], evidence.log_lines([compat_line(dec(20), ENGINE)]), None, [])
+        self.assertEqual(body["local_checks"]["covers"], ["engine_present"])
+        self.assertEqual(body["capabilities"]["engine_present"]["level"], "CHECKED")
+        self.assertIsNone(body["capabilities"]["exact_thread_recovery"]["level"])
+        self.assertEqual(body["verdict"], "CHECKED")
+
+    def test_a_delivered_recovery_verifies_what_it_confirmed_and_never_what_it_missed(self):
+        body = evidence.body(ENGINE, [record(1, 21)], [], None, [None])
+        levels = {name: entry["level"] for name, entry in body["capabilities"].items()}
+        self.assertEqual(levels["exact_thread_recovery"], "VERIFIED")
+        self.assertEqual(levels["usage_limit_detection"], "VERIFIED")
+        self.assertEqual(body["verdict"], "PASS")
+        # A recovery that did not clear the gate (the engine check failed on it) verifies nothing.
+        failed = json.dumps({"engine_compatible": ["BLOCK", "engine_incompatible"]})
+        body = evidence.body(ENGINE, [record(2, 21, gate_eval=failed)], [], None, [None])
+        self.assertNotIn("VERIFIED", {entry["level"] for entry in body["capabilities"].values()})
+        self.assertEqual(body["capabilities"]["engine_present"]["missed"], 1)
+        # Nothing delivered, nothing verified; the reset hint is read from the reset time alone.
+        waiting = record(3, 21, state="waiting_reset", resumed_at=None, outcome_at=None, submitted_at=None)
+        body = evidence.body(ENGINE, [waiting], [], None, [None])
+        self.assertNotIn("VERIFIED", {entry["level"] for entry in body["capabilities"].values()})
+        self.assertEqual(body["capabilities"]["usage_reset_hint"]["confirmed"], 1)
+        no_reset = evidence.body(ENGINE, [record(4, 21, reset_at=None)], [], None, [None])
+        self.assertEqual(no_reset["capabilities"]["usage_reset_hint"]["missed"], 1)
+
+    def test_the_projects_counting_rule_lets_only_delivered_records_speak(self):
+        def graded(*rows):
+            body = evidence.body(ENGINE, list(rows), [], None, [None] * len(rows))
+            return evidence.graded(body["records"])
+        worked = record(1, 21)
+        failed = record(2, 21, state="recovery_turn_failed")
+        undelivered_failure = record(3, 21, state="failed", resumed_at=None, outcome_at=None)
+        self.assertEqual(graded(worked), {"worked": True, "failed": False, "neither": False, "both": False})
+        self.assertEqual(graded(failed), {"worked": False, "failed": True, "neither": False, "both": False})
+        self.assertEqual(graded(worked, failed), {"worked": True, "failed": True, "neither": False, "both": True})
+        self.assertEqual(graded(undelivered_failure), {"worked": False, "failed": False, "neither": True, "both": False})
+        self.assertEqual(graded(), {"worked": False, "failed": False, "neither": True, "both": False})
+
+    def test_a_word_the_report_may_not_carry_is_written_as_other(self):
+        body = evidence.body(ENGINE, [record(1, 21, state="a made-up state", category="c:\\users\\somebody",
+                                             last_error="some error text", recovery_turn_status="x")], [], None, [None])
+        written = body["records"][0]
+        self.assertEqual((written["state"], written["category"], written["reason"], written["turn_status"]),
+                         ("other", "other", "other", "other"))
+        self.assertNotIn("somebody", json.dumps(body))
+
+
+class DocumentTests(Case):
+    """What the self-check holds the report to, field by field."""
+
+    def made(self):
+        return json.loads(self.written(self.home())["text"])
+
+    def test_nothing_but_a_time_a_version_a_count_or_a_closed_word_passes(self):
+        broken = [("a path in windows", lambda d: d.update(windows="C:\\Users\\ExampleUser")),
+                  ("a name in the product version", lambda d: d.update(product_version="ExampleUser")),
+                  ("a conversation id as the version in use", lambda d: d["engine"].update(current=uuid_of(1))),
+                  ("a prefixed version", lambda d: d["engine"].update(current="Antigravity 2.38.0")),
+                  ("an unknown engine source", lambda d: d["engine"].update(**{"from": "a file"})),
+                  ("a version with a leading zero", lambda d: d["versions"][0].update(antigravity_version="02.38.0")),
+                  ("a text for a time", lambda d: d["versions"][0]["body"]["records"][0].update(detected_at="yesterday")),
+                  ("a text for a count", lambda d: d["left_out"].update(hidden="one")),
+                  ("a boolean for a count", lambda d: d["left_out"].update(hidden=True)),
+                  ("a capability of another product", lambda d: d["versions"][0]["body"]["capabilities"].update(
+                      queue_withdraw={})),
+                  ("a level that is not one", lambda d: d["versions"][0]["body"]["capabilities"]["usage_probe"].update(
+                      level="GREAT")),
+                  ("an unplaced code that is not one", lambda d: d["left_out"]["unplaced"].update(elsewhere=1)),
+                  ("a version covered that is not a capability", lambda d: d["versions"][0]["body"]["local_checks"][
+                      "covers"].append("relay"))]
+        for name, change in broken:
+            with self.subTest(name):
+                copy = self.made()
+                change(copy)
+                with self.assertRaises(document.DocumentError):
+                    document.check(copy)
+
+    def test_a_report_larger_than_the_project_takes_is_refused_with_a_code_and_not_written(self):
+        made = self.made()
+        with mock.patch.object(document, "MAX_BYTES", 100):
+            with self.assertRaises(document.DocumentRefused) as refused:
+                document.check(made)
+        self.assertEqual(str(refused.exception.code), "too_large")
+        with mock.patch.object(document, "MAX_BYTES", 100):
+            self.assertEqual(self.written(self.home()), {"refusal": "too_large"})
+
+    def test_a_windows_that_is_not_windows_10_or_later_and_an_unnamed_one_are_the_only_two_forms(self):
+        for windows, fine in (("10.0.26100", True), (None, True), ("10.0.261", False), ("6.1.7601", False)):
+            with self.subTest(windows):
+                copy = self.made()
+                copy["windows"] = windows
+                if fine:
+                    self.assertTrue(document.check(copy))
+                else:
+                    with self.assertRaises(document.DocumentError):
+                        document.check(copy)
 
 
 class SourceTests(unittest.TestCase):

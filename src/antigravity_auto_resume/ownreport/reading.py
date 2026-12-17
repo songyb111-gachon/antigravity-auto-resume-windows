@@ -7,8 +7,8 @@ The files read for the report, read-only:
     logs/auto-resume.log and its five rotated copies
                                   the Antigravity Desktop compatibility lines and their local times
     compat/probes.py + compat/desktopdata.py
-                                  the current Antigravity Desktop version, its verdict, and `agy`'s
-                                  file version, read without starting either program
+                                  the current Antigravity Desktop version and the compatibility data's
+                                  word for it, read without starting the Desktop
 
 Never through the Store, which makes its directory and opens the file writable: the database is
 opened `mode=ro`, with query_only on, trusted_schema off and a three-second timeout, so nothing is
@@ -29,6 +29,7 @@ from pathlib import Path
 import sqlite3
 
 from antigravity_auto_resume import config
+from antigravity_auto_resume.compat import desktopdata, probes
 from antigravity_auto_resume.domain.compat_vocabulary import Capability
 from antigravity_auto_resume.logbook import BACKUP_COUNT
 
@@ -187,36 +188,32 @@ def log_lines(paths) -> list:
 
 # ------------------------------------------------------------------------------ the target
 def desktop_view(paths):
-    """Current Antigravity Desktop version, compatibility word and `agy` file version, read without
-    launching either executable. None if reading fails."""
-    from ..compat import desktopdata, probes
+    """The Antigravity Desktop version in use now and the compatibility data's word for it, read without
+    launching the Desktop (compat/probes.py reads the executable's file version; compat/desktopdata.py the
+    data). None if reading fails."""
     try:
         found = probes.find_desktop()
         version = probes.desktop_version(found)
         verdict = desktopdata.desktop_compatibility(paths, version)
-        return {"version": version, "compatibility": verdict["compatibility"],
-                "agy_version": probes.agy_version()}
+        return {"version": version, "compatibility": verdict["compatibility"]}
     except Exception:
         return None
 
 
 def current_engine(view, lines):
-    """(version, source, checked, agy_version): the Antigravity Desktop version in use now, where it
-    was read, which capabilities its current check covers, and `agy`'s file version (or None)."""
-    agy = evidence.canonical_version(view.get("agy_version")) if isinstance(view, dict) else None
+    """(version, source, checked): the Antigravity Desktop version in use now, where it was read, and which
+    capabilities that reading checked - the Desktop's compatibility word is the only local check this product
+    has of it, and it speaks for the engine being there (`engine_present`) and nothing more. A Desktop that
+    cannot be read says nothing, and the last compatibility line of the log is the version."""
     if isinstance(view, dict):
         version = evidence.canonical_version(view.get("version"))
         if version is not None:
-            checked = set()
-            if view.get("compatibility") in evidence.PASSING_WORDS:
-                checked.add(str(Capability.ENGINE_PRESENT))
-                if view.get("relay_reachable") is True:
-                    checked.add(str(Capability.EXACT_THREAD_RECOVERY))
-            return version, EngineSource.DESKTOP_VIEW, checked, agy
+            checked = {str(Capability.ENGINE_PRESENT)} if view.get("compatibility") in evidence.PASSING_WORDS else set()
+            return version, EngineSource.DESKTOP_VIEW, checked
     version = evidence.latest_engine(lines)
     if version is None:
         raise ReadRefused(ReadRefusal.NO_ENGINE_VERSION)
-    return version, EngineSource.LOG, None, agy
+    return version, EngineSource.LOG, None
 
 
 # ------------------------------------------------------------------------------ every version (the Dashboard's report)
@@ -232,7 +229,7 @@ def read_all(paths, *, view=None) -> dict:
     """What this PC's own records show for every Antigravity Desktop version the product's own log
     names, and the one in use now, newest first - or ReadRefused, as `state` and `current_engine` refuse.
 
-        {"engine":   {"current", "from", "agy"},
+        {"engine":   {"current", "from"},
          "left_out": {"hidden", "another_route", "beyond_reach", "unplaced": {code: n}},
          "versions": [{"antigravity_version", "body"} or {"antigravity_version", "refusal"}]}
 
@@ -245,7 +242,7 @@ def read_all(paths, *, view=None) -> dict:
     reach = math.inf if paths.owned_advanced_files() else None
     rows, routed, unknown = evidence.by_route(rows, {}, reach)
     lines = log_lines(paths)
-    current, source, checked, agy = current_engine(desktop_view(paths) if view is None else view(), lines)
+    current, source, checked = current_engine(desktop_view(paths) if view is None else view(), lines)
     timeline = evidence.engine_timeline(lines)
     named = {evidence.canonical_version(version) for _when, version in timeline}
     named.add(evidence.canonical_version(current))
@@ -260,7 +257,7 @@ def read_all(paths, *, view=None) -> dict:
         found.append({"antigravity_version": version,
                       "body": evidence.body(version, placed, lines, checked if version == current else None,
                                             [None] * len(placed))})
-    return {"engine": {"current": current, "from": str(source), "agy": agy},
+    return {"engine": {"current": current, "from": str(source)},
             "left_out": {"hidden": hidden, "another_route": routed, "beyond_reach": unknown,
                          "unplaced": {str(code): unplaced.get(code, 0) for code in evidence.Unplaced}},
             "versions": found}

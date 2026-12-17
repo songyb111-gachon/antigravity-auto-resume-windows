@@ -82,7 +82,7 @@ def entry(version, **counted):
 
 CASES = {
     "written": {"sha256": "ab" * 32, "bytes": len(TEXT), "text": TEXT,
-                "engine": {"current": "2.38.0", "from": "log", "agy": None},
+                "engine": {"current": "2.38.0", "from": "log"},
                 "versions": [entry("2.38.0", worked=True),
                              entry("2.37.0", worked=True, failed=True, both=True),
                              entry("2.36.0", failed=True),

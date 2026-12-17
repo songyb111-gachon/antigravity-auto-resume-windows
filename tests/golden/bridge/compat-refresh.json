@@ -24,11 +24,11 @@
               "sequence": 1
             },
             "reported": {
-              "state": "none_yet",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
+              "state": "reported",
+              "reports": 5,
+              "worked": 3,
+              "failed": 1,
+              "neither": 1,
               "both": 0
             },
             "home": "<scratch>\\desktop",
@@ -60,11 +60,11 @@
               "sequence": 1
             },
             "reported": {
-              "state": "none_yet",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
+              "state": "reported",
+              "reports": 5,
+              "worked": 3,
+              "failed": 1,
+              "neither": 1,
               "both": 0
             },
             "home": "<scratch>\\desktop",
@@ -96,11 +96,11 @@
               "sequence": 1
             },
             "reported": {
-              "state": "none_yet",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
+              "state": "reported",
+              "reports": 5,
+              "worked": 3,
+              "failed": 1,
+              "neither": 1,
               "both": 0
             },
             "home": "<scratch>\\desktop",
@@ -132,11 +132,11 @@
               "sequence": 1
             },
             "reported": {
-              "state": "none_yet",
-              "reports": 0,
-              "worked": 0,
-              "failed": 0,
-              "neither": 0,
+              "state": "reported",
+              "reports": 5,
+              "worked": 3,
+              "failed": 1,
+              "neither": 1,
               "both": 0
             },
             "home": "<scratch>\\desktop",

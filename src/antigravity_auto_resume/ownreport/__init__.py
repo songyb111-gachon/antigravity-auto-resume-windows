@@ -1,7 +1,7 @@
 """This PC's own compatibility report: written on request from the product's own records, shown whole with its
 SHA-256 in the Dashboard's Diagnostics page and put in the diagnostics export - and sent nowhere.
 
-    reading    the files read for it, read-only: the state, the logs and the Desktop/agy version probes
+    reading    the files read for it, read-only: the state, the logs and the Desktop's version and compatibility word
     evidence   what those records say, counted by the project's rule: pure
     document   the file: every version's body in an envelope that names nobody, and the self-check
                every report passes before it is shown or exported

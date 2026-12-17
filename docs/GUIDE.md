@@ -791,7 +791,8 @@ python src/auto_resume.py doctor
 create are this tool's own state and log folders, the ownership marker in each, and its log
 file, if they are missing. It reports Antigravity's home folder, whether the plugin's relay answers
 and matches its identity, the Antigravity app version and source, whether `agy` is installed, the
-compatibility status and data in force, whether local conversation history is readable, the watcher
+compatibility status and data in force, what other people report about that version (a line of counts, or
+"none yet"; it changes nothing), whether local conversation history is readable, the watcher
 lock, AI-credits safety, the notification action protocol and start-at-sign-in.
 
 ## Quick start
@@ -853,7 +854,7 @@ records. `stop` asks a running watcher process to exit.
 | `install` | Create the owned directories and state (`--startup`). |
 | `uninstall` | Remove autostart and owned state/logs (`--keep-logs`, `--keep-state`). |
 | `compat` | Antigravity Desktop facts, read now and written nowhere: conversation folder, relay, app version, compatibility data and `agy` presence (`--json`; `--live` is kept from before and changes nothing; `--import FILE` to validate a compatibility data file and keep it only if it passes). |
-| `diagnostics` | Write one redacted diagnostics file, to read before you share it (`--out`). |
+| `diagnostics` | Write one redacted diagnostics file, to read before you share it (`--out`); it includes this PC's own compatibility report, under `compatibility_report`. |
 | `downgrade-state --to N` | Rewrite the state file for an older version; stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
 
 <!-- TODO(port): `downgrade-state --to` in cli.py still accepts Codex Auto Resume's schema numbers (2 to 5) with Codex help text; update it once Antigravity Auto Resume has schema versions of its own. -->
@@ -1283,6 +1284,24 @@ watcher that is gone. Turned off, the file is removed.
 
 The Diagnostics page has three more things, each asked only when you look, and none of
 which changes anything.
+
+**Reported by others**, on the Desktop card under the Desktop version, says how many of the reports other people
+filed for this exact Antigravity Desktop version saw a recovery work, saw one fail, or saw neither; a report that saw
+both is counted in each, and says so. It reads **none yet** when nobody has reported that version, **could not be read**
+when the counts that came with this release cannot be, and a dash when the Desktop's version is not known. The counts are
+a file that comes with the release and are never fetched, so **Refresh compatibility data** does not touch them; this
+release ships with no reports in it. They are other people's reports, not checks made on this computer, and they change
+nothing here: the watcher never reads them. The same line is in `doctor` and `compat`, and the settings panel
+points to it without carrying a number.
+
+**Compatibility report from this PC...**, in the Tools card, writes a report from this product's own records of how
+recoveries went here, one block for each Antigravity Desktop version the log names: how many records, how many were
+delivered, and whether they worked, failed or neither, with the times, the states and the checks that were seen to
+pass. It also says which Desktop is in use now and how many records it left out (hidden with Clear history, carried
+another way, or not placeable on one version). It holds no conversation text, id, path or name, checks itself before it
+is shown, and is shown whole with its SHA-256. **Copy report** puts it on the clipboard, **Write again** reads the
+records again. It only reads, it sends nothing, and it does not say anything about a version the log does not name: a
+report cannot be written before the watcher has written records, or before the log names a Desktop version.
 
 **Search the log...** opens this product's own log - the one Open logs folder shows - with a search box:
 the lines that hold what you type, or every line, newest last, looked at again every five seconds while

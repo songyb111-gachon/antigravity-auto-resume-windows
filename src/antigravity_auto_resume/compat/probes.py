@@ -116,23 +116,6 @@ def desktop_version(found: DesktopFound | None = None) -> str | None:
         return None
 
 
-def agy_version(*, locate=None) -> str | None:
-    """`agy.exe`'s Windows file version, read without launching it; None where absent or unreadable."""
-    if locate is None:
-        from ..antigravity import quota
-        locate = quota.agy_path
-    path = locate()
-    if path is None:
-        return None
-    try:
-        target = Path(path)
-        if not target.is_file():
-            return None
-        return _file_version(target)
-    except (AttributeError, OSError, ValueError):
-        return None
-
-
 def _file_version(path: Path) -> str | None:
     # The adjacent 'version' file names a different component (Check 3). Windows reports
     # the Desktop's own FileVersion from the executable's fixed version resource.

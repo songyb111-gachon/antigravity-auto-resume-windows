@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from antigravity_auto_resume import control, l10n, mcpserver      # noqa: E402
+from antigravity_auto_resume.mcp import panel as mcpui                        # noqa: E402
+from test_mcpui_v063 import declared                                          # noqa: E402
 from test_mcpui_v064 import run_page, say, snapshot                          # noqa: E402
 
 NODE = shutil.which("node")
@@ -195,3 +198,25 @@ class ReadOnlyTests(unittest.TestCase):
         for action in ("callTool(", "fetch(", "compat-refresh", "compat-import"):
             self.assertNotIn(action, body)
         self.assertFalse({"compat-refresh", "compat-import"} & {tool["name"] for tool in mcpserver.TOOLS})
+
+    def test_the_card_never_reads_a_count_of_reports(self):
+        """What others report never reaches the panel (the MCP summary leaves it out), and the card does not look for
+        it either - it points to the Dashboard instead."""
+        card = mcpui._SCRIPT[mcpui._SCRIPT.index("function renderCompatibility("):]
+        card = card[:card.index("\nfunction ", 1)]
+        self.assertIsNone(re.search(r"\bview\s*(?:\.\s*reported\b|\[\s*['\"]reported)", card))
+        self.assertIsNone(re.search(r"\.\s*(?:worked|failed|neither|both)\b(?!\s*=)", card))
+        self.assertIn("t('panel.compat_reported'", card)
+
+    def test_the_pointer_is_muted_help_text_with_a_style_of_its_own(self):
+        self.assertEqual(declared(".compat-reported", "margin-top"), "var(--space-m)")
+
+
+class PointerWordingTests(unittest.TestCase):
+    def test_the_pointer_names_the_row_in_the_words_the_dashboard_uses(self):
+        """One wording: the sentence carries the row's own label, compat.reported, word for word in every language,
+        so a person looking for it on the Dashboard finds the name they were given."""
+        for locale in l10n.LOCALES:
+            words = l10n._read(locale)
+            with self.subTest(locale):
+                self.assertIn(words["compat.reported"], words["panel.compat_reported"])

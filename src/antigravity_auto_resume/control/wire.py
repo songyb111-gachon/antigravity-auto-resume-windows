@@ -255,7 +255,10 @@ class DesktopCompatRefresh(TypedDict):
     compatibility: DesktopView
 
 
-OwnReportEngine = TypedDict("OwnReportEngine", {"current": str, "from": str, "agy": str | None})
+# Which Antigravity Desktop version the Dashboard's own compatibility report says is in use now, and where it was read:
+# `from` is `desktop_view` (the Desktop's own file version) or `log` (the last compatibility line of the log). Written
+# in the functional form because `from` is a Python keyword.
+OwnReportEngine = TypedDict("OwnReportEngine", {"current": str, "from": str})
 
 
 class OwnReportVersion(TypedDict):

@@ -55,9 +55,10 @@ def dialogs() -> list:
 
 class DialogIconTests(unittest.TestCase):
     def test_the_sources_make_dialogs_at_all(self):
-        # The scan is not vacuous: the Dashboard and the advanced page build twelve between them (fourteen until the
-        # own compatibility report's dialog left with Codex's registry and the several-homes card with its dialog).
-        self.assertGreaterEqual(len(dialogs()), 12)
+        # The scan is not vacuous: the Dashboard, the Settings window and the advanced page build thirteen between them,
+        # the own compatibility report's among them (fourteen in v0.6.26, before the several-homes card's dialog went
+        # with that setting).
+        self.assertGreaterEqual(len(dialogs()), 13)
 
     def test_every_dialog_takes_its_title_bar_from_the_one_place_that_hides_the_icon(self):
         for source, line, name, after in dialogs():

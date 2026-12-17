@@ -12,6 +12,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import frozen_registry
 from antigravity_auto_resume.compat import desktopdata, reported
 from antigravity_auto_resume.domain.vocabulary import BundledState, CompatState, ReportedState
 
@@ -58,6 +59,18 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(document["format"], reported.FORMAT)
         self.assertEqual(document["versions"], [])
         self.assertNotIn("codex", json.dumps(document).lower())
+
+    def test_the_frozen_stand_in_is_read_instead_of_the_live_file_by_whoever_freezes(self):
+        """The pictures and the tests of behaviour read sample counts for the Desktop they describe, so a report
+        filed later cannot make one stale (tests/frozen_registry.py); the live file is held by the tests above."""
+        self.assertEqual(held(frozen_registry.REPORTED_DESKTOP), [])
+        self.assertEqual(reported.BUNDLED, COUNTS)
+        with frozen_registry.frozen():
+            self.assertEqual(reported.BUNDLED, frozen_registry.REPORTED_DESKTOP)
+            found = reported.lookup("2.38.0")
+        self.assertEqual((found["state"], found["reports"], found["worked"], found["failed"]),
+                         (ReportedState.REPORTED, 5, 3, 1))
+        self.assertEqual(reported.BUNDLED, COUNTS)
 
     def test_counts_and_desktop_compat_never_name_each_other(self):
         counts_text = COUNTS.read_text(encoding="utf-8")

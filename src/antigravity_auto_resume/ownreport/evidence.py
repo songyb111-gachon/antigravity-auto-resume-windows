@@ -43,8 +43,11 @@ CATEGORIES = frozenset(str(word) for word in words.FailureCategory)
 STATES = frozenset(str(word) for word in words.RecordState)
 REASONS = frozenset(str(word) for word in words.ReasonCode)
 TURN_STATUSES = frozenset(str(word) for word in words.TurnStatus)
-# Capabilities required to clear the send gate before any capability can reach VERIFIED.
+# Capabilities required to clear the send gate before any capability can reach VERIFIED (the registry's send gate in v0.6.26).
 GATE = (str(Capability.ENGINE_PRESENT), str(Capability.EXACT_THREAD_RECOVERY))
+# What the Desktop compatibility word alone vouches for: the engine is there and may be sent to (engine_compatible).
+# Nothing in the product's data says anything of the relay or of one conversation, so it covers no other capability.
+VOUCHED = (str(Capability.ENGINE_PRESENT),)
 # An outcome the product observed; `outcome_unverified` says it could not observe one.
 OUTCOMES = frozenset(machine.OUTCOMES) - {str(words.RecordState.OUTCOME_UNVERIFIED)}
 # Gate words only an edition's plug writes, at any gate but consent (domain/gates.py, HELD and PLUGGED).
@@ -80,7 +83,7 @@ def known(value, vocabulary):
 
 
 def canonical_version(value):
-    """Antigravity Desktop (or agy) version in desktopdata.VERSION_KEY spelling, or None."""
+    """Antigravity Desktop version in desktopdata.VERSION_KEY spelling (an `Antigravity ` prefix is dropped), or None."""
     if not isinstance(value, str):
         return None
     version = value.strip()
@@ -124,6 +127,9 @@ def _settled(row):
 # False missed, None not exercised.
 EXERCISED = {
     str(Capability.USAGE_LIMIT_DETECTION): lambda r: True if r["category"] == "usage_limit" else None,
+    # Antigravity writes a usage limit only with the reset time its own record carries (antigravity/errors.py,
+    # `quotaResetTimeStamp`), and limit_type is always "unknown": the engine-specific prefix v0.6.26 asked of limit_type
+    # (the reset came from the engine's own hint, not a guess) has no counterpart, so the reset time alone confirms.
     str(Capability.USAGE_RESET_HINT): lambda r: bool(moment(r["reset_at"])) if r["category"] == "usage_limit" else None,
     str(Capability.ENGINE_PRESENT): lambda r: gate_passed(r, "engine_compatible") if r["gate_eval"] else None,
     str(Capability.PROJECTION_FRESHNESS): lambda r: gate_passed(r, "identity") if r["gate_eval"] else None,
@@ -281,7 +287,7 @@ def body(version, rows, lines, current_checks, progress) -> dict:
     the capability names locally checked for the version currently in use (or None); `progress` each
     record's progress counts or None, in the order of `rows`."""
     reports = [(when, text) for when, text in lines if passes_checks(text, version)]
-    checked = set(GATE) if reports else set()
+    checked = set(VOUCHED) if reports else set()
     if current_checks:
         checked |= {name for name in current_checks if name in EXERCISED}
 

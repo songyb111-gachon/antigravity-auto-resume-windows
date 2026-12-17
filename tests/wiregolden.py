@@ -276,14 +276,13 @@ def _no_desktop(_workspace):
     """No Antigravity Desktop executable found, regardless of what runs on the test PC."""
     from antigravity_auto_resume.compat import probes
 
-    with patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)), \
-            patch.object(probes, "agy_version", return_value=None):
+    with patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)):
         yield
 
 
 @contextmanager
 def _own_report_pinned(workspace):
-    """The Desktop version, agy version, Windows build and product version pinned for the own-report golden,
+    """The Desktop version, Windows build and product version pinned for the own-report golden,
     plus a matching compatibility log line in the scratch installation's log."""
     import calendar
     import time
@@ -302,8 +301,7 @@ def _own_report_pinned(workspace):
             patch.object(document.config, "version", return_value="0.0.0"), \
             patch.object(evidence.time, "mktime", side_effect=calendar.timegm), \
             patch.object(probes, "find_desktop", return_value=running), \
-            patch.object(probes, "desktop_version", return_value="2.38.0"), \
-            patch.object(probes, "agy_version", return_value=None):
+            patch.object(probes, "desktop_version", return_value="2.38.0"):
         yield
 
 

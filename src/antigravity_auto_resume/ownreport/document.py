@@ -52,7 +52,7 @@ LEVELS = (CompatState.VERIFIED.value, CompatState.CHECKED.value, None)
 COUNTED = ("worked", "failed", "neither", "both")
 TOP_KEYS = ("format", "recorded_at", "product_version", "windows", "engine", "rule", "counting", "left_out",
             "versions", "note")
-ENGINE_KEYS = ("current", "from", "agy")
+ENGINE_KEYS = ("current", "from")
 LEFT_OUT_KEYS = ("hidden", "another_route", "beyond_reach", "unplaced")
 VERSION_KEYS = ("antigravity_version", "counted", "refusal", "body")
 
@@ -174,8 +174,7 @@ def assemble(found, *, product_version=None, windows=None, now=None) -> dict:
         "recorded_at": evidence.iso(now),
         "product_version": product_version,
         "windows": windows,
-        "engine": {"current": found["engine"]["current"], "from": found["engine"]["from"],
-                   "agy": found["engine"].get("agy")},
+        "engine": {"current": found["engine"]["current"], "from": found["engine"]["from"]},
         "rule": RULE,
         "counting": COUNTING,
         "left_out": {key: found["left_out"][key] for key in LEFT_OUT_KEYS},
@@ -207,8 +206,6 @@ def check(document) -> bytes:
     if not isinstance(engine["current"], str) or not evidence.VERSION.match(engine["current"]):
         raise DocumentError("engine.current is not an Antigravity Desktop version")
     word(engine["from"], {"desktop_view", "log"}, "engine.from")
-    if engine["agy"] is not None and (not isinstance(engine["agy"], str) or not evidence.VERSION.match(engine["agy"])):
-        raise DocumentError("engine.agy is not an agy version")
     left = document["left_out"]
     keys(left, LEFT_OUT_KEYS, "left_out")
     for name in ("hidden", "another_route", "beyond_reach"):

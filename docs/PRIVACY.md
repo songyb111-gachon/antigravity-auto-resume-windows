@@ -76,9 +76,17 @@ footnote. There are four kinds, and they are genuinely different:
   is valid compatibility data, and that data can only make the watcher more careful. It happens only
   when you ask for it, with one of those buttons or those commands; the watcher never asks, and
   Antigravity cannot.
-- **Nothing for reports.** This product sends no report of its own: **Diagnostics > Export
-  diagnostics...** writes a redacted diagnostics bundle when you ask for it, and never sends it.
-  <!-- TODO(port): v0.6.26 also had a Compatibility report from this PC dialog, showed community counts (data/reported.json), and pointed at codex-compat-reporter; those stay out of the standard edition for now (DECISIONS 2026-12-14), and whether community reporting returns for Antigravity is not decided. -->
+- **Nothing for reports.** This product sends no report of its own. **Diagnostics > Compatibility
+  report from this PC...** writes, when you ask, a report of how recoveries on this PC went, from
+  this product's own records - counts, states and times per Antigravity Desktop version, with no
+  conversation text, no ids, no paths and no names - and shows it whole with its SHA-256, so you
+  can read exactly what it says. It is written to the window and nowhere else, and nothing sends it;
+  what you do with it is up to you. **Diagnostics > Export diagnostics...** writes a redacted
+  diagnostics bundle when you ask for it, with a copy of that report in it, and never sends it.
+  The Reported by others line next to the Desktop version is a count of the reports other people
+  filed for that exact version. It is not fetched: the counts are a file that comes with the
+  release (`data/reported.json`), the refresh above never carries it, and this release ships it
+  with no reports in it. It changes nothing this product does.
 
 **There is no automatic update check, and no automatic compatibility refresh.** Nothing polls,
 nothing checks on a schedule, and nothing checks when the window opens or when the watcher starts.

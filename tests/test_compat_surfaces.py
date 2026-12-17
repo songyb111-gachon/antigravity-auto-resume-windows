@@ -262,6 +262,176 @@ class DiagnosticsTests(Home):
         self.assertNotIn(str(self.paths.home), text)
         self.assertNotIn(str(self.desktop), text)
 
+def counts_file(folder, *entries) -> Path:
+    """A counts file of Reported's own format, in `folder`, holding `entries` (version, worked, failed, neither,
+    both); the reports each adds up to follow from the counting rule."""
+    from antigravity_auto_resume.compat import reported
+    versions = [{"version": version, "reports": worked + failed - both + neither, "worked": worked,
+                 "failed": failed, "neither": neither, "both": both}
+                for version, worked, failed, neither, both in entries]
+    path = Path(folder) / ("reported-%d.json" % len(list(Path(folder).glob("reported-*.json"))))
+    path.write_text(json.dumps({"format": reported.FORMAT, "versions": versions}), encoding="utf-8")
+    return path
+
+
+def keys_anywhere(value) -> set:
+    """Every key of every object in a parsed JSON value."""
+    if isinstance(value, dict):
+        return set(value).union(*(keys_anywhere(item) for item in value.values()))
+    if isinstance(value, list):
+        return set().union(*(keys_anywhere(item) for item in value))
+    return set()
+
+
+def leaves_anywhere(value) -> list:
+    """Every value in a parsed JSON value that is neither an object nor a list."""
+    if isinstance(value, dict):
+        return [leaf for item in value.values() for leaf in leaves_anywhere(item)]
+    if isinstance(value, list):
+        return [leaf for item in value for leaf in leaves_anywhere(item)]
+    return [value]
+
+
+class ReportedTests(Home):
+    """What others report, beside the Desktop version: on every view a person reads - the bridge's, the command
+    line's, the diagnostics bundle's - and never in what a model reads. The Desktop's version is pinned the way a
+    picture's capture pins it (compat/views.py STILL_DESKTOP), so no Desktop on this PC is asked."""
+
+    VERSION = "2.38.0"
+
+    def setUp(self):
+        super().setUp()
+        from antigravity_auto_resume.compat import reported, views
+        self.reported = reported
+        self.control = control.Control(self.paths)
+        for name, value in (("watcher_running", True), ("startup_enabled", False)):
+            guard = patch.object(control.Control, name, return_value=value)
+            guard.start()
+            self.addCleanup(guard.stop)
+        pin = patch.dict(os.environ, {views.STILL_DESKTOP: self.VERSION})
+        pin.start()
+        self.addCleanup(pin.stop)
+        self.folder = self.root / "counts"
+        self.folder.mkdir()
+        self.addCleanup(CommandLineTests._reset_logging)
+
+    def counts(self, *entries):
+        """Reported's counts are `entries` for as long as the test runs."""
+        guard = patch.object(self.reported, "BUNDLED", counts_file(self.folder, *entries))
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    def view(self, **payload):
+        return controlcli.dispatch(self.control, "compatibility", payload)["compatibility"]
+
+    def cli(self, *argv):
+        from antigravity_auto_resume import cli
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["--home", str(self.paths.home), "--quiet", *argv])
+        return code, out.getvalue()
+
+    def test_a_view_carries_the_counts_of_its_exact_version(self):
+        self.counts((self.VERSION, 2, 1, 0, 1), ("2.37.0", 9, 9, 9, 0))
+        view = self.view()
+        self.assertEqual(view["version"], self.VERSION)
+        self.assertEqual(view["reported"], {"state": "reported", "reports": 2, "worked": 2, "failed": 1,
+                                            "neither": 0, "both": 1})
+        self.assertEqual(self.view(live=True)["reported"], view["reported"], "a live request says the same")
+
+    def test_each_state_it_can_be_in(self):
+        self.counts(("2.37.0", 1, 0, 0, 0))
+        self.assertEqual(self.view()["reported"]["state"], "none_yet", "counts, but none for this version")
+        broken = self.folder / "broken.json"
+        broken.write_bytes(b'{"format": "antigravity-auto-resume-reported/1", "versions": [{"version": 7}]}')
+        with patch.object(self.reported, "BUNDLED", broken):
+            self.assertEqual(self.view()["reported"]["state"], "rejected")
+        with patch.object(self.reported, "BUNDLED", self.folder / "absent.json"):
+            self.assertEqual(self.view()["reported"]["state"], "unavailable")
+
+    def test_a_view_that_names_no_version_is_unavailable_whatever_is_filed(self):
+        """No Desktop found: no version to look up, so `unavailable` with no counts - as the window says "-" for the
+        version then - however many reports name some other version."""
+        from antigravity_auto_resume.compat import probes, views
+        self.counts((self.VERSION, 5, 5, 0, 5))
+        with patch.dict(os.environ, {views.STILL_DESKTOP: ""}), \
+             patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)):
+            view = self.view()
+        self.assertIsNone(view["version"])
+        self.assertEqual(view["reported"], dict.fromkeys(view["reported"], 0) | {"state": "unavailable"})
+
+    def test_a_model_is_never_handed_it(self):
+        """get_status carries the summary, codes only, with the same keys as before: no key anywhere in the reply is
+        `reported`, and no count of anyone's reports is in it. The counts are looked for as values and inside every
+        string, never as digits of the whole reply (a clock reading holds "333" by chance)."""
+        self.counts((self.VERSION, 777, 555, 333, 111))
+        line = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": "get_status", "arguments": {}}}) + "\n"
+        out = io.StringIO()
+        mcpserver.Server(self.control, io.StringIO(line), out).serve()
+        status = json.loads(out.getvalue())["result"]["structuredContent"]
+        self.assertNotIn("reported", keys_anywhere(status))
+        self.assertEqual(set(status["watcher"]["compatibility"]), {
+            "home_found", "relay", "relay_reachable", "app", "version", "version_source", "agy_found",
+            "compatibility", "compatibility_data"})
+        for leaf in leaves_anywhere(status):
+            if isinstance(leaf, (int, float)) and not isinstance(leaf, bool):
+                self.assertNotIn(leaf, (777, 555, 333, 111))
+            elif isinstance(leaf, str):
+                for count in ("777", "555", "333", "111"):
+                    self.assertNotIn(count, leaf)
+
+    def test_the_diagnostics_bundle_carries_it_with_no_binding(self):
+        self.counts((self.VERSION, 2, 0, 1, 0))
+        with patch.object(diagnostics, "_installation", return_value={}):
+            bundle = diagnostics.collect(self.control)
+        self.assertEqual(bundle["compatibility"]["reported"]["state"], "reported")
+        self.assertNotIn("home", bundle["compatibility"])
+
+    def test_compat_and_doctor_say_what_others_report_and_decide_nothing_by_it(self):
+        """One line beside the version, saying it is others' reports and changes nothing - and it does not: every
+        other line, and the exit code, are the same whatever the counts claim."""
+        said = {}
+        for name, entries in (("none_yet", ()), ("worked", ((self.VERSION, 1000, 0, 0, 0),)),
+                              ("failed", ((self.VERSION, 0, 1000, 0, 0),)), ("both", ((self.VERSION, 3, 2, 1, 1),))):
+            with patch.object(self.reported, "BUNDLED", counts_file(self.folder, *entries)):
+                said[name] = (self.cli("doctor"), self.cli("compat"))
+        lines = {name: [line for line in doctor[1].splitlines() + compat_[1].splitlines()
+                        if line.startswith("reported ")] for name, (doctor, compat_) in said.items()}
+        self.assertEqual(lines["none_yet"], ["reported         : none yet (others' reports; changes nothing)"] * 2)
+        self.assertEqual(lines["failed"], ["reported         : worked 0, failed 1000, neither 0 "
+                                           "(others' reports; changes nothing)"] * 2)
+        self.assertEqual(lines["both"], ["reported         : worked 3, failed 2, neither 1, counted in both 1 "
+                                         "(others' reports; changes nothing)"] * 2)
+        rest = {name: ([line for line in doctor[1].splitlines() if not line.startswith("reported ")], doctor[0],
+                       [line for line in compat_[1].splitlines() if not line.startswith("reported ")], compat_[0])
+                for name, (doctor, compat_) in said.items()}
+        for name in ("worked", "failed", "both"):
+            self.assertEqual(rest[name], rest["none_yet"], name)
+
+    def test_the_reported_line_says_the_dashboards_words_in_every_state(self):
+        """One wording: the command line says what the Dashboard's row says - "could not be read" for counts that
+        could not be read, with the same qualifier as the counts, and "-" where there is no version - never words
+        of its own."""
+        from antigravity_auto_resume.compat import probes, views
+
+        def reported_lines(out):
+            return [line for line in out.splitlines() if line.startswith("reported ")]
+
+        with patch.dict(os.environ, {views.STILL_DESKTOP: ""}), \
+             patch.object(probes, "find_desktop", return_value=probes.DesktopFound(None, probes.NONE)), \
+             patch.object(self.reported, "BUNDLED", counts_file(self.folder, (self.VERSION, 1, 0, 0, 0))):
+            self.assertEqual(reported_lines(self.cli("compat")[1]), ["reported         : -"])
+        unreadable = self.folder / "reported-unreadable.json"
+        unreadable.write_text("{}", encoding="utf-8")
+        with patch.object(self.reported, "BUNDLED", unreadable):
+            self.assertEqual(reported_lines(self.cli("compat")[1]),
+                             ["reported         : could not be read (others' reports; changes nothing)"])
+        english = json.loads((ROOT / "src" / "antigravity_auto_resume" / "locales" / "en.json")
+                             .read_text(encoding="utf-8"))
+        self.assertEqual((english["compat.reported.rejected"], english["compat.reported.none_yet"]),
+                         ("could not be read", "none yet"))
+
 
 class NetworkTests(unittest.TestCase):
     def test_the_compatibility_modules_import_no_networking_module(self):

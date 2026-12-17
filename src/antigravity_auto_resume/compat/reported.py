@@ -127,11 +127,7 @@ def read(path=None):
 
     Parsed once per version of the file: a reader that asks on every poll pays a stat, not a
     parse, so the v0.6.9 lag work does not come back through here."""
-    path = Path(BUNDLED if path is None else path)
-    if path.is_symlink():
-        return BundledState.REJECTED, {}
-    if not path.exists():
-        return BundledState.MISSING, {}
+    path = BUNDLED if path is None else path
     key, stamp = str(path), desktopdata._stamp(path)
     if stamp is None:
         return BundledState.MISSING, {}
