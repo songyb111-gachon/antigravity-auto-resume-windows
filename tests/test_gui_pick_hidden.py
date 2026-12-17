@@ -142,7 +142,8 @@ class SourceTests(unittest.TestCase):
     def test_the_pick_follows_its_run_until_it_has_ended(self):
         pick = body("InstallPick")
         first = pick.index("window.ShowDialog(this);")
-        loop = pick.index("while (window.Running && !window.IsDisposed)")
+        # Until the window was closed, not only while its run goes on: its finished page stays as well.
+        loop = pick.index("while (!window.Shut && !window.IsDisposed && !IsDisposed)")
         self.assertLess(first, loop)
         again = pick[loop:pick.index("updatingHere = false;")]
         self.assertIn("if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;", again)
@@ -151,8 +152,9 @@ class SourceTests(unittest.TestCase):
 
     def test_the_window_is_not_hidden_with_its_owner_while_it_runs(self):
         window = guiscan.type_body("InstallerWindow", "gui/InstallerWindow.cs")
-        self.assertIn("if (m.Msg == WM_SHOWWINDOW && running && m.WParam == IntPtr.Zero && m.LParam.ToInt64() == SW_PARENTCLOSING)",
-                      window)
+        # And on the finished page of a run the Dashboard waits on (Modal).
+        self.assertIn("if (m.Msg == WM_SHOWWINDOW && (running || Modal) && m.WParam == IntPtr.Zero &&", window)
+        self.assertIn("m.LParam.ToInt64() == SW_PARENTCLOSING)", window)
         post = guiscan.member_body("InstallerWindow", "Post")
         self.assertIn("waiting.Add(action);", post)
         self.assertIn("foreach (MethodInvoker action in told) BeginInvoke(action);",
