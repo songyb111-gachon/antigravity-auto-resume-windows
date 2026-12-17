@@ -5,11 +5,9 @@ do more than this one. This file says what they say about themselves, how this p
 which of their choices it refuses on purpose. It is here because a reader deciding between them
 deserves an accurate map.
 
-The projects below were read on 2026-12-11, from their READMEs and design notes only: nothing was
-downloaded or run. Each line says what that project says about itself, not what was observed of it.
-
-<!-- TODO(port): re-read every project in the table below before the first final release, and update the
-date above (plans/TARGET.md "Existing public projects by others" holds them as leads, not facts). -->
+The projects below were read on 2026-12-11 and looked at again on 2026-12-18 (one of them had changed
+since, and was read again), from their READMEs and design notes only: nothing was downloaded or run.
+Each line says what that project says about itself, not what was observed of it.
 
 The product comes in two editions, built from one repository. The first release publishes the
 **standard** edition alone, and every *this project* below means it. The **advanced** edition adds
@@ -26,7 +24,7 @@ project has ruled out, which is worth being explicit about rather than quiet abo
 | --- | --- | --- |
 | [`Vadson159/Antigravity_Auto-Resume`](https://github.com/Vadson159/Antigravity_Auto-Resume) | A Node plugin for the Antigravity 2.0 app: a resident sidecar that schedules continuations and sends them with the app's `agentapi send-message`, for background tabs and conversations in other projects too | The closest to this one, and the same send route: a sidecar the app runs, packaged as an Antigravity plugin. It reads the remaining quota from inside its sidecar through the app's language server, and parses the reset time from error text; it also offers an optional in-chat check box through the app's DevTools port. This project uses that token for nothing but the one send, reads the reset time only from the app's own quota-stop record, and never opens a DevTools port |
 | [`ZhangShuo-Master/Agent-auto-resume-windows`](https://github.com/ZhangShuo-Master/Agent-auto-resume-windows) | A Python resumer for the Antigravity 2.0 app and `agy` on Windows | Reaches desktop conversations through the language server's undocumented interface, with the security token it reads from a file in the app's data folder, and continues `agy`'s own conversations through `agy`. This project never reads that token or that file, never calls a private interface and never runs `agy` to reach a conversation |
-| [`saaranshM/unsnooze`](https://github.com/saaranshM/unsnooze) | A cross-platform resumer for many agents across tmux, Zellij and VS Code, `agy` among them | Covers the `agy` CLI, not desktop conversations. It resumes by typing into a live terminal pane, or by starting `agy` on the conversation. This project does not simulate input anywhere and continues a desktop conversation through the app's own command |
+| [`saaranshM/unsnooze`](https://github.com/saaranshM/unsnooze) | A cross-platform resumer for many agents across tmux, Zellij, VS Code and some desktop apps, `agy` among them | Covers the `agy` CLI (marked experimental), not conversations of the Antigravity desktop app. It resumes by typing into a live terminal pane, or by starting `agy` on the conversation. This project does not simulate input anywhere and continues a desktop conversation through the app's own command |
 | [`hudiohizari/antigravity-switcher`](https://github.com/hudiohizari/antigravity-switcher) | Account rotation across the Antigravity app, IDE and CLI, re-sending prompts after a restart | Its purpose is to get around a quota by switching accounts, and it stores accounts and tokens. This project does neither (see *Rejected*) |
 | [`Caui5/Quota-Prism`](https://github.com/Caui5/Quota-Prism) | Quota tracking and continuation for `agy`, through the CLI's quota interface | The CLI rather than the desktop app; its README says the full cycle has not been tested end to end |
 | [`ziffan/auto-continue-cli-agent`](https://github.com/ziffan/auto-continue-cli-agent) | A CLI supervisor that continues `agy` sessions (archived) | The CLI rather than the desktop app, and no longer maintained |
