@@ -611,7 +611,9 @@ class BridgeTests(ControlTestCase):
             # every other one left to wait as it was. It can only reduce what runs; nothing is sent.
             "rescan",
             # v0.6.17: Diagnostics' read of whether the watcher and the bridge run inside another app - nothing sent.
-            "host-app"]))
+            "host-app",
+            # Diagnostics' compatibility report from this PC's own records - read only, sent nowhere.
+            "own-report"]))
 
     def test_serve_answers_every_line_with_exactly_one_line(self):
         requests = "\n".join([

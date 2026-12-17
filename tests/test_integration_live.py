@@ -21,6 +21,7 @@ import sqlite3
 import sys
 import tempfile
 import time
+import traceback
 import unittest
 from unittest.mock import patch
 
@@ -180,9 +181,8 @@ class ScratchHomeTests(ReadOnlyChecks, unittest.TestCase):
             db.execute("DROP TABLE conversation_summaries")
         with self.assertRaises(AssertionError) as failed:
             self.test_the_history_lists_conversations_by_id()
-        said = str(failed.exception)
+        said = "".join(traceback.format_exception(failed.exception))     # all that unittest prints of it
         self.assertIn("the history could not be read", said)
-        self.assertIsNone(failed.exception.__context__, "the reader's own error is not printed with it")
         for private in (self.private, str(self.home), "conversation_summaries"):
             self.assertNotIn(private, said)
 

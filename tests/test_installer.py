@@ -81,6 +81,14 @@ class PackagingTests(unittest.TestCase):
         for name in ("Install.cmd", "Uninstall.cmd", "install.ps1", "README.txt"):
             self.assertTrue((INSTALL_DIR / name).is_file(), name)
 
+    def test_the_readme_is_about_antigravity(self):
+        text = " ".join((INSTALL_DIR / "README.txt").read_text(encoding="utf-8").split())
+        for said in ("The Google Antigravity 2.0 desktop app, run at least once", "open auto resume settings",
+                     "Close Antigravity before you update, repair or uninstall."):
+            self.assertIn(said, text)
+        for name in ("codex", "chatgpt", "openai"):
+            self.assertNotIn(name, text.lower())
+
     def test_batch_files_use_windows_line_endings(self):
         for name in ("Install.cmd", "Uninstall.cmd"):
             data = (INSTALL_DIR / name).read_bytes()

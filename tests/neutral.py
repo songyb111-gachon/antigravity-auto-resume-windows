@@ -142,6 +142,8 @@ NOT_SCENARIOS = {
     "test_plug_record_pause_keeps": "drives the engine over codexsim homes with a plug that marks a record "
                                     "pause_keeps (v0.6.23, the in-app chat's) - a Pause v0.6.10's engine always "
                                     "took back, so its calls cannot be the tag's",
+    "test_without_agy": "tests which stops go on without a live quota reading, over two-pool usage answers the neutral "
+                        "comparison never gives (domain/pools.py), and that the product says so",
     "test_schema_v6_pools": "tests Schema 6 strict two-pool engine isolation over Antigravity store homes "
                             "and migration from Schema 5",
 }

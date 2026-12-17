@@ -112,7 +112,10 @@ class OneHomeForTheSqlTests(unittest.TestCase):
     # one question of its own - it belongs with the reader, and goes there when `compat/` is
     # built (step 11 of the plan), not before.
     ALLOWED = {"antigravity_auto_resume/codex/history.py": "everything asked of Codex",
-               "antigravity_auto_resume/antigravity/history.py": "read-only reader for Antigravity's conversation SQLite databases (A-M1)"}
+               "antigravity_auto_resume/antigravity/history.py": "read-only reader for Antigravity's conversation SQLite databases (A-M1)",
+               # This PC's own compatibility report reads the product's own state read-only - never through the Store,
+               # which makes its folder and opens it writable.
+               "antigravity_auto_resume/ownreport/reading.py": "the compatibility report's read-only look at the state"}
 
     def test_only_the_modules_that_own_a_database_hold_sql(self):
         found = self.modules_with_sql()
