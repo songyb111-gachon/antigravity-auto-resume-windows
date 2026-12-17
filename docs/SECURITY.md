@@ -100,7 +100,7 @@ notifications display it, and Windows keeps them in its notification history.
 
 The send itself makes Antigravity write the new turn into its own records, as any turn you start
 does. The plugin's passive `Stop` hook, which Antigravity runs when a turn stops, discards what it
-is given and records only a wake hint in this product's own folder.
+is given and records only the word *stop* and the time in this product's own folder, which nothing in this version reads.
 
 **Writes** at install time, for the current user only and never system-wide: a Start Menu
 shortcut, a shortcut on the Desktop only if you asked for one, the sign-in autostart value unless
@@ -325,8 +325,9 @@ edition](#the-advanced-edition).
   continuations a day stays a constant of the engine, not a setting; jitter and a named Retry-After only
   lengthen a wait, and the time ceiling only stops a task sooner. The task-changed guard reads a
   folder's `.git/HEAD` as a file - git is never started - and never a share path, and keeps only a
-  digest (on Antigravity, the task-changed guard currently reads no fingerprint yet and holds
-  nothing). The context-cost guard reads integer `input_tokens`, `output_tokens` and
+  digest (on Antigravity it hashes the model of the conversation's newest turn and that
+  `.git/HEAD`; the approval mode is not part of it, because Antigravity does not record one).
+  The context-cost guard reads integer `input_tokens`, `output_tokens` and
   `cache_read_tokens` from `transcript_full.jsonl` when an interruption is detected and keeps only
   the sum. A guard's hold is a hold like any other: the claim and the last look before the send refuse it, and
   only Let it continue, bound to the exact record, lets it go. Each is off by default.
@@ -573,8 +574,8 @@ edition](#the-advanced-edition).
 
 ## The advanced edition
 
-The first release does not carry the advanced edition; it follows once each of its capabilities is
-judged again for Antigravity. What this section says holds for its code as this tree builds it.
+The first release does not carry the advanced edition; it is planned for v0.1.1 ([roadmap](ROADMAP.md)),
+once each of its capabilities is judged again for Antigravity. What this section says holds for its code as this tree builds it.
 
 The advanced edition is the standard edition plus capabilities that each depart,
 on purpose, from at least one of the standards the standard edition keeps, and each one's
@@ -601,8 +602,9 @@ deletes the settings. Turning the feature off stops every switch, with one excep
 not finish is still undone - the account signed in before it is put back - and nothing else is switched.
 A change to the standard edition, which shows no such card, keeps the saved accounts - sealed, and unused by that
 edition - and the setup window says so first; it offers a box, off unless ticked, to delete them with the change.
-<!-- TODO(port): this feature was built for the sign-in file of the app this product was ported from; it has no
-Antigravity form, and the standard edition reads no Antigravity sign-in. Re-judge before the advanced edition ships. -->
+This feature was built for the sign-in file of the app this product was ported from. It has no Antigravity
+form, and the standard edition reads no Antigravity sign-in. It is judged again before the advanced edition
+ships.
 
 **How the two editions are kept apart.**
 
@@ -665,11 +667,11 @@ Antigravity form, and the standard edition reads no Antigravity sign-in. Re-judg
 
 **What each does, once it is on.**
 
-<!-- TODO(port): v0.6.26's capabilities that act on the target app (starting the watcher with the app, the
-marker-free and goal continuations, stopping near a limit, opening the app on a notice, running, compacting or
-changing the model of a conversation, reset credits, the usage meter and messages at a reset) were built for the app
-this product was ported from. Each is judged again for Antigravity, and described here, before the advanced edition
-ships. Only the capabilities below, which do not act on the app, are described now. -->
+v0.6.26's capabilities that act on the target app - starting the watcher with the app, the marker-free and
+goal continuations, stopping near a limit, opening the app on a notice, running, compacting or changing the model
+of a conversation, reset credits, the usage meter and messages at a reset - were built for the app this product was
+ported from. Each is judged again for Antigravity, and described here, before the advanced edition ships. Only the
+capabilities below, which do not act on the app, are described now.
 
 **The compatibility report** is an action: core never asks it anything, and it sends nothing to a
 conversation. Writing it reads this PC's records read-only, and saving never writes over a file.
@@ -709,8 +711,7 @@ word of a conversation. Addresses, tokens and passwords are kept in Windows Cred
 diagnostics or a bridge answer. At most 30 notices an hour across channels, three tries each,
 dropped after seven days; twenty refusals in a day switch a channel off. Paused, nothing is written,
 sent or read. The status feed's words are shown, never read by any decision.
-<!-- TODO(port): the status feed still reads the status page of the service the base was built for; its Antigravity
-source is not settled. -->
+The status feed reads the status page of the service the base was built for; it has no Antigravity source yet.
 
 **The resident courier and the loopback API** (each off until a person turns it on). The same program with
 `--serve`, kept running by the watcher while the status server is on: at most three restarts an hour, then its card says
@@ -758,8 +759,8 @@ bridge, with a conversation id where they give one. No MCP tool reaches it, and 
 it nowhere. Some measurements only read; others act in the conversation they are pointed at - they
 send words this product wrote, start or stop a turn, or change the app's state. Each is run only by
 hand, on a throwaway conversation.
-<!-- TODO(port): the harness's measurements were written for the app this product was ported from; which ones exist
-for Antigravity, and what each does, is described here once they are re-written. -->
+The harness's measurements were written for the app this product was ported from. Which ones exist for
+Antigravity, and what each does, is described here once they are re-written.
 
 Without a conversation id, the calls carry a placeholder id that is no one's. A record is written
 only into a source checkout's `docs/evidence/live/`, and holds booleans, counts and closed words
@@ -980,7 +981,7 @@ the named-object check was measured against a real low-integrity process.
 The parts the port added - the reader of Antigravity's data, the send relay and the plugin - are
 held by their own tests; the relay refuses a request that is not bound to its identity and to
 Antigravity's data folder.
-<!-- TODO(port): no adversarial review of the port's own parts has been recorded yet. -->
+No adversarial review of those parts has been recorded yet.
 
 ## Notable issues found and fixed
 

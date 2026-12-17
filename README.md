@@ -120,6 +120,10 @@ It runs beside an installed Codex Auto Resume and never touches it.
 ## First steps
 
 - There is nothing to set up: the recommended settings are on from the start.
+- To see that it works, open **Start Menu → Antigravity Auto Resume**. Overview should say the watcher is running, and
+  Diagnostics should show the Antigravity Desktop version it found and the relay as on once Antigravity is running.
+  **Show me what happens**, on Diagnostics, plays a made-up recovery that touches no conversation. Nothing else shows
+  until a conversation really stops at its quota.
 - When a conversation stops at its quota, a notification names it, as a card beside the notification
   area (or Windows' own notification where a card must not show). Doing nothing resumes it,
   **Don't resume** cancels only that one, and **Open Dashboard** shows what is waiting.
@@ -194,7 +198,7 @@ anything unclassified is left alone, and whenever it cannot be sure, it waits ra
 reads Antigravity's own local data read-only - the conversation summaries and the conversation's
 step records - and never writes Antigravity's settings. The token Antigravity gives the send relay
 is used only to send, never stored or logged. It never resends a message that may already have been
-delivered. The watcher itself has no network code and nothing is sent to this project: the resumed
+delivered, and it never spends AI credits on its own: a stop about credits or a spending cap is left to you. The watcher itself has no network code and nothing is sent to this project: the resumed
 turn goes out through Antigravity, and you download the release from GitHub.
 [PRIVACY.md](docs/PRIVACY.md) says what is read, stored and sent, and [SECURITY.md](docs/SECURITY.md)
 gives the threat model and how to report a vulnerability.
@@ -203,6 +207,9 @@ gives the threat model and how to report a vulnerability.
 
 - Windows 10/11 and the Google Antigravity 2.0 desktop app, running, with this product's plugin on
   (Antigravity turns it on by default).
+- Optional: Antigravity's `agy` command line, at its default place (`%LOCALAPPDATA%\agy\bin\agy.exe`) or on PATH. It is used only to read the
+  quota (`agy usage --json`). Without it a quota stop is still continued after its reset; a short rate limit, server
+  error or timeout waits for you instead, and Diagnostics says `agy` was not found.
 - No Python for either install route; the installation brings its own runtime. Python 3.13 or newer
   is needed only to run it from a source checkout.
 

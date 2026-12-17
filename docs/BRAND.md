@@ -17,25 +17,25 @@ the red. The greys stay the slate of the icon's tile and rim. (The maintainer, 2
 own colours are the ones the icon was made with.)
 
 Until v0.5.2 the product was green, and each surface carried its own copy of the colours:
-the settings window in C# literals, the Codex panel in a stylesheet, the icon renderer,
+the settings window in C# literals, the settings panel in a stylesheet, the icon renderer,
 the plugin manifest. They had already drifted — the manifest's brand colour and the panel's
 accent agreed with each other and with nothing else.
 
 v0.6.3 kept the palette's idea and changed its material. The Dashboard, the notification-area
-popup and the panel in Codex share one soft visual language: a card is the same material as the
+popup and the panel in Antigravity share one soft visual language: a card is the same material as the
 window behind it, lifted by a small shadow rather than laid on it as a white sheet; a control
 rests on the card; a value sits in a shallow well; a state is a word on a tinted chip; and the
 state dot breathes while the watcher is watching. The flat cards with an accent rail that came
 before are gone.
 
-v0.6.4 made them one material rather than three similar ones. The panel in Codex was the
+v0.6.4 made them one material rather than three similar ones. The panel in Antigravity was the
 reference: its shadows, sizes and control recipes moved into `brand` as data, and the
 Dashboard and the popup now draw the same lifted cards, the same shallow wells and the same
 switches from those numbers. Each surface kept its own text sizes and its own layout. The state
 light kept its shape and got back the colour it had before v0.6.3: cyan whenever the watcher is
 running, with a soft glow, and grey when it is paused or stopped.
 
-v0.6.4 also made them one material in both themes. The panel had always followed Codex into dark;
+v0.6.4 also made them one material in both themes. The panel had always followed its host into dark;
 the Dashboard and the popup now draw the panel's dark theme as well, from the same recipes, when
 Windows or the **Theme** setting asks for it. And it added the two controls the surfaces did not
 yet share: a check box, for picking the items of a list, and a soft scroll bar for the window's
@@ -57,16 +57,16 @@ decisions hold in all three (see [Three designs](#three-designs)).
 
 ## Where a colour comes from
 
-`src/codex_auto_resume/brand/` and nowhere else — and since v0.6.3, every size, radius and
+`src/antigravity_auto_resume/brand/` and nowhere else — and since v0.6.3, every size, radius and
 duration as well.
 
 | Surface | How it gets the palette |
 | --- | --- |
-| The Codex panel | `mcp/panel.py` builds its `:root` block at import from `brand.LIGHT` and `brand.DARK`, `brand.css_scale()` - which also writes the check box's colours for each of its states - and `brand.css_elevation()`, which writes the shadow recipes of both themes as CSS. |
+| The settings panel | `mcp/panel.py` builds its `:root` block at import from `brand.LIGHT` and `brand.DARK`, `brand.css_scale()` - which also writes the check box's colours for each of its states - and `brand.css_elevation()`, which writes the shadow recipes of both themes as CSS. |
 | The Dashboard | `build/make_brand.py` generates `gui/Brand.cs`: every light token as a `Color`, and in the nested class `Brand.Dark` the dark twin of everything that changes with the theme, under the same name - and since v0.6.10 `Brand.Classic` and `Brand.Plain`, each with its own `Dark`, for the two designs with colours of their own, and the design's rules (`Brand.DesignDepth`, `DesignGlow`, `DesignAccentBar`, `DesignRadius`), all of which `Brand.LookOf(design, dark)` answers at once for one design in one theme; the scale, the layout sizes, the shadow recipes and the state light's numbers as constants; and the per-state rules of the state light, the shadows and the check box as small generated methods. `gui/SoftTheme.cs` adopts one theme before the first control is made and reads the brand's colours through one `Tokens` class, the only place a colour is read, from what `Brand.LookOf` answers - so the window's own code never chooses a design's colours by its name, and `tests/test_gui_theme.py` fails if any of it names a design; its `Palette` class is also the one place High Contrast is honoured, and the other soft-control sources draw through both. The generated file is committed, so a contributor with no Python can still read what the window will look like. |
 | The notification-area popup | `ui/popup/` imports `brand` and draws with `brand.palette(theme)`, `brand.card_ground(theme)`, `brand.shadows(recipe, theme)`, the scale, `brand.glow()` and `brand.ease()` directly, in the theme it resolved when it opened - and since v0.6.10 in the design it read with it, which every one of those takes as `design`. The notification card is the popup's card, drawn by the popup's own renderer. |
 | The icon | `assets/make_icon.py` imports the four icon colours and `brand.ICON_SHAPE`, and rasterises with `brand.icon_render()`; the notification-area icon's motion frames come from the same geometry and rasteriser inside the watcher (`ui/tray/`). |
-| The plugin card | `.codex-plugin/plugin.json` carries `brandColor`, checked against `brand.BRAND`. |
+| The plugin card | `plugin/plugin.json` carries `brandColor`, checked against `brand.BRAND`. |
 
 `tests/test_brand.py` regenerates both generated files and compares, so a hand-edit fails
 the suite instead of shipping. It also sweeps every tracked text file for the retired
@@ -129,7 +129,7 @@ accent goes light. Nobody noticed by looking; the assertion did.
 ## The scale
 
 Everything that is not a colour, in device-independent pixels at 96 DPI, so a card in the
-window and a card in Codex round their corners by the same amount.
+window and a card in Antigravity round their corners by the same amount.
 
 | Table | Values | Used for |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ window and a card in Codex round their corners by the same amount.
 | `CAPTION_STROKE` | 1.3 CSS px | The stroke of the caption buttons' glyphs, never thinner than one device pixel where it is drawn. |
 | `SPACING` | 4, 8, 12, 16, 24, 32 (`xs` to `xxl`) | Padding and gaps. |
 | `TYPE` | title 20, heading 14, body 12, small 11 | The popup's and the notification card's type sizes. The Dashboard keeps Windows' message font at its own sizes. |
-| `TYPE_SCALE`, `LINE_HEIGHT`, `TYPE_ROLES` | display 21, title 15, body 14, small 12.5, mono 13 | The panel's type. The native surfaces keep `TYPE`: a notification-area popup and a fixed-size window read better with smaller text than a panel inside Codex. |
+| `TYPE_SCALE`, `LINE_HEIGHT`, `TYPE_ROLES` | display 21, title 15, body 14, small 12.5, mono 13 | The panel's type. The native surfaces keep `TYPE`: a notification-area popup and a fixed-size window read better with smaller text than a panel inside Antigravity. |
 | `LAYOUT` | button 34 high, field 35, switch 40 × 22, check box 18 with 10 to its label, chip 22, a callout padded 10 × 12 with an 18 badge, card padding 16 × 18, page gap 14, and the rest | The sizes of the shared control recipes, taken from the panel. |
 | `SHADOWS` | light card: offset (4, 4), blur 14, `shadow_dark` at 0.55, and offset (−4, −4), blur 14, `shadow_light` at 0.90; control: the same at offset 2, blur 6, `shadow_dark` at 0.45; inset: offset 2, blur 6, inside the edge. Dark card: offset (0, 1), blur 2, `shadow_dark` at 0.70, offset (0, 6), blur 18, at 0.35, and a one-pixel `shadow_light` line at 0.45 inside the top edge; control: offset (0, 1), blur 2, at 0.60; inset: the same inside the edge, at 0.55 | A lifted card, a raised control and a well. Small on purpose: exaggerated embossing is what makes soft interfaces unreadable. |
 | `STATUS_DOT`, `STATUS_FILL`, `GLOW` | dot radius: window 5, popup 4.5, panel 6; one cosine a cycle, taken in light and drawn through gamma 2.2; the dot keeps 35% of its light at the bottom; the glow rides it, reaching 0.6 of the radius at opacity 0.50 | The state light: its size, its colour for each state, its blink and its glow. |
@@ -233,7 +233,7 @@ is running - a record held for a watcher not running counts, whatever the status
 apart said - asks for attention beside a grey `idle` light that does not move; one that runs but is
 not well - an older watcher still owns the state, it has stopped ticking, or the engine is not
 supported or failed its checks here - is amber, and the line under the word says which; then
-paused; then recovering, for anything sent into Codex or being taken back out of it; then
+paused; then recovering, for anything handed to Antigravity to send; then
 checking, once a task's time has come; then waiting; then monitoring. The panel is drawn once, from
 one reading, and until v0.6.10 it had no clock: where the other two said checking it said waiting.
 It reads the page's clock by the same rule now, and wakes when a time a row carries comes, which
@@ -243,7 +243,7 @@ pass. So it says checking for one pass at most - 30 seconds, the watcher's own p
 later of the task's time and the panel's reading, and then waiting again, the row still *due now*;
 past that, what it read no longer says what the watcher is doing. A watcher run slower than its own
 pace is still checking when the panel stops saying so, which says less than is true and never more,
-and a reading Codex keeps and draws again later is known to be old by the watcher's last pass, and
+and a reading Antigravity keeps and draws again later is known to be old by the watcher's last pass, and
 says waiting from the start. What the watcher did arrives with the next reading, as everything on
 the panel does. The notification-area icon and the window's taskbar button keep their own rule, in
 which a failure nobody has seen yet is red; no header shows red.
@@ -334,7 +334,7 @@ button's own rectangle rather than none, and the icon moved there unseen.
 **Theme**, under Settings > Appearance, is *Use system setting*, *Light* or *Dark*. For the
 Dashboard and the popup, *Use system setting* means the app mode Windows is set to - the
 `AppsUseLightTheme` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`,
-where 0 is dark and a missing value is light. For the panel it means Codex's own theme: the page
+where 0 is dark and a missing value is light. For the panel it means Antigravity's own theme: the page
 carries no theme of its own and follows `prefers-color-scheme`, while *Light* and *Dark* stamp its
 root with `data-theme`.
 
@@ -430,7 +430,7 @@ hairline rows in every design.
 cards on a blue-grey canvas, a hairline round each and a 3 px accent bar at its left, and its current
 tab underlined. There was no popup (it came in v0.6.3) and no notification card (v0.6.5), so Classic's
 popup and card are v0.6.2's card language laid on today's layout. Its ten colours in each theme are
-what `git show v0.6.2:src/codex_auto_resume/brand.py` holds, and `tests/test_brand.py` holds its
+what `git show v0.6.2:src/antigravity_auto_resume/brand.py` holds, and `tests/test_brand.py` holds its
 neutrals to that release, so no later change to Soft can move them. Since 2026-12-11 its accent, its
 focus ring and its running light are Soft's, the icon's colours, as its other colours already were
 (the table keeps v0.6.2's for the record):
@@ -462,7 +462,7 @@ its state colours and its words, which are what make it this product rather than
 keyboard's focus is ringed in the ink, and its corners are Windows 11's: 8 px for what stands alone,
 4 px for a control.
 
-**Codex cannot change it.** Like Reduce motion, the Design is set in the Dashboard only:
+**Antigravity cannot change it.** Like Reduce motion, the Design is set in the Dashboard only:
 `update_settings` neither offers nor accepts it, the panel draws in it and never sends it, and
 `restore_default_settings` puts it back to Soft as it puts back every setting. The panel is stamped
 with it (`data-design`) as it is with a theme, and with the stored Reduce motion (`data-motion`). An
@@ -517,7 +517,7 @@ control the keyboard moves to is brought into view with 16 pixels around it, mov
 it can. The bar shows only while there is more than fits, and glides unless motion is reduced. In
 High Contrast the track is Window with a WindowFrame edge and the thumb GrayText, Highlight under
 the pointer, with no shadow. A list's own scroll bar is clipped away behind the soft one. The bar
-is the Dashboard's alone: the popup does not scroll, and the panel scrolls in the page Codex shows
+is the Dashboard's alone: the popup does not scroll, and the panel scrolls in the page Antigravity shows
 it in.
 
 Since v0.6.5 the same holds across a list's bottom. A list's columns share its width at every
@@ -613,7 +613,7 @@ A rounded-square badge in deep blue carrying an open ring with a bright head at 
 end. The ring is the wait; the gap at the top is the interruption; the cyan head is the
 moment it resumes.
 
-`assets/brand/icon.svg` is the vector master and `assets/codex-auto-resume.ico` the Windows
+`assets/brand/icon.svg` is the vector master and `assets/antigravity-auto-resume.ico` the Windows
 raster set, both generated by `assets/make_icon.py` from the same numbers — one geometry, not a
 drawing and a copy of it. Until v0.6.5 those numbers lived in `make_icon.py`; now they are
 `brand.ICON_SHAPE`, with the rasteriser beside them (`brand.icon_render()`), because the watcher
@@ -645,9 +645,9 @@ the ring rather than floating beside it.
   separate tables for a dot's fill and its word's ink. The Statistics chart draws a recovery in the
   accent colour, an outcome the success rate counts as failed in `warning` and one it leaves out in `paused`, and
   the outcome's word beside each bar still names it.
-- **Reported beside the version, never a state.** Since v0.6.10 the Dashboard's Codex
-  compatibility card says what other people report about the Codex version in one line directly
-  under *Codex version*: *Reported by others*, then *worked 3 · failed 1 · neither 1*, the words
+- **Reported beside the version, never a state.** Since v0.6.10 the Dashboard's Antigravity
+  Desktop card says what other people report about the Desktop version in one line directly
+  under *Desktop version*: *Reported by others*, then *worked 3 · failed 1 · neither 1*, the words
   before the numbers so no language needs a plural. The line and its name are both in `muted`, the
   secondary text colour a fact's name has, held to the same 4.5:1 - no chip, no light, no tile, and
   never `success` or `danger`. On that card a chip is a state of the ladder - verified, checked,
@@ -657,12 +657,12 @@ the ring rather than floating beside it.
   name; the popup, the notification card and the icon never show it, because it asks nothing of
   anybody and must never draw attention.
 - **One name for the window.** The window is the Dashboard wherever it is named: in the icon's menu,
-  the popup, the card, the notifications, the panel in Codex and the help under a setting. A
+  the popup, the card, the notifications, the panel in Antigravity and the help under a setting. A
   sentence shown in the Dashboard and in the panel names the surfaces it means rather than saying
   "this window", which is right only where the window is the one saying it; the title bar and the
   Start Menu entry keep the product's name. Until v0.6.10 it was also the Windows Dashboard, the
   Codex Auto Resume window and the settings window, and the icon's menu said Open Codex Auto
-  Resume. A task's switch is **Auto-resume** in the Dashboard, the panel and the popup, which
+  Resume (in Codex Auto Resume, the program this one was converted from). A task's switch is **Auto-resume** in the Dashboard, the panel and the popup, which
   offered it as two longer sentences of its own; the popup's rows count down to the Next check
   its summary names, where they said Next try. That is as far as the words were made one: each
   surface keeps its own words for what the watcher is doing - the Dashboard's headline says

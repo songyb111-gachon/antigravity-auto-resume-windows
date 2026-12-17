@@ -2,8 +2,8 @@
 
 Antigravity Auto Resume is built as two editions, from one repository, with one version: the
 **standard** edition and the **advanced** edition. **The first release carries the standard edition
-only**; the advanced edition follows once each of its capabilities has been judged again for Google
-Antigravity. This page says what each edition is, what each of the advanced edition's capabilities
+only**; the advanced edition is planned for v0.1.1 ([roadmap](ROADMAP.md)), once each of its capabilities has been
+judged again for Google Antigravity. This page says what each edition is, what each of the advanced edition's capabilities
 would do and where it stands, how to choose and switch between them, and what comes next. The rules
 both editions are held to are listed by id in [STANDARDS.md](STANDARDS.md); where this page names
 one, it says in a few words what it is.
@@ -117,7 +117,8 @@ warning. It does not stop you turning the capability on; turning it on confirms 
 capability's route needs, run automatically when Antigravity is updated, is not built for Antigravity
 yet. Until it is, a capability's statement names the Antigravity version its route was measured on,
 and any other version carries the warning above.
-<!-- TODO(port): Desktop compatibility data is built (`data/antigravity_compat.json`, `compat/desktopdata.py`), with no measurement records yet; an automatic per-capability check for the advanced edition on a new Antigravity version is not designed yet. -->
+The compatibility data that exists today (`data/antigravity_compat.json`) is about the Desktop's version alone and holds
+no measurement records, so it gives such a check nothing to compare with.
 
 **Tripwires.** A capability turns itself off when its statement gets a new revision; when a warning
 you did not confirm says that what it stands on went wrong; when one of its parts fails; when a send
@@ -176,7 +177,7 @@ Antigravity's sign-in is ever read, copied or kept, and no token Antigravity hol
 
 ## Its capabilities, and where each stands
 
-<!-- TODO(port): every "where it stands" line below is provisional until the maintainer re-judges the capability for Antigravity (plans/DECISIONS.md 2026-12-13; plans/PORT-MAP.md, last row). -->
+Every "where it stands" line below is provisional until the capability has been judged again for Antigravity.
 
 The advanced edition is built from the fifty-two capabilities below; one of them, *Run on another
 Python version*, only an installed copy has. None of them is offered in the first release. Each section says in a
@@ -590,7 +591,8 @@ capability starts off (K2). An uninstall that keeps your data notes which editio
 edition installed again afterwards is no change, and like an update it keeps what you turned on, what you
 kept on and every choice; the advanced edition installed after the standard one was removed is a change,
 and every advanced capability starts off.
-<!-- TODO(port): the installer now stops while Antigravity holds the relay (`build/install/install.ps1`) and Diagnostics reports a plugin copy's edition mismatch (`gui/DashboardCompat.cs`), but live edition switching with Antigravity running is not measured yet. -->
+The installer stops while Antigravity holds the relay, and Diagnostics reports a plugin copy that belongs to the other
+edition. A change of edition with Antigravity running has not been tried on a real Desktop.
 
 The Dashboard has a way too: **Install another version...** on the Diagnostics page lists every
 released version of either edition, and a row of the other edition is a change of edition. Its

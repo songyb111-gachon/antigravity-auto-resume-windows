@@ -205,7 +205,6 @@ folder in Antigravity's plugins folder with the new version's; while Antigravity
 relay or its tools' server from the installed files, setup stops before replacing them and asks you
 to close Antigravity first. `Uninstall.cmd` removes it; see
 [Uninstall](#uninstall) for what it leaves behind.
-<!-- TODO(port): install.ps1 and plugin_setup.py currently stop and ask the person to close Antigravity when the send relay holds the bundled pythonw.exe; whether the setup program should ask to close Antigravity or to switch the plugin off is not settled (HANDOFF Next 8). -->
 
 It runs beside an installed Codex Auto Resume and never touches it: its own folder, registry entries,
 Apps entry, Start Menu entry and notifications.
@@ -261,8 +260,8 @@ exactly one conversation when the watcher asks it to, and does nothing else: it 
 and decides nothing. The token Antigravity hands the relay is used only to send that message, and is
 never stored or logged; no private interface of the app is called. The plugin also carries:
 
-- a passive `Stop` hook that only notes that a turn ended, so the watcher looks again sooner; it
-  reads nothing of the conversation;
+- a passive `Stop` hook that only notes, in one small file, that a turn ended; it reads nothing of
+  the conversation, and nothing in this version acts on the note;
 - a local stdio MCP server (`mcp_config.json`, key `auto-resume`) offering twenty tools over the
   same validated control layer the Dashboard uses, and a settings panel (an MCP App that opens in
   the side panel beside a conversation or as a full page from the left sidebar, without starting a
@@ -580,7 +579,7 @@ of its own.
 [Safety model](#safety-model) and [Privacy](#privacy) promise among them - and what it gains keeps them too, each
 addition off, or doing what the release before it did, until you change it. The **advanced** edition is the standard
 one plus capabilities that break one of those standards on purpose, each off until you turn it on after reading
-which it breaks. The first release carries the standard edition only; the advanced edition follows once its
+which it breaks. The first release carries the standard edition only; the advanced edition is planned for v0.1.1, once its
 capabilities are judged again for Antigravity. Its code is left out of the standard edition's archive, and
 `build/edition_audit.py` proves from the archive's own bytes, in every release build, that none of it is there. The
 [roadmap](ROADMAP.md) says what each has, and what is still to come. [EDITIONS.md](EDITIONS.md) says what each edition
@@ -855,9 +854,8 @@ records. `stop` asks a running watcher process to exit.
 | `uninstall` | Remove autostart and owned state/logs (`--keep-logs`, `--keep-state`). |
 | `compat` | Antigravity Desktop facts, read now and written nowhere: conversation folder, relay, app version, compatibility data and `agy` presence (`--json`; `--live` is kept from before and changes nothing; `--import FILE` to validate a compatibility data file and keep it only if it passes). |
 | `diagnostics` | Write one redacted diagnostics file, to read before you share it (`--out`); it includes this PC's own compatibility report, under `compatibility_report`. |
-| `downgrade-state --to N` | Rewrite the state file for an older version; stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
+| `downgrade-state --to N` | Rewrite the state file for an older schema, 2 to 5 - the schemas of the Codex Auto Resume releases this product started from; every release of this product so far reads schema 6, so nothing of this product's own needs it yet. Stop the watcher first, or use `--stop-watcher`, which asks the watcher to stop instead, waits up to a minute and never kills it, and says what it did on one line. A continuation that may already have gone out is marked final, and a conversation that waited for you to say so, or whose continuation may still be delivered, is switched off. *Install another version...* uses it. |
 
-<!-- TODO(port): `downgrade-state --to` in cli.py still accepts Codex Auto Resume's schema numbers (2 to 5) with Codex help text; update it once Antigravity Auto Resume has schema versions of its own. -->
 
 Global options: `--home` (where this tool keeps its own state), `--quiet`.
 
@@ -1272,13 +1270,14 @@ then, which is no surprise.
 **Write a status file for other tools**, under General > Windows, off by default, has the watcher write
 `status.json` in its settings folder (`config\`) after every check and once more as it stops: whether
 it runs, whether recovery is on, paused or observing only, the current Desktop compatibility and relay
-gate word, how many recoveries are pending at each state and when
-the next is looked at (`usage` is currently `null`). It holds no conversation or record id, no
+gate word, how many recoveries are pending at each state, when
+the next is looked at, and the last quota reading (`usage`: when it was taken and, for each of
+Antigravity's two pools and each window, how much is used, the window's length and when it resets,
+or `null` while none was read). It holds no conversation or record id, no
 name or title and no path, is written whole or not at all, and nothing in this product reads it: it
 is there for a status bar or a script of your own, which can read it without a port, a server or a
 question to this product. A file that says `running` and has not changed for minutes belongs to a
 watcher that is gone. Turned off, the file is removed.
-<!-- TODO(port): status.json writes the Desktop compatibility/relay gate word in `engine` and `null` in `usage`; whether `usage` carries Antigravity per-pool readings or reset times is not settled. -->
 
 ### Diagnostics: the log, the state folder, and Show me what happens
 
@@ -1669,11 +1668,19 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
   that interruption is deliberately left unresumed rather than risking a duplicate.
 - How a quota stop is recorded and that the relay's send lands in exactly that conversation were measured on this
   product's maintainer's PC with throwaway conversations. A full recovery of a real quota stop in ordinary use has
-  not been watched yet.
+  not been watched yet, and only a weekly stop has been met: a 5-hour stop and a stop of the Claude and GPT pool are
+  recognised from the app's own records, and have not been seen.
+- The settings panel, the twenty tools and the skill inside Antigravity were built from Antigravity's documentation and a
+  throwaway probe of the same shape. Nobody has yet seen them in the app, and what Antigravity asks you before the model
+  runs a tool that changes something has not been measured.
+- A stopped turn's age is counted from the message that began it, not from the moment it stopped. A turn that began
+  longer before the watcher was turned on than the look-back (6 hours by default) and stopped after it is therefore not
+  taken up, and *Check why a failure was not taken up...* shows the age of that message.
+- A message handed to Antigravity cannot be taken back, so **Don't resume**, **Cancel** and **Pause** stop only what has
+  not been handed over yet: a request the relay has not taken is withdrawn, and one it has taken is left to arrive.
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.
 - No translation has been reviewed by a native speaker: tests check that each one is complete, keeps its
   placeholders and is current, and wording is not checked.
-<!-- TODO(port): the measurement claim above rests on plans/MEASUREMENTS.md Checks 4 to 6 (Desktop 2.38.0); confirm before the first final release that the live acceptance has been run and update this line. -->
 
 ## Testing
 
@@ -1689,13 +1696,10 @@ message to any conversation, so they are safe to run anywhere and are what CI ru
 of them on Python 3.13, 3.14 and 3.15, each of which has to pass, and each job takes the newest release of
 its line there is, so the source is always tested on the newest Python.
 
-There is also an opt-in live check against your real environment. It sends no message to any
-conversation:
-
-```powershell
-$env:ANTIGRAVITY_AR_LIVE = '1'; $env:PYTHONPATH = 'src'; python -m unittest tests.test_integration_live
-```
-<!-- TODO(port): the Codex live check moved to advanced/tests/test_integration_live.py; Antigravity's read-only live check (tests/test_integration_live.py) is not written yet. -->
+There is no opt-in test of the standard edition against a real Antigravity: nothing in the suite reads one. What a
+person does on a real machine instead is the procedure in [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md). The opt-in read-only
+check that `advanced/tests/test_integration_live.py` holds still reads a Codex home; it belongs to the advanced edition,
+which is planned for v0.1.1 ([roadmap](ROADMAP.md)).
 
 ## Security
 
