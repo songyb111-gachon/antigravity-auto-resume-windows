@@ -962,6 +962,7 @@
   "logs.shown": "{shown} of {matched} matching lines, newest last",
   "logs.none": "No line matches.",
   "logs.note": "The log holds reason codes, ids and times - never a prompt, a reply or an error's text.",
+  "logs.view": "View logs...",
   "diag.state_access": "State folder",
   "diag.while_waiting": "While tasks wait",
   "diag.state_access.owner_only": "only your account can open it",

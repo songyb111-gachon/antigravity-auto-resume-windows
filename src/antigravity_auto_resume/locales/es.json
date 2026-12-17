@@ -702,6 +702,7 @@
   "logs.col_time": "Hora",
   "logs.none": "Ninguna línea coincide.",
   "logs.note": "El registro guarda códigos de motivo, identificadores y horas; nunca un prompt, una respuesta ni el texto de un error.",
+  "logs.view": "Ver el registro...",
   "logs.search": "Buscar",
   "logs.shown": "{shown} de {matched} líneas que coinciden, la más reciente al final",
   "logs.title": "Registro",

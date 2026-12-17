@@ -702,6 +702,7 @@
   "logs.col_time": "Waktu",
   "logs.none": "Tidak ada baris yang cocok.",
   "logs.note": "Log berisi kode alasan, ID, dan waktu - tidak pernah prompt, balasan, atau teks kesalahan.",
+  "logs.view": "Lihat log...",
   "logs.search": "Cari",
   "logs.shown": "{shown} dari {matched} baris yang cocok, terbaru di akhir",
   "logs.title": "Log",

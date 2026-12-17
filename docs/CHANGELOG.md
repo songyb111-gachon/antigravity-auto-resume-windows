@@ -76,6 +76,8 @@ endorsed by Google.
   shows everything again.
   - **The date filter also takes a period of your own**: *Custom...* opens a small window where you choose the last hours or
     days, as many as you set, or two dates with every day between them, both included.
+- **The power action's card in Settings (*When usage-limit recoveries finish*) has a *View logs...* button** under its
+  *Last time* line. It opens the Log window already searched for the power action's lines.
 
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 

@@ -702,6 +702,7 @@
   "logs.col_time": "Hora",
   "logs.none": "Nenhuma linha corresponde.",
   "logs.note": "O log guarda códigos de motivo, IDs e horários - nunca um prompt, uma resposta ou o texto de um erro.",
+  "logs.view": "Ver o log...",
   "logs.search": "Pesquisar",
   "logs.shown": "{shown} de {matched} linhas correspondentes, a mais recente por último",
   "logs.title": "Log",

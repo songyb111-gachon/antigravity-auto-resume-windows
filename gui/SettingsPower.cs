@@ -33,8 +33,15 @@ namespace AntigravityAutoResume
         internal static readonly string[] PowerGraceMinutes = { "2", "5", "10", "15", "30" };
         private const string PowerDefaultGrace = "5";
 
+        /// The words the watcher's lines of the power action carry - armed, waits, the
+        /// countdown's end, now, ended without it, turned off, Windows refused, stopped from a notification (logbook.py's
+        /// power_* lines; only the countdown's start, "every usage-limit recovery has ended; ...", names it otherwise) -
+        /// which the card's View logs... searches the log for.
+        internal const string PowerLogWords = "power action";
+
         private TableLayoutPanel powerCard;
         private Label powerWait, powerUnavailable, powerLast;
+        private Button powerLogs;
         private SoftCombo powerAction, powerAfter, powerRepeat, powerGrace;
         /// The card's switch, its first line: on while something is armed and off otherwise, saying what it is set to.
         /// A click never moves it by itself (AutoCheck off): PowerSwitched asks first and moves it, and ShowPower sets
@@ -101,6 +108,11 @@ namespace AntigravityAutoResume
             powerCard.Controls.Add(powerUnavailable);
             powerLast = HelpText("");
             powerCard.Controls.Add(powerLast);
+            // Its own lines of the log, under how it last ended - the Log dialog with
+            // the words every one of them carries filled in (PowerLogWords).
+            powerLogs = LogsButton(PowerLogWords, title);
+            powerLogs.Margin = Pad(0, 2, 0, 8);
+            powerCard.Controls.Add(powerLogs);
             powerCard.Controls.Add(HelpText(S("power.help",
                 "Only Antigravity's conversations are checked: other programs, downloads and unsaved work are not. It never sends anything to Antigravity and changes no Windows setting. It applies at once; Save does not change it.")));
             ShowPower();

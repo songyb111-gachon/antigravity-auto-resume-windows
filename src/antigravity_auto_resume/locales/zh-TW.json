@@ -702,6 +702,7 @@
   "logs.col_time": "時間",
   "logs.none": "沒有符合的行。",
   "logs.note": "記錄檔只記錄原因代碼、ID 與時間，絕不包含提示、回覆或錯誤文字。",
+  "logs.view": "檢視記錄檔...",
   "logs.search": "搜尋",
   "logs.shown": "符合的 {matched} 行中的 {shown} 行，最新的在最後",
   "logs.title": "記錄檔",

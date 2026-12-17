@@ -702,6 +702,7 @@
   "logs.col_time": "Ora",
   "logs.none": "Nessuna riga corrisponde.",
   "logs.note": "Il log contiene codici di motivo, ID e orari - mai un prompt, una risposta o il testo di un errore.",
+  "logs.view": "Visualizza il log...",
   "logs.search": "Cerca",
   "logs.shown": "{shown} di {matched} righe corrispondenti, le più recenti in fondo",
   "logs.title": "Log",

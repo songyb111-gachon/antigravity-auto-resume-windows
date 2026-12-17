@@ -702,6 +702,7 @@
   "logs.col_time": "Heure",
   "logs.none": "Aucune ligne ne correspond.",
   "logs.note": "Le journal contient des codes de motif, des identifiants et des heures – jamais un prompt, une réponse ou le texte d'une erreur.",
+  "logs.view": "Voir le journal...",
   "logs.search": "Rechercher",
   "logs.shown": "{shown} sur {matched} lignes correspondantes, la plus récente en dernier",
   "logs.title": "Journal",

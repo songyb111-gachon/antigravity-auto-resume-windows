@@ -702,6 +702,7 @@
   "logs.col_time": "시각",
   "logs.none": "일치하는 줄이 없습니다.",
   "logs.note": "로그에는 사유 코드, ID, 시각만 있으며 프롬프트, 답변, 오류 문구는 없습니다.",
+  "logs.view": "로그 보기...",
   "logs.search": "검색",
   "logs.shown": "일치하는 {matched}줄 중 {shown}줄, 최신 줄이 맨 아래",
   "logs.title": "로그",

@@ -702,6 +702,7 @@
   "logs.col_time": "Zaman",
   "logs.none": "Eşleşen satır yok.",
   "logs.note": "Günlük neden kodlarını, kimlikleri ve zamanları tutar - asla bir istemi, yanıtı veya hata metnini değil.",
+  "logs.view": "Günlüğü görüntüle...",
   "logs.search": "Ara",
   "logs.shown": "Eşleşen {matched} satırdan {shown} tanesi, en yenisi en sonda",
   "logs.title": "Günlük",

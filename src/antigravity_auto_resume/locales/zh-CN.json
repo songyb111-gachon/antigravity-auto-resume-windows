@@ -702,6 +702,7 @@
   "logs.col_time": "时间",
   "logs.none": "没有匹配的行。",
   "logs.note": "日志只记录原因代码、ID 和时间，绝不包含提示、回复或错误文本。",
+  "logs.view": "查看日志...",
   "logs.search": "搜索",
   "logs.shown": "匹配的 {matched} 行中的 {shown} 行，最新的在最后",
   "logs.title": "日志",

@@ -702,6 +702,7 @@
   "logs.col_time": "Thời gian",
   "logs.none": "Không có dòng nào khớp.",
   "logs.note": "Nhật ký chỉ chứa mã lý do, ID và thời gian - không bao giờ có lời nhắc, câu trả lời hay nội dung lỗi.",
+  "logs.view": "Xem nhật ký...",
   "logs.search": "Tìm",
   "logs.shown": "{shown} trong {matched} dòng khớp, mới nhất ở cuối",
   "logs.title": "Nhật ký",

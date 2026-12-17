@@ -702,6 +702,7 @@
   "logs.col_time": "Čas",
   "logs.none": "Žádný řádek neodpovídá.",
   "logs.note": "Protokol obsahuje kódy důvodů, ID a časy – nikdy výzvu, odpověď ani text chyby.",
+  "logs.view": "Zobrazit protokol...",
   "logs.search": "Hledat",
   "logs.shown": "{shown} z {matched} odpovídajících řádků, nejnovější na konci",
   "logs.title": "Protokol",

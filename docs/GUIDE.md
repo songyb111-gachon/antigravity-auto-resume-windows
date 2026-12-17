@@ -1265,6 +1265,9 @@ conversation, changes no Windows setting, starts no program and needs no adminis
 leave Windows' wake timers as they are, and a shut down forces no program closed. What it keeps is one
 file, `config\power-action.json`: ids, times and closed words, never a title or a path.
 
+**View logs...**, under the card's *Last time* line, opens the Log window already searched for the power action's own
+lines.
+
 ### The watcher's memory, how it stopped, and a status file
 
 The watcher asks Windows, after every check, how much memory its own process has

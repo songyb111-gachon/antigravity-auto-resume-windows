@@ -482,6 +482,31 @@ namespace AntigravityAutoResume
             using (Form dialog = BuildLogs()) dialog.ShowDialog(this);
         }
 
+        /// The search the next Log dialog opens with - a feature's View logs... sets it,
+        /// BuildLogs takes it once - and the one the last View logs... asked for, which an audited window, showing no
+        /// dialog, keeps for its tests.
+        private string logsPrefill, logsAskedFor;
+
+        /// A feature's View logs...: the Log dialog, its search box filled with the words that feature's own lines
+        /// carry (`query`, as the log writes them), and searched at once - the same dialog Diagnostics' Search the log
+        /// opens. An audited window shows no dialog.
+        private void OpenLogsFor(string query)
+        {
+            logsAskedFor = query;
+            if (auditing) return;
+            logsPrefill = query;
+            OpenLogSearch();
+        }
+
+        /// A card's View logs... button, for the feature whose lines carry `query`; named for a screen reader by `card`.
+        private Button LogsButton(string query, string card)
+        {
+            Button button = MakeButton(S("logs.view", "View logs..."), false, delegate { OpenLogsFor(query); });
+            button.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            button.AccessibleDescription = card;
+            return button;
+        }
+
         /// The Log dialog, built and not shown: a search box, the lines of this product's own log that hold it -
         /// every line for none, newest last - and how many that is. It looks again every five seconds while it is
         /// open, so a line the watcher writes appears; the log is read by the bridge (control/tools.py), never here.
@@ -517,6 +542,10 @@ namespace AntigravityAutoResume
             query.Box.AccessibleName = S("logs.search", "Search");
             query.Height = Px(Brand.ButtonHeight);
             query.Margin = Pad(0, 0, 0, 0);
+            // Opened from a feature's View logs..., with that feature's words in it, searched at once.
+            string prefill = logsPrefill;
+            logsPrefill = null;
+            if (!string.IsNullOrEmpty(prefill)) query.Box.Text = prefill;
             top.Controls.Add(query, 0, 0);
             Button search = MakeButton(S("logs.search", "Search"), true, null);
             top.Controls.Add(search, 1, 0);
@@ -588,6 +617,7 @@ namespace AntigravityAutoResume
             dialog.Shown += delegate { look(false); again.Start(); query.Box.Focus(); };
             dialog.FormClosed += delegate { again.Stop(); again.Dispose(); };
             logsList = view;
+            logsQuery = query;
             return dialog;
         }
 
@@ -685,6 +715,8 @@ namespace AntigravityAutoResume
 
         // The last Log dialog's list, for LayoutAudit.
         private ListView logsList;
+        // And its search box, which a feature's View logs... fills.
+        private SoftTextArea logsQuery;
 
         // ------------------------------------------------- why a failure was not taken up (v0.6.16-beta.3)
         private void OpenDetectionCheck()
