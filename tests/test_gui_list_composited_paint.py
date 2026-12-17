@@ -83,19 +83,22 @@ class SourceTests(unittest.TestCase):
         own = guiscan.member_body("SoftList", "PaintOwn")
         # The header made to wait no more before the ListView prints (it would paint the
         # header window inside the list's paint, which threw the pass's body away - ListSurfaceTests), then drawn into
-        # the buffer after the rows, the paint begun with the header inside its region.
-        self.assertLess(own.index("BeginPaintWithChildren(paint)"), own.index("ValidateRect(header, IntPtr.Zero)"))
+        # the buffer after the rows, the paint begun with the header inside its region; and it is made to wait again once
+        # the paint is over (OweHeader, tests/test_gui_list_header_band.py).
+        self.assertLess(own.index("BeginPaintWithChildren(paint, headerBox, out restore)"), own.index("ValidateRect(header, IntPtr.Zero)"))
         self.assertLess(own.index("ValidateRect(header, IntPtr.Zero)"), own.index("WM_PRINTCLIENT, into"))
         self.assertLess(own.index("g.FillRectangle(Soft.Fill(BackColor)"), own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"))
         self.assertLess(own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"), own.index("SendHeaderMessage(header, WM_PRINTCLIENT, into"))
         self.assertLess(own.index("SendHeaderMessage(header, WM_PRINTCLIENT, into"), own.index("buffer.Render(screen);"))
-        self.assertIn("EndPaint(Handle, paint)", own)
+        self.assertIn("EndPaintWithChildren(paint, restore)", own)
         self.assertNotIn("ExcludeClipRect", own)
         for nested in ("UpdateWindow", "RDW_UPDATENOW", "Refresh()", "Update()"):
             self.assertNotIn(nested, own)
         begin = guiscan.member_body("SoftList", "BeginPaintWithChildren")
         self.assertLess(begin.index("style & ~WS_CLIPCHILDREN"), begin.index("BeginPaint(Handle, paint)"))
-        self.assertIn("finally { if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style)); }", begin)
+        # The style put back once the paint has ended, not as soon as it has begun.
+        self.assertIn("finally { if (restore != 0) SetWindowLongPtr(Handle, -16, new IntPtr(restore)); }",
+                      guiscan.member_body("SoftList", "EndPaintWithChildren"))
         for forbidden in ("PrintWindow", "BitBlt", "CopyFromScreen", "DrawToBitmap"):
             self.assertNotIn(forbidden, own)
 
@@ -105,11 +108,11 @@ class SourceTests(unittest.TestCase):
         PAINTSTRUCT zeroed first, so EndPaint gives back no device context it was never given), and the ListView paints as
         Windows has it paint."""
         own = guiscan.member_body("SoftList", "PaintOwn")
-        self.assertLess(own.index("Marshal.WriteInt64(paint, at, 0)"), own.index("dc = BeginPaintWithChildren(paint);"))
-        self.assertLess(own.index("dc = BeginPaintWithChildren(paint);"), own.index("if (dc != IntPtr.Zero)"))
+        self.assertLess(own.index("Marshal.WriteInt64(paint, at, 0)"), own.index("dc = BeginPaintWithChildren(paint, headerBox, out restore);"))
+        self.assertLess(own.index("dc = BeginPaintWithChildren(paint, headerBox, out restore);"), own.index("if (dc != IntPtr.Zero)"))
         for guarded in ("ValidateRect(header, IntPtr.Zero)", "Graphics.FromHdc(dc)", "OwnPaints++;"):
             self.assertLess(own.index("if (dc != IntPtr.Zero)"), own.index(guarded), guarded)
-        self.assertLess(own.index("finally { EndPaint(Handle, paint); }"), own.index("if (dc == IntPtr.Zero) base.WndProc(ref m);"))
+        self.assertLess(own.index("finally { EndPaintWithChildren(paint, restore); }"), own.index("if (dc == IntPtr.Zero) base.WndProc(ref m);"))
         self.assertIn("else m.Result = IntPtr.Zero;", own)
 
     def test_the_page_switch_still_paints_its_page_in_one_composited_pass(self):

@@ -1179,6 +1179,8 @@ namespace AntigravityAutoResume
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            // The header's paints answered by the list (HeaderPaint), on every list. Held by the list as pinnedHeader is.
+            headerPaint = HeaderPaint.Attach(this);
             // v0.6.20: only in a picture drawn at a scale pinned apart from this machine's (SettingsForm.RenderPinned). Held
             // by the list (v0.6.24-beta.2): a NativeWindow nothing refers to is collected, and its window let go with it.
             if (SettingsForm.RenderPinned) pinnedHeader = PinnedHeader.Attach(this);
@@ -1301,6 +1303,123 @@ namespace AntigravityAutoResume
                 }
             }
         }
+
+        // ---------------------------------------------------------------- the header's own paint
+        // A list's column header could stand black across the list for a frame, or for as long as the work after a page
+        // switch or a snapshot lasted, over the skeleton and then over the rows, in both themes and mirrored. Two things
+        // left it so. The list's own paint (PaintOwn) makes its header wait no more and draws it into its buffer, but the
+        // header's place reached a composited pass's surface black when WS_CLIPCHILDREN was put back before the buffer was
+        // put down (EndPaintWithChildren); and the header, made to wait no more, painted itself only on the window's next
+        // free turn.
+        //
+        // So the header never stays made to wait no more by anything but its own paint: the list's paint makes it wait
+        // again once it is over (OweHeader), and it paints itself next whatever that paint put on the surface. Its paint
+        // is answered here: its ground filled with the list's own (Card, as DrawHeader's columns are), its columns drawn
+        // over it as the header draws them (WM_PRINTCLIENT: owner-drawn as ever, DrawHeader), into a buffer, then onto
+        // the screen - whatever part it was asked for, nothing left as the surface held it. A paint of it asked for from
+        // inside the list's own (the ListView's WM_PRINTCLIENT paints its header there and then when the header waits: a
+        // paint nested in another, which throws a composited pass away) is made to wait no more there and again after it.
+        private HeaderPaint headerPaint;
+
+        /// How deep the list is in its own paint (PaintOwn) now, and whether its header was made to wait no more meanwhile and
+        /// so is to be made to wait again once that paint is over (OweHeader).
+        private int ownPaintDepth;
+        private bool owedHeader;
+
+        /// The header's paints, answered: a buffered paint over its ground, never one that leaves its place as it was.
+        private sealed class HeaderPaint : NativeWindow
+        {
+            private const int WM_PAINT = 0x000F, WM_ERASEBKGND = 0x0014, WM_PRINTCLIENT = 0x0318, PRF_CLIENT = 0x0004;
+            private const int LVM_GETHEADER = 0x101F;
+            private readonly SoftList list;
+
+            private HeaderPaint(SoftList list) { this.list = list; }
+
+            internal static HeaderPaint Attach(SoftList list)
+            {
+                IntPtr header = SendHeaderMessage(list.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
+                if (header == IntPtr.Zero) return null;
+                var paints = new HeaderPaint(list);
+                paints.AssignHandle(header);
+                return paints;
+            }
+
+            /// How many paints of the header were answered here, and how many were left for after the list's own paint:
+            /// read by tests/test_gui_list_header_paint.py.
+            internal int Painted, Deferred;
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_PAINT && m.WParam == IntPtr.Zero)
+                {
+                    if (list.ownPaintDepth > 0)
+                    {
+                        // Asked from inside the list's own paint: not painted there, and made to wait again after it
+                        // (OweHeader) - its place drawn by the list's paint meanwhile.
+                        ValidateRect(Handle, IntPtr.Zero);
+                        list.owedHeader = true;
+                        Deferred++;
+                        m.Result = IntPtr.Zero;
+                        return;
+                    }
+                    Paint();
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+                // Its ground is its paint's own (Paint): erased first, it would reach the screen on its own.
+                if (m.Msg == WM_ERASEBKGND)
+                {
+                    m.Result = (IntPtr)1;
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+
+            /// The header whole: its ground, the list's own, then its columns over it. Nothing of what was there is left.
+            internal void DrawInto(Graphics g, Size size)
+            {
+                g.FillRectangle(Soft.Fill(list.BackColor), 0, 0, size.Width, size.Height);
+                IntPtr into = g.GetHdc();
+                try { SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
+                finally { g.ReleaseHdc(into); }
+            }
+
+            private void Paint()
+            {
+                IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
+                try
+                {
+                    // Zeroed first: a BeginPaint that fails leaves no device context in it for EndPaint to give back.
+                    for (int at = 0; at < 128; at += 8) Marshal.WriteInt64(paint, at, 0);
+                    IntPtr dc = BeginPaint(Handle, paint);
+                    try
+                    {
+                        HeaderRect client;
+                        if (dc != IntPtr.Zero && GetClientRect(Handle, out client) && client.Right > 0 && client.Bottom > 0)
+                        {
+                            var size = new Size(client.Right, client.Bottom);
+                            using (Graphics screen = Graphics.FromHdc(dc))
+                            using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(screen, new Rectangle(Point.Empty, size)))
+                            {
+                                DrawInto(buffer.Graphics, size);
+                                buffer.Render(screen);
+                            }
+                        }
+                        Painted++;
+                    }
+                    finally { EndPaint(Handle, paint); }
+                }
+                finally { Marshal.FreeHGlobal(paint); }
+            }
+        }
+
+        /// How many paints of the header were answered by its HeaderPaint and how many were left for after the list's own
+        /// paint, 0 and 0 without one: read by tests/test_gui_list_header_paint.py.
+        internal int HeaderPainted { get { return headerPaint == null ? 0 : headerPaint.Painted; } }
+        internal int HeaderDeferred { get { return headerPaint == null ? 0 : headerPaint.Deferred; } }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr window, out HeaderRect rect);
 
         /// After anything that can move or resize what the list shows - a scroll either way, a key, a
         /// resize, a scroll bar coming or going, and every paint, which follows all of those.
@@ -1567,9 +1686,19 @@ namespace AntigravityAutoResume
         // tests/test_gui_list_composited_paint.py ListSurfaceTests). The ordinary paint the pass leaves after it drew the
         // rows, so the black was seen only when the screen took a frame before that paint - 1 switch in 10 on the
         // maintainer's PC. So the header, if it waits, is made to wait no more (the ListView then paints no window in its
-        // WM_PRINTCLIENT), the list's paint is begun with its children not clipped out (WS_CLIPCHILDREN off for BeginPaint
-        // alone), and the header is drawn into the buffer after the rows, where the header window stands - as it would
-        // draw itself (WM_PRINTCLIENT to the header: its owner-drawn columns, DrawHeader).
+        // WM_PRINTCLIENT), the list's paint is begun with its children not clipped out (BeginPaintWithChildren), and the
+        // header is drawn into the buffer after the rows, where the header window stands - as it would draw itself
+        // (WM_PRINTCLIENT to the header: its owner-drawn columns, DrawHeader).
+        //
+        // The header's place is always in the paint that takes the header's own paint away. The skeleton's sweep asks only
+        // for what lies under the header (SkeletonWait, SkeletonArea), every frame of a Dashboard still loading: that paint
+        // drew nothing outside that part, yet the header, if it waited too, was made to wait no more, and its place kept
+        // whatever the window's surface held there - inside a composited pass, black.
+        //
+        // The children stay unclipped until the paint ends (EndPaintWithChildren), so the header's place drawn here reaches
+        // the surface inside a composited pass too, and the header is made to wait again once the paint is over (OweHeader),
+        // so it paints itself next (HeaderPaint). Its place is drawn where the header stands once the ListView has printed
+        // the rows - laid out again first if its rows or its size changed meanwhile.
         private void PaintOwn(ref Message m)
         {
             IntPtr header = SendHeaderMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
@@ -1577,11 +1706,13 @@ namespace AntigravityAutoResume
             Rectangle headerBox = header == IntPtr.Zero ? Rectangle.Empty : HeaderBounds;
             IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
             IntPtr dc = IntPtr.Zero;
+            ownPaintDepth++;
             try
             {
                 // Zeroed first: a BeginPaint that fails leaves no device context in it for EndPaint to give back.
                 for (int at = 0; at < 128; at += 8) Marshal.WriteInt64(paint, at, 0);
-                dc = BeginPaintWithChildren(paint);
+                long restore;
+                dc = BeginPaintWithChildren(paint, headerBox, out restore);
                 try
                 {
                     // No device context (BeginPaint failed): Graphics.FromHdc would throw inside the list's WndProc. Nothing
@@ -1589,7 +1720,11 @@ namespace AntigravityAutoResume
                     // Windows has it paint (below).
                     if (dc != IntPtr.Zero)
                     {
-                        if (header != IntPtr.Zero) ValidateRect(header, IntPtr.Zero);
+                        if (header != IntPtr.Zero)
+                        {
+                            ValidateRect(header, IntPtr.Zero);
+                            owedHeader = true;
+                        }
                         Size size = ClientSize;
                         if (size.Width > 0 && size.Height > 0)
                             using (Graphics screen = Graphics.FromHdc(dc))
@@ -1603,6 +1738,8 @@ namespace AntigravityAutoResume
                                     SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT);
                                     if (!headerBox.IsEmpty)
                                     {
+                                        Rectangle standing = HeaderBounds;
+                                        if (!standing.IsEmpty) headerBox = standing;
                                         SetViewportOrgEx(into, headerBox.Left, headerBox.Top, IntPtr.Zero);
                                         try { SendHeaderMessage(header, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
                                         finally { SetViewportOrgEx(into, 0, 0, IntPtr.Zero); }
@@ -1615,12 +1752,32 @@ namespace AntigravityAutoResume
                         OwnPaints++;
                     }
                 }
-                finally { EndPaint(Handle, paint); }
+                finally { EndPaintWithChildren(paint, restore); }
             }
-            finally { Marshal.FreeHGlobal(paint); }
+            finally
+            {
+                ownPaintDepth--;
+                Marshal.FreeHGlobal(paint);
+            }
+            OweHeader();
             if (dc == IntPtr.Zero) base.WndProc(ref m);
             else m.Result = IntPtr.Zero;
         }
+
+        /// The header made to wait again, to paint itself next, where the list's own paint made it wait no more.
+        private void OweHeader()
+        {
+            if (!owedHeader || ownPaintDepth > 0) return;
+            owedHeader = false;
+            IntPtr header = IsHandleCreated ? SendHeaderMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero) : IntPtr.Zero;
+            if (header != IntPtr.Zero) InvalidateRect(header, IntPtr.Zero, false);
+        }
+
+        [DllImport("user32.dll", EntryPoint = "InvalidateRect")]
+        private static extern bool InvalidateRect(IntPtr window, IntPtr rect, bool erase);
+
+        [DllImport("user32.dll")]
+        private static extern bool InvalidateRect(IntPtr window, ref HeaderRect rect, bool erase);
 
         private const long WS_CLIPCHILDREN = 0x02000000;
 
@@ -1637,14 +1794,30 @@ namespace AntigravityAutoResume
         private static extern bool SetViewportOrgEx(IntPtr dc, int x, int y, IntPtr previous);
 
         // BeginPaint with the list's children (its header) inside what the paint may draw: WS_CLIPCHILDREN taken off for the
-        // call alone, which is when the paint's region is worked out, and put back at once.
-        private IntPtr BeginPaintWithChildren(IntPtr paint)
+        // call, which is when the paint's region is worked out, and kept off until the paint ends (EndPaintWithChildren;
+        // `restore` is the style to put back, 0 for none): put back as soon as the paint had begun, the header's place it
+        // drew reached the surface black in about 1 of 3 composited passes of a page switch. `header`, the header's place, is
+        // added to what the paint is asked for first, so the paint that takes the header's own paint away (PaintOwn) always
+        // draws its place - whatever part of the list the paint was asked for.
+        private IntPtr BeginPaintWithChildren(IntPtr paint, Rectangle header, out long restore)
         {
             long style = GetWindowLongPtr(Handle, -16).ToInt64();
             bool clipping = (style & WS_CLIPCHILDREN) != 0;
+            restore = clipping ? style : 0;
             if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style & ~WS_CLIPCHILDREN));
-            try { return BeginPaint(Handle, paint); }
-            finally { if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style)); }
+            if (!header.IsEmpty)
+            {
+                var place = new HeaderRect { Left = header.Left, Top = header.Top, Right = header.Right, Bottom = header.Bottom };
+                InvalidateRect(Handle, ref place, false);
+            }
+            return BeginPaint(Handle, paint);
+        }
+
+        // EndPaint, and the list's children clipped out of its paints again (BeginPaintWithChildren).
+        private void EndPaintWithChildren(IntPtr paint, long restore)
+        {
+            try { EndPaint(Handle, paint); }
+            finally { if (restore != 0) SetWindowLongPtr(Handle, -16, new IntPtr(restore)); }
         }
 
         protected override void WndProc(ref Message m)
@@ -1894,27 +2067,37 @@ namespace AntigravityAutoResume
         {
             base.OnLayout(levent);
             if (Mirror.Of(this) || List.Columns.Count > 1 && ColumnsMirrored) MirrorColumns();
-            native = NativeBar;
-            nativeAcross = NativeAcross;
-            int rows = Math.Max(0, Width - (native ? SoftBar.Gutter : 0));
-            // v0.6.20: mirrored, the soft bar stands at the left and the rows start past its gutter (Mirror). The list
-            // itself is not mirrored by Windows - its own bar would move to the left, into the clip - and its columns are
-            // put in the other order by the window instead (SettingsForm.MirrorColumns).
-            bool mirrored = Mirror.Of(this);
-            int tall = Math.Max(0, Height - (nativeAcross ? SoftBar.Gutter : 0));
-            // The list's own bar is as wide as the list is wider than its rows; before it has one,
-            // Windows' measure of a scroll bar. The same below, for its bar across the bottom.
-            int beside = native ? Math.Max(0, List.Width - List.ClientSize.Width) : 0;
-            if (native && beside == 0) beside = SystemInformation.VerticalScrollBarWidth;
-            int below = nativeAcross ? Math.Max(0, List.Height - List.ClientSize.Height) : 0;
-            if (nativeAcross && below == 0) below = SystemInformation.HorizontalScrollBarHeight;
-            clip.SetBounds(mirrored ? Width - rows : 0, 0, rows, tall);
-            if (List.Width != rows + beside || List.Height != tall + below) FromFirstPixel();
-            List.SetBounds(0, 0, rows + beside, tall + below);
-            Read();
-            bar.Track = native ? TrackBounds() : Rectangle.Empty;
-            acrossBar.Track = nativeAcross ? AcrossBounds() : Rectangle.Empty;
-            StartAtFirstColumn();
+            // The list's own bars are read again once it has its size. Given its size, the list fits its columns to it
+            // (SettingsForm.FitColumns, on its ClientSizeChanged) and its bar across the bottom goes - the columns of a page
+            // built in a switch are wider than the list until then - but the soft bar along the bottom had been placed from
+            // what was read before, and the first paint of the page showed its empty well under the rows for a frame, until
+            // the list's own change came round (Changed, Sync). Laid out once more when they moved.
+            for (int placed = 0; placed < 2; placed++)
+            {
+                native = NativeBar;
+                nativeAcross = NativeAcross;
+                int rows = Math.Max(0, Width - (native ? SoftBar.Gutter : 0));
+                // v0.6.20: mirrored, the soft bar stands at the left and the rows start past its gutter (Mirror). The list
+                // itself is not mirrored by Windows - its own bar would move to the left, into the clip - and its columns are
+                // put in the other order by the window instead (SettingsForm.MirrorColumns).
+                bool mirrored = Mirror.Of(this);
+                int tall = Math.Max(0, Height - (nativeAcross ? SoftBar.Gutter : 0));
+                // The list's own bar is as wide as the list is wider than its rows; before it has one,
+                // Windows' measure of a scroll bar. The same below, for its bar across the bottom.
+                int beside = native ? Math.Max(0, List.Width - List.ClientSize.Width) : 0;
+                if (native && beside == 0) beside = SystemInformation.VerticalScrollBarWidth;
+                int below = nativeAcross ? Math.Max(0, List.Height - List.ClientSize.Height) : 0;
+                if (nativeAcross && below == 0) below = SystemInformation.HorizontalScrollBarHeight;
+                clip.SetBounds(mirrored ? Width - rows : 0, 0, rows, tall);
+                if (List.Width != rows + beside || List.Height != tall + below) FromFirstPixel();
+                List.SetBounds(0, 0, rows + beside, tall + below);
+                Read();
+                bar.Track = native ? TrackBounds() : Rectangle.Empty;
+                acrossBar.Track = nativeAcross ? AcrossBounds() : Rectangle.Empty;
+                StartAtFirstColumn();
+                if (NativeBar == native && NativeAcross == nativeAcross) break;
+                Invalidate();
+            }
         }
 
         /// v0.6.20 (the final's live acceptance, A5): a list scrolled sideways is scrolled back to its left edge before it
