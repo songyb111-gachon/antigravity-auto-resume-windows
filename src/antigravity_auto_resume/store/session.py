@@ -29,6 +29,23 @@ def is_link(path) -> bool:
         return False
 
 
+# The most one connection's page cache holds, in KiB. SQLite's default is 2 MiB, and the cache grows with the state file up to
+# it: memory the watcher then holds for as long as it runs. The state is read in short transactions and is well under a
+# megabyte, so a quarter of that is enough.
+CACHE_SIZE_KIB = 256
+# How many KiB of changed pages a write may hold before SQLite writes them out early, which locks every other connection out
+# until the commit: kept where the default cache has it (90 % of 2000 KiB, less each page's own header), so that the smaller
+# cache does not lock a reader out any sooner.
+CACHE_SPILL_KIB = 1791
+
+
+def cap_page_cache(connection: sqlite3.Connection) -> None:
+    """Hold the state's page cache to CACHE_SIZE_KIB. A setting of this connection alone, never written to the file; no
+    row it reads or writes depends on it."""
+    connection.execute("PRAGMA cache_size=-%d" % CACHE_SIZE_KIB)
+    connection.execute("PRAGMA cache_spill=-%d" % CACHE_SPILL_KIB)
+
+
 class SessionMixin:
     def __init__(self, state_dir: Path, *, migrate: bool = False, check: bool = True,
                  clock=time.time):
@@ -48,6 +65,7 @@ class SessionMixin:
             was_present = self.path.exists()
             self._connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
             self._connection.row_factory = sqlite3.Row
+            cap_page_cache(self._connection)
             self._connection.execute("PRAGMA trusted_schema=OFF")
             self._connection.execute("PRAGMA foreign_keys=ON")
             self._connection.execute("PRAGMA synchronous=FULL")
