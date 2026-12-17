@@ -337,6 +337,17 @@ def marks(text: str) -> dict:
 
 
 class SourceTests(unittest.TestCase):
+    def test_what_was_painted_reaches_the_screen_before_the_cloak_is_let_go(self):
+        """Fails with the flush taken back: GdiFlush, then DwmFlush, between the paint and the uncloak."""
+        painted = guiscan.member_body("WindowCorner", "Painted")
+        redraw = painted.index("RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, PaintAllNow);")
+        gdi = painted.index("GdiFlush();")
+        dwm = painted.index("DwmFlush();")
+        uncloak = painted.index("DwmSetWindowAttribute(handle, Cloaking, ref off, 4);")
+        self.assertLess(redraw, gdi)
+        self.assertLess(gdi, dwm)
+        self.assertLess(dwm, uncloak)
+
     def test_the_font_thread_starts_before_anything_else(self):
         """Fails with WarmFonts' call taken out of Main, or put after the work it is to run beside."""
         main = guiscan.member_body("Program", "Main")
@@ -506,8 +517,10 @@ BRIDGE_READY_MS = 2000
 
 
 @unittest.skipUnless(os.name == "nt" and CSC.is_file(), "needs Windows and the in-box C# compiler")
+@unittest.skipUnless(os.environ.get("GITHUB_ACTIONS"), "shows a real window on the screen: only where nobody sits at it")
 class WholeFirstFrameTests(unittest.TestCase):
-    """The real window shown on the screen (never activated, under the GUI lock): what had painted when it was uncovered.
+    """The real window shown on the screen (never activated): what had painted when it was uncovered. The moment its cloak
+    is let go is what is measured, so it cannot stay cloaked as the other probes' windows do (tests/cloaked_monitor.py).
 
     The live re-check 4 (M2): in 3 starts of 5 the first frame on the screen had the header card's light, headline and line
     as a black strip, whole 37-64 ms later. Measured with this probe, every window of the first frame had had its WM_PAINT
@@ -541,17 +554,6 @@ class WholeFirstFrameTests(unittest.TestCase):
                 last = " ".join(said["painted_last"])
                 for header in ("HaloDot", "Label ", "AsideLabel"):
                     self.assertIn(header, last)
-
-    def test_what_was_painted_reaches_the_screen_before_the_cloak_is_let_go(self):
-        """Fails with the flush taken back: GdiFlush, then DwmFlush, between the paint and the uncloak."""
-        painted = guiscan.member_body("WindowCorner", "Painted")
-        redraw = painted.index("RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, PaintAllNow);")
-        gdi = painted.index("GdiFlush();")
-        dwm = painted.index("DwmFlush();")
-        uncloak = painted.index("DwmSetWindowAttribute(handle, Cloaking, ref off, 4);")
-        self.assertLess(redraw, gdi)
-        self.assertLess(gdi, dwm)
-        self.assertLess(dwm, uncloak)
 
 
 @unittest.skipUnless(os.name == "nt" and CSC.is_file(), "needs Windows and the in-box C# compiler")

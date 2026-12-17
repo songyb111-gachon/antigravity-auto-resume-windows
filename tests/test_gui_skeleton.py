@@ -33,6 +33,7 @@ for _path in (str(ROOT / "src"), str(ROOT / "build"), str(ROOT / "tests")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+import cloaked_monitor  # noqa: E402
 import guiscan  # noqa: E402
 
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
@@ -103,8 +104,6 @@ namespace AntigravityAutoResume
 
     internal static class SkeletonProbe
     {
-        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
-
         [STAThread]
         internal static int Main(string[] argv)
         {
@@ -182,9 +181,6 @@ namespace AntigravityAutoResume
             form.ClientSize = new Size(1500, 420);
             form.Location = new Point(-30000, -30000);
             IntPtr h = form.Handle;
-            int cloak = 1;
-            bool cloaked = DwmSetWindowAttribute(h, 13, ref cloak, 4) == 0;   // DWMWA_CLOAK
-            said["cloaked"] = cloaked;
             SoftList list = MakeList(form, new Rectangle(0, 0, 700, 300));
             var mirrored = new Panel();
             mirrored.RightToLeft = RightToLeft.Yes;
@@ -197,7 +193,7 @@ namespace AntigravityAutoResume
             label.Location = new Point(0, 320);
             form.Controls.Add(label);
             form.Show();
-            if (cloaked) form.Location = Screen.PrimaryScreen.WorkingArea.Location;
+            said["cloaked"] = CloakedMonitor.Enter(form);
             Pump(300, null);
             int wordsWidth = label.GetPreferredSize(Size.Empty).Width;
             said["label_words_width"] = (double)wordsWidth;
@@ -379,6 +375,7 @@ namespace AntigravityAutoResume
                 other.Dispose();
             }
 
+            said["uncloaked_on_monitor"] = CloakedMonitor.Leave(form);
             form.Close();
             form.Dispose();
             File.WriteAllText(outPath, Json.Write(said), new UTF8Encoding(false));
@@ -396,7 +393,7 @@ class SkeletonProbeTests(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory(prefix="car-skeleton-")
         work = Path(cls.folder.name)
         probe = work / "SkeletonProbe.cs"
-        probe.write_text(PROBE, encoding="utf-8")
+        probe.write_text(PROBE + cloaked_monitor.SOURCE, encoding="utf-8")
         exe = work / "SkeletonProbe.exe"
         built = subprocess.run([str(CSC), "/nologo", "/target:winexe", "/platform:x64", "/out:" + str(exe),
                                 "/main:AntigravityAutoResume.SkeletonProbe", "/win32manifest:" + str(ROOT / "gui" / "app.manifest"),
@@ -413,6 +410,8 @@ class SkeletonProbeTests(unittest.TestCase):
             cls.answer = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
             if done.returncode != 0 or "error" in cls.answer or not cls.answer:
                 cls.failure = "the probe failed (exit %d): %s" % (done.returncode, cls.answer.get("error"))
+            else:
+                cls.failure = cloaked_monitor.problem(cls.answer)
 
     @classmethod
     def tearDownClass(cls):

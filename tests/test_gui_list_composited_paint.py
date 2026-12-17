@@ -58,6 +58,7 @@ for _path in (str(ROOT / "src"), str(ROOT / "build"), str(ROOT / "tests")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+import cloaked_monitor  # noqa: E402
 import guiscan  # noqa: E402
 
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
@@ -168,8 +169,6 @@ namespace AntigravityAutoResume
         [DllImport("user32.dll", EntryPoint = "CallNextHookEx")] private static extern IntPtr PassNextHook(IntPtr hook, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32.dll", EntryPoint = "GetCurrentThreadId")] private static extern uint PassThreadId();
         [StructLayout(LayoutKind.Sequential)] private struct PassSent { public IntPtr LParam, WParam; public uint Message; public IntPtr Window; }
-        [DllImport("dwmapi.dll", EntryPoint = "DwmSetWindowAttribute")] private static extern int PassCloak(IntPtr h, int attribute, ref int value, int size);
-        [DllImport("user32.dll", EntryPoint = "SetWindowPos")] private static extern bool PassPlace(IntPtr h, IntPtr after, int x, int y, int cx, int cy, int flags);
 
         private static void PassPump(int ms, Func<bool> until)
         {
@@ -217,18 +216,12 @@ namespace AntigravityAutoResume
             form.placedBounds = Rectangle.Empty;
             IntPtr h = form.Handle;
             PassSetLong(h, -20, (IntPtr)(PassGetLong(h, -20).ToInt64() | 0x80 | 0x08000000));   // tool window, no activate
-            int cloak = 1;
-            bool cloaked = PassCloak(h, 13, ref cloak, 4) == 0;                                     // DWMWA_CLOAK
             form.OnLoad(EventArgs.Empty);
             PassShowWindow(h, 4);
             form.OnShown(EventArgs.Empty);
             form.placedBounds = Rectangle.Empty;
             PassPump(20000, delegate { return form.snapshot != null && form.settingsRead && form.bridge.InFlight == 0; });
-            if (cloaked)
-            {
-                Point at = Screen.PrimaryScreen.WorkingArea.Location;
-                PassPlace(h, IntPtr.Zero, at.X, at.Y, 0, 0, 0x0001 | 0x0004 | 0x0010);
-            }
+            bool cloaked = CloakedMonitor.Enter(form);       // shown and painted: the window's own uncloak is behind it
             PassPump(300, null);
             var said = new Dictionary<string, object>();
             said["cloaked"] = cloaked;
@@ -323,6 +316,7 @@ namespace AntigravityAutoResume
             GC.KeepAlive(afterPaint);
             said["paints"] = paints;
             said["presses"] = presses;
+            said["uncloaked_on_monitor"] = CloakedMonitor.Leave(form);
             form.Close();
             form.Dispose();
             File.WriteAllText(outPath, Json.Write(said), new UTF8Encoding(false));
@@ -365,18 +359,12 @@ namespace AntigravityAutoResume
             form.placedBounds = Rectangle.Empty;
             IntPtr h = form.Handle;
             PassSetLong(h, -20, (IntPtr)(PassGetLong(h, -20).ToInt64() | 0x80 | 0x08000000));   // tool window, no activate
-            int cloak = 1;
-            bool cloaked = PassCloak(h, 13, ref cloak, 4) == 0;                                     // DWMWA_CLOAK
             form.OnLoad(EventArgs.Empty);
             PassShowWindow(h, 4);
             form.OnShown(EventArgs.Empty);
             form.placedBounds = Rectangle.Empty;
             PassPump(20000, delegate { return form.settingsRead; });
-            if (cloaked)
-            {
-                Point at = Screen.PrimaryScreen.WorkingArea.Location;
-                PassPlace(h, IntPtr.Zero, at.X, at.Y, 0, 0, 0x0001 | 0x0004 | 0x0010);
-            }
+            bool cloaked = CloakedMonitor.Enter(form);       // shown and painted: the window's own uncloak is behind it
             PassPump(300, null);
             var said = new Dictionary<string, object>();
             said["cloaked"] = cloaked;
@@ -483,6 +471,7 @@ namespace AntigravityAutoResume
             GC.KeepAlive(hook);
             GC.KeepAlive(afterPaint);
             said["presses"] = presses;
+            said["uncloaked_on_monitor"] = CloakedMonitor.Leave(form);
             form.Close();
             form.Dispose();
             File.WriteAllText(outPath, Json.Write(said), new UTF8Encoding(false));
@@ -588,18 +577,12 @@ namespace AntigravityAutoResume
             form.placedBounds = Rectangle.Empty;
             IntPtr h = form.Handle;
             PassSetLong(h, -20, (IntPtr)(PassGetLong(h, -20).ToInt64() | 0x80 | 0x08000000));   // tool window, no activate
-            int cloak = 1;
-            bool cloaked = PassCloak(h, 13, ref cloak, 4) == 0;                                     // DWMWA_CLOAK
             form.OnLoad(EventArgs.Empty);
             PassShowWindow(h, 4);
             form.OnShown(EventArgs.Empty);
             form.placedBounds = Rectangle.Empty;
             PassPump(20000, delegate { return form.snapshot != null && form.settingsRead && form.bridge.InFlight == 0; });
-            if (cloaked)
-            {
-                Point at = Screen.PrimaryScreen.WorkingArea.Location;
-                PassPlace(h, IntPtr.Zero, at.X, at.Y, 0, 0, 0x0001 | 0x0004 | 0x0010);
-            }
+            bool cloaked = CloakedMonitor.Enter(form);       // shown and painted: the window's own uncloak is behind it
             PassPump(600, null);
             var said = new Dictionary<string, object>();
             said["cloaked"] = cloaked;
@@ -644,6 +627,7 @@ namespace AntigravityAutoResume
             said["presses"] = presses;
             said["theme_after"] = Palette.Theme;
             said["disposed"] = form.IsDisposed;
+            said["uncloaked_on_monitor"] = CloakedMonitor.Leave(form);
             form.Close();
             form.Dispose();
             File.WriteAllText(outPath, Json.Write(said), new UTF8Encoding(false));
@@ -667,7 +651,7 @@ def _probe_built():
         answers = work / "answers.json"
         answers.write_text(json.dumps(advanced_shots.form_answers(read), ensure_ascii=False), encoding="utf-8")
         probe = work / "ListPassProbe.cs"
-        probe.write_text(PROBE, encoding="utf-8")
+        probe.write_text(PROBE + cloaked_monitor.SOURCE, encoding="utf-8")
         exe = work / "ListPass.exe"
         built = subprocess.run([str(CSC), "/nologo", "/target:winexe", "/platform:x64", "/out:" + str(exe),
                                 "/main:AntigravityAutoResume.ListPassProbe", "/win32manifest:" + str(ROOT / "gui" / "app.manifest"),
@@ -693,7 +677,7 @@ def _probe_run(mode):
     answer = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     if done.returncode != 0 or "error" in answer or not answer:
         return "the probe failed (exit %d): %s" % (done.returncode, answer.get("error")), answer
-    return None, answer
+    return cloaked_monitor.problem(answer), answer
 
 
 def tearDownModule():

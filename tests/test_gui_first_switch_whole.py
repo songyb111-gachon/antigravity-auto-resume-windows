@@ -45,6 +45,7 @@ for _path in (str(ROOT / "src"), str(ROOT / "build"), str(ROOT / "tests")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+import cloaked_monitor  # noqa: E402
 import guiscan  # noqa: E402
 
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
@@ -122,14 +123,11 @@ namespace AntigravityAutoResume
         [DllImport("user32.dll", EntryPoint = "ReleaseDC")] private static extern int SwitchReleaseDC(IntPtr h, IntPtr dc);
         [DllImport("gdi32.dll", EntryPoint = "BitBlt")] private static extern bool SwitchBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int rop);
         [StructLayout(LayoutKind.Sequential)] private struct SwitchSent { public IntPtr Result, LParam, WParam; public uint Message; public IntPtr Window; }
-        [DllImport("dwmapi.dll", EntryPoint = "DwmSetWindowAttribute")] private static extern int SwitchCloak(IntPtr h, int attribute, ref int value, int size);
-        [DllImport("user32.dll", EntryPoint = "SetWindowPos")] private static extern bool SwitchPlace(IntPtr h, IntPtr after, int x, int y, int cx, int cy, int flags);
 
         // Off every monitor a window paints nothing onto its surface, so the press is read on one, cloaked all the while:
         // DWM shows none of it, and it is painted there as it would be on the screen.
-        private static void SwitchMove(SettingsForm form, Point to)
+        private static void SwitchSettle(SettingsForm form)
         {
-            SwitchPlace(form.Handle, IntPtr.Zero, to.X, to.Y, 0, 0, 0x0001 | 0x0004 | 0x0010);   // NOSIZE NOZORDER NOACTIVATE
             SwitchPump(5000, delegate
             {
                 var waiting = new List<object>();
@@ -255,9 +253,8 @@ namespace AntigravityAutoResume
 
             // The press, as a person's: built in it, and painted whole before it returns - the window's surface read after
             // every paint sent to it on the way.
-            int cloak = 1;
-            said["cloaked"] = SwitchCloak(h, 13, ref cloak, 4) == 0;                  // DWMWA_CLOAK
-            if ((bool)said["cloaked"]) SwitchMove(form, Screen.PrimaryScreen.WorkingArea.Location);
+            said["cloaked"] = CloakedMonitor.Enter(form);
+            SwitchSettle(form);
             Rectangle area = new Rectangle(form.PointToClient(form.pageHost.PointToScreen(Point.Empty)), form.pageHost.Size);
             int[] before = SwitchShot(form, area);
             var shots = new List<int[]>();
@@ -292,7 +289,8 @@ namespace AntigravityAutoResume
 
             said["press_paints"] = SwitchMixes(before, SwitchShot(form, area), shots, painted);
             GC.KeepAlive(hook);
-            SwitchMove(form, new Point(-30000, -30000));
+            said["uncloaked_on_monitor"] = CloakedMonitor.Leave(form);
+            SwitchSettle(form);
             said["shown"] = form.currentPage;
             var waiting = new List<object>();
             SwitchWaiting(form, waiting);
@@ -343,7 +341,7 @@ class FirstSwitchTests(unittest.TestCase):
         answers = work / "answers.json"
         answers.write_text(json.dumps(advanced_shots.form_answers(read), ensure_ascii=False), encoding="utf-8")
         probe = work / "FirstSwitchProbe.cs"
-        probe.write_text(PROBE, encoding="utf-8")
+        probe.write_text(PROBE + cloaked_monitor.SOURCE, encoding="utf-8")
         exe = work / "FirstSwitch.exe"
         built = subprocess.run([str(CSC), "/nologo", "/target:winexe", "/platform:x64", "/out:" + str(exe),
                                 "/main:AntigravityAutoResume.FirstSwitchProbe", "/win32manifest:" + str(ROOT / "gui" / "app.manifest"),
@@ -360,6 +358,8 @@ class FirstSwitchTests(unittest.TestCase):
             cls.answer = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
             if done.returncode != 0 or "error" in cls.answer or not cls.answer:
                 cls.failure = "the probe failed (exit %d): %s" % (done.returncode, cls.answer.get("error"))
+            else:
+                cls.failure = cloaked_monitor.problem(cls.answer)
 
     @classmethod
     def tearDownClass(cls):
