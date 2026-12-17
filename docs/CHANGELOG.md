@@ -71,6 +71,11 @@ endorsed by Google.
   how to start it; and no wait of the installer is stretched by a clock that is set back.
 - **The setup window's list of steps goes on with the run when a setup program uninstalls**: it stood on *Unpacking*
   while the Dashboard was closed and the watcher removed.
+- **History is one timeline you can sort and filter,** newest first. A click on a column heading sorts by that column and a
+  second click reverses it; filters above the list narrow it by conversation, kind, outcome and date, and *Clear filters*
+  shows everything again.
+  - **The date filter also takes a period of your own**: *Custom...* opens a small window where you choose the last hours or
+    days, as many as you set, or two dates with every day between them, both included.
 
 ### Where it differs from Codex Auto Resume v0.6.26 on purpose
 

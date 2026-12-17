@@ -40,6 +40,7 @@ TABLE = {
     ("gui/DashboardActions.cs", 'S("timeline.title", "Timeline")'): PAIR_MAXIMISE,
     ("gui/DashboardOwnReport.cs", 'S("ownreport.title"'): PAIR_MAXIMISE,
     ("gui/DashboardTools.cs", 'S("conversation.title"'): CLOSE_ONLY,
+    ("gui/DashboardData.cs", 'S("history.filter.period"'): CLOSE_ONLY,
     ("gui/DashboardTools.cs", 'S("once.title"'): CLOSE_ONLY,
     ("gui/DashboardTools.cs", 'S("logs.title"'): PAIR_MAXIMISE,
     ("gui/DashboardTools.cs", 'S("check.title"'): PAIR_MAXIMISE,

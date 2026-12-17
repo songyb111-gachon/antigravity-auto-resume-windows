@@ -469,6 +469,13 @@ already passed is not said that way: the reading is older than it. Nothing is re
 a recovery needs it, or when you press Retry now or Rescan, and what is shown is the last reading, with the time it was
 taken. Until there has been one, no line is shown.
 
+**History** lists what has ended, and what is still waiting, newest first. A click on a column heading sorts by that
+column and a second click reverses it; the row you had selected stays in view. The four lists above narrow it by
+conversation, kind, outcome and date, and **Clear filters** shows everything again. **Custom...**, last in the date list,
+opens a small window for a period of your own: the last hours or days, up to 999, or two dates with every day between
+them, both included. Sorting and filters last while the window is open and are not a setting, and **Clear history**
+clears every ended recovery, also the ones a filter hides.
+
 <img src="images/settings-window.png" alt="The Continuation message section of the Dashboard's Settings page: the continuation language, the four message styles with Standard selected, and a Preview of the message sent for a usage limit" width="680">
 
 While the watcher runs it also puts an icon in the notification area. It belongs to the watcher

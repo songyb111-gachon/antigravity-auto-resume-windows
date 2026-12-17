@@ -3171,11 +3171,14 @@ namespace AntigravityAutoResume
             // v0.6.20: mirrored, the heading from its column's right, read right to left (Mirror; the columns themselves are
             // in the other order, SoftListHost.MirrorColumns).
             bool mirrored = ListMirrored(sender as ListView);
-            var bounds = new Rectangle(e.Bounds.X + (mirrored ? Px(4) : Px(10)), e.Bounds.Y, Math.Max(0, e.Bounds.Width - Px(14)),
-                                       e.Bounds.Height);
+            // History's sorted column keeps its heading's end for the arrow (DrawSortArrow).
+            int way = SortedHeading(sender as ListView, e.ColumnIndex), arrow = way > 0 ? SortArrowRoom : 0;
+            var bounds = new Rectangle(e.Bounds.X + (mirrored ? Px(4) + arrow : Px(10)), e.Bounds.Y,
+                                       Math.Max(0, e.Bounds.Width - Px(14) - arrow), e.Bounds.Height);
             TextRenderer.DrawText(e.Graphics, e.Header.Text, e.Font, bounds, Secondary,
                                   Mirror.Words(mirrored, TextFormatFlags.VerticalCenter | TextFormatFlags.Left |
                                                          TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis));
+            if (way > 0) DrawSortArrow(e.Graphics, e.Bounds, mirrored, way);
         }
 
         /// Whether a list's rows are drawn mirrored (v0.6.20): its host's window is (Mirror). The list itself never is
