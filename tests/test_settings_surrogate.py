@@ -41,8 +41,11 @@ class LoneSurrogateTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_one_in_a_nested_value_is_refused_too(self):
-        with self.assertRaises(settings.SettingsError):
-            settings.validate_update({settings.homes.FIELD: ["C:\\codex\ud83d"]})
+        # No list or object setting takes free text now (the several homes went), so the check every write passes
+        # through is asked itself, and a stored list keeps its whole entries.
+        self.assertFalse(settings.whole_text({"a": ["C:\\folder\ud83d"]}))
+        self.assertTrue(settings.whole_text({"a": ["C:\\folder\U0001f642"]}))
+        self.assertEqual(settings._storable(["kept", "half \ud83d"], []), ["kept"])
 
     def test_a_file_holding_one_reads_it_as_the_default_and_later_saves_work(self):
         self.path.write_text(json.dumps({"config_version": settings.CONFIG_VERSION, "custom_message": HALF,

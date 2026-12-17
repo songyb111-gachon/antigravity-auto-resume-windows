@@ -26,6 +26,7 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import config, statusfile  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume_advanced import registry, standards, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced.codex.legacy import discovery  # noqa: E402
 from antigravity_auto_resume_advanced.control import fleet as card  # noqa: E402
 from antigravity_auto_resume_advanced.engine import fleet  # noqa: E402
 from antigravity_auto_resume_advanced.registry import FLEET_VIEW  # noqa: E402
@@ -81,7 +82,7 @@ class FleetCase(ac.AdvancedCase):
         self.codex = self.scratch / "codex-home"
         self.codex.mkdir()
         self.paths.ensure()
-        for stand_in in (patch.object(config, "codex_home", return_value=self.codex),
+        for stand_in in (patch.object(discovery, "codex_home", return_value=self.codex),
                          patch("antigravity_auto_resume_advanced.codex.inuse.home", return_value=self.codex)):
             stand_in.start()
             self.addCleanup(stand_in.stop)
