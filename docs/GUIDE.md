@@ -48,7 +48,7 @@ than this one.
 ### With the setup program (recommended)
 
 Download `AntigravityAutoResume-Setup-vX.Y.Z.exe` from the
-[releases page](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases) (every release
+[latest release](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest) (every release
 carries one) and double-click it. That is the whole install: there is nothing to
 unzip.
 
@@ -142,7 +142,7 @@ you to turn it off.
 If you would rather download the release archive yourself and run its installer:
 
 1. Download `AntigravityAutoResume-vX.Y.Z-win-x64.zip` from the
-   [releases page](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases).
+   [latest release](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest).
 2. **Verify it before you extract it.** `Install.cmd` does not verify the archive it came in (no
    hash, no signature), so this step is the check. In PowerShell, in the folder you downloaded it to:
 

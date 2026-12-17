@@ -724,8 +724,7 @@ record reads `cancelled` on History; no conversation was switched off; and there
 button anywhere that retries everything.
 
 **Updating an installed copy through Check for updates — after publication.** Once a
-later final release is published on `releases/latest` (and `repository_configured` is
-enabled), pause recovery on an installed copy, press **Check for updates** on Diagnostics,
+later final release is published on `releases/latest`, pause recovery on an installed copy, press **Check for updates** on Diagnostics,
 and accept the offered release. *A pass:* the check names the new release, verifies its
 archive before extracting, installs it, and keeps recovery paused.
 

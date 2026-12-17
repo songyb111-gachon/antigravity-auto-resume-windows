@@ -264,7 +264,7 @@ class ReleaseManifestTests(unittest.TestCase):
         self.release = json.loads(RELEASE.read_text(encoding="utf-8"))
 
     def test_the_download_location_is_pinned_and_https(self):
-        self.assertIs(self.release.get("repository_configured"), False)
+        self.assertIs(self.release.get("repository_configured"), True)
         self.assertEqual(self.release["owner"], "songyb111-gachon")
         self.assertEqual(self.release["repo"], "antigravity-auto-resume-windows")
         download = self.release["download"]
@@ -418,8 +418,13 @@ class ReleaseManifestTests(unittest.TestCase):
             "$n.Name -eq 'Test-ReleaseRepositoryConfigured' }, $true) | Select-Object -First 1\n"
             "if (-not $fn) { throw 'missing Test-ReleaseRepositoryConfigured' }\n"
             "Invoke-Expression $fn.Extent.Text\n"
-            "$rel = Get-Content -LiteralPath $env:CAR_RELEASE -Raw -Encoding UTF8 | ConvertFrom-Json\n"
-            "Write-Output ([string](Test-ReleaseRepositoryConfigured -Release $rel))\n"
+            # The shipped file answers yes since the first final; switched off, or with no repository named, it asks nothing.
+            "$said = foreach ($change in @({}, { $rel.repository_configured = $false }, { $rel.owner = '' }, { $rel.repo = '' })) {\n"
+            "    $rel = Get-Content -LiteralPath $env:CAR_RELEASE -Raw -Encoding UTF8 | ConvertFrom-Json\n"
+            "    . $change\n"
+            "    [string](Test-ReleaseRepositoryConfigured -Release $rel)\n"
+            "}\n"
+            "Write-Output ($said -join ' ')\n"
         )
         powershell = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
                       / "WindowsPowerShell" / "v1.0" / "powershell.exe")
@@ -428,7 +433,7 @@ class ReleaseManifestTests(unittest.TestCase):
                               env=env, capture_output=True, text=True, encoding="utf-8", timeout=60,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.strip(), "False")
+        self.assertEqual(done.stdout.strip(), "True False False False")
 
     def test_the_release_workflow_is_enabled_and_only_once(self):
         # Enabled for the first release (the maintainer, 2026-12-13: a 0.1.0 pre-release of the standard

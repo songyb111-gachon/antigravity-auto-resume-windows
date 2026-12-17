@@ -1,5 +1,86 @@
 # Changelog
 
+## v0.1.0 — The standard edition's tools, panel and checks, and what is still to be watched
+
+> **The standard edition, complete.** Antigravity now carries this product's settings panel, twenty tools and a skill, and the standard edition does what Codex Auto Resume v0.6.26's standard edition does, with the differences listed below.
+
+**Kind:** New features · Feature changes · Bug fixes · Languages
+
+**The final of 0.1.0, with a limit you should know.** The automated tests pass, and each piece the product relies on
+on Antigravity's side was measured on Antigravity Desktop 2.38.0 with throwaway conversations. **A whole quota stop,
+its wait and its continuation by the installed app, in ordinary use, has still not been watched**, and nobody has seen
+the settings panel, the tools or the skill working inside Antigravity (the lists at the end say what else). It carries
+the standard edition only; the advanced edition is planned for 0.1.1. It is an unofficial tool: it is not made or
+endorsed by Google.
+
+### What changed since v0.1.0-beta
+
+- **The settings panel, twenty tools and a skill inside Antigravity.** The plugin now carries a local MCP server with
+  the same tools the Dashboard's control layer offers, a settings panel (an MCP App that opens beside a conversation or
+  as a page from the plugins sidebar, without a model turn) and a skill that tells Antigravity how the product works.
+  A watcher started from the panel or from a tool keeps running after Antigravity closes. A tool the panel calls
+  before the app has answered its first word waits for that answer.
+- **The last quota reading is shown again, one line for each pool**, for example "Gemini: 5-hour 0% left · weekly 38%
+  left · Claude and GPT: weekly 71% left", and it is in the status file for other tools. Only Antigravity's two pools
+  are named in the standard edition.
+- **The power action after usage-limit recoveries works on Antigravity.** The watcher now asks Antigravity whether a
+  turn or a background task is still running, whether input is queued and whether history has caught up, and the
+  action waits, and says what for, until all three are quiet. If that cannot be read, it waits.
+- **Notices that a conversation needs you work on Antigravity**, for a failure that waits for a person and for a turn
+  that has stopped moving.
+- **The task-changed guard compares something.** It hashes the model of the conversation's newest turn and the
+  workspace's `.git/HEAD`; it does not compare an approval mode, because Antigravity records none.
+- **The watcher's self-check judges recovery on Antigravity.** It says when recovery cannot work here: the relay is on
+  while the adapter is missing or history cannot be read, the relay refuses every request in a way no waiting cures,
+  or the quota reading from `agy` has a shape this version does not know. It also names an error code Antigravity
+  wrote that this version does not know, with how many turns failed with it, and says that Antigravity has to be
+  restarted for the relay after an update.
+- **The log says why a failed turn was not taken up**, and *Check why a failure was not taken up...* shows it.
+- **The compatibility page has this PC's own report and "Reported by others" again.** A report sent to this
+  repository is judged and filed as in v0.6.26, and `compat --import FILE` takes a compatibility data file offline.
+- **A failed turn carries the time it stopped**, not the time of the message that began it, so a long turn that stops
+  after recovery was turned on is taken up. Records of the beta keep their identity: nothing is sent twice.
+- **Setup stops where Antigravity is not installed**, before it changes anything. An app in a folder of its own is found
+  while it is open.
+- **Setup, Diagnostics and `doctor` say what is not continued without `agy`.** An earlier usage limit's reset having
+  passed no longer stands in for a live reading when a temporary error stopped the turn.
+- **`doctor` counts what really is wrong**: Antigravity running without the plugin's relay, a version held back, or a
+  history that cannot be read. An app that is closed is still no problem.
+- **Check for updates and Install another version work.** They were switched off while only pre-releases were out.
+- **`--antigravity-home` and `--agy-exe`** name Antigravity's data folder and the `agy` program for one command.
+- **The relay works where Antigravity is installed in another folder**, and winget's texts speak of Antigravity.
+- **The `agy` that reads the quota can start no other program**, so its own update check opens no window.
+- **Settings offers no switch for the two kinds of failure Antigravity never names.**
+- **Several homes are gone from the standard edition.** The setting that watched more than one Antigravity data
+  folder is retired, with its documents and tests; the standard edition watches the one folder it finds.
+- **Every word a person can read names Antigravity**, and a test keeps it so. The documents describe the tools, the
+  panel and the skill, and say plainly what has not been watched yet.
+
+### Where it differs from Codex Auto Resume v0.6.26 on purpose
+
+- A message handed to Antigravity cannot be taken back. **Don't resume**, **Cancel** and **Pause** stop only what the
+  relay has not taken yet; a send whose result is uncertain is never sent again.
+- A rate limit, a server error or a timeout is continued only with `agy` installed to read the quota. Without it
+  those stops wait for you; quota stops are still continued after their reset.
+- Two kinds of failure Antigravity does not name are not offered as switches.
+- A turn cut off by closing the app is left to Antigravity, which continues it at its next start.
+- Only conversations of the desktop app are recovered, and nothing is sent while Antigravity is closed. Setup, an
+  update and the uninstaller ask you to close Antigravity while it holds the relay's files.
+- The compatibility data treats every Antigravity version as compatible until a record says otherwise, and you can
+  refresh it; there is no per-version check of a capability's route in the standard edition.
+- **Open beside the chat** is not offered.
+- Several homes are retired (above).
+- The English documents only; the Korean ones follow.
+
+### What has not been tried in the real app
+
+- A full recovery of a real quota stop in ordinary use. Only a weekly quota stop in the Gemini pool has been met; a
+  5-hour stop and a Claude and GPT pool stop are recognised from the app's records and have not been seen.
+- The settings panel, the twenty tools and the skill inside Antigravity, and whether Antigravity asks you before the
+  model runs a tool that changes something.
+- The power action after a real recovery, and the needs-you notices, which were tested over synthetic data only.
+- What Antigravity does when the plugin's folder is deleted by hand, outside its own menu.
+
 ## v0.1.0-beta — Antigravity's own words in every language, and a live acceptance ready to run
 
 > **The beta of Antigravity Auto Resume.** The screens, the notices and the documents now speak of Antigravity, a stop asked of a watcher that has just started reaches it, and the procedure for trying the whole product on a real Antigravity Desktop is written.

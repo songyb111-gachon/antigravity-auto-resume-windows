@@ -63,7 +63,7 @@
     "only ever chooses between two fixed templates; its `sha256` is kept exactly as the one",
     "above is, and a version is pinned in both in the same commit."
   ],
-  "repository_configured": false,
+  "repository_configured": true,
   "owner": "songyb111-gachon",
   "repo": "antigravity-auto-resume-windows",
   "download": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/download/v{version}/",
@@ -72,7 +72,7 @@
   "release_pages": "https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=30&page={page}",
   "archive": "AntigravityAutoResume-v{version}-win-x64.zip",
   "sha256": {},
-  "prerelease": ["0.1.0-beta"],
+  "prerelease": [],
   "advanced": {
     "archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip",
     "sha256": {},

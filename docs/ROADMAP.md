@@ -12,9 +12,9 @@ The default recovery behavior stays as conservative as it is in v0.1.0 through e
 
 ---
 
-## v0.1.0-beta → v0.1.0 — The standard edition 🚧
+## v0.1.0 — The standard edition 🚧
 
-The first release. It is published first as two pre-releases, v0.1.0-alpha and v0.1.0-beta, and the final follows once a live check on a real PC finds nothing wrong.
+The first release. Two pre-releases came before it, v0.1.0-alpha and v0.1.0-beta.
 
 v0.1.0 is the standard edition, with every function of Codex Auto Resume v0.6.26's standard edition that Antigravity allows. A few functions of the original have nothing to work on in Antigravity (for example taking back a message already handed over); [the feature matrix](FEATURE_MATRIX.md) and [the guide](GUIDE.md) say where a behavior differs.
 
