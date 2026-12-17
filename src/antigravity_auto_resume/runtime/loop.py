@@ -447,6 +447,10 @@ class WatchLoop:
                 icon.stop()
             self._ended(health, store, end)
             store.close()
+            try:
+                self._finish_notices()
+            except Exception:
+                self._record_failure("the last notifications")
             self.logger.info("watcher stopped")
         return exit_code
 

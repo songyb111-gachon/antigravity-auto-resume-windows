@@ -39,6 +39,17 @@ class Toasts:
                 self._thread.start()
         return True
 
+    def finish(self, seconds) -> bool:
+        """Wait until every notification queued so far was shown, at most `seconds`: the watcher is ending, and what its
+        thread has not shown yet would go with it. Whether none was left; what was left is said in the log."""
+        waiting = self._queue
+        with waiting.all_tasks_done:
+            shown = waiting.all_tasks_done.wait_for(lambda: not waiting.unfinished_tasks, max(0.0, seconds))
+            left = waiting.unfinished_tasks
+        if not shown:
+            self._logger.info("the watcher ended before %d notification(s) could be shown", left)
+        return shown
+
     def _run(self):
         while True:
             try:
@@ -49,3 +60,5 @@ class Toasts:
                 self._show(event, detail)
             except Exception:
                 self._logger.info("notification failed (%s)", event)
+            finally:
+                self._queue.task_done()

@@ -41,6 +41,11 @@ from .plugnotices import PlugNotices
 from .toasts import Toasts
 
 
+# How long an ending watcher waits for the notifications it has not raised yet. An update waits for the watcher to end, so
+# this is short; with none waiting it is nothing.
+LAST_NOTICES_SECONDS = 5.0
+
+
 class App(WatchLoop, PlugNotices):
     def __init__(self, paths: config.Paths, *, desktop_home=None, agy_exe=None, console=False, enable_logging=True,
                  log_mark=""):
@@ -151,7 +156,7 @@ class App(WatchLoop, PlugNotices):
             if not self._settings_good:
                 raise policy.Unreadable("not read yet", True)
         source = self.source()
-        kwargs = {"log": EngineLog(self.logger), "notify": Toasts(self._notifier(source), self.logger),
+        kwargs = {"log": EngineLog(self.logger), "notify": self._toasts(self._notifier(source)),
                   "language": l10n.current(), "engine_state": self.engine_state,
                   "home_key": desktop.record_home_key(source.home),
                   "home_lock": self._holds_desktop_home,
@@ -332,8 +337,24 @@ class App(WatchLoop, PlugNotices):
         if final:
             return self._show_watcher_notice(event, detail, final=True)
         if getattr(self, "_watcher_toasts", None) is None:
-            self._watcher_toasts = Toasts(self._show_watcher_notice, self.logger)
+            self._watcher_toasts = App._toasts(self, self._show_watcher_notice)
         return self._watcher_toasts(event, detail)
+
+    def _toasts(self, show) -> Toasts:
+        """A queue of notifications of this watcher's, waited for as it ends (`_finish_notices`)."""
+        made = Toasts(show, self.logger)
+        self._toast_queues = [*getattr(self, "_toast_queues", ()), made]
+        return made
+
+    def _finish_notices(self) -> None:
+        """The watcher is ending: what it has queued and not shown yet, and what its card hands back as the icon goes, is
+        raised before the process ends - their threads end with it - for at most LAST_NOTICES_SECONDS in all. Called once
+        the icon is gone, so each of them goes out as Windows' toast."""
+        from .. import notice_window
+        deadline = time.monotonic() + LAST_NOTICES_SECONDS
+        for made in getattr(self, "_toast_queues", ()):
+            made.finish(deadline - time.monotonic())
+        notice_window.finish_workers(deadline - time.monotonic())
 
     def _show_watcher_notice(self, event, detail, final=False):
         # v0.6.12: the power action's notices are raised whatever the notification switches say - the

@@ -6,6 +6,7 @@ from __future__ import annotations
 import ctypes as C
 import os
 import threading
+import time
 
 from ... import notice_presence
 from ... import win
@@ -57,7 +58,36 @@ _dll = win.library()      # handles of this module's own
 def _on_a_worker_thread(target, *args):
     """Run `target(*args)` on a short daemon thread, never on the icon's thread, which draws:
     what a callback does (raise a toast, cancel through the control layer) may take seconds."""
-    threading.Thread(target=target, args=args, name="notice-callback", daemon=True).start()
+    def work():
+        try:
+            target(*args)
+        finally:
+            with _WORKERS_LOCK:
+                _WORKERS.discard(threading.current_thread())
+
+    thread = threading.Thread(target=work, name="notice-callback", daemon=True)
+    with _WORKERS_LOCK:
+        _WORKERS.add(thread)
+    try:
+        thread.start()
+    except BaseException:
+        with _WORKERS_LOCK:
+            _WORKERS.discard(thread)
+        raise
+
+
+_WORKERS, _WORKERS_LOCK = set(), threading.Lock()
+
+
+def finish_workers(seconds) -> bool:
+    """Wait, at most `seconds`, for the callbacks still running: the watcher is ending, and a notice a card hands back as it
+    goes - to be raised as Windows' toast - is raised on one of them. Whether none is left."""
+    deadline = time.monotonic() + max(0.0, seconds)
+    with _WORKERS_LOCK:
+        running = list(_WORKERS)
+    for thread in running:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    return not any(thread.is_alive() for thread in running)
 
 
 if os.name == "nt":
