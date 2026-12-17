@@ -85,6 +85,8 @@ namespace AntigravityAutoResume
             // the listing's 430 seconds; the listing, which only reads, runs on, and its answer is dropped (the token).
             versionsToken++;
             EndVersionsWait();
+            // And its skeleton's wait is over with the list that showed it, so the next listing's begins afresh.
+            versionsSkeleton.End();
             versionsPicked = null;
             if (picked == null || listed == null || picked[2] != "offered") return;
             if (!ConfirmPick(picked, listed)) return;
@@ -115,6 +117,9 @@ namespace AntigravityAutoResume
                             Col(S("pick.col_note", "What it means"), 300));
             // After FitColumns, which List asked first: held to the list's width however narrow Windows makes the dialog.
             view.ClientSizeChanged += delegate { HoldVersionColumns(view); };
+            // While GitHub is asked for the releases, a skeleton of the rows they will be (versionsSkeleton) over the line that
+            // says it is asking - begun only as the listing starts, so a dialog built for an audit shows none.
+            ((SoftList)view).Skeleton = versionsSkeleton;
             // On History's card, on the soft scroll bar, as the lists in the window are (DialogListCard).
             Control listGround = DialogListCard(view);
 
@@ -175,6 +180,7 @@ namespace AntigravityAutoResume
             int mine = ++versionsToken;
             SetBusy(true);
             versionsWaiting = true;
+            versionsSkeleton.Begin();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string printed, errors;
@@ -240,6 +246,8 @@ namespace AntigravityAutoResume
             versionsList.EndUpdate();
             MeasureCells(versionsList);
             HoldVersionColumns(versionsList);
+            // The answer is in the list (or said under it): the skeleton fades over it.
+            versionsSkeleton.End();
             versionsNotes.Text = shown
                 ? S("pick.floor", "Versions before {version} are not offered: from them, the Dashboard could not bring you back.", "version", listed[3]) +
                   Environment.NewLine +

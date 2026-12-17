@@ -83,8 +83,8 @@ namespace AntigravityAutoResume
             if (compatOverall == null) return;
             // v0.6.23: the page laid out once, after the card has been written (HoldPages).
             List<Control> held = HoldPages();
-            // The skeleton: a view, or a read that failed, written now - the first read's wait is over.
-            if (compatView != null || compatUnreadable) compatSkeleton.End();
+            // The skeleton: a view, or a read that failed, written now - the wait for it is over.
+            EndCompatWait();
             // v0.6.24-beta.2 (M-CORNER re-check 8, odd item 1): and Diagnostics on screen too, as ShowPage shows a page -
             // its painting paused, everything in it that lays others out held while the card is written, let go innermost
             // first, then painted whole. Written line by line into the page on screen, each line laid the whole page out
@@ -174,6 +174,15 @@ namespace AntigravityAutoResume
             return line;
         }
 
+        /// The card's wait is over (compatSkeleton): something to show is in hand - a view, or a read that failed - and no
+        /// refresh is asking GitHub for newer data: a view read meanwhile does not end the refresh's wait; the refresh's own
+        /// answer does.
+        private void EndCompatWait()
+        {
+            if (compatRefreshing) return;
+            if (compatView != null || compatUnreadable) compatSkeleton.End();
+        }
+
         /// Lines of text in a label that says nothing, and takes no room, while it has none.
         private static void SetLines(Label label, List<string> lines)
         {
@@ -249,6 +258,9 @@ namespace AntigravityAutoResume
             compatRefreshing = true;
             SetBusy(true);
             SetCompatNote(S("diag.compat_refreshing", "Asking GitHub for the compatibility data..."));
+            // The refresh takes seconds: past BusyHold, the card's values show their bars (compatSkeleton) until the new values
+            // are written; the note above says what it asks.
+            compatSkeleton.Begin();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string outcome;
@@ -260,6 +272,8 @@ namespace AntigravityAutoResume
                     SetBusy(false);
                     var view = Map(result, "compatibility");
                     if (view != null) ApplyCompatibility(view);
+                    // No view in the answer: what the card held stands until the read below writes a new one.
+                    else EndCompatWait();
                     object sequence = Get(result, "sequence");
                     SetCompatNote(CompatibilitySaid(outcome, sequence is double ? ((long)(double)sequence).ToString(CultureInfo.InvariantCulture) : "?",
                                                     Str(result, "reason")));

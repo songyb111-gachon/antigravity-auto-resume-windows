@@ -1357,12 +1357,19 @@ namespace AntigravityAutoResume
         private readonly SkeletonWait snapshotSkeleton = new SkeletonWait();
         private readonly SkeletonWait statsSkeleton = new SkeletonWait();
         private readonly SkeletonWait compatSkeleton = new SkeletonWait();
+        // The waits for GitHub's answers: Check for updates' (Diagnostics' Updates value) and Install another version...'s (its
+        // list, while the release list is asked for). The compatibility refresh holds compatSkeleton over the card's values
+        // (RefreshCompatibility). Each begins as its question is asked and ends as its answer is written, or as its dialog
+        // closes; the words that say what it waits for stay where they were.
+        private readonly SkeletonWait updateSkeleton = new SkeletonWait();
+        private readonly SkeletonWait versionsSkeleton = new SkeletonWait();
 
         // The waits held off where the window is not a person's (an audit, a pinned picture), and let go with the window.
         private void SetUpWaits()
         {
             Func<bool> off = delegate { return auditing || RenderPinned; };
-            foreach (SkeletonWait wait in new[] { snapshotSkeleton, statsSkeleton, compatSkeleton })
+            foreach (SkeletonWait wait in new[] { snapshotSkeleton, statsSkeleton, compatSkeleton, updateSkeleton,
+                                                       versionsSkeleton })
             {
                 wait.Off = off;
                 SkeletonWait each = wait;

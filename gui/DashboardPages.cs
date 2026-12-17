@@ -804,6 +804,9 @@ namespace AntigravityAutoResume
             diagHostApp.Text = S("diag.state_access.unknown", "not checked");
             // The skeleton: what the first snapshot writes, bars until it has (snapshotSkeleton).
             ShowWaiting(snapshotSkeleton, 112, diagWatcher, diagLastCheck, diagRecovery, diagStartup, diagMemory, diagWaiting);
+            // And while Check for updates asks GitHub, a bar where its answer goes (updateSkeleton); its words, "asking...", stay
+            // what a screen reader says.
+            ShowWaiting(updateSkeleton, 112, diagUpdate);
             // v0.6.11: each value stretched across its column, so one longer than the card - a watcher stopped by the
             // memory guard at a time on another day, a state folder other accounts can open - wraps under itself in every
             // language rather than being cut off. A value that fits is drawn where it always was.
