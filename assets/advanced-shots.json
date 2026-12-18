@@ -110,47 +110,47 @@
       "passed": true,
       "worst": 0
     },
-    "window": "be215d9ad7dade88e3650ff103d71a9ead47a8472c6a6c682e2b024d16730016"
+    "window": "3e9dd37907fde4a82fa5a0f0db41e4b7823f3cb114a52dc530f82c9310f09e8d"
   },
   "images": {
     "docs/images/advanced-page-after-ko.png": {
-      "sha256": "7c422f326aedadfc957d60a8360612e39280d12a8f1474b77f2f7804fadecadc",
+      "sha256": "dc08a5f5b277ccd1274ed106713ec9ef4adf918004724035ec7abd9f65b4e68f",
       "size": "1500x927"
     },
     "docs/images/advanced-page-after.png": {
-      "sha256": "5112771fa6b98ac08b992e58f11b182d5355473a16fd991e071f9974aa8b9735",
+      "sha256": "ccdac6571e789454d0781e1efc2cb3f17848e1e137939c7162260cc50b4235ab",
       "size": "1500x927"
     },
     "docs/images/advanced-page-before-ko.png": {
-      "sha256": "f29837066cc5d1b9b4cfb97844313285cba710e2906e0f40c544a507e1e5f4ec",
+      "sha256": "16159b763a470032b3cac4ff95a2eba3e9d1d04646308190d5f09eca292c9b1c",
       "size": "1500x927"
     },
     "docs/images/advanced-page-before.png": {
-      "sha256": "c1eb15539ed6cc727b39634740096c2744f6bfbb4fbc58c40c45a0a2f9404b61",
+      "sha256": "067fd70293b3e5e08092c08797e5117175a8d4dd622d54502a0516777e09ad0b",
       "size": "1500x927"
     },
     "docs/images/advanced-pause-after-ko.png": {
-      "sha256": "de1837d5f39e29bfa74bca947cff2c54cb56224e0ac05a4abb0ee58574079395",
+      "sha256": "9978a0babff257dd68612af6033b89562d0ef20040268c70b7ddfd1c8fbb71a9",
       "size": "1500x927"
     },
     "docs/images/advanced-pause-after.png": {
-      "sha256": "26c690c13a77ad5ad322373f4fc4913a3e92204b6d0cdb3e5631da2fc061664d",
+      "sha256": "9100dd3d85ae567b6a654a694c3408983a8a85bfed4d85e0b87ccdd5805046b6",
       "size": "1500x927"
     },
     "docs/images/advanced-pause-before-ko.png": {
-      "sha256": "f29837066cc5d1b9b4cfb97844313285cba710e2906e0f40c544a507e1e5f4ec",
+      "sha256": "16159b763a470032b3cac4ff95a2eba3e9d1d04646308190d5f09eca292c9b1c",
       "size": "1500x927"
     },
     "docs/images/advanced-pause-before.png": {
-      "sha256": "c1eb15539ed6cc727b39634740096c2744f6bfbb4fbc58c40c45a0a2f9404b61",
+      "sha256": "067fd70293b3e5e08092c08797e5117175a8d4dd622d54502a0516777e09ad0b",
       "size": "1500x927"
     },
     "docs/images/advanced-report-ko.png": {
-      "sha256": "fbf4433897bc8721b7ca025def15d965ed856df056e2ec1ae74821f61d6deb8c",
+      "sha256": "95c9aad10664d759bc6c35091852af6198517fad621e43294d5f22d1e091cb0e",
       "size": "1500x927"
     },
     "docs/images/advanced-report.png": {
-      "sha256": "4906e64b0572e16a26e66bdfeb37305adf303f7db844751168941c9773c55548",
+      "sha256": "1c9038e3c6852e069df8a2230f137ed89f7320de9d1adbeb1538dc8554651886",
       "size": "1500x927"
     },
     "docs/images/advanced-scheduled-after-ko.png": {
@@ -166,45 +166,45 @@
       "size": "1500x927"
     },
     "docs/images/advanced-scheduled-before.png": {
-      "sha256": "15b55a8a40f242400cac0bafb4c15a6bc162710ea743ac04cf915f1031680c43",
+      "sha256": "07b8195f88f07de756cdef1eefe92bd19899f59ced47e139d27e10f328764e70",
       "size": "1500x927"
     },
     "docs/images/advanced-usage-numbers-ko.png": {
-      "sha256": "a8b5284d930101ad0af40219ca1ea15a1fd8d4dbdae74ff31c2d80ec02543c77",
+      "sha256": "3a231bb866a86dc98ef1171de014b8d54d9661dff96262fb92f57fed5b3a787d",
       "size": "1500x927"
     },
     "docs/images/advanced-usage-numbers.png": {
-      "sha256": "80cdf426602ff4abdc97775701a5fd9b916422617681f37ace47e6eb21906eb9",
+      "sha256": "dca3d22b344efebc148057e1e02cbe5418f0a5332aa8271b39392da702b068a4",
       "size": "1500x927"
     }
   },
   "inputs": {
-    "<advanced shot:P1-after:en>": "0846356a8227a6283df6ed10d5e3a816f16522975145dc84f1afe5c9c155e3fe",
-    "<advanced shot:P1-after:ko>": "8ce372c59207e688c6a0d11a1866050a2fcd3f2615db537cc0c684e1c5b6dc2b",
-    "<advanced shot:P1-before:en>": "0c2e19998b03e68452ca09bd6a727d2afedbeb82adfeddf41854e12c67767eac",
-    "<advanced shot:P1-before:ko>": "c0fdbee65f64f433e08c6a1e6f983e62103e3128929570381d33b626470aee7f",
-    "<advanced shot:P4-after:en>": "9bd34b3473acc30cd4d1b072086637e2bbb0add5179849b991c685e15aca8a18",
-    "<advanced shot:P4-after:ko>": "28619584013dcc1a042946b2083b3525e611a0aa0fce075b5398ff16324adb98",
-    "<advanced shot:P4-before:en>": "8c36768784a7440f861fedddea74b98d2486e7abb238e11c7b873a10e76111f4",
-    "<advanced shot:P4-before:ko>": "5499e78ce9a7abe8ed434170c17dae1d49682fd6ada9bd379e4d95d9ddde92e3",
-    "<advanced shot:P5:en>": "aec5da1642fc2edba55d35641a4151906e99d10135b4de02fae2f01d723f7162",
-    "<advanced shot:P5:ko>": "02c3a51e69195787cc463cc832a02cc3a2d93fcd7a9cb5b2cd7899d0e32d31c4",
-    "<advanced shot:P7-after:en>": "1cc10b10d2bfb447b9952f111c8b2afad6d4444efa8b5a6318a3ca267d712d04",
-    "<advanced shot:P7-after:ko>": "bf592046a4507d74edb1cccd71c6e1962d5c4e4df7f71b524033caf4d3689f50",
-    "<advanced shot:P7-before:en>": "4fa827a61303bcf8ebf453888e1e388b1bc3adb1b1e58343ed3919b8e2ec1f46",
-    "<advanced shot:P7-before:ko>": "31b5c7b81551055223487a9a626aa98db5dbf9582d92de05a0491a5571a50e0f",
-    "<advanced shot:P8:en>": "2d28bf07da7f79b09dcc6fc2e5cef2c39dc4550807aac19c850503a814e0dc96",
-    "<advanced shot:P8:ko>": "238587fa5fe7ecb39580253d22660f27beb6a82412a198185d4c906e8c0c4fbe"
+    "<advanced shot:P1-after:en>": "54304b68c3b2c73a08c9494f3ea74bf1ada30bd96009ff5a18d128646145beda",
+    "<advanced shot:P1-after:ko>": "daa7880e1b26e64eaa25cf425ed6620ecdb9dec7ae5f6316b00df388c21520d3",
+    "<advanced shot:P1-before:en>": "5ee637bbe1de9f8c493c79aee1923a9c071b8ea185b2e2dba24fbf08d5b3e538",
+    "<advanced shot:P1-before:ko>": "a37c76cbdde6e284a0e4d38a2d61067ebf3e49539351833c3df99ec5ac70931c",
+    "<advanced shot:P4-after:en>": "3ea3055289875ea13532c55a40074d4603a5674446b1398d8e7663d22672425d",
+    "<advanced shot:P4-after:ko>": "96c33de34fa38b603c8b4f0dfcb23d904087199eeee0df9660997223b4ba7f0f",
+    "<advanced shot:P4-before:en>": "dc4aa307f00b466abbc48227a2eefce68ca6da33dafb872aa7291c10dcbb98c9",
+    "<advanced shot:P4-before:ko>": "b8bc0dcd66e64a579198ffacb330a71a7a39150acb247bd628ec773da2753f8d",
+    "<advanced shot:P5:en>": "729f970409e9764b03a8e2a08e4a227b61326edfea7553e360db3c5f81ea8d72",
+    "<advanced shot:P5:ko>": "eba4b15bc84aed733230e1eb1b4c9fb28d62040694a33ea27735f9e13766d533",
+    "<advanced shot:P7-after:en>": "0c5146e9d03cb8cd53bbf82daa178a442d80a94c26648dde390973f6da483a42",
+    "<advanced shot:P7-after:ko>": "5dc4f7c6997ff152f6514c0f4bd4d60098b271925604ab507c44d68efefbb43e",
+    "<advanced shot:P7-before:en>": "c0e196e25588c22963050055025b1101f2b7c3224b4e68976eff91fe66dea261",
+    "<advanced shot:P7-before:ko>": "5ab79f0c55e65855357b34a56740fad55d7beeebcce3e2bfce12fa02458b95b5",
+    "<advanced shot:P8:en>": "ac732cd9ab8bf017c003ac8e062c0a0067c6224428ed03b28430078e90fee743",
+    "<advanced shot:P8:ko>": "1e88ba314dfc3b0267dd72c898a3288b7ce29226148507f1c3ce97f0face429e"
   },
   "parts": {
     "<advanced shot:P1-after:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9432cc4a5409f603",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -317,13 +317,13 @@
       "99 advanced-statement": "98fe5e8cfc4f1fe3"
     },
     "<advanced shot:P1-after:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "d6fd31eea3ee672c",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -436,13 +436,13 @@
       "99 advanced-statement": "72763b65087aa780"
     },
     "<advanced shot:P1-before:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -450,13 +450,13 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P1-before:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -464,13 +464,13 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P4-after:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9432cc4a5409f603",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -583,13 +583,13 @@
       "99 advanced-statement": "98fe5e8cfc4f1fe3"
     },
     "<advanced shot:P4-after:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "d6fd31eea3ee672c",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -702,13 +702,13 @@
       "99 advanced-statement": "72763b65087aa780"
     },
     "<advanced shot:P4-before:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -716,13 +716,13 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P4-before:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -730,13 +730,13 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P5:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9432cc4a5409f603",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -849,13 +849,13 @@
       "99 advanced-statement": "98fe5e8cfc4f1fe3"
     },
     "<advanced shot:P5:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "d6fd31eea3ee672c",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "aa98aaeff46e22a8",
-      "04 dashboard": "e84f0bb124f3e4d2",
+      "03 status": "43c588d4a0dd3af8",
+      "04 dashboard": "eee5943c68b9a4ee",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -968,13 +968,13 @@
       "99 advanced-statement": "72763b65087aa780"
     },
     "<advanced shot:P7-after:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9432cc4a5409f603",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "9771e7a838751f32",
-      "04 dashboard": "b6e61eece7f803c1",
+      "03 status": "16fb77baf344e584",
+      "04 dashboard": "a6bb97f4195316b2",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -1083,13 +1083,13 @@
       "99 advanced-statement": "98fe5e8cfc4f1fe3"
     },
     "<advanced shot:P7-after:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "d6fd31eea3ee672c",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "9771e7a838751f32",
-      "04 dashboard": "b6e61eece7f803c1",
+      "03 status": "16fb77baf344e584",
+      "04 dashboard": "a6bb97f4195316b2",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -1198,13 +1198,13 @@
       "99 advanced-statement": "72763b65087aa780"
     },
     "<advanced shot:P7-before:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -1212,13 +1212,13 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P7-before:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "c7e7a71afb8b6894",
-      "04 dashboard": "929a6939a187e13a",
+      "03 status": "f40d58d75d1a7a62",
+      "04 dashboard": "d73c07523069d6c3",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -1226,13 +1226,13 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P8:en>": {
-      "00 strings": "3d0a4c565f47cf59",
+      "00 strings": "e89831fd78edd378",
       "01 describe": "9432cc4a5409f603",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "9771e7a838751f32",
-      "04 dashboard": "b6e61eece7f803c1",
+      "03 status": "16fb77baf344e584",
+      "04 dashboard": "a6bb97f4195316b2",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",
@@ -1341,13 +1341,13 @@
       "99 advanced-statement": "98fe5e8cfc4f1fe3"
     },
     "<advanced shot:P8:ko>": {
-      "00 strings": "51ddd0b7401e2172",
+      "00 strings": "800f8b8ce26fe922",
       "01 describe": "d6fd31eea3ee672c",
       "02 settings": "73b6daf32c6f46ce",
-      "03 status": "9771e7a838751f32",
-      "04 dashboard": "b6e61eece7f803c1",
+      "03 status": "16fb77baf344e584",
+      "04 dashboard": "a6bb97f4195316b2",
       "05 statistics": "93a38ed36e778d21",
-      "06 compatibility": "4a28b09c2e419ffa",
+      "06 compatibility": "fcf1a0c97a250430",
       "07 plugin-copy": "0db5d697b2bf4d89",
       "08 power-action": "82c84584a922e276",
       "09 state-access": "7e7f1a158ae48ffe",

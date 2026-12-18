@@ -1439,7 +1439,7 @@ class EnvelopeTests(unittest.TestCase):
         self.assertEqual(view.pop("local")["state"], "unavailable")
         self.assertEqual(view, status["desktop"])
         self.assertTrue(view["home_found"])
-        self.assertEqual((view["relay"], view["relay_reachable"]), ("off", False))
+        self.assertEqual((view["relay"], view["relay_reachable"]), ("on", True))     # pinned with the Desktop, as a working installation says it
         # The installation the pictures photograph has its Antigravity plugin copy, as an installed copy does
         # (seed_plugin_copy): the Diagnostics card says it is present and matches, never that it is missing.
         copy = self.reply("plugin-copy")["result"]

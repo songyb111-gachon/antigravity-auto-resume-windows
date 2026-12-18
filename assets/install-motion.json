@@ -54,7 +54,7 @@
     }
   },
   "inputs": {
-    "<install-motion:install-en>": "3f81b18ea2c2198524e0b45d954c2cf2f37e025a0f1e1a12bea73e7601b9567d",
-    "<install-motion:install-ko>": "cbc90e04e0d461e2057ef76694420e0678b7cfdf8ce9e9ab565c013d044503e3"
+    "<install-motion:install-en>": "3799b6fd69ce95d6632e3ef463839f48841d2d8fe68bd18cc730e04917b9035a",
+    "<install-motion:install-ko>": "6cf80da14981b1b0bd4da88abe185a324ac534b49a48bd3202107d5caa254b7b"
   }
 }
