@@ -1018,7 +1018,9 @@ def installation(*, watching=True, mcp=False, engine=False):
         stack.enter_context(patch("antigravity_auto_resume.win.homelock.INSTALL_LOCK", GOLDEN_INSTALL_LOCK))
         surface = stack.enter_context(
             generator.pinned_installation(workspace, watching=watching, engine=engine))
-        # Inside the pinned installation's environment, which is put back whole after it.
+        # Inside the pinned installation's environment, which is put back whole after it. A picture's relay is on; here
+        # the cases say what it is.
+        os.environ.pop("ANTIGRAVITY_AR_STILL_RELAY", None)
         os.environ[l10n.ENV_LANG] = "en"
         from antigravity_auto_resume import config
         from antigravity_auto_resume.compat import probes

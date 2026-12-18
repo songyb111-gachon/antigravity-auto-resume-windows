@@ -22,6 +22,9 @@ from . import desktopdata, probes, reported
 # word, never reads it. Anything but a version in the shape probes.desktop_version writes, or nothing, is the live
 # choice.
 STILL_DESKTOP = "ANTIGRAVITY_AR_STILL_DESKTOP"
+# And its relay: "on", as beside a running Desktop whose plugin answers. No relay runs where a picture is made, and the
+# running app with none reads as a plugin to check. Anything else, or nothing, reads the relay.
+STILL_RELAY = "ANTIGRAVITY_AR_STILL_RELAY"
 
 
 def _desktop_now():
@@ -59,11 +62,13 @@ def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=
     """Facts about this Desktop setup, with the compatibility data's word for its version, and no executable start.
 
     `relay_state` is a (state, identity) the caller already read - the CLI's through its App, so the
-    relay is read once and the same way as the watcher reads it; None reads it here. `agy_exe` is the `agy` a command named
-    (`--agy-exe`)."""
+    relay is read once and the same way as the watcher reads it; None reads it here, or takes a capture's pin.
+    `agy_exe` is the `agy` a command named (`--agy-exe`)."""
     from ..antigravity import quota, relay
 
-    state, identity = relay.relay_status(home=paths.home) if relay_state is None else relay_state
+    if relay_state is None:
+        relay_state = ("on", None) if os.environ.get(STILL_RELAY) == "on" else relay.relay_status(home=paths.home)
+    state, identity = relay_state
     # Which executable the version is read from - the running app's, the default folder's, or none (probes.py) -
     # chosen once, and said with it.
     found, version = _desktop_now()

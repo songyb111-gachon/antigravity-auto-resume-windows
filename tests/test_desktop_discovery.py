@@ -197,6 +197,22 @@ class StillTests(unittest.TestCase):
                 self.assertEqual((view["version"], view["version_source"], view["compatibility"]),
                                  (None, NONE, "UNKNOWN"))
 
+    def test_a_capture_pins_the_relay_on_and_never_reads_this_pcs(self):
+        """No relay runs where a picture is made, and the running app with none is a plugin to check."""
+        from antigravity_auto_resume.antigravity import relay
+        from antigravity_auto_resume.compat import views
+
+        with patch.dict(os.environ, {views.STILL_DESKTOP: "2.38.0", views.STILL_RELAY: "on"}):
+            with patch.object(relay, "relay_status", side_effect=AssertionError("the live relay was read")):
+                view = views.desktop_view(self.paths, None, private=False)
+            self.assertEqual((view["relay"], view["relay_reachable"], views.relay_word(view)), ("on", True, "on"))
+            self.assertEqual(self.view("2.38.0")["relay"], "off", "a state the caller read is the caller's")
+        for value in ("", "off", "ON", "1"):
+            with self.subTest(value=value), patch.dict(os.environ, {views.STILL_DESKTOP: "2.38.0", views.STILL_RELAY: value}), \
+                    patch.object(relay, "relay_status", return_value=("stale", None)) as asked:
+                self.assertEqual(views.relay_word(views.desktop_view(self.paths, None, private=False)), "no_answer")
+                asked.assert_called_once_with(home=self.paths.home)
+
     def test_the_watchers_verdict_never_reads_it(self):
         from antigravity_auto_resume.compat import views
 
@@ -218,6 +234,13 @@ class StillTests(unittest.TestCase):
                          for path in (root / folder).rglob("*") if path.suffix in (".py", ".cs", ".js")
                          and "ANTIGRAVITY_AR_STILL_DESKTOP" in path.read_text(encoding="utf-8", errors="replace"))
         self.assertEqual(readers, ["src/antigravity_auto_resume/compat/views.py"])
+        # Its relay goes with it, everywhere.
+        self.assertIn('ANTIGRAVITY_AR_STILL_RELAY="on",', capture)
+        self.assertEqual(capture.count('"ANTIGRAVITY_AR_STILL_RELAY": "on",'), 2)
+        self.assertEqual([path.relative_to(root).as_posix() for folder in ("src", "advanced/src", "gui")
+                          for path in (root / folder).rglob("*") if path.suffix in (".py", ".cs", ".js")
+                          and "ANTIGRAVITY_AR_STILL_RELAY" in path.read_text(encoding="utf-8", errors="replace")],
+                         ["src/antigravity_auto_resume/compat/views.py"])
 
 
 class PictureInstallationTests(unittest.TestCase):

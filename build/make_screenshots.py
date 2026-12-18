@@ -282,6 +282,7 @@ def _read_fixture() -> dict:
                 patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve()),
                                         "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                         "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
+                                        "ANTIGRAVITY_AR_STILL_RELAY": "on",
                                         config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}), \
                 _registry_stand_in():
             os.environ.pop(config.ENV_AGY_EXE, None)
@@ -3014,11 +3015,13 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
         # pinned installation does, outside every app: the pictures are made from inside Claude desktop, whose
         # descendants a live walk finds inside it, and the capture's mutex holder is no watcher the walk can place
         # (ANTIGRAVITY_AR_STILL_HOST, read by that one answer alone). The Desktop it reports is pinned the same way
-        # (ANTIGRAVITY_AR_STILL_DESKTOP, compat/views.py): the running app's, at STILL_DESKTOP, and never this PC's own.
+        # (ANTIGRAVITY_AR_STILL_DESKTOP, compat/views.py): the running app's, at STILL_DESKTOP, and never this PC's own;
+        # and its relay is on (ANTIGRAVITY_AR_STILL_RELAY), as no relay runs here and that app with none is a plugin to check.
         environment = dict(os.environ, CODEX_HOME=str(codex), LOCALAPPDATA=str(local.resolve()),
                            ANTIGRAVITY_HOME=str(workspace / "desktop"),
                            ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK),
-                           ANTIGRAVITY_AR_STILL_DESKTOP=STILL_DESKTOP, ANTIGRAVITY_AR_STILL_HOST="outside")
+                           ANTIGRAVITY_AR_STILL_DESKTOP=STILL_DESKTOP, ANTIGRAVITY_AR_STILL_RELAY="on",
+                           ANTIGRAVITY_AR_STILL_HOST="outside")
         for override in (config.ENV_HOME, config.ENV_AGY_EXE):
             environment.pop(override, None)
         holder = subprocess.Popen(
@@ -3513,6 +3516,7 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
         stack.enter_context(patch.dict(os.environ, {"CODEX_HOME": str(codex),
                                                     "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                                     "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
+                                                    "ANTIGRAVITY_AR_STILL_RELAY": "on",
                                                     "LOCALAPPDATA": str(local.resolve()),
                                                     config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}))
         for override in (config.ENV_HOME, config.ENV_AGY_EXE):
