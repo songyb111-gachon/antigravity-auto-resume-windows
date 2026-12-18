@@ -4,7 +4,7 @@ Everything about Antigravity Auto Resume in one place. The [README](../README.md
 
 **Automatically resume the exact same Google Antigravity conversation on Windows after its quota resets.**
 
-<sub>🇰🇷 <a href="https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/ko/docs/GUIDE.md">한국어 안내서</a> · The app speaks twenty-two languages: English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย</sub>
+<sub>The app speaks twenty-two languages: English · 한국어 · 日本語 · 简体中文 · 繁體中文 · Español · Deutsch · Français · Português (Brasil) · Русский · Italiano · Türkçe · Polski · Українська · Tiếng Việt · Bahasa Indonesia · العربية · עברית · فارسی · Čeština · Magyar · ไทย</sub>
 
 Antigravity stops mid-task because your quota is used up, and the quota refreshes at 6:34 AM. You
 are asleep at 6:34 AM, and in the morning the task is exactly where it stopped.

@@ -240,6 +240,15 @@ class MappingTests(unittest.TestCase):
                     offenders.append("%s -> %s" % (name, target))
         self.assertEqual(offenders, [], "link the ko branch (blob/ko/...) instead")
 
+    def test_no_page_links_the_ko_branch_before_it_exists(self):
+        """`ko` is generated from the Korean sources, and while dev holds none (tests/languages.py, RULES) there is no
+        such branch: the guide's first line led its Korean readers to a page that was not found, in v0.1.0-beta too."""
+        if languages.RULES["dev"] != "english":
+            self.skipTest("the Korean sources are written, so the branch is generated")
+        linked = [name for name in sorted(set(self.mapping["documents"].values()))
+                  if "antigravity-auto-resume-windows/blob/ko/" in (ROOT / name).read_text(encoding="utf-8")]
+        self.assertEqual(linked, [])
+
     def test_no_korean_document_links_main_for_a_korean_page(self):
         """main will not have it. A Korean page links its Korean siblings relatively, and the
         generator rewrites those for ko, where its dead-link check then verifies them."""

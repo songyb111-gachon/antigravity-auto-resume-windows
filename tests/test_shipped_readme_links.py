@@ -145,6 +145,13 @@ class StagedReadmeTests(unittest.TestCase):
         for name in ("docs/PRIVACY.md", "docs/SECURITY.md", "docs/SUPPORT.md", "LICENSE"):
             self.assertIn(name, shipped)
 
+    def test_no_page_sends_a_reader_to_this_repositorys_discussions(self):
+        """They are switched off there, so the address is a page that is not found: docs/SUPPORT.md, which the archive
+        carries, sent everybody with a question to it. Whoever switches them on takes this test out."""
+        pages = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+        self.assertIn(ROOT / "docs" / "SUPPORT.md", pages)
+        self.assertEqual([page.name for page in pages if REPOSITORY + "/discussions" in page.read_text(encoding="utf-8")], [])
+
     def test_the_repositorys_own_readme_is_not_touched(self):
         self.assertEqual((ROOT / "README.md").read_bytes(), self.source)
         self.assertIn("docs/images/", self.source.decode("utf-8"))

@@ -4,10 +4,8 @@ Something not working? Open an
 [issue](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/issues).
 
 Not sure it is a bug — how something works, whether a stop should be recoverable, whether
-your setup is supported? Start a
-[discussion](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/discussions)
-instead. Either is fine, and neither is the wrong door; nothing gets closed for being asked in
-the other one.
+your setup is supported? Open an issue for that too. A question is welcome there, and nothing
+gets closed for being one.
 
 Antigravity Auto Resume is an unofficial tool, not made or endorsed by Google: report a problem
 with it here, not to Google.
