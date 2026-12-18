@@ -106,6 +106,8 @@ METHODS = {
     "_not_checked",
     # v0.6.19 (the owner's decision of 2026-10-24): Rescan reads Codex's usage once for every recovery that waits.
     "_ask_usage_for_all",
+    # The Dashboard's read of what the running watcher's process holds in memory now.
+    "add_memory_now",
 }
 
 
