@@ -91,7 +91,7 @@ args.home arguments.home authfile.name autoresult.fail brand.design build.page c
 credit.family dayart.fit definition.id dockstyle.top e.data each.id ended.code entry.name error.code exc.code
 handover.to helpnode.id keys.space made.host made.name marketplace.name mcpserverstatus.tools measurement.mk measurement.mq
 measurement.mr measurement.ms measurement.mu os.name outcomechart.bar ownprocess.id p.parts path.name paths.home
-pwsh.run refused.code reporter.windows righttoleft.no search.click self.code self.home self.id semibold.name source.home
+pwsh.run refused.code reporter.windows righttoleft.no search.click self.code self.home self.id semibold.name
 softmenurenderer.fit started.id style.name system.io threads.name
 app.logger.info self.logger.info card.margin.top whole.fontfamily.name face.fontfamily.name
 control.accessibilityobject.name entry.psobject.properties system.appusermodel.id""".split())
