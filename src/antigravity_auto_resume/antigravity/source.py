@@ -768,9 +768,6 @@ class AntigravitySource:
                     return [m for m in markers if ids.is_delivery_proof(m) and m in present]
         return []
 
-    def summary_problem(self) -> str | None:
-        return history.summary_problem(self.home)
-
     def projection(self, thread_id: str) -> dict:
         """Check whether `conversation_summaries.db` is present and caught up with `transcript_full.jsonl`."""
         if not ids.is_uuid(thread_id):
@@ -778,8 +775,6 @@ class AntigravitySource:
         db_path = paths.assert_safe_read_path(paths.summaries_db(self.home))
         if not db_path.is_file():
             return {"table": False, "fresh": None}
-        if self.summary_problem():
-            return {"table": True, "fresh": False}
         row = self._conversation_row(thread_id, include_subagents=False)
         parsed = self.read_conversation(thread_id) if row is not None else None
         return {"table": True, "fresh": self._projection_agrees(row, parsed)}
@@ -797,8 +792,6 @@ class AntigravitySource:
 
     def failure_matches(self, claim: dict) -> bool:
         """The sidecar needs the same stopped turn and no trace of this submission."""
-        if self.summary_problem():
-            return False
         thread = claim["thread_id"]
         summary = self._conversation_row(thread)
         parsed = self.read_conversation(thread)
@@ -901,8 +894,6 @@ class AntigravitySource:
                 return unknown
         except (OSError, ValueError, RuntimeError):
             return unknown
-        if self.summary_problem() is not None:
-            return {"history": False, "running": None, "queued": None}
         try:
             summaries = self.conversations(include_subagents=True)
         except (OSError, sqlite3.Error, ValueError, RuntimeError):

@@ -155,13 +155,23 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(self.backend.send(CONV_GEMINI, PROMPT)["outcome"], "not_started")
         send.assert_not_called()
 
-    def test_wal_cannot_hide_a_running_turn_from_an_immutable_reader(self):
+    def test_the_write_ahead_log_neither_hides_a_running_turn_nor_holds_an_idle_conversation(self):
+        # Antigravity keeps committed rows in the log from the start of any turn until about 30 s after the last one
+        # (live check of 0.1.0, 2026-12-18): what counts is this conversation's newest row, not an empty log.
         identity = self.beat()
-        with closing(sqlite3.connect(paths.summaries_db(self.desktop.home))) as db:
+        summaries = paths.summaries_db(self.desktop.home)
+        with closing(sqlite3.connect(summaries)) as db:
             db.execute("PRAGMA journal_mode=WAL")
-            db.execute("UPDATE conversation_summaries SET status='RUNNING'")
-            db.commit()
-            self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), "unknown")
+            for status, loaded in (("RUNNING", "unknown"), ("IDLE", "loaded"), ("RUNNING", "unknown")):
+                with self.subTest(status=status):
+                    db.execute("UPDATE conversation_summaries SET status = ?", (status,))
+                    db.commit()
+                    self.assertGreater(summaries.with_name(summaries.name + "-wal").stat().st_size, 0)
+                    self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), loaded)
+                    # What the app has not committed is not true yet, and the app is never held up by the look.
+                    db.execute("UPDATE conversation_summaries SET status = 'CASCADE_RUN_STATUS_BUSY'")
+                    self.assertEqual(self.backend.loaded(CONV_GEMINI, identity), loaded)
+                    db.rollback()
 
     def test_missing_exact_id_and_marker_are_refused(self):
         self.beat()
@@ -412,7 +422,7 @@ class BackendTests(unittest.TestCase):
                 send.assert_not_called()
             self.assertEqual(store.all_records(), before)
 
-    def test_a_live_summary_journal_names_the_wait_and_stays_untouched(self):
+    def test_a_due_recovery_goes_on_while_another_conversation_writes(self):
         engine, store, _ = self.engine_ready_to_send()
         db_path = paths.summaries_db(self.desktop.home)
         journal = db_path.with_name(db_path.name + "-wal")
@@ -422,12 +432,10 @@ class BackendTests(unittest.TestCase):
             db.commit()
             before = journal.read_bytes()
             self.assertTrue(before)
-            with patch.object(relay, "request_send", side_effect=AssertionError) as send:
+            with patch.object(relay, "request_send", return_value="sent") as send:
                 engine.tick()
-            send.assert_not_called()
-            row, = store.all_records()
-            self.assertEqual((row["state"], row["last_error"]),
-                             ("waiting_for_loaded_thread", "summary_journal_present"))
+            send.assert_called_once()
+            self.assertEqual(send.call_args.args[0], CONV_GEMINI)
             self.assertEqual(journal.read_bytes(), before)
 
     def test_engine_carries_the_rechecked_identity_through_the_claim(self):

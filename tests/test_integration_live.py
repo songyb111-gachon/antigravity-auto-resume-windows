@@ -79,7 +79,6 @@ class ReadOnlyChecks:
         rows = self.read("the history", source.conversations)
         self.hold(isinstance(rows, list), "the history is not a list")
         self.hold(all(ids.is_uuid(row["conversation_id"]) for row in rows), "a conversation has no usable id")
-        self.hold(self.read("the summaries", source.summary_problem) is None, "the history reports a problem")
 
     def test_whether_a_conversation_is_free_is_answered_and_never_for_one_that_is_not_there(self):
         source = self.history()

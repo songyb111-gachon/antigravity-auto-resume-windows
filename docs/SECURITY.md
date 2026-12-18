@@ -38,8 +38,7 @@ in Antigravity itself belongs to that vendor's own reporting process, not here.
   folder, `%USERPROFILE%\.gemini\antigravity`): which conversations exist, their status and step
   count, opened with `mode=ro`, `PRAGMA query_only=ON` and `PRAGMA trusted_schema=OFF`. SQLite
   takes its normal shared read locks while it reads.
-- One conversation's own step records (`conversations\<uuid>.db`), opened read-only and as
-  immutable, with `PRAGMA trusted_schema=OFF`. A stop at the quota is the app's own "quota reached"
+- One conversation's own step records (`conversations\<uuid>.db`), opened the same way. A stop at the quota is the app's own "quota reached"
   error record there, which carries the reset time. Only that reset time and the kind of stop are
   kept, with which of Antigravity's quota pools the conversation used. Everything else is
   discarded, and nothing else from it is stored, logged or sent. The "0% left" figure the app shows
@@ -346,8 +345,8 @@ edition](#the-advanced-edition).
   The relay refuses a link in its request folder.
 - **No contention with the app's locks.** The tool takes no lock of Antigravity's. Whether a
   conversation is open in the app's view is read from whether its presence file exists, never by
-  opening or locking it. Reading the summaries database uses SQLite's normal shared read locks, and
-  a conversation's step records are read as immutable.
+  opening or locking it. Reading the summaries database and a conversation's step records uses SQLite's
+  normal shared read locks, which keep no writer waiting on a database in write-ahead mode, as these are.
 - **Least privilege.** No administrator rights are required. Optional autostart writes a single value
   under the current user's `Run` key. No service, no scheduled task, nothing system-wide.
   **Keep this PC awake while a task waits**, off by default, is the watcher's own request to

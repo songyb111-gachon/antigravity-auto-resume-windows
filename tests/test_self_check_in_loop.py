@@ -85,33 +85,25 @@ class SelfCheckInLoopTests(unittest.TestCase):
         self.assertEqual(written["format"], public.SELF_CHECK_FORMAT)
         self.assertIsNone(written["blocked"])
 
-    def test_a_summary_sidecar_is_named_by_the_self_check_without_reading_sqlite(self):
+    def test_what_the_write_ahead_log_holds_is_no_word_of_the_self_check(self):
+        # The false alarm of the live check (2026-12-18): four short turns in a row kept Antigravity's log from being
+        # empty for three ticks, and the header said that nothing can be recovered here. The ticks read all along.
         from types import SimpleNamespace
-        from antigravity_auto_resume.antigravity import AntigravitySource, history, paths
+        from antigravity_auto_resume.antigravity import AntigravitySource, paths
 
         source = AntigravitySource(self.home / "desktop")
         database = paths.summaries_db(source.home)
         database.parent.mkdir()
         database.touch()
-        for suffix in ("-wal", "-journal"):
-            with self.subTest(suffix=suffix):
-                journal = database.with_name(database.name + suffix)
-                journal.write_bytes(b"pending summary data")
-                engine = SimpleNamespace(source=source)
-                with (patch.object(self.app, "relay_status", return_value=("on", (1, 2))),
-                      patch.object(history.sqlite3, "connect", side_effect=AssertionError) as connect,
-                      self.assertLogs(self.app.logger, "INFO") as logs):
-                    for _ in range(3):
+        database.with_name(database.name + "-wal").write_bytes(b"pending summary data")
+        for failed, word in ((False, None), (True, "detection_blocked:history_unreadable")):
+            with self.subTest(failed=failed):
+                engine = SimpleNamespace(source=source, detection_failed=failed)
+                with patch.object(self.app, "relay_status", return_value=("on", (1, 2))):
+                    for _ in range(4):
                         self.app._self_check(None, engine, 1)
-                    self.assertIn("self-check: summary_journal_present", "\n".join(logs.output))
-                connect.assert_not_called()
                 written = json.loads(self.app.paths.self_check_file.read_text(encoding="utf-8"))
-                self.assertEqual(written["blocked"], "detection_blocked:history_unreadable")
-                self.assertEqual(journal.read_bytes(), b"pending summary data")
-                # Empty SQLite side files do not hold the immutable read.
-                journal.write_bytes(b"")
-                self.app._self_check(None, engine, 1)
-                self.assertIsNone(json.loads(self.app.paths.self_check_file.read_text(encoding="utf-8"))["blocked"])
+                self.assertEqual(written["blocked"], word)
 
     def test_a_single_tick_writes_none(self):
         self.run_watcher(once=True, stops=())

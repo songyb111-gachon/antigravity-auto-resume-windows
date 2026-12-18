@@ -188,7 +188,6 @@ class FeederTests(unittest.TestCase):
         self.backend = types.SimpleNamespace(last_relay_result=None)
         self.unknown_rows = []
         self.source = types.SimpleNamespace(
-            summary_problem=lambda: None,
             unknown_errors=lambda since: list(self.unknown_rows),
         )
         self.engine = types.SimpleNamespace(

@@ -561,8 +561,6 @@ def unknown_errors(source, since: float) -> list[dict]:
     """Latest-turn unknown error codes (passing failures.TAG_SHAPE) recorded since `since` across desktop turns."""
     if not domain_errors.epoch(since):
         return []
-    if source.summary_problem() is not None:
-        raise history.SummaryJournalPresent(history.SUMMARY_JOURNAL_PRESENT)
     summaries = source.conversations(include_subagents=False)
     classify = source._effective_classifier(None)
     is_default = classify is errors.classify_error

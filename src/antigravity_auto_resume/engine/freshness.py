@@ -171,13 +171,11 @@ class FreshnessMixin:
         is behind (projection_stale) or - v0.6.16-beta.4, only while the plug names a terminal's or VS Code's kind -
         where a newer Codex wrote the conversation than the engine here is (version_newer_than_engine, engine/kinds.py:
         it waits for Codex to be updated). False, the gate passed, otherwise."""
+        vector["identity"] = (machine.gate(machine.PASS) if fresh
+                              else machine.gate(machine.UNKNOWN, "projection_stale"))
         if not fresh:
-            problem = getattr(self.source, "summary_problem", None)
-            reason = (problem() if callable(problem) else None) or "projection_stale"
-            vector["identity"] = machine.gate(machine.UNKNOWN, reason)
-            self._wait(row, "waiting_for_loaded_thread", reason, poll, vector)
+            self._wait(row, "waiting_for_loaded_thread", "projection_stale", poll, vector)
             return True
-        vector["identity"] = machine.gate(machine.PASS)
         if self.newer_than_engine(row):
             vector["identity"] = machine.gate(machine.WAIT, "version_newer_than_engine")
             self._wait(row, "waiting_for_loaded_thread", "version_newer_than_engine", poll, vector)

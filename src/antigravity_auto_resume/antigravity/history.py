@@ -47,13 +47,6 @@ MAX_HEAD_BYTES = 4096
 HEAD_NONE, HEAD_UNREADABLE = "none", "unreadable"
 
 NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR = "not_fully_idle", "background_tasks", "termination_not_error"
-SUMMARY_JOURNAL_PRESENT = "summary_journal_present"
-
-
-class SummaryJournalPresent(OSError):
-    """The immutable summary read cannot see committed data in a side file."""
-
-
 STOP_REFUSALS = (NOT_FULLY_IDLE, BACKGROUND_TASKS, TERMINATION_NOT_ERROR)
 _NO_SUMMARY = {
     "cut_off": False,
@@ -314,42 +307,19 @@ def read_error_steps_with_latest(home: Path, conversation_id: str, *,
     return [_error_step(row) for row in rows], rows[0]["latest_turn_step_index"]
 
 
-def _summary_stamp(path: Path) -> tuple:
-    for suffix in ("-wal", "-journal"):
-        try:
-            side_file = path.with_name(path.name + suffix).lstat()
-        except FileNotFoundError:
-            continue
-        if side_file.st_size:
-            raise SummaryJournalPresent(SUMMARY_JOURNAL_PRESENT)
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
-
-
-def summary_problem(home: Path) -> str | None:
-    """Name the journal refusal without ever opening the database."""
-    try:
-        path = assert_safe_read_path(summaries_db(home).resolve(strict=True))
-        _summary_stamp(path)
-    except SummaryJournalPresent:
-        return SUMMARY_JOURNAL_PRESENT
-    except (OSError, ValueError, RuntimeError):
-        pass  # Unreadability is decided by the caller's read, not this specific probe.
-    return None
-
-
 def conversation_is_idle(home: Path, conversation_id: str) -> bool:
-    """Check the exact conversation's measured Check 5 status without taking SQLite locks."""
+    """Check the exact conversation's measured Check 5 status, as Antigravity last committed it.
+
+    An ordinary read-only connection, as every other read here: it sees what is still in the write-ahead log and holds
+    no writer up. Antigravity keeps data in that log from the start of any turn until about 30 s after the last one
+    (Check 4 sitting; live check of 0.1.0), so a reader that asked for an empty log would hold a recovery back for as
+    long as any other conversation works.
+    """
     if not ids.is_uuid(conversation_id):
         return False
     try:
         path = paths.assert_safe_read_path(paths.summaries_db(home))
-        path = paths.assert_safe_read_path(path.resolve(strict=True))
-        before = _summary_stamp(path)
-        # A normal read-only connection can still lock or create a shared-memory file.
-        # An immutable read skips the journal, so accept it only on a stable main file with no journal data.
-        with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
-            db.execute("PRAGMA trusted_schema = OFF")
+        with closing(_open_readonly(path)) as db:
             cols = {row[1] for row in db.execute("PRAGMA table_info(conversation_summaries)").fetchall()}
             summary = ("CASE WHEN typeof(raw_summary) = 'blob' AND length(raw_summary) <= ? THEN raw_summary END, "
                        "typeof(raw_summary)" if "raw_summary" in cols else "NULL, 'null'")
@@ -366,8 +336,7 @@ def conversation_is_idle(home: Path, conversation_id: str) -> bool:
             return False
         # Fully idle (Check 8): no background task (29) and field 21 clear, and a summary that can be read.
         facts = _summary_facts(kind, blob)
-        return (not facts["cut_off"] and not facts["summary_not_fully_idle"] and not facts["background_task_count"]
-                and before == _summary_stamp(path))
+        return not facts["cut_off"] and not facts["summary_not_fully_idle"] and not facts["background_task_count"]
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         return False
 

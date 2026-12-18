@@ -421,7 +421,7 @@ class ActivityTests(unittest.TestCase):
         )
         self.assertEqual(src.activity((UUID_B,), NOW, booted=BOOTED), {"history": False, "running": None, "queued": None})
 
-    def test_unindexed_recent_transcript_or_wal_marks_history_behind(self):
+    def test_unindexed_recent_transcript_marks_history_behind(self):
         self.fx.set_conversation(UUID_A, raw_summary=_raw_summary(modified=NOW - 300.0))
         src = self.fx.source(processes=[])
         # Unindexed recent transcript in brain/:
@@ -433,10 +433,22 @@ class ActivityTests(unittest.TestCase):
         tx.unlink()
         self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED)["history"], True)
 
-        # WAL beside conversation_summaries.db:
-        wal = Path(str(paths.summaries_db(self.fx.home)) + "-wal")
-        wal.write_bytes(b"pending wal")
-        self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED)["history"], False)
+    def test_a_turn_still_in_the_write_ahead_log_counts_and_the_log_itself_does_not(self):
+        # The log holds data until about 30 s after the last turn (live check of 0.1.0): what it says is read, and that
+        # it says something keeps no power action waiting.
+        self.fx.set_conversation(UUID_A, raw_summary=_raw_summary(modified=NOW - 300.0))
+        src = self.fx.source(processes=[(1234, APP_STARTED)])
+        summaries = paths.summaries_db(self.fx.home)
+        with closing(sqlite3.connect(summaries)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            for status, kind, running in (("RUNNING", 2, 1), ("IDLE", 1, 0)):
+                with self.subTest(status=status):
+                    db.execute("UPDATE conversation_summaries SET status = ?, raw_summary = ?",
+                               ("CASCADE_RUN_STATUS_" + status, _raw_summary(modified=NOW - 10.0, status_enum=kind)))
+                    db.commit()
+                    self.assertGreater(Path(str(summaries) + "-wal").stat().st_size, 0)
+                    self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED),
+                                     {"history": True, "running": running, "queued": 0})
 
     def test_unreadable_parts_return_none_and_power_action_waits(self):
         self.fx.set_conversation(UUID_A, raw_summary=_raw_summary(modified=NOW - 300.0))
