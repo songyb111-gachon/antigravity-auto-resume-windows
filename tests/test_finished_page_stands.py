@@ -69,6 +69,7 @@ public static class AarLockHolder {
         holder.IsBackground = true;
         holder.Start();
         taken.WaitOne();
+        if (abandon) holder.Join();     // abandoned once its thread has ended, not when it has only taken it
     }
     public static void Release() { letGo.Set(); holder.Join(); }
 }

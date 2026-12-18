@@ -386,6 +386,10 @@ $once = $bridgeType.GetConstructors($instance)[0].Invoke([object[]]@($nowhere))
 $bridge = $persistentType.GetConstructors($instance)[0].Invoke([object[]]@($nowhere, $once))
 $three = @($formType.GetConstructors($instance) | Where-Object { $_.GetParameters().Count -eq 3 })[0]
 """ + LOOK + r"""
+# A dialog is held inside the work area of the monitor nearest its owner, which would bring it onto the desk: here that
+# area is off every screen, as the window is.
+$assembly.GetType('AntigravityAutoResume.SoftDialog', $true).GetField('WorkAreaOf', [Reflection.BindingFlags]'Static,NonPublic,Public').SetValue(
+    $null, [Func[IntPtr, Drawing.Rectangle]]{ param($owner) New-Object Drawing.Rectangle -4000, -4000, 3000, 2000 })
 $result = @{}
 foreach ($tag in $cases.Keys) {
     $case = $cases[$tag]
