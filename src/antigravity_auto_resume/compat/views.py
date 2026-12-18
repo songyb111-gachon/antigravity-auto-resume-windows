@@ -44,6 +44,16 @@ def reported_for(version) -> dict:
     return dict(answer, state=str(answer["state"]))
 
 
+def relay_word(view) -> str:
+    """The relay's state as a person can act on it, the end of its `desktop.relay.` words - the Dashboard's rule
+    (gui/DashboardCompat.cs RelayWord): on, unknown, and where it is off or its heartbeat is old, whether the app is closed
+    (`app_closed`) or runs without this product's plugin answering (`no_answer`), as it does while the plugin is off."""
+    state, source = view.get("relay", "unknown"), view.get("version_source")
+    if source is None or state not in ("off", "stale"):
+        return state
+    return "no_answer" if source == probes.RUNNING else "app_closed"
+
+
 def desktop_view(paths, home: Path | None, *, private: bool = True, relay_state=None,
                  agy_exe: Path | None = None) -> dict:
     """Facts about this Desktop setup, with the compatibility data's word for its version, and no executable start.

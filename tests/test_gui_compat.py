@@ -33,7 +33,8 @@ class DesktopCardTests(unittest.TestCase):
         self.assertIn('S("desktop.plugin.missing"', source)
         names = set(re.findall(r'S\("((?:desktop|compat|diag\.compat)[a-z_.]*)"', source))
         names -= {"desktop.relay.", "compat.state.", "compat.source.", "desktop.found."}
-        names.update("desktop.relay." + state for state in ("on", "off", "stale", "unknown"))
+        names.update("desktop.relay." + state for state in ("on", "off", "stale", "unknown", "app_closed",
+                                                               "no_answer"))
         names.update("compat.state." + state for state in STATES)
         names.update("compat.source." + source for source in ("bundled", "cache", "none"))
         names.update("desktop.found." + source for source in ("running", "default_folder", "none"))
@@ -113,6 +114,16 @@ try {
     $withCounts['agy_found'] = $false
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $legendBoth = (Get-Field $window 'compatLegend').Text
+    $relay = @{}
+    foreach ($case in @('off running', 'stale running', 'off default_folder', 'stale none', 'on running', 'off')) {
+        $seen = Read-Json 'view.json'
+        $seen['relay'] = $case.Split(' ')[0]
+        if ($case.Contains(' ')) { $seen['version_source'] = $case.Split(' ')[1] }
+        else { $seen.Remove('version_source') | Out-Null }
+        Set-Field $window 'compatView' $seen
+        Invoke-Window $window 'WriteCompatibility' @() | Out-Null
+        $relay[$case] = @((Get-Field $window 'compatServer').Text, (Get-Field $window 'compatLegend').Text)
+    }
     Set-Field $window 'compatView' $null
     Invoke-Window $window 'WriteCompatibility' @() | Out-Null
     $lost = Facts $window
@@ -139,7 +150,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $work 'result.json'),
         (@{ unread = $unread; current = $current; lost = $lost; strange = $strange; lines = $lines; said = $said;
             reportedNow = $reportedNow; legendNow = $legendNow; reportedCounts = $reportedCounts; legendCounts = $legendCounts;
-            legendBoth = $legendBoth; legendLost = $legendLost } |
+            legendBoth = $legendBoth; legendLost = $legendLost; relay = $relay } |
          ConvertTo-Json -Compress), $utf8)
 } finally {
     $window.Dispose()
@@ -187,6 +198,16 @@ class CompiledCardTests(unittest.TestCase):
         self.assertEqual(shown["current"][1:], [version.replace("{source}", words["desktop.found.running"]),
                                                 words["compat.state.COMPATIBLE"], in_force,
                                                 words["desktop.relay.on"], words["check.found"]])
+        # Where the relay is not on, whether the app is closed or runs without the plugin answering (the live check of
+        # 0.1.0: with the plugin off the Dashboard said only that a heartbeat was old), and then what to do about it.
+        missing = words["desktop.relay_missing"]
+        self.assertEqual({case: tuple(said) for case, said in shown["relay"].items()}, {
+            "off running": (words["desktop.relay.no_answer"], missing),
+            "stale running": (words["desktop.relay.no_answer"], missing),
+            "off default_folder": (words["desktop.relay.app_closed"], ""),
+            "stale none": (words["desktop.relay.app_closed"], ""),
+            "on running": (words["desktop.relay.on"], ""),
+            "off": (words["desktop.relay.off"], "")})
         # A word this window does not know is unknown, never compatible (J13); no data said is "-".
         self.assertEqual(shown["strange"][2:4], [words["compat.state.UNKNOWN"], "-"])
         # And a source it does not know is none.

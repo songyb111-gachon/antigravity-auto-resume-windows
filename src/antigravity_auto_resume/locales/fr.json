@@ -972,7 +972,7 @@
   "pick.done_converted": "Votre état a été converti pour elle, et une copie de l'état d'avant est conservée dans le dossier d'état.",
   "pick.failed": "L'installation ne s'est pas terminée. Lisez ce qu'elle a indiqué ci-dessous ; Réparer l'installation configure la version qui est en place maintenant.",
   "pick.failed_converted": "Votre état avait déjà été converti pour la version plus ancienne, et il reste converti : cette version le lit tel qu'il est maintenant et n'en rétablit rien, et les avis indiquant qu'une conversation a besoin de vous ont disparu. Une copie de l'état d'avant est conservée dans le dossier d'état.",
-  "pick.floor": "Les versions antérieures à {version} ne sont pas proposées : depuis celles-ci, le Tableau de bord ne pourrait pas vous ramener.",
+  "pick.floor": "Les versions antérieures à {version} ne sont pas proposées.",
   "pick.install": "Installer...",
   "pick.kind.installed": "Installée",
   "pick.kind.prerelease": "Préversion",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "a fonctionné et a échoué",
   "ownreport.note": "Lecture seule, envoyé nulle part. Rédigé à partir des propres enregistrements de ce PC : des nombres, des états et des heures, sans texte de conversation, identifiants, chemins ni noms. L'exportation des diagnostics place dans le fichier une copie rédigée pour lui.",
   "ownreport.copy": "Copier le rapport",
-  "ownreport.again": "Rédiger à nouveau"
+  "ownreport.again": "Rédiger à nouveau",
+  "desktop.relay.app_closed": "désactivé (application fermée)",
+  "desktop.relay.no_answer": "désactivé (vérifiez le module)",
+  "desktop.relay_missing": "Antigravity est ouvert, mais le module de ce produit n'y répond pas : rien n'est donc envoyé. Activez le module dans Antigravity, sous Customizations > Installed, ou redémarrez Antigravity."
 }

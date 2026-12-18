@@ -469,10 +469,11 @@ def fullest_usage(now: float) -> dict:
 
 def fullest_compatibility(now: float) -> dict:
     """The Desktop's facts, as the bridge's `compatibility` command answers (wire.DesktopView), with the most the
-    Diagnostics page's card shows: a deep conversation folder, a version at its longest, the relay on and reachable -
-    the longest of the relay's words - and no quota CLI, whose absence the card explains in a sentence."""
-    return {"home_found": True, "relay": "on", "relay_reachable": True, "app": "Antigravity",
-            "version": "2.38.123456789.987654321", "agy_found": False,
+    Diagnostics page's card shows: a deep conversation folder, a version at its longest, a running app whose relay does
+    not answer - the longest of the relay's words, and a sentence of what to do - and no quota CLI, whose absence the
+    card explains in another."""
+    return {"home_found": True, "relay": "stale", "relay_reachable": False, "app": "Antigravity",
+            "version": "2.38.123456789.987654321", "version_source": "running", "agy_found": False,
             "home": r"C:\Users\Example User\AppData\Local\Some Very Long Folder Name\.gemini\antigravity",
             "identity": [4242, now - 90]}
 
@@ -495,10 +496,11 @@ def overview_states(now: float) -> list:
         status["watcher"].update(running=bool(running), ticking=ticking, engine_state=engine,
                                  last_tick_at=0 if ago is None else now - ago)
         # Right now says the relay's state: off with no watcher, unknown when that cannot be told, stale when it stopped
-        # beating, on otherwise.
+        # beating, on otherwise - and where it is not on, whether the app is closed or its plugin does not answer.
         status["desktop"]["relay"] = ("unknown" if running is None else "off" if not running
                                       else "stale" if not ticking else "on")
         status["desktop"]["relay_reachable"] = status["desktop"]["relay"] == "on"
+        status["desktop"]["version_source"] = "running" if running else "default_folder"
         return reply
 
     idle = copy.deepcopy(fullest)

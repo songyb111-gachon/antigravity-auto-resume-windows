@@ -2108,10 +2108,18 @@ function clockTime(at) {
   return when.getFullYear() + '-' + pad(when.getMonth() + 1) + '-' + pad(when.getDate()) + ' ' + time;
 }
 
+// The relay's state as a person can act on it, as the Dashboard says it (DashboardCompat.cs RelayWord): where it is off
+// or its heartbeat is old, whether the app is closed or runs without this product's plugin answering.
+function relayWord(view) {
+  var state = view.relay || 'unknown';
+  if (typeof view.version_source !== 'string' || (state !== 'off' && state !== 'stale')) return state;
+  return view.version_source === 'running' ? 'no_answer' : 'app_closed';
+}
+
 function renderCompatibility(status) {
   var view = status && status.watcher && status.watcher.compatibility;
   if (!view || typeof view.relay_reachable !== 'boolean') return null;
-  var state = view.relay || 'unknown';
+  var state = relayWord(view);
   var relay = t('desktop.relay.' + state, state);
   var chip = element('span', 'chip ' + (view.relay_reachable ? 'success' : 'paused'), relay);
   var fold = folding('compat', t('desktop.title', 'Antigravity Desktop'), false, null, chip);

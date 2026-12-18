@@ -144,8 +144,9 @@ records.
 on Antigravity Desktop 2.38.0 (2026-12-15): its stdio server, declared with an absolute `pythonw.exe` command
 and a `cwd`, started with no console window; both of its entry points opened by hand with no model turn; and
 a call made by its page, a read and one marked as a write, ran with no approval card. This product's own
-server, tools, panel and skill have not been seen in the app, and whether Antigravity asks before the model
-runs a tool that changes something has not been measured.*
+server, panel and skill, and four of its tools, were then seen working there (2026-12-18): before each tool
+the model ran, one that only reads included, Antigravity asked "Allow using this MCP tool?" with the tool's
+name and four choices.*
 
 `antigravity-plugin/mcp_config.json` declares one local stdio MCP server under key `auto-resume`
 (which Antigravity namespaces as `antigravity-auto-resume_auto-resume` per its documentation).
@@ -333,11 +334,12 @@ nothing at all and goes on recording and waiting. With no heartbeat, the watcher
 as off (`relay_off`), and a stale heartbeat as `relay_stale`; a waiting recovery is not sent until the
 relay is back.
 
-The Dashboard's Overview and Diagnostics pages both show the **Desktop relay** state (`on and reachable`,
-`off`, `heartbeat stale`, or `unknown`), Diagnostics notes when the plugin copy is missing or does not
-match this installation, and *Why it is waiting* says when Antigravity Desktop or its relay is not running.
-None of them tells you where to switch the plugin back on: that is **Customizations -> Installed** in
-Antigravity.
+The Dashboard's Overview and Diagnostics pages both show the **Desktop relay** state: `on and reachable`,
+`off (app closed)`, `off (check the plugin)` while Antigravity is open and no relay answers there, or
+`unknown`. For the third, Diagnostics says what to do: switch the plugin on under **Customizations ->
+Installed** in Antigravity, or restart Antigravity. Diagnostics also notes when the plugin copy is missing or
+does not match this installation, and *Why it is waiting* says when Antigravity Desktop or its relay is not
+running.
 
 The relay's own failure is handled the same way. Antigravity restarts it after a failure; a relay
 that ended normally stays down until the app restarts, or until the plugin is disabled and enabled.

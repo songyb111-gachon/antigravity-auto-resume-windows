@@ -646,9 +646,8 @@ namespace AntigravityAutoResume
                     // Diagnostics says a stop with when; Right now without it (StoppedText).
                     string watcherFull = running != null && !Equals(running, true) ? StoppedText(watcher, true) : watcherText;
                     var desktop = Map(status, "desktop");
-                    string relay = Str(desktop, "relay") ?? "unknown";
                     // A relay word this window has no words for is said as itself, as the engine's state was.
-                    string relayText = S("desktop.relay." + relay, relay);
+                    string relayText = RelayText(desktop);
                     double last = Number(watcher, "last_tick_at");
                     // v0.6.11: under what is waiting, the last usage reading - and before it that the watcher keeps this PC
                     // awake while a task waits - in one line, whole in its tooltip and on Diagnostics (WaitingLine).

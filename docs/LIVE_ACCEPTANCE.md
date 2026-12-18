@@ -79,9 +79,9 @@ What has been measured so far (on Antigravity Desktop 2.38.0): a weekly quota st
 `gemini` pool writes a `step_type` 17 (`CORTEX_STEP_TYPE_ERROR_MESSAGE`) row in
 `conversations\<uuid>.db` (`steps.step_payload` field 24.3 `CortexErrorDetails`: HTTP 429,
 `RESOURCE_EXHAUSTED`, `ErrorInfo.reason` `QUOTA_EXHAUSTED`, and
-`metadata.quotaResetTimeStamp`), with no row in `transcript_full.jsonl`. A 5-hour quota
-stop, a `claude_gpt`-pool quota stop, and whether the plugin's passive `Stop` hook fires
-on a quota stop are **not yet measured on a live Desktop**. If you hit one of those during
+`metadata.quotaResetTimeStamp`), with no row in `transcript_full.jsonl`, and the plugin's
+passive `Stop` hook fires on it. A 5-hour quota stop and a `claude_gpt`-pool quota stop are
+**not yet measured on a live Desktop**. If you hit one of those during
 acceptance, record the `pool` and note the window (5-hour vs weekly) and whether the hook
 fired in `interruption-detected`'s `note`.
 

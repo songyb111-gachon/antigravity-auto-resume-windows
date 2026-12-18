@@ -142,7 +142,6 @@ namespace AntigravityAutoResume
         {
             var view = compatView;
             string unknown = S("diag.unknown", "unknown");
-            string state = Str(view, "relay") ?? "unknown";
             compatOverall.Text = Mirror.Embed(Str(view, "home") ?? unknown);
             compatEngine.Text = view == null ? unknown : DesktopVersion(view, unknown);
             var reported = Map(view, "reported");
@@ -150,7 +149,7 @@ namespace AntigravityAutoResume
             var local = Map(view, "local");
             compatLocal.Text = LocalLine(view != null, local);
             compatRoute.Text = RouteLine(view != null);
-            compatServer.Text = S("desktop.relay." + state, unknown);
+            compatServer.Text = RelayText(view, unknown);
             compatData.Text = view == null ? unknown : Equals(Get(view, "agy_found"), true)
                 ? S("check.found", "found") : S("check.not_found", "not found");
             // Unknown until a view says otherwise, and never compatible for a word this window does not know.
@@ -158,6 +157,9 @@ namespace AntigravityAutoResume
             compatWord.Text = S("compat.state." + word, word.ToLowerInvariant());
             compatSource.Text = view == null ? unknown : CompatData(Map(view, "compatibility_data"));
             var meanings = new List<string>();
+            // What to do about a running app whose relay is not on: first, since nothing is sent meanwhile.
+            if (RelayWord(view) == "no_answer")
+                meanings.Add(S("desktop.relay_missing", "Antigravity is open, but this product's plugin does not answer there, so nothing is sent. Turn the plugin on in Antigravity, under Customizations > Installed, or restart Antigravity."));
             if (view != null && Equals(Get(view, "agy_found"), false))
                 meanings.Add(S("desktop.agy_missing", "Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset."));
             if (view != null && Str(reported, "state") == "reported")
@@ -223,6 +225,24 @@ namespace AntigravityAutoResume
             if (label.Text != text) label.Text = text;
             bool any = text.Length > 0;
             if (Soft.OwnVisible(label) != any) label.Visible = any;
+        }
+
+        /// The relay's state as a person can act on it: on, unknown - and where it is off or its heartbeat is old, whether
+        /// the app is closed, as it may be, or runs without this product's plugin answering, which turning the plugin off in
+        /// Antigravity is. Told by where the version was read (compat/probes.py): `running` is the running app's. From a
+        /// service that does not say where, the state itself.
+        internal static string RelayWord(Dictionary<string, object> view)
+        {
+            string state = Str(view, "relay") ?? "unknown", from = Str(view, "version_source");
+            if (from == null || (state != "off" && state != "stale")) return state;
+            return from == "running" ? "no_answer" : "app_closed";
+        }
+
+        /// Its words; a state this window has no words for is said as `otherwise`, or as itself.
+        private string RelayText(Dictionary<string, object> view, string otherwise = null)
+        {
+            string word = RelayWord(view);
+            return S("desktop.relay." + word, otherwise ?? word);
         }
 
         /// The Desktop's version and where it was read: the running app's executable, the default folder's, or none

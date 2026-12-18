@@ -972,7 +972,7 @@
   "pick.done_converted": "Tu estado se convirtió para ella, y se guarda una copia tal como estaba en la carpeta de estado.",
   "pick.failed": "La instalación no terminó. Lee lo que dijo abajo; Reparar instalación configura la versión que haya ahora.",
   "pick.failed_converted": "Tu estado ya se había convertido para la versión más antigua, y sigue convertido: esta versión lo lee tal como está ahora y no restaura nada, y los avisos de que algo te necesita han desaparecido. Se guarda una copia tal como estaba en la carpeta de estado.",
-  "pick.floor": "No se ofrecen versiones anteriores a {version}: desde ellas, el Panel no podría traerte de vuelta.",
+  "pick.floor": "No se ofrecen versiones anteriores a {version}.",
   "pick.install": "Instalar...",
   "pick.kind.installed": "Instalada",
   "pick.kind.prerelease": "Versión preliminar",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "funcionó y falló",
   "ownreport.note": "Solo lectura, y no se envía a ninguna parte. Escrito con los propios registros de este PC: recuentos, estados y horas, sin texto de conversaciones, identificadores, rutas ni nombres. Exportar diagnóstico pone en el archivo una copia escrita para él.",
   "ownreport.copy": "Copiar informe",
-  "ownreport.again": "Escribir de nuevo"
+  "ownreport.again": "Escribir de nuevo",
+  "desktop.relay.app_closed": "desactivado (app cerrada)",
+  "desktop.relay.no_answer": "desactivado (revisa el complemento)",
+  "desktop.relay_missing": "Antigravity está abierto, pero el complemento de este producto no responde en él, así que no se envía nada. Activa el complemento en Antigravity, en Customizations > Installed, o reinicia Antigravity."
 }

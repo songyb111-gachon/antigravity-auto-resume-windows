@@ -972,7 +972,7 @@
   "pick.done_converted": "Az állapotát átalakítottuk hozzá, és a korábbi állapot egy másolata az állapotmappában maradt.",
   "pick.failed": "A telepítés nem fejeződött be. Olvassa el, mit írt alább; a Telepítés javítása azt a verziót állítja be, amelyik most ott van.",
   "pick.failed_converted": "Az állapotát már átalakítottuk a régebbi verzióhoz, és átalakítva marad: ez a verzió a jelenlegi formájában olvassa be, semmit sem állít vissza belőle, és a beavatkozást kérő értesítések eltűntek. A korábbi állapot egy másolata az állapotmappában maradt.",
-  "pick.floor": "Az ennél régebbi verziók nem választhatók: {version}. Azokról az Irányítópult nem tudná visszahozni.",
+  "pick.floor": "Az ennél régebbi verziók nem választhatók: {version}.",
   "pick.install": "Telepítés...",
   "pick.kind.installed": "Telepítve",
   "pick.kind.prerelease": "Előzetes kiadás",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "működött és sikertelen is",
   "ownreport.note": "Csak olvasható, és sehová sincs elküldve. A számítógép saját rekordjaiból készül: darabszámok, állapotok és időpontok, beszélgetésszöveg, azonosítók, elérési utak és nevek nélkül. A Diagnosztika exportálása egy fájlhoz írt másolatot tesz a fájlba.",
   "ownreport.copy": "Jelentés másolása",
-  "ownreport.again": "Újraírás"
+  "ownreport.again": "Újraírás",
+  "desktop.relay.app_closed": "kikapcsolva (az app be van zárva)",
+  "desktop.relay.no_answer": "kikapcsolva (nézze meg a bővítményt)",
+  "desktop.relay_missing": "Az Antigravity nyitva van, de a termék bővítménye nem válaszol benne, ezért semmi sem lesz elküldve. Kapcsolja be a bővítményt az Antigravityben (Customizations > Installed), vagy indítsa újra az Antigravityt."
 }

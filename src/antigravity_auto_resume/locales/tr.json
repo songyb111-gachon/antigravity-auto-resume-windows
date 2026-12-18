@@ -972,7 +972,7 @@
   "pick.done_converted": "Durumunuz onun için dönüştürüldü ve önceki halinin bir kopyası durum klasöründe saklanıyor.",
   "pick.failed": "Yükleme tamamlanmadı. Aşağıda ne dediğini okuyun; Yüklemeyi onar, şu anda orada hangi sürüm varsa onu kurar.",
   "pick.failed_converted": "Durumunuz eski sürüm için zaten dönüştürülmüştü ve dönüştürülmüş olarak kalır: bu sürüm onu şimdiki haliyle okur ve hiçbirini geri koymaz; size ihtiyaç olduğunu bildiren uyarılar da kalktı. Önceki halinin bir kopyası durum klasöründe saklanıyor.",
-  "pick.floor": "{version} öncesindeki sürümler sunulmaz: onlardan Gösterge Paneli sizi geri getiremezdi.",
+  "pick.floor": "{version} öncesindeki sürümler sunulmaz.",
   "pick.install": "Yükle...",
   "pick.kind.installed": "Yüklü",
   "pick.kind.prerelease": "Ön sürüm",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "çalıştı ve başarısız",
   "ownreport.note": "Salt okunur ve hiçbir yere gönderilmez. Bu bilgisayarın kendi kayıtlarından yazılır: sayılar, durumlar ve zamanlar; sohbet metni, kimlik, yol veya ad yoktur. Tanılamayı dışa aktar, dosya için yazılmış bir kopyasını dosyaya koyar.",
   "ownreport.copy": "Raporu kopyala",
-  "ownreport.again": "Yeniden yaz"
+  "ownreport.again": "Yeniden yaz",
+  "desktop.relay.app_closed": "kapalı (uygulama kapalı)",
+  "desktop.relay.no_answer": "kapalı (eklentiyi denetleyin)",
+  "desktop.relay_missing": "Antigravity açık, ancak bu ürünün eklentisi orada yanıt vermiyor, bu yüzden hiçbir şey gönderilmiyor. Eklentiyi Antigravity'de Customizations > Installed altında açın veya Antigravity'yi yeniden başlatın."
 }

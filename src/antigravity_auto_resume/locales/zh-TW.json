@@ -972,7 +972,7 @@
   "pick.done_converted": "您的狀態已為它完成轉換，轉換前狀態的副本保存在狀態資料夾中。",
   "pick.failed": "安裝沒有完成。請閱讀下方的輸出；「修復安裝」會設定目前存在的那個版本。",
   "pick.failed_converted": "您的狀態已經為較舊的版本轉換過，並維持轉換後的樣子：此版本照現況讀取它，不會還原任何內容，需要您處理的通知也已消失。轉換前狀態的副本保存在狀態資料夾中。",
-  "pick.floor": "不提供 {version} 之前的版本：從那些版本無法透過儀表板換回來。",
+  "pick.floor": "不提供 {version} 之前的版本。",
   "pick.install": "安裝...",
   "pick.kind.installed": "已安裝",
   "pick.kind.prerelease": "預先發行版本",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "成功和失敗都有",
   "ownreport.note": "唯讀，不會傳送到任何地方。僅根據此電腦自己的記錄產生：只有數量、狀態和時間，不含對話內容、ID、路徑或名稱。匯出診斷時，檔案中會放入為該檔案產生的一份。",
   "ownreport.copy": "複製報告",
-  "ownreport.again": "重新產生"
+  "ownreport.again": "重新產生",
+  "desktop.relay.app_closed": "關閉（應用程式已關閉）",
+  "desktop.relay.no_answer": "關閉（請檢查外掛）",
+  "desktop.relay_missing": "Antigravity 已開啟，但本產品的外掛沒有回應，因此不會傳送任何內容。請在 Antigravity 的 Customizations > Installed 中開啟外掛，或重新啟動 Antigravity。"
 }

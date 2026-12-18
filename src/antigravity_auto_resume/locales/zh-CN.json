@@ -972,7 +972,7 @@
   "pick.done_converted": "你的状态已为它完成转换，转换前状态的副本保存在状态文件夹中。",
   "pick.failed": "安装没有完成。请阅读下方的输出；“修复安装”会设置当前存在的那个版本。",
   "pick.failed_converted": "你的状态已经为较旧的版本转换过，并保持转换后的样子：此版本按现状读取它，不会还原任何内容，需要你处理的通知也已消失。转换前状态的副本保存在状态文件夹中。",
-  "pick.floor": "不提供 {version} 之前的版本：从那些版本无法通过仪表板换回来。",
+  "pick.floor": "不提供 {version} 之前的版本。",
   "pick.install": "安装...",
   "pick.kind.installed": "已安装",
   "pick.kind.prerelease": "预发布版本",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "成功和失败都有",
   "ownreport.note": "只读，不会发送到任何地方。仅根据此电脑自己的记录生成：只有数量、状态和时间，不含对话内容、ID、路径或名称。导出诊断时，文件中会放入为该文件生成的一份。",
   "ownreport.copy": "复制报告",
-  "ownreport.again": "重新生成"
+  "ownreport.again": "重新生成",
+  "desktop.relay.app_closed": "关闭（应用已关闭）",
+  "desktop.relay.no_answer": "关闭（请检查插件）",
+  "desktop.relay_missing": "Antigravity 已打开，但本产品的插件没有响应，因此不会发送任何内容。请在 Antigravity 的 Customizations > Installed 中开启插件，或重新启动 Antigravity。"
 }

@@ -7,14 +7,18 @@
 **Kind:** New features · Feature changes · Bug fixes · Languages
 
 **The final of 0.1.0, with a limit you should know.** The automated tests pass, and each piece the product relies on
-on Antigravity's side was measured on Antigravity Desktop 2.38.0 with throwaway conversations. **A whole quota stop,
-its wait and its continuation by the installed app, in ordinary use, has still not been watched**, and nobody has seen
-the settings panel, the tools or the skill working inside Antigravity (the lists at the end say what else). It carries
+on Antigravity's side was measured on Antigravity Desktop 2.38.0 with throwaway conversations. The installed app was
+tried there on 2026-12-18: it recorded a real weekly quota stop with its reset, and the settings panel, the tools and
+the skill worked inside Antigravity. **Its continuation after such a stop's reset has not been watched yet** (the lists
+at the end say what else). It carries
 the standard edition only; the advanced edition is planned for 0.1.1. It is an unofficial tool: it is not made or
 endorsed by Google.
 
 ### What changed since v0.1.0-beta
 
+- **Where the relay is not on, the Dashboard, the panel and the health check say why**: "off (app closed)", as it may
+  be, or "off (check the plugin)" while Antigravity is open and this product's plugin does not answer, as when it was
+  switched off there; Diagnostics then says what to do. They said only that the relay was off or its heartbeat old.
 - **The settings panel, twenty tools and a skill inside Antigravity.** The plugin now carries a local MCP server with
   the same tools the Dashboard's control layer offers, a settings panel (an MCP App that opens beside a conversation or
   as a page from the plugins sidebar, without a model turn) and a skill that tells Antigravity how the product works.
@@ -38,6 +42,10 @@ endorsed by Google.
 - **The log says why a failed turn was not taken up**, and *Check why a failure was not taken up...* shows it.
 - **The compatibility page has this PC's own report and "Reported by others" again.** A report sent to this
   repository is judged and filed as in v0.6.26, and `compat --import FILE` takes a compatibility data file offline.
+- **A recovery that is due no longer waits for other conversations to finish.** The last look before a send read
+  Antigravity's list of conversations only while its write-ahead log was empty, and it fills with any turn and empties
+  about 30 seconds after the last one. It now reads the state Antigravity last saved; the conversation itself must still
+  be fully idle.
 - **A failed turn carries the time it stopped**, not the time of the message that began it, so a long turn that stops
   after recovery was turned on is taken up. Records of the beta keep their identity: nothing is sent twice.
 - **Setup stops where Antigravity is not installed**, before it changes anything. An app in a folder of its own is found
@@ -106,10 +114,11 @@ endorsed by Google.
 
 ### What has not been tried in the real app
 
-- A full recovery of a real quota stop in ordinary use. Only a weekly quota stop in the Gemini pool has been met; a
-  5-hour stop and a Claude and GPT pool stop are recognised from the app's records and have not been seen.
-- The settings panel, the twenty tools and the skill inside Antigravity, and whether Antigravity asks you before the
-  model runs a tool that changes something.
+- The continuation after a real quota stop's reset, by the installed app. A weekly stop of the Gemini pool was recorded
+  with its reset; a 5-hour stop and a stop of the Claude and GPT pool are recognised from the app's records and have not
+  been seen.
+- A stop by a rate limit, a server error or a timeout, continued by the installed app after a live reading from `agy`.
+- The notices on screen and the tray's popup opened by a real click on its icon.
 - The power action after a real recovery, and the needs-you notices, which were tested over synthetic data only.
 - What Antigravity does when the plugin's folder is deleted by hand, outside its own menu.
 

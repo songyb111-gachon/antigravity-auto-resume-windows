@@ -55,15 +55,16 @@ POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
 RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
 STANDARD, ADVANCED = RELEASE["archive"], RELEASE["advanced"]["archive"]
 
-# This app's own history, as scripts/bootstrap.ps1 ships it: both editions and the policy keys from its first release on,
+# This app's own history, as scripts/bootstrap.ps1 ships it: an installer that knows editions and the policy keys from its
+# first release on, an advanced edition published from 0.1.1 on (the maintainer's roadmap, 2026-12-18),
 # one state schema since then, and a store that reads the readable-from mark from the start. Under it every row the list
 # can show keeps the state, and none is refused for its edition or a policy (ListingTests.test_this_apps_own_history_...).
 # The picker's rules for what a longer history holds - an edition or a policy that came later, older schemas converted
 # first, a mark read only from some version on - are run against STAND_IN instead: the history Codex Auto Resume had
 # when this app began from its v0.6.26, the shape those rules were written for. It is written over the shipped one in a
 # scratch copy of the script (stand_in_copy); the script itself is never changed.
-SHIPPED = {"EditionsSince": "0.1.0", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
-STAND_IN = {"EditionsSince": "'0.6.11-alpha'", "PolicySince": "'0.6.11-beta'",
+SHIPPED = {"EditionsSince": "0.1.0", "AdvancedSince": "0.1.1", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
+STAND_IN = {"EditionsSince": "'0.6.11-alpha'", "AdvancedSince": "'0.6.11-alpha'", "PolicySince": "'0.6.11-beta'",
             "StateSchemaSince": "@(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), "
                                 "@('0.6.11-beta', 4), @('0.6.0', 3))",
             "StateMarkSince": "'0.6.18'"}
@@ -139,7 +140,7 @@ foreach ($name in $wanted) {
     if (-not (Get-Command $name -CommandType Function -ErrorAction SilentlyContinue)) { throw ('bootstrap.ps1 has no ' + $name) }
 }
 $constants = @{}
-foreach ($name in @('$ReleasesHosts', '$ReleasesMaxChars', '$ReleasesTimeoutMin', '$PickFloor', '$EditionsSince',
+foreach ($name in @('$ReleasesHosts', '$ReleasesMaxChars', '$ReleasesTimeoutMin', '$PickFloor', '$EditionsSince', '$AdvancedSince',
                     '$PolicySince', '$PolicyKeys', '$PolicyPath', '$PolicyValues', '$StateSchemaSince',
                     '$StateReadableFrom', '$StateMarkSince',
                     '$AdvancedStateSince', '$AdvancedReadableFrom', '$AdvancedMarkSince', '$PickPageSize',
@@ -245,7 +246,7 @@ $PickOlderPrereleases = $constants.PickOlderPrereleases
 if ($env:CAR_SHIPPED) {
     $shippedAst = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_SHIPPED, [ref]$null, [ref]$errors)
     $out.shipped = [ordered]@{}
-    foreach ($name in @('$EditionsSince', '$PolicySince', '$StateSchemaSince', '$StateMarkSince')) {
+    foreach ($name in @('$EditionsSince', '$AdvancedSince', '$PolicySince', '$StateSchemaSince', '$StateMarkSince')) {
         $found = $shippedAst.FindAll({ param($n)
             $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }, $true)
         if (-not $found) { throw ('bootstrap.ps1 has no ' + $name) }
@@ -264,7 +265,7 @@ if ($env:CAR_SHIPPED) {
     })
     $PickNewerPrereleases = $constants.PickNewerPrereleases
     $PickOlderPrereleases = $constants.PickOlderPrereleases
-    foreach ($name in @('EditionsSince', 'PolicySince', 'StateSchemaSince', 'StateMarkSince')) {
+    foreach ($name in @('EditionsSince', 'AdvancedSince', 'PolicySince', 'StateSchemaSince', 'StateMarkSince')) {
         Set-Variable -Name $name -Value $constants[$name]
     }
 }
@@ -619,10 +620,10 @@ class ListingTests(unittest.TestCase):
         c = self.answer["constants"]
         shipped = self.answer["shipped"]
         self.assertEqual(c["PickFloor"], "0.1.0")
-        # This app's own history: both editions, the policy keys, schema 6 and the readable-from mark from its first
-        # release on - none of Codex Auto Resume's v0.6.x history, none of which was published under this app's name.
+        # This app's own history: an installer that knows editions, the policy keys, schema 6 and the readable-from mark
+        # from its first release on, and the advanced edition from the next - none of Codex Auto Resume's v0.6.x history, none of which was published under this app's name.
         self.assertEqual(dict(shipped), SHIPPED)
-        self.assertEqual(RELEASE["advanced"]["since"], shipped["EditionsSince"])
+        self.assertEqual(RELEASE["advanced"]["since"], shipped["AdvancedSince"])
         from antigravity_auto_resume.store import SCHEMA_VERSION
         self.assertEqual(shipped["StateSchemaSince"][0][1], SCHEMA_VERSION, "the first row is this version's own schema")
         # The stand-in the rules are run against: v0.6.15 is v0.6.14's code (schema 4) between v0.6.15-beta and

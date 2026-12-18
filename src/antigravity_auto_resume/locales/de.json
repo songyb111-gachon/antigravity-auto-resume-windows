@@ -972,7 +972,7 @@
   "pick.done_converted": "Ihr Zustand wurde dafür umgewandelt, und eine Kopie davon, wie er war, liegt im Zustandsordner.",
   "pick.failed": "Die Installation wurde nicht abgeschlossen. Lesen Sie unten, was sie gemeldet hat; „Installation reparieren“ richtet die Version ein, die jetzt vorhanden ist.",
   "pick.failed_converted": "Ihr Zustand war bereits für die ältere Version umgewandelt und bleibt umgewandelt: Diese Version liest ihn so, wie er jetzt ist, und stellt nichts davon wieder her, und die Hinweise, dass etwas Sie braucht, sind weg. Eine Kopie davon, wie er war, liegt im Zustandsordner.",
-  "pick.floor": "Versionen vor {version} werden nicht angeboten: Von dort könnte das Dashboard Sie nicht zurückbringen.",
+  "pick.floor": "Versionen vor {version} werden nicht angeboten.",
   "pick.install": "Installieren...",
   "pick.kind.installed": "Installiert",
   "pick.kind.prerelease": "Vorabversion",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "funktioniert und fehlgeschlagen",
   "ownreport.note": "Nur lesend, und nirgendwohin gesendet. Aus den eigenen Einträgen dieses PCs geschrieben: Anzahlen, Zustände und Zeiten, ohne Gesprächstext, IDs, Pfade oder Namen. Diagnose exportieren legt eine für die Datei geschriebene Kopie in die Datei.",
   "ownreport.copy": "Bericht kopieren",
-  "ownreport.again": "Neu schreiben"
+  "ownreport.again": "Neu schreiben",
+  "desktop.relay.app_closed": "aus (App geschlossen)",
+  "desktop.relay.no_answer": "aus (Plugin prüfen)",
+  "desktop.relay_missing": "Antigravity ist geöffnet, aber das Plugin dieses Produkts antwortet dort nicht, deshalb wird nichts gesendet. Schalten Sie das Plugin in Antigravity unter Customizations > Installed ein, oder starten Sie Antigravity neu."
 }

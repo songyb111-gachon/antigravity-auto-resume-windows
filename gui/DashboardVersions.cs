@@ -249,7 +249,7 @@ namespace AntigravityAutoResume
             // The answer is in the list (or said under it): the skeleton fades over it.
             versionsSkeleton.End();
             versionsNotes.Text = shown
-                ? S("pick.floor", "Versions before {version} are not offered: from them, the Dashboard could not bring you back.", "version", listed[3]) +
+                ? S("pick.floor", "Versions before {version} are not offered.", "version", listed[3]) +
                   Environment.NewLine +
                   S("pick.advanced_since", "The advanced edition begins with {version}.", "version", listed[4])
                 : "";

@@ -972,7 +972,7 @@
   "pick.done_converted": "Twój stan został dla niej przekształcony, a jego kopia sprzed zmiany jest w folderze stanu.",
   "pick.failed": "Instalacja nie została ukończona. Przeczytaj poniżej, co zgłosiła; Napraw instalację konfiguruje tę wersję, która jest teraz zainstalowana.",
   "pick.failed_converted": "Twój stan został już przekształcony dla starszej wersji i takim pozostaje: ta wersja odczytuje go w obecnej postaci i niczego nie przywraca, a powiadomienia, że coś Cię potrzebuje, zniknęły. Jego kopia sprzed zmiany jest w folderze stanu.",
-  "pick.floor": "Wersje starsze niż {version} nie są oferowane: z nich Dashboard nie mógłby Cię sprowadzić z powrotem.",
+  "pick.floor": "Wersje starsze niż {version} nie są oferowane.",
   "pick.install": "Zainstaluj...",
   "pick.kind.installed": "Zainstalowana",
   "pick.kind.prerelease": "Przedpremierowa",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "zadziałało i nie zadziałało",
   "ownreport.note": "Tylko do odczytu i nigdzie nie wysyłany. Napisany z własnych rekordów tego komputera: liczby, stany i czasy, bez treści rozmów, identyfikatorów, ścieżek i nazw. Eksport diagnostyki umieszcza w pliku kopię napisaną dla niego.",
   "ownreport.copy": "Kopiuj raport",
-  "ownreport.again": "Napisz ponownie"
+  "ownreport.again": "Napisz ponownie",
+  "desktop.relay.app_closed": "wyłączony (aplikacja zamknięta)",
+  "desktop.relay.no_answer": "wyłączony (sprawdź wtyczkę)",
+  "desktop.relay_missing": "Antigravity jest otwarte, ale wtyczka tego produktu w nim nie odpowiada, więc nic nie jest wysyłane. Włącz wtyczkę w Antigravity, w sekcji Customizations > Installed, albo uruchom Antigravity ponownie."
 }

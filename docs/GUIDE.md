@@ -1702,12 +1702,12 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
 - If the watcher process dies in the narrow window after reserving but before the send result is known,
   that interruption is deliberately left unresumed rather than risking a duplicate.
 - How a quota stop is recorded and that the relay's send lands in exactly that conversation were measured on this
-  product's maintainer's PC with throwaway conversations. A full recovery of a real quota stop in ordinary use has
-  not been watched yet, and only a weekly stop has been met: a 5-hour stop and a stop of the Claude and GPT pool are
-  recognised from the app's own records, and have not been seen.
-- The settings panel, the twenty tools and the skill inside Antigravity were built from Antigravity's documentation and a
-  throwaway probe of the same shape. Nobody has yet seen them in the app, and what Antigravity asks you before the model
-  runs a tool that changes something has not been measured.
+  product's maintainer's PC with throwaway conversations. There the installed app recorded a real weekly stop with its
+  reset; its continuation after such a reset has not been watched yet. A 5-hour stop and a stop of the Claude and GPT
+  pool are recognised from the app's own records, and have not been seen.
+- The settings panel, the tools and the skill were seen working in Antigravity Desktop 2.38.0. Antigravity asked before
+  each of the four tools the model ran there, those that only read included; another version may ask differently. A
+  panel that stays open reads again when you come back to it, not while you look at it.
 - A message handed to Antigravity cannot be taken back, so **Don't resume**, **Cancel** and **Pause** stop only what has
   not been handed over yet: a request the relay has not taken is withdrawn, and one it has taken is left to arrive.
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.

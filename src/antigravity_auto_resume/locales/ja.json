@@ -972,7 +972,7 @@
   "pick.done_converted": "状態はそのバージョン向けに変換されました。変換前の状態のコピーは状態フォルダーに保持されています。",
   "pick.failed": "インストールは完了しませんでした。下に表示された内容を確認してください。「インストールを修復」を使うと、今あるバージョンがセットアップされます。",
   "pick.failed_converted": "状態はすでに古いバージョン向けに変換されており、変換されたままです。このバージョンは今の状態をそのまま読み取り、何も元に戻しません。対応が必要という通知はなくなりました。変換前の状態のコピーは状態フォルダーに保持されています。",
-  "pick.floor": "{version} より前のバージョンは表示されません。そこからはダッシュボードで戻ってこられないためです。",
+  "pick.floor": "{version} より前のバージョンは表示されません。",
   "pick.install": "インストール...",
   "pick.kind.installed": "インストール済み",
   "pick.kind.prerelease": "プレリリース",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "成功と失敗の両方",
   "ownreport.note": "読み取り専用で、どこにも送信されません。このPC自身の記録から作成します: 件数、状態、時刻だけで、会話の内容、ID、パス、名前は含みません。診断のエクスポートには、そのファイル用に作成したものが入ります。",
   "ownreport.copy": "レポートをコピー",
-  "ownreport.again": "もう一度作成"
+  "ownreport.again": "もう一度作成",
+  "desktop.relay.app_closed": "オフ (アプリが閉じています)",
+  "desktop.relay.no_answer": "オフ (プラグインを確認)",
+  "desktop.relay_missing": "Antigravity は開いていますが、この製品のプラグインが応答しないため、何も送信されません。Antigravity の Customizations > Installed でプラグインをオンにするか、Antigravity を再起動してください。"
 }

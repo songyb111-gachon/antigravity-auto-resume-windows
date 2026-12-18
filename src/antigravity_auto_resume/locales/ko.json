@@ -972,7 +972,7 @@
   "pick.done_converted": "상태를 그 버전에 맞게 변환했고, 변환 전 상태의 사본은 상태 폴더에 보관했습니다.",
   "pick.failed": "설치가 끝나지 않았습니다. 아래에 나온 내용을 읽어 보세요. '설치 복구'는 지금 설치되어 있는 버전을 다시 설정합니다.",
   "pick.failed_converted": "상태는 이미 이전 버전에 맞게 변환되었고, 변환된 그대로 남습니다. 이 버전은 지금 상태를 그대로 읽으며 아무것도 되돌리지 않고, 확인이 필요하다는 알림은 사라졌습니다. 변환 전 상태의 사본은 상태 폴더에 보관되어 있습니다.",
-  "pick.floor": "{version}보다 이전 버전은 제공하지 않습니다. 그 버전에서는 대시보드로 다시 돌아올 수 없기 때문입니다.",
+  "pick.floor": "{version}보다 이전 버전은 제공하지 않습니다.",
   "pick.install": "설치...",
   "pick.kind.installed": "설치됨",
   "pick.kind.prerelease": "사전 릴리스",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "성공과 실패 모두",
   "ownreport.note": "읽기 전용이며 어디에도 보내지 않습니다. 이 PC의 기록으로만 씁니다: 개수, 상태, 시각뿐이며 대화 내용, ID, 경로, 이름은 없습니다. 진단 내보내기는 그 파일을 위해 새로 쓴 보고서를 파일에 넣습니다.",
   "ownreport.copy": "보고서 복사",
-  "ownreport.again": "다시 쓰기"
+  "ownreport.again": "다시 쓰기",
+  "desktop.relay.app_closed": "꺼짐 (앱이 닫혀 있음)",
+  "desktop.relay.no_answer": "꺼짐 (플러그인 확인 필요)",
+  "desktop.relay_missing": "Antigravity는 열려 있지만 이 제품의 플러그인이 응답하지 않아 아무것도 보내지 않습니다. Antigravity의 Customizations > Installed에서 플러그인을 켜거나 Antigravity를 다시 시작하세요."
 }

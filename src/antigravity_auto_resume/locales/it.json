@@ -972,7 +972,7 @@
   "pick.done_converted": "Il tuo stato è stato convertito per quella versione, e una copia di com'era è conservata nella cartella dello stato.",
   "pick.failed": "L'installazione non è terminata. Leggi qui sotto cosa ha detto; Ripara l'installazione configura la versione presente ora.",
   "pick.failed_converted": "Il tuo stato era già stato convertito per la versione più vecchia, e resta convertito: questa versione lo legge com'è ora e non ripristina nulla, e gli avvisi che qualcosa ha bisogno di te sono spariti. Una copia di com'era è conservata nella cartella dello stato.",
-  "pick.floor": "Le versioni precedenti alla {version} non sono offerte: da quelle, la Dashboard non potrebbe riportarti indietro.",
+  "pick.floor": "Le versioni precedenti alla {version} non sono offerte.",
   "pick.install": "Installa...",
   "pick.kind.installed": "Installata",
   "pick.kind.prerelease": "Pre-release",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "funzionato e fallito",
   "ownreport.note": "Solo lettura, e non inviato da nessuna parte. Scritto dai record di questo PC: conteggi, stati e orari, senza testo delle conversazioni, ID, percorsi o nomi. Esporta diagnostica mette nel file una copia scritta per il file.",
   "ownreport.copy": "Copia rapporto",
-  "ownreport.again": "Scrivi di nuovo"
+  "ownreport.again": "Scrivi di nuovo",
+  "desktop.relay.app_closed": "disattivato (app chiusa)",
+  "desktop.relay.no_answer": "disattivato (controlla il plugin)",
+  "desktop.relay_missing": "Antigravity è aperto, ma il plugin di questo prodotto non risponde, quindi non viene inviato nulla. Attiva il plugin in Antigravity, in Customizations > Installed, oppure riavvia Antigravity."
 }

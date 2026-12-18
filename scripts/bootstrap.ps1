@@ -289,15 +289,16 @@ $ExitCompatibilityRefused = 13
 $ExitOtherEdition = 14
 
 # Install another version... (v0.6.12): which versions a person may pick, and which not.
-# Nothing older than $PickFloor is offered: it is this app's first release, 0.1.0, and nothing older was
-# ever published under its name (v0.6.x is Codex Auto Resume's line). The advanced edition begins at
-# $EditionsSince, and an installer below it cannot be told an edition change was asked for, so a change of edition
-# needs a target at least that new. The policy keys an administrator sets are read from
+# Nothing older than $PickFloor is offered: it is this app's first finished release, 0.1.0, and only its own alpha and
+# beta were published before it (v0.6.x is Codex Auto Resume's line). The advanced edition is published from
+# $AdvancedSince on (release.json, advanced.since), so no row of it is shown below that. An installer below
+# $EditionsSince cannot be told an edition change was asked for, so a change of edition needs a target at least that
+# new. The policy keys an administrator sets are read from
 # $PolicySince on; while any of $PolicyValues is set, an older version would stop applying it, so
 # none is offered. $PolicyValues are the values a version below $PolicySince would drop
 # (src/antigravity_auto_resume/managed.py, VALUES): a value that guards a feature no older version has
 # is not among them, since no older version could do what it holds back.
-# This app has had both editions and read the policy keys since its first release, so $EditionsSince and
+# This app's installer has known both editions and the policy keys since its first release, so $EditionsSince and
 # $PolicySince are $PickFloor: no row this app's list can show is refused for either (edition-first,
 # managed-policy). Codex Auto Resume, whose v0.6.26 this app began from, gained them in v0.6.11; the checks stay for
 # a history that grows.
@@ -308,6 +309,7 @@ $PickFloor = '0.1.0'
 # points at an uninstaller nothing removes.
 $EntryFrom = '0.1.0'
 $EditionsSince = '0.1.0'
+$AdvancedSince = '0.1.1'
 # The first version whose installer takes -DeleteSavedAccounts: an older one would stop on a parameter it does not know.
 $DeleteAccountsSince = '0.6.22-beta'
 $PolicySince = '0.1.0'
@@ -1311,7 +1313,7 @@ function Get-VersionVerdict {
         $Installed and $InstalledEdition, scripts/release.json's $Release, whether a policy is in
         force ($Policy, Get-PolicyInForce), the update check's own offer of a pre-release ($Offer)
         and the newest release ($Latest). $null where the row is not shown at all: below
-        $PickFloor, or advanced below $EditionsSince. Otherwise Version, Edition, Answer and Detail,
+        $PickFloor, or advanced below $AdvancedSince. Otherwise Version, Edition, Answer and Detail,
         the first that applies:
           installed -            the version and edition installed
           refused no-archive     no archive of this edition was published under this number
@@ -1330,7 +1332,7 @@ function Get-VersionVerdict {
           [bool]$Policy, $Offer, $Latest)
     $number = [string]$Entry.Version
     if ((Compare-ProductVersion -Left $number -Right $PickFloor) -lt 0) { return $null }
-    if ($Edition -eq 'advanced' -and (Compare-ProductVersion -Left $number -Right $EditionsSince) -lt 0) { return $null }
+    if ($Edition -eq 'advanced' -and (Compare-ProductVersion -Left $number -Right $AdvancedSince) -lt 0) { return $null }
     $schema = Get-SinceValue -Version $number -Table $StateSchemaSince
     $kept = ($schema -eq $StateSchemaSince[0][1] -or
              ($schema -ge $StateReadableFrom -and (Compare-ProductVersion -Left $number -Right $StateMarkSince) -ge 0))
@@ -2551,7 +2553,7 @@ if ($Versions) {
     $newestShown = '-'
     if ($table.Latest) { $newestShown = $table.Latest }
     Write-Host ('versions: listed ' + $installed + ' ' + $installedEdition + ' ' + $newestShown + ' v' + $PickFloor +
-                ' v' + $EditionsSince)
+                ' v' + $AdvancedSince)
     exit $ExitCurrent
 }
 

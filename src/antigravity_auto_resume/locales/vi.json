@@ -972,7 +972,7 @@
   "pick.done_converted": "Trạng thái của bạn đã được chuyển đổi cho phiên bản đó, và một bản sao của trạng thái trước đó được giữ trong thư mục trạng thái.",
   "pick.failed": "Quá trình cài đặt chưa hoàn tất. Hãy đọc thông báo bên dưới; Sửa bản cài đặt sẽ thiết lập phiên bản đang có ở đó lúc này.",
   "pick.failed_converted": "Trạng thái của bạn đã được chuyển đổi cho phiên bản cũ hơn, và vẫn giữ như vậy: phiên bản này đọc nó như hiện tại và không khôi phục lại gì, còn các thông báo cần bạn đã biến mất. Một bản sao của trạng thái trước đó được giữ trong thư mục trạng thái.",
-  "pick.floor": "Không cung cấp các phiên bản trước {version}: từ những phiên bản đó, Bảng điều khiển không thể đưa bạn quay lại.",
+  "pick.floor": "Không cung cấp các phiên bản trước {version}.",
   "pick.install": "Cài đặt...",
   "pick.kind.installed": "Đã cài",
   "pick.kind.prerelease": "Phát hành trước",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "thành công và thất bại",
   "ownreport.note": "Chỉ đọc và không gửi đi đâu. Viết từ chính bản ghi của máy này: số lượng, trạng thái và thời gian, không có nội dung hội thoại, id, đường dẫn hay tên. Xuất chẩn đoán đặt vào tệp một bản viết riêng cho tệp đó.",
   "ownreport.copy": "Sao chép báo cáo",
-  "ownreport.again": "Viết lại"
+  "ownreport.again": "Viết lại",
+  "desktop.relay.app_closed": "tắt (ứng dụng đã đóng)",
+  "desktop.relay.no_answer": "tắt (hãy kiểm tra tiện ích)",
+  "desktop.relay_missing": "Antigravity đang mở, nhưng tiện ích của sản phẩm này không phản hồi ở đó, nên không có gì được gửi. Hãy bật tiện ích trong Antigravity, tại Customizations > Installed, hoặc khởi động lại Antigravity."
 }

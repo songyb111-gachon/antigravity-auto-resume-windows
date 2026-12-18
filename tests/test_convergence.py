@@ -375,7 +375,7 @@ class ReleaseManifestTests(unittest.TestCase):
         self.assertEqual(advanced["archive"], "AntigravityAutoResume-Advanced-v{version}-win-x64.zip")
         self.assertEqual(set(re.findall(r"\{(\w+)\}", advanced["archive"])), {"version"})
         self.assertNotEqual(advanced["archive"], self.release["archive"])
-        self.assertEqual(advanced["since"], "0.1.0")
+        self.assertEqual(advanced["since"], "0.1.1")
         self.assertIsInstance(advanced["sha256"], dict)
 
     def test_advanced_digests_are_real_and_pinned_with_the_standard_ones(self):

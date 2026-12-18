@@ -972,7 +972,7 @@
   "pick.done_converted": "Seu estado foi convertido para ela, e uma cópia dele como estava é mantida na pasta de estado.",
   "pick.failed": "A instalação não terminou. Leia o que ela disse abaixo; Reparar instalação configura a versão que estiver lá agora.",
   "pick.failed_converted": "Seu estado já tinha sido convertido para a versão mais antiga, e continua convertido: esta versão o lê como está agora e não restaura nada, e os avisos de que algo precisa de você sumiram. Uma cópia dele como estava é mantida na pasta de estado.",
-  "pick.floor": "Versões anteriores à {version} não são oferecidas: a partir delas, o Dashboard não conseguiria trazer você de volta.",
+  "pick.floor": "Versões anteriores à {version} não são oferecidas.",
   "pick.install": "Instalar...",
   "pick.kind.installed": "Instalada",
   "pick.kind.prerelease": "Versão prévia",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "funcionou e falhou",
   "ownreport.note": "Somente leitura, e não é enviado a lugar nenhum. Escrito a partir dos próprios registros deste PC: contagens, estados e horários, sem texto de conversa, IDs, caminhos ou nomes. Exportar diagnóstico coloca no arquivo uma cópia escrita para ele.",
   "ownreport.copy": "Copiar relatório",
-  "ownreport.again": "Escrever de novo"
+  "ownreport.again": "Escrever de novo",
+  "desktop.relay.app_closed": "desligado (app fechado)",
+  "desktop.relay.no_answer": "desligado (verifique o plug-in)",
+  "desktop.relay_missing": "O Antigravity está aberto, mas o plug-in deste produto não responde nele, então nada é enviado. Ligue o plug-in no Antigravity, em Customizations > Installed, ou reinicie o Antigravity."
 }

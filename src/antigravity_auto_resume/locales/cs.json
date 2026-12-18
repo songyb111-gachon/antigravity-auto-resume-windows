@@ -972,7 +972,7 @@
   "pick.done_converted": "Váš stav byl pro ni převeden a jeho kopie v původní podobě je uložena ve složce stavu.",
   "pick.failed": "Instalace nebyla dokončena. Přečtěte si níže, co uvedla; Opravit instalaci nastaví verzi, která tam teď je.",
   "pick.failed_converted": "Váš stav už byl převeden pro starší verzi a zůstane převedený: tato verze ho čte v současné podobě a nic z něj nevrací a upozornění, že vás něco potřebuje, zmizela. Jeho kopie v původní podobě je uložena ve složce stavu.",
-  "pick.floor": "Verze starší než {version} se nenabízejí: z nich by vás Dashboard nedokázal vrátit zpět.",
+  "pick.floor": "Verze starší než {version} se nenabízejí.",
   "pick.install": "Nainstalovat...",
   "pick.kind.installed": "Nainstalováno",
   "pick.kind.prerelease": "Předběžná verze",
@@ -1335,5 +1335,8 @@
   "ownreport.both": "fungovalo i selhalo",
   "ownreport.note": "Jen ke čtení a nikam se neodesílá. Zapsáno z vlastních záznamů tohoto počítače: počty, stavy a časy, bez textu konverzací, ID, cest a názvů. Exportovat diagnostiku vloží do souboru kopii zapsanou pro soubor.",
   "ownreport.copy": "Kopírovat zprávu",
-  "ownreport.again": "Zapsat znovu"
+  "ownreport.again": "Zapsat znovu",
+  "desktop.relay.app_closed": "vypnuto (aplikace je zavřená)",
+  "desktop.relay.no_answer": "vypnuto (zkontrolujte plugin)",
+  "desktop.relay_missing": "Antigravity je otevřené, ale plugin tohoto produktu v něm neodpovídá, takže se nic neodesílá. Zapněte plugin v Antigravity v části Customizations > Installed, nebo Antigravity restartujte."
 }

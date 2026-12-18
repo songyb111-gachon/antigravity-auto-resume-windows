@@ -463,7 +463,7 @@ class CatalogTests(unittest.TestCase):
         "code.": tuple(machine.PUBLIC_CODES),
         "error.": tuple(control.ERROR_CODES),
         # The Desktop card (v0.6.5's Codex compatibility card until the runtime switch): the relay's states.
-        "desktop.relay.": ("on", "off", "stale", "unknown"),
+        "desktop.relay.": ("on", "off", "stale", "unknown", "app_closed", "no_answer"),
         # The Desktop compatibility data's word for the Desktop version, and which data is in force (the maintainer,
         # 2026-12-14; compat/desktopdata.py).
         "compat.state.": ("VERIFIED", "CHECKED", "COMPATIBLE", "FAILED_HERE", "INCOMPATIBLE", "UNKNOWN"),

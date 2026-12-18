@@ -13,6 +13,7 @@ import time
 
 from . import l10n, notice_presence, notify, settings as settings_module
 from .antigravity import AntigravitySource, paths as desktop
+from .compat.views import relay_word
 from .domain.errors import HistoryNotYet
 from .runtime.homes import desktop_home
 from .diagnostics import Redactor
@@ -349,7 +350,7 @@ def lines(result, now, locale) -> list:
                   allowed=word(notices["app_allowed"], "check.allowed", "check.blocked")))
     facts = result["desktop"] or {}
     said.append(t("check.desktop", version=facts.get("version") or t("check.unknown"),
-                  relay=t("desktop.relay." + facts.get("relay", "unknown")),
+                  relay=t("desktop.relay." + relay_word(facts)),
                   agy=word(facts.get("agy_found"), "check.found", "check.not_found")))
     said.append("")
     said.append(t("check.skips_title"))

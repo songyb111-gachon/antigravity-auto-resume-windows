@@ -46,7 +46,7 @@ foreach ($node in $ast.FindAll({ param($n)
 foreach ($name in $wanted) {
     if (-not (Get-Command $name -CommandType Function -ErrorAction SilentlyContinue)) { throw ('bootstrap.ps1 has no ' + $name) }
 }
-foreach ($name in @('$ReleasesHosts', '$ReleasesMaxChars', '$ReleasesTimeoutMin', '$PickFloor', '$EditionsSince',
+foreach ($name in @('$ReleasesHosts', '$ReleasesMaxChars', '$ReleasesTimeoutMin', '$PickFloor', '$EditionsSince', '$AdvancedSince',
                     '$PolicySince', '$StateSchemaSince', '$StateReadableFrom', '$StateMarkSince',
                     '$AdvancedStateSince', '$AdvancedReadableFrom', '$AdvancedMarkSince', '$PickPageSize',
                     '$PickMaxPages', '$PickBudgetSeconds', '$PickPageTimeoutMax',

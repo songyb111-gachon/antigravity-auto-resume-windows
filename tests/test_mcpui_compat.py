@@ -127,6 +127,22 @@ class CardTests(unittest.TestCase):
         self.assertEqual(words["desktop.version_from"].replace("{version}", "2.38.0").replace(
             "{source}", words["desktop.found.running"]), "2.38.0 (실행 중인 앱)")
 
+    def test_a_relay_that_is_not_on_says_whether_the_app_is_closed_or_the_plugin_does_not_answer(self):
+        from antigravity_auto_resume.compat.views import relay_word
+
+        for state, source, word in (("off", "running", "no_answer"), ("stale", "running", "no_answer"),
+                                    ("off", "default_folder", "app_closed"), ("stale", "none", "app_closed"),
+                                    ("on", "running", "on"), ("unknown", "running", "unknown"), ("off", None, "off")):
+            with self.subTest(state=state, source=source):
+                facts = {"relay": state, "relay_reachable": state == "on"}
+                facts.update({"version_source": source} if source else {})
+                seen = page(with_desktop(**facts))
+                self.assertEqual(seen["chip"], ENGLISH["desktop.relay." + word])
+                self.assertIn([ENGLISH["desktop.relay"], ENGLISH["desktop.relay." + word]],
+                              [row[:2] for row in seen["rows"]])
+                # The command line's health check says the same word.
+                self.assertEqual(relay_word(facts), word)
+
     def test_a_word_the_panel_does_not_know_is_unknown_never_compatible(self):
         for word, data in (("SOMETHING_NEW", {"source": "bundled", "sequence": 1}), ("COMPATIBLE", None)):
             with self.subTest(word):
@@ -171,7 +187,8 @@ class FromTheServerTests(unittest.TestCase):
         with patch.object(subprocess, "run", REAL_RUN):
             seen = page(json.loads(json.dumps(data, default=str)))
         self.assertEqual(seen["title"], ENGLISH["desktop.title"])
-        self.assertEqual(seen["chip"], ENGLISH["desktop.relay.off"])
+        # The app runs and no relay of this product's plugin answers.
+        self.assertEqual(seen["chip"], ENGLISH["desktop.relay.no_answer"])
         self.assertEqual([row[:2] for row in seen["rows"]], [
             [ENGLISH["desktop.home"], ENGLISH["check.found" if view["home_found"] else "check.not_found"]],
             # The version and where it was read (compat/probes.py find_desktop): the running app's executable.
@@ -182,7 +199,7 @@ class FromTheServerTests(unittest.TestCase):
             [ENGLISH["compat.data"], ENGLISH["compat.source_sequence"].replace(
                 "{source}", ENGLISH["compat.source.bundled"]).replace("{sequence}",
                                                                      str(view["compatibility_data"]["sequence"]))],
-            [ENGLISH["desktop.relay"], ENGLISH["desktop.relay.off"]],
+            [ENGLISH["desktop.relay"], ENGLISH["desktop.relay.no_answer"]],
             [ENGLISH["desktop.agy"], ENGLISH["check.not_found"]],
         ])
         self.assertEqual(view["compatibility_data"]["source"], "bundled")

@@ -45,7 +45,7 @@ foreach ($node in $ast.FindAll({ param($n)
     if ($wanted -contains $node.Name) { Invoke-Expression $node.Extent.Text }
 }
 $constants = [ordered]@{}
-foreach ($name in @('$PickFloor', '$EditionsSince', '$PolicySince', '$StateSchemaSince', '$StateReadableFrom',
+foreach ($name in @('$PickFloor', '$EditionsSince', '$AdvancedSince', '$PolicySince', '$StateSchemaSince', '$StateReadableFrom',
                     '$StateMarkSince', '$AdvancedStateSince', '$PickNewerPrereleases', '$PickOlderPrereleases')) {
     $found = $ast.FindAll({ param($n)
         $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }, $true)
