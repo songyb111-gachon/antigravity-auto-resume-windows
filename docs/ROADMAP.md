@@ -12,7 +12,7 @@ The default recovery behavior stays as conservative as it is in v0.1.0 through e
 
 ---
 
-## v0.1.0 — The standard edition 🚧
+## v0.1.0 — The standard edition ✅
 
 The first release. Two pre-releases came before it, v0.1.0-alpha and v0.1.0-beta.
 
