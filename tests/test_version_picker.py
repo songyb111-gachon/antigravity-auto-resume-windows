@@ -455,6 +455,8 @@ def own(version, expected, **more):
 
 OWN_CASES = [
     own("0.0.9", "omitted"), own("0.0.9", "omitted", edition="advanced"),
+    # No release carried the advanced edition before $AdvancedSince: no row says it is missing from 0.1.0.
+    own("0.1.0", "omitted", edition="advanced"), own("0.1.0", "omitted", edition="advanced", installed_edition="advanced"),
     own("0.1.0", "offered older,release,kept"),
     own("0.1.0", "offered older,release,kept", policy=True),
     own("0.1.0", "offered older,release,kept,edition", installed_edition="advanced"),
