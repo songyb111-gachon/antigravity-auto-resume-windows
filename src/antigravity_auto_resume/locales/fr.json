@@ -972,7 +972,6 @@
   "pick.done_converted": "Votre état a été converti pour elle, et une copie de l'état d'avant est conservée dans le dossier d'état.",
   "pick.failed": "L'installation ne s'est pas terminée. Lisez ce qu'elle a indiqué ci-dessous ; Réparer l'installation configure la version qui est en place maintenant.",
   "pick.failed_converted": "Votre état avait déjà été converti pour la version plus ancienne, et il reste converti : cette version le lit tel qu'il est maintenant et n'en rétablit rien, et les avis indiquant qu'une conversation a besoin de vous ont disparu. Une copie de l'état d'avant est conservée dans le dossier d'état.",
-  "pick.floor": "Les versions antérieures à {version} ne sont pas proposées.",
   "pick.install": "Installer...",
   "pick.kind.installed": "Installée",
   "pick.kind.prerelease": "Préversion",

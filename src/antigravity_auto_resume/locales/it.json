@@ -972,7 +972,6 @@
   "pick.done_converted": "Il tuo stato è stato convertito per quella versione, e una copia di com'era è conservata nella cartella dello stato.",
   "pick.failed": "L'installazione non è terminata. Leggi qui sotto cosa ha detto; Ripara l'installazione configura la versione presente ora.",
   "pick.failed_converted": "Il tuo stato era già stato convertito per la versione più vecchia, e resta convertito: questa versione lo legge com'è ora e non ripristina nulla, e gli avvisi che qualcosa ha bisogno di te sono spariti. Una copia di com'era è conservata nella cartella dello stato.",
-  "pick.floor": "Le versioni precedenti alla {version} non sono offerte.",
   "pick.install": "Installa...",
   "pick.kind.installed": "Installata",
   "pick.kind.prerelease": "Pre-release",

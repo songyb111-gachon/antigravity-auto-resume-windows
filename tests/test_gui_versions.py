@@ -195,7 +195,8 @@ $pick = $form.GetMethod('PickLine', $flags)
 $rule = $form.GetField('VersionRule', $flags).GetValue($null)
 $wayBack = $form.GetMethod('WayBack', $flags)
 $held = $form.GetMethod('HeldColumns', $flags)
-if (-not $versions -or -not $pick -or -not $rule -or -not $wayBack -or -not $held) { throw 'SettingsForm lacks a parser' }
+$advanced = $form.GetMethod('ListsAdvanced', $flags)
+if (-not $versions -or -not $pick -or -not $rule -or -not $wayBack -or -not $held -or -not $advanced) { throw 'SettingsForm lacks a parser' }
 $out = @{ versions = @{}; picks = @{}; rule = @(); way_back = @{}; held = @{} }
 foreach ($case in (ConvertFrom-Json $env:CAR_HELD).PSObject.Properties) {
     $arguments = [object[]]@([int[]]$case.Value[0], [int]$case.Value[1], [int]$case.Value[2])
@@ -214,7 +215,8 @@ foreach ($case in (ConvertFrom-Json $env:CAR_VERSIONS).PSObject.Properties) {
     foreach ($row in $arguments[2]) { $rows += ([string[]]$row -join ' ') }
     $listed = $null
     if ($null -ne $arguments[3]) { $listed = ([string[]]$arguments[3] -join ' ') }
-    $out.versions[$case.Name] = @{ state = $state; rows = $rows; listed = $listed }
+    $said = $advanced.Invoke($null, [object[]]@(,$arguments[2]))
+    $out.versions[$case.Name] = @{ state = $state; rows = $rows; listed = $listed; advanced = [bool]$said }
 }
 foreach ($case in (ConvertFrom-Json $env:CAR_PICKS).PSObject.Properties) {
     $arguments = [object[]]@([string]$case.Value[0], [int]$case.Value[1], $null, $null, $null)
@@ -280,6 +282,18 @@ class ParserTests(unittest.TestCase):
                 self.assertEqual(read["state"], state)
                 self.assertEqual(list(read["rows"] or []), rows, "no row of an answer that is not read")
                 self.assertEqual(read["listed"], listed)
+
+    def test_where_the_advanced_edition_begins_is_said_only_of_a_list_that_has_it(self):
+        """The maintainer, 2026-12-18: no sentence about an edition no release carries yet, and none about the versions
+        the list leaves out."""
+        said = {name: answer["advanced"] for name, answer in self.answer["versions"].items()}
+        self.assertEqual(said, {name: any(row.split()[1] == "advanced" for row in answer["rows"])
+                                for name, answer in self.answer["versions"].items()})
+        self.assertEqual(set(said.values()), {True, False}, "a list with the advanced edition, and one without")
+        shown = guiscan.member_body("SettingsForm", "ShowVersionRows")
+        self.assertIn("bool advanced = ListsAdvanced(versionsRows);", shown)
+        self.assertIn("versionsNotes.Visible = advanced;", shown)
+        self.assertNotIn("pick.floor", shown)
 
     def test_each_pick_answer_is_read_as_itself(self):
         for name, (_, _, outcome, reason, counts, installed) in sorted(PICKS.items()):

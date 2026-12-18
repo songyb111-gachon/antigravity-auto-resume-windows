@@ -972,7 +972,6 @@
   "pick.done_converted": "Ihr Zustand wurde dafür umgewandelt, und eine Kopie davon, wie er war, liegt im Zustandsordner.",
   "pick.failed": "Die Installation wurde nicht abgeschlossen. Lesen Sie unten, was sie gemeldet hat; „Installation reparieren“ richtet die Version ein, die jetzt vorhanden ist.",
   "pick.failed_converted": "Ihr Zustand war bereits für die ältere Version umgewandelt und bleibt umgewandelt: Diese Version liest ihn so, wie er jetzt ist, und stellt nichts davon wieder her, und die Hinweise, dass etwas Sie braucht, sind weg. Eine Kopie davon, wie er war, liegt im Zustandsordner.",
-  "pick.floor": "Versionen vor {version} werden nicht angeboten.",
   "pick.install": "Installieren...",
   "pick.kind.installed": "Installiert",
   "pick.kind.prerelease": "Vorabversion",

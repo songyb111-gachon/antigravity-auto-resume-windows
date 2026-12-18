@@ -292,7 +292,8 @@ stays in the list, greyed, and says why: it is the version you have; no archive 
 published under that number; there is no checksum to check it against; or your administrator's policy is set and that version does
 not keep it ([below](#settings-an-administrator-manages)). If GitHub cannot be asked, its answer
 cannot be read, or the list goes on past the twentieth page, it says so and lists nothing.
-Nothing older than this app's first release is offered.
+Nothing older than v0.1.0 is offered: its alpha and beta were published with *Check for updates* switched off,
+so from either of them the Dashboard could not bring you back.
 
 **Pre-releases too.** Pre-releases are offered as releases are, older and newer, in either edition: one
 you pick by name and confirm is installed as a release would be, an older one with your state converted

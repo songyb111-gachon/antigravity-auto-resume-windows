@@ -972,7 +972,6 @@
   "pick.done_converted": "Twój stan został dla niej przekształcony, a jego kopia sprzed zmiany jest w folderze stanu.",
   "pick.failed": "Instalacja nie została ukończona. Przeczytaj poniżej, co zgłosiła; Napraw instalację konfiguruje tę wersję, która jest teraz zainstalowana.",
   "pick.failed_converted": "Twój stan został już przekształcony dla starszej wersji i takim pozostaje: ta wersja odczytuje go w obecnej postaci i niczego nie przywraca, a powiadomienia, że coś Cię potrzebuje, zniknęły. Jego kopia sprzed zmiany jest w folderze stanu.",
-  "pick.floor": "Wersje starsze niż {version} nie są oferowane.",
   "pick.install": "Zainstaluj...",
   "pick.kind.installed": "Zainstalowana",
   "pick.kind.prerelease": "Przedpremierowa",

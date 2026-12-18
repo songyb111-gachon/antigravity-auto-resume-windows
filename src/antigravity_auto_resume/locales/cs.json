@@ -972,7 +972,6 @@
   "pick.done_converted": "Váš stav byl pro ni převeden a jeho kopie v původní podobě je uložena ve složce stavu.",
   "pick.failed": "Instalace nebyla dokončena. Přečtěte si níže, co uvedla; Opravit instalaci nastaví verzi, která tam teď je.",
   "pick.failed_converted": "Váš stav už byl převeden pro starší verzi a zůstane převedený: tato verze ho čte v současné podobě a nic z něj nevrací a upozornění, že vás něco potřebuje, zmizela. Jeho kopie v původní podobě je uložena ve složce stavu.",
-  "pick.floor": "Verze starší než {version} se nenabízejí.",
   "pick.install": "Nainstalovat...",
   "pick.kind.installed": "Nainstalováno",
   "pick.kind.prerelease": "Předběžná verze",

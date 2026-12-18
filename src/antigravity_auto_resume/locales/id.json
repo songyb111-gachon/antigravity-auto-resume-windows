@@ -972,7 +972,6 @@
   "pick.done_converted": "Status Anda dikonversi untuknya, dan salinan status sebelumnya disimpan di folder status.",
   "pick.failed": "Instalasi tidak selesai. Baca pesannya di bawah; Perbaiki instalasi menyiapkan versi mana pun yang ada sekarang.",
   "pick.failed_converted": "Status Anda sudah dikonversi untuk versi yang lebih lama, dan tetap terkonversi: versi ini membacanya apa adanya dan tidak mengembalikan apa pun, dan pemberitahuan yang membutuhkan Anda sudah hilang. Salinan status sebelumnya disimpan di folder status.",
-  "pick.floor": "Versi sebelum {version} tidak ditawarkan.",
   "pick.install": "Instal...",
   "pick.kind.installed": "Terinstal",
   "pick.kind.prerelease": "Pra-rilis",

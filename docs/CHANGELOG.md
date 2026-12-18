@@ -54,7 +54,9 @@ endorsed by Google.
   passed no longer stands in for a live reading when a temporary error stopped the turn.
 - **`doctor` counts what really is wrong**: Antigravity running without the plugin's relay, a version held back, or a
   history that cannot be read. An app that is closed is still no problem.
-- **Check for updates and Install another version work.** They were switched off while only pre-releases were out.
+- **Check for updates and Install another version work.** They were switched off while only pre-releases were out, in
+  the alpha and the beta themselves too: from either, update by running this version's setup program. For the same
+  reason *Install another version...* does not offer those two.
 - **`--antigravity-home` and `--agy-exe`** name Antigravity's data folder and the `agy` program for one command.
 - **The relay works where Antigravity is installed in another folder**, and winget's texts speak of Antigravity.
 - **The `agy` that reads the quota can start no other program**, so its own update check opens no window.

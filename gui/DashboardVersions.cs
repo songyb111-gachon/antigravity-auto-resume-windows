@@ -138,6 +138,7 @@ namespace AntigravityAutoResume
             var notes = Value("");
             notes.ForeColor = Secondary;
             notes.MaximumSize = new Size(Px(707), 0);
+            notes.Visible = false;
             footer.Controls.Add(notes);
 
             FlowLayoutPanel buttons = ButtonRow();
@@ -207,6 +208,13 @@ namespace AntigravityAutoResume
             });
         }
 
+        /// Whether a row of the list is the advanced edition's: where that edition begins is said then alone. While no
+        /// release carries it, a sentence about it helps nobody choose (the maintainer, 2026-12-18).
+        private static bool ListsAdvanced(List<string[]> rows)
+        {
+            return rows.Exists(delegate (string[] row) { return row[1] == "advanced"; });
+        }
+
         /// The listing's hold on the window ended, once, whichever comes first: its answer or its dialog closing.
         private void EndVersionsWait()
         {
@@ -248,11 +256,11 @@ namespace AntigravityAutoResume
             HoldVersionColumns(versionsList);
             // The answer is in the list (or said under it): the skeleton fades over it.
             versionsSkeleton.End();
-            versionsNotes.Text = shown
-                ? S("pick.floor", "Versions before {version} are not offered.", "version", listed[3]) +
-                  Environment.NewLine +
-                  S("pick.advanced_since", "The advanced edition begins with {version}.", "version", listed[4])
+            bool advanced = ListsAdvanced(versionsRows);
+            versionsNotes.Text = advanced
+                ? S("pick.advanced_since", "The advanced edition begins with {version}.", "version", listed[4])
                 : "";
+            versionsNotes.Visible = advanced;
             ShowVersionChoice();
             if (state == "unavailable")
                 versionsSaid.Text = ListUnavailableWords(releases);

@@ -972,7 +972,6 @@
   "pick.done_converted": "Az állapotát átalakítottuk hozzá, és a korábbi állapot egy másolata az állapotmappában maradt.",
   "pick.failed": "A telepítés nem fejeződött be. Olvassa el, mit írt alább; a Telepítés javítása azt a verziót állítja be, amelyik most ott van.",
   "pick.failed_converted": "Az állapotát már átalakítottuk a régebbi verzióhoz, és átalakítva marad: ez a verzió a jelenlegi formájában olvassa be, semmit sem állít vissza belőle, és a beavatkozást kérő értesítések eltűntek. A korábbi állapot egy másolata az állapotmappában maradt.",
-  "pick.floor": "Az ennél régebbi verziók nem választhatók: {version}.",
   "pick.install": "Telepítés...",
   "pick.kind.installed": "Telepítve",
   "pick.kind.prerelease": "Előzetes kiadás",

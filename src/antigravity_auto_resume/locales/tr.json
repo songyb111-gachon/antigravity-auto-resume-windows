@@ -972,7 +972,6 @@
   "pick.done_converted": "Durumunuz onun için dönüştürüldü ve önceki halinin bir kopyası durum klasöründe saklanıyor.",
   "pick.failed": "Yükleme tamamlanmadı. Aşağıda ne dediğini okuyun; Yüklemeyi onar, şu anda orada hangi sürüm varsa onu kurar.",
   "pick.failed_converted": "Durumunuz eski sürüm için zaten dönüştürülmüştü ve dönüştürülmüş olarak kalır: bu sürüm onu şimdiki haliyle okur ve hiçbirini geri koymaz; size ihtiyaç olduğunu bildiren uyarılar da kalktı. Önceki halinin bir kopyası durum klasöründe saklanıyor.",
-  "pick.floor": "{version} öncesindeki sürümler sunulmaz.",
   "pick.install": "Yükle...",
   "pick.kind.installed": "Yüklü",
   "pick.kind.prerelease": "Ön sürüm",

@@ -674,14 +674,15 @@ class PickerFloorTests(unittest.TestCase):
     def from_floor(self):
         return [tag for tag in self.tags if self.order(tag[1:]) >= self.order(self.floor)]
 
-    def test_the_dashboard_can_bring_a_person_back_from_every_offered_release_and_only_the_floors_own_previews_are_below(self):
+    def test_the_floor_is_the_first_release_the_dashboard_can_bring_a_person_back_from(self):
         """Every offered release's bootstrap computes its digest with .NET (Get-FileHash did not resolve in the process
-        the Dashboard starts) and its installer keeps the state on an upgrade (`--keep-state`). The original's floor was
-        its first release with both. This app has had both from its first pre-release: its floor is its first finished
-        release, and only that release's own alpha and beta are below it."""
+        the Dashboard starts), its installer keeps the state on an upgrade (`--keep-state`), and its own copy may ask
+        GitHub for a newer version (release.json, repository_configured): v0.1.0's alpha and beta were published with
+        that switched off - and the tag below the floor lacks one of them."""
         def able(tag):
             bootstrap = self.shown(tag, "scripts/bootstrap.ps1") or ""
-            return "Security.Cryptography.SHA256" in bootstrap and "--keep-state" in self.installer(tag)
+            asks = json.loads(self.shown(tag, "scripts/release.json") or "{}").get("repository_configured", True)
+            return bool(asks) and "Security.Cryptography.SHA256" in bootstrap and "--keep-state" in self.installer(tag)
         offered = self.from_floor()
         self.assertTrue(offered)
         for tag in offered:
@@ -689,8 +690,7 @@ class PickerFloorTests(unittest.TestCase):
                 self.assertTrue(able(tag))
         below = [tag for tag in self.tags if self.order(tag[1:]) < self.order(self.floor)]
         self.assertTrue(below, "no tag below the floor to hold it against")
-        self.assertEqual([tag for tag in below if not tag.startswith("v%s-" % self.floor)], [],
-                         "a release below the floor that is no preview of it: it could be offered too")
+        self.assertFalse(able(below[-1]), "%s could be offered too" % below[-1])
 
     def test_an_edition_change_reaches_only_installers_that_know_editions(self):
         for tag in self.from_floor():

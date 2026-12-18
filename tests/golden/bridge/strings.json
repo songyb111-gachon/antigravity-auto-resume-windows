@@ -1049,7 +1049,6 @@
           "pick.done_converted": "Your state was converted for it, and a copy of it as it was is kept in the state folder.",
           "pick.failed": "The installation did not finish. Read what it said below; Repair installation sets up whichever version is there now.",
           "pick.failed_converted": "Your state had already been converted for the older version, and it stays converted: this version reads it as it is now and puts none of it back, and the needs-you notices are gone. A copy of it as it was is kept in the state folder.",
-          "pick.floor": "Versions before {version} are not offered.",
           "pick.install": "Install...",
           "pick.kind.installed": "Installed",
           "pick.kind.prerelease": "Pre-release",

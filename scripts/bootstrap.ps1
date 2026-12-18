@@ -290,7 +290,8 @@ $ExitOtherEdition = 14
 
 # Install another version... (v0.6.12): which versions a person may pick, and which not.
 # Nothing older than $PickFloor is offered: it is this app's first finished release, 0.1.0, and only its own alpha and
-# beta were published before it (v0.6.x is Codex Auto Resume's line). The advanced edition is published from
+# beta were published before it (v0.6.x is Codex Auto Resume's line). Both were published with every question to GitHub
+# switched off (release.json, repository_configured false), so from either the Dashboard could not bring a person back. The advanced edition is published from
 # $AdvancedSince on (release.json, advanced.since), so no row of it is shown below that. An installer below
 # $EditionsSince cannot be told an edition change was asked for, so a change of edition needs a target at least that
 # new. The policy keys an administrator sets are read from

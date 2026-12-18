@@ -972,7 +972,6 @@
   "pick.done_converted": "你的状态已为它完成转换，转换前状态的副本保存在状态文件夹中。",
   "pick.failed": "安装没有完成。请阅读下方的输出；“修复安装”会设置当前存在的那个版本。",
   "pick.failed_converted": "你的状态已经为较旧的版本转换过，并保持转换后的样子：此版本按现状读取它，不会还原任何内容，需要你处理的通知也已消失。转换前状态的副本保存在状态文件夹中。",
-  "pick.floor": "不提供 {version} 之前的版本。",
   "pick.install": "安装...",
   "pick.kind.installed": "已安装",
   "pick.kind.prerelease": "预发布版本",
