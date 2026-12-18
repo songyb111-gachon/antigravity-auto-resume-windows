@@ -645,11 +645,13 @@ class ListingTests(unittest.TestCase):
 
 
 class PolicySinceTests(unittest.TestCase):
-    """$PolicySince is the first release with the policy keys: every release before it would stop
-    applying one. Read from the tags; skipped where they are not in the checkout, a failure on CI."""
+    """$PolicySince is the first release the picker offers that has the policy keys: every offered one before it would
+    stop applying one. This app has had them from its first pre-release, which is below $PickFloor with the other, so
+    here it is the floor. Read from the tags; skipped where they are not in the checkout, a failure on CI."""
 
-    def test_it_is_the_first_tag_with_managed_py(self):
+    def test_it_is_the_first_offered_tag_with_managed_py(self):
         text = BOOTSTRAP.read_text(encoding="utf-8")
+        floor = re.search(r"^\$PickFloor = '([^']+)'$", text, re.M).group(1)
         since = re.search(r"^\$PolicySince = '([^']+)'$", text, re.M).group(1)
         listed = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"], capture_output=True, encoding="utf-8", errors="replace",
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
@@ -664,10 +666,12 @@ class PolicySinceTests(unittest.TestCase):
             if os.environ.get("CI") and released.is_shallow(ROOT):
                 self.fail("v%s is not in this checkout; CI must fetch the tags" % since)
             self.skipTest("the tags are not in this checkout")
-        with_policy = [tag for _, tag in sorted(tags) if subprocess.run(
+        offered = [tag for order, tag in sorted(tags) if order >= legacy.order(floor)]
+        with_policy = [tag for tag in offered if subprocess.run(
             ["git", "-C", str(ROOT), "cat-file", "-e", "%s:src/antigravity_auto_resume/managed.py" % tag],
             capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0]
         self.assertEqual(with_policy[0], "v" + since)
+        self.assertEqual(with_policy, offered[offered.index("v" + since):], "a later release without the policy keys")
 
 
 def advanced_schema_version(tree, ref=None):

@@ -674,10 +674,11 @@ class PickerFloorTests(unittest.TestCase):
     def from_floor(self):
         return [tag for tag in self.tags if self.order(tag[1:]) >= self.order(self.floor)]
 
-    def test_the_floor_is_the_first_release_the_dashboard_can_bring_a_person_back_from(self):
-        """From v0.6.2 every bootstrap computes its digest with .NET (v0.6.0 and v0.6.1 call Get-FileHash, which
-        did not resolve in the process the Dashboard starts) and every installer keeps the state on an upgrade
-        (`--keep-state`; v0.5.x's has none) - and the tag below the floor lacks one of them."""
+    def test_the_dashboard_can_bring_a_person_back_from_every_offered_release_and_only_the_floors_own_previews_are_below(self):
+        """Every offered release's bootstrap computes its digest with .NET (Get-FileHash did not resolve in the process
+        the Dashboard starts) and its installer keeps the state on an upgrade (`--keep-state`). The original's floor was
+        its first release with both. This app has had both from its first pre-release: its floor is its first finished
+        release, and only that release's own alpha and beta are below it."""
         def able(tag):
             bootstrap = self.shown(tag, "scripts/bootstrap.ps1") or ""
             return "Security.Cryptography.SHA256" in bootstrap and "--keep-state" in self.installer(tag)
@@ -688,7 +689,8 @@ class PickerFloorTests(unittest.TestCase):
                 self.assertTrue(able(tag))
         below = [tag for tag in self.tags if self.order(tag[1:]) < self.order(self.floor)]
         self.assertTrue(below, "no tag below the floor to hold it against")
-        self.assertFalse(able(below[-1]), "%s could be offered too" % below[-1])
+        self.assertEqual([tag for tag in below if not tag.startswith("v%s-" % self.floor)], [],
+                         "a release below the floor that is no preview of it: it could be offered too")
 
     def test_an_edition_change_reaches_only_installers_that_know_editions(self):
         for tag in self.from_floor():
@@ -708,8 +710,8 @@ class PickerFloorTests(unittest.TestCase):
                                      self.schema_for(tag[1:]))
 
     def test_every_schema_4_tag_opens_what_to_4_wrote_with_every_row(self):
-        """v0.6.15-beta: the picker converts with `--to 4` for every offered tag on schema 4, v0.6.11-beta to
-        v0.6.14 - so each of them, its own store, opens the result and reads every record as it was."""
+        """The picker converts with `--to 4` for every offered tag on schema 4 - so each of them, its own store, opens
+        the result and reads every record as it was. The original published such releases; this app has none."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.state = Path(temporary.name) / "state"
@@ -717,8 +719,8 @@ class PickerFloorTests(unittest.TestCase):
         downgrade_state(self.state, 4)
         expected = {key: row["state"] for key, row in table(self.state / "state.sqlite", "interruptions").items()}
         tags = [tag for tag in self.from_floor() if self.schema_for(tag[1:]) == 4]
-        self.assertIn("v0.6.11-beta", tags)
-        self.assertIn("v0.6.13", tags)
+        if not tags:
+            self.skipTest("no offered release of this app is on schema 4")
         for tag in tags:
             with self.subTest(tag):
                 copy = Path(temporary.name) / tag
@@ -729,8 +731,8 @@ class PickerFloorTests(unittest.TestCase):
                 self.assertEqual(read["records"], expected)
 
     def test_every_schema_3_tag_opens_what_to_3_wrote_with_every_row(self):
-        """The picker converts with `--to 3` for every offered tag on schema 3, v0.6.2 to v0.6.11-alpha - so each
-        of them, its own store, opens the result and reads every record as it was written."""
+        """The picker converts with `--to 3` for every offered tag on schema 3 - so each of them, its own store, opens
+        the result and reads every record as it was written. The original published such releases; this app has none."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.state = Path(temporary.name) / "state"
@@ -740,8 +742,8 @@ class PickerFloorTests(unittest.TestCase):
         switched_off = sorted(key for key, row in table(self.state / "state.sqlite", "threads").items()
                               if not row["enabled"])
         tags = [tag for tag in self.from_floor() if self.schema_for(tag[1:]) == 3]
-        self.assertIn("v" + self.floor, tags)
-        self.assertIn("v0.6.11-alpha", tags)
+        if not tags:
+            self.skipTest("no offered release of this app is on schema 3")
         for tag in tags:
             with self.subTest(tag):
                 copy = Path(temporary.name) / tag
