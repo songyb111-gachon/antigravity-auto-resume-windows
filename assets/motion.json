@@ -110,7 +110,7 @@
       "passed": true,
       "worst": 0
     },
-    "window": "13c5bb945567aba44e5ac247f8c2b4bf1513b3590c79e8c8f0c0b15c63128522"
+    "window": "be215d9ad7dade88e3650ff103d71a9ead47a8472c6a6c682e2b024d16730016"
   },
   "images": {
     "assets/logo-motion-dark.png": {
@@ -164,61 +164,61 @@
       "size": "776x578"
     },
     "docs/images/readme-motion-ko.png": {
-      "bytes": 9549218,
-      "frames": 1916,
+      "bytes": 9553257,
+      "frames": 1910,
       "ms": 47597,
       "scenes": {
-        "S0": 258579,
-        "S1": 269299,
-        "S10": 142954,
+        "S0": 258143,
+        "S1": 269298,
+        "S10": 142944,
         "S11": 623598,
         "S12": 444910,
         "S12b": 1034241,
-        "S13": 68146,
-        "S14": 31329,
-        "S15": 309064,
-        "S15b": 540000,
+        "S13": 68136,
+        "S14": 31530,
+        "S15": 309169,
+        "S15b": 538171,
         "S16": 60618,
         "S1m": 675152,
         "S2a": 397683,
-        "S2b": 884054,
-        "S2c": 1633726,
-        "S5": 217982,
-        "S6": 214286,
-        "S7": 251618,
-        "S8": 217291,
-        "S9": 1274585
+        "S2b": 884912,
+        "S2c": 1640350,
+        "S5": 222598,
+        "S6": 211631,
+        "S7": 247441,
+        "S8": 221536,
+        "S9": 1271093
       },
-      "sha256": "cb4b5cd915197fd5d9eaacd3f300ee729aa6f4008969a23a48ebe65cf5548afb",
+      "sha256": "e6211006f540b21e49facba1903fe59da29af8884dbcdc352268928f71229ecf",
       "size": "1500x927"
     },
     "docs/images/readme-motion.png": {
-      "bytes": 9703348,
-      "frames": 1922,
+      "bytes": 9739961,
+      "frames": 1921,
       "ms": 47817,
       "scenes": {
-        "S0": 273486,
-        "S1": 291050,
-        "S10": 155523,
+        "S0": 272851,
+        "S1": 291066,
+        "S10": 155517,
         "S11": 629256,
         "S12": 482653,
         "S12b": 992078,
-        "S13": 67434,
-        "S14": 32851,
-        "S15": 309461,
-        "S15b": 518803,
+        "S13": 67415,
+        "S14": 33024,
+        "S15": 309519,
+        "S15b": 534183,
         "S16": 58421,
         "S1m": 715572,
         "S2a": 394440,
-        "S2b": 904622,
-        "S2c": 1661585,
-        "S5": 237153,
-        "S6": 238106,
-        "S7": 288486,
-        "S8": 228285,
-        "S9": 1223980
+        "S2b": 904509,
+        "S2c": 1669939,
+        "S5": 241964,
+        "S6": 235366,
+        "S7": 284271,
+        "S8": 242665,
+        "S9": 1225149
       },
-      "sha256": "b62d2f3531c3069bcb803fa2bea9217178e5d12b47663e06a9ba862764bf38cc",
+      "sha256": "42cbc7e61d67305813bd9850ccc9789a05bee20cb4861b73100a59763dcce634",
       "size": "1500x927"
     },
     "docs/images/tray-popup-motion-ko.png": {
@@ -259,13 +259,13 @@
     }
   },
   "inputs": {
-    "<motion:card-en>": "83ce9ee42ead4f9f2b45bbc5b68f53d530519f07df77efeceb2fab44e0dcd349",
-    "<motion:card-ko>": "0a5dc12177aadcdb90c6e6994dbc3923a2df40d0162ea1b77240059e058e24a9",
+    "<motion:card-en>": "b3374611c29ccb1fd2e8541722e14c3c746c4018ad3ff5736ba4dd72d151e741",
+    "<motion:card-ko>": "23cf6741e9f29313da0af2966948c768a46ce994b4c6ed9a5c9f83d0bea8a0f8",
     "<motion:logo-dark>": "143a56739c99e7d705e2bb123f65cbbc6c84356a64484ae253f508a688ba3c13",
     "<motion:logo-light>": "e0abc042e5305d267ac799cad9bfa681767115ba948d50d1c28f50ae1ae8fec7",
-    "<motion:popup-en>": "65dabac2266df84c9077a199a536e03fd05a9bf160f4ef18f0e5e840d89e89b6",
-    "<motion:popup-ko>": "16b9fae95247ba79cf1dfec7b2ab7a57c9fbb33e2d2cbd978a981bb0fe1a770c",
-    "<motion:readme-en>": "43151bc1ec00b53ab5feadb4a0ff60d93729e8132503775dfdc4b620d348c0f5",
-    "<motion:readme-ko>": "c318a6893833faf90210828b93c6f443cb6094fb78f2e817b4648b4c55c0c630"
+    "<motion:popup-en>": "b382caad8944d48f8a5758dcc9e9f8a5392c8b93cc86883150a4340b69aa9307",
+    "<motion:popup-ko>": "657be4228fe46c7bf9a141ec1fc7b547c798986270a6370d695e3d1ea1469151",
+    "<motion:readme-en>": "6ba32ad0c0aeb091371b275c6284b1efd75d53a8a153296d14260ee260be947f",
+    "<motion:readme-ko>": "a062edbf16223adf00a35e15fc97d23b3486f4794d3256d933e11354486d0877"
   }
 }
