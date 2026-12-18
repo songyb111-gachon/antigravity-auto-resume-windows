@@ -95,6 +95,7 @@ namespace AntigravityAutoResume
                             if (soft != null && soft.Primary) accent.Add(button.Text);
                         }
                         seen["accent"] = accent;
+                        seen["on_desk"] = dialog.Right > 0 || dialog.Bottom > 0;
                         dialog.Close();
                         return;
                     }
@@ -117,6 +118,9 @@ namespace AntigravityAutoResume
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(-30000, -30000);
             form.ShowInTaskbar = false;
+            // A dialog is held inside the work area of the monitor nearest its owner, which would bring it onto the desk:
+            // here that area is off every screen, as the window is.
+            SoftDialog.WorkAreaOf = delegate(IntPtr owner) { return new Rectangle(-30000, -30000, 3000, 2000); };
             form.Show();
             Application.DoEvents();
             var row = new Dictionary<string, object>();
@@ -203,6 +207,12 @@ class QuestionStartTests(unittest.TestCase):
         seen = self.answer["benign"]
         self.assertEqual(seen["start"], self.english["action.resume"])
         self.assertEqual(seen["enter"], self.english["action.resume"])
+
+    def test_no_question_is_seen_on_the_desk(self):
+        """Each opens over a window that is off the screens, and stays there: none is brought onto a monitor."""
+        for name in ("clear", "cancelAll", "stopWatcher", "restore", "cancelOne"):
+            with self.subTest(name):
+                self.assertFalse(self.answer[name]["on_desk"])
 
     def test_nothing_was_sent(self):
         self.assertEqual(self.answer["sent"], 0, "every question was answered by Escape")

@@ -309,7 +309,8 @@ class ManifestTests(unittest.TestCase):
                 lambda: changed(Store, "watcher_status", lambda status: dict(
                     status, last_tick_at=status["last_tick_at"] - 3600)),
             "antigravity/source.py - the conversation names":
-                lambda: changed(AntigravitySource, "identity", lambda found: dict(found, name="renamed")),
+                lambda: changed(AntigravitySource, "identities", lambda found: {
+                    key: dict(labels, name="renamed") for key, labels in found.items()}),
             "config.py - the version it reads":
                 lambda: patch.object(config, "version", return_value="9.9.9"),
             "runtime/homes.py - the Desktop home the names are read from":
@@ -1433,6 +1434,9 @@ class EnvelopeTests(unittest.TestCase):
     def test_the_diagnostics_card_and_the_panel_use_current_desktop_facts(self):
         view = self.reply("compatibility")["compatibility"]
         status = self.reply("status")["status"]
+        # The card alone carries what recoveries on this PC came to (ownreport/worked.py): the status, which is asked for
+        # again every few seconds and is what a tool answers, does not. The pictures' records have no log to place them by.
+        self.assertEqual(view.pop("local")["state"], "unavailable")
         self.assertEqual(view, status["desktop"])
         self.assertTrue(view["home_found"])
         self.assertEqual((view["relay"], view["relay_reachable"]), ("off", False))
@@ -1441,7 +1445,9 @@ class EnvelopeTests(unittest.TestCase):
         copy = self.reply("plugin-copy")["result"]
         self.assertEqual((copy["state"], copy["matches"]), ("present", True))
         panel = self.generator.sample_panel_data()["status"]["watcher"]
-        public = {key: item for key, item in view.items() if key not in ("home", "identity")}
+        # The panel is handed no path, and no count of anyone's reports: it points to the card for those (mcp/server.py).
+        self.assertEqual(view["reported"]["state"], "reported")
+        public = {key: item for key, item in view.items() if key not in ("home", "identity", "reported")}
         self.assertEqual(panel["compatibility"], public)
 
     def test_the_reads_are_the_ones_the_window_makes(self):

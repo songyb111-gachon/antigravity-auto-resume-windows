@@ -89,8 +89,9 @@ class UpgradeHandoverTests(unittest.TestCase):
                          "a watcher killed mid-submission cannot prove what it sent")
 
     def test_the_wait_is_bounded(self):
-        self.assertRegex(self.handover, r"AddSeconds\(\d+\)")
-        self.assertIn("while ((Get-Date) -lt $deadline", self.handover)
+        # By a stopwatch: a clock set forward or back meanwhile would end the wait early or hold it.
+        self.assertRegex(self.handover, r"while \(\$stopClock\.Elapsed\.TotalSeconds -lt \d+ -and \(Get-OwnedWatcherProcess\)\.Count -gt 0\)")
+        self.assertIn("$stopClock = [Diagnostics.Stopwatch]::StartNew()", self.handover)
 
     def test_only_this_installations_watcher_counts(self):
         start = self.source.index("function Get-OwnedWatcherProcess")

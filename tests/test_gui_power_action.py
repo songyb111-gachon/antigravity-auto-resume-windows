@@ -440,6 +440,10 @@ $form = NewWindow
 $form.StartPosition = 'Manual'
 $form.Location = New-Object Drawing.Point -4000, -4000
 $form.ShowInTaskbar = $false
+# A dialog is held inside the work area of the monitor nearest its owner, which would bring it onto the desk: here that
+# area is off every screen, as the window is.
+$dialogs = $F.Assembly.GetTypes() | Where-Object { $_.Name -eq 'SoftDialog' }
+$dialogs.GetField('WorkAreaOf', $flags).SetValue($null, [Func[IntPtr, Drawing.Rectangle]]{ param($owner) New-Object Drawing.Rectangle -4000, -4000, 3000, 2000 })
 $form.Show()
 [Windows.Forms.Application]::DoEvents()
 Call 'BuildEditors' @((Parse (Read 'schema.json')), (Parse (Read 'settings.json'))) | Out-Null
@@ -479,7 +483,7 @@ $watch.Add_Tick({
       [void]$script:asked.Add(@{ words = $words; enter = [string]$open.AcceptButton.Text; escape = [string]$open.CancelButton.Text
                                  focus = $(if ($focused -eq $null) { '' } else { [string]$focused.Text })
                                  on = [bool](Field 'powerSwitch').Checked; press = $press; pressed = [string]$target.Text
-                                 buttons = $buttons.Count })
+                                 buttons = $buttons.Count; right = [int]$open.Right; bottom = [int]$open.Bottom })
       # A notice has no button of its own (v0.6.24-beta.2): Escape closes it, as below.
       if ($target -ne $null) { $target.PerformClick() }
     } catch { [void]$script:asked.Add(@{ failed = [string]$_ }) }
@@ -684,6 +688,11 @@ class BuiltCardTests(unittest.TestCase):
         self.assertEqual(self.clicks("statusOff"), {"on": False, "busy": 0, "asked": 4})
         self.assertEqual(self.clicks("settled"), {"on": False, "busy": 0, "asked": 4})
         self.assertEqual(len(self.answer["asked"]), 4, self.answer["asked"])
+
+    def test_no_dialog_of_this_test_is_seen_on_the_desk(self):
+        """The dialogs open over a window that is off the screens, and stay there: none is brought onto a monitor."""
+        for asked in self.answer["asked"]:
+            self.assertLess(max(asked["right"], asked["bottom"]), 0, asked)
 
 
 if __name__ == "__main__":
