@@ -20,6 +20,13 @@ from test_advanced_autoswitch_swap import NOW, ONE, THREE, TWO, Fake, SwapCase, 
 from antigravity_auto_resume_advanced.codex import authfile, swap  # noqa: E402
 
 
+def accounts_offered():
+    """Whether this product saves sign-ins at all: the setup program, the window and the documents name saved accounts
+    only while one of the two account capabilities is offered (v0.1.2)."""
+    from antigravity_auto_resume_advanced.registry import REGISTRY
+    return any(REGISTRY.get(name) is not None for name in ("account_switch", "account_auto_switch"))
+
+
 class RecoverKnowsWhatIsThere(SwapCase):
     """Finding 1 (R6): recover wrote the from-copy over auth.json without looking at what was there."""
 
@@ -179,12 +186,21 @@ class SavedSignInsCanAlwaysGo(SwapCase):
         source = (self.ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
         block = source[source.index("if ($Purge) {", source.index("$kept = Join-Path $OwnedHome 'uninstall'")):]
         block = block[:block.index("Write-Host ''")]
-        self.assertIn("(Join-Path $OwnedHome 'accounts')", block)
         self.assertIn("$item.LinkType", block)
+        if not accounts_offered():                  # then a folder of that name is somebody else's, and is left alone
+            self.assertNotIn("'accounts'", source)
+            return
+        self.assertIn("(Join-Path $OwnedHome 'accounts')", block)
 
     def test_the_uninstall_question_says_so_where_copies_are_kept(self):
         import json
         source = (self.ROOT / "gui" / "InstallerWindow.cs").read_text(encoding="utf-8")
+        if not accounts_offered():
+            for path in sorted((self.ROOT / "gui").glob("*.cs")) + sorted((self.ROOT / "build" / "setup").glob("*.cs")):
+                words = path.read_text(encoding="utf-8")
+                self.assertNotIn("SavedAccounts", words, path.name)
+                self.assertNotIn("saved_accounts", words, path.name)
+            return
         at = source.index('"installer.uninstall.saved_accounts"')
         self.assertIn("if (flow.SavedAccountsThere)", source[at - 200:at])
         for name in ("SettingsRemove.cs",):
@@ -1072,6 +1088,10 @@ class TheStopTextNamesItsOneException(unittest.TestCase):
         self.assertIn("a switch that did not finish is still undone", stops["en"])
         self.assertIn("끝나지 않은 전환", stops["ko"])
         self.assertEqual(len(set(stops.values())), 22)
+        if not accounts_offered():
+            for name in ("SECURITY.md", "PRIVACY.md"):
+                self.assertNotIn("a switch that did", (root / "docs" / name).read_text(encoding="utf-8"), name)
+            return
         for name in ("SECURITY.md", "PRIVACY.md"):
             self.assertIn("a switch that did\nnot finish is still undone" if name == "SECURITY.md"
                           else "a switch that did not finish is\n  still undone",
