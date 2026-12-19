@@ -95,7 +95,7 @@ class SyntheticDesktopHome:
         return next_idx
 
     def _project_steps(self, conversation_id: str) -> None:
-        kinds = {"USER_INPUT": 14, "PLANNER_RESPONSE": 15, "ERROR_MESSAGE": 17}
+        kinds = {"USER_INPUT": 14, "PLANNER_RESPONSE": 15, "ERROR_MESSAGE": 17, "SYSTEM_MESSAGE": 101}
         rows = [(row["step_index"], kinds[row["type"]], 3, 0, None)
                 for row in self._steps[conversation_id] if row["type"] in kinds]
         self._write_conversation_db(conversation_id, rows)
@@ -597,6 +597,27 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
             engine.tick()
         self.assertEqual(store.get(parent["interruption_id"])["state"], "recovered")
         self.assertEqual(len(engine.backend.sent), 1)
+
+    def test_antigravity_s_own_notice_between_a_message_and_its_stop_hides_neither(self):
+        """A conversation taken up again got a SYSTEM_MESSAGE step (101, "stopped due to server restart") right after the
+        user's, and the stop only after that (measured 2026-12-19, both sends). The continuation is still correlated by its
+        marker, and its stop is still that message's. Fails where the step after a user's is taken for its outcome."""
+        sim, store, source, engine, now, parent = self._first_continuation(classifier=None, quota_stop=True, first=0)
+        now[0] += 5
+        sim.append_step(CONV_GEMINI, {"type": "SYSTEM_MESSAGE", "created_at": _iso(now[0]), "source": "SYSTEM",
+                                      "status": "DONE", "content": "stopped due to server restart"})
+        index = sim.append_step(CONV_GEMINI, {"type": "ERROR_MESSAGE", "created_at": _iso(now[0]), "status": "ERROR",
+                                              "error": "busy"})
+        self.assertEqual(index, 4)                                    # the marker's message is step 2, the notice step 3
+        self._real_stop(sim, index, now[0], _stop(step=index, reset=_iso(now[0] + 600), delay=None))
+        engine.collect()
+        child = store.all_records()[-1]
+        self.assertEqual((child["parent_interruption_id"], child["turn_id"], child["category"]),
+                         (parent["interruption_id"], step_turn_id(CONV_GEMINI, index), "usage_limit"))
+        self.assertEqual(store.get(parent["interruption_id"])["recovery_turn_id"], step_turn_id(CONV_GEMINI, 2))
+        self.assertTrue(source.failure_matches(child))
+        engine.tick()
+        self.assertEqual(len(engine.backend.sent), 1)                 # nothing before the new stop's own reset
 
     def test_the_sidecar_s_last_look_and_the_power_check_read_a_first_message_s_list_as_current(self):
         sim, store, source, _backend, engine, now, _logs = self._make_harness(classifier=_server_classifier)
