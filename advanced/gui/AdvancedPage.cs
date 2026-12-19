@@ -1144,7 +1144,7 @@ namespace AntigravityAutoResume
                     "n", 2000);
             if (id == PythonId)
                 return Word("page.python.limits",
-                    "It sends nothing to Codex, so it has no sending limits. It reads python.org only when you press a button, and keeps at most one chosen Python beside the bundled one.");
+                    "It sends nothing to Antigravity, so it has no sending limits. It reads python.org only when you press a button, and keeps at most one chosen Python beside the bundled one.");
             return null;
         }
 

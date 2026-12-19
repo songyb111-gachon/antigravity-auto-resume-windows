@@ -55,7 +55,7 @@ def exercise(root, plant=False):
     sys.addaudithook(audit)
     if plant:
         try:
-            (blocked[0] / "config.toml").open()
+            (blocked[0] / "config.toml").open(encoding="utf-8")
         except AssertionError:
             pass
 

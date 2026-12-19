@@ -34,7 +34,9 @@ it; every part CI runs now keeps its own seconds, as the runner measured them, f
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
+import itertools
 import json
 import os
 from pathlib import Path
@@ -198,6 +200,24 @@ class DealTests(unittest.TestCase):
                     self.assertEqual(len(set(together)), len(together))
                     for part in dealt:
                         self.assertEqual(part, [name for name in files if name in part], "a part out of order")
+
+    def test_no_two_suites_of_a_lane_hold_one_test_id(self):
+        """A part that runs both refuses itself ("ran in two suites of one part"), so two files of one name with one test
+        in common stay green only while the deal keeps them apart: main-tree (5) went red on 2026-12-19 for a file nobody
+        had touched, when a new one moved the deal."""
+        def written(suite):
+            found = set()
+            for name in parts.suite_files(suite):
+                tree = ast.parse((ROOT / suite / name).read_text(encoding="utf-8"))
+                found |= {"%s.%s.%s" % (name[:-3], group.name, test.name)
+                          for group in tree.body if isinstance(group, ast.ClassDef)
+                          for test in group.body if isinstance(test, ast.FunctionDef) and test.name.startswith("test")}
+            return found
+        held = {suite: written(suite) for suite in {suite for lane in parts.LANES.values() for suite, _ in lane}}
+        self.assertGreater(min(map(len, held.values())), 500)            # the scan reads what it was written for
+        for lane, suites in parts.LANES.items():
+            for (first, _), (second, _) in itertools.combinations(suites, 2):
+                self.assertEqual(sorted(held[first] & held[second]), [], lane)
 
     def test_the_same_files_and_durations_deal_the_same_way(self):
         seconds = {name: float(len(name) % 7) for name in self.FILES}

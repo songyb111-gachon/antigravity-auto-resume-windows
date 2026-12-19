@@ -13,7 +13,7 @@ What keeps it from deciding anything is structure, not care:
 
 * it is a file of its own with a format of its own. The registry's validator never sees it, and
   the registry file on main carries no counts, so no installed release reads them either;
-* nothing that decides imports this module. tests/test_reported_isolation.py holds that only
+* nothing that decides imports this module. advanced/tests/test_codex_reported_isolation.py holds that only
   compat/views.py may, and scans the modules that decide for its words;
 * a bad file only makes Reported read `rejected`. It can never refuse the registry, and no
   request fetches it: it arrives with a release, and the refresh a person asks for still
