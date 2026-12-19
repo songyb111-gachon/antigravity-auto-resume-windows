@@ -179,8 +179,8 @@ class DeliveryMixin:
 
     def _prune_once_words(self):
         """Words of an interruption that is no longer waiting - recovered otherwise, cancelled, expired, superseded,
-        gone - deleted (the default home's engine only; every home's records are in its one store)."""
-        if self.once_words is None or self.home_key:
+        gone - deleted, whichever folder it is of: every folder's records are in the one store."""
+        if self.once_words is None:
             return
         try:
             self.once_words.prune(lambda key: (self.store.get(key) or {}).get("state") in WAITING | CLAIMED)

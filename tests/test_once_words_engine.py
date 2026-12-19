@@ -55,6 +55,30 @@ class OnceWordsEngineCase(EngineCase):
         return text + "\n\n" + row["marker"]
 
 
+class DesktopHomeTests(OnceWordsEngineCase):
+    """Antigravity's records carry their folder's key, so the desktop's engine is never the one with an empty key. It
+    took itself for another folder's and never deleted anything (found in the published 0.1.0, 2026-12-20): the words of
+    a cancelled task stayed in the file, and the fiftieth such task left no room for new ones."""
+
+    def fresh(self, **kwargs):
+        harness = super().fresh(**kwargs)
+        harness.engine.home_key = "d" * 64
+        return harness
+
+    def test_words_are_deleted_when_the_task_ends_without_a_send_and_kept_while_it_waits(self):
+        row = self.waiting()
+        self.assertEqual(row["home_key"], "d" * 64)
+        self.add(row)
+        self.h.tick(advance=1)
+        self.assertEqual(self.words_file().words(row["interruption_id"]), WORDS)
+        self.h.store.cancel_thread(T1, self.h.now)
+        self.h.tick(advance=1)
+        self.assertEqual(self.h.record()["state"], "cancelled")
+        self.assertIsNone(self.words_file().words(row["interruption_id"]))
+        self.assertFalse(self.words_file().path.exists())
+        self.assertEqual(self.h.backend.send_calls, [])
+
+
 class AttachOnceTests(OnceWordsEngineCase):
     def test_the_words_go_after_the_continuation_once_and_are_deleted_as_it_is_sent(self):
         row = self.waiting()
