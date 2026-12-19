@@ -94,6 +94,7 @@ class AntigravityBackend:
         *,
         launch_guard=None,
         app_identity=_CURRENT_APP,
+        record_claim=None,
         **_kwargs,
     ) -> dict:
         """An accepted relay receipt still needs the transcript marker to prove delivery."""
@@ -110,6 +111,7 @@ class AntigravityBackend:
                 conversation_id, prompt, timeout=relay.MAX_REQUEST_AGE + relay.SEND_TIMEOUT,
                 home=self.product_home, launch_guard=self._drop_guard(conversation_id, app_identity, launch_guard),
                 app_identity=app_identity, target_home=self.home,
+                **({"record_claim": record_claim} if record_claim is not None else {}),
             )
         except Exception:
             outcome = "unanswered"

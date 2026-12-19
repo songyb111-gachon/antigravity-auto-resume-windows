@@ -63,7 +63,7 @@ def exercise(root, plant=False):
     from antigravity_auto_resume.domain import usage
     from antigravity_auto_resume.domain.plug import Alternative, Surface, DEFER
     buckets = dict(vars(usage))
-    from antigravity_auto_resume_advanced import plug, policy, registry, runtime, pythoncheck, credentials
+    from antigravity_auto_resume_advanced import plug, policy, registry, runtime, pythoncheck, credentials, ledger
     from antigravity_auto_resume_advanced.control import courier as card, pythons
     from antigravity_auto_resume_advanced.courier import __main__ as courier, launch, keep, pythonorg
     from antigravity_auto_resume_advanced.win import job, stopflag
@@ -125,6 +125,7 @@ def exercise(root, plant=False):
         assert rt.arming.arm("status_feed", state="armed", revision=1, generation=0,
                              acknowledged_version=None, actor="dashboard")["refusal"] == "unknown_capability"
         assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "waiting"}, 0, ()) is DEFER
+        assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "claim"}, 0, ()) == Alternative.HOLD
         assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
         assert card.view(rt, secrets=Secrets())["done"]
         for surface in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS):

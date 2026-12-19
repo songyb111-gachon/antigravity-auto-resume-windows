@@ -1,6 +1,7 @@
 """Read-only Antigravity 2.0 conversation source adapter over measured A-M1 storage."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -15,6 +16,7 @@ from ..domain import errors as domain_errors, ids, skips, states
 from ..win import kernel
 from . import delivery, errors, history, passed, paths, relay, transcript
 from .passed import _is_int, _map_turn_status, step_turn_id
+from .pools import KNOWN_POOLS
 
 
 # B8 and D6: a label is one line of at most 72 characters, the cut one included.
@@ -316,7 +318,7 @@ class AntigravitySource:
             record["admissible"] = True
         if shapes:
             record["shape"] = (
-                errors.error_shape(step)
+                errors.error_shape(step, admission=True)
                 if is_default
                 else failures.shape(step.get("error_info"), step.get("error"))
             )
@@ -812,6 +814,34 @@ class AntigravitySource:
                        else _is_int(last_user) and last_user in (-1, 0))
         return _is_int(step_count) and step_count >= len(parsed["turns"]) and user_agrees
 
+    def message_claim_binding(self, thread: str, marker: str, words: str, home_key: str, now: float):
+        """Content-free binding for an ordinary message into a fully idle conversation.
+
+        The current model and the actual database steps must still agree at relay launch. A summary
+        or transcript behind the latest user input cannot authorize the send.
+        """
+        summary = self._conversation_row(thread)
+        parsed = self.read_conversation(thread)
+        if (not self._projection_agrees(summary, parsed) or marker in parsed["markers"]
+                or not history.conversation_is_idle(self.home, thread)):
+            return None
+        pool = parsed["conversation_pool"]
+        if pool not in KNOWN_POOLS or not parsed["user_inputs"]:
+            return None
+        steps = self.conversation_steps(thread)
+        users = [step["idx"] for step in steps if step["step_type"] == 14]
+        if users != [step["step_index"] for step in parsed["user_inputs"]]:
+            return None
+        failure = self._failure_record_for(thread, parsed, self._effective_classifier(None), summary)
+        if failure is not None and failure.get("category") == failures.USAGE_LIMIT:
+            reset = failure.get("reset_at")
+            if reset is None or reset > now or failure.get("blocked_pool") != pool:
+                return None
+        facts = [thread, home_key, parsed["conversation_model"], pool, steps,
+                 parsed["last_step_index"], marker, words]
+        digest = hashlib.sha256(json.dumps(facts, sort_keys=True).encode("utf-8")).hexdigest()
+        return {"blocked_pool": pool, "relay_binding": digest}
+
     def failure_matches(self, claim: dict) -> bool:
         """The sidecar needs the same stopped turn and no trace of this submission."""
         thread = claim["thread_id"]
@@ -821,6 +851,8 @@ class AntigravitySource:
             return False
         found = self._failure_record_for(thread, parsed, self._effective_classifier(None), summary)
         if found is None or any(found[field] != claim[field] for field in ("turn_id", "ordinal")):
+            return False
+        if claim.get("blocked_pool") and found.get("blocked_pool") != claim["blocked_pool"]:
             return False
         # By the id, never by `completed_at`: a record of 0.1.0-beta keeps the time of the person's message there.
         detected = domain_errors.normalize(found)

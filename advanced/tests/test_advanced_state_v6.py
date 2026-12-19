@@ -64,7 +64,7 @@ class VersionSixTests(StateCase):
         state.close()
         with contextlib.closing(sqlite3.connect(path)) as connection:
             self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], schema_module.SCHEMA_VERSION)
-            self.assertEqual(schema_module.SCHEMA_VERSION, 9)            # and every later step after it (v0.6.19, v0.6.20)
+            self.assertEqual(schema_module.SCHEMA_VERSION, 10)           # including the desktop relay claim table
             self.assertEqual(AdvancedState._tables(connection), schema_module.TABLES)
             for name in schema_module.STAGE4_TABLES:
                 self.assertEqual(connection.execute("SELECT count(*) FROM %s" % name).fetchone()[0], 0)

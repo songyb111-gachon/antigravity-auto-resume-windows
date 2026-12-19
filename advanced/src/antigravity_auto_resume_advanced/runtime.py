@@ -339,7 +339,7 @@ class Runtime:
         self.clock = clock
         self.state = AdvancedState(paths, registry=registry, clock=clock)
         self.arming = Arming(self.state, clock=clock, desktop=desktop, **arming)
-        if not desktop:
+        if not desktop or registry.at(Point.RECORDS) or registry.at(Point.SCHEDULE) or registry.at(Point.ADMISSION):
             from .ledger import ClaimLedger
             self.ledger = ClaimLedger(self.state)
         self._states, self._at = {}, None
@@ -941,30 +941,33 @@ class Runtime:
         flight, whatever its capability stands at now - core watches each to its end - but one claimed whose launch
         never began, which is handed back, and what each capability that is on answers. Core checks what it is handed (domain/plughands.records_of) and carries each out
         itself. A watched capability is not asked: it holds no message (arming.py, sweep)."""
-        if self._desktop:
+        if self._desktop and not self.registry.at(Point.RECORDS):
             return DEFER
-        from .engine import chat, continued, promptqueue
-        from .engine.resetmessage import handed
-        from .state.resets import UNLAUNCHED_AFTER
         found, seen = [], set()
-        try:
-            # A claim whose launch never began is handed back first (state/resets.release_unlaunched).
-            self.state.release_unlaunched(at=self.clock())
-            self.state.release_unlaunched_continuations(UNLAUNCHED_AFTER, at=self.clock())
-            self.state.release_unlaunched_prompts(UNLAUNCHED_AFTER, at=self.clock())
-            self.state.release_unlaunched_chats(UNLAUNCHED_AFTER, at=self.clock())
-        except StateError:
-            pass                                         # tried again at the next P2
-        try:
-            flying = [handed(rule) for rule in self.state.messages_in_flight()]
-            flying += [continued.handed(row) for row in self.state.continuations_in_flight()]
-            flying += [promptqueue.handed(row) for row in self.state.prompts_in_flight()]
-            # v0.6.19: and the chat's messages in flight, each taken back once three minutes pass untaken - but (v0.6.26,
-            # M1) none in a queue the forced stop paused, which its conversation's continuations say.
-            flying += [chat.watched(row, self.clock(), self.state.continuations(thread_id=row["thread_id"], pending=None))
-                       for row in self.state.chats_in_flight()]
-        except StateError:
-            flying = []
+        if self._desktop:
+            flying = self._desktop_flying()
+        else:
+            from .engine import chat, continued, promptqueue
+            from .engine.resetmessage import handed
+            from .state.resets import UNLAUNCHED_AFTER
+            try:
+                # A claim whose launch never began is handed back first (state/resets.release_unlaunched).
+                self.state.release_unlaunched(at=self.clock())
+                self.state.release_unlaunched_continuations(UNLAUNCHED_AFTER, at=self.clock())
+                self.state.release_unlaunched_prompts(UNLAUNCHED_AFTER, at=self.clock())
+                self.state.release_unlaunched_chats(UNLAUNCHED_AFTER, at=self.clock())
+            except StateError:
+                pass                                         # tried again at the next P2
+            try:
+                flying = [handed(rule) for rule in self.state.messages_in_flight()]
+                flying += [continued.handed(row) for row in self.state.continuations_in_flight()]
+                flying += [promptqueue.handed(row) for row in self.state.prompts_in_flight()]
+                # v0.6.19: and the chat's messages in flight, each taken back once three minutes pass untaken - but (v0.6.26,
+                # M1) none in a queue the forced stop paused, which its conversation's continuations say.
+                flying += [chat.watched(row, self.clock(), self.state.continuations(thread_id=row["thread_id"], pending=None))
+                           for row in self.state.chats_in_flight()]
+            except StateError:
+                flying = []
         # P2's eight (v0.6.15-beta): those in flight first, the longest in flight first, from a place that moves on
         # each tick when there are more than core takes; then one due of each capability in the registry's order, then
         # the rest - so none waits behind another for more than a tick.
@@ -1000,6 +1003,26 @@ class Runtime:
                     seen.add(key)
                     found.append(record)
         return found or DEFER
+
+    def _desktop_flying(self):
+        """Watch only the desktop's offered text record families, including while disarmed."""
+        from .state.resets import UNLAUNCHED_AFTER
+        flying = []
+        if self.registry.get("prompt_queue") is not None:
+            from .engine.promptqueue import handed
+            try:
+                self.state.release_unlaunched_prompts(UNLAUNCHED_AFTER, at=self.clock())
+                flying.extend(handed(row) for row in self.state.prompts_in_flight())
+            except StateError:
+                pass
+        if self.registry.get("reset_message") is not None:
+            from .engine.resetmessage import handed
+            try:
+                self.state.release_unlaunched(at=self.clock())
+                flying.extend(handed(row) for row in self.state.messages_in_flight())
+            except StateError:
+                pass
+        return flying
 
     def _holders(self, states) -> list:
         """The `holds` of every capability on that has one (v0.6.16-beta.3, usage_pause): each says whether a record
@@ -1092,6 +1115,13 @@ class Runtime:
         switching it on again, paused or between two ticks, revives none (H5). One being sent is its watch's to
         end. What cannot be written now, P2 cancels when it finds the conversation off."""
         if self._desktop:
+            try:
+                if self.registry.get("reset_message") is not None:
+                    self.state.end_messages_in(thread_id, at=self.clock())
+                if self.registry.get("prompt_queue") is not None:
+                    self.state.end_prompts(PromptReason.CONVERSATION_OFF, thread_id=thread_id, at=self.clock())
+            except StateError:
+                pass
             return
         try:
             self.state.end_messages_in(thread_id, at=self.clock())
@@ -1105,7 +1135,11 @@ class Runtime:
     def moved(self, record, state):
         """P14: core has moved `record` to `state`. Its one use is a tripwire's (arming.py): a
         capability that tripped is off from here on, not from the next tick."""
-        if self._desktop or not len(self.registry):
+        if not len(self.registry):
+            return DEFER
+        if self._desktop and not _own_record(record):
+            return DEFER
+        if self._desktop and not self.registry.at(Point.RECORDS):
             return DEFER
         if _own_record(record) and state in RECORD_MOVES:
             return self._record_moved(record, RecordMove(state))
@@ -1237,19 +1271,21 @@ class Runtime:
         counted in its capability's words, and - unproven a day after it was sent - its capability turned off,
         as a send it paid for gone submission_unknown does (K7)."""
         try:
-            moved = self.state.record_moved(record.get("record_id"), move, gate=record.get("gate"),
-                                            reason=record.get("reason"), at=self.clock(),
-                                            queue_id=record.get("queue_id"))
-            if moved is None:
+            moved = None
+            if not self._desktop or self.registry.get("reset_message") is not None:
+                moved = self.state.record_moved(record.get("record_id"), move, gate=record.get("gate"),
+                                                reason=record.get("reason"), at=self.clock(),
+                                                queue_id=record.get("queue_id"))
+            if moved is None and not self._desktop:
                 # v0.6.15-beta: one of the edition's own continuations (state/continuations.py).
                 moved = self.state.continuation_moved(record.get("record_id"), move, at=self.clock(),
                                                       queue_id=record.get("queue_id"))
-            if moved is None:
+            if moved is None and (not self._desktop or self.registry.get("prompt_queue") is not None):
                 # or a queued prompt's occurrence (state/prompts.py).
                 moved = self.state.prompt_moved(record.get("record_id"), move, at=self.clock(),
                                                 queue_id=record.get("queue_id"), gate=record.get("gate"),
                                                 reason=record.get("reason"))
-            if moved is None:
+            if moved is None and not self._desktop:
                 # or (v0.6.19) a chat message (state/chat.py).
                 moved = self.state.chat_moved(record.get("record_id"), move, reason=record.get("reason"),
                                               at=self.clock())
@@ -1323,7 +1359,10 @@ class Runtime:
         answer, as any hook's failure does, and core claims as it would with no plug. On a claim
         that carries a capability's answer, that answer could not be paid for, so the claim is
         held and nothing of it is sent; core takes back whatever the ledger had written."""
-        if self._desktop:
+        own = _own_record(record) and record.get("phase") in ("claim", "launch", "relay")
+        if self._desktop and own and not self.registry.at(Point.RECORDS):
+            return Alternative.HOLD
+        if self._desktop and not hasattr(self, "ledger"):
             return DEFER
         if _own_record(record) and isinstance(record, dict) and "phase" in record:
             try:
@@ -1349,7 +1388,7 @@ class Runtime:
             answer = self.ledger.claim(connection, record, now, acted, verified=frozenset(vouched & carrying),
                                        unvouched=bool(vouched - carrying))
         except Exception:
-            if acted:
+            if acted or (self._desktop and self.registry.at(Point.RECORDS)):
                 return Alternative.HOLD
             raise
         if Point.TEXT in carried and answer is not Alternative.HOLD:

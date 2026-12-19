@@ -383,9 +383,11 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     return result
 
 
-def error_shape(entry: dict | None) -> dict:
+def error_shape(entry: dict | None, *, admission=False) -> dict:
     """Structured shape of one type-17 step ({code, status, form, has_message}), never raw error text."""
     absent = {"code": None, "status": None, "form": FailureForm.ABSENT, "has_message": False}
+    if admission:
+        absent.update(antigravity=True, capacity_reason=None)
     if not isinstance(entry, dict) or "step_payload" not in entry:
         return absent
     envelope = decode(entry.get("step_payload"))
@@ -411,4 +413,7 @@ def error_shape(entry: dict | None) -> dict:
         form = FailureForm.MESSAGE_ONLY
     else:
         form = FailureForm.ABSENT
-    return {"code": tag, "status": status, "form": form, "has_message": has_message}
+    facts = {"code": tag, "status": status, "form": form, "has_message": has_message}
+    if admission:
+        facts.update(antigravity=True, capacity_reason=reason if reason in _CAPACITY_REASONS else None)
+    return facts

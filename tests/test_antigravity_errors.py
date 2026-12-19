@@ -203,6 +203,23 @@ class ErrorKindTests(unittest.TestCase):
         self.assertEqual(shape, {"code": "ModelNotFound", "status": 400, "form": FailureForm.TAGGED, "has_message": True})
         self.assertNotIn(secret, repr(shape))
 
+    def test_advanced_capacity_fence_requires_the_exact_error_info_reason_and_pool(self):
+        from antigravity_auto_resume.domain.plug import Alternative
+        for reason, allowed in (("MODEL_CAPACITY_EXHAUSTED", True), ("PREFILL_QUEUE_OVERLOADED", True),
+                                ("ModelCapacityExhausted", False), ("serverOverloaded", False), (None, False)):
+            with self.subTest(reason=reason):
+                entry = {"step_payload": _step(code=503, reason=reason, retry=(420, 0))}
+                classified = _classify(entry["step_payload"])
+                facts = dict(errors.error_shape(entry, admission=True), category=classified["category"],
+                             blocked_pool=classified["blocked_pool"], conversation_pool=classified["conversation_pool"],
+                             turn_id=UUID_TOP_A, ordinal=35, retry_after=classified.get("retry_after"))
+                self.assertIs(failures.admits(facts, Alternative.CAPACITY), allowed)
+                self.assertFalse(failures.admits(dict(facts, blocked_pool="unknown"), Alternative.CAPACITY))
+                self.assertFalse(failures.admits(dict(facts, turn_id=None), Alternative.CAPACITY))
+                self.assertFalse(failures.admits(dict(facts, conversation_pool="claude_gpt"), Alternative.CAPACITY))
+                if allowed:
+                    self.assertEqual(facts["retry_after"], 420)
+
     def test_everything_else_is_unknown(self):
         cases = (
             (2, None, "unknown_error_code"),

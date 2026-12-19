@@ -209,7 +209,11 @@ class PlugRecordsMixin:
             return self._record_waits(record, "no_newer_user_work", "user_input_queued")
         if self.offline():
             return self._record_waits(record, "usage", power.OFFLINE)
-        usage = self.usage()
+        bound = self._bound_record(record, now)
+        if bound is None:
+            return self._record_waits(record, "identity", "projection_stale")
+        record = bound
+        usage = self.usage_for(record)
         if usage.get("available") is not True:
             return self._record_waits(record, "usage", "usage_unavailable" if usage.get("available") is False
                                       else "usage_unknown")
@@ -235,6 +239,8 @@ class PlugRecordsMixin:
             self._record_waits(record, "submission_safe", machine.HELD)
             return None
         now = self.clock()
+        if "relay_binding" in record:
+            record["claim_at"] = now
         claimed, gate, reason = self.store.reserve_record(record, now, ledger=self.plug,
                                                           quiet_until=self.quiet_until(now))
         if not claimed:
@@ -268,7 +274,12 @@ class PlugRecordsMixin:
             return RecordMove.RELEASED, "consent", "released_before_send"
         if self.backend.app_identity() != app or self.backend.loaded(thread, app) != "loaded":
             return RecordMove.RELEASED, "thread_available", "loaded_recheck_failed"
-        if self.usage().get("available") is not True:
+        if "relay_binding" in record:
+            bound = self._bound_record(record, now)
+            if (bound is None or bound["relay_binding"] != record["relay_binding"]
+                    or bound["blocked_pool"] != record["blocked_pool"]):
+                return RecordMove.RELEASED, "identity", "projection_stale"
+        if self.offline() or self.usage_for(record).get("available") is not True:
             return RecordMove.RELEASED, "usage", "usage_recheck_failed"
         if self._projection_now(thread) is not True:
             return RecordMove.RELEASED, "identity", "projection_stale"
@@ -308,7 +319,7 @@ class PlugRecordsMixin:
         """A record of the plug's in flight: delivered once its marker is in Codex's history; unproven a day after it
         was sent - from v0.6.26, after it was last seen in Codex's queue - with none there; never sent again."""
         thread = record["thread_id"]
-        if self.source.marker_rows(thread, self._record_proof(record)):
+        if self._record_delivered(record):
             if record.get("purpose") == RecordPurpose.WRAP_UP:
                 # v0.6.16-beta.3: the turn it started is this product's own, never the person's work (persons_turns).
                 self._wrap_up_markers().setdefault(thread, set()).add(record["marker"])

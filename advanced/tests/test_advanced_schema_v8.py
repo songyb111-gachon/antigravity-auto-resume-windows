@@ -174,8 +174,25 @@ class UpgradeTests(V8Case):
         dropped = [s for s in schema_module.UPGRADE_TO_V019 if s.startswith("DROP TABLE")]
         self.assertEqual(dropped, ["DROP TABLE prompts"])
         self.assertEqual((schema_module.V019_VERSION, schema_module.READABLE_FROM), (8, 7))
-        # v0.6.20 adds one table on top (version 9, steer_send) and keeps the mark.
-        self.assertEqual(schema_module.SCHEMA_VERSION, 9)
+        # Version 9 added steers. Version 10 adds only the relay's durable own-record authorizations.
+        self.assertEqual(schema_module.V020_VERSION, 9)
+        self.assertEqual(schema_module.SCHEMA_VERSION, 10)
+        self.assertEqual(set(schema_module.TABLES) - set(schema_module.TABLES_V9), {"relay_claims"})
+        self.assertEqual(schema_module.TABLES_V9, {k: schema_module.TABLES[k] for k in schema_module.TABLES_V9})
+
+    def test_version_nine_keeps_its_rows_when_the_relay_table_is_added(self):
+        state = self.state()
+        state.move("test_wake", ArmingState.SHADOW, actor=Actor.DASHBOARD, revision=1)
+        state.close()
+        with contextlib.closing(sqlite3.connect(state.path)) as connection, connection:
+            connection.execute("DROP TABLE relay_claims")
+            connection.execute("PRAGMA user_version=9")
+        before = dump(state.path)
+        self.opened()
+        after = dump(state.path)
+        self.assertEqual(after.pop("relay_claims"), [])
+        self.assertEqual(after, before)
+        self.assertEqual(header(state.path), (10, MARKED_7))
 
     def test_a_run_cut_short_leaves_the_version_7_file_whole(self):
         """The step and the freeing run in the opening's one transaction: cut short after `prompts` was dropped, the

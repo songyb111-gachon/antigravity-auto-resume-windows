@@ -656,7 +656,8 @@ class NeedsYouTests(unittest.TestCase):
                     self.assertTrue(row["admissible"])
                 self.assertIsNone(domain_errors.detect(row), "never becomes a recovery")
                 self.assertIn("shape", row)
-                self.assertEqual(set(row["shape"]), {"code", "status", "form", "has_message"})
+                self.assertEqual(set(row["shape"]), {"code", "status", "form", "has_message",
+                                                    "antigravity", "capacity_reason"})
 
                 # End-to-end Engine raises the notice ONCE and registers zero recoveries:
                 notices = []

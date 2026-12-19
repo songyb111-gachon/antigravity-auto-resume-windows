@@ -75,7 +75,9 @@ class RelaxedMixin:
         Asked only with an answer core would carry out (failures.takes), and never for a failure of
         that kind core would register already stopped - a cancelled or handed-over task, a budget
         spent (domain/gates.py, birth_stop) - so nothing is taken up to be stopped at birth."""
-        facts = dict(shape or {}, category=record["category"])
+        facts = dict(shape or {}, category=record["category"], blocked_pool=record.get("blocked_pool"),
+                     conversation_pool=record.get("conversation_pool"), turn_id=record["turn_id"],
+                     ordinal=record["ordinal"], retry_after=record.get("retry_after"))
         offered = failures.takes(facts, self.recovers) if shape is not None else frozenset()
         if not offered:
             return None if admissible else (DEFER, None)
