@@ -126,6 +126,27 @@ class AntigravityPluginTests(unittest.TestCase):
             self.assertEqual((self.target / "plugin.json").read_bytes(),
                              (self.app / "antigravity-plugin" / "plugin.json").read_bytes())
 
+    def test_switching_the_edition_publishes_and_removes_the_advanced_skill(self):
+        code, output = self.run_plugin("install")
+        self.assertEqual(code, 0, output)
+        module = self.setup_module()
+        skill = self.target / "skills/antigravity-auto-resume-advanced/SKILL.md"
+        self.assertFalse(skill.exists())
+        package = self.app / "src/antigravity_auto_resume_advanced"
+        package.mkdir(parents=True)
+        (package / "__init__.py").touch()
+        source = self.app / skill.relative_to(self.target)
+        source.parent.mkdir(parents=True)
+        source.write_text("advanced skill", encoding="utf-8")
+        code, output = self.run_plugin("install")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(skill.read_text(encoding="utf-8"), "advanced skill")
+        (package / "__init__.py").unlink()
+        code, output = self.run_plugin("install")
+        self.assertEqual(code, 0, output)
+        self.assertFalse(skill.exists())
+        self.assertTrue((self.target / module.PLUGIN_SKILL).is_file())
+
     def test_a_foreign_folder_is_refused_even_with_force_and_left_by_uninstall(self):
         self.make_plugin(name="foreign")
         for arguments in (("check",), ("install", "--force"), ("remove",)):

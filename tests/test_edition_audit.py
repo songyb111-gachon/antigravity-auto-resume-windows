@@ -73,12 +73,12 @@ CORE_PYTHON = ["class Plug:\n    edition = 'standard'\n    PLUG_API = 1\n\n    d
 CORE_CSHARP = ["namespace AntigravityAutoResume { internal sealed partial class SettingsForm {"
                " partial void DashboardBuilt(); string page = \"Overview\"; } }"]
 MANIFEST = {"name": "antigravity-auto-resume", "version": "0.6.11",
-            "interface": {"displayName": "Antigravity Auto Resume", "shortDescription": "Auto-resume"}}
+            "displayName": "Antigravity Auto Resume", "description": "Auto-resume"}
 
 
 def manifest(display: str) -> bytes:
     document = json.loads(json.dumps(MANIFEST))
-    document["interface"]["displayName"] = display
+    document["displayName"] = display
     return (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
@@ -93,7 +93,7 @@ def pair() -> tuple[dict, dict]:
         "install/install.ps1": ("$package = Join-Path $Src '%s'\r\n" % PACKAGE).encode(),
         audit.WINDOW: b"MZ\x00\x00the standard window\x00Overview",
         "payload/antigravity-auto-resume.ico": b"\x00\x00\x01\x00an icon",
-        "payload/app/plugin/plugin.json": manifest("Antigravity Auto Resume"),
+        audit.MANIFEST: manifest("Antigravity Auto Resume"),
         "payload/app/src/antigravity_auto_resume/edition.py": ('ADVANCED_PACKAGE = "%s"\n' % PACKAGE).encode(),
         "payload/app/src/antigravity_auto_resume/engine.py": b"def tick(view):\n    return view\n",
         "payload/app/src/antigravity_auto_resume/__init__.py": b"",
@@ -102,11 +102,9 @@ def pair() -> tuple[dict, dict]:
     }
     advanced = dict(standard)
     advanced[audit.WINDOW] = b"MZ\x00\x00the advanced window\x00ArmingPage"
-    advanced["payload/app/plugin/plugin.json"] = manifest("Antigravity Auto Resume Advanced")
+    advanced[audit.MANIFEST] = manifest("Antigravity Auto Resume Advanced")
     advanced["payload/app/src/%s/__init__.py" % PACKAGE] = ADVANCED_FILES["advanced/src/%s/__init__.py" % PACKAGE]
     advanced["payload/app/src/%s/plug.py" % PACKAGE] = PLUG
-    # The Codex Compatibility Registry's baseline, the advanced edition's own since step 7 (REQUIRED_ADVANCED_FILES).
-    advanced["payload/app/src/%s/codex/legacy/data/codex_compat.json" % PACKAGE] = REGISTRY
     advanced["payload/app/skills/%s/SKILL.md" % SKILL] = ADVANCED_FILES["advanced/skills/%s/SKILL.md" % SKILL]
     return standard, advanced
 
@@ -397,10 +395,10 @@ class FaultTests(unittest.TestCase):
                                          "(e)   payload/app/src/antigravity_auto_resume/engine.py: differs"])
 
     def test_f_every_way_the_advanced_archive_can_be_more_than_the_standard_one_plus_its_own(self):
-        manifest_entry = "payload/app/plugin/plugin.json"
+        manifest_entry = audit.MANIFEST
         engine = "payload/app/src/antigravity_auto_resume/engine.py"
         wrong_name = json.loads(self.advanced[manifest_entry])
-        wrong_name["interface"]["displayName"] = "Antigravity Auto Resume Pro"
+        wrong_name["displayName"] = "Antigravity Auto Resume Pro"
         more = json.loads(self.advanced[manifest_entry])
         more["version"] = "0.6.12"
         cases = {
@@ -533,7 +531,7 @@ class AllowanceTests(unittest.TestCase):
                 if name == SKILL:
                     # One more name, in one file: what the bootstrap refuses to find in a
                     # standard archive. Nothing reads it to decide which edition anything is.
-                    self.assertEqual(entry, "payload/app/scripts/bootstrap.ps1")
+                    self.assertIn(entry, ("payload/app/scripts/bootstrap.ps1", "payload/app/scripts/plugin_setup.py"))
                     continue
                 self.assertEqual(name, PACKAGE, "only the package's name tells one edition from the other")
 

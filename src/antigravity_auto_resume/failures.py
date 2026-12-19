@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 
+from .domain import ids, pools
 from .domain.plug import PACED_AS, TAKE_UP, Alternative, FailureForm
 from .domain.vocabulary import FailureCategory
 
@@ -272,6 +273,15 @@ def admits(facts, answer) -> bool:
     or none, a 429 being a rate limit already. CAPACITY only for Codex saying it is at capacity
     (`serverOverloaded`), never another server error."""
     category, code, status = facts.get("category"), facts.get("code"), facts.get("status")
+    if facts.get("antigravity") is True:
+        return (answer == Alternative.CAPACITY and category == "server_5xx"
+                and facts.get("capacity_reason") in ("MODEL_CAPACITY_EXHAUSTED", "PREFILL_QUEUE_OVERLOADED")
+                and facts.get("form") == FailureForm.TAGGED
+                and facts.get("blocked_pool") in pools.KNOWN_POOLS
+                and facts.get("blocked_pool") == facts.get("conversation_pool")
+                and ids.is_uuid(facts.get("turn_id")) and type(facts.get("ordinal")) is int
+                and facts["ordinal"] >= 0
+                and (facts.get("retry_after") is None or wait_seconds(facts["retry_after"]) is not None))
     if answer == Alternative.CAPACITY:
         return category == "server_5xx" and code == "serverOverloaded"
     if answer in PACED_AS:

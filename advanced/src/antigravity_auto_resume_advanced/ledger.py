@@ -41,7 +41,8 @@ HOLD is all this can say. It never grants anything core would refuse.
 from __future__ import annotations
 
 from antigravity_auto_resume import ladder
-from antigravity_auto_resume.domain.plug import DEFER, Alternative
+from antigravity_auto_resume.domain import ids
+from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point
 
 from .registry import CORE_COOLDOWN_SECONDS, CORE_DAILY_CAP
 from .engine.hookclaims import held as hook_held, spent_on
@@ -211,6 +212,8 @@ class ClaimLedger:
         if not isinstance(record, dict) or not self.state.attach(connection):
             return Alternative.HOLD
         key, phase = record.get("record_id"), record.get("phase")
+        if phase == "relay":
+            return self._relay_record(connection, record, now)
         found = self._owned(connection, key)
         if found is None or found[2] != record.get("thread_id"):
             return Alternative.HOLD
@@ -231,12 +234,64 @@ class ClaimLedger:
             # flight in a conversation still - never by core's five a day or fifteen minutes.
             if not self.state.claim_record(connection, key, now, own_pace="A20" in definition.departs_from):
                 return Alternative.HOLD
+            if "relay_binding" in record:
+                if capability == "prompt_queue":
+                    table = "prompts"
+                elif capability == "reset_message":
+                    table = "reset_rules"
+                else:
+                    return Alternative.HOLD
+                words = connection.execute("SELECT words FROM %s.%s WHERE record_id=?" % (ATTACHED, table),
+                                           (key,)).fetchone()
+                if words is None or words[0] != record.get("words"):
+                    return Alternative.HOLD
+                connection.execute("INSERT OR REPLACE INTO %s.relay_claims VALUES (?,?,NULL)" % ATTACHED,
+                                   (key, record["relay_binding"]))
             self.state.record_spend(connection, ATTACHED, capability, found[2], None, now)
             return DEFER
         if phase == "launch" and found[0] == RecordState.IN_FLIGHT:
+            if "relay_binding" in record:
+                binding = connection.execute(
+                    "SELECT k.binding, c.claimed_at FROM {s}.relay_claims k JOIN {s}.records c "
+                    "ON k.record_id=c.record_id WHERE k.record_id=?".format(s=ATTACHED), (key,)).fetchone()
+                if binding is None or tuple(binding) != (record["relay_binding"], record.get("claim_at")):
+                    return Alternative.HOLD
             connection.execute(found[4] % ATTACHED, (now, found[3]))
             return DEFER
         return Alternative.HOLD
+
+    def _relay_record(self, connection, record, now):
+        """Confirm the charged reservation and consume its relay authorization under the claim lock."""
+        key = record.get("record_id")
+        if not ids.is_interruption_id(key) or ids.short_marker(key) != record.get("marker"):
+            return Alternative.HOLD
+        row = connection.execute(
+            "SELECT c.capability, c.thread_id, c.state, c.claimed_at, k.binding, k.relay_at, a.state, a.since "
+            "FROM {s}.records c JOIN {s}.relay_claims k ON c.record_id=k.record_id "
+            "JOIN {s}.arming a ON c.capability=a.capability WHERE c.record_id=?".format(s=ATTACHED),
+            (key,)).fetchone()
+        if row is None:
+            return Alternative.HOLD
+        capability, thread, state, claimed, binding, relayed, armed, since = row
+        definition = self.registry.get(capability)
+        if (definition is None or Point.RECORDS not in definition.points or thread != record.get("thread_id")
+                or state != RecordState.IN_FLIGHT or claimed != record.get("claimed_at")
+                or binding != record.get("relay_binding") or relayed is not None
+                or armed != ArmingState.ARMED or claimed is None or since is None or since > claimed):
+            return Alternative.HOLD
+        # A claim not yet published, or one cancelled after publication, must not launch.
+        if capability == "prompt_queue":
+            table, pending = "prompts", "ready"
+        elif capability == "reset_message":
+            table, pending = "reset_rules", str(RuleState.READY)
+        else:
+            return Alternative.HOLD
+        launch = connection.execute("SELECT state, launching_at FROM %s.%s WHERE record_id=?" %
+                                    (ATTACHED, table), (key,)).fetchone()
+        if launch is None or launch[0] != pending or launch[1] is None or not claimed <= launch[1] <= now:
+            return Alternative.HOLD
+        connection.execute("UPDATE %s.relay_claims SET relay_at=? WHERE record_id=?" % ATTACHED, (now, key))
+        return DEFER
 
     @staticmethod
     def _owned(connection, key):

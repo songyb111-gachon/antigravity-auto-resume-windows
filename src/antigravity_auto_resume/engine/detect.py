@@ -270,7 +270,7 @@ class DetectMixin:
                 when = (max(now + 30, reset + self.options["reset_grace_seconds"]) if reset
                         else now + self.options["conservative_poll_seconds"])
             elif answer is Alternative.CAPACITY:
-                state, when = "waiting_backoff", now + self._capacity_wait(parent)
+                state, when = "waiting_backoff", now + max(self._capacity_wait(parent), record.get("retry_after") or 0)
             elif answer in PACED_AS:
                 # Taken up as a temporary kind (P17): waited, counted and switched off as that kind.
                 state = "waiting_backoff"

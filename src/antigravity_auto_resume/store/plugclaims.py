@@ -59,11 +59,26 @@ class PlugClaimsMixin:
                 return False, "consent", "thread_disabled"
             if quiet_until is not None:
                 return False, "schedule", machine.QUIET_HOURS
-            if self._others_in_flight(connection, thread, record["record_id"]):
+            if self._others_in_flight(connection, thread, "" if "relay_binding" in record else record["record_id"]):
                 return False, "submission_safe", "other_recovery_in_flight"
             if self._ledger_holds(connection, ledger, dict(record, phase="claim"), now, frozenset({Point.RECORDS})):
                 return False, "submission_safe", machine.HELD
             return True, None, None
+
+    @contextmanager
+    def relay_record_guard(self, record, ledger, now):
+        """The same claim lock at desktop child launch, with the edition's durable reservation checked again."""
+        ledger = guard(ledger)
+        with self._transaction() as connection:
+            settings = self._read_settings(connection)
+            thread = record["thread_id"]
+            permitted = (not ledger.null and ledger.wants(Point.RECORDS) and settings["enabled"]
+                         and not settings["observe_only"] and self._thread_enabled(connection, thread)
+                         and not self._others_in_flight(connection, thread, ""))
+            if permitted:
+                permitted = not self._ledger_holds(connection, ledger, dict(record, phase="relay"), now,
+                                                   frozenset({Point.RECORDS}))
+            yield permitted
 
     @contextmanager
     def record_guard(self, record: dict, ledger, now: float):

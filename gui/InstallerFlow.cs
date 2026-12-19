@@ -85,14 +85,8 @@ namespace AntigravityAutoResume
         /// Whether this installation's shortcut is on the Desktop, as it was last looked at: as the window opens, and
         /// again as a run that succeeded ends.
         internal bool DesktopShortcutThere;
-        /// Whether the advanced edition's saved Codex sign-ins are kept here as the window opens (SavedAccountsAt, v0.6.22):
-        /// the uninstall page then says the purge takes them too.
-        internal bool SavedAccountsThere;
         /// Replace the other edition, which is installed: -AllowEditionChange. Off until it is asked for.
         internal bool ChangeEdition;
-        /// With a change from the advanced edition to the standard one: also delete the saved Codex sign-ins, which the
-        /// standard edition has no card to delete on: -DeleteSavedAccounts (v0.6.22). Off until it is asked for.
-        internal bool DeleteSavedAccounts;
         /// Delete the settings and the recovery history too, on an uninstall: -Purge. Off until it is asked for.
         internal bool Purge;
         /// Open the Dashboard once it is done.
@@ -128,20 +122,6 @@ namespace AntigravityAutoResume
 
         /// Whether the other edition is installed here: then installing is a change of edition, asked for or refused.
         internal bool EditionChange { get { return Installed != null && Installed != Edition; } }
-
-        /// Whether the edition-change page says what happens to the saved Codex sign-ins and offers to delete them
-        /// (v0.6.22): a change that takes the advanced edition away, from an installation that keeps some. Nothing else
-        /// has anything to say about them: the advanced edition has its card, and a standard installation has none. The
-        /// setup window's edition change (Install) and the Dashboard's Install another version... (Another) are the two
-        /// ways to such a change, and both ask the same question in the same words.
-        internal bool OffersAccountDeletion
-        {
-            get { return (Mode == Install || Another) && EditionChange && Edition == Standard && Installed == Advanced && SavedAccountsThere; }
-        }
-
-        /// The first version whose installer takes -DeleteSavedAccounts (scripts/bootstrap.ps1's $DeleteAccountsSince): a
-        /// pick of an older standard version is told what becomes of the accounts, but has no box.
-        internal const string DeleteAccountsSince = "0.6.22-beta";
 
         /// The pages the window goes through, in order.
         internal string[] Pages()
@@ -257,8 +237,6 @@ namespace AntigravityAutoResume
                 // A first installation's choice only: on an update install.ps1 keeps the sign-in entry as it is.
                 if (!Upgrade && !StartAtSignIn) switches.Add("-SkipStartup");
                 if (EditionChange && ChangeEdition) switches.Add("-AllowEditionChange");
-                // Only when ticked, and only on the change it belongs to; an answer nobody gave leaves the saved accounts where they are.
-                if (EditionChange && ChangeEdition && OffersAccountDeletion && DeleteSavedAccounts) switches.Add("-DeleteSavedAccounts");
             }
             if (given != null)
             {
@@ -275,7 +253,7 @@ namespace AntigravityAutoResume
         // The switches the answers above decide, which a setup program's own command line only presets.
         private static bool IsAnswered(string word)
         {
-            foreach (string answered in new[] { "-SkipStartup", "-AllowEditionChange", "-DeleteSavedAccounts", "-Silent", "-Uninstall",
+            foreach (string answered in new[] { "-SkipStartup", "-AllowEditionChange", "-Silent", "-Uninstall",
                                                 "-Purge" })
                 if (string.Equals(word, answered, StringComparison.OrdinalIgnoreCase)) return true;
             return false;
@@ -315,24 +293,6 @@ namespace AntigravityAutoResume
             {
                 return Standard;
             }
-        }
-
-        /// Whether `home` keeps the advanced edition's saved Codex sign-ins (v0.6.22): its accounts folder is there, is no
-        /// link or junction - the folder the purge takes (install.ps1, config.Paths.owned_account_files) - and holds a
-        /// saved account, a sealed .dat file (advanced profiles.SUFFIX). A folder with none - made by an Add that added
-        /// nothing, or left by Delete all - has nothing to say or to delete. Reads only.
-        internal static bool SavedAccountsAt(string home)
-        {
-            try
-            {
-                var folder = new DirectoryInfo(Path.Combine(home, "accounts"));
-                if (!folder.Exists || (folder.Attributes & FileAttributes.ReparsePoint) != 0) return false;
-                foreach (FileInfo file in folder.GetFiles("*.dat"))
-                    if ((file.Attributes & FileAttributes.ReparsePoint) == 0 && file.Name.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
-                        return true;
-                return false;
-            }
-            catch (Exception) { return false; }
         }
 
         /// The file an uninstall that kept the data leaves the "Run at Windows sign-in" choice in: `on` or `off`, beside

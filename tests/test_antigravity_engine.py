@@ -663,7 +663,8 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         with self.subTest(check="ladder"):
             self.assertEqual(child["next_retry_at"] - child["detected_at"], 1800)
 
-    def test_real_admitted_failure_has_the_same_parent_and_custom_wait(self):
+    def test_unmeasured_failure_is_not_admitted_even_if_a_plug_wants_it(self):
+        # An undocumented code without a confirmed reason or pool is no authority to send.
         for answer in (Alternative.ADMIT, Alternative.AS_TIMEOUT):
             with self.subTest(answer=answer):
                 plug = Asked(wants=True, admission=answer)
@@ -674,14 +675,27 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
                 index = self._fail_continuation(sim, now)
                 self._real_stop(sim, index, now[0], _step(step=index, code=999))
                 engine.collect()
-                child = store.all_records()[-1]
-                facts = [args[0] for hook, args in plug.asked if hook == "admission"][-1]
-                with self.subTest(check="plug chain"):
-                    self.assertEqual(facts["chain"]["interruption_id"], parent["interruption_id"])
-                with self.subTest(check="wait"):
-                    self.assertEqual(child["next_retry_at"] - child["detected_at"], 1800)
-                self.assertEqual(facts["turn_id"], child["turn_id"])
-                self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+                self.assertEqual(len(store.all_records()), 1)
+                self.assertFalse([args for hook, args in plug.asked if hook == "admission"])
+                self.assertEqual(len(engine.backend.sent), 1)
+
+    def test_confirmed_capacity_failure_keeps_the_parent_and_server_retry_info(self):
+        plug = Asked(wants=True, admission=Alternative.CAPACITY)
+        sim, store, source, engine, now, parent = self._first_continuation(
+            classifier=None, plug=plug, custom=True)
+        now[0] += 5
+        engine.watch()
+        index = self._fail_continuation(sim, now)
+        self._real_stop(sim, index, now[0], _step(step=index, reason="MODEL_CAPACITY_EXHAUSTED", retry=(1800, 0)))
+        engine.collect()
+        child = store.all_records()[-1]
+        facts = [args[0] for hook, args in plug.asked if hook == "admission"][-1]
+        self.assertEqual(facts["chain"]["interruption_id"], parent["interruption_id"])
+        self.assertEqual(child["next_retry_at"] - child["detected_at"], 1800)
+        self.assertEqual(facts["turn_id"], child["turn_id"])
+        self.assertEqual(facts["blocked_pool"], POOL_GEMINI)
+        self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+        self.assertTrue(source.failure_matches(child))
 
     def test_second_real_quota_stop_in_continuation_inherits_chain_and_ignores_transient_attempt_limit(self):
         sim, store, source, engine, now, parent = self._first_continuation(classifier=None, quota_stop=True)

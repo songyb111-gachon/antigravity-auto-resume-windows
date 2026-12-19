@@ -173,9 +173,7 @@ class KeptApartTests(unittest.TestCase):
         script = (ROOT / "scripts" / "bootstrap.ps1").read_text(encoding="utf-8")
         addresses = re.findall(r"https://raw\.githubusercontent\.com/[^\s'\"]+", script)
         self.assertEqual(addresses, ["https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/"
-                                     "main/src/antigravity_auto_resume/data/antigravity_compat.json",
-                                     "https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/"
-                                     "main/advanced/compat/codex_compat_advanced.json"])
+                                     "main/src/antigravity_auto_resume/data/antigravity_compat.json"])
         self.assertNotIn("reported.json", script)
         self.assertNotIn("evidence/community", script)
 

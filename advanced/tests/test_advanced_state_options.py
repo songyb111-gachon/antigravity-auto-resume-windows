@@ -56,9 +56,11 @@ def dump(path) -> dict:
 
 
 def kept(path) -> dict:
-    """`dump`, less the tables version 8 added (v0.6.19) and version 9 (v0.6.20), which a version-7 file had none of."""
-    return {name: rows for name, rows in dump(path).items()
-            if name not in schema_module.V019_TABLES + schema_module.V020_TABLES}
+    """`dump`, less the tables version 8 added (v0.6.19), version 9 (v0.6.20) and version 10 (the relay's claims), which a
+    version-7 file had none of."""
+    later = schema_module.V019_TABLES + schema_module.V020_TABLES + tuple(set(schema_module.TABLES)
+                                                                          - set(schema_module.TABLES_V9))
+    return {name: rows for name, rows in dump(path).items() if name not in later}
 
 
 def moved(rows) -> dict:

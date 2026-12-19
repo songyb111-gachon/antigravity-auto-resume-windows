@@ -41,6 +41,26 @@ class RecordChannelMixin:
         except Exception:
             return False
 
+    def _bound_record(self, record, now):
+        """The desktop adapter binds its own records to the exact idle conversation and model."""
+        bind = getattr(self.source, "message_claim_binding", None)
+        if bind is None:
+            return record
+        if record["purpose"] == RecordPurpose.WRAP_UP:
+            return None
+        facts = bind(record["thread_id"], record["marker"], self._record_words(record), self.home_key, now)
+        if facts is None:
+            return None
+        return dict(record, **facts)
+
+    def _record_delivered(self, record):
+        """The desktop's marked user step must agree with the steps database and be unique."""
+        thread, proof = record["thread_id"], self._record_proof(record)
+        delivered = getattr(self.source, "delivery_rows", None)
+        if delivered is not None:
+            return len(delivered(thread, proof, -1)) == 1
+        return bool(self.source.marker_rows(thread, proof))
+
     def _record_carried(self, record, sender=None) -> dict:
         """`record` as core carries it from here: with the client id core derives from its id where it goes
         marker-free (`_marker_free`, the plug asked once), else with none."""
@@ -92,6 +112,8 @@ class RecordChannelMixin:
     def _record_carrying(self, record) -> dict:
         """What the one send is handed beside the words: the derived client id marker-free, else nothing."""
         client = self._record_client(record)
+        if "relay_binding" in record:
+            return {"record_claim": {"record_id": record["record_id"], "claimed_at": record["claim_at"]}}
         return {"client_id": client} if client is not None else {}
 
     def _take_back(self, record) -> bool:

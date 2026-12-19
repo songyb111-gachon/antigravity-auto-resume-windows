@@ -63,11 +63,13 @@ STANDARD, ADVANCED = RELEASE["archive"], RELEASE["advanced"]["archive"]
 # first, a mark read only from some version on - are run against STAND_IN instead: the history Codex Auto Resume had
 # when this app began from its v0.6.26, the shape those rules were written for. It is written over the shipped one in a
 # scratch copy of the script (stand_in_copy); the script itself is never changed.
-SHIPPED = {"EditionsSince": "0.1.0", "AdvancedSince": "0.1.2", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
+SHIPPED = {"EditionsSince": "0.1.0", "AdvancedSince": "0.1.2", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0", "AdvancedStateSince": [["0.1.2", 10]], "AdvancedMarkSince": "0.1.2"}
 STAND_IN = {"EditionsSince": "'0.6.11-alpha'", "AdvancedSince": "'0.6.11-alpha'", "PolicySince": "'0.6.11-beta'",
             "StateSchemaSince": "@(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), "
                                 "@('0.6.11-beta', 4), @('0.6.0', 3))",
-            "StateMarkSince": "'0.6.18'"}
+            "StateMarkSince": "'0.6.18'",
+            "AdvancedStateSince": "@(@('0.6.27', 10), @('0.6.20-beta.3', 9), @('0.6.19-beta', 8), @('0.6.16-beta.4', 7), @('0.6.16-beta.3', 5), @('0.6.16-beta', 4), @('0.6.15', 3), @('0.6.15-beta', 4), @('0.6.14', 3), @('0.6.11-beta.2', 2), @('0.6.11-alpha', 1))",
+            "AdvancedMarkSince": "'0.6.17'"}
 
 
 def with_stand_in(text: str) -> str:
@@ -246,7 +248,7 @@ $PickOlderPrereleases = $constants.PickOlderPrereleases
 if ($env:CAR_SHIPPED) {
     $shippedAst = [System.Management.Automation.Language.Parser]::ParseFile($env:CAR_SHIPPED, [ref]$null, [ref]$errors)
     $out.shipped = [ordered]@{}
-    foreach ($name in @('$EditionsSince', '$AdvancedSince', '$PolicySince', '$StateSchemaSince', '$StateMarkSince')) {
+    foreach ($name in @('$EditionsSince', '$AdvancedSince', '$PolicySince', '$StateSchemaSince', '$StateMarkSince', '$AdvancedStateSince', '$AdvancedMarkSince')) {
         $found = $shippedAst.FindAll({ param($n)
             $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }, $true)
         if (-not $found) { throw ('bootstrap.ps1 has no ' + $name) }
@@ -265,7 +267,7 @@ if ($env:CAR_SHIPPED) {
     })
     $PickNewerPrereleases = $constants.PickNewerPrereleases
     $PickOlderPrereleases = $constants.PickOlderPrereleases
-    foreach ($name in @('EditionsSince', 'AdvancedSince', 'PolicySince', 'StateSchemaSince', 'StateMarkSince')) {
+    foreach ($name in @('EditionsSince', 'AdvancedSince', 'PolicySince', 'StateSchemaSince', 'StateMarkSince', 'AdvancedStateSince', 'AdvancedMarkSince')) {
         Set-Variable -Name $name -Value $constants[$name]
     }
 }
@@ -464,6 +466,7 @@ OWN_CASES = [
     own("0.1.0-beta", "omitted", older=True),
     own("0.1.1-beta", "offered older,prerelease,kept,edition", policy=True, installed_edition="advanced", older=True),
     own("0.1.2-beta", "offered newer,prerelease,kept", newer=True),
+    own("0.1.2", "offered newer,release,kept,latest,edition", edition="advanced", latest="0.1.2"),
     own("0.2.0", "offered newer,release,kept,latest", latest="0.2.0"),
 ]
 
@@ -635,7 +638,7 @@ class ListingTests(unittest.TestCase):
         self.assertEqual(c["StateSchemaSince"], [["0.6.27", 6], ["0.6.16-beta", 5], ["0.6.15", 4], ["0.6.15-beta", 5], ["0.6.11-beta", 4], ["0.6.0", 3]])
         self.assertEqual(c["StateSchemaSince"][0][1], SCHEMA_VERSION)
         # The advanced settings' form likewise: v0.6.15 is v0.6.14's (form 3) between two form-4 pre-releases.
-        self.assertEqual(c["AdvancedStateSince"], [["0.6.20-beta.3", 9], ["0.6.19-beta", 8], ["0.6.16-beta.4", 7], ["0.6.16-beta.3", 5],
+        self.assertEqual(c["AdvancedStateSince"], [["0.6.27", 10], ["0.6.20-beta.3", 9], ["0.6.19-beta", 8], ["0.6.16-beta.4", 7], ["0.6.16-beta.3", 5],
                                                    ["0.6.16-beta", 4],
                                                    ["0.6.15", 3],
                                                    ["0.6.15-beta", 4], ["0.6.14", 3], ["0.6.11-beta.2", 2],
@@ -703,28 +706,24 @@ class AdvancedStateSinceTests(unittest.TestCase):
 
     def test_each_tag_is_given_the_form_its_own_code_has(self):
         text = BOOTSTRAP.read_text(encoding="utf-8")
-        block = re.search(r"^\$AdvancedStateSince = (@\(.*?\))$", text, re.M | re.S).group(1)
+        block = re.search(r"^\$AdvancedStateSince = (.+)$", text, re.M).group(1)
         table = [(version, int(form)) for version, form in re.findall(r"@\('([^']+)', (\d+)\)", block)]
-        listed = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"], capture_output=True, encoding="utf-8", errors="replace",
-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
-        if "v0.6.16-beta.2" not in listed:
-            import released
-            if os.environ.get("CI") and released.is_shallow(ROOT):
-                self.fail("v0.6.16-beta.2 is not in this checkout; CI must fetch the tags")
-            self.skipTest("the tags are not in this checkout")
-        checked = 0
-        for tag in listed:
+        self.assertEqual(table, [("0.1.2", advanced_schema_version(ROOT))])
+        self.assertIn("$AdvancedSince = '0.1.2'", text)
+        tags = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"], capture_output=True,
+                              encoding="utf-8", errors="replace",
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
+        for tag in tags:
             try:
                 order = legacy.order(tag[1:])
             except ValueError:
                 continue
-            form = advanced_schema_version(ROOT, tag)
-            if form is None:
+            if order < legacy.order(table[0][0]):
                 continue
-            given = next((value for since, value in table if order >= legacy.order(since)), None)
-            self.assertEqual(given, form, tag)
-            checked += 1
-        self.assertGreater(checked, 10)
+            form = advanced_schema_version(ROOT, tag)
+            self.assertEqual(form, next(value for since, value in table if order >= legacy.order(since)), tag)
+
+
 
 
 class SourceTests(unittest.TestCase):

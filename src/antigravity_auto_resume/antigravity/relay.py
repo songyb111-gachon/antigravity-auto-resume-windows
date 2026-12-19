@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from .. import chosen_runtime, config
 from ..domain import public
-from ..domain.ids import is_digest, is_uuid
+from ..domain.ids import is_digest, is_interruption_id, is_uuid
 from ..jsonfile import write_json_atomic
 from . import paths
 from .history import conversation_is_idle
@@ -131,6 +131,11 @@ def request_problem(row: dict, request_id: str, now: float, *, home=None) -> str
     created, expires = row.get("created_at"), row.get("expires_at")
     if not _timestamp(created) or not _timestamp(expires) or not created <= expires <= created + MAX_REQUEST_AGE:
         return "refused:timestamp"
+    own = row.get("record_claim")
+    if own is not None and (not isinstance(own, dict) or set(own) != {"record_id", "claimed_at"}
+                            or not is_interruption_id(own["record_id"])
+                            or not _timestamp(own["claimed_at"]) or own["claimed_at"] > created):
+        return "refused:consent"
     if created > now:
         return "refused:timestamp"
     if now >= expires:
@@ -184,7 +189,7 @@ def relay_state(*, home: Path | str | None = None) -> str:
 
 
 def request_send(conversation_id: str, text: str, *, timeout: float, home: Path | str | None = None,
-                 launch_guard=None, app_identity=None, target_home: Path | None = None) -> str:
+                 launch_guard=None, app_identity=None, target_home: Path | None = None, record_claim=None) -> str:
     """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
     if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
         raise ValueError("Relay timeout must be finite and nonnegative")
@@ -196,6 +201,8 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
 
     request_id = uuid4().hex
     row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text}
+    if record_claim is not None:
+        row["record_claim"] = record_claim
     try:
         row.update(relay_identity=app_identity, target_home_key=_home_key(target_home))
         root = relay_directory(relay_root(home), create=True)

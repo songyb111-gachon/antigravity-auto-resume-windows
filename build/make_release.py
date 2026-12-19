@@ -9,10 +9,9 @@ Two decisions worth stating, both learned the hard way:
 * Our code ships as **loose .py files**, never zipped onto the path. ``PROJECT_ROOT`` is
   ``parents[2]`` of config.py, so packing src into an archive silently redirects it to
   the runtime directory, points ``entry_script`` at a file that does not exist and
-  breaks the ``shutil.copyfile`` that installs the launcher. Loose files are also
-  exactly how Codex's own plugin cache delivers us, so there is one layout, not two.
-* The payload doubles as a **local Codex marketplace**, so installing the plugin needs
-  no network and installs the same bytes that were verified here.
+  breaks the launcher copy.
+* The payload carries the Antigravity plugin templates and skills, so publishing the
+  local plugin needs no further download.
 
 What is fixed here: file order, entry timestamps, compression level, and the absence of
 any build-host path. The two C# executables are made repeatable separately: the in-box
@@ -26,7 +25,7 @@ archive published up to v0.5.7 was built before this and is not reproducible.
 Two editions, one build. `--edition standard` - the default - is the build as it always was,
 and reads nothing of the repository's `advanced/` tree: APP_TREES does not name it, and nothing
 is filtered out, so there is no exclusion anyone could forget. `--edition advanced` is that same
-build with ADVANCED_TREES added, its own settings window, and one display name changed in the
+build with the offered modules and skill added, its own settings window, and one display name changed in the
 payload manifest. Each edition is staged in a directory of its own under build/stage/, so
 building one never wipes the other. build/edition_audit.py proves from the two archives' bytes
 that the standard one holds nothing of the advanced edition, and that the advanced one differs
@@ -90,22 +89,15 @@ LISTED_TREES = {"assets": SHIPPED_ASSETS, "scripts": SHIPPED_SCRIPTS}
 NOT_SHIPPED = ("src/antigravity_auto_resume/control/wire.py",)
 # Data files inside those trees that the product reads at run time. The trees are copied by
 # walking them, so nothing would notice one going missing until a user's machine did: the
-# bundled Compatibility Registry baseline would silently become "missing", and every
-# capability would fall back to the local checks alone. Checked after the copy, and the
-# baseline is also parsed by the validator that will read it, so a build cannot ship data
-# the product would refuse.
-# Since step 7 of the runtime switch the Codex registry baseline is the advanced edition's alone
-# (REQUIRED_ADVANCED_FILES). Both editions carry the Antigravity Desktop compatibility data (compat/desktopdata.py, the
-# maintainer's word of 2026-12-14), validated by its own reader.
+# Antigravity Desktop compatibility data would silently become missing. Checked
+# after copying, and parsed by the validator that reads it in both editions.
 REQUIRED_APP_FILES = ("src/antigravity_auto_resume/data/antigravity_compat.json",
-                      # Without these the panel in Codex is an empty white rectangle.
+                      # The settings panel needs its stylesheet and script.
                       "src/antigravity_auto_resume/mcp/assets/panel.css",
                       "src/antigravity_auto_resume/mcp/assets/panel.js")
 # Built, not copied from the working tree: see build/make_gui.ps1.
 GUI_EXE = "AntigravityAutoResumeSettings.exe"
-# Codex only accepts a plugin MCP command that is a bare executable name or a path
-# inside the plugin, so the launcher ships in the plugin payload and finds the bundled
-# interpreter itself. `.mcp.json` names it by that contained path.
+# The archive keeps the launcher and its metadata for the published bootstrap checks.
 MCP_EXE = "antigravity-auto-resume-mcp.exe"
 # Every top-level document the shipped README links to, so the installed copy does not
 # promise a privacy policy that is not beside it. Asserted by tests/test_plugin.py.
@@ -154,24 +146,19 @@ EDITIONS = ("standard", "advanced")
 PUBLISHED_EDITIONS = ("standard",)
 # The advanced package and skill. Core takes the package only from beside itself, in the same
 # `src` directory (src/antigravity_auto_resume/edition.py), so that is where the payload puts it; the
-# skill goes beside the standard one, where Codex reads the plugin's skills.
+# skill goes beside the standard one, where plugin_setup.py copies it.
 ADVANCED_PACKAGE = "antigravity_auto_resume_advanced"
 ADVANCED_SKILL = "antigravity-auto-resume-advanced"
-# What the advanced build adds, from where in the repository to where under payload/app. In the
-# repository both live under `advanced/`, outside every tree above: a plugin added from GitHub
-# never loads the skill (plugin/plugin.json reads ./skills/), and the standard build has
-# no path that reaches either.
+# The archive placements for the advanced package and skill. advanced_files
+# selects the modules within these trees; the standard build reads neither tree.
 ADVANCED_TREES = (("advanced/src/" + ADVANCED_PACKAGE, "src/" + ADVANCED_PACKAGE),
                   ("advanced/skills/" + ADVANCED_SKILL, "skills/" + ADVANCED_SKILL))
 # Without the package the archive is the standard edition under the advanced name, and without
 # its plug an installation of it runs as the standard edition with a badge that says so.
 REQUIRED_ADVANCED_FILES = ("src/%s/__init__.py" % ADVANCED_PACKAGE,
                            "src/%s/plug.py" % ADVANCED_PACKAGE,
-                           # The Codex Compatibility Registry's baseline, which the advanced edition's Codex arming
-                           # reads (codex/legacy/); validated below as the product reads it.
-                           "src/%s/codex/legacy/data/codex_compat.json" % ADVANCED_PACKAGE)
-# The word the advanced edition adds to the name Codex shows for the plugin: the badge its plug
-# carries (advanced/src/antigravity_auto_resume_advanced/plug.py).
+                           "skills/%s/SKILL.md" % ADVANCED_SKILL)
+# The display name in the Antigravity plugin manifest identifies the edition.
 ADVANCED_WORD = "Advanced"
 
 EXCLUDE_DIRS = {"__pycache__", ".git", ".github", "node_modules", ".pytest_cache",
@@ -379,7 +366,7 @@ def check_trimmed_runtime(stage: Path, removed: list, timeout: float = 300) -> N
 
 
 def collect_app(stage: Path) -> int:
-    """Copy the application payload, which is also a valid local Codex marketplace."""
+    """Copy the product and its Antigravity plugin templates."""
     app = stage / "payload" / "app"
     copied = 0
     for tree in APP_TREES:
@@ -416,32 +403,40 @@ def collect_app(stage: Path) -> int:
     return copied
 
 
-def collect_advanced(stage: Path) -> int:
-    """Add the advanced edition's package and skill to a payload collect_app has filled.
+def advanced_files(root: Path = ROOT):
+    """Repository and payload paths of the offered Python modules, catalogs and skill."""
+    import runpy
+    package = root / "advanced" / "src" / ADVANCED_PACKAGE
+    modules = runpy.run_path(str(package / "pythoncheck.py"))["ADVANCED_MODULES"]
+    paths = [package / "__init__.py"]
+    for name in modules:
+        path = package.joinpath(*name.split("."))
+        paths.append(path / "__init__.py" if path.is_dir() else path.with_suffix(".py"))
+    paths.extend(sorted((package / "locales").glob("*.json")))
+    for path in paths:
+        yield path, Path("src") / ADVANCED_PACKAGE / path.relative_to(package)
+    skill = Path("skills") / ADVANCED_SKILL / "SKILL.md"
+    yield root / "advanced" / skill, skill
 
-    Copied the way collect_app copies a tree, by the same rule for what is wanted, and only
-    ever added: nothing already in the payload is replaced or removed here."""
+
+def collect_advanced(stage: Path) -> int:
+    """Add only the files of the offered edition to the standard payload."""
     app = stage / "payload" / "app"
     copied = 0
-    for tree, placed in ADVANCED_TREES:
-        source = ROOT / tree
-        if not source.is_dir():
-            raise SystemExit("missing %s - the advanced edition is built from it" % tree)
-        for entry in sorted(source.rglob("*")):
-            if not entry.is_file() or not _wanted(entry.relative_to(ROOT)):
-                continue
-            destination = app / placed / entry.relative_to(source)
-            if destination.exists():
-                raise SystemExit("%s would replace a file of the standard payload" % destination)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(entry, destination)
-            copied += 1
+    for entry, placed in advanced_files(ROOT):
+        if not entry.is_file():
+            raise SystemExit("missing %s - the advanced edition needs it" % entry)
+        destination = app / placed
+        if destination.exists():
+            raise SystemExit("%s would replace a file of the standard payload" % destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(entry, destination)
+        copied += 1
     return copied
 
 
 def check_app_files(stage: Path, edition: str = "standard") -> None:
-    """Every required data file is in the payload, the Desktop compatibility data validates in both editions, and the
-    advanced edition's registry baseline validates."""
+    """Every required data file is in the payload, the Desktop compatibility data validates in both editions."""
     app = stage / "payload" / "app"
     required = REQUIRED_APP_FILES + (REQUIRED_ADVANCED_FILES if edition == "advanced" else ())
     for name in required:
@@ -455,15 +450,6 @@ def check_app_files(stage: Path, edition: str = "standard") -> None:
         desktopdata.parse_desktop_data((app / REQUIRED_APP_FILES[0]).read_bytes())
     except desktopdata.DataRefused as exc:
         raise SystemExit("the bundled Desktop compatibility data does not validate: %s" % exc.code)
-    if edition != "advanced":
-        return
-    if str(ROOT / "advanced" / "src") not in sys.path:
-        sys.path.insert(0, str(ROOT / "advanced" / "src"))
-    from antigravity_auto_resume_advanced.codex.legacy import compat
-    try:
-        compat.parse_document((app / REQUIRED_ADVANCED_FILES[-1]).read_bytes())
-    except compat.DocumentError as exc:
-        raise SystemExit("the bundled compatibility data does not validate: %s" % exc.code)
 
 
 def check_courier_starts(stage: Path, timeout: float = 120) -> None:
@@ -572,24 +558,11 @@ def collect_gui(stage: Path, edition: str = "standard") -> int:
 
 
 def declare_mcp_server(stage: Path, edition: str = "standard") -> None:
-    """Wire the MCP server into the payload's manifest, and only the payload's.
+    """Keep the archive metadata expected by published bootstraps and name the
+    Antigravity plugin's edition.
 
-    The server cannot run without the bundled interpreter, and only this installer puts
-    that on disk. If the repository's own manifest declared the server, adding this
-    repository as a Codex marketplace would register a command that is not there:
-    measured, and it does not fail loudly - `plugin add` succeeds and the user is left
-    with a permanently failing server in their list.
-
-    So the declaration is added here, to the copy that ships beside the runtime it
-    needs. `.mcp.json` itself stays in the repository (as build/plugin-mcp.json, see
-    APP_SOURCES), because a security-relevant
-    declaration should be reviewable as source rather than assembled out of a string in
-    a build script.
-
-    The advanced edition's one difference in the manifest is made here too, in the one step
-    that rewrites it: its display name gains ADVANCED_WORD, so Codex's list of plugins says
-    which edition is installed. `name` and `version` stay as they are, because every bootstrap
-    checks both before it installs an archive (scripts/bootstrap.ps1, Test-Archive).
+    The installed plugin's own MCP configuration is rendered by plugin_setup.py.
+    Both archives keep the same legacy manifest and its bundled declaration.
     """
     app = stage / "payload" / "app"
     companion = app / ".mcp.json"
@@ -604,12 +577,15 @@ def declare_mcp_server(stage: Path, edition: str = "standard") -> None:
         ordered[key] = value
         if key == "skills":
             ordered["mcpServers"] = "./.mcp.json"
-    if edition == "advanced":
-        interface = dict(ordered["interface"])
-        interface["displayName"] = "%s %s" % (interface["displayName"], ADVANCED_WORD)
-        ordered["interface"] = interface
     manifest_path.write_text(json.dumps(ordered, indent=2, ensure_ascii=False) + "\n",
                              encoding="utf-8")
+    if edition == "advanced":
+        manifest_path = app / "antigravity-plugin" / "plugin.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        name = manifest["displayName"]
+        manifest["displayName"] = "%s %s" % (name, ADVANCED_WORD)
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                                 encoding="utf-8")
 
 
 def collect_launchers(stage: Path) -> int:

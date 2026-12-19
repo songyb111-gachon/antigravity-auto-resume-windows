@@ -2,7 +2,7 @@
 """A weekly update check while idle (v0.6.18): the Dashboard's Check for updates, run by the watcher once a week.
 
 The standard edition asks GitHub whether a newer release exists only when a person presses Check for updates (C4, C5),
-and refreshes the Codex compatibility data only on request, never from the watcher (C7) - the check refreshes it as it
+and refreshes the Antigravity Desktop compatibility data only on request, never from the watcher (C7) - the check refreshes it as it
 goes. With this capability on, the watcher runs that very check on its own, at most once in WEEK, and only while no
 recovery is waiting, being sent or being watched (core's records, domain/states.py) - at P8, as an errand, which starts
 it and returns: the check itself runs on a thread of its own, so a slow network never holds a tick.

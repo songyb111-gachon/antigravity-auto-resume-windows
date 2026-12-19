@@ -296,11 +296,10 @@ class HandoverRunTests(unittest.TestCase):
         self.assertFalse(self.handed.exists(), "the setup program ran")
         self.assertLeftNothing()
 
-    def test_delete_saved_accounts_where_the_rule_refuses_it_is_said_and_not_passed_on(self):
+    def test_the_removed_account_switch_is_refused_before_an_archive_handover(self):
         code, output = self.run_it(ArchivePath=str(self.archive()), DeleteSavedAccounts=True)
-        self.assertEqual(code, 17, output[-2000:])
-        self.assertIn("so the saved accounts were kept.", output)
-        self.assertEqual(self.handed_over()["arguments"], ["-Handover", "install", "-Edition", "standard"])
+        self.assertNotEqual(code, 17, output[-2000:])
+        self.assertFalse(self.handed.exists())
 
     def test_a_second_entry_by_a_name_or_a_stream_name_is_refused(self):
         doubled = self.archive("doubled.zip")
@@ -474,13 +473,11 @@ class PickHandoverTests(picker.PickerRun):
         self.assertFalse(self.events.exists(), "the state was converted or the watcher started again")
         self.assertFalse(self.installed.exists(), "install.ps1 ran")
 
-    def test_delete_saved_accounts_is_passed_on_where_the_rule_passes_it(self):
+    def test_the_removed_account_switch_is_refused_even_for_an_edition_change(self):
         self.installation(picker.INSTALLED, "advanced")
         code, output = self.pick(Edition="Standard", Force=True, DeleteSavedAccounts=True)
-        self.assertEqual(code, 17, output[-2000:])
-        self.assertNotIn("saved accounts were kept", output)
-        self.assertEqual(self.handed_over()["arguments"],
-                         ["-Handover", "another", "-Edition", "standard", "-AllowEditionChange", "-DeleteSavedAccounts"])
+        self.assertNotEqual(code, 17, output[-2000:])
+        self.assertFalse(self.handed.exists())
 
 
 LIFT = r"""

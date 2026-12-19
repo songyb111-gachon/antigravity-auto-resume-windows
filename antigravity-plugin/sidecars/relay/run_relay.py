@@ -156,6 +156,7 @@ class Relay:
     @contextmanager
     def _permit(self, request):
         """Hold the durable claim's final consent through spawn, never through the child's wait."""
+        from antigravity_auto_resume import edition
         from antigravity_auto_resume.antigravity.source import AntigravitySource
         from antigravity_auto_resume.domain import ids
         from antigravity_auto_resume.store import Store
@@ -172,6 +173,30 @@ class Relay:
         home_key = paths.record_home_key(home)
         # A separate reader can verify the claim inside the consent transaction without nesting transactions.
         with Store(state, check=False) as store, Store(state, check=False) as read:
+            own = request.get("record_claim")
+            if own is not None:
+                key, submitted = own["record_id"], float(own["claimed_at"])
+                if self._attempt_path(key, submitted).is_file():
+                    yield "unanswered"
+                    return
+                source = AntigravitySource(home)
+                binding = source.message_claim_binding(thread, marker, request["text"], home_key, time.time())
+                if binding is None or ids.short_marker(key) != marker:
+                    yield "refused:conversation_unavailable"
+                    return
+                ledger = edition.load(self.protocol.config.Paths(self.root.parent))
+                record = dict(own, thread_id=thread, marker=marker, **binding)
+                with store.relay_record_guard(record, ledger, time.time()) as permitted:
+                    if not permitted:
+                        yield "refused:consent"
+                        return
+                    # No source fact can change while the claim is being checked without another look.
+                    if source.message_claim_binding(thread, marker, request["text"], home_key, time.time()) != binding:
+                        yield "refused:conversation_unavailable"
+                        return
+                    with self._attempt(key, submitted) as problem:
+                        yield problem
+                return
             rows = [row for row in read.claimed_on_thread(thread)
                     if row["marker"] == marker and row["home_key"] == home_key
                     and row["state"] == "submitting" and not row["legacy"]]
@@ -188,14 +213,22 @@ class Relay:
                 if not AntigravitySource(home).failure_matches(row):
                     yield "refused:conversation_unavailable"
                     return
-                # Even a second request ID for this reservation cannot start a second child.
-                attempt = hashlib.sha256(("attempt\0%s\0%r" % (key, submitted)).encode("ascii")).hexdigest()[:32]
-                try:
-                    (self.claims / attempt).touch(exist_ok=False)
-                except FileExistsError:
-                    yield "unanswered"
-                    return
-                yield None
+                with self._attempt(key, submitted) as problem:
+                    yield problem
+
+    def _attempt_path(self, key, submitted):
+        attempt = hashlib.sha256(("attempt\0%s\0%r" % (key, submitted)).encode("ascii")).hexdigest()[:32]
+        return self.claims / attempt
+
+    @contextmanager
+    def _attempt(self, key, submitted):
+        """A second request ID for a durable reservation cannot start another child, even after a crash."""
+        try:
+            self._attempt_path(key, submitted).touch(exist_ok=False)
+        except FileExistsError:
+            yield "unanswered"
+            return
+        yield None
 
     def _request_problem(self, request, request_id):
         problem = self.protocol.request_problem(request, request_id, time.time(), home=self.root.parent)

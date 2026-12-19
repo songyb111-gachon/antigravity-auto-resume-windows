@@ -162,11 +162,13 @@ WINDOW_ON, WINDOW_OFF = 1, 2
 # The v0.6.19 stage's version (the groundwork): the one place it is numbered - a literal, which the setup's version
 # picker reads (tests/test_version_picker.py) - the step after stage 4's (7, v0.6.16-beta.4, which v0.6.17 and v0.6.18
 # kept: `options` free of its CHECK and the mark changed no table and no column).
-SCHEMA_VERSION = 9
+# Version 10 adds durable, content-free authorizations for the desktop's own-record relay.
+# The previous state is still readable, and all its rows are carried forward.
+SCHEMA_VERSION = 10
 STAGE4_VERSION = 7
 V019_VERSION = 8
 # v0.6.20's (steer_send): one table added to version 8's.
-V020_VERSION = SCHEMA_VERSION
+V020_VERSION = 9
 # The oldest version whose reader may use a file this version writes (above): 7 - version 8 only adds what a version-7
 # reader from v0.6.17 on passes over. A later version raises it only where a version-7 reader cannot use its file.
 READABLE_FROM = 7
@@ -234,12 +236,14 @@ TABLES = {
     "hook_claims": ("interruption_id", "turn_digest", "at", "outcome"),
     # Version 9 (v0.6.20, issue #50): the steers.
     "steers": ("steer_id", "thread_id", "words", "client_id", "state", "reason", "created_at", "finished_at"),
+    "relay_claims": ("record_id", "binding", "relay_at"),
 }
+TABLES_V9 = {name: columns for name, columns in TABLES.items() if name != "relay_claims"}
 # Version 9's (v0.6.20).
 V020_TABLES = ("steers",)
 # Version 8's tables, as v0.6.19 left them: what a version-9 file holds for a version-8 reader, and the shape the step to
 # version 9 is taken from.
-TABLES_V8 = {name: columns for name, columns in TABLES.items() if name not in V020_TABLES}
+TABLES_V8 = {name: columns for name, columns in TABLES_V9.items() if name not in V020_TABLES}
 # Version 8's (v0.6.19).
 V019_TABLES = ("usage_samples", "token_days", "token_files", "outbox", "feed", "remote", "opens", "restarts",
                "account_seen", "hook_claims")
@@ -852,6 +856,14 @@ _STATEMENTS_V020 = (
             SteerState.REQUESTED, SteerState.SENDING, SteerState.REFUSED),
     "CREATE INDEX steers_created ON steers(created_at)",
 )
+_STATEMENTS_RELAY = (
+    """CREATE TABLE relay_claims (
+        record_id TEXT PRIMARY KEY REFERENCES records(record_id) ON DELETE CASCADE,
+        binding TEXT NOT NULL CHECK (length(binding) = 64),
+        relay_at REAL
+    )""",
+)
+UPGRADE_TO_RELAY = _STATEMENTS_RELAY + ("PRAGMA user_version=%d" % SCHEMA_VERSION,)
 _STATEMENTS_V7 = _STATEMENTS_V2 + _STATEMENTS_V3 + _STATEMENTS_V4 + _STATEMENTS_V5 + _STATEMENTS_V6 + _STATEMENTS_STAGE4
 MARKED = "PRAGMA application_id=%d" % (MARK | READABLE_FROM)
 _WORDS_CHECK = "length(words) BETWEEN 1 AND %d"
@@ -863,7 +875,7 @@ _FREED = {id(_STATEMENTS_V3[0]): _OPTIONS_FREE, id(_STATEMENTS_V6[0]): _WORDINGS
           # v0.6.22: a new file's ceiling is the registry's today (GLOBAL_HOURLY), in its CHECK and its row.
           id(_STATEMENTS_V2[0]): _META_NOW, id(_STATEMENTS_V2[1]): "INSERT INTO meta VALUES (1, 0, %d)" % GLOBAL_HOURLY}
 STATEMENTS = (tuple(_FREED.get(id(statement), statement) for statement in _STATEMENTS_V7) + _STATEMENTS_V019
-              + _STATEMENTS_V020 + (MARKED, "PRAGMA user_version=%d" % SCHEMA_VERSION))
+              + _STATEMENTS_V020 + _STATEMENTS_RELAY + (MARKED, "PRAGMA user_version=%d" % SCHEMA_VERSION))
 del _FREED                  # its keys are addresses, which mean nothing once STATEMENTS is made
 # The file exactly as v0.6.16 made it - its `options` CHECK on names, no mark, and the reasons and keys version 7 knew:
 # what a test builds the file before from.

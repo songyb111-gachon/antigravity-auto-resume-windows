@@ -22,9 +22,9 @@ from antigravity_auto_resume import l10n, notice_kinds, notifier, notify  # noqa
 from antigravity_auto_resume.domain.plug import DEFER, Point, Surface  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
 from antigravity_auto_resume_advanced import plug as advanced, statement, surfaces
-from advanced.tests import legacyregistry as registry
+from antigravity_auto_resume_advanced import registry, runtime
 from antigravity_auto_resume_advanced.engine import updatecheck  # noqa: E402
-from antigravity_auto_resume_advanced.registry import IDLE_UPDATE_CHECK  # noqa: E402
+IDLE_UPDATE_CHECK = registry.REGISTRY.get("idle_update_check")
 from antigravity_auto_resume_advanced.vocabulary import Actor, CapabilityKind, OptionKey  # noqa: E402
 
 CAP = "idle_update_check"
@@ -50,7 +50,7 @@ class View:
 class DefinitionTests(unittest.TestCase):
     def test_a_route_at_p8_departing_from_c4_c5_and_c7_shown_right_before_structured_rules(self):
         self.assertEqual((IDLE_UPDATE_CHECK.kind, IDLE_UPDATE_CHECK.points, IDLE_UPDATE_CHECK.compat),
-                         (CapabilityKind.ROUTE, frozenset({Point.TICK}), "engine_present"))
+                         (CapabilityKind.ROUTE, frozenset({Point.TICK}), None))
         self.assertEqual(IDLE_UPDATE_CHECK.departs_from, ("C4", "C5", "C7"))
         self.assertEqual((IDLE_UPDATE_CHECK.measurements, IDLE_UPDATE_CHECK.options, IDLE_UPDATE_CHECK.requires),
                          ((), (), ()))
@@ -153,8 +153,7 @@ class RunTests(unittest.TestCase):
 class CheckCase(ac.AdvancedCase):
     def setUp(self):
         super().setUp()
-        self.compat = ac.view(capability="engine_present")
-        self.rt = self.runtime(IDLE_UPDATE_CHECK)
+        self.rt = self.production_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         script = updatecheck.script_of(self.paths)
         script.parent.mkdir(parents=True)
@@ -168,10 +167,15 @@ class CheckCase(ac.AdvancedCase):
         code._installed = lambda: self.installed
         self.code = code
 
+    def production_runtime(self):
+        made = runtime.create_runtime(self.paths, clock=lambda: self.now, policy=lambda: self.policy)
+        self.addCleanup(made.state.close)
+        return made
+
     def restart(self):
         """The watcher started again on the same home: a runtime of its own, the same state."""
         self.rt.state.close()
-        self.rt = self.runtime(IDLE_UPDATE_CHECK)
+        self.rt = self.production_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         code = self.rt._code_of(IDLE_UPDATE_CHECK)
         code._run = lambda script, home: self.checks.append((script, home)) or self.answer
@@ -184,7 +188,7 @@ class CheckCase(ac.AdvancedCase):
     def on(self, state="armed"):
         definition = IDLE_UPDATE_CHECK
         result = self.rt.arming.arm(CAP, state=state, revision=definition.revision,
-                                    generation=self.rt.state.meta()["generation"], acknowledged_version=ENGINE,
+                                    generation=self.rt.state.meta()["generation"], acknowledged_version=None,
                                     warnings=[str(w) for w in self.rt.arming.warnings(definition)],
                                     actor=Actor.DASHBOARD)
         self.assertTrue(result["done"], result)

@@ -2094,10 +2094,9 @@ def __getattr__(name):
     return builder()
 
 
-# The only capabilities available in the product. The weekly update check still
-# refreshes the legacy Codex compatibility data through bootstrap.ps1.
+# The only capabilities available in the product.
 def offered_registry(root=None):
-    definitions = (_crash_restart(), _push_notices()) + on_an_installation(root)
+    definitions = (_crash_restart(), _idle_update_check(), _push_notices()) + on_an_installation(root)
     return Registry(replace(definition, compat=None, target_bound=False) for definition in definitions)
 
 

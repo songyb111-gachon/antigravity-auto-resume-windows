@@ -661,15 +661,8 @@ namespace AntigravityAutoResume
                                  ? words.Say("installer.options.to_advanced", "Changing it keeps the settings and pending recoveries; every advanced feature starts off.")
                                  : words.Say("installer.options.to_standard", "Changing it keeps the settings and pending recoveries; the advanced features go, and their code with them."));
                 Row(new SoftCallout(change), 16);
-                // v0.6.22: leaving the advanced edition from an installation that keeps saved Codex sign-ins says what
-                // becomes of them and offers to delete them; off, they stay (InstallerFlow.OffersAccountDeletion).
-                if (flow.OffersAccountDeletion)
-                    Row(Words(words.Say("installer.options.saved_accounts", "The accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them."), null, Palette.Ink), 16);
                 Row(Choice(words.Say("installer.options.edition_confirm", "Change the edition"), flow.ChangeEdition, true,
                            delegate(bool on) { flow.ChangeEdition = on; forward.Enabled = flow.CanStart(); }), 10);
-                if (flow.OffersAccountDeletion)
-                    Row(Choice(words.Say("installer.options.delete_saved_accounts", "Also delete the accounts you saved for switching"), flow.DeleteSavedAccounts, true,
-                               delegate(bool on) { flow.DeleteSavedAccounts = on; }), 10);
             }
             else if (flow.Upgrade)
                 Row(Words(words.Say("installer.options.kept", "This updates the installation here. Your settings, everything waiting and your sign-in choice are kept."), null, Palette.Ink), 16);
@@ -787,9 +780,6 @@ namespace AntigravityAutoResume
             Row(Words(flow.Home, null, Palette.Ink), 2);
             Row(Choice(words.Say("installer.uninstall.purge", "Also delete the settings and the recovery history"), flow.Purge, true,
                        delegate(bool on) { flow.Purge = on; }), 16);
-            // v0.6.22: only where the advanced edition's saved Codex sign-ins are kept (InstallerFlow.SavedAccountsAt).
-            if (flow.SavedAccountsThere)
-                Row(Words(words.Say("installer.uninstall.saved_accounts", "Ticked, the accounts you saved for switching are deleted too, with their sign-ins."), null, Palette.Ink), 6);
             InsideNote(16);
         }
 

@@ -68,7 +68,6 @@ namespace AntigravityAutoResumeSetup
                 Read(Path.Combine(Path.Combine(Path.Combine(home, "app"), "plugin"), "plugin.json")));
             var flow = FlowFor(arguments, home, carried.Edition, installed, carried.Version, from);
             flow.KnowDesktopShortcut(DesktopShortcut.OursAt(home));
-            flow.SavedAccountsThere = InstallerFlow.SavedAccountsAt(home);
             string language = InstallerLanguages.FromSystem(InstallerLanguages.Preferred());
             // An update says from what to what, and what is new in the version this program carries (v0.6.16); a repair
             // of the same version has nothing new to say.
@@ -113,7 +112,6 @@ namespace AntigravityAutoResumeSetup
             var flow = new InstallerFlow(mode, home, edition, installed, version);
             flow.StartAtSignIn = !InstallerFlow.Has(arguments, "-SkipStartup") && InstallerFlow.SignInLeftAt(home) != false;
             flow.ChangeEdition = InstallerFlow.Has(arguments, "-AllowEditionChange");
-            flow.DeleteSavedAccounts = InstallerFlow.Has(arguments, "-DeleteSavedAccounts");
             flow.Purge = InstallerFlow.Has(arguments, "-Purge");
             flow.From = from ?? "";
             // A setup program unpacks its archive first, whatever it then runs (v0.6.24-beta.3: the step list's first step).

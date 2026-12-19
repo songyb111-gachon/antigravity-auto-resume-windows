@@ -224,6 +224,17 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(own["name"], standard["name"] + "-advanced")
         self.assertIn(standard["name"], own["description"])
 
+    def test_capability_paragraphs_match_the_offered_installation(self):
+        from antigravity_auto_resume_advanced.registry import offered_registry
+        with tempfile.TemporaryDirectory() as home:
+            runtime = Path(home) / "runtime"
+            runtime.mkdir()
+            (runtime / "python.exe").touch()
+            expected = set(offered_registry(Path(home)).ids)
+        text = SKILL.read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"^- \*\*[^\n]+?\*\* \(`([a-z_]+)`\)", text, re.M)), expected)
+        self.assertNotRegex(text, r"(?i)codex|app server|WMI|goals")
+
     def test_it_tells_the_model_never_to_turn_a_capability_on(self):
         text = SKILL.read_text(encoding="utf-8")
         self.assertIn("**Never turn a capability on**", text)
