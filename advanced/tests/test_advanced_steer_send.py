@@ -29,7 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from takingcase import TakingCase  # noqa: E402
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import l10n  # noqa: E402
-from antigravity_auto_resume_advanced import arming, registry, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import arming, statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import ipc  # noqa: E402
 from antigravity_auto_resume_advanced.control import steer as steer_control  # noqa: E402
 from antigravity_auto_resume_advanced.engine import steer as steer_engine  # noqa: E402

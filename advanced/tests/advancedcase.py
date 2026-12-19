@@ -33,7 +33,9 @@ from antigravity_auto_resume_advanced import plug as advanced, policy, statement
 from antigravity_auto_resume_advanced.registry import CapabilityDef, Ceilings, Registry  # noqa: E402
 from antigravity_auto_resume_advanced.runtime import Runtime  # noqa: E402
 
-advanced.register_usage_buckets()
+from antigravity_auto_resume.domain import usage as readings
+from antigravity_auto_resume_advanced.state.schema import BUCKETS
+readings.register_buckets(BUCKETS)
 
 THREAD = "0a1b2c3d-0001-7000-8000-000000000001"
 OTHER_THREAD = "0a1b2c3d-0001-7000-8000-000000000002"

@@ -66,67 +66,14 @@ one of their own to hold every rule here.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
 import re
 from typing import Callable
 
 from antigravity_auto_resume.domain.plug import Point
 
-from .control.codexstart import make as make_start_with_codex
-from .control.opencodex import make as make_open_codex_button
-from .control.pythons import CODES as PYTHON_CODES, make as make_python_choice
-from .control.sendnow import make as make_send_now
-from .engine.analytics import DAYS as ANALYTICS_DAYS, DEFAULT_DAYS as ANALYTICS_DEFAULT_DAYS, make as make_usage_analytics
-from .engine.anchor import (CODES as ANCHOR_CODES, TIME_CHOICES as ANCHOR_TIMES, TIME_OFF as ANCHOR_OFF,
-                             TIME_RANGE as ANCHOR_RANGE, make as make_window_anchor)
-from .engine.account import make as make_account_switch
-from .engine.autoswitch import make as make_account_auto_switch
-from .engine.admitted import (ATTEMPTS, DEFAULT_ATTEMPTS, make_codex_gave_up, make_sign_in_retry,
-                              make_structured_rules, make_unknown_failure_budget)
-from .engine.capacity import CEILING_HOURS, DEFAULT_HOURS, make as make_capacity_retry
-from .engine.chat import make as make_codex_chat
-from .engine.compact import make as make_compact_continue
-from .engine.credits import make as make_reset_credit
-from .engine.resetmessage import make as make_reset_message, make_long as make_long_messages
-from .engine.earlyreset import make as make_early_reset
-from .engine.emptyreply import make as make_empty_response
-from .engine.everyconversation import make as make_every_conversation
-from .engine.subagent import make as make_subagent_parent
-from .engine.supervise import make as make_crash_restart
-from .engine.keepgoing import make as make_keep_going
-from .engine.promptqueue import make as make_prompt_queue
-from .engine.foropen import CODES as FOROPEN_CODES, DAYS, DEFAULT_DAYS, make as make_queue_for_open
-from .engine.opentarget import (DEFAULT_IDLE as OPEN_DEFAULT_IDLE, IDLE_MINUTES as OPEN_IDLE_MINUTES, OFF as OPEN_OFF,
-                               make as make_open_to_send)
-from .engine.fallback import (ATTEMPTS as FALLBACK_ATTEMPTS, DEFAULT_ATTEMPTS as FALLBACK_DEFAULT_ATTEMPTS,
-                              NOT_RESTORED, make as make_model_fallback)
-from .engine.goal import make as make_goal_continuation
-from .engine.headless import DEFAULT_HOURS as HEADLESS_DEFAULT_HOURS, HOURS as HEADLESS_HOURS, make as make_headless_run
-from .engine.markerfree import make as make_marker_free
-from .engine.hookclaims import make as make_stop_hook
-from .engine.retries import (ATTEMPTS as RETRY_ATTEMPTS, DEFAULT_ATTEMPTS as RETRY_DEFAULT_ATTEMPTS,
-                             make as make_retry_settings)
-from .engine.sessions import make as make_other_sessions
-from .engine.steer import make as make_steer_send
-from .engine.silent import make as make_silent_continuation
-from .engine.oncemore import make as make_once_more
-from .engine.parallel import DEFAULT_WORKERS, WORKERS, make as make_parallel
-from .engine.powertasks import make as make_power_after_tasks
-from .engine.updatecheck import make as make_idle_update_check
-from .engine.wake import DEFAULT_LEAD as WAKE_DEFAULT_LEAD, LEADS as WAKE_LEADS, make as make_wake_for_reset
-# v0.6.20 (the courier): push notices and the status feed.
-from .engine.push import DEFAULT_EVENTS, EVENT_CHOICES, make as make_push_notices, SWITCH as PUSH_SWITCH
-from .engine.fleet import CODES as FLEET_CODES, make as make_fleet_view
-from .engine.feed import DEFAULT_MINUTES as FEED_DEFAULT_MINUTES, MINUTES as FEED_MINUTES, make as make_status_feed
-# v0.6.22 (the resident courier): the loopback API and web view, and what widens them.
-from .engine.remote import (API_ACTION_CODES, API_CODES, DEFAULT_PORT as API_DEFAULT_PORT, PORT_RANGE as API_PORT_RANGE,
-                            TELEGRAM_CODES, TELEGRAM_CONTINUE_CODES, make_local_api, make_telegram_remote, make_widening)
-from .courier.outbox import codes as push_codes
-from .engine.usage import (DEFAULT_PAUSE, DEFAULT_POLL, DEFAULT_STOP_WORDS, DEFAULT_STYLE, DEFAULT_WARN,
-                           DEFAULT_WRAP, ON, PERCENT_RANGE, PERCENTS, POLL_RANGE, SWITCH,
-                           POLL_CHOICES, STYLES, make_meter, make_pause, make_wrap_up)
-from .report import make as make_compat_report
 from .standards import DECLARABLE
 from .vocabulary import CapabilityKind, Measurement, OptionKey, RunEnd, Verdict, WordingKey
 
@@ -214,6 +161,8 @@ class CapabilityDef:
     # writes each steer into the running turn at P8 and holds them to its own ceilings - or None: its points decide
     # (arming's listing `sends`, which the Advanced page reads to say whether its limits can bind).
     sends: bool | None = None
+    # Independent routes have no target version to confirm.
+    target_bound: bool = True
     # No `keepable` (v0.6.16-beta.4 to v0.6.19-beta.2): the owner's word of 2026-10-24 is that a person may keep every
     # capability on (K8) - the choice is offered on each, and none is kept on unless the person chose it there.
 
@@ -276,8 +225,11 @@ def problems(definition) -> list:
           or len(set(departs)) != len(departs) or not set(departs) <= set(DECLARABLE)):
         found.append("departs_from names a standard the standard edition does not keep")
     if not action:
-        if not isinstance(definition.compat, str) or not ID_SHAPE.fullmatch(definition.compat):
+        if definition.target_bound and (not isinstance(definition.compat, str) or not ID_SHAPE.fullmatch(definition.compat)):
             found.append("compat")
+        elif not definition.target_bound and (definition.compat is not None or definition.measurements
+                                               or definition.narrowed_by or (isinstance(points, frozenset) and points & SENDING_POINTS)):
+            found.append("independent route has target dependencies")
         ceilings = definition.ceilings
         if (not isinstance(ceilings, Ceilings) or not _count(ceilings.per_day)
                 or not _count(ceilings.per_conversation)
@@ -441,19 +393,22 @@ class Registry:
 # leaves a process outside the job); a version of Codex MW has not passed for is a warning in its
 # statement, never a reason to withhold it. The ceilings are the schema's floor - the smallest a
 # definition may name - because for a capability that never spends they are nominal.
-START_WITH_CODEX = CapabilityDef(
-    id="start_with_codex",
-    points=frozenset({Point.START_ROUTE}),
-    revision=1,
-    departs_from=("C4", "F6"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="swc",
-    codes=("held", "started", "running", "uncertain", "paused", "unasked", "installing", "not_installed",
-           "refused", "failed", "ended"),
-    make=make_start_with_codex,
-    measurements=(Measurement.MW,),
-)
+@cache
+def _start_with_codex():
+    from .control.codexstart import make as make_start_with_codex
+    return CapabilityDef(
+        id="start_with_codex",
+        points=frozenset({Point.START_ROUTE}),
+        revision=1,
+        departs_from=("C4", "F6"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="swc",
+        codes=("held", "started", "running", "uncertain", "paused", "unasked", "installing", "not_installed",
+               "refused", "failed", "ended"),
+        make=make_start_with_codex,
+        measurements=(Measurement.MW,),
+    )
 
 # Restart the watcher if it stops unexpectedly (v0.6.19, plans/v0619-design/D-watcher-ops.md A). At P13 it answers
 # SUPERVISE before the launcher runs the watcher, so the launcher runs it as a child - itself again, under pythonw.exe,
@@ -466,17 +421,20 @@ START_WITH_CODEX = CapabilityDef(
 # stays as the watcher's parent); it never kills anything (E8 kept), and a restarted watcher reconciles before it sends
 # as every watcher does (E2, A5-A7 kept). It sends nothing and reads nothing of Codex, and stands on engine_present, the
 # installation every recovery stands on; its ceilings are the schema's floor and never bind.
-CRASH_RESTART = CapabilityDef(
-    id="crash_restart",
-    points=frozenset({Point.SUPERVISION}),
-    revision=1,
-    departs_from=("F6", "F8"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="crash",
-    make=make_crash_restart,
-    codes=("restarted", "gave_up"),
-)
+@cache
+def _crash_restart():
+    from .engine.supervise import make as make_crash_restart
+    return CapabilityDef(
+        id="crash_restart",
+        points=frozenset({Point.SUPERVISION}),
+        revision=1,
+        departs_from=("F6", "F8"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="crash",
+        make=make_crash_restart,
+        codes=("restarted", "gave_up"),
+    )
 
 # The marker-free continuation (v0.6.11 stage 3a, the owner's request of 2026-09-26): each
 # continuation goes with no marker, queued through the app server's thread/queue/add under the
@@ -493,17 +451,20 @@ CRASH_RESTART = CapabilityDef(
 # clientUserMessageId was accepted and delivered as plain text. A send it cannot prove is held as
 # core holds any uncertain one, and the tripwire for a paid send gone submission_unknown turns it
 # off. Its ceilings: core's own five a conversation a day, and 48 a day in all.
-MARKER_FREE = CapabilityDef(
-    id="marker_free_continuation",
-    points=frozenset({Point.SENDER, Point.DELIVERY}),
-    revision=2,
-    departs_from=("A2", "A4", "B3", "B4"),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="mfc",
-    make=make_marker_free,
-    measurements=(Measurement.M7,),
-)
+@cache
+def _marker_free():
+    from .engine.markerfree import make as make_marker_free
+    return CapabilityDef(
+        id="marker_free_continuation",
+        points=frozenset({Point.SENDER, Point.DELIVERY}),
+        revision=2,
+        departs_from=("A2", "A4", "B3", "B4"),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="mfc",
+        make=make_marker_free,
+        measurements=(Measurement.M7,),
+    )
 
 # The goal continuation (v0.6.11 stage 3a, the owner's request of 2026-09-26): for a usage limit in
 # a conversation the app does not hold, it is the route core carries out at P16 - the conversation's
@@ -535,19 +496,22 @@ MARKER_FREE = CapabilityDef(
 # and reads the changed statement on its card, as for the raised ceilings.
 # It comes before the marker-free continuation, so where both are on and the goal
 # applies its channel carries the send, under the client id P15 gives it.
-GOAL_CONTINUATION = CapabilityDef(
-    id="goal_continuation",
-    points=frozenset({Point.UNLOADED, Point.GATES, Point.SENDER}),
-    # Revision 2 (v0.6.15-beta): its risks say it acts on a conversation the app holds where M2b passed.
-    # v0.6.22 (issue #59): A20 and H2 at a verified reset, at revision 2 by the owner's word of 2026-11-07.
-    revision=2,
-    departs_from=("0.5", "A2", "A11", "A20", "B3", "B4", "H2"),
-    compat="loaded_state_detection",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="goal",
-    make=make_goal_continuation,
-    measurements=(Measurement.M2,),
-)
+@cache
+def _goal_continuation():
+    from .engine.goal import make as make_goal_continuation
+    return CapabilityDef(
+        id="goal_continuation",
+        points=frozenset({Point.UNLOADED, Point.GATES, Point.SENDER}),
+        # Revision 2 (v0.6.15-beta): its risks say it acts on a conversation the app holds where M2b passed.
+        # v0.6.22 (issue #59): A20 and H2 at a verified reset, at revision 2 by the owner's word of 2026-11-07.
+        revision=2,
+        departs_from=("0.5", "A2", "A11", "A20", "B3", "B4", "H2"),
+        compat="loaded_state_detection",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="goal",
+        make=make_goal_continuation,
+        measurements=(Measurement.M2,),
+    )
 
 # Queue for opening (v0.6.15-beta; the plan's item 4: an unloaded conversation through the deferred queue). At P16,
 # for a usage-limited conversation the Codex app does not hold (notLoaded, never unknown), it answers QUEUE_FOR_OPEN:
@@ -562,19 +526,25 @@ GOAL_CONTINUATION = CapabilityDef(
 # Ceilings: five a conversation a day, 24 a day in all. After the goal continuation, whose route comes first
 # where both are on and a goal applies - and (v0.6.17, #47) which, while MQG has no pass on the Codex in force, it leaves
 # a conversation whose goal is active to: one continuation, its codes saying why (engine/foropen.py).
-QUEUE_FOR_OPEN = CapabilityDef(
-    id="queue_for_open",
-    points=frozenset({Point.UNLOADED}),
-    revision=1,
-    departs_from=("A11",),
-    compat="loaded_state_detection",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="qfo",
-    make=make_queue_for_open,
-    codes=FOROPEN_CODES,
-    options=(Option(OptionKey.DAYS, DAYS, DEFAULT_DAYS),),
-    measurements=(Measurement.M1,),
-)
+@cache
+def _queue_for_open():
+    from .engine.foropen import DAYS
+    from .engine.foropen import DEFAULT_DAYS
+    from .engine.foropen import CODES as FOROPEN_CODES
+    from .engine.foropen import make as make_queue_for_open
+    return CapabilityDef(
+        id="queue_for_open",
+        points=frozenset({Point.UNLOADED}),
+        revision=1,
+        departs_from=("A11",),
+        compat="loaded_state_detection",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="qfo",
+        make=make_queue_for_open,
+        codes=FOROPEN_CODES,
+        options=(Option(OptionKey.DAYS, DAYS, DEFAULT_DAYS),),
+        measurements=(Measurement.M1,),
+    )
 
 # Run a conversation here while Codex is closed (v0.6.16-beta.4, stage 4; the plan's "unloaded conversation: recover
 # it here, headless"). At P16, asked by core where the Codex app is not running and nothing holds the conversation's
@@ -588,19 +558,24 @@ QUEUE_FOR_OPEN = CapabilityDef(
 # conversation the app does not hold), B3 and B4 (four more app-server methods), E8 and F8 (a Codex helper that lives
 # for the turn, ended by us), and keeps A4. It stands on loaded_state_detection and rests on M6 and M6B. A full
 # context window is compact_continue's, never this one's. Ceilings: five a conversation, 24 a day.
-HEADLESS_RUN = CapabilityDef(
-    id="headless_run",
-    points=frozenset({Point.UNLOADED, Point.TICK}),
-    revision=1,
-    departs_from=("0.5", "A2", "A11", "B3", "B4", "E8", "F8"),
-    compat="loaded_state_detection",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="head",
-    make=make_headless_run,
-    codes=tuple(str(word) for word in RunEnd),
-    options=(Option(OptionKey.CEILING_HOURS, HEADLESS_HOURS, HEADLESS_DEFAULT_HOURS),),
-    measurements=(Measurement.M6, Measurement.M6B),
-)
+@cache
+def _headless_run():
+    from .engine.headless import DEFAULT_HOURS as HEADLESS_DEFAULT_HOURS
+    from .engine.headless import HOURS as HEADLESS_HOURS
+    from .engine.headless import make as make_headless_run
+    return CapabilityDef(
+        id="headless_run",
+        points=frozenset({Point.UNLOADED, Point.TICK}),
+        revision=1,
+        departs_from=("0.5", "A2", "A11", "B3", "B4", "E8", "F8"),
+        compat="loaded_state_detection",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="head",
+        make=make_headless_run,
+        codes=tuple(str(word) for word in RunEnd),
+        options=(Option(OptionKey.CEILING_HOURS, HEADLESS_HOURS, HEADLESS_DEFAULT_HOURS),),
+        measurements=(Measurement.M6, Measurement.M6B),
+    )
 
 # Recover the conversations of a terminal's Codex TUI and of VS Code (v0.6.16-beta.4, stage 4; one capability for
 # both, Q10). At P18 it names both other kinds, `cli` and `ide`, and core watches their conversations as the app's:
@@ -617,17 +592,20 @@ HEADLESS_RUN = CapabilityDef(
 # and waits while that is newer than the engine), keeps A2, A3,
 # A4, A17, H4 and H6, stands on thread_eligibility and rests on M5 and MO - the words that tell these conversations
 # apart, a warning until MO passes for the Codex in force. Ceilings: five a conversation, 48 a day.
-OTHER_SESSIONS = CapabilityDef(
-    id="other_sessions",
-    points=frozenset({Point.SESSIONS, Point.UNLOADED}),
-    revision=1,
-    departs_from=("A11", "A15", "B6"),
-    compat="thread_eligibility",
-    ceilings=Ceilings(per_day=48, per_conversation=5),
-    journal_prefix="sess",
-    make=make_other_sessions,
-    measurements=(Measurement.M5, Measurement.MO),
-)
+@cache
+def _other_sessions():
+    from .engine.sessions import make as make_other_sessions
+    return CapabilityDef(
+        id="other_sessions",
+        points=frozenset({Point.SESSIONS, Point.UNLOADED}),
+        revision=1,
+        departs_from=("A11", "A15", "B6"),
+        compat="thread_eligibility",
+        ceilings=Ceilings(per_day=48, per_conversation=5),
+        journal_prefix="sess",
+        make=make_other_sessions,
+        measurements=(Measurement.M5, Measurement.MO),
+    )
 
 # Compact a full conversation, then continue (v0.6.16-beta.4, stage 4). At P17 it takes up Codex's own
 # contextWindowExceeded alone (core offers a terminal_invalid failure for that one code, failures.admits); at P3 it
@@ -641,18 +619,21 @@ OTHER_SESSIONS = CapabilityDef(
 # words for a failure the standard edition does not recover). It stands on transient_classification and rests on M7,
 # MX and MXA. Ceilings: four a conversation - the compaction's claim and its continuation's, twice over - and twelve a day. Before
 # headless_run in DEFINITIONS, so its own record is its route's at P16.
-COMPACT_CONTINUE = CapabilityDef(
-    id="compact_continue",
-    points=frozenset({Point.ADMISSION, Point.GATES, Point.UNLOADED, Point.TICK}),
-    revision=1,
-    departs_from=("0.5", "A2", "A11", "A13", "A14", "A16", "A17", "A26", "B3", "B4", "E8", "F8"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=12, per_conversation=4),
-    journal_prefix="compact",
-    make=make_compact_continue,
-    codes=tuple(str(word) for word in RunEnd),
-    measurements=(Measurement.M7, Measurement.MX, Measurement.MXA),
-)
+@cache
+def _compact_continue():
+    from .engine.compact import make as make_compact_continue
+    return CapabilityDef(
+        id="compact_continue",
+        points=frozenset({Point.ADMISSION, Point.GATES, Point.UNLOADED, Point.TICK}),
+        revision=1,
+        departs_from=("0.5", "A2", "A11", "A13", "A14", "A16", "A17", "A26", "B3", "B4", "E8", "F8"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=12, per_conversation=4),
+        journal_prefix="compact",
+        make=make_compact_continue,
+        codes=tuple(str(word) for word in RunEnd),
+        measurements=(Measurement.M7, Measurement.MX, Measurement.MXA),
+    )
 
 # Another model when one is at capacity (v0.6.16-beta.4, stage 4; headless only). At P16, for a server error Codex
 # coded serverOverloaded whose task has had the person's Attempts (1 to 3, 2 by default) of continuations, and only
@@ -664,19 +645,25 @@ COMPACT_CONTINUE = CapabilityDef(
 # It departs from 0.5 (it changes and replays a model setting), A2, A11, B3, B4, E8 and F8 (as headless_run) and B9
 # (it reads Codex's error code), stands on transient_classification and rests on MF. Ceilings: four a conversation,
 # twelve a day. Before headless_run in DEFINITIONS, so its own case is its route's at P16.
-MODEL_FALLBACK = CapabilityDef(
-    id="model_fallback",
-    points=frozenset({Point.UNLOADED, Point.TICK}),
-    revision=1,
-    departs_from=("0.5", "A2", "A11", "B3", "B4", "B9", "E8", "F8"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=12, per_conversation=4),
-    journal_prefix="model",
-    make=make_model_fallback,
-    codes=tuple(str(word) for word in RunEnd) + (NOT_RESTORED,),
-    options=(Option(OptionKey.ATTEMPTS, FALLBACK_ATTEMPTS, FALLBACK_DEFAULT_ATTEMPTS),),
-    measurements=(Measurement.MF,),
-)
+@cache
+def _model_fallback():
+    from .engine.fallback import ATTEMPTS as FALLBACK_ATTEMPTS
+    from .engine.fallback import DEFAULT_ATTEMPTS as FALLBACK_DEFAULT_ATTEMPTS
+    from .engine.fallback import NOT_RESTORED
+    from .engine.fallback import make as make_model_fallback
+    return CapabilityDef(
+        id="model_fallback",
+        points=frozenset({Point.UNLOADED, Point.TICK}),
+        revision=1,
+        departs_from=("0.5", "A2", "A11", "B3", "B4", "B9", "E8", "F8"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=12, per_conversation=4),
+        journal_prefix="model",
+        make=make_model_fallback,
+        codes=tuple(str(word) for word in RunEnd) + (NOT_RESTORED,),
+        options=(Option(OptionKey.ATTEMPTS, FALLBACK_ATTEMPTS, FALLBACK_DEFAULT_ATTEMPTS),),
+        measurements=(Measurement.MF,),
+    )
 
 # Continue with no words (v0.6.16-beta.4, stage 4; headless only). At P15 it answers SILENT, which core carries out
 # only through a route that takes words - headless_run's turn, compact_continue's continuation - calling it with no
@@ -687,17 +674,20 @@ MODEL_FALLBACK = CapabilityDef(
 # 2026-10-24, v0.6.19-beta.3, before it could not be): kept on, that refusal is a note and it stays on, still answering
 # DEFER for the rest of the process. It departs from A4 (no marker) and A26 (no words), stands
 # on recovery_turn_tracking and rests on M3B. Ceilings: five a conversation, 48 a day.
-SILENT_CONTINUATION = CapabilityDef(
-    id="silent_continuation",
-    points=frozenset({Point.DELIVERY}),
-    revision=1,
-    departs_from=("A4", "A26"),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=48, per_conversation=5),
-    journal_prefix="silent",
-    make=make_silent_continuation,
-    measurements=(Measurement.M3B,),
-)
+@cache
+def _silent_continuation():
+    from .engine.silent import make as make_silent_continuation
+    return CapabilityDef(
+        id="silent_continuation",
+        points=frozenset({Point.DELIVERY}),
+        revision=1,
+        departs_from=("A4", "A26"),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=48, per_conversation=5),
+        journal_prefix="silent",
+        make=make_silent_continuation,
+        measurements=(Measurement.M3B,),
+    )
 
 # Chat with a conversation in the Dashboard (v0.6.19, stage 4's item 7; the owner's of 2026-10-02). A person
 # reads a conversation the Codex app has open on the Dashboard's Chat page - its messages and replies, read on demand
@@ -708,17 +698,20 @@ SILENT_CONTINUATION = CapabilityDef(
 # engine/recordchannel.py). Its own pace (A20, H2): one in flight in a conversation, thirty a conversation and sixty a
 # day. It departs from A2, A4, A8, A17, A20, A26, A27, B3, B4, B7, D2, H2, H4 and H6; stands on
 # recovery_turn_tracking; rests on M7, MC1 and MC2 (MC2 a warning: partial).
-CODEX_CHAT = CapabilityDef(
-    id="codex_chat",
-    points=frozenset({Point.RECORDS, Point.SENDER, Point.DELIVERY}),
-    revision=1,
-    departs_from=("A2", "A4", "A8", "A17", "A20", "A26", "A27", "B3", "B4", "B7", "D2", "H2", "H4", "H6"),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=60, per_conversation=30),
-    journal_prefix="chat",
-    make=make_codex_chat,
-    measurements=(Measurement.M7, Measurement.MC1, Measurement.MC2),
-)
+@cache
+def _codex_chat():
+    from .engine.chat import make as make_codex_chat
+    return CapabilityDef(
+        id="codex_chat",
+        points=frozenset({Point.RECORDS, Point.SENDER, Point.DELIVERY}),
+        revision=1,
+        departs_from=("A2", "A4", "A8", "A17", "A20", "A26", "A27", "B3", "B4", "B7", "D2", "H2", "H4", "H6"),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=60, per_conversation=30),
+        journal_prefix="chat",
+        make=make_codex_chat,
+        measurements=(Measurement.M7, Measurement.MC1, Measurement.MC2),
+    )
 
 # Short retries when Codex is at capacity (v0.6.14 stage 3b; the plan's row: serverOverloaded alone,
 # 60 seconds to 5 minutes apart with jitter, a 60-second cooldown, 96 in 24 hours, 1 to 24 hours in
@@ -734,17 +727,22 @@ CODEX_CHAT = CapabilityDef(
 # the history table the failure's kind and code are read from, and rests on no measurement: core sends
 # what it always sends. Its ceilings are core's capacity day, 96 in one conversation and in all, which
 # only A20's departure allows. Revision 2 (v0.6.15-beta) names H2, where revision 1 did not.
-CAPACITY_RETRY = CapabilityDef(
-    id="capacity_retry",
-    points=frozenset({Point.ADMISSION, Point.GATES}),
-    revision=2,
-    departs_from=("A20", "A21", "A22", "B9", "H2"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=96, per_conversation=96),
-    journal_prefix="cap",
-    make=make_capacity_retry,
-    options=(Option(OptionKey.CEILING_HOURS, CEILING_HOURS, DEFAULT_HOURS),),
-)
+@cache
+def _capacity_retry():
+    from .engine.capacity import CEILING_HOURS
+    from .engine.capacity import DEFAULT_HOURS
+    from .engine.capacity import make as make_capacity_retry
+    return CapabilityDef(
+        id="capacity_retry",
+        points=frozenset({Point.ADMISSION, Point.GATES}),
+        revision=2,
+        departs_from=("A20", "A21", "A22", "B9", "H2"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=96, per_conversation=96),
+        journal_prefix="cap",
+        make=make_capacity_retry,
+        options=(Option(OptionKey.CEILING_HOURS, CEILING_HOURS, DEFAULT_HOURS),),
+    )
 
 # Rules for Codex's error codes (v0.6.14 stage 3b; the plan's row: an error code, and if wished a
 # range of status numbers, mapped to a kind of temporary failure; ten at most; only where the kind is
@@ -759,18 +757,21 @@ CAPACITY_RETRY = CapabilityDef(
 # nothing classified), and stands on transient_classification. Its hits are counted (`matched`) the
 # first time core goes on with what a rule took up. Ceilings: five a conversation, 48 a day.
 # Revision 2 (v0.6.15-beta) names H2, where revision 1 did not.
-STRUCTURED_RULES = CapabilityDef(
-    id="structured_rules",
-    points=frozenset({Point.ADMISSION, Point.GATES}),
-    revision=2,
-    departs_from=("0.5", "A13", "A14", "A26", "B9", "H2"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=48, per_conversation=5),
-    journal_prefix="rule",
-    make=make_structured_rules,
-    codes=("matched",),
-    rules_editor=True,
-)
+@cache
+def _structured_rules():
+    from .engine.admitted import make_structured_rules
+    return CapabilityDef(
+        id="structured_rules",
+        points=frozenset({Point.ADMISSION, Point.GATES}),
+        revision=2,
+        departs_from=("0.5", "A13", "A14", "A26", "B9", "H2"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=48, per_conversation=5),
+        journal_prefix="rule",
+        make=make_structured_rules,
+        codes=("matched",),
+        rules_editor=True,
+    )
 
 # Retry failures it cannot name (v0.6.14 stage 3b; the plan's row: a failure nothing classified
 # retried on its own budget, one to five times, five a conversation in 24 hours, with a sample of
@@ -782,19 +783,24 @@ STRUCTURED_RULES = CapabilityDef(
 # goes on with one it keeps a sample (state/choices.py; `sampled`). It departs from 0.5, A13, A14,
 # A26, B9 and H2 as the rules do, and from D2 too: a sample keeps a code Codex chose. Ceilings: five
 # a conversation, 24 a day. Revision 2 (v0.6.15-beta) names H2, where revision 1 did not.
-UNKNOWN_FAILURE_BUDGET = CapabilityDef(
-    id="unknown_failure_budget",
-    points=frozenset({Point.ADMISSION, Point.GATES}),
-    revision=2,
-    departs_from=("0.5", "A13", "A14", "A26", "B9", "D2", "H2"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="unk",
-    make=make_unknown_failure_budget,
-    codes=("sampled",),
-    options=(Option(OptionKey.ATTEMPTS, ATTEMPTS, DEFAULT_ATTEMPTS),),
-    samples=True,
-)
+@cache
+def _unknown_failure_budget():
+    from .engine.admitted import ATTEMPTS
+    from .engine.admitted import DEFAULT_ATTEMPTS
+    from .engine.admitted import make_unknown_failure_budget
+    return CapabilityDef(
+        id="unknown_failure_budget",
+        points=frozenset({Point.ADMISSION, Point.GATES}),
+        revision=2,
+        departs_from=("0.5", "A13", "A14", "A26", "B9", "D2", "H2"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="unk",
+        make=make_unknown_failure_budget,
+        codes=("sampled",),
+        options=(Option(OptionKey.ATTEMPTS, ATTEMPTS, DEFAULT_ATTEMPTS),),
+        samples=True,
+    )
 
 # Retry when Codex gave up (v0.6.14 stage 3b; the plan's row: responseTooManyFailedAttempts with a
 # 5xx or no status, retried with a first wait of five minutes or more, twice at most). At P17 it takes
@@ -803,16 +809,19 @@ UNKNOWN_FAILURE_BUDGET = CapabilityDef(
 # continuations, and at known_failure ADMIT again. Core waits ten minutes, then 15 (ladder.py). It
 # departs from A14 (Codex giving up without a 429 is never retried), A26 and B9 (it reads Codex's code
 # and status), and stands on transient_classification. Ceilings: four a conversation, 24 a day.
-CODEX_GAVE_UP = CapabilityDef(
-    id="codex_gave_up",
-    points=frozenset({Point.ADMISSION, Point.GATES}),
-    revision=1,
-    departs_from=("A14", "A26", "B9"),
-    compat="transient_classification",
-    ceilings=Ceilings(per_day=24, per_conversation=4),
-    journal_prefix="gup",
-    make=make_codex_gave_up,
-)
+@cache
+def _codex_gave_up():
+    from .engine.admitted import make_codex_gave_up
+    return CapabilityDef(
+        id="codex_gave_up",
+        points=frozenset({Point.ADMISSION, Point.GATES}),
+        revision=1,
+        departs_from=("A14", "A26", "B9"),
+        compat="transient_classification",
+        ceilings=Ceilings(per_day=24, per_conversation=4),
+        journal_prefix="gup",
+        make=make_codex_gave_up,
+    )
 
 # Retry a sign-in failure after proof (v0.6.14 stage 3b; the plan's row: retried once when a usage read
 # succeeds; once a failure, twice in 24 hours, stopping at the second failure; auth.json and the way of
@@ -823,16 +832,19 @@ CODEX_GAVE_UP = CapabilityDef(
 # in, and core ends the record unsent a day on the clock after the failure (ladder.py). It departs
 # from 0.5 (sign-in failures are never retried), A14 (401 and 403 are never retried) and A26, and
 # stands on usage_probe - the usage read is its proof. Ceilings: two a conversation and four a day.
-SIGN_IN_RETRY = CapabilityDef(
-    id="sign_in_retry",
-    points=frozenset({Point.ADMISSION, Point.GATES}),
-    revision=1,
-    departs_from=("0.5", "A14", "A26"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=4, per_conversation=2),
-    journal_prefix="sgn",
-    make=make_sign_in_retry,
-)
+@cache
+def _sign_in_retry():
+    from .engine.admitted import make_sign_in_retry
+    return CapabilityDef(
+        id="sign_in_retry",
+        points=frozenset({Point.ADMISSION, Point.GATES}),
+        revision=1,
+        departs_from=("0.5", "A14", "A26"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=4, per_conversation=2),
+        journal_prefix="sgn",
+        make=make_sign_in_retry,
+    )
 
 # Use a reset credit when the limit a person picked is reached (v0.6.14, the owner's request of 2026-10-05; the
 # plan's row "reset credits"): a person picks an occasion - the next 5-hour limit, a later one, the weekly one - and
@@ -847,19 +859,22 @@ SIGN_IN_RETRY = CapabilityDef(
 # unmeasured, it asks first and stays on). A spend whose result cannot be known turns
 # it off, as a send it paid for gone submission_unknown does (K7). Ceilings: the early looks it causes, five a
 # conversation, 24 a day. It comes before early_reset, whose hold lets go of a look it made (not_taken).
-RESET_CREDIT = CapabilityDef(
-    id="reset_credit",
-    points=frozenset({Point.TICK, Point.SCHEDULE}),
-    revision=1,
-    departs_from=("A12", "B3", "B4", "B10", "C4", "C9"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="credit",
-    make=make_reset_credit,
-    codes=("hit", "spent", "nothing", "no_credit", "asked", "lapsed", "unknown", "gap", "gone"),
-    measurements=(Measurement.MU, Measurement.MN),
-    narrowed_by=(Measurement.MR,),
-)
+@cache
+def _reset_credit():
+    from .engine.credits import make as make_reset_credit
+    return CapabilityDef(
+        id="reset_credit",
+        points=frozenset({Point.TICK, Point.SCHEDULE}),
+        revision=1,
+        departs_from=("A12", "B3", "B4", "B10", "C4", "C9"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="credit",
+        make=make_reset_credit,
+        codes=("hit", "spent", "nothing", "no_credit", "asked", "lapsed", "unknown", "gap", "gone"),
+        measurements=(Measurement.MU, Measurement.MN),
+        narrowed_by=(Measurement.MR,),
+    )
 
 # A message of a person's own when the window they picked resets (v0.6.14, the owner's request of 2026-10-06; the
 # plan's row "at the next reset", pulled forward from 3c): a person writes it in the Dashboard for one conversation
@@ -874,20 +889,23 @@ RESET_CREDIT = CapabilityDef(
 # sent), H4 (a Pause does not take back one already queued) and H6 (Cancel no longer reaches one being sent); its
 # reads are core's own method, so not B4. It stands on exact_thread_recovery and rests on MU. One that cannot be
 # proven to have arrived a day after it was sent turns it off (K7). Ceilings: four a conversation, 20 a day.
-RESET_MESSAGE = CapabilityDef(
-    id="reset_message",
-    points=frozenset({Point.TICK, Point.RECORDS, Point.GATES}),
-    # Revision 2 (v0.6.15-beta): a Pause takes back a message Codex already holds and cancels it (core's
-    # engine/plugrecords.py), which its statement's H4 now says.
-    revision=2,
-    departs_from=("A8", "A17", "A26", "C4", "C9", "D2", "H4", "H6"),
-    compat="exact_thread_recovery",
-    ceilings=Ceilings(per_day=20, per_conversation=4),
-    journal_prefix="resetmsg",
-    make=make_reset_message,
-    codes=("due", "sent", "delivered", "unknown", "expired", "not_started", "gap", "gone"),
-    measurements=(Measurement.MU,),
-)
+@cache
+def _reset_message():
+    from .engine.resetmessage import make as make_reset_message
+    return CapabilityDef(
+        id="reset_message",
+        points=frozenset({Point.TICK, Point.RECORDS, Point.GATES}),
+        # Revision 2 (v0.6.15-beta): a Pause takes back a message Codex already holds and cancels it (core's
+        # engine/plugrecords.py), which its statement's H4 now says.
+        revision=2,
+        departs_from=("A8", "A17", "A26", "C4", "C9", "D2", "H4", "H6"),
+        compat="exact_thread_recovery",
+        ceilings=Ceilings(per_day=20, per_conversation=4),
+        journal_prefix="resetmsg",
+        make=make_reset_message,
+        codes=("due", "sent", "delivered", "unknown", "expired", "not_started", "gap", "gone"),
+        measurements=(Measurement.MU,),
+    )
 
 # Notice a usage limit that lifts early (v0.6.14 stage 3b; the plan's row: continue at once when usage
 # frees up before the time given; two checks at least five minutes apart; only while a record waits for
@@ -899,17 +917,20 @@ RESET_MESSAGE = CapabilityDef(
 # leaves the record as it was. It departs from A12 (never before the real reset time) and C9 (usage is
 # read only when a recovery is due), and stands on usage_probe. Its words: `probed` for a first early
 # yes, `lifted` for the second. Ceilings: five a conversation, 24 a day.
-EARLY_RESET = CapabilityDef(
-    id="early_reset",
-    points=frozenset({Point.SCHEDULE, Point.GATES}),
-    revision=1,
-    departs_from=("A12", "C9"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="erl",
-    make=make_early_reset,
-    codes=("probed", "lifted"),
-)
+@cache
+def _early_reset():
+    from .engine.earlyreset import make as make_early_reset
+    return CapabilityDef(
+        id="early_reset",
+        points=frozenset({Point.SCHEDULE, Point.GATES}),
+        revision=1,
+        departs_from=("A12", "C9"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="erl",
+        make=make_early_reset,
+        codes=("probed", "lifted"),
+    )
 
 # Once more when unsure (v0.6.14 stage 3b; the plan's row: when a delivery is uncertain, send it once
 # more with the same words and the same marker - no marker in the history or the queue, no wait, a
@@ -924,17 +945,20 @@ EARLY_RESET = CapabilityDef(
 # submission), and stands on recovery_turn_tracking - the history, queue and projection tables its
 # proof reads. A resend of its found twice turns it off, kept on or not. Ceilings: four a conversation,
 # twelve a day.
-ONCE_MORE = CapabilityDef(
-    id="once_more_when_unsure",
-    points=frozenset({Point.SCHEDULE}),
-    revision=1,
-    departs_from=("0.2", "A6", "E2", "H2"),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=12, per_conversation=4),
-    journal_prefix="oncemore",
-    make=make_once_more,
-    resends=True,
-)
+@cache
+def _once_more():
+    from .engine.oncemore import make as make_once_more
+    return CapabilityDef(
+        id="once_more_when_unsure",
+        points=frozenset({Point.SCHEDULE}),
+        revision=1,
+        departs_from=("0.2", "A6", "E2", "H2"),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=12, per_conversation=4),
+        journal_prefix="oncemore",
+        make=make_once_more,
+        resends=True,
+    )
 
 # Send now (v0.6.14 stage 3b; the plan's row: skip the schedule, the cooldown and the attempt budget and
 # go at once; the Dashboard's alone; consent, compatibility, ownership, identity, the daily cap, loading,
@@ -947,17 +971,20 @@ ONCE_MORE = CapabilityDef(
 # stops a recovery) and H2 (nothing can force a send), and stands on exact_thread_recovery - the official
 # Codex and its queue flags every send rests on. Its word: `requested`, a person's request. Ceilings: core's
 # five a conversation a day, 48 a day in all.
-SEND_NOW = CapabilityDef(
-    id="send_now",
-    points=frozenset({Point.SCHEDULE}),
-    revision=1,
-    departs_from=("A8", "A20", "A21", "H2"),
-    compat="exact_thread_recovery",
-    ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="sendnow",
-    make=make_send_now,
-    codes=("requested",),
-)
+@cache
+def _send_now():
+    from .control.sendnow import make as make_send_now
+    return CapabilityDef(
+        id="send_now",
+        points=frozenset({Point.SCHEDULE}),
+        revision=1,
+        departs_from=("A8", "A20", "A21", "H2"),
+        compat="exact_thread_recovery",
+        ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="sendnow",
+        make=make_send_now,
+        codes=("requested",),
+    )
 
 # Several conversations at once (v0.6.15-beta; the plan's row: parallel processing across conversations). At P12 it
 # answers how many sends may wait for their receipts at once - the Workers option, 2 by default, 2 at most until MQ
@@ -967,18 +994,23 @@ SEND_NOW = CapabilityDef(
 # under one lock) - and keeps A19's one continuation in flight per conversation - and stands on exact_thread_recovery.
 # MQ only narrows it (`narrowed_by`, v0.6.20): failed or unmeasured, two workers at most, and it stays on.
 # Ceilings: core's five a conversation a day, 96 a day in all.
-PARALLEL_DISPATCH = CapabilityDef(
-    id="parallel_dispatch",
-    points=frozenset({Point.CONCURRENCY}),
-    revision=1,
-    departs_from=("0.5", "A19"),
-    compat="exact_thread_recovery",
-    ceilings=Ceilings(per_day=96, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="par",
-    make=make_parallel,
-    options=(Option(OptionKey.WORKERS, WORKERS, DEFAULT_WORKERS),),
-    narrowed_by=(Measurement.MQ,),
-)
+@cache
+def _parallel_dispatch():
+    from .engine.parallel import DEFAULT_WORKERS
+    from .engine.parallel import WORKERS
+    from .engine.parallel import make as make_parallel
+    return CapabilityDef(
+        id="parallel_dispatch",
+        points=frozenset({Point.CONCURRENCY}),
+        revision=1,
+        departs_from=("0.5", "A19"),
+        compat="exact_thread_recovery",
+        ceilings=Ceilings(per_day=96, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="par",
+        make=make_parallel,
+        options=(Option(OptionKey.WORKERS, WORKERS, DEFAULT_WORKERS),),
+        narrowed_by=(Measurement.MQ,),
+    )
 
 # The prompt queue (v0.6.15-beta; the plan's item 7, on reset_message's way). A person queues messages of their own
 # for one conversation in the Dashboard - after the turn now running, at a time, or every day or week from a time, 30
@@ -995,18 +1027,21 @@ PARALLEL_DISPATCH = CapabilityDef(
 # pictures, kept as the product's own copies until it is delivered (images.py); one with pictures goes by this
 # capability's own channel at P5 - thread/queue/add, words then localImage items - and is proven by its client id at P15,
 # with no marker, so its statement names A2, A4, B3 and B4 too. A message with no pictures goes as before.
-PROMPT_QUEUE = CapabilityDef(
-    id="prompt_queue",
-    points=frozenset({Point.RECORDS, Point.SENDER, Point.DELIVERY}),
-    revision=3,
-    departs_from=("A2", "A4", "A8", "A17", "A26", "A27", "B3", "B4", "C4", "D2", "H4", "H6"),
-    compat="exact_thread_recovery",
-    ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="queue",
-    make=make_prompt_queue,
-    codes=("due", "sent", "delivered", "unknown", "expired", "missed", "held", "superseded"),
-    narrowed_by=(Measurement.MT,),
-)
+@cache
+def _prompt_queue():
+    from .engine.promptqueue import make as make_prompt_queue
+    return CapabilityDef(
+        id="prompt_queue",
+        points=frozenset({Point.RECORDS, Point.SENDER, Point.DELIVERY}),
+        revision=3,
+        departs_from=("A2", "A4", "A8", "A17", "A26", "A27", "B3", "B4", "C4", "D2", "H4", "H6"),
+        compat="exact_thread_recovery",
+        ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="queue",
+        make=make_prompt_queue,
+        codes=("due", "sent", "delivered", "unknown", "expired", "missed", "held", "superseded"),
+        narrowed_by=(Measurement.MT,),
+    )
 
 # Steer the running turn (v0.6.20, issue #50 item 2; the owner's decision of 2026-10-29, "경고와 함께 만들기"). A person
 # writes a line in the prompt queue's editor, choosing Now, into the turn that is running (steer) as its When; the
@@ -1025,20 +1060,23 @@ PROMPT_QUEUE = CapabilityDef(
 # needs the prompt queue, whose editor is where it is written, and stands on loaded_state_detection; its route rests on
 # MIPC and MSTEER2 - a failed MSTEER2 would be the warning its statement shows and the person confirms. Ceilings: 60 a
 # conversation and 120 a day, the request's own caps (A20 departed).
-STEER_SEND = CapabilityDef(
-    id="steer_send",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("A1", "A2", "A4", "A8", "A17", "A20", "A26", "B3", "D2", "H2", "H6"),
-    compat="loaded_state_detection",
-    ceilings=Ceilings(per_day=120, per_conversation=60),
-    journal_prefix="steer",
-    make=make_steer_send,
-    codes=("accepted", "unconfirmed", "refused"),
-    measurements=(Measurement.MIPC, Measurement.MSTEER2),
-    requires=("prompt_queue",),
-    sends=True,
-)
+@cache
+def _steer_send():
+    from .engine.steer import make as make_steer_send
+    return CapabilityDef(
+        id="steer_send",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("A1", "A2", "A4", "A8", "A17", "A20", "A26", "B3", "D2", "H2", "H6"),
+        compat="loaded_state_detection",
+        ceilings=Ceilings(per_day=120, per_conversation=60),
+        journal_prefix="steer",
+        make=make_steer_send,
+        codes=("accepted", "unconfirmed", "refused"),
+        measurements=(Measurement.MIPC, Measurement.MSTEER2),
+        requires=("prompt_queue",),
+        sends=True,
+    )
 
 # Empty-response recovery (v0.6.15-beta; the plan's item 3). At P8, at most once a minute, it looks at the
 # conversations with a turn completed in the last hour: one switched on whose latest turn Codex completed with no
@@ -1049,18 +1087,21 @@ STEER_SEND = CapabilityDef(
 # from 0.5 (a completed turn is no failure), A13 (only classified failures) and A26 (words of its own), and stands on
 # outcome_observation, the history its kinds are read from. Its route rests on ME. Ceilings: four a conversation, 24
 # a day.
-EMPTY_RESPONSE = CapabilityDef(
-    id="empty_response",
-    points=frozenset({Point.TICK, Point.RECORDS}),
-    revision=1,
-    departs_from=("0.5", "A13", "A26"),
-    compat="outcome_observation",
-    ceilings=Ceilings(per_day=24, per_conversation=4),
-    journal_prefix="empty",
-    make=make_empty_response,
-    codes=("found", "goal_left", "chain_spent", "sent", "delivered", "unknown", "superseded"),
-    measurements=(Measurement.ME,),
-)
+@cache
+def _empty_response():
+    from .engine.emptyreply import make as make_empty_response
+    return CapabilityDef(
+        id="empty_response",
+        points=frozenset({Point.TICK, Point.RECORDS}),
+        revision=1,
+        departs_from=("0.5", "A13", "A26"),
+        compat="outcome_observation",
+        ceilings=Ceilings(per_day=24, per_conversation=4),
+        journal_prefix="empty",
+        make=make_empty_response,
+        codes=("found", "goal_left", "chain_spent", "sent", "delivered", "unknown", "superseded"),
+        measurements=(Measurement.ME,),
+    )
 
 # Subagent recovery through the parent (v0.6.15-beta; the plan's item 5). At P4, for a core continuation of a parent
 # whose subagents stopped on a failure, it adds one line a subagent, at most five, in fixed words with only the
@@ -1070,18 +1111,21 @@ EMPTY_RESPONSE = CapabilityDef(
 # are never detected or recovered) and A26 (words of its own), and stands on thread_eligibility, which conversations
 # are a person's own. Its 5b rests on MS, which only narrows it (`narrowed_by`, v0.6.20): failed or unmeasured, 5a
 # alone runs and it stays on. Ceilings: five a conversation, 24 a day.
-SUBAGENT_PARENT = CapabilityDef(
-    id="subagent_parent",
-    points=frozenset({Point.TEXT, Point.TICK, Point.RECORDS}),
-    revision=1,
-    departs_from=("0.5", "A15", "A26"),
-    compat="thread_eligibility",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="sub",
-    make=make_subagent_parent,
-    codes=("told", "followed_up", "sent", "delivered", "unknown", "superseded"),
-    narrowed_by=(Measurement.MS,),
-)
+@cache
+def _subagent_parent():
+    from .engine.subagent import make as make_subagent_parent
+    return CapabilityDef(
+        id="subagent_parent",
+        points=frozenset({Point.TEXT, Point.TICK, Point.RECORDS}),
+        revision=1,
+        departs_from=("0.5", "A15", "A26"),
+        compat="thread_eligibility",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="sub",
+        make=make_subagent_parent,
+        codes=("told", "followed_up", "sent", "delivered", "unknown", "superseded"),
+        narrowed_by=(Measurement.MS,),
+    )
 
 # Keep going (v0.6.15-beta; the plan's item 6). A person picks conversations in the Dashboard, each with a count of 1
 # to 10; at P8, at most once a minute, a picked conversation whose latest turn ended well and that has been idle a
@@ -1091,18 +1135,21 @@ SUBAGENT_PARENT = CapabilityDef(
 # three at most are sent. It departs from A13 (only failures are recovered), A26 (words of its own) and B9 (a plan's
 # step statuses are read from an item's content), and stands on outcome_observation. MK only narrows it (`narrowed_by`,
 # v0.6.20): failed or unmeasured, three at most, and it stays on. Ceilings: core's five a conversation, 48 a day.
-KEEP_GOING = CapabilityDef(
-    id="keep_going",
-    points=frozenset({Point.TICK, Point.RECORDS}),
-    revision=1,
-    departs_from=("A13", "A26", "B9"),
-    compat="outcome_observation",
-    ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="keep",
-    make=make_keep_going,
-    codes=("found", "stopped", "sent", "delivered", "unknown", "superseded"),
-    narrowed_by=(Measurement.MK,),
-)
+@cache
+def _keep_going():
+    from .engine.keepgoing import make as make_keep_going
+    return CapabilityDef(
+        id="keep_going",
+        points=frozenset({Point.TICK, Point.RECORDS}),
+        revision=1,
+        departs_from=("A13", "A26", "B9"),
+        compat="outcome_observation",
+        ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="keep",
+        make=make_keep_going,
+        codes=("found", "stopped", "sent", "delivered", "unknown", "superseded"),
+        narrowed_by=(Measurement.MK,),
+    )
 
 # Recover every conversation but Codex's own (v0.6.16-beta.3; users asked, the owner's plan of 2026-10-13). At P19 it
 # answers EVERY_DESKTOP, and core takes up every desktop conversation of the app but the kinds Codex makes for itself
@@ -1115,16 +1162,19 @@ KEEP_GOING = CapabilityDef(
 # line it is judged by - and rests on no measurement. It sends nothing itself: what it takes up is core's recovery, under
 # core's own limits, so its ceilings are the schema's floor and never bind. Turned off, the waiting records only it took
 # up are cancelled by core (session_kind_off, v0.6.20), as other_sessions' are.
-EVERY_CONVERSATION = CapabilityDef(
-    id="every_conversation",
-    points=frozenset({Point.ELIGIBILITY}),
-    revision=1,
-    departs_from=("A15",),
-    compat="thread_eligibility",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="every",
-    make=make_every_conversation,
-)
+@cache
+def _every_conversation():
+    from .engine.everyconversation import make as make_every_conversation
+    return CapabilityDef(
+        id="every_conversation",
+        points=frozenset({Point.ELIGIBILITY}),
+        revision=1,
+        departs_from=("A15",),
+        compat="thread_eligibility",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="every",
+        make=make_every_conversation,
+    )
 
 # The usage meter (v0.6.16-beta.3, issue #29; the v0.6.11 design's "Live usage meter"). At P8, while the Codex app
 # runs, it reads usage on its own every POLL_MINUTES (5 to 60, 15 by default) through one finite session that asks
@@ -1135,23 +1185,34 @@ EVERY_CONVERSATION = CapabilityDef(
 # read when no recovery is due), stands on usage_probe and rests on MU. It sends nothing: its ceilings are the
 # schema's floor and never bind, as start_with_codex's. Wrap up near a limit and Pause near a limit require it.
 # Its two window switches decide only its warnings (v0.6.16 final): each of the other two has a pair of its own.
-USAGE_METER = CapabilityDef(
-    id="usage_meter",
-    points=frozenset({Point.TICK}),
-    revision=2,
-    departs_from=("C4", "C9"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="meter",
-    make=make_meter,
-    codes=("read", "unreadable", "warned", "app_closed", "unmatched", "no_engine"),
-    measurements=(Measurement.MU,),
-    options=(Option(OptionKey.POLL_MINUTES, POLL_CHOICES, DEFAULT_POLL, custom=POLL_RANGE),
-             Option(OptionKey.WARN_FIVE_HOUR, PERCENTS, DEFAULT_WARN, custom=PERCENT_RANGE),
-             Option(OptionKey.WARN_WEEKLY, PERCENTS, DEFAULT_WARN, custom=PERCENT_RANGE),
-             Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
-             Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
-)
+@cache
+def _usage_meter():
+    from .engine.usage import DEFAULT_POLL
+    from .engine.usage import DEFAULT_WARN
+    from .engine.usage import ON
+    from .engine.usage import PERCENTS
+    from .engine.usage import PERCENT_RANGE
+    from .engine.usage import POLL_CHOICES
+    from .engine.usage import POLL_RANGE
+    from .engine.usage import SWITCH
+    from .engine.usage import make_meter
+    return CapabilityDef(
+        id="usage_meter",
+        points=frozenset({Point.TICK}),
+        revision=2,
+        departs_from=("C4", "C9"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="meter",
+        make=make_meter,
+        codes=("read", "unreadable", "warned", "app_closed", "unmatched", "no_engine"),
+        measurements=(Measurement.MU,),
+        options=(Option(OptionKey.POLL_MINUTES, POLL_CHOICES, DEFAULT_POLL, custom=POLL_RANGE),
+                 Option(OptionKey.WARN_FIVE_HOUR, PERCENTS, DEFAULT_WARN, custom=PERCENT_RANGE),
+                 Option(OptionKey.WARN_WEEKLY, PERCENTS, DEFAULT_WARN, custom=PERCENT_RANGE),
+                 Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
+                 Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
+    )
 
 # Wrap up near a limit (v0.6.16-beta.3, issue #29; the v0.6.11 design's "Near-limit wrap-up nudge"). At P8, when the
 # meter's reading of the five-hour or the weekly window is at the person's wrap-up percentage (90 by default, each its
@@ -1162,30 +1223,41 @@ USAGE_METER = CapabilityDef(
 # A13 (no failure is recovered) and A26 (words of its own), stands on exact_thread_recovery, the queue every send
 # rests on, and rests on MT (a message queued while a turn runs is delivered after it). It requires the meter.
 # Ceilings: four a conversation (both windows), 24 a day.
-USAGE_WRAP_UP = CapabilityDef(
-    id="usage_wrap_up",
-    points=frozenset({Point.TICK, Point.RECORDS}),
-    revision=2,
-    departs_from=("A13", "A26"),
-    compat="exact_thread_recovery",
-    ceilings=Ceilings(per_day=24, per_conversation=4),
-    journal_prefix="wrap",
-    make=make_wrap_up,
-    codes=("found", "sent", "delivered", "unknown", "superseded", "continued"),
-    measurements=(Measurement.MT,),
-    options=(Option(OptionKey.WRAP_FIVE_HOUR, PERCENTS, DEFAULT_WRAP, custom=PERCENT_RANGE),
-             Option(OptionKey.WRAP_WEEKLY, PERCENTS, DEFAULT_WRAP, custom=PERCENT_RANGE),
-             Option(OptionKey.STOP_WORDS_FIVE_HOUR, PERCENTS, DEFAULT_STOP_WORDS, custom=PERCENT_RANGE),
-             Option(OptionKey.STOP_WORDS_WEEKLY, PERCENTS, DEFAULT_STOP_WORDS, custom=PERCENT_RANGE),
-             Option(OptionKey.WRAP_STYLE, STYLES, DEFAULT_STYLE),
-             Option(OptionKey.WRAP_RESET_TIME, SWITCH, ON),
-             Option(OptionKey.WRAP_AFTER_RESET, SWITCH, ON),
-             # v0.6.16 final: the windows it acts on, its own pair (the meter's pair decided for all three before).
-             Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
-             Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
-    wordings=(WordingKey.WRAP_CUSTOM_FIVE_HOUR, WordingKey.WRAP_CUSTOM_WEEKLY),
-    requires=("usage_meter",),
-)
+@cache
+def _usage_wrap_up():
+    from .engine.usage import DEFAULT_STOP_WORDS
+    from .engine.usage import DEFAULT_STYLE
+    from .engine.usage import DEFAULT_WRAP
+    from .engine.usage import ON
+    from .engine.usage import PERCENTS
+    from .engine.usage import PERCENT_RANGE
+    from .engine.usage import STYLES
+    from .engine.usage import SWITCH
+    from .engine.usage import make_wrap_up
+    return CapabilityDef(
+        id="usage_wrap_up",
+        points=frozenset({Point.TICK, Point.RECORDS}),
+        revision=2,
+        departs_from=("A13", "A26"),
+        compat="exact_thread_recovery",
+        ceilings=Ceilings(per_day=24, per_conversation=4),
+        journal_prefix="wrap",
+        make=make_wrap_up,
+        codes=("found", "sent", "delivered", "unknown", "superseded", "continued"),
+        measurements=(Measurement.MT,),
+        options=(Option(OptionKey.WRAP_FIVE_HOUR, PERCENTS, DEFAULT_WRAP, custom=PERCENT_RANGE),
+                 Option(OptionKey.WRAP_WEEKLY, PERCENTS, DEFAULT_WRAP, custom=PERCENT_RANGE),
+                 Option(OptionKey.STOP_WORDS_FIVE_HOUR, PERCENTS, DEFAULT_STOP_WORDS, custom=PERCENT_RANGE),
+                 Option(OptionKey.STOP_WORDS_WEEKLY, PERCENTS, DEFAULT_STOP_WORDS, custom=PERCENT_RANGE),
+                 Option(OptionKey.WRAP_STYLE, STYLES, DEFAULT_STYLE),
+                 Option(OptionKey.WRAP_RESET_TIME, SWITCH, ON),
+                 Option(OptionKey.WRAP_AFTER_RESET, SWITCH, ON),
+                 # v0.6.16 final: the windows it acts on, its own pair (the meter's pair decided for all three before).
+                 Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
+                 Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
+        wordings=(WordingKey.WRAP_CUSTOM_FIVE_HOUR, WordingKey.WRAP_CUSTOM_WEEKLY),
+        requires=("usage_meter",),
+    )
 
 # Stop near a limit (v0.6.16-beta.4, item (h); Pause near a limit in v0.6.16-beta.3). At P8, when the meter's reading of
 # a window switched on is at the person's stop percentage (97 by default, each its own), the window is marked held until
@@ -1199,26 +1271,34 @@ USAGE_WRAP_UP = CapabilityDef(
 # the schema's floor: its stops and continuations are IPC writes, not the ledger's sends, so no ceiling binds them
 # (`sends` False, the v0.6.23 second round's R3) - what does is one stop and one continuation a conversation a window,
 # which the Advanced page says in place of the day's numbers. It requires the meter.
-USAGE_PAUSE = CapabilityDef(
-    id="usage_pause",
-    points=frozenset({Point.GATES, Point.TICK}),
-    revision=2,
-    departs_from=("A2", "B3", "C9", "H6"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    sends=False,
-    journal_prefix="pause",
-    make=make_pause,
-    codes=("paused", "resumed", "stopped", "not_stopped", "stop_unconfirmed", "held", "resume_unproven", "continued",
-           "not_continued", "message_instead"),
-    measurements=(Measurement.MU, Measurement.MIPC),
-    options=(Option(OptionKey.PAUSE_FIVE_HOUR, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
-             Option(OptionKey.PAUSE_WEEKLY, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
-             # v0.6.16 final: the windows it acts on, its own pair, as the wrap-up's.
-             Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
-             Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
-    requires=("usage_meter",),
-)
+@cache
+def _usage_pause():
+    from .engine.usage import DEFAULT_PAUSE
+    from .engine.usage import ON
+    from .engine.usage import PERCENTS
+    from .engine.usage import PERCENT_RANGE
+    from .engine.usage import SWITCH
+    from .engine.usage import make_pause
+    return CapabilityDef(
+        id="usage_pause",
+        points=frozenset({Point.GATES, Point.TICK}),
+        revision=2,
+        departs_from=("A2", "B3", "C9", "H6"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        sends=False,
+        journal_prefix="pause",
+        make=make_pause,
+        codes=("paused", "resumed", "stopped", "not_stopped", "stop_unconfirmed", "held", "resume_unproven", "continued",
+               "not_continued", "message_instead"),
+        measurements=(Measurement.MU, Measurement.MIPC),
+        options=(Option(OptionKey.PAUSE_FIVE_HOUR, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
+                 Option(OptionKey.PAUSE_WEEKLY, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
+                 # v0.6.16 final: the windows it acts on, its own pair, as the wrap-up's.
+                 Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
+                 Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
+        requires=("usage_meter",),
+    )
 
 # A weekly update check while idle (v0.6.18, the owner's list of 2026-10-21). At P8, at most once in seven days and only
 # while core holds no recovery waiting, being sent or watched, it starts the very check the Dashboard's Check for updates
@@ -1232,17 +1312,20 @@ USAGE_PAUSE = CapabilityDef(
 # from the watcher). It sends nothing to Codex and reads nothing of it; it stands on engine_present, the installation
 # every recovery stands on, so a Codex the product cannot find holds it with them. Its ceilings are the schema's
 # floor and never bind.
-IDLE_UPDATE_CHECK = CapabilityDef(
-    id="idle_update_check",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("C4", "C5", "C7"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="update",
-    make=make_idle_update_check,
-    codes=("checked", "offered", "unanswered"),
-)
+@cache
+def _idle_update_check():
+    from .engine.updatecheck import make as make_idle_update_check
+    return CapabilityDef(
+        id="idle_update_check",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("C4", "C5", "C7"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="update",
+        make=make_idle_update_check,
+        codes=("checked", "offered", "unanswered"),
+    )
 
 # Usage and token analytics (v0.6.20, plans/v0619-design/D-analytics.md). At P8, at most every ten minutes and only as
 # the tick's errand, it reads what the watched Codex homes' rollouts added since its last pass - the four numbers of each
@@ -1258,21 +1341,26 @@ IDLE_UPDATE_CHECK = CapabilityDef(
 # chooses); stands on usage_probe, as the meter it requires, and rests on MU; MTOK only narrows it (`narrowed_by`,
 # v0.6.20) - failed, the lifetime totals alone, and it stays on. No gate reads any of it, and it
 # sends nothing: its ceilings are the schema's floor and never bind.
-USAGE_ANALYTICS = CapabilityDef(
-    id="usage_analytics",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("B6", "C4", "C9", "D2", "F3"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="analytic",
-    make=make_usage_analytics,
-    codes=("ingested", "capped", "unreadable"),
-    measurements=(Measurement.MU,),
-    narrowed_by=(Measurement.MTOK,),
-    options=(Option(OptionKey.ANALYTICS_DAYS, ANALYTICS_DAYS, ANALYTICS_DEFAULT_DAYS),),
-    requires=("usage_meter",),
-)
+@cache
+def _usage_analytics():
+    from .engine.analytics import DAYS as ANALYTICS_DAYS
+    from .engine.analytics import DEFAULT_DAYS as ANALYTICS_DEFAULT_DAYS
+    from .engine.analytics import make as make_usage_analytics
+    return CapabilityDef(
+        id="usage_analytics",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("B6", "C4", "C9", "D2", "F3"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="analytic",
+        make=make_usage_analytics,
+        codes=("ingested", "capped", "unreadable"),
+        measurements=(Measurement.MU,),
+        narrowed_by=(Measurement.MTOK,),
+        options=(Option(OptionKey.ANALYTICS_DAYS, ANALYTICS_DAYS, ANALYTICS_DEFAULT_DAYS),),
+        requires=("usage_meter",),
+    )
 
 # Sleep, hibernate or shut down after tasks a person picked (v0.6.20, Discussion #57, the owner's decision of 2026-11-01;
 # plans/v0621-watch-power-design.md). A person picks conversations whose turn runs now on its card and arms core's own
@@ -1286,16 +1374,19 @@ USAGE_ANALYTICS = CapabilityDef(
 # keeps everything else of H14, B16 and A28 as amended. It sends nothing to Codex and stands on recovery_turn_tracking -
 # the history its turns are read from; its ceilings are the schema's floor and never bind. Turning it off turns a tasks
 # arming off with it (arming.py).
-POWER_AFTER_TASKS = CapabilityDef(
-    id="power_after_tasks",
-    points=frozenset({Point.POWER}),
-    revision=1,
-    departs_from=("H14",),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="pwrtask",
-    make=make_power_after_tasks,
-)
+@cache
+def _power_after_tasks():
+    from .engine.powertasks import make as make_power_after_tasks
+    return CapabilityDef(
+        id="power_after_tasks",
+        points=frozenset({Point.POWER}),
+        revision=1,
+        departs_from=("H14",),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="pwrtask",
+        make=make_power_after_tasks,
+    )
 
 # Switch the Codex account (v0.6.20, plans/v0619-design/D-account.md): its card in the Dashboard shows the account this
 # PC is signed in to - its plan and a masked address, read by account/read in the Dashboard's process and never stored -
@@ -1330,22 +1421,25 @@ POWER_AFTER_TASKS = CapabilityDef(
 # (control/autoswitch.switch, the automatic switch's own switch, after the window asks). So it now keeps encrypted copies
 # of Codex's sign-in file and writes it: B2, B3 and D2 for them, and its statement says what it keeps, where, who can
 # open it and how to delete it. A person reads it again before it is on again; a kept-on row gets a notice.
-ACCOUNT_SWITCH = CapabilityDef(
-    id="account_switch",
-    points=frozenset({Point.TICK}),
-    revision=3,
-    departs_from=("B2", "B3", "B4", "B10", "B11", "C4", "C9", "D2", "E8", "F6", "H7"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="account",
-    make=make_account_switch,
-    codes=("changed", "held", "switch_asked", "signed_in", "not_signed_in", "switch_failed", "restart_asked",
-           "codex_closed", "codex_ended", "restarted", "restart_not_needed", "restart_failed",
-           # v0.6.22 final: Switch to this account, journalled here where the automatic switch is not in the runtime.
-           "manual_switched", "manual_not_finished", "manual_not_done"),
-    measurements=(Measurement.MA,),
-    narrowed_by=(Measurement.MALR,),
-)
+@cache
+def _account_switch():
+    from .engine.account import make as make_account_switch
+    return CapabilityDef(
+        id="account_switch",
+        points=frozenset({Point.TICK}),
+        revision=3,
+        departs_from=("B2", "B3", "B4", "B10", "B11", "C4", "C9", "D2", "E8", "F6", "H7"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="account",
+        make=make_account_switch,
+        codes=("changed", "held", "switch_asked", "signed_in", "not_signed_in", "switch_failed", "restart_asked",
+               "codex_closed", "codex_ended", "restarted", "restart_not_needed", "restart_failed",
+               # v0.6.22 final: Switch to this account, journalled here where the automatic switch is not in the runtime.
+               "manual_switched", "manual_not_finished", "manual_not_done"),
+        measurements=(Measurement.MA,),
+        narrowed_by=(Measurement.MALR,),
+    )
 
 # Wake this PC for a reset (v0.6.19, plans/v0619-design/D-watcher-ops.md B). At P8 it finds the earliest time something
 # waits for - core's waiting usage-limit records, the reset actions' pending rules, the forced stop's held window, and
@@ -1360,19 +1454,24 @@ ACCOUNT_SWITCH = CapabilityDef(
 # codex-cli 0.167.0-alpha.3.2 (2026-11-08: the timer fired, the PC left Modern Standby only at a mouse move six minutes later), so
 # its statement shows that as a warning; it is never withheld for it. It sends nothing to Codex and stands on
 # engine_present; its ceilings are the schema's floor and never bind.
-WAKE_FOR_RESET = CapabilityDef(
-    id="wake_for_reset",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("B16", "C4"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="wake",
-    make=make_wake_for_reset,
-    codes=("set", "cancelled", "not_allowed"),
-    measurements=(Measurement.MWAKE,),
-    options=(Option(OptionKey.WAKE_LEAD_MINUTES, WAKE_LEADS, WAKE_DEFAULT_LEAD),),
-)
+@cache
+def _wake_for_reset():
+    from .engine.wake import DEFAULT_LEAD as WAKE_DEFAULT_LEAD
+    from .engine.wake import LEADS as WAKE_LEADS
+    from .engine.wake import make as make_wake_for_reset
+    return CapabilityDef(
+        id="wake_for_reset",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("B16", "C4"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="wake",
+        make=make_wake_for_reset,
+        codes=("set", "cancelled", "not_allowed"),
+        measurements=(Measurement.MWAKE,),
+        options=(Option(OptionKey.WAKE_LEAD_MINUTES, WAKE_LEADS, WAKE_DEFAULT_LEAD),),
+    )
 
 # Send notices to your phone or inbox (v0.6.20, plans/v0619-design/D-courier.md): at P20 a notice core raises is mapped
 # to a closed event and, for the events a person picked and each channel they switched on and saved - ntfy, a webhook,
@@ -1385,38 +1484,50 @@ WAKE_FOR_RESET = CapabilityDef(
 # ones) and F8 (a second process while it runs). It keeps A1 - nothing it does reaches Codex - E11, never deciding or
 # delaying a recovery, and K5: paused, nothing is written or sent. It stands on engine_present as the update check does;
 # its ceilings are the schema's floor and never bind: it sends nothing to Codex.
-PUSH_NOTICES = CapabilityDef(
-    id="push_notices",
-    points=frozenset({Point.NOTICE, Point.TICK}),
-    revision=1,
-    departs_from=("C1", "C2", "C3", "C8", "D1", "D6", "F6", "F8"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="push",
-    make=make_push_notices,
-    codes=push_codes(),
-    options=(Option(OptionKey.PUSH_EVENTS, EVENT_CHOICES, DEFAULT_EVENTS),
-             Option(OptionKey.NTFY, PUSH_SWITCH, PUSH_SWITCH[1]), Option(OptionKey.WEBHOOK, PUSH_SWITCH, PUSH_SWITCH[1]),
-             Option(OptionKey.TELEGRAM, PUSH_SWITCH, PUSH_SWITCH[1]), Option(OptionKey.EMAIL, PUSH_SWITCH, PUSH_SWITCH[1])),
-)
+@cache
+def _push_notices():
+    from .engine.push import DEFAULT_EVENTS
+    from .engine.push import EVENT_CHOICES
+    from .engine.push import SWITCH as PUSH_SWITCH
+    from .engine.push import make as make_push_notices
+    from .courier.outbox import codes as push_codes
+    return CapabilityDef(
+        id="push_notices",
+        points=frozenset({Point.NOTICE, Point.TICK}),
+        revision=1,
+        departs_from=("C1", "C2", "C3", "C8", "D1", "D6", "F6", "F8"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="push",
+        make=make_push_notices,
+        codes=push_codes(),
+        options=(Option(OptionKey.PUSH_EVENTS, EVENT_CHOICES, DEFAULT_EVENTS),
+                 Option(OptionKey.NTFY, PUSH_SWITCH, PUSH_SWITCH[1]), Option(OptionKey.WEBHOOK, PUSH_SWITCH, PUSH_SWITCH[1]),
+                 Option(OptionKey.TELEGRAM, PUSH_SWITCH, PUSH_SWITCH[1]), Option(OptionKey.EMAIL, PUSH_SWITCH, PUSH_SWITCH[1])),
+    )
 
 # Show OpenAI's service status (v0.6.20, D-courier.md): while a recovery waits in a usage limit or a connection failure,
 # the courier reads status.openai.com's summary every 10, 30 or 60 minutes (the person's choice) and once when
 # the Dashboard opens, and keeps two words and a count (courier/feed.py); the Overview shows a line while it says degraded
 # or an outage. A word to show, never a gate's input. It departs from C1, C2, C3 (status.openai.com), C4 (it reads on its
 # own) and C8 (the page sees this PC's address); it keeps A1, E11 and K5 - paused, nothing is read.
-STATUS_FEED = CapabilityDef(
-    id="status_feed",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("C1", "C2", "C3", "C4", "C8"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="feed",
-    make=make_status_feed,
-    codes=("checked", "unknown", "refused"),
-    options=(Option(OptionKey.FEED_MINUTES, FEED_MINUTES, FEED_DEFAULT_MINUTES),),
-)
+@cache
+def _status_feed():
+    from .engine.feed import DEFAULT_MINUTES as FEED_DEFAULT_MINUTES
+    from .engine.feed import MINUTES as FEED_MINUTES
+    from .engine.feed import make as make_status_feed
+    return CapabilityDef(
+        id="status_feed",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("C1", "C2", "C3", "C4", "C8"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="feed",
+        make=make_status_feed,
+        codes=("checked", "unknown", "refused"),
+        options=(Option(OptionKey.FEED_MINUTES, FEED_MINUTES, FEED_DEFAULT_MINUTES),),
+    )
 
 # See your other PCs (v0.6.22, the owner's choice of 2026-11-05; plans/v0619-design/D-remote.md): at P8, at most every 5
 # minutes and on a thread of its own, this PC's status as statusfile holds it, with an alias and the edition, goes whole
@@ -1427,18 +1538,22 @@ STATUS_FEED = CapabilityDef(
 # floor and never bind: it sends nothing to Codex. Paused, P8 is not asked, so nothing is written or read by the watcher.
 # The folder may be a network share (the owner, 2026-11-07), each access to it waited on 5 seconds at most; the statement
 # said so before any release carried it, so its revision is still 1: no person has read another.
-FLEET_VIEW = CapabilityDef(
-    id="fleet_view",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("C4", "D1", "D2", "F3"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="fleet",
-    make=make_fleet_view,
-    codes=FLEET_CODES,
-    wordings=(WordingKey.FLEET_ALIAS, WordingKey.FLEET_FOLDER),
-)
+@cache
+def _fleet_view():
+    from .engine.fleet import CODES as FLEET_CODES
+    from .engine.fleet import make as make_fleet_view
+    return CapabilityDef(
+        id="fleet_view",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("C4", "D1", "D2", "F3"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="fleet",
+        make=make_fleet_view,
+        codes=FLEET_CODES,
+        wordings=(WordingKey.FLEET_ALIAS, WordingKey.FLEET_FOLDER),
+    )
 
 # Read this PC's status from a browser or a script (v0.6.22, the owner's word of 2026-11-05, "넣되 단계별로";
 # plans/v0619-design/D-remote.md). While it stands on, the watcher keeps one resident courier beside it (courier/resident.py,
@@ -1452,55 +1567,68 @@ FLEET_VIEW = CapabilityDef(
 # resident process), F6 (a process of its own besides the listed ones), D1 (state readable by whatever local program
 # holds the token) and C12 (the window's words reach a page a browser shows). It stands on engine_present as push_notices
 # does; its ceilings are the schema's floor and never bind: it sends nothing to Codex.
-LOCAL_API = CapabilityDef(
-    id="local_api",
-    points=frozenset({Point.TICK, Point.RESIDENT}),
-    revision=1,
-    departs_from=("C1", "C2", "B14", "F8", "F6", "D1", "C12"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="api",
-    make=make_local_api,
-    codes=API_CODES,
-    options=(Option(OptionKey.API_PORT, (API_DEFAULT_PORT,), API_DEFAULT_PORT, API_PORT_RANGE),),
-)
+@cache
+def _local_api():
+    from .engine.remote import API_CODES
+    from .engine.remote import DEFAULT_PORT as API_DEFAULT_PORT
+    from .engine.remote import PORT_RANGE as API_PORT_RANGE
+    from .engine.remote import make_local_api
+    return CapabilityDef(
+        id="local_api",
+        points=frozenset({Point.TICK, Point.RESIDENT}),
+        revision=1,
+        departs_from=("C1", "C2", "B14", "F8", "F6", "D1", "C12"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="api",
+        make=make_local_api,
+        codes=API_CODES,
+        options=(Option(OptionKey.API_PORT, (API_DEFAULT_PORT,), API_DEFAULT_PORT, API_PORT_RANGE),),
+    )
 
 # Let what holds the token pause and cancel (v0.6.22, D-remote.md): an action - core never asks it. While it stands on
 # beside local_api, the API also answers POST /pause, /resume-off (the same pause: there is no remote resume) and
 # /cancel/<N> against the list it was read on, through core's own control calls, each counted. Reduce-actions alone. It
 # departs from H3 (a surface beside the three that changes state) and H8 (no destructive hint: an HTTP route carries
 # none). It requires local_api.
-LOCAL_API_ACTIONS = CapabilityDef(
-    id="local_api_actions",
-    points=frozenset(),
-    revision=1,
-    departs_from=("H3", "H8"),
-    compat=None,
-    ceilings=None,
-    journal_prefix="apiact",
-    make=make_widening,
-    codes=API_ACTION_CODES,
-    requires=("local_api",),
-    kind=CapabilityKind.ACTION,
-)
+@cache
+def _local_api_actions():
+    from .engine.remote import API_ACTION_CODES
+    from .engine.remote import make_widening
+    return CapabilityDef(
+        id="local_api_actions",
+        points=frozenset(),
+        revision=1,
+        departs_from=("H3", "H8"),
+        compat=None,
+        ceilings=None,
+        journal_prefix="apiact",
+        make=make_widening,
+        codes=API_ACTION_CODES,
+        requires=("local_api",),
+        kind=CapabilityKind.ACTION,
+    )
 
 # Open the status server to the local network (v0.6.22, D-remote.md): an action - core never asks it. While it stands on
 # beside local_api, the resident binds to every network instead of 127.0.0.1 and takes a Host that is an IPv4 address with
 # its port; every other check stays. Windows asks about its firewall; the product never edits a rule. It departs from B14
 # (a listening socket, reachable from other devices), F8 (the resident process) and D1 (the status can reach whoever on the
 # network holds the token). It requires local_api.
-LOCAL_API_LAN = CapabilityDef(
-    id="local_api_lan",
-    points=frozenset(),
-    revision=1,
-    departs_from=("B14", "F8", "D1"),
-    compat=None,
-    ceilings=None,
-    journal_prefix="apilan",
-    make=make_widening,
-    requires=("local_api",),
-    kind=CapabilityKind.ACTION,
-)
+@cache
+def _local_api_lan():
+    from .engine.remote import make_widening
+    return CapabilityDef(
+        id="local_api_lan",
+        points=frozenset(),
+        revision=1,
+        departs_from=("B14", "F8", "D1"),
+        compat=None,
+        ceilings=None,
+        journal_prefix="apilan",
+        make=make_widening,
+        requires=("local_api",),
+        kind=CapabilityKind.ACTION,
+    )
 
 # Both declare they send nothing to Codex by answering at P22 (the owner's word of 2026-11-06), so core keeps their resident
 # running while recovery is paused too, a watcher restart included: a pause made from the phone can be lifted from it.
@@ -1513,36 +1641,44 @@ LOCAL_API_LAN = CapabilityDef(
 # D1 (how recoveries stand goes to Telegram), F6 (a process of its own) and F8 (a resident process). It requires
 # push_notices, whose bot and pairing it uses; a chat not yet paired means it waits. It stands on engine_present; its
 # ceilings are the schema's floor and never bind.
-TELEGRAM_REMOTE = CapabilityDef(
-    id="telegram_remote",
-    points=frozenset({Point.TICK, Point.RESIDENT}),
-    revision=1,
-    departs_from=("C1", "C2", "C3", "C8", "D1", "F6", "F8"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="tgram",
-    make=make_telegram_remote,
-    codes=TELEGRAM_CODES,
-    requires=("push_notices",),
-)
+@cache
+def _telegram_remote():
+    from .engine.remote import TELEGRAM_CODES
+    from .engine.remote import make_telegram_remote
+    return CapabilityDef(
+        id="telegram_remote",
+        points=frozenset({Point.TICK, Point.RESIDENT}),
+        revision=1,
+        departs_from=("C1", "C2", "C3", "C8", "D1", "F6", "F8"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="tgram",
+        make=make_telegram_remote,
+        codes=TELEGRAM_CODES,
+        requires=("push_notices",),
+    )
 
 # Let Telegram continue a held recovery and lift a pause (v0.6.22, D-remote.md): an action. While it stands on beside
 # telegram_remote, the paired chat may also send /continue task N (core's release_hold, the person's own move: it sends
 # nothing and skips no gate) and /recovery-on (core's set_enabled(True), which an administrator's policy still refuses).
 # It departs from H4 (a pause lifted from outside the PC). It requires telegram_remote.
-TELEGRAM_CONTINUE = CapabilityDef(
-    id="telegram_continue",
-    points=frozenset(),
-    revision=1,
-    departs_from=("H4",),
-    compat=None,
-    ceilings=None,
-    journal_prefix="tgcont",
-    make=make_widening,
-    codes=TELEGRAM_CONTINUE_CODES,
-    requires=("telegram_remote",),
-    kind=CapabilityKind.ACTION,
-)
+@cache
+def _telegram_continue():
+    from .engine.remote import TELEGRAM_CONTINUE_CODES
+    from .engine.remote import make_widening
+    return CapabilityDef(
+        id="telegram_continue",
+        points=frozenset(),
+        revision=1,
+        departs_from=("H4",),
+        compat=None,
+        ceilings=None,
+        journal_prefix="tgcont",
+        make=make_widening,
+        codes=TELEGRAM_CONTINUE_CODES,
+        requires=("telegram_remote",),
+        kind=CapabilityKind.ACTION,
+    )
 
 # Start the 5-hour window early (v0.6.20, the owner's request of 2026-10-28; plans/v0620-anchor-design.md). At P8,
 # when Codex's 5-hour window is idle - 0 % in two reads STEADY_GAP apart, its reset ~5 h ahead and moving with the
@@ -1558,22 +1694,31 @@ TELEGRAM_CONTINUE = CapabilityDef(
 # when no recovery is due) and F6 (`codex exec` is not a process the product starts). It stands on usage_probe and
 # rests on MANCHOR. Ceilings: five starts a day (a day holds fewer than five windows), one a conversation (it sends to
 # none). Before wake_for_reset, which stays last at P8.
-WINDOW_ANCHOR = CapabilityDef(
-    id="window_anchor",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("A1", "A2", "A13", "A25", "A26", "B3", "B4", "C4", "C9", "F6"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=5, per_conversation=1),
-    journal_prefix="anchor",
-    make=make_window_anchor,
-    codes=ANCHOR_CODES,
-    measurements=(Measurement.MANCHOR,),
-    options=(Option(OptionKey.ANCHOR_AT_1, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
-             Option(OptionKey.ANCHOR_AT_2, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
-             Option(OptionKey.ANCHOR_AT_3, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
-             Option(OptionKey.ANCHOR_AFTER_RESET, SWITCH, ON)),
-)
+@cache
+def _window_anchor():
+    from .engine.anchor import CODES as ANCHOR_CODES
+    from .engine.anchor import TIME_OFF as ANCHOR_OFF
+    from .engine.anchor import TIME_RANGE as ANCHOR_RANGE
+    from .engine.anchor import TIME_CHOICES as ANCHOR_TIMES
+    from .engine.usage import ON
+    from .engine.usage import SWITCH
+    from .engine.anchor import make as make_window_anchor
+    return CapabilityDef(
+        id="window_anchor",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("A1", "A2", "A13", "A25", "A26", "B3", "B4", "C4", "C9", "F6"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=5, per_conversation=1),
+        journal_prefix="anchor",
+        make=make_window_anchor,
+        codes=ANCHOR_CODES,
+        measurements=(Measurement.MANCHOR,),
+        options=(Option(OptionKey.ANCHOR_AT_1, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
+                 Option(OptionKey.ANCHOR_AT_2, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
+                 Option(OptionKey.ANCHOR_AT_3, ANCHOR_TIMES, ANCHOR_OFF, custom=ANCHOR_RANGE),
+                 Option(OptionKey.ANCHOR_AFTER_RESET, SWITCH, ON)),
+    )
 
 # Longer reset messages (v0.6.14, the owner's answer of 2026-10-08): a message sent at a reset may be up to what one
 # continuation carries (continuation.PROMPT_LIMIT, 29,962 characters) instead of A27's 2,000 - a separate opt-in, off
@@ -1583,20 +1728,23 @@ WINDOW_ANCHOR = CapabilityDef(
 # prompt_queue send, either one, so neither is a requirement - requiring one would turn on a feature a person who wants
 # longer queued prompts never asked for. No capability of the registry before v0.6.16-beta.3 needs another; the pairs
 # are new: the usage meter, which Wrap up near a limit and Pause near a limit require.
-LONG_RESET_MESSAGE = CapabilityDef(
-    id="long_reset_message",
-    kind=CapabilityKind.ACTION,
-    points=frozenset(),
-    # Revision 2 (v0.6.15-beta): "Longer messages" - a queued prompt's too (engine/promptqueue.py). v0.6.23 (audit K2) adds
-    # to `does` that plain text has the whole 29,962 and many quotes or emoji fewer, refused when written: no new revision -
-    # what it lets a person do is the same, the sentence only says the command line's limit the send always had.
-    revision=2,
-    departs_from=("A27",),
-    compat=None,
-    ceilings=None,
-    journal_prefix="longmsg",
-    make=make_long_messages,
-)
+@cache
+def _long_reset_message():
+    from .engine.resetmessage import make_long as make_long_messages
+    return CapabilityDef(
+        id="long_reset_message",
+        kind=CapabilityKind.ACTION,
+        points=frozenset(),
+        # Revision 2 (v0.6.15-beta): "Longer messages" - a queued prompt's too (engine/promptqueue.py). v0.6.23 (audit K2) adds
+        # to `does` that plain text has the whole 29,962 and many quotes or emoji fewer, refused when written: no new revision -
+        # what it lets a person do is the same, the sentence only says the command line's limit the send always had.
+        revision=2,
+        departs_from=("A27",),
+        compat=None,
+        ceilings=None,
+        journal_prefix="longmsg",
+        make=make_long_messages,
+    )
 
 # Open Codex on a notice (v0.6.18, the owner's list of 2026-10-21): while it stands on, a notice about one conversation
 # offers Open Codex beside Open Dashboard, the Codex app's own link to that conversation (core's notify.codex_thread_uri,
@@ -1606,17 +1754,20 @@ LONG_RESET_MESSAGE = CapabilityDef(
 # notifier adds it. It departs from A28 (a button cancels one interruption or opens one page of the Dashboard), B16
 # (Windows is asked only the listed content-free questions: the `codex:` key is read too) and F6 (explorer.exe, which
 # opens the link, is not a listed process). The link only shows a conversation; nothing is sent (A1 kept).
-OPEN_CODEX_BUTTON = CapabilityDef(
-    id="open_codex_button",
-    kind=CapabilityKind.ACTION,
-    points=frozenset(),
-    revision=1,
-    departs_from=("A28", "B16", "F6"),
-    compat=None,
-    ceilings=None,
-    journal_prefix="opencdx",
-    make=make_open_codex_button,
-)
+@cache
+def _open_codex_button():
+    from .control.opencodex import make as make_open_codex_button
+    return CapabilityDef(
+        id="open_codex_button",
+        kind=CapabilityKind.ACTION,
+        points=frozenset(),
+        revision=1,
+        departs_from=("A28", "B16", "F6"),
+        compat=None,
+        ceilings=None,
+        journal_prefix="opencdx",
+        make=make_open_codex_button,
+    )
 
 # The compatibility report (v0.6.14 stage 3b, the plan's in-app report): this PC's own records written
 # up as codex-compat-reporter writes them (report/records.py, evidence.py, document.py), shown whole in
@@ -1631,39 +1782,44 @@ OPEN_CODEX_BUTTON = CapabilityDef(
 # User-Agent), D1 (the report's counts go to the project), E8 (a hung gh, and one still running when the
 # Dashboard's service ends, is ended), F3 (the file saved where the person chooses) and F6 (gh is not a
 # listed process). It keeps G13 - a report grants nothing - and K5: a pause stops checking and sending.
-COMPAT_REPORT = CapabilityDef(
-    id="compat_report",
-    kind=CapabilityKind.ACTION,
-    points=frozenset(),
-    revision=1,
-    departs_from=("B11", "C1", "C2", "C3", "C8", "D1", "E8", "F3", "F6"),
-    compat=None,
-    ceilings=None,
-    journal_prefix="rpt",
-    make=make_compat_report,
-    codes=("built", "saved", "checked", "sent", "partial", "refused", "lost"),
-)
+@cache
+def _compat_report():
+    from .report import make as make_compat_report
+    return CapabilityDef(
+        id="compat_report",
+        kind=CapabilityKind.ACTION,
+        points=frozenset(),
+        revision=1,
+        departs_from=("B11", "C1", "C2", "C3", "C8", "D1", "E8", "F3", "F6"),
+        compat=None,
+        ceilings=None,
+        journal_prefix="rpt",
+        make=make_compat_report,
+        codes=("built", "saved", "checked", "sent", "partial", "refused", "lost"),
+    )
 
 # In this order, which is also which answers first where two answer at one point; the action, which
 # answers at none, last.
-DEFINITIONS = (START_WITH_CODEX, CRASH_RESTART, GOAL_CONTINUATION, QUEUE_FOR_OPEN, COMPACT_CONTINUE, MODEL_FALLBACK, HEADLESS_RUN, OTHER_SESSIONS, MARKER_FREE, CAPACITY_RETRY, STRUCTURED_RULES,
-               UNKNOWN_FAILURE_BUDGET, CODEX_GAVE_UP, SIGN_IN_RETRY, RESET_CREDIT, RESET_MESSAGE, EARLY_RESET,
-               ONCE_MORE, SEND_NOW, PARALLEL_DISPATCH, PROMPT_QUEUE, EMPTY_RESPONSE, SUBAGENT_PARENT, KEEP_GOING,
-               USAGE_METER, USAGE_WRAP_UP, USAGE_PAUSE, EVERY_CONVERSATION, SILENT_CONTINUATION, CODEX_CHAT, IDLE_UPDATE_CHECK,
-               # v0.6.20 (the usage and token analytics; the 5-hour window started early; the courier; the account switch;
-               # #50's steer), before the wake timer, whose errand reads last at P8.
-               USAGE_ANALYTICS, WINDOW_ANCHOR, PUSH_NOTICES, STATUS_FEED, ACCOUNT_SWITCH, STEER_SEND,
-               # v0.6.22: this PC's status in a folder the person syncs, and the other PCs' (engine/fleet.py).
-               FLEET_VIEW,
-               # v0.6.20 (Discussion #57): the power action after tasks a person picked, the one answer at P21.
-               POWER_AFTER_TASKS,
-               # v0.6.22: the resident courier, before the wake timer.
-               LOCAL_API, TELEGRAM_REMOTE,
-               WAKE_FOR_RESET,
-               # v0.6.22: what widens the loopback API: actions, core never asks them.
-               LOCAL_API_ACTIONS, LOCAL_API_LAN, TELEGRAM_CONTINUE,
-               OPEN_CODEX_BUTTON, LONG_RESET_MESSAGE,
-               COMPAT_REPORT)
+@cache
+def _definitions():
+    return (_start_with_codex(), _crash_restart(), _goal_continuation(), _queue_for_open(), _compact_continue(), _model_fallback(), _headless_run(), _other_sessions(), _marker_free(), _capacity_retry(), _structured_rules(),
+                   _unknown_failure_budget(), _codex_gave_up(), _sign_in_retry(), _reset_credit(), _reset_message(), _early_reset(),
+                   _once_more(), _send_now(), _parallel_dispatch(), _prompt_queue(), _empty_response(), _subagent_parent(), _keep_going(),
+                   _usage_meter(), _usage_wrap_up(), _usage_pause(), _every_conversation(), _silent_continuation(), _codex_chat(), _idle_update_check(),
+                   # v0.6.20 (the usage and token analytics; the 5-hour window started early; the courier; the account switch;
+                   # #50's steer), before the wake timer, whose errand reads last at P8.
+                   _usage_analytics(), _window_anchor(), _push_notices(), _status_feed(), _account_switch(), _steer_send(),
+                   # v0.6.22: this PC's status in a folder the person syncs, and the other PCs' (engine/fleet.py).
+                   _fleet_view(),
+                   # v0.6.20 (Discussion #57): the power action after tasks a person picked, the one answer at P21.
+                   _power_after_tasks(),
+                   # v0.6.22: the resident courier, before the wake timer.
+                   _local_api(), _telegram_remote(),
+                   _wake_for_reset(),
+                   # v0.6.22: what widens the loopback API: actions, core never asks them.
+                   _local_api_actions(), _local_api_lan(), _telegram_continue(),
+                   _open_codex_button(), _long_reset_message(),
+                   _compat_report())
 # Codex's own retry settings (stage 4's item 6): Attempts (6, 8, 10, 12, 16 or 20; 8 by default) for both of its built-in
 # provider's retry keys, written at P8 and put back (engine/retries.py). MB failed on codex-cli 0.162.0-alpha.17.2 -
 # Codex refuses any write under model_providers.openai - so it waits in WAITING: hidden, its statement unwritten. Made
@@ -1673,18 +1829,23 @@ DEFINITIONS = (START_WITH_CODEX, CRASH_RESTART, GOAL_CONTINUATION, QUEUE_FOR_OPE
 # MB2; MB stays the record of the plain route. Still hidden, because its measurement failed: on codex-cli
 # 0.166.0-alpha.6 (2026-11-06) MB2 found that Codex refuses thread/resume (-32600) of a conversation made under the
 # built-in openai provider under a provider of our own (modelProviderMismatch), though its scratch part held.
-CODEX_RETRY_SETTINGS = CapabilityDef(
-    id="codex_retry_settings",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("B3", "B4"),
-    compat="engine_present",
-    ceilings=Ceilings(per_day=1, per_conversation=1),
-    journal_prefix="retry",
-    make=make_retry_settings,
-    options=(Option(OptionKey.ATTEMPTS, RETRY_ATTEMPTS, RETRY_DEFAULT_ATTEMPTS),),
-    measurements=(Measurement.MB2,),
-)
+@cache
+def _codex_retry_settings():
+    from .engine.retries import ATTEMPTS as RETRY_ATTEMPTS
+    from .engine.retries import DEFAULT_ATTEMPTS as RETRY_DEFAULT_ATTEMPTS
+    from .engine.retries import make as make_retry_settings
+    return CapabilityDef(
+        id="codex_retry_settings",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("B3", "B4"),
+        compat="engine_present",
+        ceilings=Ceilings(per_day=1, per_conversation=1),
+        journal_prefix="retry",
+        make=make_retry_settings,
+        options=(Option(OptionKey.ATTEMPTS, RETRY_ATTEMPTS, RETRY_DEFAULT_ATTEMPTS),),
+        measurements=(Measurement.MB2,),
+    )
 
 # Open a waiting conversation in Codex (v0.6.19, issue #50). At P8, as an errand, a recovery or a scheduled message
 # that waits only because the Codex app does not have its conversation open - core's record failing thread_available
@@ -1702,20 +1863,27 @@ CODEX_RETRY_SETTINGS = CapabilityDef(
 # codex-cli 0.165.0-alpha.1.2 (2026-10-29), so it is offered - and, as every capability resting on a measurement, shows
 # the UNMEASURED warning on any other Codex until it is measured there (arming.warnings_for). It composes with queue_for_open (opening delivers what that queued) and leaves a conversation
 # another session holds alone. Ceilings: the schema's, beside its own caps; it spends nothing.
-OPEN_TO_SEND = CapabilityDef(
-    id="open_to_send",
-    points=frozenset({Point.TICK}),
-    revision=1,
-    departs_from=("0.5", "B16", "C4", "F6"),
-    compat="loaded_state_detection",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="open",
-    make=make_open_to_send,
-    codes=("opened", "loaded", "not_loaded"),
-    options=(Option(OptionKey.OPEN_IDLE_MINUTES, OPEN_IDLE_MINUTES, OPEN_DEFAULT_IDLE),
-             Option(OptionKey.OPEN_START_CODEX, SWITCH, OPEN_OFF)),
-    measurements=(Measurement.MOPEN,),
-)
+@cache
+def _open_to_send():
+    from .engine.opentarget import DEFAULT_IDLE as OPEN_DEFAULT_IDLE
+    from .engine.opentarget import IDLE_MINUTES as OPEN_IDLE_MINUTES
+    from .engine.opentarget import OFF as OPEN_OFF
+    from .engine.usage import SWITCH
+    from .engine.opentarget import make as make_open_to_send
+    return CapabilityDef(
+        id="open_to_send",
+        points=frozenset({Point.TICK}),
+        revision=1,
+        departs_from=("0.5", "B16", "C4", "F6"),
+        compat="loaded_state_detection",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="open",
+        make=make_open_to_send,
+        codes=("opened", "loaded", "not_loaded"),
+        options=(Option(OptionKey.OPEN_IDLE_MINUTES, OPEN_IDLE_MINUTES, OPEN_DEFAULT_IDLE),
+                 Option(OptionKey.OPEN_START_CODEX, SWITCH, OPEN_OFF)),
+        measurements=(Measurement.MOPEN,),
+    )
 
 # Continue inside the turn (v0.6.20, plans/v0619-design/D-stop-hook.md): a continuation of a short temporary failure
 # carried inside the turn that failed, by this edition's Stop hook - a program Codex starts as the turn stops
@@ -1733,17 +1901,20 @@ OPEN_TO_SEND = CapabilityDef(
 # measurement failed: on codex-cli 0.166.0-alpha.5.1 (2026-10-31) M4 found that Codex runs a plugin's Stop hook after a
 # completed turn but none after a failed one, the turn this capability is for (MHK passed). Ceilings:
 # core's own five a conversation a day, and 48 a day in all.
-STOP_HOOK = CapabilityDef(
-    id="stop_hook_continuation",
-    points=frozenset({Point.GATES, Point.TICK}),
-    revision=1,
-    departs_from=("A2", "A5", "A26", "B3", "F6"),
-    compat="recovery_turn_tracking",
-    ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
-    journal_prefix="shk",
-    make=make_stop_hook,
-    measurements=(Measurement.M4, Measurement.M4B, Measurement.MHK),
-)
+@cache
+def _stop_hook():
+    from .engine.hookclaims import make as make_stop_hook
+    return CapabilityDef(
+        id="stop_hook_continuation",
+        points=frozenset({Point.GATES, Point.TICK}),
+        revision=1,
+        departs_from=("A2", "A5", "A26", "B3", "F6"),
+        compat="recovery_turn_tracking",
+        ceilings=Ceilings(per_day=48, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="shk",
+        make=make_stop_hook,
+        measurements=(Measurement.M4, Measurement.M4B, Measurement.MHK),
+    )
 
 # Switch to another saved account at a usage limit (v0.6.22, the owner's decisions of 2026-11-01;
 # plans/v0622-account-autoswitch-design.md). The person saves their own other Codex accounts - Codex's own sign-in on a
@@ -1770,25 +1941,28 @@ STOP_HOOK = CapabilityDef(
 # turns it on, with the UNMEASURED warning on any other Codex (arming.warnings_for). Ceilings: those of early_reset's EARLY.
 # Revision 2 (v0.6.23 audit): the statement names the bound on its early looks (A-M7), and its stop text the one thing
 # that still happens once it is off - a switch that did not finish is undone (A-M3, AutoSwitch.tend).
-ACCOUNT_AUTO_SWITCH = CapabilityDef(
-    id="account_auto_switch",
-    points=frozenset({Point.TICK, Point.SCHEDULE}),
-    revision=2,
-    departs_from=("A12", "B2", "B3", "B4", "B10", "B11", "C4", "C9", "D2", "E8", "F6"),
-    compat="usage_probe",
-    ceilings=Ceilings(per_day=24, per_conversation=5),
-    journal_prefix="autoswch",
-    make=make_account_auto_switch,
-    codes=("switched", "not_signed_in", "not_usable", "not_closed", "failed", "all_exhausted", "ceiling", "left",
-           "not_put_back", "sweep_failed", "changed_under",
-           "locked", "not_started", "engine_alive", "held",
-           # v0.6.23 second round R1: the target's copy in, but who is signed in could not be read yet (swap.UNVERIFIED).
-           "unverified",
-           # v0.6.22 final: a person's own Switch to this account (engine/autoswitch.MANUAL_*, control/autoswitch.switch).
-           "manual_switched", "manual_not_finished", "manual_not_done"),
-    measurements=(Measurement.MPROFILE, Measurement.MSWAP),
-    requires=("account_switch",),
-)
+@cache
+def _account_auto_switch():
+    from .engine.autoswitch import make as make_account_auto_switch
+    return CapabilityDef(
+        id="account_auto_switch",
+        points=frozenset({Point.TICK, Point.SCHEDULE}),
+        revision=2,
+        departs_from=("A12", "B2", "B3", "B4", "B10", "B11", "C4", "C9", "D2", "E8", "F6"),
+        compat="usage_probe",
+        ceilings=Ceilings(per_day=24, per_conversation=5),
+        journal_prefix="autoswch",
+        make=make_account_auto_switch,
+        codes=("switched", "not_signed_in", "not_usable", "not_closed", "failed", "all_exhausted", "ceiling", "left",
+               "not_put_back", "sweep_failed", "changed_under",
+               "locked", "not_started", "engine_alive", "held",
+               # v0.6.23 second round R1: the target's copy in, but who is signed in could not be read yet (swap.UNVERIFIED).
+               "unverified",
+               # v0.6.22 final: a person's own Switch to this account (engine/autoswitch.MANUAL_*, control/autoswitch.switch).
+               "manual_switched", "manual_not_finished", "manual_not_done"),
+        measurements=(Measurement.MPROFILE, Measurement.MSWAP),
+        requires=("account_switch",),
+    )
 
 # Run on another Python version (v0.6.23, the owner's 2026-11-10). A person presses Check python.org, which reads the
 # newest final release of each line in control/pythons.LINES live from python.org, and one button puts a version in use: its
@@ -1800,18 +1974,22 @@ ACCOUNT_AUTO_SWITCH = CapabilityDef(
 # departs from B14 (a second runtime), C1 and C2 (network code, in the courier's package, for python.org), F3 (program files
 # it fetched itself), F6 (the chosen interpreter is a process of its own) and I10 (a Python not pinned by a release).
 # Offered only on an installation (`on_an_installation`): a source run has no bundled runtime to come back to.
-PYTHON_CHOICE = CapabilityDef(
-    id="python_choice",
-    kind=CapabilityKind.ACTION,
-    points=frozenset(),
-    revision=1,
-    departs_from=("B14", "C1", "C2", "F3", "F6", "I10"),
-    compat=None,
-    ceilings=None,
-    journal_prefix="pychoice",
-    make=make_python_choice,
-    codes=PYTHON_CODES,
-)
+@cache
+def _python_choice():
+    from .control.pythons import CODES as PYTHON_CODES
+    from .control.pythons import make as make_python_choice
+    return CapabilityDef(
+        id="python_choice",
+        kind=CapabilityKind.ACTION,
+        points=frozenset(),
+        revision=1,
+        departs_from=("B14", "C1", "C2", "F3", "F6", "I10"),
+        compat=None,
+        ceilings=None,
+        journal_prefix="pychoice",
+        make=make_python_choice,
+        codes=PYTHON_CODES,
+    )
 
 # The one gate for a capability that cannot work on any Codex measured so far (the owner's rule of 2026-10-16): each
 # here, with the measurement that must pass first, is hidden - not in the registry this edition runs, so no row, no
@@ -1820,36 +1998,110 @@ PYTHON_CHOICE = CapabilityDef(
 # pass offers it whole - MOPEN's did, 2026-10-29; codex_retry_settings' is not.) v0.6.20: a tuple of measurements is
 # several, every one of which must pass (Continue inside the turn: MHK, M4 and M4B). Waiting now: codex_retry_settings
 # (MB2 failed) and stop_hook_continuation (M4 failed); open_to_send and account_auto_switch are offered.
-WAITING = ((CODEX_RETRY_SETTINGS, Measurement.MB2), (OPEN_TO_SEND, Measurement.MOPEN),
-           (STOP_HOOK, (Measurement.MHK, Measurement.M4, Measurement.M4B)),
-           # v0.6.22: the automatic account switch; MPROFILE and MSWAP passed on 2026-11-06, so it is offered.
-           (ACCOUNT_AUTO_SWITCH, (Measurement.MPROFILE, Measurement.MSWAP)))
+@cache
+def _waiting():
+    return ((_codex_retry_settings(), Measurement.MB2), (_open_to_send(), Measurement.MOPEN),
+               (_stop_hook(), (Measurement.MHK, Measurement.M4, Measurement.M4B)),
+               # v0.6.22: the automatic account switch; MPROFILE and MSWAP passed on 2026-11-06, so it is offered.
+               (_account_auto_switch(), (Measurement.MPROFILE, Measurement.MSWAP)))
 
 
 def offered(measured) -> tuple:
     """The waiting capabilities `measured` (measured.MEASURED's shape) lets out: those whose measurements all passed."""
     def passed(measurement):
         return (measured.get(measurement) or (None,))[0] == Verdict.PASS
-    return tuple(definition for definition, measurement in WAITING
+    return tuple(definition for definition, measurement in _waiting()
                  if all(passed(each) for each in (measurement if isinstance(measurement, tuple) else (measurement,))))
 
 
 # Not in SHOWN_ORDER: `shown` puts it after every capability the order names, the last of the rare cases and expert settings.
-INSTALLED_ONLY = (PYTHON_CHOICE,)
+@cache
+def _installed_only():
+    return (_python_choice(),)
 
 
 def on_an_installation(root=None) -> tuple:
     """The capabilities only an installation can have: those for which a bundled runtime stands beside `app\\src`."""
     home = Path(__file__).resolve().parents[3] if root is None else Path(root)
-    return INSTALLED_ONLY if (home / "runtime" / "python.exe").is_file() else ()
+    return _installed_only() if (home / "runtime" / "python.exe").is_file() else ()
 
 
-def _registry():
-    from .measured import MEASURED
-    return Registry(DEFINITIONS + offered(MEASURED) + on_an_installation())
+# All historical definitions remain individually addressable for their later ports.
+_DEFINITION_BUILDERS = {
+    'START_WITH_CODEX': _start_with_codex,
+    'CRASH_RESTART': _crash_restart,
+    'MARKER_FREE': _marker_free,
+    'GOAL_CONTINUATION': _goal_continuation,
+    'QUEUE_FOR_OPEN': _queue_for_open,
+    'HEADLESS_RUN': _headless_run,
+    'OTHER_SESSIONS': _other_sessions,
+    'COMPACT_CONTINUE': _compact_continue,
+    'MODEL_FALLBACK': _model_fallback,
+    'SILENT_CONTINUATION': _silent_continuation,
+    'CODEX_CHAT': _codex_chat,
+    'CAPACITY_RETRY': _capacity_retry,
+    'STRUCTURED_RULES': _structured_rules,
+    'UNKNOWN_FAILURE_BUDGET': _unknown_failure_budget,
+    'CODEX_GAVE_UP': _codex_gave_up,
+    'SIGN_IN_RETRY': _sign_in_retry,
+    'RESET_CREDIT': _reset_credit,
+    'RESET_MESSAGE': _reset_message,
+    'EARLY_RESET': _early_reset,
+    'ONCE_MORE': _once_more,
+    'SEND_NOW': _send_now,
+    'PARALLEL_DISPATCH': _parallel_dispatch,
+    'PROMPT_QUEUE': _prompt_queue,
+    'STEER_SEND': _steer_send,
+    'EMPTY_RESPONSE': _empty_response,
+    'SUBAGENT_PARENT': _subagent_parent,
+    'KEEP_GOING': _keep_going,
+    'EVERY_CONVERSATION': _every_conversation,
+    'USAGE_METER': _usage_meter,
+    'USAGE_WRAP_UP': _usage_wrap_up,
+    'USAGE_PAUSE': _usage_pause,
+    'IDLE_UPDATE_CHECK': _idle_update_check,
+    'USAGE_ANALYTICS': _usage_analytics,
+    'POWER_AFTER_TASKS': _power_after_tasks,
+    'ACCOUNT_SWITCH': _account_switch,
+    'WAKE_FOR_RESET': _wake_for_reset,
+    'PUSH_NOTICES': _push_notices,
+    'STATUS_FEED': _status_feed,
+    'FLEET_VIEW': _fleet_view,
+    'LOCAL_API': _local_api,
+    'LOCAL_API_ACTIONS': _local_api_actions,
+    'LOCAL_API_LAN': _local_api_lan,
+    'TELEGRAM_REMOTE': _telegram_remote,
+    'TELEGRAM_CONTINUE': _telegram_continue,
+    'WINDOW_ANCHOR': _window_anchor,
+    'LONG_RESET_MESSAGE': _long_reset_message,
+    'OPEN_CODEX_BUTTON': _open_codex_button,
+    'COMPAT_REPORT': _compat_report,
+    'CODEX_RETRY_SETTINGS': _codex_retry_settings,
+    'OPEN_TO_SEND': _open_to_send,
+    'STOP_HOOK': _stop_hook,
+    'ACCOUNT_AUTO_SWITCH': _account_auto_switch,
+    'PYTHON_CHOICE': _python_choice,
+    'DEFINITIONS': _definitions,
+    'WAITING': _waiting,
+    'INSTALLED_ONLY': _installed_only,
+}
 
 
-REGISTRY = _registry()
+def __getattr__(name):
+    builder = _DEFINITION_BUILDERS.get(name)
+    if builder is None:
+        raise AttributeError(name)
+    return builder()
+
+
+# The only capabilities available in the product. The weekly update check still
+# refreshes the legacy Codex compatibility data through bootstrap.ps1.
+def offered_registry(root=None):
+    definitions = (_crash_restart(), _push_notices()) + on_an_installation(root)
+    return Registry(replace(definition, compat=None, target_bound=False) for definition in definitions)
+
+
+REGISTRY = offered_registry()
 
 # The order a person sees them in - the Dashboard's Advanced features page and every list arming.listing
 # answers - which is not the order above: that one decides which answers first, and this one only what is

@@ -22,7 +22,8 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import notifier, notify  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, NULL, Surface, guard  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.control import opencodex  # noqa: E402
 from antigravity_auto_resume_advanced.registry import OPEN_CODEX_BUTTON  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, CapabilityKind  # noqa: E402

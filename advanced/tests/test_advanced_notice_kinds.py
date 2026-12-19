@@ -20,6 +20,7 @@ for entry in (ROOT / "tests", ROOT / "advanced" / "src", ROOT / "src"):
 
 from antigravity_auto_resume import config, l10n, notice_kinds, notifier, notify, settings  # noqa: E402
 from antigravity_auto_resume_advanced import plug as advanced  # noqa: E402
+from advanced.tests.legacyregistry import everything
 
 
 class NoticeKindTests(unittest.TestCase):
@@ -31,9 +32,17 @@ class NoticeKindTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.paths = config.Paths(Path(folder.name) / "home")
 
-    def test_making_the_plug_registers_the_usage_warning_in_every_language(self):
-        self.assertIsNone(notice_kinds.kind_of("near_limit"))
+    def test_the_product_registers_only_offered_notice_kinds(self):
+        from antigravity_auto_resume_advanced.registry import REGISTRY
         advanced.create(self.paths)
+        expected = ("restart_gave_up",)
+        if REGISTRY.get("python_choice") is not None:
+            expected += ("python_returned",)
+        self.assertEqual(notice_kinds.ids()[len(notice_kinds.CORE):], expected)
+
+    def test_making_the_legacy_registry_registers_the_usage_warning_in_every_language(self):
+        self.assertIsNone(notice_kinds.kind_of("near_limit"))
+        advanced.register_notice_kinds(everything())
         kind = notice_kinds.kind_of("near_limit")
         self.assertIsNotNone(kind)
         self.assertEqual((kind.id, kind.notices), ("near_limit", ("near_limit",)))
@@ -41,11 +50,11 @@ class NoticeKindTests(unittest.TestCase):
         for locale in l10n.LOCALES:
             with self.subTest(locale=locale):
                 self.assertEqual(kind.label(locale), l10n.text("msg.toast_near_limit", locale))
-        advanced.create(self.paths)
+        advanced.register_notice_kinds(everything())
         self.assertEqual(notice_kinds.ids().count("near_limit"), 1, "a second plug changes nothing")
 
     def test_its_notice_stays_when_chosen_and_the_window_is_given_its_words(self):
-        advanced.create(self.paths)
+        advanced.register_notice_kinds(everything())
         notice = notifier.build("near_limit", {"minutes": 300, "percent": 92, "reset_at": None},
                                 stay=["near_limit"])
         self.assertTrue(notice.stays)
@@ -58,7 +67,7 @@ class NoticeKindTests(unittest.TestCase):
     def test_every_notice_there_is_is_a_kind_once_the_plug_is_made(self):
         """v0.6.16: the forced stop's notices near a limit (beta.4) are kinds of their own, registered beside the
         warning - so with this edition's plug made, every notice the notifier raises but a demo is one kind's."""
-        advanced.create(self.paths)
+        advanced.register_notice_kinds(everything())
         covered = [notice for kind in notice_kinds.kinds() for notice in kind.notices]
         self.assertEqual(len(covered), len(set(covered)))
         self.assertEqual(set(covered), set(notifier.STATUS) - {"demo"})
@@ -74,7 +83,7 @@ class NoticeKindTests(unittest.TestCase):
         self.assertEqual(len(set(entry["labels"][kind_id] for kind_id in mine)), 9, "nine names, none twice")
 
     def test_each_forced_stop_notice_stays_by_its_own_choice_and_a_click_on_it_opens_a_page(self):
-        advanced.create(self.paths)
+        advanced.register_notice_kinds(everything())
         for said in notify.NEAR_LIMIT_KINDS:
             kind_id = "near_limit_" + said
             detail = {"minutes": 300, "percent": None, "reset_at": None, "kind": said}

@@ -291,9 +291,13 @@ class Scoped:
         })
         # v0.6.20 (push_notices, status_feed - the courier, plans/v0619-design/D-courier.md): push_notices' outbox, written
         # only while it is on, and the status feed's last reading, read always. Neither loads a networking module.
-        from ..courier.feed import read as feed_read
         from ..courier.outbox import OutboxHandle
-        self._reads.update({"outbox": OutboxHandle(state, capability, on), "feed": lambda: feed_read(state)})
+
+        def feed():
+            from ..courier.feed import read
+            return read(state)
+
+        self._reads.update({"outbox": OutboxHandle(state, capability, on), "feed": feed})
         # v0.6.20: the account account_switch last saw signed in (state/account.py) - its alone.
         from .account import AccountHandle
         self._reads["account"] = AccountHandle(state, capability, on)

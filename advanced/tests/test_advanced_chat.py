@@ -23,7 +23,8 @@ from advancedcase import ENGINE  # noqa: E402
 from codexsim import CodexHome  # noqa: E402
 from antigravity_auto_resume.domain import ids  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point  # noqa: E402
-from antigravity_auto_resume_advanced import registry, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex.conversation import Conversation  # noqa: E402
 from antigravity_auto_resume_advanced.control import chat as control  # noqa: E402
 from antigravity_auto_resume_advanced.registry import CODEX_CHAT  # noqa: E402

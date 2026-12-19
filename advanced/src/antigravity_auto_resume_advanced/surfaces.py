@@ -218,6 +218,17 @@ TOOLS = [
 
 def answer(runtime, name, facts):
     """What this edition shows on surface `name`, or DEFER."""
+    if getattr(runtime, '_desktop', False) and name in BADGE_SURFACES:
+        shown = badge(runtime)
+        if name == Surface.STATUS and runtime.registry.get("crash_restart") is not None:
+            from .engine import supervise
+            shown.update(supervise.view(runtime))
+        if name == Surface.DIAGNOSTICS:
+            from . import watchlog
+            watch = watchlog.exported(runtime)
+            if watch:
+                shown["watch"] = watch
+        return shown
     if name == Surface.DIAGNOSTICS:
         return diagnostics(runtime)
     if name == Surface.STATUS:
@@ -458,11 +469,23 @@ def diagnostics(runtime) -> dict:
     return shown
 
 
+# Commands for the offered capabilities and their common arming controls.
+DESKTOP_COMMANDS = frozenset({
+    "advanced-list", "advanced-words", "advanced-statement", "advanced-arm", "advanced-disarm",
+    "advanced-disarm-all", "advanced-option", "advanced-watch-log", "advanced-keep-on",
+    "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
+    "advanced-python-back", "advanced-courier", "advanced-courier-save",
+    "advanced-courier-forget", "advanced-courier-test",
+})
+
+
 # ---------------------------------------------------------------------------- the Dashboard
 def bridge(runtime, command, argument):
     if command not in tuple(BridgeCommand) or command in UNANSWERED or not isinstance(argument, dict):
         return DEFER
     command = BridgeCommand(command)
+    if getattr(runtime, '_desktop', False) and command not in DESKTOP_COMMANDS:
+        return DEFER
     if set(argument) - ARGUMENTS[command]:
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
     if command in REPORT_COMMANDS:
@@ -601,6 +624,8 @@ def bridge(runtime, command, argument):
     if command in (BridgeCommand.ADVANCED_PYTHON, BridgeCommand.ADVANCED_PYTHON_CHECK, BridgeCommand.ADVANCED_PYTHON_USE,
                    BridgeCommand.ADVANCED_PYTHON_BACK):
         # v0.6.23 (python_choice): the Dashboard's alone - no MCP tool, the icon or anything remote reaches these.
+        if getattr(runtime, "_desktop", False) and runtime.registry.get("python_choice") is None:
+            return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         from .control import pythons
         if command == BridgeCommand.ADVANCED_PYTHON:
             return pythons.view(runtime)

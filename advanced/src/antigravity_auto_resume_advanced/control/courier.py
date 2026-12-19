@@ -59,7 +59,7 @@ def _secrets(runtime, secrets):
 
 def view(runtime, *, secrets=None) -> dict:
     """advanced-courier: what the card shows - never a secret."""
-    from ..courier import feed, keep, outbox
+    from ..courier import keep, outbox
     from ..engine.push import EVENTS
     if runtime.registry.get(PUSH) is None:
         return _refused(Refusal.UNKNOWN_CAPABILITY)
@@ -76,7 +76,10 @@ def view(runtime, *, secrets=None) -> dict:
         token = keep.saved(secrets, "telegram") or _has(secrets, "telegram_token")
         row = keep.pairing(runtime.state)
         pairing = bool(row and row.get("code_digest") and (row.get("code_expires_at") or 0) > now)
-        reading = feed.read(runtime.state) if runtime.registry.get(FEED) is not None else None
+        reading = None
+        if runtime.registry.get(FEED) is not None:
+            from ..courier import feed
+            reading = feed.read(runtime.state)
     except Exception:
         return _refused(Refusal.STATE_UNAVAILABLE)
     return {"done": True, "refusal": None, "channels": rows, "events": options.get(OptionKey.PUSH_EVENTS),

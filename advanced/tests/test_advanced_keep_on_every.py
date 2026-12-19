@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
 from antigravity_auto_resume_advanced.registry import CapabilityDef, Registry  # noqa: E402
-from antigravity_auto_resume_advanced.runtime import Runtime  # noqa: E402
+from advanced.tests.legacyruntime import Runtime  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, KeepOn, Refusal  # noqa: E402
 
 CONFIRMED = [str(KeepOn.KEEP_ON)]

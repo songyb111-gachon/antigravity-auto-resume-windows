@@ -20,7 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from test_advanced_usage import Session, reply  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import tokens  # noqa: E402
 from antigravity_auto_resume_advanced.engine import analytics  # noqa: E402
 from antigravity_auto_resume_advanced.registry import USAGE_ANALYTICS, USAGE_METER  # noqa: E402

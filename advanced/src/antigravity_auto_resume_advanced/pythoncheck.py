@@ -15,20 +15,88 @@ import os
 from pathlib import Path
 import sys
 
+# Modules used by the offered capabilities and their entry points. Unported
+# source remains in the repository for adapter tests and is never imported here.
+ADVANCED_PACKAGE = "antigravity_auto_resume_advanced"
+ADVANCED_MODULES = (
+    "arming",
+    "control",
+    "control.courier",
+    "control.pythons",
+    "courier",
+    "courier.__main__",
+    "courier.address",
+    "courier.channels",
+    "courier.http",
+    "courier.keep",
+    "courier.launch",
+    "courier.outbox",
+    "courier.pythonorg",
+    "credentials",
+    "engine",
+    "engine.push",
+    "engine.supervise",
+    "hook",
+    "hook.format",
+    "hook.handler",
+    "measured",
+    "ownreport",
+    "ownreport.evidence",
+    "ownreport.reading",
+    "plug",
+    "policy",
+    "pythoncheck",
+    "registry",
+    "runtime",
+    "standards",
+    "state",
+    "state.account",
+    "state.analytics",
+    "state.arming",
+    "state.chat",
+    "state.choices",
+    "state.continuations",
+    "state.journal",
+    "state.meter",
+    "state.opens",
+    "state.prompts",
+    "state.records",
+    "state.resets",
+    "state.restarts",
+    "state.runs",
+    "state.schema",
+    "state.session",
+    "state.spend",
+    "state.steers",
+    "statement",
+    "surfaces",
+    "vocabulary",
+    "watchlog",
+    "win",
+    "win.job",
+    "win.stopflag",
+)
+
 FORBIDDEN = frozenset(("subprocess.Popen", "os.system", "os.exec", "os.spawn", "os.posix_spawn", "os.startfile",
                        "os.startfile/2", "socket.connect", "winreg.CreateKey", "winreg.DeleteKey", "winreg.DeleteValue",
                        "winreg.SetValue", "winreg.SaveKey"))
 
 
 def no_effects(event, _arguments):
+    if event == 'import' and _arguments[0].startswith(ADVANCED_PACKAGE + '.codex'):
+        raise RuntimeError('legacy adapter import')
     if event in FORBIDDEN:
         raise RuntimeError("importing a module tried %s" % event)
 
 
 def module_names(folder: Path) -> list:
     names = []
+    if (folder / ADVANCED_PACKAGE).is_dir():
+        names.extend([ADVANCED_PACKAGE] + [ADVANCED_PACKAGE + "." + name for name in ADVANCED_MODULES])
     for path in sorted(folder.rglob("*.py")):
         parts = list(path.relative_to(folder).with_suffix("").parts)
+        if parts[0] == ADVANCED_PACKAGE:
+            continue
         if parts[-1] == "__init__":
             parts.pop()
         if parts:
@@ -43,6 +111,8 @@ def failures(names) -> list:
             importlib.import_module(name)
         except BaseException as exc:                # a SystemExit at import is as much a failure as an ImportError
             found.append("%s: %s" % (name, type(exc).__name__))
+    if any(name.startswith(ADVANCED_PACKAGE + ".codex") for name in sys.modules):
+        found.append("legacy adapter import")
     return found
 
 

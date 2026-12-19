@@ -19,14 +19,6 @@ from antigravity_auto_resume.domain.plug import DEFER, Edition, Plug, Point, Sur
 PLUG_API = 8
 
 
-# Only commands for capabilities whose implementation is independent of the target.
-_DESKTOP_COMMANDS = frozenset({
-    "advanced-list", "advanced-words", "advanced-statement", "advanced-arm", "advanced-disarm",
-    "advanced-disarm-all", "advanced-option", "advanced-watch-log",
-    "advanced-python", "advanced-python-check", "advanced-python-use", "advanced-python-back",
-})
-
-
 class AdvancedPlug(Plug):
     """The advanced edition's plug.
 
@@ -39,17 +31,18 @@ class AdvancedPlug(Plug):
     edition = Edition.ADVANCED
     badge = "Advanced"
 
-    def __init__(self, paths, *, desktop=False, **options):
+    def __init__(self, paths, *, desktop=None, **options):
         self.paths = paths
-        self._desktop = desktop
+        self._desktop = ('registry' not in options) if desktop is None else desktop
         self._options = options
         self._runtime = None
 
     @property
     def runtime(self):
         if self._runtime is None:
-            from .runtime import Runtime
-            self._runtime = Runtime(self.paths, desktop=self._desktop, **self._options)
+            from .runtime import Runtime, create_runtime
+            self._runtime = (create_runtime(self.paths, **self._options) if self._desktop
+                             else Runtime(self.paths, desktop=False, **self._options))
         return self._runtime
 
     def records(self, view):
@@ -87,10 +80,6 @@ class AdvancedPlug(Plug):
 
     def surface(self, name, facts):
         from . import surfaces
-        if self._desktop and name == Surface.BRIDGE:
-            command = facts.get("command") if isinstance(facts, dict) else None
-            if command not in _DESKTOP_COMMANDS:
-                return DEFER
         return surfaces.answer(self.runtime, name, facts)
 
     def claim_ledger(self, connection, record, now, carried):
@@ -146,6 +135,8 @@ class AdvancedPlug(Plug):
     def codex(self, codex_exe, codex_home):
         """The Codex this installation's watcher drives (core's Plug.codex), kept for the
         capabilities' own sessions and reads (codex/inuse.py). Nothing is opened or read."""
+        if self._desktop:
+            return None
         from .codex import inuse
         inuse.tell(self.paths, codex_exe, codex_home)
         return None
@@ -155,6 +146,8 @@ class AdvancedPlug(Plug):
         """v0.6.26 final (S5): the codex.exe paths a capability's own look last found the app main running instead of
         the engine the watcher told (codex/inuse.py saw), which core's runtime/app.py `_served_elsewhere` reads where its
         own backend found none. Core alone decides whether one is taken up; nothing is opened or read here."""
+        if self._desktop:
+            return frozenset()
         try:
             from .codex import inuse
             return inuse.elsewhere(self.paths)
@@ -198,28 +191,24 @@ NOTICE_KINDS = (("near_limit", ("near_limit",), "msg.toast_near_limit"),
                 ("python_returned", ("python_returned",), "msg.toast_python_returned"))
 
 
-def register_notice_kinds():
+def register_notice_kinds(registry=None):
     """Register NOTICE_KINDS with core, which then lists them in Settings and keeps their notices on screen when a
     person chose to. Registering again replaces, so a second plug in one process changes nothing."""
     from antigravity_auto_resume import l10n, notice_kinds
+    from .registry import REGISTRY
+    registry = REGISTRY if registry is None else registry
+    owners = {"near_limit": "usage_meter", "near_limit_not_stopped": "usage_pause",
+              "near_limit_press_resume": "usage_pause", "near_limit_not_continued": "usage_pause",
+              "restart_gave_up": "crash_restart", "python_returned": "python_choice",
+              "update_offered": "idle_update_check", "account_changed": "account_switch",
+              "accounts_exhausted": "account_auto_switch"}
     for kind_id, notices, key in NOTICE_KINDS:
+        if registry.get(owners[kind_id]) is None:
+            continue
         notice_kinds.register(kind_id, notices, {locale: l10n.text(key, locale) for locale in l10n.LOCALES})
 
 
-def register_usage_buckets():
-    """Register this edition's usage buckets with core (domain/usage.register_buckets), so readings of the legacy
-    buckets decode when this edition is loaded. Idempotent."""
-    from antigravity_auto_resume.domain import usage as readings
-    from .state.schema import BUCKETS
-    readings.register_buckets(BUCKETS)
-
-
 def create(paths) -> AdvancedPlug:
-    """The plug for the installation whose home is `paths` - and this edition's kinds of notice and usage buckets,
-    registered with core as the plug is made."""
+    """The plug shared by the watcher, launcher, Dashboard and MCP server."""
     register_notice_kinds()
-    register_usage_buckets()
-    from .registry import REGISTRY, Registry
-    independent = frozenset({"crash_restart", "push_notices", "python_choice"})
-    supported = Registry(definition for definition in REGISTRY.definitions if definition.id in independent)
-    return AdvancedPlug(paths, desktop=True, registry=supported, view=lambda: {}, measured={})
+    return AdvancedPlug(paths, desktop=True)

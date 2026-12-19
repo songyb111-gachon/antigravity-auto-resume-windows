@@ -1,0 +1,183 @@
+"""Exercise the installed edition in a fresh interpreter with Codex tripwires."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import ExitStack
+from unittest.mock import patch
+
+
+PACKAGE = "antigravity_auto_resume_advanced"
+
+
+def exercise(root, plant=False):
+    home = Path(root)
+    blocked = (home / "fake-codex", home / ".codex", home / "AppData" / "Local" / "OpenAI",
+               home / "AppData" / "Roaming" / "OpenAI")
+    os.environ.update(CODEX_HOME=str(blocked[0]), HOME=str(home), USERPROFILE=str(home),
+                      LOCALAPPDATA=str(home / "AppData" / "Local"), APPDATA=str(home / "AppData" / "Roaming"))
+    violations = []
+
+    def path_check(value):
+        if isinstance(value, (str, bytes, os.PathLike)):
+            path = Path(os.fsdecode(value)).absolute()
+            if any(path == folder or folder in path.parents for folder in blocked):
+                violations.append("Codex path")
+                raise AssertionError(violations[-1])
+
+    def audit(event, arguments):
+        if event == "import" and arguments[0].startswith(PACKAGE + ".codex"):
+            violations.append("Codex import")
+            raise AssertionError(violations[-1])
+        if event in ("open", "os.listdir", "os.scandir", "sqlite3.connect"):
+            path_check(arguments[0])
+        if event == "subprocess.Popen":
+            executable = str(arguments[0]).replace(chr(92), "/").split("/")[-1].lower()
+            if executable in ("codex", "codex.exe", "codex.cmd", "codex.bat"):
+                violations.append("Codex process")
+            else:
+                violations.append("unexpected process")
+            raise AssertionError(violations[-1])
+        if event in ("socket.connect", "winreg.SetValue"):
+            violations.append(event)
+            raise AssertionError(event)
+
+    for name in ("stat", "lstat"):
+        original = getattr(os, name)
+        def checked(value, *args, original=original, **kwargs):
+            path_check(value)
+            return original(value, *args, **kwargs)
+        setattr(os, name, checked)
+    sys.addaudithook(audit)
+    if plant:
+        try:
+            (blocked[0] / "config.toml").open()
+        except AssertionError:
+            pass
+
+    from antigravity_auto_resume import config
+    from antigravity_auto_resume.domain import usage
+    from antigravity_auto_resume.domain.plug import Alternative, Surface, DEFER
+    buckets = dict(vars(usage))
+    from antigravity_auto_resume_advanced import plug, policy, registry, runtime, pythoncheck, credentials
+    from antigravity_auto_resume_advanced.control import courier as card, pythons
+    from antigravity_auto_resume_advanced.courier import __main__ as courier, launch, keep, pythonorg
+    from antigravity_auto_resume_advanced.win import job, stopflag
+    from antigravity_auto_resume_advanced.hook.handler import Hands
+
+    class Stop:
+        def hold(self): pass
+        def signalled(self): return False
+        def wait(self, seconds): return False
+
+    class Secrets:
+        def read(self, *args): return None
+
+    installation = home / "installation"
+    (installation / "runtime").mkdir(parents=True)
+    (installation / "runtime" / "python.exe").touch()
+    offered = registry.offered_registry(installation)
+    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice"}, offered.ids
+    paths = config.Paths(installation)
+    paths.ensure()
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(registry, "REGISTRY", offered))
+        stack.enter_context(patch.object(runtime, "REGISTRY", offered))
+        stack.enter_context(patch.object(policy, "read", return_value=policy.NONE))
+        stack.enter_context(patch.object(keep, "secrets_of", return_value=Secrets()))
+        stack.enter_context(patch.object(credentials, "WindowsCredentials", side_effect=AssertionError("credentials")))
+        stack.enter_context(patch.object(pythons, "bundled_version", return_value="3.14.5"))
+        made = plug.create(paths)
+        rt = made.runtime
+        assert rt.registry is offered
+        assert dict(vars(usage)) == buckets
+        for definition in offered:
+            statement = rt.arming.statement(definition)
+            assert statement["engine_version"] is None and not statement["warnings"]["items"], statement
+            result = rt.arming.arm(definition.id, state="armed", revision=definition.revision,
+                                   generation=rt.state.meta()["generation"], acknowledged_version=None,
+                                   actor="dashboard", keep_on=True)
+            assert result["done"], result
+        assert set(rt.states(fresh=True).values()) == {"armed"}
+        crash = rt._code_of(offered.get("crash_restart"))
+        crash._stop = Stop()
+        assert made.supervise({"phase": "start"}) == Alternative.SUPERVISE
+        assert made.supervise({"phase": "ended", "exit_code": 1, "clean": False}) == Alternative.RESTART
+        pushed = rt._code_of(offered.get("push_notices"))
+        pushed._paused = lambda paths: False
+        started = []
+        pushed._launch = lambda paths, now: started.append(now)
+        result = rt.arming.set_option("push_notices", "ntfy", 1,
+                                      generation=rt.state.meta()["generation"], actor="dashboard")
+        assert result["done"], result
+        made.notice({"kind": "resumed"})
+        errand = made.tick({})
+        assert errand is not DEFER
+        errand.run(None)
+        assert started
+        assert made.supervise({"phase": "runtime"}) is DEFER
+        assert rt.action(offered.get("python_choice")).paths == paths
+        # Hidden capabilities are not usable, even if requested through a direct bridge.
+        assert rt.arming.arm("status_feed", state="armed", revision=1, generation=0,
+                             acknowledged_version=None, actor="dashboard")["refusal"] == "unknown_capability"
+        assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "waiting"}, 0, ()) is DEFER
+        assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
+        assert card.view(rt, secrets=Secrets())["done"]
+        for surface in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS):
+            assert made.surface(surface, {})["on"] == 3
+        listing = made.surface(Surface.BRIDGE, {"command": "advanced-list", "argument": {}})
+        assert {row["id"] for row in listing["capabilities"]} == set(offered.ids)
+        assert made.surface(Surface.MCP, {"request": "tools"})["tools"]
+        listing = made.surface(Surface.MCP, {"request": "call", "tool": "list_advanced_capabilities",
+                                              "arguments": {}})
+        assert listing is not DEFER
+        assert made.surface(Surface.BRIDGE, {"command": "measure", "argument": {}}) is DEFER
+        assert made.codex(None, None) is None and made.served_elsewhere == frozenset()
+        assert not Hands.live(paths).armed()
+        # The courier uses its actual production runtime constructor, not a test registry factory.
+        with patch.object(runtime, "create_runtime", wraps=runtime.create_runtime) as make:
+            assert courier.work(paths, {"mode": "drain", "channel": None},
+                                paused=lambda paths: False, secrets=Secrets()) == courier.EXIT_DONE
+            assert make.call_count == 1
+        assert courier.check() == courier.EXIT_DONE
+        with patch.object(job, "_kernel", return_value="job") as kernel:
+            assert launch._kernel() == "job"
+            kernel.assert_called_once()
+        rt.state.close()
+    # Every module the alternate interpreter is asked to verify is safe to import.
+    checked_names = pythoncheck.module_names(Path(plug.__file__).resolve().parents[1])
+    assert not any(name.startswith(PACKAGE + ".codex") for name in checked_names)
+    observed = {name for name in sys.modules if name.startswith(PACKAGE + '.')}
+    assert observed == set(checked_names) - {PACKAGE}, (observed - set(checked_names), set(checked_names) - observed)
+    assert not pythoncheck.failures(checked_names)
+    assert not any(name.startswith(PACKAGE + ".codex") for name in sys.modules)
+    loaded = sorted(name for name in sys.modules if name == PACKAGE or name.startswith(PACKAGE + "."))
+    print("\n".join(loaded), flush=True)
+    assert not any(name.startswith(PACKAGE + ".codex") for name in loaded), loaded
+    assert not violations, violations
+
+
+class NoCodexTests(unittest.TestCase):
+    def child(self, plant=False):
+        with tempfile.TemporaryDirectory() as folder:
+            return subprocess.run([sys.executable, str(Path(__file__)), folder, str(int(plant))],
+                                  capture_output=True, text=True, encoding="utf-8",
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=90)
+
+    def test_the_offered_edition_never_reaches_codex(self):
+        child = self.child()
+        print(child.stdout)
+        self.assertEqual(child.returncode, 0, child.stderr)
+
+    def test_a_planted_access_trips_the_guard_even_if_caught(self):
+        child = self.child(plant=True)
+        self.assertNotEqual(child.returncode, 0)
+        self.assertIn("Codex path", child.stderr)
+
+
+if __name__ == "__main__":
+    exercise(sys.argv[1], sys.argv[2] == "1")

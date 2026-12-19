@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import config, statusfile  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
-from antigravity_auto_resume_advanced import registry, standards, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import standards, statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex.legacy import discovery  # noqa: E402
 from antigravity_auto_resume_advanced.control import fleet as card  # noqa: E402
 from antigravity_auto_resume_advanced.engine import fleet  # noqa: E402

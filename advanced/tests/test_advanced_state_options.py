@@ -30,7 +30,8 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import config  # noqa: E402
 from test_advanced_state import StateCase  # noqa: E402
 from antigravity_auto_resume_advanced.registry import Option, Registry, RegistryError  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState, Refused, StateError, session  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import Refused, StateError, session
 from antigravity_auto_resume_advanced.state import schema as schema_module  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, KeepOn, OptionKey,  # noqa: E402
                                                    Refusal)
@@ -267,7 +268,7 @@ class DefaultTests(OptionsCase):
         """Not only the queue's days: each choice the shipped registry offers, set to another value and back to its
         default, leaves no row - but the wrap-up's and the stop's window switches, whose missing row an opening fills
         from the meter's (session._carry_windows), so their default is written as any value is."""
-        from antigravity_auto_resume_advanced.registry import REGISTRY
+        from advanced.tests.legacyregistry import REGISTRY
         from antigravity_auto_resume_advanced.state.choices import CARRIED
         state = AdvancedState(self.paths, registry=REGISTRY, clock=lambda: self.now)
         self.addCleanup(state.close)
@@ -399,8 +400,9 @@ import json, sys
 sys.path[:0] = sys.argv[2:]
 from pathlib import Path
 from antigravity_auto_resume import config
-from antigravity_auto_resume_advanced.registry import REGISTRY
-from antigravity_auto_resume_advanced.state import AdvancedState, Refused, StateError
+from advanced.tests.legacyregistry import REGISTRY
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import Refused, StateError
 state = AdvancedState(config.Paths(Path(sys.argv[1])), registry=REGISTRY, clock=lambda: 1.8e9)
 out = {}
 try:
@@ -427,8 +429,9 @@ import json, sys
 sys.path[:0] = sys.argv[3:]
 from pathlib import Path
 from antigravity_auto_resume import config
-from antigravity_auto_resume_advanced.registry import REGISTRY
-from antigravity_auto_resume_advanced.state import AdvancedState, StateError
+from advanced.tests.legacyregistry import REGISTRY
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import StateError
 asked = json.loads(sys.argv[2])
 state = AdvancedState(config.Paths(Path(sys.argv[1])), registry=REGISTRY, clock=lambda: asked["now"])
 out = {}
@@ -484,7 +487,7 @@ class DowngradeTests(OptionsCase):
         """The second of two claims of one record at one reading of the clock writes its units at the next float
         above the first's - no column for it, so the oldest reader reads the file as it is: it counts both units, finds
         both paid for that send of the record (within its SAME_CLAIM), and pays a unit of its own beside them."""
-        from antigravity_auto_resume_advanced.registry import REGISTRY
+        from advanced.tests.legacyregistry import REGISTRY
         path = self.migrated()
         key = "%064x" % 7
         state = AdvancedState(config.Paths(self.home), registry=REGISTRY, clock=lambda: self.now)
@@ -511,7 +514,7 @@ class DowngradeTests(OptionsCase):
     def test_the_oldest_readers_own_code_reads_a_choice_set_back_to_its_default_as_the_default(self):
         """This version takes the queue's `days=5` away when a person sets it back to its default; the oldest reader's
         own code reads the default where there is no row, and the file is still this version's, marked."""
-        from antigravity_auto_resume_advanced.registry import REGISTRY
+        from advanced.tests.legacyregistry import REGISTRY
         path = self.migrated()
         default = REGISTRY.get("queue_for_open").option("days").default
         state = AdvancedState(config.Paths(self.home), registry=REGISTRY, clock=lambda: self.now)

@@ -291,7 +291,7 @@ class NoWatcherReportTests(StartWithCodexCase):
         cannot be used, a live check - the same one the Dashboard's "Check now" makes."""
         from antigravity_auto_resume_advanced.codex.legacy import compatio
         from antigravity_auto_resume_advanced.arming import Arming
-        from antigravity_auto_resume_advanced.state import AdvancedState
+        from advanced.tests.legacyruntime import AdvancedState
         state = AdvancedState(self.paths, registry=Registry((START_WITH_CODEX,)), clock=lambda: self.now)
         self.addCleanup(state.close)
         arming = Arming(state, policy=lambda: self.policy, measured=lambda: self.measured,

@@ -75,6 +75,11 @@ def main(argv=None, **seams) -> int:
         return EXIT_REFUSED
     if found["mode"] == "check":
         return check()
+    from ..runtime import REGISTRY
+    if found["mode"] == "serve" and REGISTRY.get("local_api") is None and seams.get("runtime") is None:
+        return EXIT_REFUSED
+    if found["mode"] == "feed" and REGISTRY.get(FEED) is None and seams.get("runtime") is None:
+        return EXIT_REFUSED
     if found["mode"] == "serve":
         from .resident import mutex as resident_mutex
         lock = (seams.get("mutex") or resident_mutex)(paths)
@@ -100,8 +105,8 @@ def work(paths, found, **seams) -> int:
     if seams.get("runtime") is not None:
         runtime = seams["runtime"](paths)
     else:
-        from ..runtime import Runtime
-        runtime = Runtime(paths, clock=clock)
+        from ..runtime import create_runtime
+        runtime = create_runtime(paths, clock=clock)
     try:
         l10n.set_preference(settings.load(paths.settings_file).get("interface_language"))
     except Exception:
@@ -146,9 +151,9 @@ def check() -> int:
     """`--check`: every module a round, a test notice, a pairing or the resident roles import, imported now; EXIT_DONE,
     or EXIT_REFUSED where one cannot be."""
     try:
-        from . import api, channels, feed, keep, outbox, page, resident, telegram  # noqa: F401  (and .http, through them)
-        from ..runtime import Runtime  # noqa: F401
-        from ..report.records import paused  # noqa: F401
+        from . import channels, keep, outbox  # noqa: F401  (and .http, through them)
+        from ..runtime import create_runtime  # noqa: F401
+        from ..ownreport.reading import paused  # noqa: F401
         from antigravity_auto_resume import l10n, settings  # noqa: F401
         from antigravity_auto_resume.win.sync import Mutex  # noqa: F401
     except Exception:
@@ -158,7 +163,7 @@ def check() -> int:
 
 def _paused(paths):
     """Whether recovery is paused now, as the compatibility report reads it - None where that cannot be told."""
-    from ..report.records import paused
+    from ..ownreport.reading import paused
     return paused(paths)
 
 

@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume.domain.plug import Point  # noqa: E402
+from advanced.tests import legacyregistry  # noqa: E402
 from antigravity_auto_resume_advanced import arming, registry  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, Refusal  # noqa: E402
 from pagecase import PageCase, snapshot  # noqa: E402
@@ -131,7 +132,7 @@ class SendAgainOfferedTests(ac.AdvancedCase):
 
     def test_every_capability_states_it_correctly(self):
         # Every one the module defines, those a measurement has not offered yet (registry.offered) too.
-        every = [value for value in vars(registry).values() if isinstance(value, registry.CapabilityDef)]
+        every = list(legacyregistry.everything())
         self.assertEqual({definition.id for definition in every if not arming.offers_send_again(definition)},
                          NO_CONTINUATION)
 

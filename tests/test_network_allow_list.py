@@ -23,7 +23,7 @@ import test_privacy_claims as claims  # noqa: E402
 COURIER = "advanced/src/antigravity_auto_resume_advanced/courier/"
 # One line found in one shipped advanced file alone, standing in for a networking import or verb.
 ONLY_HERE = "advanced/src/antigravity_auto_resume_advanced/report/github.py"
-LINE = r"^\s*from \.\.codex\.wmi_escape import _ExtendedLimits\b"
+LINE = r"^\s*from \.\.win\.job import _ExtendedLimits\b"
 REACHING = "test_exactly_one_shipped_file_reaches_the_network"
 
 

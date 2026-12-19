@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_advanced_account import OTHER, AccountCase  # noqa: E402
 from test_advanced_autoswitch_swap import NOW, ONE, TWO, THREE, Fake, SwapCase, usage  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative  # noqa: E402
-from antigravity_auto_resume_advanced import measure, profiles, registry  # noqa: E402
+from antigravity_auto_resume_advanced import measure, profiles
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import autoswitch  # noqa: E402
 from antigravity_auto_resume_advanced.registry import ACCOUNT_AUTO_SWITCH, offered  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Measurement, OptionKey, Verdict  # noqa: E402

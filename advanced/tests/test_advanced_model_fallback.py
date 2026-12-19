@@ -17,7 +17,7 @@ from takingcase import TakingCase  # noqa: E402
 from advancedcase import ENGINE  # noqa: E402
 from codexsim import CodexHome, new_id  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point  # noqa: E402
-from antigravity_auto_resume_advanced import registry  # noqa: E402
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import headless  # noqa: E402
 from antigravity_auto_resume_advanced.codex.turns import Turns  # noqa: E402
 from antigravity_auto_resume_advanced.engine.fallback import CAPABILITY, NOT_RESTORED, ModelFallback  # noqa: E402

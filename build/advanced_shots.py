@@ -333,8 +333,9 @@ def advanced_installation(workspace: Path, variant: str = "base"):
     from unittest import mock
     advanced_path()
     from antigravity_auto_resume import control
-    from antigravity_auto_resume_advanced import arming, plug, policy
+    from antigravity_auto_resume_advanced import arming, plug, policy, registry
     from antigravity_auto_resume_advanced.control import sendnow
+    from antigravity_auto_resume_advanced.measured import MEASURED
     from antigravity_auto_resume_advanced.report import document, github
     with ExitStack() as stack:
         stack.enter_context(mock.patch.object(shots, "sample_usage", usage_reading(VARIANTS[variant]["five_hour"])))
@@ -346,7 +347,9 @@ def advanced_installation(workspace: Path, variant: str = "base"):
         stack.enter_context(mock.patch.object(document, "windows_version", return_value=WINDOWS))
         paths = core.paths
         seed_engine_line(paths)
-        made = plug.AdvancedPlug(paths, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,
+        # The pictures show every definition kept from v0.6.26, not only those this edition offers yet (registry.REGISTRY).
+        kept = registry.Registry(registry.DEFINITIONS + registry.offered(MEASURED) + registry.on_an_installation())
+        made = plug.AdvancedPlug(paths, registry=kept, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,
                                  view=lambda: arming._view_of(paths))
         stack.callback(lambda: made._runtime is not None and made._runtime.state.close())
         surface = control.Control(paths, plug=made)

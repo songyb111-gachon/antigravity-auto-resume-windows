@@ -21,7 +21,8 @@ import advancedcase as ac  # noqa: E402
 import languages  # noqa: E402
 from antigravity_auto_resume import l10n  # noqa: E402
 from antigravity_auto_resume.domain.plug import Point  # noqa: E402
-from antigravity_auto_resume_advanced import measured, registry, standards, statement  # noqa: E402
+from antigravity_auto_resume_advanced import measured, standards, statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.registry import (CAPABILITY_POINTS, Ceilings, Registry,  # noqa: E402
                                                  RegistryError, problems)
 from antigravity_auto_resume_advanced.vocabulary import ArmingWarning, CapabilityKind, Field, Measurement, OptionKey, Verdict  # noqa: E402

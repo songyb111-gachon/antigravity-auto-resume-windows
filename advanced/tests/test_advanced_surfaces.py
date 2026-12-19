@@ -25,7 +25,8 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import control, controlcli, mcpserver  # noqa: E402
 from antigravity_auto_resume.mcp.tools import TOOLS as CORE_TOOLS  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, FailureForm, Surface  # noqa: E402
-from antigravity_auto_resume_advanced import arming, registry, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import arming, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.registry import Option  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, BridgeCommand,  # noqa: E402
                                                    McpTool, OptionKey, Refusal)

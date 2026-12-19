@@ -43,7 +43,8 @@ from advancedcase import ROOT  # noqa: E402
 import guiscan  # noqa: E402
 from test_gui_layout import fullest_snapshot  # noqa: E402
 from antigravity_auto_resume import config, control, controlcli, l10n  # noqa: E402
-from antigravity_auto_resume_advanced import plug as advanced, policy, registry, statement, watchlog  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced, policy, statement, watchlog
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.vocabulary import ArmingWarning, Measurement, Verdict  # noqa: E402
 
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
@@ -224,7 +225,7 @@ class Bridge:
             if definition.compat is not None:          # an action stands on none
                 self.view["capabilities"][definition.compat] = {"state": "COMPATIBLE", "reason": "local_checks_passed"}
         self.measured = dict(PASSED)
-        self.plug = advanced.AdvancedPlug(self.paths, clock=lambda: ac.NOW, policy=lambda: self.policy,
+        self.plug = advanced.AdvancedPlug(self.paths, registry=registry.REGISTRY, clock=lambda: ac.NOW, policy=lambda: self.policy,
                                           view=lambda: self.view, measured=lambda: self.measured)
         self.control = control.Control(self.paths, plug=self.plug)
 

@@ -25,7 +25,8 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import l10n, managed  # noqa: E402
 from antigravity_auto_resume.control import Control, policy as control_policy, poweraction as control_power  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point, guard  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.control import powertasks as card  # noqa: E402
 from antigravity_auto_resume_advanced.engine import powertasks  # noqa: E402
 from antigravity_auto_resume_advanced.registry import POWER_AFTER_TASKS, problems  # noqa: E402

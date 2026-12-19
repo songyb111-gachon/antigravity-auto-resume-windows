@@ -13,7 +13,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
-from antigravity_auto_resume_advanced import registry, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import wrapwords  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, Refusal, WordingKey  # noqa: E402
 

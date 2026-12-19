@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from takingcase import TakingCase  # noqa: E402
 from antigravity_auto_resume import machine  # noqa: E402
-from antigravity_auto_resume_advanced import measured, registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import measured, statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import opentarget  # noqa: E402
 from antigravity_auto_resume_advanced.registry import OPEN_TO_SEND, Registry, offered, problems  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, Measurement, OpenOutcome, OptionKey, Verdict  # noqa: E402

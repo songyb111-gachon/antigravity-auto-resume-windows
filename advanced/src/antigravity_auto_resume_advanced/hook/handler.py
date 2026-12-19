@@ -103,14 +103,13 @@ class Hands:
         from antigravity_auto_resume import config
 
         def armed():
-            from ..state import AdvancedState
-            from ..arming import Arming
+            from ..runtime import create_runtime
             from ..vocabulary import ArmingState
-            state = AdvancedState(paths)
+            runtime = create_runtime(paths)
             try:
-                return Arming(state).current().get(CAPABILITY) == ArmingState.ARMED
+                return runtime.arming.current().get(CAPABILITY) == ArmingState.ARMED
             finally:
-                state.close()
+                runtime.state.close()
 
         def latest(thread):
             from antigravity_auto_resume_advanced.codex.legacy import LocalSource

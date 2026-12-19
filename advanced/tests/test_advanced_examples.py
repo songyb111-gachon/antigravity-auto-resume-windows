@@ -22,7 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from advancedcase import ROOT  # noqa: E402
 import guiscan  # noqa: E402
 from antigravity_auto_resume import l10n  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import statement
+from advanced.tests import legacyregistry as registry
 
 SOURCE = ROOT / "advanced" / "gui" / "AdvancedExamples.cs"
 FIXTURES = {"ExampleProject": "example-project", "ExampleService": "example-service", "ExampleApp": "example-app",

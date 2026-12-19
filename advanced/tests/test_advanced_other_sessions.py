@@ -19,7 +19,7 @@ from takingcase import TakingCase  # noqa: E402
 from advancedcase import ENGINE  # noqa: E402
 from antigravity_auto_resume import machine  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point  # noqa: E402
-from antigravity_auto_resume_advanced import registry  # noqa: E402
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine.sessions import OtherSessions  # noqa: E402
 from antigravity_auto_resume_advanced.registry import OTHER_SESSIONS  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, ArmingWarning, JournalCode,  # noqa: E402

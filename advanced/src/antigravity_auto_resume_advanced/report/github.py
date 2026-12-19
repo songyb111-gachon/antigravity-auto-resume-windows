@@ -127,7 +127,7 @@ _JOB = None
 
 
 def _kernel():
-    from ..codex.wmi_escape import _kernel as kernel        # the job object's calls, declared once
+    from ..win.job import _kernel as kernel        # the job object's calls, declared once
     return kernel()
 
 
@@ -137,7 +137,7 @@ def _job(k):
     global _JOB
     with _LOCK:
         if _JOB is None:
-            from ..codex.wmi_escape import _ExtendedLimits
+            from ..win.job import _ExtendedLimits
             handle = k.CreateJobObjectW(None, None)
             if not handle:
                 raise OSError("no job object")

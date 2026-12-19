@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from takingcase import TakingCase  # noqa: E402
 from advancedcase import ENGINE  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative  # noqa: E402
-from antigravity_auto_resume_advanced import registry  # noqa: E402
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import headless, protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine.silent import SilentContinuation  # noqa: E402
 from antigravity_auto_resume_advanced.registry import SILENT_CONTINUATION  # noqa: E402

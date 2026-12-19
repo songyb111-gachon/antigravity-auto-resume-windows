@@ -87,7 +87,8 @@ class PythonCardTests(PageCase):
         """python_choice open with a download running; its timer ticks on the Advanced page, on the Overview, on
         Settings, and again on the Advanced page."""
         from antigravity_auto_resume import control
-        from antigravity_auto_resume_advanced import plug as advanced, registry
+        from antigravity_auto_resume_advanced import plug as advanced
+        from advanced.tests import legacyregistry as registry
         made = registry.Registry(registry.REGISTRY.definitions + registry.INSTALLED_ONLY)
         bridge.plug = advanced.AdvancedPlug(bridge.paths, registry=made, clock=lambda: ac.NOW, policy=lambda: bridge.policy,
                                             view=lambda: bridge.view, measured=lambda: bridge.measured)

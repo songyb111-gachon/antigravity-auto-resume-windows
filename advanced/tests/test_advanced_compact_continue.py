@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from takingcase import TakingCase  # noqa: E402
 from advancedcase import ENGINE, ROOT  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point  # noqa: E402
-from antigravity_auto_resume_advanced import registry  # noqa: E402
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import headless  # noqa: E402
 from antigravity_auto_resume_advanced.codex.turns import Turn, Turns  # noqa: E402
 from antigravity_auto_resume_advanced.engine.compact import GIVE_UP_SECONDS, CompactContinue  # noqa: E402

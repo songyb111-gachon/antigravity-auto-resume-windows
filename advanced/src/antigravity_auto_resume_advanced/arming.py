@@ -67,11 +67,9 @@ from __future__ import annotations
 import math
 import time
 
-from antigravity_auto_resume_advanced.codex.legacy.compat.model import FAILED_HERE, INCOMPATIBLE, STATES, UNKNOWN
-
-from . import autocheck, compatdata, policy as _policy
+from . import policy as _policy
 from .measured import MEASURED
-from .registry import GLOBAL_HOURLY, ONCE_MORE, shown as _shown
+from .registry import GLOBAL_HOURLY, shown as _shown
 from .state import Refused, StaleGeneration, StateError
 from .state.spend import CHANNELS
 from .state.choices import DAY, RECENT_DAYS, RULES_LIMIT, aggregated, tag_problem
@@ -117,6 +115,7 @@ def compat_warning(view, definition):
     stands on nothing of Codex's, so it has none: a failing Codex is no reason to withhold it."""
     if definition.compat is None:
         return None
+    from .codex.legacy.compat.model import FAILED_HERE, INCOMPATIBLE, STATES, UNKNOWN
     capabilities = view.get("capabilities") if isinstance(view, dict) else None
     entry = capabilities.get(definition.compat) if isinstance(capabilities, dict) else None
     state = entry.get("state") if isinstance(entry, dict) else UNKNOWN
@@ -152,6 +151,7 @@ def warnings_for(definition, view, measured=MEASURED, *, parts=True, checked=Non
     version = engine_version(view)
     found = set()
     for measurement in _rests_on(definition, parts=parts):
+        from . import autocheck
         word = autocheck.settled(measurement, version, measured, checked)
         if word == autocheck.FAILED:
             found.add(ArmingWarning.MEASUREMENT_FAILED)
@@ -164,7 +164,7 @@ def warnings_for(definition, view, measured=MEASURED, *, parts=True, checked=Non
     compat = compat_warning(view, definition)
     if compat is not None:
         found.add(compat)
-    if version is None:
+    if definition.target_bound and version is None:
         found.add(ArmingWarning.ENGINE_UNKNOWN)
     return tuple(warning for warning in ArmingWarning if warning in found)
 
@@ -203,7 +203,7 @@ def standing(definition, row, policy, view, measured=MEASURED, checked=None) -> 
         return ArmingState.SHADOW, None, None, None
     if stored == ArmingState.ARMED:
         version, acknowledged = engine_version(view), row.get("engine_version")
-        if version != acknowledged:
+        if definition.target_bound and version != acknowledged:
             if version is None:
                 return ArmingState.OFF, None, ArmingWarning.ENGINE_UNKNOWN, None
             if not kept:
@@ -218,7 +218,8 @@ def departs(definition, row) -> list:
     """The standards `definition` departs from as a surface lists them: its own, joined - for one kept
     on with Send again (v0.6.14) - by the once-more capability's, since Send again does what it does."""
     found = list(definition.departs_from)
-    if (row or {}).get("send_again"):
+    if (row or {}).get("send_again") and offers_send_again(definition):
+        from .registry import ONCE_MORE
         found += [standard for standard in ONCE_MORE.departs_from if standard not in found]
     return found
 
@@ -338,11 +339,11 @@ class Arming:
         self._desktop = desktop
         self.catalogs = catalogs
         self._policy = policy or _policy.read
-        self._view = view or (lambda: _view_of(state.paths))
+        self._view = view or ((lambda: {}) if desktop else (lambda: _view_of(state.paths)))
         # A fresh check of the Codex here, for a reading that cannot wait for a watcher (`read`'s
         # `live`): by default only where the view is this machine's own, so a view handed in - a
         # test's - is never joined by a real check.
-        self._live = live if live is not None else (None if view else (lambda: _live_view_of(state.paths)))
+        self._live = live if live is not None else (None if view or desktop else (lambda: _live_view_of(state.paths)))
         # {capability: why it does not stand on now} as the last read that worked found it, for one
         # stored on or watched (`held_word`); empty until a read.
         self.why = {}
@@ -379,7 +380,7 @@ class Arming:
     def live_view(self) -> dict:
         """A fresh check of the Codex here (`_live_view_of`), or {} - UNKNOWN for everything - where
         there is none to make or it cannot be made."""
-        if self._live is None:
+        if self._desktop or self._live is None:
             return {}
         try:
             found = self._live()
@@ -392,7 +393,10 @@ class Arming:
         laid over it for the Codex in force - `view`'s, or this reading's (compatdata.table_for; v0.6.20). A table that
         cannot be read is no measurement at all: every route unmeasured, which is a warning."""
         try:
+            if self._desktop:
+                return {}
             if self._measured is None:
+                from . import compatdata
                 found = compatdata.table_for(self.state.paths, engine_version(self.view() if view is None else view))
             else:
                 found = self._measured()
@@ -412,7 +416,10 @@ class Arming:
         """What the automatic check found of the Codex in force, kept apart from `measured` (v0.6.22,
         autocheck.results_for): read from the watcher's record, and nothing started. `verdict`, which narrows routes, does
         not read it. A record that cannot be read found nothing."""
+        if self._desktop:
+            return {}
         try:
+            from . import autocheck
             return autocheck.results_for(self.state.paths, engine_version(self.view() if view is None else view))
         except Exception:
             return {}
@@ -440,6 +447,9 @@ class Arming:
         CheckGrade, and the oldest earlier Codex a person measured it on where that is what an automatic pass carries.
         `table` and `checked` are for a caller that read them once for many (`listing`)."""
         view = self.view() if view is None else view
+        if not _rests_on(definition):
+            return {"grade": "none", "version": None}
+        from . import autocheck
         word, earlier = autocheck.grade(_rests_on(definition), engine_version(view),
                                         self._table(view) if table is None else table,
                                         self.checked(view) if checked is None else checked)
@@ -667,6 +677,8 @@ class Arming:
         states = self.current()
         if not len(self.registry):
             return
+        if self._desktop:
+            return
         self._settle(core_view)
         self._duplicates(core_view)
         self._void_requests(states)
@@ -723,6 +735,8 @@ class Arming:
         """v0.6.20: account_switch turned off - by a person, every feature off, a policy or an edition entered - takes its
         salt out of Credential Manager and the account seen out of the state (engine/account.forget): only where a row is
         still kept, so with none nothing is asked of Credential Manager; what fails is tried again at the next sweep."""
+        if self._desktop:
+            return
         from .engine import account
         if states.get(account.CAPABILITY, ArmingState.OFF) == ArmingState.OFF and account.CAPABILITY in self.registry.ids:
             account.forget(self.state, self.secrets)
@@ -783,7 +797,7 @@ class Arming:
         key = record.get("interruption_id") if isinstance(record, dict) else None
         if not isinstance(key, str) or record.get("state") != SUBMISSION_UNKNOWN:
             return None
-        if not self.policy().admits(ONCE_MORE.id):
+        if not self.policy().admits('once_more_when_unsure'):
             return None
         try:
             rows = self.state.arming()
@@ -882,7 +896,7 @@ class Arming:
             if not self.catalogs.complete_in(target, "en"):
                 return Refusal.STATEMENT_INCOMPLETE
             if (target_confirmed != frozenset(self.warnings(target, view))
-                    or target_version != engine_version(view)):
+                    or target_version != (engine_version(view) if target.target_bound else None)):
                 return Refusal.STALE_CONFIRMATION
             return None
 
@@ -1057,7 +1071,7 @@ class Arming:
             policy = self.policy()
             if policy.forbid:
                 return refused(Refusal.FORBIDDEN_BY_POLICY)
-            if not policy.admits(definition.id) or (send_again and not policy.admits(ONCE_MORE.id)):
+            if not policy.admits(definition.id) or (send_again and not policy.admits('once_more_when_unsure')):
                 return refused(Refusal.NOT_ALLOWED_BY_POLICY)
             if policy.force_shadow and row.get("state") == ArmingState.ARMED:
                 return refused(Refusal.SHADOW_FORCED_BY_POLICY)
@@ -1123,9 +1137,9 @@ class Arming:
         if self.registry.get(capability) is None:
             return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         # v0.6.16-beta.4 (j): the near-limit percentages of a window stay in order - checked as they would be after.
-        from .engine import usage
         warned = {}
-        if capability in (usage.METER, usage.WRAP_UP, usage.PAUSE):
+        if capability in ('usage_meter', 'usage_wrap_up', 'usage_pause'):
+            from .engine import usage
             definition = self.registry.get(capability)
             option = definition.option(key)
             try:
@@ -1251,7 +1265,7 @@ class Arming:
         sends back the warnings' words and that version as the person's confirmation (`arm`)."""
         view = self.view()
         return dict(self.catalogs.statement(definition, locale, warnings=self.warnings(definition, view)),
-                    engine_version=engine_version(view), check=self.check(definition, view))
+                    engine_version=engine_version(view) if definition.target_bound else None, check=self.check(definition, view))
 
     def listing(self) -> dict:
         """Every capability as a surface shows it, in registry.SHOWN_ORDER: where it is stored, what it is now, since
@@ -1279,7 +1293,7 @@ class Arming:
                 # Keep on (K8), its Send again (v0.6.14), and what a kept-on capability noted in place of
                 # turning itself off; and whether it sends an uncertain continuation once more itself, and
                 # so is never given Send again.
-                "keep_on": bool(row.get("keep_on")), "send_again": bool(row.get("send_again")),
+                "keep_on": bool(row.get("keep_on")), "send_again": bool(row.get("send_again")) and offers_send_again(definition),
                 "notice": None if off else row.get("reason"), "resends": definition.resends,
                 "send_again_offered": offers_send_again(definition),
                 "revision": definition.revision, "read_revision": row.get("statement_revision"),

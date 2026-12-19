@@ -32,7 +32,9 @@ from antigravity_auto_resume.ui import words  # noqa: E402
 from antigravity_auto_resume.ui.popup import model  # noqa: E402
 from test_engine import EngineCase  # noqa: E402
 
-advanced.register_usage_buckets()
+from antigravity_auto_resume.domain import usage as readings
+from antigravity_auto_resume_advanced.state.schema import BUCKETS
+readings.register_buckets(BUCKETS)
 
 NOW = 1788628000.0
 FIVE_HOURS = {"bucket": "codex", "window": "primary", "used_percent": 100, "window_minutes": 300,

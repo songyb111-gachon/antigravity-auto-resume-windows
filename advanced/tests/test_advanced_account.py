@@ -379,8 +379,8 @@ class NoticeTests(unittest.TestCase):
 
     def test_its_notice_is_a_kind_of_its_own_listed_with_the_others(self):
         self.assertIsNone(notice_kinds.kind_of("account_changed"))
-        with tempfile.TemporaryDirectory() as folder:
-            advanced.create(config.Paths(Path(folder) / "home"))
+        from antigravity_auto_resume_advanced.registry import Registry, ACCOUNT_SWITCH
+        advanced.register_notice_kinds(Registry((ACCOUNT_SWITCH,)))
         kind = notice_kinds.kind_of("account_changed")
         self.assertEqual((kind.id, kind.notices), ("account_changed", ("account_changed",)))
         for locale in l10n.LOCALES:

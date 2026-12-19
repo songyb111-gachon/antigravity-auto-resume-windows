@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import l10n, notice_kinds, notifier, notify  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point  # noqa: E402
-from antigravity_auto_resume_advanced import plug as advanced, registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced, statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import supervise  # noqa: E402
 from antigravity_auto_resume_advanced.registry import CRASH_RESTART  # noqa: E402
 from antigravity_auto_resume_advanced.state import StateError  # noqa: E402

@@ -26,7 +26,8 @@ import advancedcase  # noqa: E402,F401
 from antigravity_auto_resume import chosen_runtime as chosen, l10n, notifier  # noqa: E402
 from antigravity_auto_resume.domain.errors import AdapterError  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.control import pythons  # noqa: E402
 from antigravity_auto_resume_advanced.courier import http, pythonorg  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import ArmingState, BridgeCommand, Refusal  # noqa: E402
@@ -784,16 +785,16 @@ class ReturnTests(Case):
         self.assertIsNone(self.record())
         self.assertEqual(hands.log, [])
 
-    def test_the_statement_says_what_turning_it_off_from_codex_does(self):
-        """M3 of the second round. The Codex tool's process never restarts the watcher (whatever it started, Codex would end
+    def test_the_statement_says_what_turning_it_off_from_antigravity_does(self):
+        """M3 of the second round. The tool's process never restarts the watcher (whatever it started, Antigravity could end
         with it), so the watcher moves to the bundled Python at its next start; the stop statement said it restarted. Fails
         with the sentence taken out of any catalog."""
         english = json.loads((PACKAGE_DIR / "locales" / "en.json").read_text(encoding="utf-8"))["statement.python_choice.stop"]
-        self.assertIn("Turned off from Codex instead, the watcher moves to the bundled Python when it next starts.", english)
+        self.assertIn("Turned off from Antigravity instead, the watcher moves to the bundled Python when it next starts.", english)
         for path in sorted((PACKAGE_DIR / "locales").glob("*.json")):
             with self.subTest(path.stem):
                 said = json.loads(path.read_text(encoding="utf-8"))["statement.python_choice.stop"]
-                self.assertIn("Codex", said, "the Codex path named")
+                self.assertIn("Antigravity", said, "the Antigravity path named")
         text = (PACKAGE_DIR / "surfaces.py").read_text(encoding="utf-8")
         self.assertEqual(text.count("actor=Actor.MCP), restart=False)"), 2,
                          "the tool's two ways off leave the restart to the next start")

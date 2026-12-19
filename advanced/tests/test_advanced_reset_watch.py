@@ -17,7 +17,7 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume_advanced.engine import resetwatch  # noqa: E402
 from antigravity_auto_resume_advanced.engine.resetwatch import CLOSE_AFTER, POLL, READ_SPACING, TOL, Watch, advance  # noqa: E402
 from antigravity_auto_resume_advanced.registry import Registry  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
 from antigravity_auto_resume_advanced.vocabulary import RuleReason, RuleState  # noqa: E402
 
 FIVE = ("codex", 300)

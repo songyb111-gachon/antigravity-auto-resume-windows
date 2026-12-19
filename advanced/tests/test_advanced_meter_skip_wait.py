@@ -21,7 +21,9 @@ from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume_advanced.codex import inuse, protocol  # noqa: E402
 from antigravity_auto_resume_advanced.engine import usage  # noqa: E402
 
-advanced.register_usage_buckets()
+from antigravity_auto_resume.domain import usage as readings
+from antigravity_auto_resume_advanced.state.schema import BUCKETS
+readings.register_buckets(BUCKETS)
 
 
 NOW = 1_700_000_000

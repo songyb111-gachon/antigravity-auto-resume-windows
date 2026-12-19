@@ -96,11 +96,7 @@ from antigravity_auto_resume.domain.plug import (ALTERNATIVES, ANSWERS, DEFER, H
                                            RESTRICTIONS, TAKE_UP, Alternative, Point, RecordMove)
 from antigravity_auto_resume.domain.plughands import RECORDS_LIMIT, kinds_of, widening_of, workers
 
-from . import autocheck
 from .arming import Arming
-from .codex import headless
-from .engine import chat, foropen, sessions, silent
-from .ledger import ClaimLedger, ceiling_reached
 from .registry import REGISTRY
 from .state import AdvancedState, StateError
 from .state.schema import HEADLESS_CAPABILITIES
@@ -334,14 +330,18 @@ class Runtime:
     def __init__(self, paths, *, registry=REGISTRY, clock=time.time,
                  measure_session_factory=None, measure_launcher=None, measure_backend=None,
                  measure_cli=None, measure_ipc=None, measure_hands=None, evidence_dir=None,
-                 desktop=False, **arming):
+                 desktop=None, **arming):
+        if desktop is None:
+            desktop = registry is REGISTRY
         self.paths = paths
         self.registry = registry
         self._desktop = desktop
         self.clock = clock
         self.state = AdvancedState(paths, registry=registry, clock=clock)
         self.arming = Arming(self.state, clock=clock, desktop=desktop, **arming)
-        self.ledger = ClaimLedger(self.state)
+        if not desktop:
+            from .ledger import ClaimLedger
+            self.ledger = ClaimLedger(self.state)
         self._states, self._at = {}, None
         # Since when each capability that is not off has stood where it stands, and whether the
         # last read of the arming table failed (Arming.read).
@@ -397,9 +397,10 @@ class Runtime:
         since - is asked again: the process's refusal is forgotten, so it is not shown on while it answers DEFER until
         the watcher restarts. A refusal met again trips it again."""
         tripped = self.__dict__.get("_refused_tripped")
-        since = self._since.get(silent.CAPABILITY)
-        if (type(tripped) is float and self._states.get(silent.CAPABILITY) == ArmingState.ARMED
+        since = self._since.get('silent_continuation')
+        if (type(tripped) is float and self._states.get('silent_continuation') == ArmingState.ARMED
                 and isinstance(since, (int, float)) and since >= tripped):
+            from .codex import headless
             headless.EMPTY_REFUSED = False
             self._refused_tripped = None
 
@@ -525,7 +526,7 @@ class Runtime:
         The first capability to answer is the one taken, in registry order, with one exception (`_preferred`):
         a person's Send now is preferred to an early look at P7 where core would carry it out (v0.6.17)."""
         definitions = self.registry.at(point)
-        if point in OWN_RECORD_POINTS and _own_record(arguments[0]):
+        if not self._desktop and point in OWN_RECORD_POINTS and _own_record(arguments[0]):
             return self._own_record_answer(point, arguments)
         if not definitions:
             return getattr(NULL, HOOKS[point])(*arguments)
@@ -540,7 +541,10 @@ class Runtime:
         key = record.get("interruption_id") if isinstance(record, dict) else None
         # P16 in the watch (v0.6.15-beta): whether a continuation queued for opening stays queued. It was paid for at
         # its claim; nothing is spent or carried again, so neither a ceiling nor the claim is asked.
-        kept = point == Point.UNLOADED and foropen.watching(record)
+        kept = False
+        if point == Point.UNLOADED and not self._desktop:
+            from .engine import foropen
+            kept = foropen.watching(record)
         # v0.6.17 (issue #42): what was taken earlier for this record that an answer here may not be carried with.
         earlier = self._earlier(key, point)
         chosen = chooser = None
@@ -812,6 +816,7 @@ class Runtime:
         reset core verified (`_verified`, ledger.ceiling_reached)."""
         try:
             counts = self.state.spent(definition.id, record.get("thread_id"))
+            from .ledger import ceiling_reached
             return ceiling_reached(counts, definition, self.state.meta()["global_hourly"], verified=verified)
         except StateError:
             return True                          # nothing can be paid for, so nothing is taken
@@ -898,6 +903,7 @@ class Runtime:
         """v0.6.22: the automatic compatibility check, where one is due for the engine the watcher told the plug
         (autocheck.tend, which starts it and returns). Whatever it does, it costs the tick nothing."""
         try:
+            from . import autocheck
             autocheck.tend(self.paths, clock=self.clock)
         except Exception:
             pass
@@ -935,7 +941,9 @@ class Runtime:
         flight, whatever its capability stands at now - core watches each to its end - but one claimed whose launch
         never began, which is handed back, and what each capability that is on answers. Core checks what it is handed (domain/plughands.records_of) and carries each out
         itself. A watched capability is not asked: it holds no message (arming.py, sweep)."""
-        from .engine import continued, promptqueue
+        if self._desktop:
+            return DEFER
+        from .engine import chat, continued, promptqueue
         from .engine.resetmessage import handed
         from .state.resets import UNLAUNCHED_AFTER
         found, seen = [], set()
@@ -1083,6 +1091,8 @@ class Runtime:
         Plug.conversation_off): every message waiting for it ends cancelled, its words with it, at once - so
         switching it on again, paused or between two ticks, revives none (H5). One being sent is its watch's to
         end. What cannot be written now, P2 cancels when it finds the conversation off."""
+        if self._desktop:
+            return
         try:
             self.state.end_messages_in(thread_id, at=self.clock())
             # v0.6.15-beta: and every continuation of the edition's own still waiting there, and keep going for it.
@@ -1095,7 +1105,7 @@ class Runtime:
     def moved(self, record, state):
         """P14: core has moved `record` to `state`. Its one use is a tripwire's (arming.py): a
         capability that tripped is off from here on, not from the next tick."""
-        if not len(self.registry):
+        if self._desktop or not len(self.registry):
             return DEFER
         if _own_record(record) and state in RECORD_MOVES:
             return self._record_moved(record, RecordMove(state))
@@ -1141,12 +1151,12 @@ class Runtime:
             return False
         key = record.get("interruption_id")
         try:
-            found = self.state.override(key, foropen.CAPABILITY)
+            found = self.state.override(key, 'queue_for_open')
         except StateError:
             return False
         if found is None or found.get("kind") != OverrideKind.QUEUE_FOR_OPEN:
             return False
-        return self.arming.trip(foropen.CAPABILITY, OffReason.NOT_DELIVERED_ON_OPEN)
+        return self.arming.trip('queue_for_open', OffReason.NOT_DELIVERED_ON_OPEN)
 
     def _own_record_answer(self, point, arguments):
         """P5 and P15 for a record of this edition's own (v0.6.19): a chat message goes through chat's own
@@ -1159,9 +1169,9 @@ class Runtime:
         pictured = self._pictured_answer(point, arguments)
         if pictured is not None:
             return pictured
-        armed = self.states().get(chat.CAPABILITY) == ArmingState.ARMED
+        armed = self.states().get('codex_chat') == ArmingState.ARMED
         if point == Point.DELIVERY or (point == Point.SENDER and armed):
-            definition = self.registry.get(chat.CAPABILITY)
+            definition = self.registry.get('codex_chat')
             try:
                 owned = definition is not None and self.state.chat_by_record(record.get("record_id")) is not None
             except Exception:
@@ -1176,8 +1186,10 @@ class Runtime:
         CLIENT_ID whatever it stands at; None for any other record, and at any other point."""
         if point not in (Point.SENDER, Point.DELIVERY):
             return None
+        definition = self.registry.get('prompt_queue')
+        if definition is None:
+            return None
         from .engine import promptqueue
-        definition = self.registry.get(promptqueue.CAPABILITY)
         if definition is None:
             return None
         if point == Point.SENDER and self.states().get(promptqueue.CAPABILITY) != ArmingState.ARMED:
@@ -1205,18 +1217,20 @@ class Runtime:
             return False
         if gate != (machine.PASS, machine.SESSION):
             return False
-        return self.arming.trip(sessions.CAPABILITY, OffReason.NOT_DISPATCHED_BY_SESSION)
+        return self.arming.trip('other_sessions', OffReason.NOT_DISPATCHED_BY_SESSION)
 
     def _refused_by_codex(self) -> bool:
         """The tripwire REFUSED_BY_CODEX (v0.6.16-beta.4): a route met Codex refusing a turn with no input
         (codex/headless.EMPTY_REFUSED) - silent_continuation turns off, once, where it is registered and on, or - kept
         on (K8, v0.6.19-beta.3) - notes it and stays on, answering DEFER for the rest of the process. Whether it was
         turned off."""
-        if not headless.EMPTY_REFUSED or self.__dict__.get("_refused_tripped") or self.registry.get(
-                silent.CAPABILITY) is None:
+        if self.registry.get('silent_continuation') is None:
+            return False
+        from .codex import headless
+        if not headless.EMPTY_REFUSED or self.__dict__.get("_refused_tripped"):
             return False
         self._refused_tripped = float(self.clock())
-        return self.arming.trip(silent.CAPABILITY, OffReason.REFUSED_BY_CODEX)
+        return self.arming.trip('silent_continuation', OffReason.REFUSED_BY_CODEX)
 
     def _record_moved(self, record, move):
         """P14 for a record of this edition's own (v0.6.14): its rule and its record as core says they are now,
@@ -1309,6 +1323,8 @@ class Runtime:
         answer, as any hook's failure does, and core claims as it would with no plug. On a claim
         that carries a capability's answer, that answer could not be paid for, so the claim is
         held and nothing of it is sent; core takes back whatever the ledger had written."""
+        if self._desktop:
+            return DEFER
         if _own_record(record) and isinstance(record, dict) and "phase" in record:
             try:
                 return self.ledger.record(connection, record, now)
@@ -1360,6 +1376,8 @@ class Runtime:
         without it every record said "unknown", and a measurement decides per Codex version. The
         launcher is MW's real WMI chain when a test wired none; only MW ever calls it, so it is
         built lazily and never touched by the other measurements."""
+        if self._desktop:
+            raise ValueError('measurement is not offered')
         from . import measure
         session_factory, backend = self._measure_session_factory, self._measure_backend
         if session_factory is None:
@@ -1386,6 +1404,8 @@ class Runtime:
         only ever lands on a record of the same Codex; a run that cannot say which Codex it is on
         completes nothing. Nothing here opens a session or starts a process: the person has
         already done the step in the Codex app, and this only writes what they saw."""
+        if self._desktop:
+            raise ValueError('measurement is not offered')
         from . import measure
         backend = self._measure_backend
         if backend is None and self._measure_session_factory is None:
@@ -1417,3 +1437,8 @@ class _Errands:
                 runtime.arming.trip(definition.id, reason)
                 runtime.states(fresh=True)
         return None
+
+
+def create_runtime(paths, **seams):
+    """The runtime shared by every production entry point."""
+    return Runtime(paths, registry=REGISTRY, desktop=True, **seams)

@@ -27,7 +27,7 @@ from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point  # noq
 from antigravity_auto_resume_advanced import policy  # noqa: E402
 from antigravity_auto_resume_advanced.engine.oncemore import OnceMore  # noqa: E402
 from antigravity_auto_resume_advanced.registry import ONCE_MORE, Registry  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, JournalCode, KeepOn,  # noqa: E402
                                                    OffReason, OverrideKind, Refusal)
 from test_engine import T1  # noqa: E402

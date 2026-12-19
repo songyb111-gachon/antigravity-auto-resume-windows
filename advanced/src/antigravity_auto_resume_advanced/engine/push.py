@@ -115,7 +115,7 @@ class PushNotices:
 
 
 def _paused(paths):
-    from ..report.records import paused
+    from ..ownreport.reading import paused
     return paused(paths)
 
 

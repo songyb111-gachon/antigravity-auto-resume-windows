@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import config  # noqa: E402
 from test_advanced_state import StateCase  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState, StateError, journal, session  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import StateError, journal, session
 from antigravity_auto_resume_advanced.state import schema as schema_module  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, PromptReason, PromptTrigger,  # noqa: E402
                                                    WhileRunning)
@@ -360,8 +361,9 @@ import json, sys
 sys.path[:0] = sys.argv[3:]
 from pathlib import Path
 from antigravity_auto_resume import config
-from antigravity_auto_resume_advanced.registry import REGISTRY
-from antigravity_auto_resume_advanced.state import AdvancedState, StateError
+from advanced.tests.legacyregistry import REGISTRY
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import StateError
 state = AdvancedState(config.Paths(Path(sys.argv[1])), registry=REGISTRY, clock=lambda: 1.8e9)
 out = {}
 try:

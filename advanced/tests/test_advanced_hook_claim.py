@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import config  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, guard  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
+from antigravity_auto_resume_advanced import statement
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.codex import inuse  # noqa: E402
 from antigravity_auto_resume_advanced.engine import hookclaims  # noqa: E402
 from antigravity_auto_resume_advanced.hook.handler import turn_key  # noqa: E402

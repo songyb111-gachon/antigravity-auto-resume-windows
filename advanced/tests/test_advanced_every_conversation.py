@@ -19,7 +19,7 @@ from antigravity_auto_resume_advanced.codex.legacy import eligibility  # noqa: E
 from antigravity_auto_resume import machine  # noqa: E402
 from antigravity_auto_resume.domain.plug import Point  # noqa: E402
 from antigravity_auto_resume.domain.plughands import Widening  # noqa: E402
-from antigravity_auto_resume_advanced import registry  # noqa: E402
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.registry import EVERY_CONVERSATION  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor  # noqa: E402
 

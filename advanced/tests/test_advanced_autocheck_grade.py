@@ -16,9 +16,11 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
-from antigravity_auto_resume_advanced import arming, autocheck, compatdata, registry  # noqa: E402
+from antigravity_auto_resume_advanced import arming, autocheck, compatdata
+from advanced.tests import legacyregistry as registry  # noqa: E402
+from antigravity_auto_resume_advanced import registry as product  # noqa: E402
 from antigravity_auto_resume_advanced.measured import MEASURED  # noqa: E402
-from antigravity_auto_resume_advanced.runtime import Runtime  # noqa: E402
+from advanced.tests.legacyruntime import Runtime  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (TRIPWIRES, ArmingState, ArmingWarning, AutoResult, CheckGrade,  # noqa: E402
                                                    CheckReach, KEPT_NOTICES, Measurement, OffReason, Verdict)
 
@@ -375,8 +377,8 @@ class NeverAMeasurementTests(RecordCase):
                          - {definition.id for definition in registry.offered(MEASURED)}, hidden)
         self.assertFalse(hidden & {definition.id for definition in registry.offered(table)})
         with mock.patch.object(autocheck, "results_for", side_effect=AssertionError("the registry read the check")):
-            self.assertEqual({definition.id for definition in registry._registry()},
-                             {definition.id for definition in registry.REGISTRY})
+            self.assertEqual({definition.id for definition in product.offered_registry()},
+                             {definition.id for definition in product.REGISTRY})
         source = Path(registry.__file__).read_text(encoding="utf-8")
         self.assertNotRegex(source, r"import[^\n]*autocheck|autocheck\.", "the registry must not reach the check")
 

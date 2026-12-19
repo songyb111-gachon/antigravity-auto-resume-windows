@@ -21,7 +21,8 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume import l10n, notice_kinds, notifier, notify  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point, Surface  # noqa: E402
 from antigravity_auto_resume.runtime.app import App  # noqa: E402
-from antigravity_auto_resume_advanced import plug as advanced, registry, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced, statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import updatecheck  # noqa: E402
 from antigravity_auto_resume_advanced.registry import IDLE_UPDATE_CHECK  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, CapabilityKind, OptionKey  # noqa: E402
@@ -365,8 +366,8 @@ class NoticeTests(unittest.TestCase):
         self.assertIsNone(notice_kinds.kind_of("update_offered"))
         import tempfile
         from antigravity_auto_resume import config
-        with tempfile.TemporaryDirectory() as folder:
-            advanced.create(config.Paths(Path(folder) / "home"))
+        from antigravity_auto_resume_advanced.registry import Registry, IDLE_UPDATE_CHECK
+        advanced.register_notice_kinds(Registry((IDLE_UPDATE_CHECK,)))
         kind = notice_kinds.kind_of("update_offered")
         self.assertEqual((kind.id, kind.notices), ("update_offered", ("update_offered",)))
         for locale in l10n.LOCALES:

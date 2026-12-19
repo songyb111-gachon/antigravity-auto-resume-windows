@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from takingcase import TakingCase  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Alternative, Point, Surface  # noqa: E402
-from antigravity_auto_resume_advanced import registry, statement, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import statement, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.engine import usage, wrapwords  # noqa: E402
 from antigravity_auto_resume_advanced.registry import USAGE_METER, USAGE_PAUSE, USAGE_WRAP_UP, Registry  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, ContinuationKind, OptionKey, OffReason,  # noqa: E402

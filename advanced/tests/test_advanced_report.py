@@ -33,10 +33,11 @@ import reportfixtures as fixtures  # noqa: E402
 from antigravity_auto_resume import control, controlcli  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Surface  # noqa: E402
 from antigravity_auto_resume.win.kernel import NO_WINDOW  # noqa: E402
-from antigravity_auto_resume_advanced import plug as advanced, policy, registry, surfaces  # noqa: E402
+from antigravity_auto_resume_advanced import plug as advanced, policy, surfaces
+from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.registry import Registry, problems  # noqa: E402
 from antigravity_auto_resume_advanced.report import document, flow, github, records  # noqa: E402
-from antigravity_auto_resume_advanced.runtime import Runtime  # noqa: E402
+from advanced.tests.legacyruntime import Runtime  # noqa: E402
 from antigravity_auto_resume_advanced.statement import CATALOGS  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (BridgeCommand, CapabilityKind, ReportRefusal,  # noqa: E402
                                                    ReportStatus)

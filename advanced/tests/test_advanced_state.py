@@ -981,7 +981,7 @@ class BoundTests(StateCase):
         self.assertEqual({row[0] for row in connection.execute("SELECT state FROM records")}, {"waiting"})
 
     def test_the_watch_bound_sits_inside_the_journal_s(self):
-        from antigravity_auto_resume_advanced import registry
+        from advanced.tests import legacyregistry as registry
         self.assertEqual(WATCH_LIMIT, 95, "250 until v0.6.15-beta, 200 until v0.6.16-beta.3 (25), 180 until beta.4 (30), "
                          "150 until v0.6.19 (34), 140 until v0.6.20 (35), 130 for its 38 (the courier's two, usage_analytics), "
                          "120 from the window anchor (39; the account switch 40, the steer 41), 115 from open_to_send offered "

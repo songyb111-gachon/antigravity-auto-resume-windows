@@ -24,7 +24,7 @@ import advancedcase as ac  # noqa: E402
 from test_advanced_measure_stage4 import THREAD, VERSIONS, Backend, FakeSession  # noqa: E402
 from antigravity_auto_resume_advanced import measure  # noqa: E402
 from antigravity_auto_resume_advanced.codex import protocol  # noqa: E402
-from antigravity_auto_resume_advanced.runtime import Runtime  # noqa: E402
+from advanced.tests.legacyruntime import Runtime  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Measurement  # noqa: E402
 
 NEW = (Measurement.MTOK, Measurement.MOPEN, Measurement.MAL, Measurement.MWAKE, Measurement.MHK, Measurement.M4B)

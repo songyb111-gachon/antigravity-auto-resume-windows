@@ -2044,7 +2044,7 @@ namespace AntigravityAutoResume
                 string asked = question;
                 string line = !keepable
                     ? Word("page.confirm.keep_failed_here", "A compatibility check of what it relies on failed on this computer, so it cannot be kept on: Keep it on, below, is unticked, and it is turned on without it.")
-                    : Word("page.confirm.keep_choice", "Keep it on, below, is ticked: it will not turn itself off. When what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Codex is updated, it stays on and this page tells you. Untick Keep it on and it turns itself off when something it relies on goes wrong.");
+                    : Word("page.confirm.keep_choice", "Keep it on, below, is ticked: it will not turn itself off. When what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Antigravity is updated, it stays on and this page tells you. Untick Keep it on and it turns itself off when something it relies on goes wrong.");
                 // Taken from Codex Auto Resume's v0.6.27 line: what the line says of the box is true whatever the box shows
                 // (a live check saw it say "is ticked" after the person had unticked it): one sentence for the box ticked,
                 // another for it unticked, the dialog switching between them as the box changes (Dialog's `follow`). Where
@@ -2052,7 +2052,7 @@ namespace AntigravityAutoResume
                 string unticked = line;
                 if (keepable)
                 {
-                    unticked = Word("page.confirm.keep_choice_off", "Keep it on, below, is unticked: it turns itself off when something it relies on goes wrong. Tick Keep it on and it will not turn itself off: when what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Codex is updated, it stays on and this page tells you.");
+                    unticked = Word("page.confirm.keep_choice_off", "Keep it on, below, is unticked: it turns itself off when something it relies on goes wrong. Tick Keep it on and it will not turn itself off: when what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Antigravity is updated, it stays on and this page tells you.");
                     if (needs.Count > 0)
                     {
                         string needsLine = " " + Word("page.confirm.keep_needs", "What it needs is kept on with it, or not, as this one is.");
@@ -2065,7 +2065,7 @@ namespace AntigravityAutoResume
                 question = keepable ? follow(choice.Checked) : KeepChoiceQuestion(asked, line);
             }
             if (keep)
-                question = Word("page.confirm.keep_on", "Keep {name} on? It will not turn itself off. When what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Codex is updated, it stays on and this page tells you; a part that fails skips only that one recovery. You can always turn it off here, from Codex or with every advanced feature at once. Its limits stay, and your administrator's policy still applies.", "name", name)
+                question = Word("page.confirm.keep_on", "Keep {name} on? It will not turn itself off. When what it does changes, a warning appears, a part of it fails, a continuation it sent cannot be proven to have arrived, or Antigravity is updated, it stays on and this page tells you; a part that fails skips only that one recovery. You can always turn it off here, from Antigravity or with every advanced feature at once. Its limits stay, and your administrator's policy still applies.", "name", name)
                            + Environment.NewLine + Environment.NewLine + question;
             // The safe answer is the default: Enter and Escape leave it as it is, and only the button that names the
             // action says yes (Dialog, as the update check's offer of a pre-release asks).
@@ -2265,7 +2265,7 @@ namespace AntigravityAutoResume
             }
             string version = Str(statement, "engine_version");
             if (state == StateArmed && version != null)
-                text.Append(gap).Append(Word("page.confirm.version", "You are turning it on for Codex {version}. A new version of Codex turns it off until you turn it on again.", "version", version));
+                text.Append(gap).Append(Word("page.confirm.version", "You are turning it on for Antigravity {version}. A new version of Antigravity turns it off until you turn it on again.", "version", version));
             foreach (object entry in Items(statement, "fields") ?? new List<object>())
             {
                 var field = entry as Dictionary<string, object>;

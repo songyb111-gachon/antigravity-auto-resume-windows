@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume_advanced.registry import USAGE_METER, USAGE_PAUSE, USAGE_WRAP_UP  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState, Refused  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import Refused
 from antigravity_auto_resume_advanced.state import schema as schema_module  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, OptionKey, Refusal  # noqa: E402
 

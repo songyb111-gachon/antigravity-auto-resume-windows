@@ -162,7 +162,8 @@ class PageTests(PageCase):
         """Run on another Python version, an action offered only on an installation: the bridge's registry here has it, as
         an installation's does (registry.on_an_installation), and its Limits card is opened."""
         from antigravity_auto_resume import control
-        from antigravity_auto_resume_advanced import plug as advanced, registry
+        from antigravity_auto_resume_advanced import plug as advanced
+        from advanced.tests import legacyregistry as registry
         made = registry.Registry(registry.REGISTRY.definitions + registry.INSTALLED_ONLY)
         bridge.plug = advanced.AdvancedPlug(bridge.paths, registry=made, clock=lambda: ac.NOW, policy=lambda: bridge.policy,
                                             view=lambda: bridge.view, measured=lambda: bridge.measured)

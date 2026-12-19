@@ -27,7 +27,8 @@ from antigravity_auto_resume.domain import plughands  # noqa: E402
 from antigravity_auto_resume.engine import foropen as core_foropen  # noqa: E402
 from antigravity_auto_resume_advanced import registry, statement  # noqa: E402
 from antigravity_auto_resume_advanced.engine import opentarget, steer  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState, StateError  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import StateError
 from antigravity_auto_resume_advanced.state import schema as schema_module  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, ArmingState, OptionKey  # noqa: E402
 

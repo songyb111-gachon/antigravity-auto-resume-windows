@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import advancedcase as ac  # noqa: E402
 from test_advanced_state import StateCase  # noqa: E402
 from antigravity_auto_resume import config  # noqa: E402
-from antigravity_auto_resume_advanced.state import AdvancedState, StateError, session  # noqa: E402
+from advanced.tests.legacyruntime import AdvancedState
+from antigravity_auto_resume_advanced.state import StateError, session
 from antigravity_auto_resume_advanced.state import schema as schema_module  # noqa: E402
 
 KEY = "%064x" % 4343

@@ -41,7 +41,7 @@ ROOTS = {"antigravity_auto_resume": CORE, "antigravity_auto_resume_advanced": ED
 START = tuple("antigravity_auto_resume_advanced.courier." + path.stem for path in sorted((EDITION / "courier").glob("*.py"))
               if path.stem != "__init__") + ("antigravity_auto_resume_advanced.control.remote",)
 # Where the walk stops: core's control layer, which its own test reads, and the edition's state reader.
-SEAMS = ("antigravity_auto_resume.control", "antigravity_auto_resume_advanced.runtime", "antigravity_auto_resume_advanced.report.records")
+SEAMS = ("antigravity_auto_resume.control", "antigravity_auto_resume_advanced.runtime", "antigravity_auto_resume_advanced.ownreport.reading")
 FORBIDDEN = ("antigravity_auto_resume.engine.dispatch", "antigravity_auto_resume.store.claims")
 
 
