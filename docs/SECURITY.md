@@ -573,7 +573,7 @@ edition](#the-advanced-edition).
 
 ## The advanced edition
 
-The first release does not carry the advanced edition; it is planned for v0.1.1 ([roadmap](ROADMAP.md)),
+No release so far carries the advanced edition; it is planned for v0.1.2 ([roadmap](ROADMAP.md)),
 once each of its capabilities is judged again for Antigravity. What this section says holds for its code as this tree builds it.
 
 The advanced edition is the standard edition plus capabilities that each depart,

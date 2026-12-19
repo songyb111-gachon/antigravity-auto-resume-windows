@@ -54,7 +54,7 @@ into a conversation, and never writes to your real registry. The live read-only 
 skipped unless you set `ANTIGRAVITY_AR_LIVE=1` on Windows.
 Those are `tests/test_integration_live.py`, which reads this PC's Antigravity, and
 `advanced/tests/test_integration_live.py`, which still reads a Codex home and `codex.exe` until the advanced edition is
-ported (v0.1.1).
+ported (v0.1.2).
 
 Other parts skip quietly when the tool they need is missing, so a green run is not always a
 full run. The schema-migration and downgrade tests build their databases from the store

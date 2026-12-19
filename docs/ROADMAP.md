@@ -1,4 +1,4 @@
-# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.2
+# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.3
 
 This is the current development direction for Antigravity Auto Resume from v0.1.0.
 
@@ -25,13 +25,19 @@ v0.1.0 is the standard edition, with every function of Codex Auto Resume v0.6.26
 
 ---
 
-## v0.1.1 — The advanced edition
+## v0.1.1 — Fixes for the standard edition 🚧
+
+Three faults of v0.1.0, found while the advanced edition was being built, and nothing new: a conversation that stopped on its very first message was never continued, the limits for one task did not count its continuations together, and words written for one task stayed on the disk after it ended without a send.
+
+---
+
+## v0.1.2 — The advanced edition
 
 The advanced edition for Antigravity: the standard edition plus capabilities that depart on purpose from one of its standards, each off until a person turns it on. Most of Codex Auto Resume's advanced capabilities are Codex-only, so each is judged again for Antigravity first, and only the ones that carry over are ported.
 
 ---
 
-## v0.1.2 — The move to Rust
+## v0.1.3 — The move to Rust
 
 The core moves to Rust, as Codex Auto Resume's own Rust line does. It starts only after that line has been ported and optimized in its own project; this project then follows that work.
 

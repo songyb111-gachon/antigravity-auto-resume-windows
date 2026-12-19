@@ -310,7 +310,7 @@ $PickFloor = '0.1.0'
 # points at an uninstaller nothing removes.
 $EntryFrom = '0.1.0'
 $EditionsSince = '0.1.0'
-$AdvancedSince = '0.1.1'
+$AdvancedSince = '0.1.2'
 # The first version whose installer takes -DeleteSavedAccounts: an older one would stop on a parameter it does not know.
 $DeleteAccountsSince = '0.6.22-beta'
 $PolicySince = '0.1.0'

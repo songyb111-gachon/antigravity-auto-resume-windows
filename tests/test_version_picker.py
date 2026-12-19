@@ -56,14 +56,14 @@ RELEASE = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf
 STANDARD, ADVANCED = RELEASE["archive"], RELEASE["advanced"]["archive"]
 
 # This app's own history, as scripts/bootstrap.ps1 ships it: an installer that knows editions and the policy keys from its
-# first release on, an advanced edition published from 0.1.1 on (the maintainer's roadmap, 2026-12-18),
+# first release on, an advanced edition published from 0.1.2 on (the maintainer's word of 2026-12-20: 0.1.1 is fixes),
 # one state schema since then, and a store that reads the readable-from mark from the start. Under it every row the list
 # can show keeps the state, and none is refused for its edition or a policy (ListingTests.test_this_apps_own_history_...).
 # The picker's rules for what a longer history holds - an edition or a policy that came later, older schemas converted
 # first, a mark read only from some version on - are run against STAND_IN instead: the history Codex Auto Resume had
 # when this app began from its v0.6.26, the shape those rules were written for. It is written over the shipped one in a
 # scratch copy of the script (stand_in_copy); the script itself is never changed.
-SHIPPED = {"EditionsSince": "0.1.0", "AdvancedSince": "0.1.1", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
+SHIPPED = {"EditionsSince": "0.1.0", "AdvancedSince": "0.1.2", "PolicySince": "0.1.0", "StateSchemaSince": [["0.1.0", 6]], "StateMarkSince": "0.1.0"}
 STAND_IN = {"EditionsSince": "'0.6.11-alpha'", "AdvancedSince": "'0.6.11-alpha'", "PolicySince": "'0.6.11-beta'",
             "StateSchemaSince": "@(@('0.6.27', 6), @('0.6.16-beta', 5), @('0.6.15', 4), @('0.6.15-beta', 5), "
                                 "@('0.6.11-beta', 4), @('0.6.0', 3))",
@@ -455,8 +455,9 @@ def own(version, expected, **more):
 
 OWN_CASES = [
     own("0.0.9", "omitted"), own("0.0.9", "omitted", edition="advanced"),
-    # No release carried the advanced edition before $AdvancedSince: no row says it is missing from 0.1.0.
+    # No release carried the advanced edition before $AdvancedSince: no row says it is missing from 0.1.0 or 0.1.1.
     own("0.1.0", "omitted", edition="advanced"), own("0.1.0", "omitted", edition="advanced", installed_edition="advanced"),
+    own("0.1.1", "omitted", edition="advanced"), own("0.1.1", "omitted", edition="advanced", installed_edition="advanced"),
     own("0.1.0", "offered older,release,kept"),
     own("0.1.0", "offered older,release,kept", policy=True),
     own("0.1.0", "offered older,release,kept,edition", installed_edition="advanced"),

@@ -78,6 +78,6 @@
   "advanced": {
     "archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip",
     "sha256": {},
-    "since": "0.1.1"
+    "since": "0.1.2"
   }
 }

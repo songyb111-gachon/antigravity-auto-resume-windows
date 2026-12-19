@@ -1,8 +1,8 @@
 # The two editions
 
 Antigravity Auto Resume is built as two editions, from one repository, with one version: the
-**standard** edition and the **advanced** edition. **The first release carries the standard edition
-only**; the advanced edition is planned for v0.1.1 ([roadmap](ROADMAP.md)), once each of its capabilities has been
+**standard** edition and the **advanced** edition. **The releases so far carry the standard edition
+only**; the advanced edition is planned for v0.1.2 ([roadmap](ROADMAP.md)), once each of its capabilities has been
 judged again for Google Antigravity. This page says what each edition is, what each of the advanced edition's capabilities
 would do and where it stands, how to choose and switch between them, and what comes next. The rules
 both editions are held to are listed by id in [STANDARDS.md](STANDARDS.md); where this page names
@@ -42,8 +42,8 @@ release carries.
 
 ## The advanced edition
 
-**Not released yet.** The first release carries the standard edition only. The advanced edition
-is planned for v0.1.1, once each of its capabilities has been judged again for Antigravity: most of the capabilities
+**Not released yet.** The releases so far carry the standard edition only. The advanced edition
+is planned for v0.1.2, once each of its capabilities has been judged again for Antigravity: most of the capabilities
 below were built around another agent tool's own interfaces, and none is offered until it has a route
 in Antigravity that was measured on this kind of PC ([Its capabilities](#its-capabilities-and-where-each-stands)
 says where each stands). What follows is how the edition works, and keeps working, when it is

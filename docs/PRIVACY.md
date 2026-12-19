@@ -767,7 +767,7 @@ choose is stored in `config/settings.json` with your other settings.
 
 ## The advanced edition
 
-The advanced edition is not part of the first release; it is planned for v0.1.1 ([roadmap](ROADMAP.md)). Its capabilities, each off until a person
+The advanced edition is not part of any release yet; it is planned for v0.1.2 ([roadmap](ROADMAP.md)). Its capabilities, each off until a person
 turns it on, were built for Codex Auto Resume and are being looked at again, one by one, against
 what Antigravity offers; this section will say what each one that comes back adds to everything
 above, before that edition is released. What holds for its code already: its package imports no

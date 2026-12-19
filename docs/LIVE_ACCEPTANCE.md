@@ -728,7 +728,7 @@ later final release is published on `releases/latest`, pause recovery on an inst
 and accept the offered release. *A pass:* the check names the new release, verifies its
 archive before extracting, installs it, and keeps recovery paused.
 
-The advanced edition has no checklist yet: it is written with the advanced edition, planned for v0.1.1 ([roadmap](ROADMAP.md)).
+The advanced edition has no checklist yet: it is written with the advanced edition, planned for v0.1.2 ([roadmap](ROADMAP.md)).
 
 #### A-M8 · agy on Windows
 

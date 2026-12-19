@@ -12,7 +12,7 @@ Each line says what that project says about itself, not what was observed of it.
 The product comes in two editions, built from one repository. The first release publishes the
 **standard** edition alone, and every *this project* below means it. The **advanced** edition adds
 capabilities the standard one refuses, each off until a person turns it on; which of them exist for
-Antigravity is not settled yet: the advanced edition is planned for v0.1.1 ([roadmap](ROADMAP.md)), and v0.6.26's
+Antigravity is not settled yet: the advanced edition is planned for v0.1.2 ([roadmap](ROADMAP.md)), and v0.6.26's
 advanced capabilities were all Codex's, so "Rejected" below has no advanced column until it has capabilities of its own.
 
 ## Others in the same space

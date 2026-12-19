@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.1.1 — Work started from a single message is continued, and the limits for one task count all of its continuations
+
+> **Fixes for the standard edition.** A conversation that stops on its very first message is now continued after the reset, and a task's limits and its one-time words work as the guide says.
+
+**Kind:** Bug fixes
+
+Three faults of v0.1.0, all in the standard edition. Nothing else changed. *Check for updates* in the Dashboard brings
+v0.1.0 to this version, and what is waiting keeps waiting. What v0.1.0's notes list as not tried in the real app yet
+stands for this version too.
+
+- **A conversation that stops on its very first message is taken up and continued.** Antigravity records such a message
+  in a way v0.1.0 read as a history that had not caught up, so it passed the stop over: long work started from one
+  prompt was never continued. A conversation with two messages or more was not affected.
+- **The limits for one task hold again.** On Antigravity every stop of a continuation was counted as a new task, so
+  *Stop after this many turns without progress*, the most continuations for one task and the later waits of *Custom*
+  timing never applied; what held was the limit for one conversation in a day. A continuation's own stop now belongs to
+  the task it continued. A usage limit that ends a turn after work was done still costs no continuation, so long work goes
+  on from reset to reset.
+- **Words for this time are deleted when their task ends without a send.** The words of a cancelled, expired or
+  superseded task stayed in `config/once-words.json` on this computer, and after fifty of them no new ones could be
+  added. They are now deleted as the guide and the privacy page say, the ones left behind by v0.1.0 too. Words that went
+  with a continuation were always deleted.
+
 ## v0.1.0 — The standard edition's tools, panel and checks, and what is still to be watched
 
 > **The standard edition, complete.** Antigravity now carries this product's settings panel, twenty tools and a skill, and the standard edition does what Codex Auto Resume v0.6.26's standard edition does, with the differences listed below.

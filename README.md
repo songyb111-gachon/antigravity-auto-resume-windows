@@ -73,8 +73,8 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 **Windows 10/11. No Python needed. No administrator rights.**
 
-This first release comes in one edition, **Standard**, which keeps every one of the project's
-standards - every promise on this page among them. An advanced edition is planned for v0.1.1.
+The releases so far come in one edition, **Standard**, which keeps every one of the project's
+standards - every promise on this page among them. An advanced edition is planned for v0.1.2.
 [docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) says what the editions are.
 
 ### With the setup program (recommended)

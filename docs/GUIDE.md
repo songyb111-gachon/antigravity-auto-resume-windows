@@ -590,7 +590,7 @@ of its own.
 [Safety model](#safety-model) and [Privacy](#privacy) promise among them - and what it gains keeps them too, each
 addition off, or doing what the release before it did, until you change it. The **advanced** edition is the standard
 one plus capabilities that break one of those standards on purpose, each off until you turn it on after reading
-which it breaks. The first release carries the standard edition only; the advanced edition is planned for v0.1.1, once its
+which it breaks. The releases so far carry the standard edition only; the advanced edition is planned for v0.1.2, once its
 capabilities are judged again for Antigravity. Its code is left out of the standard edition's archive, and
 `build/edition_audit.py` proves from the archive's own bytes, in every release build, that none of it is there. The
 [roadmap](ROADMAP.md) says what each has, and what is still to come. [EDITIONS.md](EDITIONS.md) says what each edition
@@ -1738,7 +1738,7 @@ $env:ANTIGRAVITY_AR_LIVE = '1'; $env:PYTHONPATH = 'src'; python -m unittest test
 
 What a person does on a real machine is the procedure in [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md). The same variable
 also switches on `advanced/tests/test_integration_live.py`, which still reads a Codex home; it belongs to the advanced
-edition, which is planned for v0.1.1 ([roadmap](ROADMAP.md)).
+edition, which is planned for v0.1.2 ([roadmap](ROADMAP.md)).
 
 ## Security
 

@@ -3,5 +3,5 @@
   "name": "antigravity-auto-resume",
   "displayName": "Antigravity Auto Resume",
   "description": "Continues conversations that a usage limit or a temporary error stopped. Adds a settings panel, tools and a skill for Antigravity, and the relay that sends for the watcher on this PC.",
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

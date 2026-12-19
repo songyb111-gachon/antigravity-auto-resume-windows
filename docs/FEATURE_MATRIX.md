@@ -652,7 +652,7 @@ workflows that check and file a report someone sends belong to this repository, 
 The standard edition is every row above, and it is the only edition in the first release. The
 advanced edition is the same program plus capabilities that each depart from a standard the
 standard edition keeps, each off until a person turns it on. Its capabilities were built for
-Codex in the base product and have not been ported; the advanced edition is planned for v0.1.1 ([the
+Codex in the base product and have not been ported; the advanced edition is planned for v0.1.2 ([the
 roadmap](ROADMAP.md)), and each capability will be weighed against what Antigravity
 offers first. The first rows below, about keeping the two editions
 apart, hold for this product. The rest record what this tree's tests show of the advanced code as
