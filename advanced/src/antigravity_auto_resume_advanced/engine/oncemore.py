@@ -39,7 +39,7 @@ UNKNOWN = "submission_unknown"
 WINDOW = (900, 6 * 3600)
 
 
-def claimed_at(record):
+def claim_time(record):
     """When the send of `record` core holds now was claimed, or None where that cannot be read."""
     at = record.get("last_claim_at") if isinstance(record, dict) else None
     if isinstance(at, bool) or not isinstance(at, (int, float)) or not math.isfinite(at):
@@ -78,7 +78,7 @@ class OnceMore:
             return DEFER
         key = record.get("interruption_id")
         try:
-            if scoped.resent(key) or scoped.channel_paid(key, claimed_at(record)):
+            if scoped.resent(key) or scoped.channel_paid(key, claim_time(record)):
                 return DEFER
         except Exception:                            # a state that cannot be read resends nothing
             return DEFER
