@@ -68,7 +68,7 @@ class RelaxedMixin:
             self._unadmitted.clear()
         self._unadmitted[key] = now
 
-    def _taken_up(self, record, shape, owner, progress, carry, admissible, now):
+    def _taken_up(self, record, shape, owner, progress, carry, admissible, now, user_turn_id):
         """P17 for one failure: (the answer core carries out, the record of its task it continues), or
         None for a failure core never recovers alone that is left alone. DEFER is core's own way.
 
@@ -79,7 +79,7 @@ class RelaxedMixin:
         offered = failures.takes(facts, self.recovers) if shape is not None else frozenset()
         if not offered:
             return None if admissible else (DEFER, None)
-        parent = self.store.chain_parent(record["thread_id"], record["turn_id"], owner)
+        parent = self.store.chain_parent(record["thread_id"], user_turn_id, owner)
         if admissible and machine.birth_stop(parent, progress, self.limits(), False, now=now,
                                              legacy_carry=carry) is not None:
             self._unadmit(record["interruption_id"], now)
@@ -116,7 +116,7 @@ class RelaxedMixin:
         wait = steps[min(parent["recovery_attempts"], len(steps) - 1) if parent is not None else 0]
         return ladder.jittered(wait, {"retry_jitter": True}, self.draw())
 
-    def _admitted_wait(self, parent, detection, owner) -> int:
+    def _admitted_wait(self, parent, detection, owner, user_turn_id) -> int:
         """How long a failure taken up with ADMIT waits: core's own wait for the attempt at its task
         (ladder.ADMITTED_WAITS), never less than an unknown failure's first wait, jitter as set."""
         steps = ladder.ADMITTED_WAITS
@@ -124,7 +124,7 @@ class RelaxedMixin:
         if self.policy_values.get("retry_jitter") is True:
             wait = ladder.jittered(wait, self.policy_values, self.draw())
         return max(wait, self.detection_wait(failures.UNKNOWN, thread_id=detection["thread_id"],
-                                             turn_id=detection["turn_id"], owner=owner))
+                                             turn_id=user_turn_id, owner=owner))
 
     def _known_failure(self, row, vector, now):
         """The known_failure gate: None to go on as core goes on, the relaxation core carries out

@@ -21,7 +21,12 @@ from antigravity_auto_resume.antigravity import (
     transport,
 )
 from antigravity_auto_resume.engine import Engine
+from antigravity_auto_resume.domain import ids
+from antigravity_auto_resume.domain.plug import Alternative
 from antigravity_auto_resume.store import Store
+from test_antigravity_errors import _step, _stop
+from test_antigravity_source import _raw_summary, _step_metadata
+from test_plug_points import Asked
 
 BASE_TIME = 1796724000.0  # 2026-12-08T10:00:00Z
 CONV_GEMINI = "11111111-1111-4111-8111-111111111101"
@@ -472,6 +477,222 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertEqual(len(backend.sent), 1)
         self.assertEqual(backend.sent[0][0], CONV_GEMINI)
         self.assertIn(record["marker"], backend.sent[0][1])
+
+    def _stops_again_after_each_continuation(self, *, works_first):
+        """A conversation whose every continuation ends in the same server error; returns what was recorded and sent."""
+        sim, store, _src, backend, engine, now, _logs = self._make_harness(
+            classifier=_server_classifier, sim_backend=True
+        )
+        # Isolate the chain limit from the separate transient-attempt limit.
+        engine.options["max_recovery_attempts"] = 10
+        backend.usage_snapshot = {
+            "ai_credits_safe": True,
+            "pools": {pool: {"available": True, "reset_at": None} for pool in (POOL_GEMINI, POOL_CLAUDE_GPT)},
+        }
+        sim.add_conversation(
+            CONV_GEMINI,
+            steps=[
+                {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro", "content": "work"},
+                {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "created_at": _iso(BASE_TIME), "error": "busy"},
+            ],
+        )
+        answered = 0
+        for _ in range(2000):
+            now[0] += 60.0
+            engine.tick()
+            if store.all_records()[-1]["last_error"] in ("chain_cap", "no_progress_budget"):
+                break
+            if len(backend.sent) == answered:
+                continue
+            answered = len(backend.sent)
+            now[0] += 5.0
+            engine.tick()
+            if works_first:
+                sim.append_step(CONV_GEMINI, {"type": "PLANNER_RESPONSE", "created_at": _iso(now[0]),
+                                              "model": "gemini-2.5-pro", "status": "DONE", "output_tokens": 9})
+            sim.append_step(CONV_GEMINI, {"type": "ERROR_MESSAGE", "status": "ERROR", "created_at": _iso(now[0] + 1.0),
+                                          "error": "busy"})
+        return store.all_records(), backend.sent, engine
+
+    def test_a_task_that_stops_again_after_every_continuation_ends_at_the_chain_limit(self):
+        records, sent, engine = self._stops_again_after_each_continuation(works_first=True)
+        self.assertEqual(len(sent), engine.options["max_chain_continuations"])
+        self.assertEqual({row["chain_origin_id"] for row in records}, {records[0]["interruption_id"]})
+
+    def test_a_task_whose_continuations_do_nothing_ends_at_the_no_progress_limit(self):
+        records, sent, engine = self._stops_again_after_each_continuation(works_first=False)
+        self.assertEqual(len(sent), engine.options["max_no_progress"])
+        self.assertEqual({row["chain_origin_id"] for row in records}, {records[0]["interruption_id"]})
+
+    def _real_stop(self, sim, index, when, payload):
+        # A real failure record comes from the type-17 step, independently of transcript ERROR_MESSAGE rows.
+        transcript_path = paths.transcript_full_path(sim.home, CONV_GEMINI)
+        rows = [row for row in sim._steps[CONV_GEMINI] if row["type"] != "ERROR_MESSAGE"]
+        transcript_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        with closing(sqlite3.connect(paths.conversation_db(sim.home, CONV_GEMINI))) as conn:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(steps)")}
+            for col in ("metadata", "step_payload"):
+                if col not in cols:
+                    conn.execute(f"ALTER TABLE steps ADD COLUMN {col} BLOB")
+            conn.execute("UPDATE steps SET metadata=?, step_payload=? WHERE idx=?",
+                         (_step_metadata(created=when), payload, index))
+            conn.commit()
+        with closing(sqlite3.connect(paths.summaries_db(sim.home))) as conn:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(conversation_summaries)")}
+            if "raw_summary" not in cols:
+                conn.execute("ALTER TABLE conversation_summaries ADD COLUMN raw_summary BLOB")
+            conn.execute("UPDATE conversation_summaries SET raw_summary=?",
+                         (_raw_summary(modified=when, termination_reason=1),))
+            conn.commit()
+
+    def _first_continuation(self, *, classifier=_server_classifier, plug=None, custom=False, quota_stop=False):
+        sim, store, source, backend, engine, now, _ = self._make_harness(classifier=classifier, sim_backend=True)
+        if plug is not None:
+            engine = Engine(store, source, backend, clock=lambda: now[0], options=engine.options, plug=plug)
+        if custom:
+            engine.policy_values.update(retry_timing="custom", retry_wait_1="m1", retry_wait_2="m30")
+        backend.usage_snapshot = {"ai_credits_safe": True, "pools": {
+            pool: {"available": True, "reset_at": None} for pool in (POOL_GEMINI, POOL_CLAUDE_GPT)}}
+        sim.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5),
+             "model": "gemini-2.5-pro", "content": "work"},
+            {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": _iso(BASE_TIME), "error": "busy"},
+        ])
+        if classifier is None:
+            payload = _stop(step=2, reset=_iso(BASE_TIME + 60), delay=None) if quota_stop else _step(step=2)
+            self._real_stop(sim, 2, BASE_TIME, payload)
+        engine.tick()
+        parent, = store.all_records()
+        now[0] = max(parent["next_retry_at"], BASE_TIME + 400)
+        engine.tick()
+        self.assertEqual(len(backend.sent), 1)
+        return sim, store, source, engine, now, parent
+
+    def _fail_continuation(self, sim, now, *, progress=True, foreign=False):
+        if foreign:
+            sim.append_step(CONV_GEMINI, {"type": "USER_INPUT", "created_at": _iso(now[0]),
+                                          "content": "my next task", "source": "USER_EXPLICIT", "status": "DONE"})
+        if progress:
+            sim.append_step(CONV_GEMINI, {"type": "PLANNER_RESPONSE", "created_at": _iso(now[0]),
+                                          "status": "DONE", "output_tokens": 9})
+        return sim.append_step(CONV_GEMINI, {"type": "ERROR_MESSAGE", "created_at": _iso(now[0]),
+                                              "status": "ERROR", "error": "busy"})
+
+    def test_uncorrelated_continuation_links_by_marker_and_keeps_both_ids(self):
+        sim, store, source, engine, now, parent = self._first_continuation()
+        self.assertIsNone(store.get(parent["interruption_id"])["recovery_turn_id"])
+        now[0] += 5
+        index = self._fail_continuation(sim, now)
+        engine.collect()  # Before the watch can correlate the delivery.
+        child = store.all_records()[-1]
+        self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+        self.assertEqual(child["turn_id"], step_turn_id(CONV_GEMINI, index))
+        self.assertEqual(child["interruption_id"], ids.interruption_id(
+            CONV_GEMINI, step_turn_id(CONV_GEMINI, index), now[0], index))
+        self.assertEqual(store.get(parent["interruption_id"])["recovery_turn_id"], step_turn_id(CONV_GEMINI, 3))
+        self.assertIs(source.turn_progress(CONV_GEMINI, child["turn_id"]), True)
+        self.assertTrue(source.failure_matches(child))
+
+    def test_real_type_17_failure_of_correlated_continuation_uses_custom_ladder(self):
+        sim, store, source, engine, now, parent = self._first_continuation(classifier=None, custom=True)
+        now[0] += 5
+        engine.watch()
+        self.assertEqual(store.get(parent["interruption_id"])["recovery_turn_id"], step_turn_id(CONV_GEMINI, 3))
+        index = self._fail_continuation(sim, now)
+        self._real_stop(sim, index, now[0], _step(step=index, reason="MODEL_CAPACITY_EXHAUSTED"))
+        engine.collect()
+        child = store.all_records()[-1]
+        self.assertEqual(child["interruption_id"], ids.interruption_id(
+            CONV_GEMINI, step_turn_id(CONV_GEMINI, index), now[0] - 5, index))
+        with self.subTest(check="progress"):
+            self.assertIs(source.turn_progress(CONV_GEMINI, step_turn_id(CONV_GEMINI, index)), True)
+        with self.subTest(check="parent"):
+            self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+        with self.subTest(check="ladder"):
+            self.assertEqual(child["next_retry_at"] - child["detected_at"], 1800)
+
+    def test_real_admitted_failure_has_the_same_parent_and_custom_wait(self):
+        for answer in (Alternative.ADMIT, Alternative.AS_TIMEOUT):
+            with self.subTest(answer=answer):
+                plug = Asked(wants=True, admission=answer)
+                sim, store, source, engine, now, parent = self._first_continuation(
+                    classifier=None, plug=plug, custom=True)
+                now[0] += 5
+                engine.watch()
+                index = self._fail_continuation(sim, now)
+                self._real_stop(sim, index, now[0], _step(step=index, code=999))
+                engine.collect()
+                child = store.all_records()[-1]
+                facts = [args[0] for hook, args in plug.asked if hook == "admission"][-1]
+                with self.subTest(check="plug chain"):
+                    self.assertEqual(facts["chain"]["interruption_id"], parent["interruption_id"])
+                with self.subTest(check="wait"):
+                    self.assertEqual(child["next_retry_at"] - child["detected_at"], 1800)
+                self.assertEqual(facts["turn_id"], child["turn_id"])
+                self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+
+    def test_second_real_quota_stop_in_continuation_inherits_chain_and_ignores_transient_attempt_limit(self):
+        sim, store, source, engine, now, parent = self._first_continuation(classifier=None, quota_stop=True)
+        now[0] += 5
+        engine.watch()
+        engine.options["max_recovery_attempts"] = 0
+        index = self._fail_continuation(sim, now)
+        self._real_stop(sim, index, now[0], _stop(step=index, reset=_iso(now[0] + 300), delay=None))
+        engine.collect()
+        child = store.all_records()[-1]
+        self.assertEqual(child["category"], "usage_limit")
+        self.assertEqual(child["parent_interruption_id"], parent["interruption_id"])
+        self.assertEqual(child["chain_continuations"], 1)
+        self.assertEqual(child["no_progress_count"], 0)
+        self.assertEqual(child["state"], "waiting_reset")
+        self.assertTrue(source.failure_matches(child))
+
+    def _quota_stops_after_each_continuation(self, *, progress, rounds):
+        """A conversation that meets the usage limit again in every continuation, five hours apart; its records and sends."""
+        sim, store, source, engine, now, parent = self._first_continuation(classifier=None, quota_stop=True)
+        for _ in range(rounds):
+            sent = len(engine.backend.sent)
+            now[0] += 5
+            engine.watch()
+            reset = now[0] + 5 * 3600
+            index = self._fail_continuation(sim, now, progress=progress)
+            self._real_stop(sim, index, now[0], _stop(step=index, reset=_iso(reset), delay=None))
+            engine.tick()
+            now[0] = reset + 400
+            engine.tick()
+            if len(engine.backend.sent) == sent:
+                break
+        return store.all_records(), engine
+
+    def test_a_task_that_works_until_each_next_usage_limit_is_never_stopped_by_the_chain_limit(self):
+        # Codex Auto Resume issue 73, taken on 2026-12-11 (STANDARDS A21): a usage limit after progress spends no link.
+        records, engine = self._quota_stops_after_each_continuation(progress=True, rounds=12)
+        self.assertGreater(12, engine.options["max_chain_continuations"])
+        self.assertEqual(len(engine.backend.sent), 13)
+        self.assertEqual({row["chain_origin_id"] for row in records}, {records[0]["interruption_id"]})
+        for before, after in zip(records, records[1:]):
+            self.assertEqual(after["parent_interruption_id"], before["interruption_id"])
+        self.assertEqual({row["chain_continuations"] for row in records}, {1})
+        self.assertEqual({row["no_progress_count"] for row in records}, {0})
+
+    def test_usage_limits_met_again_with_nothing_done_end_at_the_no_progress_limit(self):
+        records, engine = self._quota_stops_after_each_continuation(progress=False, rounds=12)
+        self.assertEqual(len(engine.backend.sent), engine.options["max_no_progress"])
+        self.assertEqual((records[-1]["state"], records[-1]["last_error"]), ("no_progress_exhausted", "no_progress_budget"))
+
+    def test_a_persons_later_failed_message_starts_its_own_chain(self):
+        sim, store, source, engine, now, parent = self._first_continuation()
+        now[0] += 5
+        engine.watch()
+        sim.append_step(CONV_GEMINI, {"type": "PLANNER_RESPONSE", "created_at": _iso(now[0]),
+                                      "status": "DONE", "output_tokens": 9})
+        index = self._fail_continuation(sim, now, foreign=True, progress=False)
+        engine.collect()
+        child = store.all_records()[-1]
+        self.assertEqual(child["turn_id"], step_turn_id(CONV_GEMINI, index))
+        self.assertEqual(child["chain_origin_id"], child["interruption_id"])
+        self.assertIsNone(child["parent_interruption_id"])
+        self.assertIs(source.turn_progress(CONV_GEMINI, child["turn_id"]), False)
 
     def test_subagent_excluded_and_user_turn_supersedes_waiting_interruption(self):
         sim, store, _src, backend, engine, now, _logs = self._make_harness(

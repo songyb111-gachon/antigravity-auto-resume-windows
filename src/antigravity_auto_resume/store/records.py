@@ -21,6 +21,7 @@ class RecordsMixin:
     def register(self, record: dict[str, Any], now: float, *,
                  state: str = "waiting_reset", next_retry_at: float | None = None,
                  owner_id: str | None = None, failed_turn_progress: bool | None = None,
+                 user_turn_id: str | None = None,
                  legacy_carry: int | None = None, limits: dict | None = None,
                  hold: str | None = None, task_print: str | None = None,
                  context_tokens: int | None = None, home_key: str = "",
@@ -30,10 +31,14 @@ class RecordsMixin:
         A failure of a turn our own continuation started continues its parent's chain in the
         same transaction: it inherits every counter and is created already stopped when the
         parent was cancelled, taken over, or out of budget. Returns False when already known.
+        `user_turn_id` is the user step that started the failed turn, when a source distinguishes
+        it from the failure's own identity. It is used only for finding and linking the parent.
         `home_key` (schema 5) is '' for default; `conversation_pool` / `blocked_pool` (schema 6)
         isolate Antigravity's Gemini and Claude/GPT quota pools.
         """
         _timestamp(now, "now")
+        if user_turn_id is not None:
+            _uuid(user_turn_id, "user_turn_id")
         required = {"thread_id", "turn_id", "completed_at", "started_at", "ordinal",
                     "interruption_id", "reset_at", "limit_type", "uncertain"}
         if not isinstance(record, dict) or not required <= set(record) <= required | {"category"}:
@@ -88,7 +93,7 @@ class RecordsMixin:
                 # since a raise here would stop every other detection in the same pass.
                 self._event(connection, now, "identity_drift", record=self._row(connection, drift[0]))
                 return False
-            parent = self._parent(connection, row, owner_id)
+            parent = self._parent(connection, row, owner_id, user_turn_id or row["turn_id"])
             # The counters of the task it continues - or, for a predecessor from before chains
             # existed, the v0.5 carry rule, applied in the same transaction instead of a second
             # write - and the stop it is born in, if its task cannot go on (domain/gates.py).
@@ -121,7 +126,7 @@ class RecordsMixin:
                 "OR submitted_at IS NOT NULL OR legacy=1) ORDER BY detected_at", (thread_id,))]
 
     def chain_parent(self, thread_id: str, turn_id: str, owner_id: str | None = None):
-        """The record whose own continuation started the failed turn `turn_id`, as `register` would
+        """The record whose own continuation started at user turn `turn_id`, as `register` would
         find it, and nothing written (v0.6.14): the engine reads it before it asks the edition's plug
         about a failure (engine/detect.py), so the two cannot disagree about a chain."""
         with self._read() as connection:
@@ -142,9 +147,9 @@ class RecordsMixin:
             return None
         return owner
 
-    def _parent(self, connection, row, owner_id):
+    def _parent(self, connection, row, owner_id, user_turn_id):
         """The record whose own continuation started the turn that just failed."""
-        owner = self._find_parent(connection, row["thread_id"], row["turn_id"], owner_id)
+        owner = self._find_parent(connection, row["thread_id"], user_turn_id, owner_id)
         if owner is None or owner["interruption_id"] != owner_id:
             return owner
         if owner["recovery_turn_id"] is None:
@@ -154,8 +159,8 @@ class RecordsMixin:
             try:
                 connection.execute(
                     "UPDATE interruptions SET recovery_turn_id=? WHERE interruption_id=? "
-                    "AND recovery_turn_id IS NULL", (row["turn_id"], owner_id))
-                owner["recovery_turn_id"] = row["turn_id"]
+                    "AND recovery_turn_id IS NULL", (user_turn_id, owner_id))
+                owner["recovery_turn_id"] = user_turn_id
             except sqlite3.IntegrityError:
                 pass
         return owner

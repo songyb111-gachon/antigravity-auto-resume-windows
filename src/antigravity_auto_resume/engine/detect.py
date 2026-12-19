@@ -254,12 +254,14 @@ class DetectMixin:
                 "uncertain": bool(hint["uncertain"]), "category": category,
             }
             reset = detection["reset_at"]
-            owner = self._owner(detection["thread_id"], detection["turn_id"])
+            # Antigravity identifies a failure by its error step, but a continuation by its user step.
+            user_turn_id = raw.get("user_turn_id") or detection["turn_id"]
+            owner = self._owner(detection["thread_id"], user_turn_id)
             progress = self.source.turn_progress(detection["thread_id"], detection["turn_id"])
             carry = None if owner else self._legacy_carry(detection)
             answer, parent = DEFER, None
             if asking:
-                decided = self._taken_up(record, shape, owner, progress, carry, admissible, now)
+                decided = self._taken_up(record, shape, owner, progress, carry, admissible, now, user_turn_id)
                 if decided is None:
                     continue
                 answer, parent = decided
@@ -273,16 +275,16 @@ class DetectMixin:
                 # Taken up as a temporary kind (P17): waited, counted and switched off as that kind.
                 state = "waiting_backoff"
                 when = now + self.detection_wait(PACED_AS[answer], thread_id=detection["thread_id"],
-                                                 turn_id=detection["turn_id"], owner=owner)
+                                                 turn_id=user_turn_id, owner=owner)
             elif admissible:
                 state = "waiting_backoff"
-                when = now + self._admitted_wait(parent, detection, owner)
+                when = now + self._admitted_wait(parent, detection, owner, user_turn_id)
             else:
                 # The preset's first wait, as in v0.6.10; from v0.6.11 the Custom ladder's step for
                 # this attempt at the task, a Retry-After Codex named, and jitter, each only if set.
                 state = "waiting_backoff"
                 when = now + self.detection_wait(category, thread_id=detection["thread_id"],
-                                                 turn_id=detection["turn_id"], owner=owner,
+                                                 turn_id=user_turn_id, owner=owner,
                                                  retry_after=record.get("retry_after"))
             # v0.6.11: a conversation that asks first, or only notifies, has what it detects held
             # for a person from the start - its tier as it stands now (machine.hold_for_tier) - and
@@ -298,7 +300,7 @@ class DetectMixin:
             # the counters of the task it continues.
             limits = self.capacity_limits() if answer is Alternative.CAPACITY else self.limits()
             if not self.store.register(detection, now, state=state, next_retry_at=when,
-                                       owner_id=owner, failed_turn_progress=progress,
+                                       owner_id=owner, user_turn_id=user_turn_id, failed_turn_progress=progress,
                                        legacy_carry=carry, limits=limits, hold=hold, home_key=self.home_key,
                                        conversation_pool=record.get("conversation_pool", ""),
                                        blocked_pool=record.get("blocked_pool", ""), **facts):

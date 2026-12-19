@@ -309,6 +309,9 @@ class AntigravitySource:
             if normalized is None:
                 return None
             record = {**built, **normalized}
+        user_index = passed.user_step_index(parsed, step, is_default=is_default)
+        if user_index is not None:
+            record["user_turn_id"] = step_turn_id(conversation_id, user_index)
         if admissible and record.get("category") in failures.ADMISSIBLE:
             record["admissible"] = True
         if shapes:
@@ -746,14 +749,32 @@ class AntigravitySource:
         }
 
     def turn_progress(self, thread_id: str, turn_id: str) -> bool | None:
-        """Return whether a turn produced a PLANNER_RESPONSE, or None if unreadable."""
+        """Whether a user turn made progress, through the error step if given a failed turn id."""
         if not ids.is_uuid(thread_id) or not ids.is_uuid(turn_id):
             return None
         parsed = self.read_conversation(thread_id)
-        if not parsed["exists"]:
+        if not parsed["complete"]:
             return None
-        seen = self.turn_observation(thread_id, turn_id, "")
-        return bool(seen.get("progress")) if seen.get("found") else False
+        for user in parsed["user_inputs"]:
+            index = user["step_index"]
+            if step_turn_id(thread_id, index) == turn_id:
+                turns, _, _ = _step_slice(parsed, index)
+                return any(turn["type"] == "PLANNER_RESPONSE" for turn in turns)
+        is_default = self._effective_classifier(None) is errors.classify_error
+        try:
+            steps = history.read_error_steps(self.home, thread_id) if is_default else parsed["errors"]
+        except (OSError, sqlite3.Error, RuntimeError):
+            return None
+        for step in steps:
+            index = step.get("step_index")
+            if not _is_int(index) or step_turn_id(thread_id, index) != turn_id:
+                continue
+            user_index = passed.user_step_index(parsed, step, is_default=is_default)
+            if user_index is None:
+                return None
+            return any(turn["type"] == "PLANNER_RESPONSE" and _is_int(turn.get("step_index"))
+                       and user_index < turn["step_index"] < index for turn in parsed["turns"])
+        return False
 
     def turn_markers(self, thread_id: str, turn_id: str, markers) -> list[str]:
         """Return delivery proof tokens appearing on the USER_INPUT matching `turn_id`."""

@@ -35,6 +35,20 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def user_step_index(parsed: dict, step: dict, *, is_default: bool) -> int | None:
+    """The USER_INPUT that started an error's turn, independently of the error's identity."""
+    err_index = step.get("step_index")
+    if not parsed["complete"] or not _is_int(err_index):
+        return None
+    users = [turn["step_index"] for turn in parsed["user_inputs"]
+             if _is_int(turn["step_index"]) and 0 <= turn["step_index"] < err_index]
+    if is_default:
+        # The real classifier has the preceding user index from the same database snapshot as the error.
+        index = step.get("user_step_index")
+        return index if _is_int(index) and users.count(index) == 1 and index == max(users) else None
+    return max(users, default=None)
+
+
 def _map_turn_status(raw_status: object) -> str:
     if raw_status == "DONE":
         return "completed"
