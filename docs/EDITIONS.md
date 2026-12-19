@@ -165,10 +165,7 @@ conversation, and of yours only the words of a message waiting to be sent - and 
 into the standard edition's state. Its only network code is the courier, which runs only while a
 capability that needs it is on: *Send notices to your phone or inbox*, *Show the service's status*,
 *Read this PC's status from a browser or a script* or *Control recovery from Telegram* (below).
-*Check for updates once a week* runs the installed `bootstrap.ps1 -CheckOnly` once a week (below). Its
-archive also carries the harness the project uses to measure whether a capability's route works on a
-given version of Antigravity; nothing runs it unless a person asks, and [SECURITY.md](SECURITY.md) says
-what it does.
+*Check for updates once a week* runs the installed `bootstrap.ps1 -CheckOnly` once a week (below). The archive carries the code and skills of the capabilities the edition offers.
 
 Two capabilities store secrets: *Send notices to your phone or inbox* keeps the addresses, tokens and passwords
 you type for it, and *Read this PC's status from a browser or a script* the token it makes, in Windows' Credential
@@ -537,8 +534,8 @@ with no words at all, proving its arrival another way.
 
 **What it does.** At most once a week, while no recovery is waiting, being sent or being watched, runs the
 same check the Dashboard's **Check for updates** runs, and shows one notification when a newer release is
-there. It never downloads or installs anything itself.
-**Where it stands.** Being judged again.
+there. The check refreshes Antigravity Desktop compatibility data. It offers the release for you to install.
+**Where it stands.** Offered in the advanced edition, off until you turn it on.
 
 ### Switch the Antigravity account
 

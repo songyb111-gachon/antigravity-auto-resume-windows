@@ -250,7 +250,7 @@ class N2InstallerThatThrows(Scratch):
 
 @unittest.skipUnless(WINDOWS and POWERSHELL.is_file(), "the installer is PowerShell on Windows")
 class N3PurgeSaysWhatItKept(unittest.TestCase):
-    """A linked config, logs or accounts folder is not followed, and the purge no longer claims it was removed."""
+    """A linked config or logs folder is kept; an unrelated accounts folder is left alone."""
 
     def fresh(self):
         folder = tempfile.TemporaryDirectory()
@@ -277,11 +277,16 @@ class N3PurgeSaysWhatItKept(unittest.TestCase):
         return tail(self.home, self.folder, purge=True)
 
     def test_a_linked_folder_is_kept_and_named_and_the_purge_does_not_claim_it(self):
-        for name in ("logs", "accounts", "config"):
+        for name in ("logs", "config", "accounts"):
             with self.subTest(name):
                 self.fresh()
                 outside = self.link(name)
                 done = self.purge()
+                if name == "accounts":
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("Removed, including settings and recovery history.", done.stdout)
+                    self.assertTrue((outside / "theirs.txt").is_file())
+                    continue
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertNotIn("Removed, including settings and recovery history.", done.stdout)
                 self.assertIn("could not be removed", done.stdout)
@@ -294,8 +299,9 @@ class N3PurgeSaysWhatItKept(unittest.TestCase):
         done = self.purge()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Removed, including settings and recovery history.", done.stdout)
-        for name in ("config", "logs", "accounts"):
+        for name in ("config", "logs"):
             self.assertFalse((self.home / name).exists(), name)
+        self.assertTrue((self.home / "accounts" / "one.dat").is_file())
 
 
 @unittest.skipUnless(WINDOWS and POWERSHELL.is_file(), "the installer is PowerShell on Windows")
@@ -583,7 +589,7 @@ class N11LaunchersPutTheCodePageBack(Scratch):
 
 @unittest.skipUnless(WINDOWS and POWERSHELL.is_file(), "the installer is PowerShell on Windows")
 class N12WhatAnUninstallLeaves(unittest.TestCase):
-    """A purge leaves no empty installation folder, and a plain uninstall names the saved accounts it keeps."""
+    """A purge leaves no empty installation folder, and never takes an unrelated accounts folder."""
 
     def fresh(self, accounts=False, stray=False):
         folder = tempfile.TemporaryDirectory()
@@ -606,7 +612,7 @@ class N12WhatAnUninstallLeaves(unittest.TestCase):
         return tail(self.home, self.folder, purge=purge)
 
     def test_a_purge_that_took_everything_takes_the_folder(self):
-        self.fresh(accounts=True)
+        self.fresh()
         done = self.uninstall(True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Removed, including settings and recovery history.", done.stdout)
@@ -618,11 +624,11 @@ class N12WhatAnUninstallLeaves(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual((self.home / "somebodys-notes.txt").read_text(encoding="utf-8"), "synthetic fixture")
 
-    def test_a_plain_uninstall_keeps_the_folder_and_says_the_accounts_stay(self):
+    def test_a_plain_uninstall_keeps_the_folder_without_describing_unowned_accounts(self):
         self.fresh(accounts=True)
         done = self.uninstall(False)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("The accounts you saved for switching were kept too", done.stdout)
+        self.assertNotIn("The accounts you saved for switching were kept too", done.stdout)
         self.assertTrue((self.home / "accounts" / "one.dat").is_file())
         self.assertTrue((self.home / "config" / "settings.json").is_file())
 

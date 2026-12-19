@@ -315,7 +315,8 @@ def main(argv=None) -> int:
         # A check over no bootstraps would pass, and prove nothing.
         raise SystemExit("no tag from v%d.%d.%d on is in this checkout; fetch the tags (fetch-depth: 0)" % FIRST)
     print("the published bootstraps of %s to %s, on v%s" % (tags[0], tags[-1], release))
-    found = check([lift(ROOT, tag) for tag in tags], release, standard,
+    bootstraps = [lift(ROOT, tag) for tag in tags]
+    found = check(bootstraps, release, standard,
                   None if args.standard_only or not advanced.is_file() else advanced,
                   standard_only=args.standard_only)
     for line in found:
@@ -324,6 +325,9 @@ def main(argv=None) -> int:
         print("an installed copy would not update to this release")
         return 1
     print("  all %d take %s" % (len(tags), standard.name))
+    if not args.standard_only and advanced.is_file():
+        count = sum(bootstrap.knows_advanced() for bootstrap in bootstraps)
+        print("  all %d edition-aware bootstraps take %s" % (count, advanced.name))
     return 0
 
 

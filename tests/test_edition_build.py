@@ -210,11 +210,9 @@ class EditionBuildTests(unittest.TestCase):
 
     def test_the_advanced_archive_adds_the_package_and_the_skill_and_the_standard_neither(self):
         added = sorted(set(self.theirs) - set(self.ours))
-        expected = []
-        for tree, placed in self.builder.ADVANCED_TREES:
-            for path in sorted((ROOT / tree).rglob("*")):
-                if path.is_file() and self.builder._wanted(path.relative_to(ROOT)):
-                    expected.append("payload/app/%s/%s" % (placed, path.relative_to(ROOT / tree).as_posix()))
+        expected = ["payload/app/" + placed.as_posix()
+                    for _, placed in self.builder.advanced_files(ROOT)]
+        self.assertFalse(any("/codex/" in name for name in added))
         self.assertIn("payload/app/src/%s/plug.py" % editions.PACKAGE, expected)
         self.assertIn("payload/app/skills/%s/SKILL.md" % self.builder.ADVANCED_SKILL, expected)
         self.assertEqual(added, sorted(expected))
@@ -226,9 +224,9 @@ class EditionBuildTests(unittest.TestCase):
         ours = json.loads(self.ours[edition_audit.MANIFEST])
         theirs = json.loads(self.theirs[edition_audit.MANIFEST])
         self.assertEqual((theirs["name"], theirs["version"]), (ours["name"], ours["version"]))
-        self.assertEqual(ours["interface"]["displayName"], "Antigravity Auto Resume")
-        self.assertEqual(theirs["interface"]["displayName"], "Antigravity Auto Resume Advanced")
-        theirs["interface"]["displayName"] = ours["interface"]["displayName"]
+        self.assertEqual(ours["displayName"], "Antigravity Auto Resume")
+        self.assertEqual(theirs["displayName"], "Antigravity Auto Resume Advanced")
+        theirs["displayName"] = ours["displayName"]
         self.assertEqual(list(theirs.items()), list(ours.items()))
 
     def test_each_edition_ships_its_own_window_and_the_one_launcher(self):
@@ -258,6 +256,17 @@ class CommandLineTests(unittest.TestCase):
             builder.main(["--edition", "premium"])
         source = (ROOT / "build" / "make_release.py").read_text(encoding="utf-8")
         self.assertIn('default="standard"', source)
+
+    def test_the_advanced_payload_is_exactly_the_offered_module_inventory(self):
+        builder = load_builder("make_release_offered")
+        with tempfile.TemporaryDirectory() as folder:
+            stage = Path(folder)
+            builder.collect_advanced(stage)
+            app = stage / "payload" / "app"
+            actual = {path.relative_to(app).as_posix() for path in app.rglob("*") if path.is_file()}
+            expected = {placed.as_posix() for _, placed in builder.advanced_files(ROOT)}
+            self.assertEqual(actual, expected)
+            self.assertNotIn("src/%s/codex/legacy/data/codex_compat.json" % editions.PACKAGE, actual)
 
     def test_the_build_list_is_only_ever_added_to(self):
         """No tree the standard build copies is advanced/, and the advanced build adds its trees

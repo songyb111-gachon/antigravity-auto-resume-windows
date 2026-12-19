@@ -126,11 +126,10 @@
       of the other edition is refused like an archive of another version.
 
     Refreshing the Antigravity Desktop compatibility data
-      Only on request, at exactly two moments: -Compatibility (the Diagnostics page's
-      refresh button), and an update check that reached github.com (-CheckOnly or -Update),
-      in either edition. Nothing here polls, and the watcher never asks. (Removed with the
-      Codex Compatibility Registry in runtime step 7b, and restored for the Desktop's data on
-      the maintainer's word of 2026-12-14.)
+      At exactly two moments: -Compatibility (the Diagnostics page's refresh button), and
+      an update check that reached github.com (-CheckOnly or -Update), in either edition.
+      The standard watcher never asks. The advanced edition can opt in to running the
+      same -CheckOnly once a week while idle.
 
       One GET to one constant URL with no query string - the data file on the main branch of
       this repository, at raw.githubusercontent.com and at no other host. Nothing about this
@@ -164,8 +163,7 @@
          Add -Compatibility to refresh the Antigravity Desktop compatibility data and nothing else.
          Add -Versions to list the versions the Dashboard may install instead, and install nothing.
          Add -Pick <version> -Edition <edition> to install one of them (with -Force when it is older
-         or of the other edition). Add -DeleteSavedAccounts to a pick from the advanced edition to the
-         standard one to delete the saved accounts with the change.
+         or of the other edition).
          Add -Edition Standard or -Edition Advanced to choose the edition; over the other
          edition, add -Force as well, which is what replacing it takes.
 #>
@@ -192,10 +190,6 @@ param(
     # exactly when that row is older or of the other edition. Never spliced as typed: Get-ChosenVersion
     # rebuilds it from its integers, and it is installed only if the list still offers it.
     [string]$Pick,
-    # With -Pick, a change from the advanced edition to the standard one, and a version whose installer has the switch
-    # (DeleteAccountsSince, below): also delete the saved accounts, which the setup window's edition change offers
-    # the same way (v0.6.22). Never forwarded anywhere else; asked of any other pick it says so and deletes nothing.
-    [switch]$DeleteSavedAccounts,
     # The Dashboard's update (v0.6.16): it shows what is new in the verified download before anything is installed,
     # and the person says whether to go on. Only a line on the input that is exactly `install` goes on.
     [switch]$AskFirst
@@ -225,7 +219,6 @@ $CompatibilityHosts = @('raw.githubusercontent.com')
 # The validator's own cap (compat/desktopdata.py DESKTOP_DATA_MAX_BYTES). A larger download is
 # refused before Python is started.
 $CompatibilityMaxBytes = 262144
-$AdvancedCompatibilityUrl = 'https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/advanced/compat/codex_compat_advanced.json'
 
 # The refresh that rides on an update check shares that check's time. The settings window
 # waits 120 s for -CheckOnly (gui/DashboardMaintenance.cs, CheckMilliseconds) and calls anything slower
@@ -311,8 +304,6 @@ $PickFloor = '0.1.0'
 $EntryFrom = '0.1.0'
 $EditionsSince = '0.1.0'
 $AdvancedSince = '0.1.2'
-# The first version whose installer takes -DeleteSavedAccounts: an older one would stop on a parameter it does not know.
-$DeleteAccountsSince = '0.6.22-beta'
 $PolicySince = '0.1.0'
 $PolicyKeys = @('HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER')
 $PolicyPath = 'Software\Policies\AntigravityAutoResume'
@@ -335,16 +326,10 @@ $StateSchemaSince = @(,@('0.1.0', 6))
 # schema marked readable from $StateReadableFrom is kept for every version from 0.1.0 on.
 $StateReadableFrom = 5
 $StateMarkSince = '0.1.0'
-# The advanced settings' form from each version on, newest first; the first row is this version's
-# own. An advanced target on an older form cannot read them: every advanced feature is off there -
-# unless it reads the readable-from mark (from $AdvancedMarkSince on) and its form is at least the
-# one this version's file is marked readable from ($AdvancedReadableFrom, the advanced state's
-# schema.READABLE_FROM): v0.6.17 to v0.6.19 use a form-8 or form-9 file as it is, v0.6.16 refuses it.
-# v0.6.15 is v0.6.14's code (form 3) between v0.6.15-beta and v0.6.16-beta (both form 4).
-$AdvancedStateSince = @(@('0.6.20-beta.3', 9), @('0.6.19-beta', 8), @('0.6.16-beta.4', 7), @('0.6.16-beta.3', 5), @('0.6.16-beta', 4),
-                        @('0.6.15', 3), @('0.6.15-beta', 4), @('0.6.14', 3), @('0.6.11-beta.2', 2), @('0.6.11-alpha', 1))
+# The advanced edition first ships in 0.1.2, with form 9, readable from form 7.
+$AdvancedStateSince = ,@('0.1.2', 9)
 $AdvancedReadableFrom = 7
-$AdvancedMarkSince = '0.6.17'
+$AdvancedMarkSince = '0.1.2'
 # The list is read page by page, $PickPageSize to a page (release_pages in release.json), at most
 # $PickMaxPages of them - a page with fewer ends it, and so does a full one whose last release is older
 # than $PickFloor, since the list is newest first and nothing past it is ever offered; a full last one
@@ -667,7 +652,7 @@ function Resolve-OutsideRun {
     if ($null -ne $code) { return $code }
     $name = $app
     if ($app.LastIndexOf('_') -gt 0) { $name = $app.Substring(0, $app.LastIndexOf('_')) }
-    Warn ('This may be running inside ' + $name + '. A program started from the Codex app, Claude or another app ' +
+    Warn ('This may be running inside ' + $name + '. A program started from another app ' +
           'installed as a package can be, and Windows then keeps what it registers inside that app: the entry in ' +
           'Settings > Apps, the start at sign-in, the notifications'' name, the link handler and the Start menu ' +
           'entry. If Settings > Apps lacks the entry or it does not start at sign-in, open the Dashboard from the ' +
@@ -1933,58 +1918,6 @@ function Update-CompatibilityData {
     }
 }
 
-function Update-AdvancedCompatibilityData {
-    <#
-        The advanced edition's measurement data, at the moments the standard data is refreshed and by its rules:
-        one GET to one constant URL with no query string, at raw.githubusercontent.com and no other host, at most
-        $CompatibilityMaxBytes, under the same deadline. Only for an installation Get-Edition finds the advanced
-        edition - the one reading of the edition, as edition.py makes it - so a standard installation asks nothing
-        more and prints nothing more. The body is never parsed here: it lands in a temporary folder and is moved, unread, to
-        config\compat-advanced.download.json, which the advanced edition judges whole at its next read and adopts
-        only when it is valid, unexpired and newer than what it has (compatdata.py); anything else is removed there.
-
-        Returns 'fetched', 'unavailable' or $null (not the advanced edition: nothing was asked), and never throws.
-        Its answer changes neither the `compatibility:` line nor any exit code.
-    #>
-    param([string]$Home_, [string]$Source, [int]$TimeoutSec = 60)
-    if (-not $Source) { $Source = Join-Path $Home_ 'app\src' }
-    if ((Get-Edition -Src $Source) -ne 'advanced') { return $null }
-    $state = Join-Path $Home_ 'config'
-    if ([string]::IsNullOrWhiteSpace($AdvancedCompatibilityUrl)) {
-        Step 'No remote advanced measurement data URL is configured yet; nothing was downloaded.'
-        return 'unavailable'
-    }
-    if ($TimeoutSec -le 0 -or -not (Test-Path -LiteralPath $state -PathType Container)) {
-        Step 'The advanced edition''s measurement data was not asked for; what it has still applies.'
-        return 'unavailable'
-    }
-    Step 'Asking raw.githubusercontent.com for the advanced edition''s measurement data. Nothing is uploaded,'
-    Step 'and nothing is kept unless the advanced edition finds it valid and newer than what it has.'
-    $folder = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
-    try {
-        try {
-            [Net.ServicePointManager]::SecurityProtocol =
-                [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
-        } catch {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        }
-        New-Item -ItemType Directory -Force -Path $folder | Out-Null
-        $file = Join-Path $folder 'codex_compat_advanced.json'
-        try {
-            Get-Remote -Uri $AdvancedCompatibilityUrl -OutFile $file -What 'The advanced measurement data' `
-                       -Hosts $CompatibilityHosts -TimeoutSec $TimeoutSec -Deadline -MaxBytes $CompatibilityMaxBytes
-        } catch { return 'unavailable' }
-        if (-not (Test-Path -LiteralPath $file)) { return 'unavailable' }
-        if ((Get-Item -LiteralPath $file).Length -gt $CompatibilityMaxBytes) { return 'unavailable' }
-        Move-Item -LiteralPath $file -Destination (Join-Path $state 'compat-advanced.download.json') -Force
-        return 'fetched'
-    } catch {
-        return 'unavailable'
-    } finally {
-        Remove-Item -Recurse -Force -LiteralPath $folder -ErrorAction SilentlyContinue
-    }
-}
-
 function Get-CompatibilityExit {
     param([string]$Answer)
     if ($Answer -like 'refreshed *') { return 0 }
@@ -2152,17 +2085,6 @@ function Resolve-Edition {
         if ($Force) { $verdict = 'change' }
     }
     return [pscustomobject]@{ Edition = $chosen; Verdict = $verdict }
-}
-
-function Test-DeleteSavedAccounts {
-    <#
-        Whether -DeleteSavedAccounts goes on to the installer (v0.6.22): only for a pick that changes to the standard
-        edition ('change': the other edition is installed and -Force said to replace it), into a version whose installer
-        has the switch ($DeleteAccountsSince) - an older one would stop on a parameter it does not know.
-    #>
-    param([bool]$Pick, [string]$Verdict, [string]$Edition, [string]$Target)
-    if (-not $Pick -or $Verdict -cne 'change' -or $Edition -cne 'standard') { return $false }
-    return ((Compare-ProductVersion -Left $Target -Right $DeleteAccountsSince) -ge 0)
 }
 
 function Get-EditionStatement {
@@ -2568,7 +2490,7 @@ if ($Versions) {
 $pickConvert = $false
 if ($Pick) {
     if ($CheckOnly -or $Update -or $ArchivePath -or $Compatibility -or $Version) {
-        Fail '-Pick installs the version picked in Install another version..., and goes with -Edition, -Force, -NoStartup and -DeleteSavedAccounts alone.'
+        Fail '-Pick installs the version picked in Install another version..., and goes with -Edition, -Force, -NoStartup alone.'
         Step 'Nothing was downloaded, and nothing was changed.'
         exit 1
     }
@@ -2660,7 +2582,6 @@ if ($Compatibility) {
         exit $ExitUnavailable
     }
     $answer = Update-CompatibilityData -Home_ $installHome
-    $null = Update-AdvancedCompatibilityData -Home_ $installHome
     Write-Host ('compatibility: ' + $answer)
     if ($answer -like 'refreshed *') { Ok 'The compatibility data is up to date.' }
     elseif ($answer -like 'refused *') { Step 'The data was refused; what was in force before still is.' }
@@ -2827,9 +2748,6 @@ if ($CheckOnly -or $Update) {
     # never a late one: it gets only what is left of the time the window waits for this.
     $compatibilityTimeout = Get-CompatibilityTimeout -Elapsed $ScriptClock.Elapsed.TotalSeconds
     Write-Host ('compatibility: ' + (Update-CompatibilityData -Home_ $installHome -TimeoutSec $compatibilityTimeout))
-    # The advanced edition's measurement data rides on the same moment, with only what is left of the same time.
-    $null = Update-AdvancedCompatibilityData -Home_ $installHome `
-        -TimeoutSec (Get-CompatibilityTimeout -Elapsed $ScriptClock.Elapsed.TotalSeconds)
     # The check's own second question, asked by -CheckOnly alone: is there a pre-release newer than
     # both? Its own line, `prerelease: v<version>`, and only when there is one. It never changes the
     # answer below, and a list that could not be read offers nothing rather than claiming anything.
@@ -3072,11 +2990,6 @@ try {
         if ($NoStartup) { $handed += '-SkipStartup' }
         if ($Force -and $handover.Python) { $handed += '-Force' }
         if ($plan.Verdict -eq 'change') { $handed += '-AllowEditionChange' }
-        if ($DeleteSavedAccounts -and (Test-DeleteSavedAccounts -Pick ([bool]$Pick) -Verdict $plan.Verdict -Edition $targetEdition -Target $target)) {
-            $handed += '-DeleteSavedAccounts'
-        } elseif ($DeleteSavedAccounts) {
-            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved accounts were kept.'
-        }
         Step ('Handing over to the setup program of v' + $target + '. Its own window installs it.')
         $env:ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME = $installHome
         # Never elevated: RunAsInvoker, for this start alone, is the shell's word for "the caller's own rights" - no UAC
@@ -3166,15 +3079,6 @@ try {
     # Only a change this run was asked for, with -Edition and -Force. The installer refuses an
     # edition change nobody told it about.
     if ($plan.Verdict -eq 'change') { $arguments['AllowEditionChange'] = $true }
-    # The saved accounts go only with the change this pick was asked to make, to the standard edition, into an
-    # installer that knows the switch; asked of anything else, they stay and the line says so.
-    if ($DeleteSavedAccounts) {
-        if (Test-DeleteSavedAccounts -Pick ([bool]$Pick) -Verdict $plan.Verdict -Edition $targetEdition -Target $target) {
-            $arguments['DeleteSavedAccounts'] = $true
-        } else {
-            Warn '-DeleteSavedAccounts only goes with a pick that changes to the standard edition in a version that has it, so the saved accounts were kept.'
-        }
-    }
     # From here on "nothing was installed" would be a lie: the installer moves the old
     # payload aside before it copies, so a failure inside it leaves a machine that has
     # been touched. It reports and rolls back its own work; this script must not claim

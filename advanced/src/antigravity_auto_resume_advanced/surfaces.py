@@ -223,6 +223,8 @@ def answer(runtime, name, facts):
         if name == Surface.STATUS and runtime.registry.get("crash_restart") is not None:
             from .engine import supervise
             shown.update(supervise.view(runtime))
+        if name == Surface.TRAY and runtime.registry.get("idle_update_check") is not None:
+            shown.update(update_view(runtime))
         if name == Surface.DIAGNOSTICS:
             from . import watchlog
             watch = watchlog.exported(runtime)

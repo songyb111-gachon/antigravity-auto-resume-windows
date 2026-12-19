@@ -36,6 +36,7 @@ ADVANCED_MODULES = (
     "engine",
     "engine.push",
     "engine.supervise",
+    "engine.updatecheck",
     "hook",
     "hook.format",
     "hook.handler",
