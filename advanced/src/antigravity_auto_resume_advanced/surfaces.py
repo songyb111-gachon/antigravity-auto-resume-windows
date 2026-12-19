@@ -478,6 +478,8 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
     "advanced-python-back", "advanced-courier", "advanced-courier-save",
     "advanced-courier-forget", "advanced-courier-test",
+    "advanced-power-tasks",
+    "advanced-power-tasks-arm",
 })
 
 

@@ -116,7 +116,7 @@ namespace AntigravityAutoResume
                 return;
             }
             card.Controls.Add(HelpText(Word("page.powertasks.help",
-                "Pick the conversations whose turn is running now. Once every one has finished as you chose, and nothing else runs or waits in Codex, this PC does what you picked, after a notice you can stop.")));
+                "Pick the conversations whose turn is running now. Once every one has finished as you chose, and nothing else runs or waits in Antigravity, this PC does what you picked, after a notice you can stop.")));
             List<object> running = Items(advancedPowerTasks, "running") ?? new List<object>();
             foreach (object entry in running)
             {
@@ -205,7 +205,7 @@ namespace AntigravityAutoResume
             var grace = powerTaskGrace.SelectedItem as Choice;
             if (picked.Count == 0 || action == null || grace == null) return;
             string question = Word("page.confirm.power_after_tasks",
-                "Turn this on for {n} tasks?\n\nThen: {action}\nWarn me first for: {grace}\n\nIt waits until every task you picked has finished as you chose, no recovery waits or runs, no turn is running and no input is queued in Codex, and nobody has used this PC for 2 minutes. Then a notice gives you {grace} to stop it. It happens once. You can turn it off here, in Settings, from the notification-area icon or from the notice.",
+                "Turn this on for {n} tasks?\n\nThen: {action}\nWarn me first for: {grace}\n\nIt waits until every task you picked has finished as you chose, no recovery waits or runs, no turn is running and no input is queued in Antigravity, and nobody has used this PC for 2 minutes. Then a notice gives you {grace} to stop it. It happens once. You can turn it off here, in Settings, from the notification-area icon or from the notice.",
                 "n", Mirror.Embed(picked.Count.ToString(CultureInfo.CurrentCulture)))
                 .Replace("{action}", Mirror.Embed(action.ToString())).Replace("{grace}", Mirror.Embed(grace.ToString()));
             if (action.Value == "shut_down")

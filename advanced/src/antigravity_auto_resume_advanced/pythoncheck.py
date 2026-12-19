@@ -22,6 +22,8 @@ ADVANCED_MODULES = (
     "arming",
     "control",
     "control.courier",
+    "control.codexstart",
+    "control.powertasks",
     "control.pythons",
     "control.sendnow",
     "courier",
@@ -37,6 +39,8 @@ ADVANCED_MODULES = (
     "engine",
     "engine.hookclaims",
     "engine.push",
+    "engine.powertasks",
+    "engine.wake",
     "engine.supervise",
     "engine.updatecheck",
     "hook",
@@ -79,6 +83,7 @@ ADVANCED_MODULES = (
     "win",
     "win.job",
     "win.stopflag",
+    "win.waketimer",
 )
 
 FORBIDDEN = frozenset(("subprocess.Popen", "os.system", "os.exec", "os.spawn", "os.posix_spawn", "os.startfile",

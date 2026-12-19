@@ -149,10 +149,10 @@ class WakeTimer:
         if self.due is None:
             return False
         try:
-            if self._handle:
-                self._k().CancelWaitableTimer(self._handle)
+            if self._handle and not self._k().CancelWaitableTimer(self._handle):
+                self.close()
         except Exception:                              # noqa: BLE001
-            pass
+            self.close()
         self.due = None
         return True
 

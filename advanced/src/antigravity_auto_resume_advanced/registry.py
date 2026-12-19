@@ -380,19 +380,9 @@ class Registry:
 
 # The capabilities this edition ships.
 #
-# start-with-Codex (decision C9): the one route out of Codex's kill-on-close job, at P9. It sends
-# nothing and claims nothing - it starts the watcher - so it answers at START_ROUTE alone, no
-# point it answers at is a sending point, and its ceilings never bind: a surface that shows them
-# says so (arming.listing marks a non-sending capability). Its journal is the runtime's own -
-# WOULD_HAVE where it is watched, ACTED where it names a route - and, from v0.6.16-beta.3 (issue
-# #31), what core made of that route, in its own codes (core's control/codexstart.OUTCOMES, told to
-# the route), and `held` where it was on and named none: held back by what Codex is, or by a policy,
-# so a start that did not happen is in the journal as one that did is. It departs from C4 (nothing at start) and F6 (a
-# process-creation route beyond the listed ones), rests on engine_present (the installed Codex is
-# the one we start a watcher for, with local checks), and on measurement MW (the WMI escape still
-# leaves a process outside the job); a version of Codex MW has not passed for is a warning in its
-# statement, never a reason to withhold it. The ceilings are the schema's floor - the smallest a
-# definition may name - because for a capability that never spends they are nominal.
+# Start with Antigravity: opt in to core's independent launcher when the plugin server starts (P9).
+# The stored capability id is retained. No sending or spending; the start's outcome is journalled.
+# The historical definition retains its measurement metadata for legacy adapter tests only.
 @cache
 def _start_with_codex():
     from .control.codexstart import make as make_start_with_codex
@@ -400,7 +390,7 @@ def _start_with_codex():
         id="start_with_codex",
         points=frozenset({Point.START_ROUTE}),
         revision=1,
-        departs_from=("C4", "F6"),
+        departs_from=("C4",),
         compat="engine_present",
         ceilings=Ceilings(per_day=1, per_conversation=1),
         journal_prefix="swc",
@@ -1362,18 +1352,9 @@ def _usage_analytics():
         requires=("usage_meter",),
     )
 
-# Sleep, hibernate or shut down after tasks a person picked (v0.6.20, Discussion #57, the owner's decision of 2026-11-01;
-# plans/v0621-watch-power-design.md). A person picks conversations whose turn runs now on its card and arms core's own
-# power action for them, once (control/powertasks.py): core keeps the arming, the countdown, its notice and the Stop of
-# that one batch, every way to turn it off, and every condition of its own - a stop first, DisablePowerAction, a pause, no
-# recovery open anywhere, Codex's history caught up, no turn running in any conversation, nothing queued, two idle
-# minutes, the countdown run out. At P21 it answers the one thing core does not know: whether those tasks have ended as
-# the person chose to count them - completed, and failed or interrupted where chosen - followed through any usage limit
-# and its recovery to their real end, ids and statuses only (engine/powertasks.py). It departs from H14 (the power
-# action is armed for, and decided by, tasks a person started, not usage-limit recoveries, and armed on this page); it
-# keeps everything else of H14, B16 and A28 as amended. It sends nothing to Codex and stands on recovery_turn_tracking -
-# the history its turns are read from; its ceilings are the schema's floor and never bind. Turning it off turns a tasks
-# arming off with it (arming.py).
+# Power after tasks: core owns the nonce, power checks, notice and countdown. P21 answers
+# whether the selected Antigravity user turns have ended as chosen, including their recoveries.
+# Unreadable history waits, and turning the capability off disarms a tasks arming.
 @cache
 def _power_after_tasks():
     from .engine.powertasks import make as make_power_after_tasks
@@ -1441,19 +1422,10 @@ def _account_switch():
         narrowed_by=(Measurement.MALR,),
     )
 
-# Wake this PC for a reset (v0.6.19, plans/v0619-design/D-watcher-ops.md B). At P8 it finds the earliest time something
-# waits for - core's waiting usage-limit records, the reset actions' pending rules, the forced stop's held window, and
-# (v0.6.20, the pair audit) while Start the 5-hour window early stands on too, its next time picked or reset it waits for -
-# and sets a waitable timer of the watcher's own, with fResume, for that time less the lead a person chose (1, 2 or 5
-# minutes; 2), only where Windows' Allow wake timers already allows it for the power source in use - read, never
-# written; moved when that time changes, cancelled when nothing waits, recovery is paused, it is turned off or the
-# watcher stops (engine/wake.py, win/waketimer.py). Waking only lets the watcher's ordinary tick run sooner; every gate
-# is unchanged. Last of the capabilities at P8, so its errand reads the due times the others' errands just kept. It
-# departs from C4 (it acts on a schedule of its own) and B16 (Windows is asked the power scheme's Allow wake timers
-# value, a question not on the list); F1 is kept. It rests on MWAKE - whether such a timer wakes this PC - which failed on
-# codex-cli 0.167.0-alpha.3.2 (2026-11-08: the timer fired, the PC left Modern Standby only at a mouse move six minutes later), so
-# its statement shows that as a warning; it is never withheld for it. It sends nothing to Codex and stands on
-# engine_present; its ceilings are the schema's floor and never bind.
+# Wake this PC for a reset: a process-owned waitable timer for the earliest waiting usage-limit
+# recovery, less the selected lead. It consults Windows' power plan without changing it and
+# cancels when its reason to wake disappears. The errand runs last so it sees updated due times.
+# MWAKE is the historical definition's measurement, not evidence for an Antigravity PC.
 @cache
 def _wake_for_reset():
     from .engine.wake import DEFAULT_LEAD as WAKE_DEFAULT_LEAD
@@ -2096,7 +2068,12 @@ def __getattr__(name):
 
 # The only capabilities available in the product.
 def offered_registry(root=None):
-    definitions = (_crash_restart(), _idle_update_check(), _push_notices()) + on_an_installation(root)
+    definitions = (
+        _crash_restart(), _idle_update_check(), _push_notices(),
+        replace(_start_with_codex(), measurements=()),
+        _power_after_tasks(),
+        replace(_wake_for_reset(), measurements=()),
+    ) + on_an_installation(root)
     return Registry(replace(definition, compat=None, target_bound=False) for definition in definitions)
 
 

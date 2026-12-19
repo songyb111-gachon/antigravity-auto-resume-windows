@@ -1,42 +1,62 @@
 # ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
-"""The power action after tasks a person picked, on the Dashboard (power_after_tasks, v0.6.20, Discussion #57).
+"""Dashboard-only selection and one-shot arming of core's power action.
 
-`advanced-power-tasks` reads what the card shows: the person's own conversations whose latest turn runs now, with their
-names (codex/turns.running, codex/threads.own - never a word a conversation says, none the person switched off), and,
-while core's power action is armed for tasks, each task and how it stands. `advanced-power-tasks-arm` arms core's own
-power action for the conversations a person picked - once, with the action and the warning they chose - and writes the
-list the capability answers from (engine/powertasks.py). Both the Dashboard's alone (surfaces.py); no MCP tool arms
-anything. Turning it off is core's, from anywhere (`power-disarm`, the icon, a notice): it only does less.
-
-Refused unless the capability is on (a watched one is never asked at P21, so an arming for it would only wait), a
-conversation is not one offered now, or core refuses the arming (DisablePowerAction, an older watcher, an action Windows
-will not do here). Nothing is sent to Codex.
+The list contains the running Antigravity conversations selected by the person.
+Core's nonce binds the list to its own power arming and countdown.
 """
 from __future__ import annotations
 
 from antigravity_auto_resume.domain import ids
 
 from ..engine import powertasks
-from ..vocabulary import Refusal
-from .resets import _on, _refused, _stale
+from ..vocabulary import ArmingState, Refusal
 
 LIMIT = 200
 ACTIONS = ("sleep", "hibernate", "shut_down")
 GRACE_MINUTES = (2, 5, 10, 15, 30)
 
 
+def _refused(refusal, runtime):
+    found = {"done": False, "refusal": Refusal(refusal)}
+    try:
+        found["generation"] = runtime.state.meta()["generation"]
+    except Exception:
+        pass
+    return found
+
+
+def _stale(runtime, generation):
+    try:
+        return type(generation) is not int or generation != runtime.state.meta()["generation"]
+    except Exception:
+        return True
+
+
+def _on(runtime, capability):
+    return runtime.states(fresh=True).get(capability) == ArmingState.ARMED
+
+
 def _offered(runtime):
-    """[(thread id, name)] of the person's own conversations whose latest turn runs now, newest first."""
+    """The eligible desktop conversations with a known running user turn."""
     from antigravity_auto_resume.store import Store
-    from ..codex import inuse
-    from ..codex.threads import Threads
-    from ..codex.turns import Turns
+    reader = powertasks.Turns(runtime.paths)
     with Store(runtime.paths.state_dir) as store:
         off = store.disabled_threads()
-        booted = (store.watcher_status() or {}).get("booted_at")
-    home = inuse.home(runtime.paths)
-    running = set(Turns(home).running(booted=booted))
-    return [(thread, name) for thread, name in Threads(home).own(LIMIT, off) if thread in running]
+    found = []
+    from antigravity_auto_resume.antigravity.source import _row_modified_epoch
+    for row in sorted(reader.source.conversations(), key=lambda row: _row_modified_epoch(row) or 0, reverse=True):
+        thread = row["conversation_id"]
+        if thread in off or row.get("killed"):
+            continue
+        try:
+            latest = reader.latest(thread, row=row)
+        except Exception:
+            continue
+        if latest is not None and latest.status == "inProgress":
+            found.append((thread, reader.source._labels(row)["name"] or thread))
+        if len(found) >= LIMIT:
+            break
+    return found
 
 
 def _control(runtime):
@@ -95,9 +115,7 @@ def arm(runtime, threads, action, grace_minutes, failed, interrupted, generation
         offered = {thread for thread, _name in _offered(runtime)}
         reader = turns
         if reader is None:
-            from ..codex import inuse
-            from ..codex.turns import Turns
-            reader = Turns(inuse.home(runtime.paths))
+            reader = powertasks.Turns(runtime.paths)
         tasks = []
         for thread in threads:
             latest = reader.latest(thread) if thread in offered else None
@@ -109,21 +127,22 @@ def arm(runtime, threads, action, grace_minutes, failed, interrupted, generation
     from antigravity_auto_resume.control import Control
     layer = Control(runtime.paths, plug=_plug_of(runtime))
     choice = {"action": action, "after": "any_end", "repeat": "once", "grace_minutes": grace_minutes}
+    written = []
+
+    def prepare(armed):
+        document = {"format": powertasks.FORMAT, "nonce": armed["nonce"], "armed_at": armed["armed_at"],
+                    "failed": failed, "interrupted": interrupted, "tasks": tasks}
+        written.append(powertasks.write(runtime.paths, document))
+        return written[-1]
+
     try:
-        layer.arm_power_action(choice, actor="dashboard", tasks=True)
+        layer.arm_power_action(choice, actor="dashboard", tasks=True, prepare_tasks=prepare)
     except ControlError as error:
+        if written == [False]:
+            return _refused(Refusal.STATE_UNAVAILABLE, runtime)
         found = _refused(Refusal.POWER_REFUSED, runtime)
         found["reason"] = getattr(error, "code", None)
         return found
-    armed = _armed(runtime)
-    document = {"format": powertasks.FORMAT, "nonce": armed["nonce"] if armed else "", "armed_at": armed["armed_at"]
-                if armed else 0, "failed": failed, "interrupted": interrupted, "tasks": tasks}
-    if armed is None or not powertasks.write(runtime.paths, document):
-        try:
-            layer.disarm_power_action("dashboard")
-        except ControlError:
-            pass
-        return _refused(Refusal.STATE_UNAVAILABLE, runtime)
     # Turned off while this armed (v0.6.23 audit seatA:B-M8): a way off that ran between the first look and the arming
     # found nothing armed to turn off, so this turns it off - an arming for tasks never outlives its capability.
     if not _on(runtime, powertasks.CAPABILITY):

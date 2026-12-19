@@ -33,6 +33,14 @@ Every capability is off until the user turns it on, so an advanced installation 
 turned on behaves exactly as the standard edition does. Do not describe capabilities from
 anywhere else, and do not present one as active unless `list_advanced_capabilities` says it is.
 
+- **Start with Antigravity** (`start_with_codex`). When Antigravity starts the plugin server,
+  start the watcher independently if recovery is enabled and a deliberate stop, installation,
+  policy or unsupported process context does not prevent it.
+- **Wake this PC for a reset** (`wake_for_reset`). Set a process-owned wake timer for the earliest
+  waiting usage-limit recovery, less the chosen lead, where Windows allows wake timers.
+- **Power after selected tasks** (`power_after_tasks`). Sleep, hibernate or shut down once the
+  selected conversations have finished as chosen, including any recovery, and core's safety
+  checks and countdown pass. Unknown task status waits.
 - **Restart the watcher after a crash** (`crash_restart`). If the watcher stops unexpectedly,
   the supervisor restarts it within its retry limits. A deliberate stop stays stopped.
 - **Push notices** (`push_notices`). The watcher can relay the notices the user chooses to the

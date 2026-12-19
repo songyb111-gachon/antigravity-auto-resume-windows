@@ -114,6 +114,7 @@ HANDOVER_LOOKS = (4.0, 4.0)
 # opening words: the first that matches. Anything else - a line from a later version - is "other".
 OUTCOMES = (("already running", "running"), ("started through WMI pid", "started"), ("started pid", "started"),
             ("start uncertain", "uncertain"), ("not started: recovery is paused", "paused"),
+            ("not started: automatic start held", "refused"),
             ("not started: the watcher could not be asked", "unasked"),
             ("not started: an installation is in progress", "installing"),
             ("not started: not installed", "not_installed"), ("not started: WMI refused", "refused"),
@@ -165,6 +166,25 @@ def _process_there(pid) -> bool:
     except windows.AdapterError:
         return False
 
+
+def _automatic_start_held(self):
+    """A deliberate stop is respected for the current Antigravity lifetime."""
+    if self.managed().disable_auto_resume:
+        return "policy"
+    if not (self.paths.state_dir / "state.sqlite").is_file():
+        return None
+    try:
+        with self._open(legacy_ok=True) as store:
+            status = store.watcher_status()
+        if status and status.get("end_mark") in ("clean", "memory_guard"):
+            from ..antigravity.source import AntigravitySource
+            running, started = AntigravitySource(product_home=self.paths.home)._desktop_state()
+            ended = status.get("ended_at")
+            if running is not True or started is None or ended is None or started <= ended:
+                return "stopped"
+    except Exception:
+        return "state_unavailable"
+    return None
 
 class CodexStartMixin:
     """The launch Codex asks for, and why it is refused."""
@@ -296,6 +316,12 @@ class CodexStartMixin:
             return "not started: the watcher could not be asked"
         if windows.install_in_progress() is not False:
             return "not started: an installation is in progress"
+        if route is not DEFER and getattr(route, "detached_only", False):
+            held = _automatic_start_held(self)
+            if held:
+                return "not started: automatic start held (%s)" % held
+            if job_ends or ends_with_job(context, leaving=breakaway) is None:
+                return "not started: automatic start held (job)"
         # Uninstalling from Codex removes the launcher and leaves the program files; a start
         # through anything but the launcher would bring back a watcher that was just removed.
         if not (self.paths.home / "watcher-launcher.py").is_file():
@@ -325,7 +351,8 @@ class CodexStartMixin:
             process = self._launch_watcher(windows.CREATE_BREAKAWAY_FROM_JOB if breakaway else 0,
                                            launcher_only=True, on_its_own=True)
         except OSError:
-            if not breakaway:
+            if not breakaway or (route is not DEFER and getattr(route, "detached_only", False)
+                                 and ends_with_job(context) is not False):
                 raise
             # The job refused to let it go after all; a watcher inside it is still a watcher.
             process = self._launch_watcher(0, launcher_only=True, on_its_own=True)

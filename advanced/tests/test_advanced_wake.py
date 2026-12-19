@@ -21,9 +21,10 @@ import advancedcase as ac  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point  # noqa: E402
 from antigravity_auto_resume.store.columns import _RECORD_COLUMNS  # noqa: E402
 from antigravity_auto_resume_advanced import statement
-from advanced.tests import legacyregistry as registry
+from antigravity_auto_resume_advanced import registry, runtime
+from unittest.mock import patch
 from antigravity_auto_resume_advanced.engine import wake  # noqa: E402
-from antigravity_auto_resume_advanced.registry import WAKE_FOR_RESET  # noqa: E402
+WAKE_FOR_RESET = registry.REGISTRY.get("wake_for_reset")
 from antigravity_auto_resume_advanced.vocabulary import Actor, CapabilityKind, Measurement, OptionKey  # noqa: E402
 from antigravity_auto_resume_advanced.win import waketimer  # noqa: E402
 
@@ -80,9 +81,9 @@ class Timer:
 class DefinitionTests(unittest.TestCase):
     def test_a_route_at_p8_departing_from_b16_and_c4_resting_on_mwake_shown_after_crash_restart(self):
         self.assertEqual((WAKE_FOR_RESET.kind, WAKE_FOR_RESET.points, WAKE_FOR_RESET.compat),
-                         (CapabilityKind.ROUTE, frozenset({Point.TICK}), "engine_present"))
+                         (CapabilityKind.ROUTE, frozenset({Point.TICK}), None))
         self.assertEqual(WAKE_FOR_RESET.departs_from, ("B16", "C4"))
-        self.assertEqual(WAKE_FOR_RESET.measurements, (Measurement.MWAKE,))
+        self.assertEqual(WAKE_FOR_RESET.measurements, ())
         (option,) = WAKE_FOR_RESET.options
         self.assertEqual((option.key, option.choices, option.default), (OptionKey.WAKE_LEAD_MINUTES, (1, 2, 5), 2))
         self.assertIn(CAP, registry.REGISTRY.ids)
@@ -95,26 +96,26 @@ class DefinitionTests(unittest.TestCase):
         # v0.6.20: last of DEFINITIONS; only a capability offered once its measurement passed answers after it
         # (registry.offered - open_to_send), and none of those keeps a due time this errand reads.
         ticks = [definition.id for definition in registry.REGISTRY.at(Point.TICK)]
-        offered = {definition.id for definition, _m in registry.WAITING} & set(registry.REGISTRY.ids)
-        self.assertEqual([each for each in ticks if each not in offered][-1], CAP)
-        self.assertTrue(set(ticks[ticks.index(CAP) + 1:]) <= offered)
+        self.assertEqual(ticks[-1], CAP)
 
 
 class WakeCase(ac.AdvancedCase):
     def setUp(self):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
-        self.rt = self.runtime(WAKE_FOR_RESET)
+        self.rt = runtime.create_runtime(self.paths, clock=lambda: self.now, policy=lambda: self.policy)
+        self.addCleanup(self.rt.state.close)
         self.rt.arming.catalogs = statement.CATALOGS
         self.code = self.rt._code_of(WAKE_FOR_RESET)
         self.timer = self.code._timer = Timer()
         self.watches = []
         self.code._start = self.watches.append
+        self.code._paused = lambda paths: False
         self.view = View()
 
     def on(self, state="armed"):
         result = self.rt.arming.arm(CAP, state=state, revision=WAKE_FOR_RESET.revision,
-                                    generation=self.rt.state.meta()["generation"], acknowledged_version=ac.ENGINE,
+                                    generation=self.rt.state.meta()["generation"], acknowledged_version=None,
                                     warnings=[str(w) for w in self.rt.arming.warnings(WAKE_FOR_RESET)],
                                     actor=Actor.DASHBOARD)
         self.assertTrue(result["done"], result)
@@ -291,6 +292,12 @@ class WatchTests(WakeCase):
         self.assertFalse(self.code.look())
         self.assertIsNone(self.timer.due)
 
+    def test_pause_or_unreadable_switch_cancels_at_the_next_look(self):
+        self.armed_and_set()
+        self.code._paused = lambda paths: None
+        self.assertFalse(self.code.look())
+        self.assertIsNone(self.timer.due)
+
     def test_with_nothing_set_the_watch_ends(self):
         self.on()
         self.assertFalse(self.code.look())
@@ -373,6 +380,19 @@ class WakeTimerTests(unittest.TestCase):
         self.assertIsNone(timer.due)
         timer.set(ac.NOW)
         timer.close()
+        self.assertEqual(kernel.calls[-1], ("close", 501))
+        self.assertIsNone(timer.due)
+
+    def test_a_refused_cancel_closes_the_timer_handle(self):
+        class RefusingKernel(Kernel):
+            def CancelWaitableTimer(self, handle):
+                super().CancelWaitableTimer(handle)
+                return 0
+
+        kernel = RefusingKernel()
+        timer = waketimer.WakeTimer(kernel=kernel, power=Power())
+        self.assertTrue(timer.set(ac.NOW))
+        self.assertTrue(timer.cancel())
         self.assertEqual(kernel.calls[-1], ("close", 501))
         self.assertIsNone(timer.due)
 

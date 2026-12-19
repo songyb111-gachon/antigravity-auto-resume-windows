@@ -465,7 +465,7 @@ class Runtime:
         self._start_held = None
         if not definitions:
             return NULL.start_route(request)
-        self.states(fresh=True, live=frozenset(definition.id for definition in definitions))
+        self.states(fresh=True, live=frozenset(definition.id for definition in definitions if definition.target_bound))
         answer = self.ask(Point.START_ROUTE, request)
         if answer is DEFER:
             self._start_held = self._held_start(definitions)
@@ -897,6 +897,7 @@ class Runtime:
                 continue
             self._once(JournalCode.ACTED, definition, Point.TICK, Point.TICK, None)
             errands.append((definition, answer))
+        errands.sort(key=lambda item: item[0].id == "wake_for_reset")
         return _Errands(self, errands) if errands else DEFER
 
     def _auto_check(self) -> None:
