@@ -74,8 +74,8 @@ footnote. There are four kinds, and they are genuinely different:
   agent, as for any anonymous download. What comes back is data and is never run: this
   installation's own validator keeps it (see [What it stores](#what-it-stores-and-where)) only if it
   is valid compatibility data, and that data can only make the watcher more careful. It happens only
-  when you ask for it, with one of those buttons or those commands; the watcher never asks, and
-  Antigravity cannot.
+  when you ask for it, with one of those buttons or those commands, in the standard edition.
+  The advanced edition's optional weekly update check makes the same request.
 - **Nothing for reports.** This product sends no report of its own. **Diagnostics > Compatibility
   report from this PC...** writes, when you ask, a report of how recoveries on this PC went, from
   this product's own records - counts, states and times per Antigravity Desktop version, with no
@@ -207,8 +207,8 @@ Microsoft's.
 
 The watcher itself contacts no GitHub host: the code that reaches the network is the
 PowerShell installer, and a test fails if any module under `src/` or `scripts/*.py` imports
-a networking module. The update check and the compatibility refresh are that same installer,
-run by a button rather than on a schedule, and never by the watcher.
+a networking module. The standard edition's update check and compatibility refresh are that same installer,
+run by a button. The advanced edition can call that installer for its optional weekly check.
 
 ## What it reads
 
@@ -774,13 +774,15 @@ above, before that edition is released. What holds for its code already: its pac
 networking module but in its courier's own folder, which a test checks as it checks the standard
 edition's code (`tests/test_privacy_claims.py`).
 
-- **Saved accounts, not carried over.** The advanced edition's code still holds the ported program's switch
-  between a person's saved sign-ins; it has no Antigravity form, and nothing in this product reads, copies or keeps
-  an Antigravity sign-in. While that code remains, its rules stand: turning it off stops every switch, with one
-  exception: a switch that did not finish is
-  still undone. A change to the standard edition keeps any saved accounts, unused, and the setup window says so; a
-  box there, off unless you tick it, deletes them with the change.
-v0.6.26's section described more than this page does yet - the courier (push notices, the folder you sync, the status server, Telegram), a weekly update check, the compatibility report sent through `gh`, runs and measurements on Codex's app server, and OpenAI's status page - and the parts that carry over are restored once the advanced edition is ported.
+- **Saved accounts.** Account switching is still outside the offered edition. This product
+  reads, copies and keeps no Antigravity sign-in, and setup and uninstall leave an unrelated
+  accounts folder alone.
+- **Weekly update check.** If you turn it on, the watcher runs the installation's own
+  Check for updates at most once a week, while no recovery waits or runs. GitHub sees the
+  same requests as a check you start, including the Antigravity Desktop compatibility data.
+  A newer version is offered for you to install from the Dashboard.
+
+Other capabilities of the earlier product are being judged for Antigravity before they are offered.
 
 ## Third parties
 
@@ -788,7 +790,7 @@ v0.6.26's section described more than this page does yet - the courier (push not
 for updates*, which also reads this repository's list of releases from api.github.com, and the
 download of a version you then choose to install; for *Install another version...*, which reads that
 whole list there and downloads the version you confirm; and for the compatibility data from
-raw.githubusercontent.com when you ask for it. It is subject to GitHub's own privacy practices, as
+raw.githubusercontent.com when you ask for it or the optional weekly update check runs. It is subject to GitHub's own privacy practices, as
 any download would be.
 
 **Google**, only through the Antigravity desktop app already signed in on your machine: the resumed

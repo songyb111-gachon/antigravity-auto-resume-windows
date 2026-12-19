@@ -97,6 +97,9 @@ def tree(root: Path, edition: str, marker: str) -> None:
     if edition == "advanced":
         (root / "src" / PACKAGE).mkdir()
         (root / "src" / PACKAGE / "__init__.py").write_text("", encoding="utf-8")
+        skill = root / "skills" / "antigravity-auto-resume-advanced" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("advanced skill", encoding="utf-8")
 
 
 def snapshot(root: Path) -> dict:
@@ -167,6 +170,7 @@ class EditionChangeTests(unittest.TestCase):
         code, output, setup = self.run_region(allow=True)
         self.assertEqual(code, 0, output[-1500:])
         self.assertFalse(self.package.exists(), "the advanced package outlived the move")
+        self.assertFalse((self.home / "app/skills/antigravity-auto-resume-advanced").exists())
         self.assertEqual((self.home / "app" / "marker.txt").read_text(encoding="utf-8"), "payload")
         self.assertEqual((self.home / "config" / "settings.json").read_text(encoding="utf-8"),
                          '{"enabled": false}')
@@ -183,6 +187,28 @@ class EditionChangeTests(unittest.TestCase):
         self.assertTrue((self.package / "__init__.py").is_file())
         self.assertEqual(setup, ["setup", "--keep-state", "--edition-from", "standard", STOPPED])
         self.assertIn("Standard edition -> Advanced edition", output)
+
+    def test_switching_the_edition_preserves_state_and_does_not_touch_an_unowned_folder(self):
+        self.given("advanced", "standard")
+        state = self.home / "config" / "state.sqlite"
+        state.write_bytes(b"pending state")
+        advanced_state = self.home / "config" / "advanced" / "advanced.sqlite"
+        advanced_state.parent.mkdir()
+        advanced_state.write_bytes(b"advanced choices")
+        other = self.home / "accounts" / "unrelated.txt"
+        other.parent.mkdir()
+        other.write_text("unrelated", encoding="utf-8")
+        for edition in ("standard", "advanced"):
+            with self.subTest(edition):
+                code, output, setup = self.run_region(allow=True)
+                self.assertEqual(code, 0, output[-1500:])
+                self.assertEqual(state.read_bytes(), b"pending state")
+                self.assertEqual(advanced_state.read_bytes(), b"advanced choices")
+                self.assertEqual(other.read_text(encoding="utf-8"), "unrelated")
+                self.assertEqual(self.package.exists(), edition == "advanced")
+                if edition == "standard":
+                    shutil.rmtree(self.payload / "app")
+                    tree(self.payload / "app", "advanced", "next payload")
 
     def test_the_same_edition_is_an_ordinary_upgrade(self):
         for edition in ("standard", "advanced"):

@@ -88,7 +88,7 @@ REPOSITORY_TREE = "payload/app/advanced/"
 # The two entries the editions may differ in (f): each builds its own settings window, and the
 # advanced manifest's display name carries the edition's word.
 WINDOW = "payload/" + make_release.GUI_EXE
-MANIFEST = "payload/app/plugin/plugin.json"
+MANIFEST = "payload/app/antigravity-plugin/plugin.json"
 # Our own executables, which (d) reads. The runtime's are python.org's, and not ours to judge.
 EXECUTABLES = (WINDOW, "payload/app/mcp/" + make_release.MCP_EXE)
 # The edition machinery: the lines of the standard archive that have to spell an advanced name
@@ -102,8 +102,9 @@ ALLOWED = {
         "tells which edition a tree is by whether the package is in it, as edition.py does, and "
         "which edition an archive is before it unpacks it (Test-Archive)",
     ("payload/app/scripts/bootstrap.ps1", SKILL):
-        "refuses a standard archive that carries the advanced skill, which Codex would load from "
-        "the plugin tree (Test-Archive)",
+        "refuses a standard archive that carries the advanced skill (Test-Archive)",
+    ("payload/app/scripts/plugin_setup.py", SKILL):
+        "installs the additional skill only with the advanced edition",
     ("install/install.ps1", PACKAGE):
         "tells which edition the payload it installs is, the same way",
 }
@@ -560,11 +561,11 @@ def _manifests(standard: bytes, advanced: bytes) -> list:
     """The one difference the manifests may have: the display name, with the edition's word."""
     try:
         ours, theirs = json.loads(standard), json.loads(advanced)
-        name = ours["interface"]["displayName"]
+        name = ours["displayName"]
         expected = "%s %s" % (name, make_release.ADVANCED_WORD)
     except (ValueError, KeyError, TypeError):
         return ["(f) the manifest cannot be read"]
-    if theirs.get("interface", {}).get("displayName") != expected:
+    if theirs.get("displayName") != expected:
         return ["(f) the advanced manifest's display name is not %r" % expected]
     before, after = json.dumps(name).encode("utf-8"), json.dumps(expected).encode("utf-8")
     if standard.count(before) != 1 or standard.replace(before, after) != advanced:

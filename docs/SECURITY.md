@@ -242,18 +242,19 @@ edition](#the-advanced-edition).
   there - every one but `DisablePowerAction`, which holds back what no older version has - or a key
   cannot be read, no version older than those keys is offered.
 
-  No compatibility refresh runs unless you ask for it either. The compatibility data refresh
+  In the standard edition, a compatibility refresh runs only when you ask for it. The compatibility data refresh
   happens at exactly two moments: *Refresh compatibility data* on the
   Diagnostics page (`scripts/bootstrap.ps1 -Compatibility`), and a *Check for updates* that
   github.com answered, whether or not an update exists - and even then only while enough of the
   check's time is left, so it never makes the update answer late or changes it. It is the
-  bootstrap again, never the watcher, and no MCP tool can start it. It makes one HTTPS `GET` to
+  bootstrap again, and no MCP tool can start it. The advanced edition's opt-in weekly update check
+  calls the same bootstrap. It makes one HTTPS `GET` to
   one constant URL - this repository's bundled compatibility data file on `main`, at
   raw.githubusercontent.com - with no query string and nothing about the machine in it; a
   download that ends on any other host is refused, and one over 256 KiB is refused before the
   validator is started. The body goes to a temporary file the bootstrap deletes afterwards, and is
   never parsed or run by PowerShell: it is handed to this installation's own Python validator,
-  which is described under *Compatibility data can only restrict* below. An advanced installation asks one more constant URL on the same host the same way, for the advanced edition's measurement data.
+  which is described under *Compatibility data can only restrict* below.
 - **No shell, and no values in script text.** No Python code uses `shell=True`, `os.system`, `eval`
   or `exec`, and every Python subprocess gets an argument list; the relay starts its one send
   command the same way, windowless, so no shell ever reads the continuation's text. Windows
@@ -590,20 +591,9 @@ section names one by its id it also says in a few words what that standard is, a
 capability's statement does. [EDITIONS.md](EDITIONS.md) describes the two editions, and each
 capability, in plain words.
 
-**Saved accounts.** The advanced edition's code still holds a feature built for the program this product was
-ported from: switching between the person's own saved accounts at a usage limit by keeping sealed copies of
-their sign-in files. It has no Antigravity form and is not carried over - this product reads, copies and keeps no
-Antigravity sign-in - and the first release does not carry the advanced edition at all. While that code remains,
-its rules stand: each copy sealed with Windows' data protection for the current Windows user, in a folder whose
-access list lets in the current user alone; nothing of a copy in the settings, a log, the journal, diagnostics, a
-report or the network; the saved accounts deletable on their card in every state, and by an uninstall that
-deletes the settings. Turning the feature off stops every switch, with one exception: a switch that did
-not finish is still undone - the account signed in before it is put back - and nothing else is switched.
-A change to the standard edition, which shows no such card, keeps the saved accounts - sealed, and unused by that
-edition - and the setup window says so first; it offers a box, off unless ticked, to delete them with the change.
-This feature was built for the sign-in file of the app this product was ported from. It has no Antigravity
-form, and the standard edition reads no Antigravity sign-in. It is judged again before the advanced edition
-ships.
+**Saved accounts.** Account switching is still outside the offered edition. No Antigravity sign-in
+is read, copied or kept. The setup program, edition change and uninstall leave an unrelated accounts
+folder alone.
 
 **How the two editions are kept apart.**
 
@@ -612,7 +602,8 @@ ships.
   and the two setup programs' own bytes in every release build, before anything is kept: no
   advanced path, file, name or marker in any entry of the standard ones, the standard archive
   built again from `git archive` with `advanced/` deleted is the same file, and every standard
-  entry is in the advanced archive unchanged (`tests/test_edition_audit.py`,
+  entry is in the advanced archive, with the edition's window and Antigravity plugin display name
+  as the two permitted differences (`tests/test_edition_audit.py`,
   `tests/test_edition_build.py`).
 - **An installation updates within its edition.** An update, and a pre-release the update check
   offers, fetch the installed edition's archive. A bootstrap or installer that meets the other

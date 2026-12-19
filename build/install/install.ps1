@@ -20,7 +20,6 @@ param(
     [switch]$Uninstall,          # remove the program, keeping settings and pending state
     [switch]$Purge,              # with -Uninstall: also delete settings, state and logs
     [switch]$AllowEditionChange, # replace the installed edition with this archive's other one
-    [switch]$DeleteSavedAccounts, # with -AllowEditionChange to the standard edition: also delete the saved accounts
     [switch]$Silent,             # for Install.cmd and Uninstall.cmd, which ask nothing and wait for no key with it
     [switch]$DesktopShortcut,    # make this installation's shortcut on the Desktop; with neither, it is left as it is
     [switch]$NoDesktopShortcut,  # remove it, if it is this installation's
@@ -48,7 +47,7 @@ function Warn { param([string]$m) Write-Host ('  [!]  ' + $m) -ForegroundColor Y
 function Fail { param([string]$m) Write-Host ('  [x]  ' + $m) -ForegroundColor Red; $script:Failed = $true }
 
 # ----------------------------------------------------------------------- inside another app (v0.6.17)
-# A process descended from an MSIX app - the Codex app (OpenAI.Codex), Claude desktop - writes HKCU and %APPDATA%
+# A process descended from an MSIX app writes HKCU and %APPDATA%
 # into that app's private view, which Windows itself never reads (measured 2026-10-19). Run by an agent inside one
 # of them, this installer would put the entry in Settings > Apps, the Run value, the notifications' identity, the
 # link handler and the Start menu shortcut where Windows never looks. Nothing in this process tells - not its
@@ -337,7 +336,7 @@ function Resolve-OutsideRun {
     if ($null -ne $code) { return $code }
     $name = $app
     if ($app.LastIndexOf('_') -gt 0) { $name = $app.Substring(0, $app.LastIndexOf('_')) }
-    Warn ('This may be running inside ' + $name + '. A program started from the Codex app, Claude or another app ' +
+    Warn ('This may be running inside ' + $name + '. A program started from another app ' +
           'installed as a package can be, and Windows then keeps what it registers inside that app: the entry in ' +
           'Settings > Apps, the start at sign-in, the notifications'' name, the link handler and the Start menu ' +
           'entry. If Settings > Apps lacks the entry or it does not start at sign-in, open the Dashboard from the ' +
@@ -352,7 +351,7 @@ if ($DesktopShortcut -and $NoDesktopShortcut) {
 }
 
 $outsideSwitches = @(foreach ($name in 'SkipStartup', 'Uninstall', 'Purge', 'AllowEditionChange', 'Silent',
-                                       'DesktopShortcut', 'NoDesktopShortcut', 'DeleteSavedAccounts', 'Force') {
+                                       'DesktopShortcut', 'NoDesktopShortcut', 'Force') {
     if (Get-Variable -Name $name -ValueOnly) { $name }
 })
 $outsideCode = Resolve-OutsideRun -Script $PSCommandPath -Switches $outsideSwitches
@@ -936,33 +935,6 @@ function Remove-OwnedItem {
     return (-not (Test-Path -LiteralPath $Path))
 }
 
-function Remove-SavedAccounts {
-    <#
-        v0.6.22: -DeleteSavedAccounts. The advanced edition keeps sealed copies of Codex's sign-in file in the accounts
-        folder, and a change to the standard edition would leave them with no card to delete them on. The person asked
-        for them to go together with that change, so they go exactly as the uninstall's purge takes them: through
-        Remove-OwnedItem, and never a folder that is a link or a junction. A held file is reported as kept.
-        Asked of an install that is not a change to the standard edition, it deletes nothing and says so.
-        Returns $true when the folder is gone or was never there.
-    #>
-    param([bool]$Asked, [bool]$EditionChange, [string]$Edition)
-    if (-not $Asked) { return $true }
-    if (-not $EditionChange -or $Edition -ne 'standard') {
-        Warn '-DeleteSavedAccounts only goes with a change to the standard edition, so the saved accounts were kept.'
-        return $true
-    }
-    $dir = Join-Path $OwnedHome 'accounts'
-    $item = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
-    if (-not $item -or $item.LinkType) { return $true }
-    if (Remove-OwnedItem $dir) {
-        Ok 'Deleted the accounts saved for switching'
-        return $true
-    }
-    Warn ('Some of the saved accounts could not be deleted: ' + $dir)
-    Write-Host '       Close what is using them, then delete that folder yourself.'
-    return $false
-}
-
 # How much of a step is done, for the setup window's bar: `progress: <step> <done>/<total>`, an English line of its own
 # that the window reads and keeps out of the log it shows (gui/InstallerFlow.cs, InstallerProgress). Only when the
 # window asked for it with ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES=1 ($script:ProgressLines, read once after the outside
@@ -1346,7 +1318,7 @@ function Remove-OwnUninstallEntry {
 function Remove-HomeLocks {
     <#
         -Purge: the watchers' lock files, the one thing of ours outside the installation (src/antigravity_auto_resume/win/
-        homelock.py) - $Local\antigravity-auto-resume\homes\<sha256 of a Codex home's path>.lock and id-<volume>-<file
+        homelock.py) - $Local\antigravity-auto-resume\homes\<sha256 of an installation home's path>.lock and id-<volume>-<file
         index>.lock, empty files every installation of this Windows user shares. Only files of those two names go,
         never through a link, and each folder only once it is empty. A lock another installation's watcher holds is
         open and cannot be deleted: it stays, with the folders above it, and the uninstall goes on. Says what became
@@ -1700,8 +1672,7 @@ if ($Uninstall) {
         # Asked whether it worked: a held log file used to stay while this said it was removed (v0.6.18 audit, M3).
         $kept = @()
         $linkedKept = $false
-        # v0.6.22: and the advanced edition's saved sign-ins (accounts\), never through a link or a junction there.
-        foreach ($dir in @((Join-Path $OwnedHome 'config'), (Join-Path $OwnedHome 'logs'), (Join-Path $OwnedHome 'accounts'))) {
+        foreach ($dir in @((Join-Path $OwnedHome 'config'), (Join-Path $OwnedHome 'logs'))) {
             $item = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
             if (-not $item) { continue }
             # A folder that is a link or a junction is never followed, and is not removed: said as kept, not skipped in
@@ -1732,12 +1703,6 @@ if ($Uninstall) {
         Write-Host ''
         Write-Host 'Removed. Settings and pending recoveries were kept.'
         Write-Host ('They are in ' + $InstallHome + ' - re-installing picks them up again.')
-        # The advanced edition's saved sign-ins stay too, and the closing text used to list only the settings and the
-        # recoveries (v0.6.23 audit, N12).
-        if (Test-Path -LiteralPath (Join-Path $OwnedHome 'accounts')) {
-            Write-Host 'The accounts you saved for switching were kept too, sealed for this Windows user.'
-            Write-Host 'Uninstall again with the settings deleted (-Purge) to remove them.'
-        }
     }
     Write-Host 'Your Antigravity conversations were kept.'
     # `Fail` records rather than exits, so a step that could not finish has to be answered for here. The
@@ -2337,7 +2302,6 @@ try {
     }
 
     # After the change succeeded, never before: setup has finished, so the standard edition is what is installed.
-    $null = Remove-SavedAccounts -Asked ([bool]$DeleteSavedAccounts) -EditionChange $editionChange -Edition $edition
     # Set up again: the sign-in record a keep-data uninstall left has been read by the window that started this run.
     Remove-SignInLeft
 

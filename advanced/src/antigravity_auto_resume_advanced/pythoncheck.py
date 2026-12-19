@@ -38,6 +38,7 @@ ADVANCED_MODULES = (
     "engine.hookclaims",
     "engine.push",
     "engine.supervise",
+    "engine.updatecheck",
     "hook",
     "hook.format",
     "hook.handler",

@@ -80,6 +80,7 @@ SETUP_STEPS = 7
 # that question's time (v0.6.23).
 WATCHER_WAIT = control.WATCHER_START_TIMEOUT
 PLUGIN_SKILL = "skills/antigravity-auto-resume/SKILL.md"
+ADVANCED_PLUGIN_SKILL = "skills/antigravity-auto-resume-advanced/SKILL.md"
 PLUGIN_FILES = ("plugin.json", "hooks.json", "scripts/on_stop.py",
                 "sidecars/relay/sidecar.json", "sidecars/relay/run_relay.py",
                 "mcp_config.json", "mcp/run_mcp.py", PLUGIN_SKILL)
@@ -123,13 +124,19 @@ def installed_plugin_manifest(target: Path) -> dict | None:
     return None
 
 
+def plugin_files(templates: Path) -> tuple:
+    if edition.name(templates.parent / "src") == edition.Edition.ADVANCED:
+        return PLUGIN_FILES + (ADVANCED_PLUGIN_SKILL,)
+    return PLUGIN_FILES
+
+
 def plugin_source(templates: Path, name: str) -> Path:
     """Where a file of the plugin comes from. The skill is the app's own (skills/), which the payload has always carried."""
-    return (templates.parent if name == PLUGIN_SKILL else templates) / name
+    return (templates.parent if name in (PLUGIN_SKILL, ADVANCED_PLUGIN_SKILL) else templates) / name
 
 
 def plugin_templates(templates: Path, target: Path, *, force: bool) -> None:
-    for name in PLUGIN_FILES:
+    for name in plugin_files(templates):
         file, root = plugin_source(templates, name), templates.parent
         if not file.is_file() or any(config.is_link(path) for path in (file, *file.parents) if root in path.parents):
             raise ValueError(f"The payload is missing a regular Antigravity plugin file: {name}")
@@ -159,7 +166,7 @@ def install_antigravity_plugin(templates: Path, target: Path, rendered: dict, *,
     staged, previous = work / "new", work / "previous"
     keep_previous = False
     try:
-        for name in PLUGIN_FILES:
+        for name in plugin_files(templates):
             path = staged / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if name in rendered:

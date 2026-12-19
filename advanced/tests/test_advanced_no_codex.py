@@ -81,7 +81,7 @@ def exercise(root, plant=False):
     (installation / "runtime").mkdir(parents=True)
     (installation / "runtime" / "python.exe").touch()
     offered = registry.offered_registry(installation)
-    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice"}, offered.ids
+    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice", "idle_update_check"}, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
     with ExitStack() as stack:
@@ -119,6 +119,27 @@ def exercise(root, plant=False):
         assert errand is not DEFER
         errand.run(None)
         assert started
+        from antigravity_auto_resume_advanced.engine import updatecheck
+        update = rt._code_of(offered.get("idle_update_check"))
+        script = updatecheck.script_of(paths)
+        script.parent.mkdir(parents=True)
+        script.write_text("# stand-in", encoding="utf-8")
+        update._managed = lambda: False
+        update._run = lambda script, home: (10, "update: available 0.1.1 0.1.2")
+        update._start = lambda target: target()
+        update._installed = lambda: "0.1.1"
+        class Idle:
+            def records_in(self, states): return []
+        # A real tick after arming is later than the confirmation's timestamp.
+        now = rt.state.clock() + updatecheck.LOOK_EVERY
+        rt.state.clock = lambda: now
+        update._looked = None
+        errand = made.tick(Idle())
+        assert errand is not DEFER
+        errand.run(None)
+        assert update.offered() == ("0.1.2", False), (update._said, update._line)
+        made.tick(Idle())
+        assert made.surface(Surface.TRAY, {})["update"]["notices"][0]["version"] == "0.1.2"
         assert made.supervise({"phase": "runtime"}) is DEFER
         assert rt.action(offered.get("python_choice")).paths == paths
         # Hidden capabilities are not usable, even if requested through a direct bridge.
@@ -129,7 +150,7 @@ def exercise(root, plant=False):
         assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
         assert card.view(rt, secrets=Secrets())["done"]
         for surface in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS):
-            assert made.surface(surface, {})["on"] == 3
+            assert made.surface(surface, {})["on"] == 4
         listing = made.surface(Surface.BRIDGE, {"command": "advanced-list", "argument": {}})
         assert {row["id"] for row in listing["capabilities"]} == set(offered.ids)
         assert made.surface(Surface.MCP, {"request": "tools"})["tools"]
@@ -148,6 +169,9 @@ def exercise(root, plant=False):
         with patch.object(job, "_kernel", return_value="job") as kernel:
             assert launch._kernel() == "job"
             kernel.assert_called_once()
+        from antigravity_auto_resume.domain.plug import Edition
+        made.edition_changed(Edition.STANDARD)
+        assert set(rt.states(fresh=True).values()) <= {"off"}
         rt.state.close()
     # Every module the alternate interpreter is asked to verify is safe to import.
     checked_names = pythoncheck.module_names(Path(plug.__file__).resolve().parents[1])
