@@ -578,6 +578,22 @@ class AntigravitySourceTests(unittest.TestCase):
                 db.execute("UPDATE conversation_summaries SET step_count = 3, last_user_input_step_index = 3")
             self.assertEqual(AntigravitySource(home).projection(UUID_TOP_A), {"table": True, "fresh": False})
 
+    def test_the_app_s_word_for_a_first_message_names_step_0_and_nothing_else(self):
+        """-1 is what the app writes while the newest user step is step 0 (measured 2026-12-19)."""
+        for column, newest, agrees in ((-1, 0, True), (0, 0, True), (4, 4, True), (-1, 4, False), (0, 4, False),
+                                       (4, 0, False), (-2, 0, False), (None, 0, False), (-1, None, False),
+                                       (0, None, False), (True, 1, False), ("0", 0, False)):
+            with self.subTest(column=column, newest=newest):
+                self.assertIs(history.names_user_step(column, newest), agrees)
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            sim = SyntheticAntigravityHome(home)
+            sim.add_conversation(UUID_TOP_A, steps=[{"type": "USER_INPUT", "step_index": 0, "content": "work"}])
+            for column, fresh in ((-1, True), (0, True), (3, False)):
+                with closing(sqlite3.connect(paths.summaries_db(home))) as db, db:
+                    db.execute("UPDATE conversation_summaries SET last_user_input_step_index = ?", (column,))
+                self.assertEqual(AntigravitySource(home).projection(UUID_TOP_A), {"table": True, "fresh": fresh})
+
     def test_a_cut_off_turn_is_never_a_stalled_turn(self):
         """E6: a turn cut off when Antigravity closed (summary RUNNING, not fully idle, no app) is resumed by the app
         itself (Check 8), so it never raises the stalled notice and never becomes a recovery."""

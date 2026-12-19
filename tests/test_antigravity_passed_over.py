@@ -270,6 +270,14 @@ class PassedOverReasonTests(unittest.TestCase):
                 1,
             ),
             (
+                # -1 is the app's word for "no user step after step 0" and for nothing else.
+                "projection_stale_first_message_word_on_a_later_one",
+                {"stop": _stop(), "last_user_input_step_index": -1},
+                skips.PROJECTION_STALE,
+                None,
+                1,
+            ),
+            (
                 "not_recovered_terminal_policy",
                 {"stop": _step(code=429, reason="PREPAID_BALANCE_EXHAUSTED")},
                 skips.NOT_RECOVERED,

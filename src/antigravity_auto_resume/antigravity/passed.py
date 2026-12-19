@@ -216,7 +216,8 @@ def evaluate_error_step(
         refusal = history.stop_refusal(summary)
         if refusal is not None:
             return None, (refusal, None), _meta(_probe_category())
-        summary_user_agrees = valid_user and user_index == summary.get("last_user_input_step_index")
+        summary_user_agrees = valid_user and history.names_user_step(
+            summary.get("last_user_input_step_index"), user_index)
         if not parsed["exists"] or not parsed["complete"] or not summary_user_agrees or not has_valid_ts:
             return None, (skips.PROJECTION_STALE, None), _meta(_probe_category())
 

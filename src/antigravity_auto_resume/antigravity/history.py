@@ -147,6 +147,18 @@ def stop_refusal(summary: dict) -> str | None:
     return None
 
 
+def names_user_step(last_user_input: object, user_index: object) -> bool:
+    """Whether a row's `last_user_input_step_index` names `user_index`, the newest user step of the transcript.
+
+    Antigravity writes -1 while that step is step 0: a conversation with one message in it (measured 2026-12-19 on the
+    desktop 2.38.0 and `agy` 1.6.1, where the row of a stop on the first message says -1). On any later step -1 is a
+    row that is behind, as any other number that differs.
+    """
+    if type(last_user_input) is not int or type(user_index) is not int:
+        return False
+    return last_user_input == user_index or (last_user_input == -1 and user_index == 0)
+
+
 def list_conversations(home: Path, *, include_subagents: bool = False) -> list[dict]:
     """Read conversation_summaries read-only without creating WAL/SHM sidecar files.
 

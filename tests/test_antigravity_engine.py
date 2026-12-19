@@ -105,7 +105,8 @@ class SyntheticDesktopHome:
         meta = self._conversations[conversation_id]
         user_steps = [r["step_index"] for r in rows if r.get("type") == "USER_INPUT"]
         meta["step_count"] = len([r for r in rows if r.get("type") in ("USER_INPUT", "PLANNER_RESPONSE")])
-        meta["last_user_input_step_index"] = max(user_steps) if user_steps else 0
+        # As the app writes it: -1 until a user step after step 0 exists (measured 2026-12-19, desktop and `agy`).
+        meta["last_user_input_step_index"] = max(user_steps, default=0) or -1
 
         log_path = paths.transcript_full_path(self.home, conversation_id)
         log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -545,7 +546,7 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
                          (_raw_summary(modified=when, termination_reason=1),))
             conn.commit()
 
-    def _first_continuation(self, *, classifier=_server_classifier, plug=None, custom=False, quota_stop=False):
+    def _first_continuation(self, *, classifier=_server_classifier, plug=None, custom=False, quota_stop=False, first=1):
         sim, store, source, backend, engine, now, _ = self._make_harness(classifier=classifier, sim_backend=True)
         if plug is not None:
             engine = Engine(store, source, backend, clock=lambda: now[0], options=engine.options, plug=plug)
@@ -554,13 +555,14 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         backend.usage_snapshot = {"ai_credits_safe": True, "pools": {
             pool: {"available": True, "reset_at": None} for pool in (POOL_GEMINI, POOL_CLAUDE_GPT)}}
         sim.add_conversation(CONV_GEMINI, steps=[
-            {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5),
+            {"type": "USER_INPUT", "step_index": first, "created_at": _iso(BASE_TIME - 5),
              "model": "gemini-2.5-pro", "content": "work"},
-            {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": _iso(BASE_TIME), "error": "busy"},
+            {"type": "ERROR_MESSAGE", "step_index": first + 1, "created_at": _iso(BASE_TIME), "error": "busy"},
         ])
         if classifier is None:
-            payload = _stop(step=2, reset=_iso(BASE_TIME + 60), delay=None) if quota_stop else _step(step=2)
-            self._real_stop(sim, 2, BASE_TIME, payload)
+            payload = (_stop(step=first + 1, reset=_iso(BASE_TIME + 60), delay=None) if quota_stop
+                       else _step(step=first + 1))
+            self._real_stop(sim, first + 1, BASE_TIME, payload)
         engine.tick()
         parent, = store.all_records()
         now[0] = max(parent["next_retry_at"], BASE_TIME + 400)
@@ -577,6 +579,35 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
                                           "status": "DONE", "output_tokens": 9})
         return sim.append_step(CONV_GEMINI, {"type": "ERROR_MESSAGE", "created_at": _iso(now[0]),
                                               "status": "ERROR", "error": "busy"})
+
+    def test_a_stop_on_the_very_first_message_is_continued_once(self):
+        """One prompt and nothing after it: its user step is step 0 and the app's own list says -1. The stop was passed
+        over as `projection_stale` (found in the published 0.1.0, 2026-12-19). Fails with -1 read as a list behind."""
+        sim, store, source, engine, now, parent = self._first_continuation(classifier=None, quota_stop=True, first=0)
+        self.assertEqual((parent["category"], parent["turn_id"]), ("usage_limit", step_turn_id(CONV_GEMINI, 1)))
+        self.assertGreaterEqual(parent["next_retry_at"], BASE_TIME + 60)
+        self.assertIn(parent["marker"], engine.backend.sent[0][1])
+        now[0] += 5
+        engine.watch()
+        self.assertEqual(store.get(parent["interruption_id"])["recovery_turn_id"], step_turn_id(CONV_GEMINI, 2))
+        sim.append_step(CONV_GEMINI, {"type": "PLANNER_RESPONSE", "created_at": _iso(now[0]), "status": "DONE",
+                                      "output_tokens": 9})
+        for _ in range(3):
+            now[0] += 60
+            engine.tick()
+        self.assertEqual(store.get(parent["interruption_id"])["state"], "recovered")
+        self.assertEqual(len(engine.backend.sent), 1)
+
+    def test_the_sidecar_s_last_look_and_the_power_check_read_a_first_message_s_list_as_current(self):
+        sim, store, source, _backend, engine, now, _logs = self._make_harness(classifier=_server_classifier)
+        sim.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 0, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro",
+             "content": "work"},
+            {"type": "ERROR_MESSAGE", "step_index": 1, "created_at": _iso(BASE_TIME), "error": "busy"}])
+        engine.collect()
+        row, = store.all_records()
+        self.assertTrue(source.failure_matches(row))
+        self.assertEqual(source.projection(CONV_GEMINI), {"table": True, "fresh": True})
 
     def test_uncorrelated_continuation_links_by_marker_and_keeps_both_ids(self):
         sim, store, source, engine, now, parent = self._first_continuation()

@@ -805,10 +805,11 @@ class AntigravitySource:
         if row is None or not parsed["complete"]:
             return False
         step_count = row.get("step_count")
-        last_user = row.get("last_user_input_step_index")
         users = parsed["user_inputs"]
         # A summary that is ahead can hide a later user input just as a summary behind can hide a turn.
-        user_agrees = _is_int(last_user) and (last_user == users[-1]["step_index"] if users else last_user in (-1, 0))
+        last_user = row.get("last_user_input_step_index")
+        user_agrees = (history.names_user_step(last_user, users[-1]["step_index"]) if users
+                       else _is_int(last_user) and last_user in (-1, 0))
         return _is_int(step_count) and step_count >= len(parsed["turns"]) and user_agrees
 
     def failure_matches(self, claim: dict) -> bool:
