@@ -47,6 +47,8 @@ METHODS = {
     "thread_enabled", "update", "watcher_status",
     # v0.6.11: the edition's claim ledger, asked inside the claim (P11) - store/ledger.py.
     "_ledger_holds",
+    # v0.1.2: the last look at a claim of the edition's own record before the relay starts its child - store/plugclaims.py.
+    "relay_record_guard",
     # v0.6.11: schema 4, made fresh and reached from schema 3 - store/migrations.py.
     "_add_schema_4", "_migrate_3_to_4",
     # v0.6.11: a record postponed, held and let go, a conversation's tier, and the objection
