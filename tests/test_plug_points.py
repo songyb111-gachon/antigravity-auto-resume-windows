@@ -2222,7 +2222,8 @@ class AdmissionTests(PluggedCase):
         (facts,) = admissions(plug)
         self.assertEqual(set(facts), {"interruption_id", "thread_id", "turn_id", "category", "code",
                                       "status", "form", "has_message", "started_at", "completed_at",
-                                      "ordinal", "takes", "chain"})
+                                      "ordinal", "takes", "chain",
+                                      "blocked_pool", "conversation_pool", "retry_after"})
         self.assertEqual((facts["thread_id"], facts["turn_id"], facts["category"], facts["code"],
                           facts["status"], facts["form"], facts["has_message"], facts["chain"]),
                          (T1, TURN_A, "unknown", "brandNewVariant", None, "tagged", True, None))
