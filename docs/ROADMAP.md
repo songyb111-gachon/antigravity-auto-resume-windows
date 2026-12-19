@@ -25,7 +25,7 @@ v0.1.0 is the standard edition, with every function of Codex Auto Resume v0.6.26
 
 ---
 
-## v0.1.1 — Fixes for the standard edition 🚧
+## v0.1.1 — Fixes for the standard edition ✅
 
 Three faults of v0.1.0, found while the advanced edition was being built, and nothing new: a conversation that stopped on its very first message was never continued, the limits for one task did not count its continuations together, and words written for one task stayed on the disk after it ended without a send.
 
