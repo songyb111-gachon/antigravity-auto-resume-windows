@@ -530,10 +530,14 @@ that is already running, which waits for a measurement of a way to do that in An
 
 ### Usage and token analytics
 
-**What it does.** Needs the usage meter. Adds up each model call's token counts by day for each project -
-counts only, nothing else of a conversation - and shows how much of each window is left.
-**Where it stands.** Waits for a measurement: what Antigravity's records say of a model call's token
-counts is not measured.
+**What it does.** Needs the usage meter. Adds up the token counts of each model call by day for each
+project - input, input read from the cache and output - and shows how fast each limit is being used. It
+keeps counts only, never the text of a conversation. A subagent's tokens count for the conversation that
+started it, and `agy` CLI conversations count while their recovery is on. The numbers can be saved as a
+CSV file.
+**Where it stands.** Offered. The counts were measured in `agy`'s conversations (2026-12-19). That the
+desktop app writes them the same way, and that a subagent's calls stand only in its own file, is still
+to be measured; the page says so.
 
 ### Sleep or shut down after tasks you pick
 

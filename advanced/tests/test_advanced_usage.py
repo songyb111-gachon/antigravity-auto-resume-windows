@@ -76,6 +76,7 @@ class UsageCase(ac.AdvancedCase):
 
     def on(self, *capabilities):
         for capability in capabilities:
+            known = ENGINE if self.rt.registry.get(capability).compat else None       # what rests on no engine names none
             definition = self.rt.registry.get(capability)
             also = [{"capability": other, "revision": self.rt.registry.get(other).revision,
                      "warnings": [str(w) for w in self.rt.arming.warnings(self.rt.registry.get(other))],
@@ -83,7 +84,7 @@ class UsageCase(ac.AdvancedCase):
                     for other in self.rt.registry.requires(capability)
                     if self.rt.arming.current().get(other) != ArmingState.ARMED]
             result = self.rt.arming.arm(capability, state="armed", revision=definition.revision,
-                                        generation=self.rt.state.meta()["generation"], acknowledged_version=ENGINE,
+                                        generation=self.rt.state.meta()["generation"], acknowledged_version=known,
                                         warnings=[str(w) for w in self.rt.arming.warnings(definition)],
                                         also=also or None, actor=Actor.DASHBOARD)
             self.assertTrue(result["done"], result)

@@ -1,16 +1,15 @@
 // ADVANCED-EDITION-CODE: in the advanced edition's window, never the standard one's.
 //
-// Codex Auto Resume - the usage and token analytics on the Advanced features page (v0.6.20).
+// Antigravity Auto Resume - the usage and token analytics on the Advanced features page (v0.6.20).
 //
 // While usage_analytics is on or watched, its column has two cards under its limits. Pace: for each window the usage
 // meter reads (the five-hour and the weekly), how much is left of it, the share used over the last hour and - with
 // enough readings and only before the window resets - around when none would be left at that pace, beside the reset;
 // never a promise (v0.6.24 final: what is left, where it said how full).
-// Tokens: a flat list, one line a project (Codex's project name, else its folder's name, resolved by the bridge now and
-// never stored), input, cached input, output, reasoning and turns over the days chosen (the capability's own choice,
-// 7, 30 or 90), a total line, and each project's conversations under it on demand. Where MTOK failed on the Codex in
-// force the list holds lifetime totals alone, and says so. Save as CSV... asks where in the save dialog - which asks
-// itself before it replaces a file - and the bridge writes the file there (advanced-analytics-csv).
+// Tokens: a flat list, one line a project (the workspace folder's name, resolved by the bridge now and never stored),
+// input, from cache, output and turns over the days chosen (the capability's own choice, 7, 30 or 90), a total line, and
+// each project's conversations under it on demand. Save as CSV... asks where in the save dialog - which asks itself
+// before it replaces a file - and the bridge writes the file there (advanced-analytics-csv).
 //
 // Nothing here draws anything the page does not draw already: the cards, help lines and buttons are the Settings page's,
 // and the list's lines stay flat hairline rows (memory window-lists-stay-flat).
@@ -98,7 +97,7 @@ namespace AntigravityAutoResume
                 if (window == null || !(Get(window, "used") is double)) continue;
                 windows++;
                 // v0.6.24 final: what is left of the window at a glance, and the share used in the last hour.
-                string line = Word("page.analytics.left", "{window}: {percent}% left", "window", WindowName(Get(window, "minutes")))
+                string line = Word("page.analytics.left", "{window}: {percent}% left", "window", WindowWord(Whole(Get(window, "minutes")), Str(window, "bucket")))
                               .Replace("{percent}", AnalyticsShare(AnalyticsLeft((double)Get(window, "used"))));
                 if (Get(window, "change_hour") is double)
                     // The owner's refinement of 2026-11-18: the pace is history, so the hour's change is the share USED in it,
@@ -122,10 +121,6 @@ namespace AntigravityAutoResume
 
             int days = Whole(Get(advancedAnalytics, "days"));
             TableLayoutPanel card = NewGroup(Word("page.analytics.tokens", "Tokens in the last {n} days", "n", days), advancedStack);
-            bool lifetime = Str(advancedAnalytics, "route") == "lifetime";
-            if (lifetime)
-                card.Controls.Add(HelpText(Word("page.analytics.lifetime_only",
-                    "These counts were not measured to work on this Codex, so each conversation's lifetime total is shown instead.")));
             if (Equals(Get(advancedAnalytics, "behind"), true))
                 card.Controls.Add(HelpText(Word("page.analytics.behind", "Still reading older conversations.")));
             int shown = 0;
@@ -173,24 +168,21 @@ namespace AntigravityAutoResume
             if (!string.IsNullOrEmpty(analyticsTold)) card.Controls.Add(HelpText(analyticsTold));
         }
 
-        /// One flat line of numbers: a project's, a conversation's or the total's - the five counts where the rollouts gave
-        /// them, and the lifetime total where only that is known.
+        /// One flat line of counts for a project, conversation or total.
         private string TokensLine(string name, Dictionary<string, object> numbers)
         {
             string line = name;
             double input = Get(numbers, "input") is double ? (double)Get(numbers, "input") : 0;
             double output = Get(numbers, "output") is double ? (double)Get(numbers, "output") : 0;
             double turns = Get(numbers, "turns") is double ? (double)Get(numbers, "turns") : 0;
-            if (input > 0 || output > 0 || turns > 0)
+            double cached = Get(numbers, "cached") is double ? (double)Get(numbers, "cached") : 0;
+            if (input > 0 || output > 0 || turns > 0 || cached > 0)
                 line += " · " + Word("page.analytics.numbers",
-                    "input {input} · cached {cached} · output {output} · reasoning {reasoning} · {turns} turns",
+                    "input {input} · from cache {cached} · output {output} · {turns} turns",
                     "input", AnalyticsCount(Get(numbers, "input")))
                     .Replace("{cached}", Mirror.Embed(AnalyticsCount(Get(numbers, "cached"))))
                     .Replace("{output}", Mirror.Embed(AnalyticsCount(Get(numbers, "output"))))
-                    .Replace("{reasoning}", Mirror.Embed(AnalyticsCount(Get(numbers, "reasoning"))))
                     .Replace("{turns}", Mirror.Embed(AnalyticsCount(Get(numbers, "turns"))));
-            if (Get(numbers, "lifetime") is double)
-                line += " · " + Word("page.analytics.lifetime", "lifetime {n}", "n", AnalyticsCount(Get(numbers, "lifetime")));
             return line;
         }
 
@@ -217,7 +209,7 @@ namespace AntigravityAutoResume
             using (var save = new SaveFileDialog())
             {
                 save.Filter = "CSV (*.csv)|*.csv";
-                save.FileName = "codex-usage.csv";
+                save.FileName = "antigravity-usage.csv";
                 save.OverwritePrompt = true;
                 if (save.ShowDialog(this) != DialogResult.OK) return null;
                 replace = File.Exists(save.FileName);

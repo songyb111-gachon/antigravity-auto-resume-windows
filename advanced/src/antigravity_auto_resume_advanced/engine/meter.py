@@ -85,6 +85,12 @@ class Meter:
             if warns(row, options, now) and row["warned_reset_at"] != row["reset_at"]:
                 if scoped.meter.mark(pool, minutes, warned_reset_at=row["reset_at"]):
                     scoped.count("warned")
+        if scoped.armed("usage_analytics"):
+            try:
+                scoped.analytics.sample(windows or (), at=now - age)
+            except Exception:
+                # A history write must not interfere with the meter or its warnings.
+                pass
 
 
 class _Look:

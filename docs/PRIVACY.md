@@ -817,6 +817,12 @@ edition's code (`tests/test_privacy_claims.py`).
   conversation works in and the one error record that stopped it, never an auth file. It sees which program has a
   conversation open, to leave one that is open alone. The continuation is the standard one, given to `agy` on this PC;
   from there it is a turn under your own account like any other.
+- **Token counts.** With *Usage and token analytics* on, the watcher reads what is added to the history files of your
+  conversations, at most every ten minutes. Those lines hold the text of the conversation; only numbers are kept: how
+  many tokens its model calls used and how many of your turns began, by day, under the conversation's id and a digest of
+  its project, and how far each file was read, under a digest of its path. The names the card shows are looked up while
+  you have it open and are not kept. *Save as CSV...* writes the days, the projects' names and the numbers to the file
+  you pick, and nowhere else. What is older than 90 days is deleted. Nothing of it leaves this PC.
 - **How often usage is read.** The standard edition reads it when a recovery is due or when you ask. The usage meter reads
   it every 5 to 60 minutes, the early look at a limit every five minutes while a conversation waits for a reset, and a
   message waiting for a reset about every 15 minutes: the same hidden `agy usage --json`, one reading shared by all of
@@ -830,11 +836,12 @@ edition's code (`tests/test_privacy_claims.py`).
   Python version*, only when you press its button, reads python.org's public list of releases and downloads one package
   from `www.python.org`, which sends nothing of yours.
 - **What it stores.** `config/advanced/advanced.sqlite`, made only when something is first turned on or changed: each
-  capability's state, since when, from which surface and why; the choices you made; what each has spent, with the ids
-  of the conversation and the recovery it was spent on; your waiting messages, as above; what the usage windows were
-  last seen to do; and a journal and daily counts of fixed codes. Beside it, `power-tasks.json` holds the ids of the
-  tasks you picked while a power action waits for them, and `fleet-seen.json` what the other PCs' files last said. No
-  reply, error text, title, path or secret. `Uninstall.cmd -Purge` removes it all with the rest of `config\`.
+  capability's state, since when, from which surface and why; the choices you made; what each has spent, with the ids of
+  the conversation and the recovery it was spent on; your waiting messages, as above; what the usage windows were last
+  seen to do and, with the token analytics on, its readings of 90 days and the counts above; and a journal and daily
+  counts of fixed codes. Beside it, `power-tasks.json` holds the ids of the tasks you picked while a power action waits
+  for them, and `fleet-seen.json` what the other PCs' files last said. No reply, error text, title, path or secret.
+  `Uninstall.cmd -Purge` removes it all with the rest of `config\`.
 - **Saved accounts.** Account switching is still outside the offered edition. This product
   reads, copies and keeps no Antigravity sign-in, and setup and uninstall leave an unrelated
   accounts folder alone.

@@ -1,8 +1,7 @@
 """A measurement only a part rests on narrows that part and never turns the capability off (v0.6.20).
 
-MK (keep_going: three continuations until it passes), MQ (parallel_dispatch: two workers), MS (subagent_parent: 5a
-alone, 5b waits) and MTOK (usage_analytics: the lifetime totals alone where it failed) each decide one part of their
-capability, as MAL decides account_switch's button (commit ec3ce825d). Listed among `measurements`, a fail of one was
+MK (keep_going: three continuations until it passes), MQ (parallel_dispatch: two workers) and MS (subagent_parent: 5a
+alone, 5b waits) each decide one part of their capability, as MAL decides account_switch's button (commit ec3ce825d). Listed among `measurements`, a fail of one was
 a MEASUREMENT_FAILED warning nobody confirmed - a tripwire (arming.standing) - and would have turned the capability
 off, as MAL's did to the owner's watched account_switch at the v0.6.20 update. Each now stands in `narrowed_by`: its
 statement still warns of it (MEASUREMENT_FAILED, UNMEASURED), its code still reads it where the part is decided, and
@@ -26,15 +25,13 @@ from antigravity_auto_resume import config  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume_advanced import arming, registry, statement  # noqa: E402
 from antigravity_auto_resume_advanced.engine import keepgoing, parallel, subagent  # noqa: E402
-from antigravity_auto_resume_advanced.engine.analytics import UsageAnalytics  # noqa: E402
 from antigravity_auto_resume_advanced.registry import (ACCOUNT_SWITCH, KEEP_GOING, PARALLEL_DISPATCH, PROMPT_QUEUE,  # noqa: E402
-                                                 RESET_CREDIT, SUBAGENT_PARENT,
-                                                 USAGE_ANALYTICS, USAGE_METER)
+                                                 RESET_CREDIT, SUBAGENT_PARENT, USAGE_METER)
 from antigravity_auto_resume_advanced.vocabulary import (Actor, ArmingState, ArmingWarning, Measurement,  # noqa: E402
                                                    OffReason, OptionKey, Verdict)
 
 NARROWED = ((KEEP_GOING, Measurement.MK), (PARALLEL_DISPATCH, Measurement.MQ), (SUBAGENT_PARENT, Measurement.MS),
-            (USAGE_ANALYTICS, Measurement.MTOK), (PROMPT_QUEUE, Measurement.MT), (RESET_CREDIT, Measurement.MR),
+            (PROMPT_QUEUE, Measurement.MT), (RESET_CREDIT, Measurement.MR),
             # v0.6.20 final: the button rests on MALR, the sign-in then the restart, in place of MAL.
             (ACCOUNT_SWITCH, Measurement.MALR))
 
@@ -47,7 +44,7 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual(definition.narrowed_by, (measurement,))
                 self.assertNotIn(measurement, definition.measurements)
                 self.assertEqual(registry.problems(definition), [])
-        self.assertEqual(USAGE_ANALYTICS.measurements, (Measurement.MU,), "MU, the meter's reads, stays its route")
+        self.assertEqual(USAGE_METER.measurements, (Measurement.MU,), "MU, the meter's reads, stays its route")
 
     def test_a_measurement_both_route_and_part_or_on_an_action_is_a_problem(self):
         both = ac.definition(measurements=(Measurement.MK,), narrowed_by=(Measurement.MK,))
@@ -108,11 +105,11 @@ class FailTests(ac.AdvancedCase):
                     self.assertEqual(rt.arming.verdict(measurement), "fail", "its code still reads the fail")
 
     def test_a_route_measurement_still_trips(self):
-        """The tripwire itself is unchanged: MU, usage_analytics' route, failing turns it off."""
-        rt = self.turned_on(USAGE_ANALYTICS, ArmingState.ARMED)
+        """The tripwire itself is unchanged: MU, the usage meter's route, failing turns it off."""
+        rt = self.turned_on(USAGE_METER, ArmingState.ARMED)
         self.measured = {Measurement.MU: (Verdict.FAIL, ac.ENGINE)}
-        self.assertEqual(rt.states(fresh=True).get(USAGE_ANALYTICS.id), ArmingState.OFF)
-        self.assertEqual(rt.state.arming()[USAGE_ANALYTICS.id]["reason"], OffReason.MEASUREMENT_FAILED)
+        self.assertEqual(rt.states(fresh=True).get(USAGE_METER.id), ArmingState.OFF)
+        self.assertEqual(rt.state.arming()[USAGE_METER.id]["reason"], OffReason.MEASUREMENT_FAILED)
 
 
 class Scoped:
@@ -158,19 +155,6 @@ class NarrowedRouteOnFailTests(unittest.TestCase):
         code = subagent.SubagentParent(None)
         code.bind(Scoped({Measurement.MS: "fail"}))
         self.assertIs(code.tick(ac.view()), DEFER)
-
-    def test_usage_analytics_reads_no_rollout(self):
-        class Handle:
-            def on(self):
-                return True
-
-            def files(self):
-                raise AssertionError("no rollout is read where MTOK failed")
-        scoped = Scoped({Measurement.MTOK: "fail"}, analytics=Handle())
-        code = UsageAnalytics(None, homes=lambda: (), clock=lambda: 0.0)
-        code.bind(scoped)
-        self.assertIsNone(code.ingest())
-        self.assertEqual(scoped.stamped, [OptionKey.LAST_INGEST])
 
 
 if __name__ == "__main__":

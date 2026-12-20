@@ -87,14 +87,14 @@ class CliSource(AntigravitySource):
         self.active_run = lambda: False              # cli_backend.py: whether a run of ours is live
 
     def conversations(self, *, include_subagents=False):
-        return [row for row in self._listed() if self._whole(row["conversation_id"])]
+        return [row for row in self._listed(include_subagents) if self._whole(row["conversation_id"])]
 
-    def _listed(self):
+    def _listed(self, include_subagents=False):
         """agy's own rows of its summaries, whatever of their history is there."""
         if not all(safe_file(self.home, file) for file in self.database_files(paths.summaries_db(self.home))):
             return []
-        return [row for row in history.list_conversations(self.home, ownership=True)
-                if row.get("app_data_dir") == CLI_DIRECTORY]
+        rows = history.list_conversations(self.home, ownership=True, include_subagents=include_subagents)
+        return [row for row in rows if row.get("app_data_dir") == CLI_DIRECTORY]
 
     def _whole(self, conversation):
         database = paths.conversation_db(self.home, conversation)

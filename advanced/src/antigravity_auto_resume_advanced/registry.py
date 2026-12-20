@@ -150,8 +150,8 @@ class CapabilityDef:
     # v0.6.16-beta.4: the WordingKeys of a person's own text it keeps (state `wordings`): the wrap-up's Custom text.
     wordings: tuple = ()
     # v0.6.20: the measurements only a part of it rests on - a narrower route taken until it passes (keep_going's three
-    # continuations until MK, parallel_dispatch's two workers until MQ, subagent_parent's 5a alone until MS,
-    # usage_analytics' lifetime totals where MTOK failed). Each still shows in its statement as `measurements` do - a
+    # continuations until MK, parallel_dispatch's two workers until MQ, subagent_parent's 5a alone until MS).
+    # Each still shows in its statement as `measurements` do - a
     # fail as MEASUREMENT_FAILED, no pass for the Codex in force as UNMEASURED (arming.warnings_for) - and its code reads
     # it where the part is decided (arming.Arming.verdict, Scoped.passed/failed); but a fail of one is never a tripwire
     # (arming.standing): it narrows the part and never turns the capability off (2026-11-01: MAL's fail, listed among
@@ -1318,20 +1318,14 @@ def _idle_update_check():
         codes=("checked", "offered", "unanswered"),
     )
 
-# Usage and token analytics (v0.6.20, plans/v0619-design/D-analytics.md). At P8, at most every ten minutes and only as
-# the tick's errand, it reads what the watched Codex homes' rollouts added since its last pass - the four numbers of each
-# token_count event and the turns begun, nothing else of a line, at most 2 MiB of a file and 8 MiB a pass
-# (codex/tokens.py) - and keeps them by local day under each conversation's project key (state/analytics.py, token_days
-# and token_files, 90 days); while it stands on, the usage meter keeps each of its readings as a sample too, for the
-# pace (engine/usage.py). The card on the Advanced features page shows each window's pace and each project's tokens over
-# the days a person picks, and saves them as CSV where the person chooses (control/analytics.py). Where MTOK failed on
-# the Codex in force, no rollout is read: the card shows each conversation's lifetime total alone (threads.tokens_used,
-# core's reader) - the narrower route, never a reason to withhold it. It departs from B6 (rollouts read beyond the
-# first line and the usage-limit scan), C4 (it reads on its own, on a schedule), C9 (usage readings kept when no
-# recovery is due), D2 (per-project digests and token counts kept 90 days) and F3 (the CSV written where the person
-# chooses); stands on usage_probe, as the meter it requires, and rests on MU; MTOK only narrows it (`narrowed_by`,
-# v0.6.20) - failed, the lifetime totals alone, and it stays on. No gate reads any of it, and it
-# sends nothing: its ceilings are the schema's floor and never bind.
+# Usage and token analytics. At P8, at most every ten minutes and a bounded piece at a time, it reads what was added to
+# the full transcripts of Antigravity's conversations - and of agy's while their recovery is on - and adds up the token
+# counts of each model call (engine/tokens.py) by local day under its conversation's project key; the usage meter, which
+# it requires, keeps its readings as samples while it is on (state/analytics.py; both 90 days). The card shows the pace
+# of each pool's windows and the projects' counts, and saves them as CSV (control/analytics.py). It departs from B6 (a
+# transcript is read beyond what a recovery needs), C4 and C9 (on a schedule, with no recovery due), D2 (token counts are
+# kept, under a digest of the project) and F3 (the CSV goes where the person chooses), and sends nothing. MTOK measured
+# the counts in agy's transcripts (2026-12-19); the desktop's, and where a subagent's calls stand, are still unmeasured.
 @cache
 def _usage_analytics():
     from .engine.analytics import DAYS as ANALYTICS_DAYS
@@ -1340,15 +1334,13 @@ def _usage_analytics():
     return CapabilityDef(
         id="usage_analytics",
         points=frozenset({Point.TICK}),
-        revision=1,
+        revision=2,
         departs_from=("B6", "C4", "C9", "D2", "F3"),
-        compat="usage_probe",
+        compat=None, target_bound=False, unmeasured=True,
         ceilings=Ceilings(per_day=1, per_conversation=1),
         journal_prefix="analytic",
         make=make_usage_analytics,
         codes=("ingested", "capped", "unreadable"),
-        measurements=(Measurement.MU,),
-        narrowed_by=(Measurement.MTOK,),
         options=(Option(OptionKey.ANALYTICS_DAYS, ANALYTICS_DAYS, ANALYTICS_DEFAULT_DAYS),),
         requires=("usage_meter",),
     )
@@ -2147,7 +2139,7 @@ def _cli_sessions():
 def offered_registry(root=None):
     definitions = (
         _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
-        _desktop_reset_message(), _desktop_prompt_queue(),
+        _desktop_reset_message(), _desktop_prompt_queue(), _usage_analytics(),
         replace(_capacity_retry(), revision=3), _cli_sessions(),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),

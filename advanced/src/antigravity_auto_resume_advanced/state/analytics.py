@@ -3,9 +3,9 @@
 
     usage_samples  each usage window's share at each reading the meter made while the analytics stood on: the window
                    (a bucket and its length in minutes), when, how full, and when it resets - for the pace (burn rate)
-    token_days     the tokens a conversation used on a local day, by kind - input, cached input, output, reasoning -
+    token_days     the tokens a conversation used on a local day, by kind - input, cache reads, output (reasoning remains zero for schema compatibility) -
                    and how many turns began that day, under its project's 16-hex key - never a word of it, never a path
-    token_files    how far each rollout was read, under a digest of its path (codex/tokens.file_key) and never the path
+    token_files    how far each transcript was read, under a digest of its path (engine/tokens.file_key) and never the path
 
 Numbers, ids, digests and closed words only (D2). The journal's pruning pass bounds all three (state/journal.py): 90
 days, the samples 20,000 rows at most. Nothing core decides, and no gate of this edition, reads any of it
@@ -19,7 +19,7 @@ import re
 
 from antigravity_auto_resume.domain import ids
 
-from .schema import BUCKETS
+from .schema import METER_BUCKETS
 from .session import StateError
 
 CAPABILITY = "usage_analytics"
@@ -58,7 +58,7 @@ def _uuid(value):
 class AnalyticsMixin:
     # ------------------------------------------------------------------ token_files
     def token_files(self) -> dict:
-        """{file_key: row} of every rollout read so far; empty with no file."""
+        """{file_key: row} of every transcript read so far; empty with no file."""
         with self._read() as connection:
             if connection is None:
                 return {}
@@ -66,7 +66,7 @@ class AnalyticsMixin:
         return {row["file_digest"]: dict(row) for row in rows}
 
     def ingest_file(self, file_key, thread_id, *, size, offset, changed_ns, days, project_key, at=None) -> int:
-        """One rollout's pass written in one transaction: where it now stands (token_files), and the numbers it read
+        """One transcript's pass written in one transaction: where it now stands (token_files), and the numbers it read
         added to each day's row of its conversation (token_days) - its project key kept where the pass names one.
         `days` is {day: [input, cached, output, reasoning, turns]}. How many day rows it touched."""
         _hex16(file_key, "file key")
@@ -96,9 +96,8 @@ class AnalyticsMixin:
                     "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(day, thread_id) DO UPDATE SET "
                     "project_digest=coalesce(excluded.project_digest, project_digest), input=min(input+excluded.input, ?), "
                     "cached=min(cached+excluded.cached, ?), output=min(output+excluded.output, ?), "
-                    "reasoning=min(reasoning+excluded.reasoning, ?), turns=min(turns+excluded.turns, ?)",
-                    (day, thread_id, project_key, input_, cached, output, reasoning, turns, MOST, MOST, MOST, MOST,
-                     MOST))
+                    "reasoning=0, turns=min(turns+excluded.turns, ?)",
+                    (day, thread_id, project_key, input_, cached, output, 0, turns, MOST, MOST, MOST, MOST))
         return len(rows)
 
     # ------------------------------------------------------------------ token_days
@@ -125,7 +124,7 @@ class AnalyticsMixin:
                 continue
             used, bucket, minutes = window.get("used_percent"), window.get("bucket"), window.get("window_minutes")
             reset = window.get("reset_at")
-            if (type(used) not in (int, float) or not math.isfinite(used) or used < 0 or bucket not in BUCKETS
+            if (type(used) not in (int, float) or not math.isfinite(used) or used < 0 or bucket not in METER_BUCKETS
                     or type(minutes) is not int or not 1 <= minutes <= MAX_MINUTES
                     or not (reset is None or (type(reset) is int and reset >= 0))):
                 continue

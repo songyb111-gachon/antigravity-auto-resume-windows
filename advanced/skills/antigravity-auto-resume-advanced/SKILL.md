@@ -51,6 +51,10 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Usage meter** (`usage_meter`). Shows the Gemini and Claude/GPT pools' five-hour and weekly
   usage windows and optionally warns near each limit. The hidden agy usage reader is shared
   with recovery; if it is unavailable, there is no reading.
+- **Usage and token analytics** (`usage_analytics`). Adds up the token counts of the model calls by
+  day for each project, and shows how fast each limit is being used. Only counts are kept, for 90 days,
+  never the text of a conversation; they can be saved as a CSV file. Whether the desktop app writes the
+  counts the way agy does is not measured yet. It needs the usage meter, which is turned on with it.
 - **Stop near a limit** (`usage_pause`). Once a window the user lets it act on reaches the chosen
   percentage, nothing of the product's own is sent into that quota pool until the window resets; the
   other pool goes on. It does not stop a turn already running. A recovery sent with Send now goes all

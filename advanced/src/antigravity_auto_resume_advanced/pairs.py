@@ -12,15 +12,16 @@ MOMENTS = {
     "telegram_continue": frozenset({"waiting"}),
     "fleet_view": frozenset({"shared_folder"}),
     "compat_report": frozenset({"report"}),
-    "other_sessions": frozenset({"failure", "waiting", "send", "quota_read", "power", "notice", "idle"}),
+    "other_sessions": frozenset({"failure", "waiting", "send", "quota_read", "power", "notice", "idle", "token_homes"}),
     "crash_restart": frozenset({"watcher_ended"}),
     "start_with_codex": frozenset({"watcher_start", "watcher_ended"}),
     "idle_update_check": frozenset({"idle"}),
     "push_notices": frozenset({"notice", "bot"}),
     "python_choice": frozenset({"watcher_start"}),
-    "usage_meter": frozenset({"near_limit", "quota_read"}),
-    "usage_pause": frozenset({"near_limit", "quota_read", "waiting", "send"}),
-    "early_reset": frozenset({"waiting", "send", "quota_read"}),
+    "usage_analytics": frozenset({"quota_sample", "token_homes"}),
+    "usage_meter": frozenset({"near_limit", "quota_read", "quota_sample"}),
+    "usage_pause": frozenset({"near_limit", "quota_read", "waiting", "send", "quota_sample"}),
+    "early_reset": frozenset({"waiting", "send", "quota_read", "quota_sample"}),
     "send_now": frozenset({"waiting", "send", "quota_read"}),
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
     # A person's message waits behind its conversation's recovery, and a due one holds a chosen task's power action.
@@ -33,6 +34,10 @@ MOMENTS = {
 
 # (capability pair): (result, test class demonstrating the result).
 PAIRS = {
+    frozenset({"usage_analytics", "usage_meter"}): ("COMPOSE", "AnalyticsMeterTests"),
+    frozenset({"usage_analytics", "usage_pause"}): ("COMPOSE", "AnalyticsPauseTests"),
+    frozenset({"usage_analytics", "early_reset"}): ("COMPOSE", "AnalyticsEarlyTests"),
+    frozenset({"usage_analytics", "other_sessions"}): ("COMPOSE", "AnalyticsHomesTests"),
     frozenset({"other_sessions", "usage_meter"}): ("COMPOSE", "CliDetectionTests"),
     frozenset({"other_sessions", "usage_pause"}): ("COMPOSE", "CliDetectionTests"),
     frozenset({"other_sessions", "early_reset"}): ("COMPOSE", "CliDetectionTests"),
@@ -114,7 +119,7 @@ PAIR_CARD_KEYS = {
     frozenset({"send_now", "capacity_retry"}): "page.pair.send_now_capacity",
     frozenset({"send_now", "usage_pause"}): "page.pair.send_now_pause",
     **{frozenset({"other_sessions", capability}): "page.pair.cli_" + capability
-       for capability in ("capacity_retry", "prompt_queue", "reset_message", "power_after_tasks")},
+       for capability in ("capacity_retry", "prompt_queue", "reset_message", "power_after_tasks", "usage_analytics")},
 }
 
 

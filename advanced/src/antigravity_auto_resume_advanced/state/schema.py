@@ -754,7 +754,7 @@ _STATEMENTS_V019 = (
         used_percent REAL NOT NULL CHECK (typeof(used_percent) IN ('real', 'integer') AND used_percent >= 0),
         reset_at INTEGER %s,
         PRIMARY KEY (bucket, minutes, at)
-    )""" % (_one_of("bucket", BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at")),
+    )""" % (_one_of("bucket", METER_BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at")),
     "CREATE INDEX usage_samples_at ON usage_samples(at)",
     """CREATE TABLE token_days (
         day TEXT NOT NULL CHECK (length(day) = 10 AND day GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]'),
@@ -1022,7 +1022,7 @@ def widen_words(connection) -> None:
 
 
 # v0.1.2: the tables that keep a window take Antigravity's two pools beside Codex's buckets, made again the same way.
-POOL_TABLES = ("meter", "windows", "reset_rules")
+POOL_TABLES = ("meter", "windows", "reset_rules", "usage_samples")
 
 
 def widen_pools(connection) -> None:

@@ -495,6 +495,7 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-fleet", "advanced-fleet-save",
     "advanced-report-build", "advanced-report-save", "advanced-report-check", "advanced-report-send", "advanced-report-job",
     "advanced-power-tasks",
+    "advanced-analytics", "advanced-analytics-csv",
     "advanced-power-tasks-arm",
     "advanced-prompts", "advanced-prompt-add", "advanced-prompt-cancel", "advanced-prompt-go-on",
     "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow",
@@ -607,6 +608,8 @@ def bridge(runtime, command, argument):
     if command in COURIER_COMMANDS:
         return courier(runtime, command, argument)
     if command in (BridgeCommand.ADVANCED_ANALYTICS, BridgeCommand.ADVANCED_ANALYTICS_CSV):
+        if runtime.registry.get("usage_analytics") is None:
+            return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         from .control import analytics
         if command == BridgeCommand.ADVANCED_ANALYTICS:
             return analytics.view(runtime, argument.get("days"))
