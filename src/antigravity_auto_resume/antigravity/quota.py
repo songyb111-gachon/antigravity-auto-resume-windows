@@ -231,8 +231,9 @@ class QuotaReader:
 
     A reading younger than CACHE_SECONDS is returned as it is. An older one, or none, starts one refresh unless one
     already runs - so two `agy` never run at once - and the read returns what it has meanwhile: the last reading while
-    it is younger than STALE_SECONDS, otherwise every pool unknown (REFRESHING), which sends nothing. The refresh
-    stores its reading, good or failed, when it ends.
+    it is younger than STALE_SECONDS, otherwise every pool unknown (REFRESHING), which sends nothing. What that last
+    reading did not say is REFRESHING too: its failure is no answer of the one being taken. The refresh stores its
+    reading, good or failed, when it ends.
     """
 
     def __init__(
@@ -290,6 +291,9 @@ class QuotaReader:
             if age is not None and 0 <= age < self._seconds and (longest is None or age <= longest):
                 return self._cached[1]
             current = self._cached[1] if age is not None and 0 <= age < self._stale else unread(REFRESHING)
+            if any(entry["available"] is None for entry in current.values()):
+                current = {pool: entry if entry["available"] is not None else dict(entry, reason=REFRESHING)
+                           for pool, entry in current.items()}
             start, self._running = not self._running, True
         if start:
             try:

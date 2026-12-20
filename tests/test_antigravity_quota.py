@@ -260,6 +260,14 @@ class QuotaHistoryTests(unittest.TestCase):
             conn.execute("UPDATE steps SET idx = 33 WHERE idx = 34")
         self.assertEqual(self.source.latest_failures(), [])
 
+    def test_a_stop_that_cannot_be_read_now_is_not_one_the_conversation_went_on_after(self):
+        self._seed(UUID_TOP_A, stop=_stop())
+        self.assertEqual(self.source.latest(UUID_TOP_A)["category"], "usage_limit")
+        with mock.patch.object(history, "read_error_steps_with_latest",
+                               side_effect=sqlite3.OperationalError("database is locked")):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.source.latest(UUID_TOP_A)
+
     def test_transcript_user_turn_also_supersedes_the_stop(self):
         self._seed(UUID_TOP_A, stop=_stop(), extra_transcript=[{"type": "USER_INPUT", "step_index": 36}])
         self.assertEqual(self.source.latest_failures(), [])
@@ -564,6 +572,17 @@ class QuotaReaderTests(unittest.TestCase):
                 self.assertEqual((len(self.calls), self.jobs), (1, []))
                 self.assertUnknown(reading, reason)
 
+    def test_a_failed_reading_is_no_answer_while_the_next_is_taken(self):
+        self.answer = quota.QuotaUnavailable(quota.AGY_FAILED)
+        reader = self.reader()
+        reader.read()
+        self.finish()
+        self.now[0] += quota.CACHE_SECONDS
+        self.assertUnknown(reader.read())
+        self.assertEqual(len(self.jobs), 1)
+        self.finish()
+        self.assertUnknown(reader.read(), quota.AGY_FAILED)
+
     def test_a_refresh_that_cannot_start_is_tried_again(self):
         def refuse(job):
             raise RuntimeError("no thread")
@@ -799,6 +818,26 @@ class LiveUsageTests(unittest.TestCase):
         # The reading's unknown pool with no stop stays unknown, and says why.
         self.assertEqual((found[pools.POOL_CLAUDE_GPT]["available"], found[pools.POOL_CLAUDE_GPT]["reason"]),
                          (None, quota.AGY_MISSING))
+
+    def test_a_conversation_that_cannot_be_read_costs_its_own_stops_alone(self):
+        self._seed(UUID_TOP_A, stop=_stop())
+        self._seed(UUID_TOP_B, stop=_stop(model="claude-example", reset=LATER), user_time="2026-12-12T20:19:44Z")
+        read, left = usage.history.read_error_steps, quota.parse_usage(_reading())
+
+        def locked(home, conversation, **kwargs):
+            if conversation == UUID_TOP_B:
+                raise sqlite3.OperationalError("database is locked")
+            return read(home, conversation, **kwargs)
+
+        with mock.patch.object(usage.history, "read_error_steps", locked):
+            found, _ = self._probe(RESET_EPOCH - 1, left)
+            self.assertEqual((found[pools.POOL_GEMINI]["available"], found[pools.POOL_GEMINI]["reset_at"]),
+                             (False, RESET_EPOCH))
+            # The one that cannot be read may hold a later stop: only a live reading opens a pool then.
+            found, _ = self._probe(RESET_EPOCH, quota.unread(quota.AGY_MISSING))
+            self.assertIsNone(found[pools.POOL_GEMINI]["available"])
+            found, _ = self._probe(RESET_EPOCH, left)
+            self.assertIs(found[pools.POOL_GEMINI]["available"], True)
 
     def test_with_no_stop_only_the_reading_opens_a_pool(self):
         self._seed(UUID_TOP_A)

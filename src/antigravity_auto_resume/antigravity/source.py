@@ -245,6 +245,7 @@ class AntigravitySource:
         needs_you=frozenset(),
         admissible: bool = False,
         shapes: bool = False,
+        strict: bool = False,
     ) -> dict | None:
         if not parsed["exists"]:
             return None
@@ -252,6 +253,8 @@ class AntigravitySource:
             try:
                 steps, latest_idx = history.read_error_steps_with_latest(self.home, conversation_id, newest_only=True)
             except (OSError, sqlite3.Error, RuntimeError):
+                if strict:
+                    raise
                 return None
             if not steps:
                 return None
@@ -326,7 +329,8 @@ class AntigravitySource:
         return record
 
     def latest(self, thread_id: str) -> dict | None:
-        """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption."""
+        """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption. Steps that cannot be
+        read raise, as v0.6.26's history did: a stop nobody can see now is not one the conversation went on after."""
         summary = self._conversation_row(thread_id)
         if summary is None or summary["killed"]:
             return None
@@ -334,7 +338,7 @@ class AntigravitySource:
         if not parsed["exists"]:
             return None
         classify = self._effective_classifier(None)
-        failure = self._failure_record_for(thread_id, parsed, classify, summary)
+        failure = self._failure_record_for(thread_id, parsed, classify, summary, strict=True)
         if failure is not None:
             return failure
         turns = [turn for turn in parsed["turns"] if _is_int(turn.get("step_index")) and turn["step_index"] >= 0]

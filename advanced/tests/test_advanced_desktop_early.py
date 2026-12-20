@@ -268,7 +268,7 @@ class EarlyWithSendingTests(EarlyCase):
             answer = self.plug.surface(Surface.BRIDGE, {"command": "advanced-send-now",
                                                          "argument": {"interruption_id": row["interruption_id"]}})
         self.assertTrue(answer["done"], answer)
-        self.pass_time(5, every=5)
+        self.pass_time(20, every=5)                        # the reading held is from before the failure: one is taken
         self.assertEqual(self.threads(), [sim.CONV_GEMINI, other])
         self.pass_time(600)
         self.assertEqual(self.threads(), [sim.CONV_GEMINI, other])
@@ -276,7 +276,7 @@ class EarlyWithSendingTests(EarlyCase):
     def test_a_new_stop_of_the_pool_holds_the_retries_again(self):
         other, row = self.capacity(("capacity_retry",))
         self.stop("44444444-4444-4444-8444-444444444444", "gemini-example")
-        self.says(gemini=1.0)                              # whatever the old reading says
+        self.says(gemini=0.0)                              # the reading held still says there is some
         self.pass_time(200)
         self.assertEqual(self.threads(), [sim.CONV_GEMINI])
 

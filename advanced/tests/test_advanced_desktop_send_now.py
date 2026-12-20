@@ -82,6 +82,24 @@ class DesktopSendNowTests(TestCase):
         spent = self.rt.state.override(self.row["interruption_id"], "send_now")
         self.assertIsNotNone(spent["used_at"])
 
+    def test_a_request_waits_for_the_reading_it_asks_for(self):
+        """A reading from before the failure opens nothing; the request is kept, and goes with the next one."""
+        self.setup_engine(simulated._server_classifier)
+        self.backend.answer = simulated._usage_json(0.9, self.now[0] + 3600)
+        self.now[0] -= 60
+        self.backend.usage()
+        self.now[0] += 60
+        self.assertTrue(self.request()["done"])
+        self.now[0] += 1
+        self.engine.tick()
+        self.assertEqual(self.backend.sent, [])
+        for _ in range(4):
+            self.now[0] += 5
+            self.engine.tick()
+        self.assertLess(self.now[0], self.row["next_retry_at"])
+        self.assertEqual(len(self.backend.sent), 1)
+        self.assertEqual(len(self.backend.runs), 2)
+
     def test_requests_cannot_pass_a_reset_and_missing_window_holds(self):
         self.setup_engine(simulated._sim_classifier)
         self.assertEqual(self.request()["refusal"], "waiting_reset")

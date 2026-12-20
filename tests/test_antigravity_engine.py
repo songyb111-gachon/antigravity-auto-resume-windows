@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 from antigravity_auto_resume.antigravity import (
     AntigravitySource,
@@ -221,6 +222,10 @@ class SimAntigravityBackend(transport.AntigravityBackend):
     def usage(self) -> dict:
         return self.usage_snapshot
 
+    def live_quota(self, longest=None, refresh=True):
+        """The snapshot above is read in the look itself: no reading is taken beside it."""
+        return None
+
     def app_identity(self):
         return "desktop-sim"
 
@@ -287,6 +292,7 @@ class LiveUsageBackend(SimAntigravityBackend):
         return self.answer
 
     usage = transport.AntigravityBackend.usage
+    live_quota = transport.AntigravityBackend.live_quota
 
 
 class AntigravityEngineIntegrationTests(unittest.TestCase):
@@ -501,6 +507,72 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertEqual(len(backend.sent), 1)
         self.assertLessEqual(now[0] - asked, 20.0, "the next look after the reading came")
         self.assertEqual(len(backend.runs), 1)
+
+    def _temporary_stop(self):
+        harness = self._make_harness(classifier=_server_classifier, sim_backend=LiveUsageBackend)
+        harness[0].add_conversation(
+            CONV_GEMINI,
+            steps=[
+                {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro", "content": "work"},
+                {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "created_at": _iso(BASE_TIME), "error": "busy"},
+            ],
+        )
+        return harness
+
+    def test_a_temporary_stop_is_never_retried_on_a_reading_from_before_it(self):
+        """The quota may have run out since, or the account have changed: v0.6.26 read usage in the look itself."""
+        for age in (0.0, quota.CACHE_SECONDS + 60.0):        # one still kept, and one used while its successor is taken
+            with self.subTest(age=age):
+                _sim, store, _src, backend, engine, now, _logs = self._temporary_stop()
+                backend.answer = _usage_json(0.4, BASE_TIME + 9000.0)
+                now[0] -= age
+                backend.quota.read()
+                now[0] += age
+                backend.answer = _usage_json(0.0, BASE_TIME + 9000.0)
+                while now[0] < BASE_TIME + 900.0:
+                    now[0] += 5.0
+                    engine.tick()
+                self.assertEqual(backend.sent, [])
+                self.assertEqual(store.all_records()[0]["last_error"], "usage_unavailable")
+
+    def test_a_reading_that_failed_before_the_stop_costs_its_retry_no_quarter_of_an_hour(self):
+        _sim, _store, _src, backend, engine, now, _logs = self._temporary_stop()
+        now[0] -= quota.CACHE_SECONDS
+        backend.quota.read()
+        now[0] += quota.CACHE_SECONDS
+        backend.answer = _usage_json(0.4, BASE_TIME + 9000.0)
+        while not backend.sent and now[0] < BASE_TIME + 900.0:
+            now[0] += 5.0
+            engine.tick()
+        self.assertEqual(len(backend.sent), 1)
+        self.assertLess(now[0], BASE_TIME + 120.0)
+
+    def test_a_conversation_that_cannot_be_read_at_its_look_keeps_its_recovery(self):
+        """Nothing says it went on: the recovery waits, and goes once it can be read again."""
+        for readable in (0, 1, 2):                           # the look's own check, the one before the claim, the last one
+            with self.subTest(readable=readable):
+                _sim, store, source, backend, engine, now, _logs = self._temporary_stop()
+                backend.answer = _usage_json(0.4, BASE_TIME + 9000.0)
+                engine.tick()
+                latest, looks = source.latest, []
+
+                def unreadable(thread):
+                    looks.append(thread)
+                    if len(looks) > readable:
+                        raise sqlite3.OperationalError("database is locked")
+                    return latest(thread)
+
+                with mock.patch.object(source, "latest", unreadable):
+                    while now[0] < BASE_TIME + 300.0:
+                        now[0] += 15.0
+                        looks.clear()
+                        engine.tick()
+                self.assertEqual(backend.sent, [])
+                self.assertTrue(store.all_records()[0]["state"].startswith("waiting_"))
+                while not backend.sent and now[0] < BASE_TIME + 1300.0:
+                    now[0] += 15.0
+                    engine.tick()
+                self.assertEqual(len(backend.sent), 1)
 
     def _stops_again_after_each_continuation(self, *, works_first):
         """A conversation whose every continuation ends in the same server error; returns what was recorded and sent."""

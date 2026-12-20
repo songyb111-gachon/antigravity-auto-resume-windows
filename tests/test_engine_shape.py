@@ -154,7 +154,7 @@ METHODS = {
 
 # v0.1.2: the live reading of one pool, where the plug may look past its newest stop's reset (engine/livequota.py).
 METHODS |= {"_relay_takes_it", "_went_early", "_told_lifted", "_lifted_early", "_newest_stop", "_live_usage", "_early_open",
-            "_unread_wait", "_requires_live"}
+            "_unread_wait", "_requires_live", "_read_since", "_oldest_reading"}
 
 # What `from antigravity_auto_resume.engine import ...` has to keep answering (app.py, the tests).
 SURFACE = {"Engine", "BACKOFF_LADDER", "TRANSIENT_BACKOFF", "NOTIFY_ON_STATE", "SETTLED",
