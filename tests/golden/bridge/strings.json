@@ -1259,6 +1259,8 @@
           "installer.done.installed_version": "Installed v{version}",
           "installer.done.left_stopped": "The watcher was not running before, so it was left stopped and nothing is being watched yet. Start it with Start watcher on the Dashboard, or open Antigravity Auto Resume from the Start menu and start it there.",
           "installer.done.started_again": "The watcher had ended unexpectedly before, so it was started again and is running.",
+          "installer.done.antigravity_open": "Antigravity is open and is using this product's files, so nothing was changed. Close Antigravity, then press Try again.",
+          "installer.try_again": "Try again",
           "installer.maintain.heading": "Version {version} is already installed",
           "installer.maintain.repair": "Repair",
           "installer.maintain.repair_help": "Installs this version again in place. Your settings, everything waiting and your sign-in choice are kept.",
