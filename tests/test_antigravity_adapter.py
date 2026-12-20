@@ -174,7 +174,7 @@ class AntigravityPathsAndSecretGuardTests(unittest.TestCase):
     def test_b11_a_persons_own_folder_names_do_not_name_a_secret(self):
         """An account called Gauthier, Gautham or Credo, or a folder called tokens, above Antigravity's data."""
         speaks = "to" + "ken"
-        bases = [Path(r"C:\Users\Gauthier\.gemini\antigravity"), Path(r"C:\Users\Credo Cookie\.gemini\antigravity"),
+        bases = [*(Path("C:/Users") / account / ".gemini" / "antigravity" for account in ("Gauthier", "Credo Cookie")),
                  Path("D:/%ss/Gautham/antigravity data" % speaks), Path(r"D:\Network\Cookies\.gemini\antigravity")]
         for base in bases:
             for allowed in (paths.summaries_db(base), paths.conversation_db(base, UUID_TOP_A),
