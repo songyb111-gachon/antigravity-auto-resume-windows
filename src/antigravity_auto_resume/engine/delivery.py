@@ -83,7 +83,11 @@ class DeliveryMixin:
         postponed = not forced and (claim.get("not_before") or 0) > now      # schema 4's, and
         if not self.allowed(claim) or postponed or self.quiet_until(now) is not None:   # quiet hours
             return self.waiting_state(claim), "released_before_send", poll
-        if not self.valid_interruption(claim):
+        try:
+            still = self.valid_interruption(claim)
+        except Exception:                           # unreadable now: no word on the stop, and nothing has gone out
+            return "waiting_retry", "released_before_send", poll
+        if not still:
             state, reason = self.supersede_reason(claim)
             return state, reason, 0
         if self._projection_now(claim["thread_id"]) is not True:

@@ -21,7 +21,8 @@ READING_WAIT = 15
 class LiveQuotaMixin:
     def usage_for(self, row, relaxed=None, forced=False):
         """Usage reading scoped to `row`'s blocked quota pool (Antigravity two-pool isolation). A stop that is no
-        usage limit's asks for a live reading: an earlier limit's reset having passed is no word on the quota now.
+        usage limit's asks for a live reading, taken since that stop: an earlier limit's reset having passed is no word on
+        the quota now, nor is a reading from before the failure, or of the account in use then.
 
         A look before the reset the pool's stop gave (`relaxed` "early") would always be answered by that reset: only the
         live reading can say the limit has lifted. Once such a look has continued one conversation, the same stop no
@@ -39,9 +40,36 @@ class LiveQuotaMixin:
             return found
         if found.get("available") is False and found.get("reason") == "quota_stop_reset" and self._lifted_early(pool):
             return self._live_usage(row, live)
+        if found.get("available") is not True:
+            return found
         # The standard edition's own fallback stays; a send the plug brought forward needs both windows read.
         return (self._live_usage(row, live, binding_only=requires_live and not forced and relaxed != "capacity")
-                if whole and found.get("available") is True else found)
+                if whole else self._read_since(row, live, found))
+
+    def _read_since(self, row, live, found) -> dict:
+        """`found`, which opens the pool of `row`, where the reading behind it was taken since the failure; an older one
+        starts another, as v0.6.26 read usage in the look itself, and the next look has it."""
+        longest = self._oldest_reading(row, self.clock())
+        answer = live(longest) if longest is not None else None
+        if answer is None:
+            return found
+        age, reading = answer
+        if age is None or age > longest:
+            return dict(UNKNOWN, reason=pools.READING_PENDING)
+        entry = reading.get(row.get("blocked_pool"))
+        if isinstance(entry, dict) and entry.get("available") is True:
+            return found
+        # Newer than the answer `found` was made of: the next look is made of it.
+        self._usage_cache = None
+        return dict(UNKNOWN, reason=pools.READING_PENDING)
+
+    def _oldest_reading(self, row, now):
+        """How old a reading may be that opens the pool of `row`, a stop that is no usage limit's (those are compared with
+        the stop's own time): none from before it was found. None where that cannot be said, or the clock was set back."""
+        since = row.get("detected_at")
+        if row.get("category") == failures.USAGE_LIMIT or type(since) not in (int, float) or now < since:
+            return None
+        return min(pools.READING_SECONDS, now - since + 1)      # a second of grace: its age is told by another clock
 
     def _requires_live(self) -> bool:
         """Whether this home's backend sends only on a live reading; one that does not say so needs none."""
@@ -95,7 +123,8 @@ class LiveQuotaMixin:
         if pool not in pools.KNOWN_POOLS or pool != row.get("conversation_pool"):
             return dict(UNKNOWN)
         # A second of grace: the reading's age is told by another clock.
-        longest = min(pools.READING_SECONDS, max(0, now - self._early_since) + 1) if early else pools.READING_SECONDS
+        longest = (min(pools.READING_SECONDS, max(0, now - self._early_since) + 1) if early
+                   else self._oldest_reading(row, now) or pools.READING_SECONDS)
         found = live(longest)
         age, reading = found or (None, None)
         if age is None or age > longest:

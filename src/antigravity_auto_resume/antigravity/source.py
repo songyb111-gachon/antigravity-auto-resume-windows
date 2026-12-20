@@ -22,6 +22,7 @@ from .pools import KNOWN_POOLS
 # B8 and D6: a label is one line of at most 72 characters, the cut one included.
 MAX_LABEL_CHARS = 72
 _DESKTOP_IMAGE = "Antigravity.exe"
+_CLI_SOURCE = "CORTEX_TRAJECTORY_SOURCE_CLI"
 # Check 8: right after startup the app may briefly write an IDLE row without termination reason 28 before auto-resuming.
 _STARTUP_IDLE_WINDOW_SECONDS = 120.0
 _FILE_MTIME_SKEW_SECONDS = 300.0
@@ -244,6 +245,7 @@ class AntigravitySource:
         needs_you=frozenset(),
         admissible: bool = False,
         shapes: bool = False,
+        strict: bool = False,
     ) -> dict | None:
         if not parsed["exists"]:
             return None
@@ -251,6 +253,8 @@ class AntigravitySource:
             try:
                 steps, latest_idx = history.read_error_steps_with_latest(self.home, conversation_id, newest_only=True)
             except (OSError, sqlite3.Error, RuntimeError):
+                if strict:
+                    raise
                 return None
             if not steps:
                 return None
@@ -325,7 +329,8 @@ class AntigravitySource:
         return record
 
     def latest(self, thread_id: str) -> dict | None:
-        """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption."""
+        """Return latest turn or failure record for `thread_id`, matching Engine.valid_interruption. Steps that cannot be
+        read raise, as v0.6.26's history did: a stop nobody can see now is not one the conversation went on after."""
         summary = self._conversation_row(thread_id)
         if summary is None or summary["killed"]:
             return None
@@ -333,7 +338,7 @@ class AntigravitySource:
         if not parsed["exists"]:
             return None
         classify = self._effective_classifier(None)
-        failure = self._failure_record_for(thread_id, parsed, classify, summary)
+        failure = self._failure_record_for(thread_id, parsed, classify, summary, strict=True)
         if failure is not None:
             return failure
         turns = [turn for turn in parsed["turns"] if _is_int(turn.get("step_index")) and turn["step_index"] >= 0]
@@ -954,6 +959,13 @@ class AntigravitySource:
             return True
         return False
 
+    def _counted_elsewhere(self, row) -> bool:
+        """Whether a summary is of an `agy` conversation the edition's second engine answers for. The desktop lists each of
+        them without its history (measured 2026-12-19), but for one opened there since, which is its own as well."""
+        return (bool(getattr(self, "extra_home_excludes", ())) and row.get("source") == _CLI_SOURCE
+                and not paths.assert_safe_read_path(
+                    paths.transcript_full_path(self.home, row["conversation_id"])).is_file())
+
     def _history_agrees(self, summaries, threads, now, recent) -> bool | None:
         """Whether the summaries and the transcripts of `threads` (at any age) and of every conversation changed in the last
         `recent` seconds agree: False when one is behind, None when one cannot be read."""
@@ -1041,7 +1053,7 @@ class AntigravitySource:
             return unknown
         try:
             rows = history.list_conversations(self.home, include_subagents=True, ownership=True)
-            summaries = [row for row in rows if row.get("source") != "CORTEX_TRAJECTORY_SOURCE_CLI"]
+            summaries = [row for row in rows if not self._counted_elsewhere(row)]
         except (OSError, sqlite3.Error, ValueError, RuntimeError):
             return unknown
         agrees = self._history_agrees(summaries, threads, now, recent)

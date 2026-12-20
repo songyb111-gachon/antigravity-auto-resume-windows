@@ -309,16 +309,31 @@ class ActivityTests(unittest.TestCase):
         src = self.fx.source(processes=[(1234, APP_STARTED)])
         self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED), {"history": True, "running": 0, "queued": 0})
 
-    def test_recent_cli_summary_without_desktop_history_does_not_hold_power(self):
+    def _beside_a_cli_conversation(self, *, opened_in_desktop=False, **summary):
         self.fx.set_conversation(UUID_A, raw_summary=_raw_summary(modified=NOW - 600.0))
-        self.fx.set_conversation(UUID_B, raw_summary=_raw_summary(modified=NOW - 30.0), write_transcript=False)
+        self.fx.set_conversation(UUID_B, raw_summary=_raw_summary(modified=NOW - 30.0, **summary),
+                                 write_transcript=opened_in_desktop)
         with closing(sqlite3.connect(paths.summaries_db(self.fx.home))) as db:
             db.execute("ALTER TABLE conversation_summaries ADD COLUMN source TEXT")
             db.execute("UPDATE conversation_summaries SET source='CORTEX_TRAJECTORY_SOURCE_CLI' WHERE conversation_id=?",
                        (UUID_B,))
             db.commit()
-        src = self.fx.source(processes=[(1234, APP_STARTED)])
+        return self.fx.source(processes=[(1234, APP_STARTED)])
+
+    def test_recent_cli_summary_holds_no_power_where_a_second_engine_answers_for_it(self):
+        src = self._beside_a_cli_conversation()
+        src.extra_home_excludes = (lambda thread: thread == UUID_B,)
         self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED), {"history": True, "running": 0, "queued": 0})
+
+    def test_recent_cli_work_holds_power_where_nothing_else_answers_for_it(self):
+        """The standard edition, as v0.1.1: an `agy` conversation it knows nothing of may still be at work."""
+        src = self._beside_a_cli_conversation()
+        self.assertIs(src.activity((UUID_A,), NOW, booted=BOOTED)["history"], False)
+
+    def test_a_cli_conversation_opened_in_the_desktop_is_counted_there_too(self):
+        src = self._beside_a_cli_conversation(opened_in_desktop=True, running_subagents=1)
+        src.extra_home_excludes = (lambda thread: thread == UUID_B,)
+        self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED), {"history": True, "running": 1, "queued": 0})
 
     def test_each_running_signal_counts_while_app_runs(self):
         cases = (

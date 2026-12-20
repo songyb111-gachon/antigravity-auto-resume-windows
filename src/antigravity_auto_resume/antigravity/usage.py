@@ -68,16 +68,17 @@ def _newest_reset(stops: list[tuple[float | None, float]]) -> float | None:
     return resets.pop() if len(resets) == 1 else None
 
 
-def _combined(reset: float | None, live: dict | None, now: float) -> dict:
+def _combined(reset: float | None, live: dict | None, now: float, unread: bool = False) -> dict:
     """One pool: a stop's reset still ahead holds it; else the live reading decides; else a stop's reset that has
-    passed opens it (the e728fff rule, so a quota stop still continues where `agy` cannot be read); else unknown."""
+    passed opens it (the e728fff rule, so a quota stop still continues where `agy` cannot be read); else unknown. Where a
+    conversation's stops could not be read (`unread`), a later one may be among them: no passed reset opens the pool."""
     if reset is not None and now < reset:
         return {"available": False, "reset_at": reset, "reason": "quota_stop_reset"}
     if isinstance(live, dict) and live.get("available") in (True, False):
         return {"available": live["available"], "reset_at": live.get("reset_at"), "reason": "live_reading"}
     named = live.get("reason") if isinstance(live, dict) else None
     named = named if isinstance(named, str) else "quota_stop_unknown"
-    if reset is not None:
+    if reset is not None and not unread:
         # With why no live reading said it: for a temporary stop this opens nothing (domain/pools.py pool_usage).
         return {"available": True, "reset_at": reset, "reason": "quota_stop_reset", "unread": named}
     return {"available": None, "reset_at": None, "reason": named}
@@ -141,17 +142,21 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     safe, reason = ai_credits_spend_prevented()
     stops = {pool: [] for pool in KNOWN_POOLS}
     stopped = {pool: [] for pool in KNOWN_POOLS}
-    # Each store read by itself: one that cannot be read costs its own stops alone.
-    unread = False
+    # Each store, and each conversation of it, read by itself: one that cannot be read costs its own stops alone.
+    unread = {True: False, False: False}                        # of this home (True), and of the other stores
     for source in (None, *extra_sources):
         try:
             root, rows = ((home, history.list_conversations(home, include_subagents=True)) if source is None
                           else (source.home, source.conversations()))
-            read = [_conversation_stops(root, row["conversation_id"]) for row in rows]
         except (OSError, sqlite3.Error, ValueError, RuntimeError):
-            unread = unread or source is not None
+            unread[source is None] = True
             continue
-        for found in read:
+        for row in rows:
+            try:
+                found = _conversation_stops(root, row["conversation_id"])
+            except (OSError, sqlite3.Error, ValueError, RuntimeError):
+                unread[source is None] = True
+                continue
             for pool, stop in found.items():
                 stops[pool].append(stop[:2])
                 stopped[pool].append(stop[2])
@@ -165,7 +170,7 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
         except Exception:
             taken = None
         reading = taken if isinstance(taken, dict) else {}
-    snapshot = {pool: _combined(resets[pool], reading.get(pool), now) for pool in KNOWN_POOLS}
+    snapshot = {pool: _combined(resets[pool], reading.get(pool), now, unread[True]) for pool in KNOWN_POOLS}
     result = {
         "pools": snapshot,
         "ai_credits_safe": safe,
@@ -178,6 +183,6 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     if windows is not None:
         result["windows"] = windows
         result["windows_at"] = round(now - (taken_ago or 0))
-    if unread:
+    if unread[False]:
         result["extra_unread"] = True
     return result
