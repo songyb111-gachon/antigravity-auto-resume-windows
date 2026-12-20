@@ -83,7 +83,7 @@ def exercise(root, plant=False):
     offered = registry.offered_registry(installation)
     assert set(offered.ids) == {
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
-        "usage_meter", "early_reset", "send_now", "capacity_retry",
+        "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
         "start_with_codex", "wake_for_reset", "power_after_tasks",
     }, offered.ids
     paths = config.Paths(installation)
@@ -124,6 +124,10 @@ def exercise(root, plant=False):
         result = rt.arming.set_option("push_notices", "ntfy", 1,
                                       generation=rt.state.meta()["generation"], actor="dashboard")
         assert result["done"], result
+        for capability, key, value in (("usage_meter", "warn_five_hour", 80), ("usage_pause", "pause_weekly", 98)):
+            result = rt.arming.set_option(capability, key, value, generation=rt.state.meta()["generation"],
+                                          actor="dashboard")
+            assert result["done"], result
         made.notice({"kind": "resumed"})
         errand = made.tick({})
         assert errand is not DEFER

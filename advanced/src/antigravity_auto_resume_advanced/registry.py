@@ -2081,6 +2081,24 @@ def _desktop_meter():
     )
 
 
+def _desktop_pause():
+    """usage_pause where no turn can be stopped: it holds what this product would send (revision 3)."""
+    from .engine.limits import DEFAULT_PAUSE, PERCENTS, PERCENT_RANGE
+    from .engine.pause import HoldNearLimit
+    from .engine.wrapwords import ON, SWITCH
+    return CapabilityDef(
+        id="usage_pause", points=frozenset({Point.GATES, Point.TICK}), revision=3,
+        departs_from=("C9",), compat=None, target_bound=False,
+        ceilings=Ceilings(per_day=1, per_conversation=1), sends=False, journal_prefix="pause",
+        make=HoldNearLimit, codes=("paused", "resumed"),
+        options=(Option(OptionKey.PAUSE_FIVE_HOUR, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
+                 Option(OptionKey.PAUSE_WEEKLY, PERCENTS, DEFAULT_PAUSE, custom=PERCENT_RANGE),
+                 Option(OptionKey.WINDOW_FIVE_HOUR, SWITCH, ON),
+                 Option(OptionKey.WINDOW_WEEKLY, SWITCH, ON)),
+        requires=("usage_meter",),
+    )
+
+
 def _desktop_early_reset():
     """early_reset where usage is two pools' and read in the background (revision 2: what it asks, and whom)."""
     from .engine.earlyreset import make_patient
@@ -2090,7 +2108,7 @@ def _desktop_early_reset():
 # The only capabilities available in the product.
 def offered_registry(root=None):
     definitions = (
-        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_early_reset(), _send_now(),
+        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
         replace(_capacity_retry(), revision=3),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),

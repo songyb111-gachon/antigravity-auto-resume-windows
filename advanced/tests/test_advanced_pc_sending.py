@@ -49,6 +49,23 @@ class PcCase(EarlyCase):
                 "argument": {"interruption_id": self.row(conversation)["interruption_id"]}})
         self.assertTrue(answer["done"], answer)
 
+    def choose_tasks(self, *conversations):
+        self.assertTrue(powertasks.write(self.rt.paths, {
+            "format": powertasks.FORMAT, "nonce": NONCE, "armed_at": self.now[0], "failed": True, "interrupted": True,
+            "tasks": [{"thread_id": conversation, "turn_id": step_turn_id(conversation, 1)}
+                      for conversation in conversations]}))
+
+    def stand(self):
+        return self.engine.plug.power({"nonce": NONCE})["tasks"]
+
+    def finish(self, conversation):
+        self.summaries[conversation] = sim._raw_summary(
+            modified=self.now[0], status_enum=history.RUN_STATUS_IDLE,
+            termination_reason=history.TERMINATION_NO_TOOL_CALL)
+        self.sim.append_step(conversation, {"type": "PLANNER_RESPONSE", "status": "DONE",
+                                            "created_at": sim._iso(self.now[0]), "output_tokens": 120})
+        self.pass_time(90)
+
 
 class WakeWithSendingTests(PcCase):
     def test_an_early_look_never_wakes_the_pc_and_an_early_continuation_takes_the_wake_back(self):
@@ -94,26 +111,9 @@ class WakeWithSendingTests(PcCase):
 class PowerWithSendingTests(PcCase):
     """A chosen task whose conversation stops is running until the continuation these send has ended."""
 
-    def choose(self, *conversations):
-        self.assertTrue(powertasks.write(self.rt.paths, {
-            "format": powertasks.FORMAT, "nonce": NONCE, "armed_at": self.now[0], "failed": True, "interrupted": True,
-            "tasks": [{"thread_id": conversation, "turn_id": step_turn_id(conversation, 1)}
-                      for conversation in conversations]}))
-
-    def stand(self):
-        return self.engine.plug.power({"nonce": NONCE})["tasks"]
-
-    def finish(self, conversation):
-        self.summaries[conversation] = sim._raw_summary(
-            modified=self.now[0], status_enum=history.RUN_STATUS_IDLE,
-            termination_reason=history.TERMINATION_NO_TOOL_CALL)
-        self.sim.append_step(conversation, {"type": "PLANNER_RESPONSE", "status": "DONE",
-                                            "created_at": sim._iso(self.now[0]), "output_tokens": 120})
-        self.pass_time(90)
-
     def test_a_limit_that_lifts_early_is_followed_to_the_end_of_its_continuation(self):
         self.build("power_after_tasks", *SENDERS, gemini=1.0, claude=0.0)
-        self.choose(sim.CONV_GEMINI)
+        self.choose_tasks(sim.CONV_GEMINI)
         self.assertEqual(self.stand(), "running", "it waits for its reset")
         self.pass_time(480)
         self.assertEqual(self.threads(), [sim.CONV_GEMINI])
@@ -124,7 +124,7 @@ class PowerWithSendingTests(PcCase):
     def test_every_chosen_task_is_waited_for_while_one_of_them_retries(self):
         self.build("power_after_tasks", *SENDERS, gemini=1.0, claude=1.0)
         self.stop(CLAUDE, "claude-example", capacity=True)
-        self.choose(sim.CONV_GEMINI, CLAUDE)
+        self.choose_tasks(sim.CONV_GEMINI, CLAUDE)
         self.assertEqual(self.stand(), "running")
         self.pass_time(600)
         self.assertEqual(sorted(self.threads()), sorted([sim.CONV_GEMINI, CLAUDE]))
@@ -136,7 +136,7 @@ class PowerWithSendingTests(PcCase):
     def test_send_now_moves_the_task_on_and_it_is_still_waited_for(self):
         self.build("power_after_tasks", "send_now", "usage_meter", gemini=0.0, claude=1.0)
         self.stop(CLAUDE, "claude-example", capacity=True)
-        self.choose(CLAUDE)
+        self.choose_tasks(CLAUDE)
         self.send_now(CLAUDE)
         self.pass_time(10, every=5)
         self.assertEqual(self.threads(), [CLAUDE])

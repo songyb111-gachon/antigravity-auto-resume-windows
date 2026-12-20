@@ -33,7 +33,7 @@ class StatementTests(unittest.TestCase):
         self.assertIn("at the threshold you set (85% by default,", english["statement.usage_meter.does"])
         self.assertIn("reaches the wrap-up percentage you set (90% by default,", english["statement.usage_wrap_up.does"])
         self.assertIn("reaches the stop percentage you set (97% by default,", english["statement.usage_pause.does"])
-        self.assertIn("reaches its stop percentage", english["page.pause_limits"])
+        self.assertIn("let go when it resets", english["page.pause_limits"])
         for locale, table in found.items():
             with self.subTest(locale=locale):
                 self.assertIn("85", table["statement.usage_meter.does"])

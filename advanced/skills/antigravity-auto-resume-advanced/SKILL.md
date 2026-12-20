@@ -46,6 +46,10 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Usage meter** (`usage_meter`). Shows the Gemini and Claude/GPT pools' five-hour and weekly
   usage windows and optionally warns near each limit. The hidden agy usage reader is shared
   with recovery; if it is unavailable, there is no reading.
+- **Stop near a limit** (`usage_pause`). Once a window the user lets it act on reaches the chosen
+  percentage, nothing of the product's own is sent into that quota pool until the window resets; the
+  other pool goes on. It does not stop a turn already running. A recovery sent with Send now goes all
+  the same. It needs the usage meter, which is turned on with it.
 - **Notice a usage limit that lifts early** (`early_reset`). While a conversation waits for a limit
   to reset, Antigravity's usage is read about every five minutes, once for every waiting conversation.
   Two readings at least five minutes apart that show quota in both windows of its own pool continue

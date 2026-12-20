@@ -64,12 +64,13 @@ class AntigravityBackend:
         quota.CACHE_SECONDS."""
         return usage.probe_usage(self.home, live=self.quota.read, age=self.quota.age)
 
-    def live_quota(self, longest=None):
+    def live_quota(self, longest=None, refresh=True):
         """The same reader used at the usage gate, without the stop-derived reset fallback: (its age, the reading). One
-        older than `longest` seconds, where that is given, is read again in the background."""
+        older than `longest` seconds, where that is given, is read again in the background. Without `refresh`, the one
+        held now or None, and nothing is read."""
         if self.app_identity() is None:
             return None
-        return self.quota.snapshot(longest)
+        return self.quota.snapshot(longest) if refresh else self.quota.newest()
 
     def app_identity(self):
         """The heartbeat's pid and start time identify one desktop-managed relay."""

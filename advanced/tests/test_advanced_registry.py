@@ -267,7 +267,8 @@ class ShippedTests(unittest.TestCase):
             for locale in l10n.LOCALES:
                 with self.subTest(definition.id, locale=locale):
                     text = statement.CATALOGS.own(locale)[statement.key(definition.id, Field.DEPARTS)]
-                    for standard in definition.departs_from:
+                    # Where the product offers its own definition of it, the statement is that one's.
+                    for standard in (registry.offered_registry().get(definition.id) or definition).departs_from:
                         self.assertRegex(text, r"(?<![\w.])%s(?![\w.])" % re.escape(standard))
 
     def test_the_reset_credit_departs_and_rests_on_what_the_design_says(self):

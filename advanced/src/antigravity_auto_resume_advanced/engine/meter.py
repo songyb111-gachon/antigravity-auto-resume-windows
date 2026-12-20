@@ -20,6 +20,13 @@ NOTICE_FOR = 900
 SKIP_WAIT = 60
 
 
+def band(row, warned, runtime, now):
+    """What stands at a window: the pause near a limit (engine/pause.py) before the warning."""
+    if runtime.states().get("usage_pause") == ArmingState.ARMED and row["paused_reset_at"] is not None:
+        return "pause"
+    return "warn" if warned else "none"
+
+
 def warns(row, options, now):
     switch, threshold = WINDOW_OPTIONS[row["minutes"]]
     reset = row["reset_at"]
@@ -101,7 +108,7 @@ def view(runtime):
     for row in rows:
         pool, minutes, reset = row["bucket"], row["minutes"], row["reset_at"]
         windows.append(dict(bucket=pool, window_minutes=minutes, used_percent=row["used_percent"],
-                            reset_at=reset, band="warn" if warns(row, options, now) else "none"))
+                            reset_at=reset, band=band(row, warns(row, options, now), runtime, now)))
         warned = row["warned_at"]
         if (warned is not None and 0 <= now - warned < NOTICE_FOR
                 and reset is not None and row["warned_reset_at"] == reset and warns(row, options, now)):

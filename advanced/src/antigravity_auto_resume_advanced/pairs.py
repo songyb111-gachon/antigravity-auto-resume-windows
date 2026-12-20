@@ -9,6 +9,7 @@ MOMENTS = {
     "push_notices": frozenset({"notice"}),
     "python_choice": frozenset({"watcher_start"}),
     "usage_meter": frozenset({"near_limit", "quota_read"}),
+    "usage_pause": frozenset({"near_limit", "quota_read", "waiting", "send"}),
     "early_reset": frozenset({"waiting", "send", "quota_read"}),
     "send_now": frozenset({"waiting", "send", "quota_read"}),
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
@@ -27,6 +28,14 @@ PAIRS = {
     frozenset({"usage_meter", "send_now"}): ("COMPOSE", "DesktopSendNowTests"),
     frozenset({"usage_meter", "capacity_retry"}): ("COMPOSE", "DesktopCapacityTests"),
     frozenset({"send_now", "capacity_retry"}): ("COMPOSE", "DesktopCapacityTests"),
+    # The pause holds what this product sends by itself into the pool near its limit. A person's Send now goes; a retry at
+    # capacity waits and spends no try; a limit seen lifted early lets go at that reading.
+    frozenset({"usage_meter", "usage_pause"}): ("COMPOSE", "PauseAloneTests"),
+    frozenset({"usage_pause", "early_reset"}): ("COMPOSE", "PauseWithSendingTests"),
+    frozenset({"usage_pause", "send_now"}): ("COMPOSE", "PauseWithSendingTests"),
+    frozenset({"usage_pause", "capacity_retry"}): ("COMPOSE", "PauseWithSendingTests"),
+    frozenset({"usage_pause", "wake_for_reset"}): ("COMPOSE", "PauseWithThePcTests"),
+    frozenset({"usage_pause", "power_after_tasks"}): ("COMPOSE", "PauseWithThePcTests"),
     # The wake is for a reset's own time: no early look and no short retry sets one, and whatever sends takes it back.
     frozenset({"wake_for_reset", "early_reset"}): ("COMPOSE", "WakeWithSendingTests"),
     frozenset({"wake_for_reset", "send_now"}): ("COMPOSE", "WakeWithSendingTests"),
@@ -45,6 +54,7 @@ PAIRS = {
 
 PAIR_CARD_KEYS = {
     frozenset({"send_now", "capacity_retry"}): "page.pair.send_now_capacity",
+    frozenset({"send_now", "usage_pause"}): "page.pair.send_now_pause",
 }
 
 

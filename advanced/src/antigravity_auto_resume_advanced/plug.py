@@ -202,7 +202,9 @@ def register_notice_kinds(registry=None):
               "update_offered": "idle_update_check", "account_changed": "account_switch",
               "accounts_exhausted": "account_auto_switch"}
     for kind_id, notices, key in NOTICE_KINDS:
-        if registry.get(owners[kind_id]) is None:
+        owner = registry.get(owners[kind_id])
+        # A pause that stops no turn has nothing to say of one (engine/pause.py).
+        if owner is None or (owner.id == "usage_pause" and "stopped" not in owner.codes):
             continue
         notice_kinds.register(kind_id, notices, {locale: l10n.text(key, locale) for locale in l10n.LOCALES})
 

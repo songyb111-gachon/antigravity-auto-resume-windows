@@ -57,7 +57,7 @@ class StoreView:
             "recent_claim_count": lambda *a, **k: store.recent_claim_count(*a, **k),
             "claimed_on_thread": lambda *a, **k: mine(store.claimed_on_thread(*a, **k)),
             "last_usage": lambda: last_usage() if last_usage is not None else None,
-            "live_quota": lambda: live_quota() if live_quota is not None else None,
+            "live_quota": lambda **k: live_quota(**k) if live_quota is not None else None,
         }
         for name, call in reads.items():
             call.__name__ = call.__qualname__ = name

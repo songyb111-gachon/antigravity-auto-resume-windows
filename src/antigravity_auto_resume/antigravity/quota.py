@@ -308,6 +308,12 @@ class QuotaReader:
                     self._running = False
         return current
 
+    def newest(self) -> tuple[float, dict] | None:
+        """The reading held now and its age, or None where there is none. Starts nothing."""
+        with self._lock:
+            age = None if self._cached is None else self._clock() - self._cached[0]
+            return (age, self._cached[1]) if age is not None and 0 <= age < self._stale else None
+
     def snapshot(self, longest: float | None = None) -> tuple[float | None, dict]:
         """Read once (`read`) and return its age, keeping the reading and its timestamp paired."""
         reading = self.read(longest)

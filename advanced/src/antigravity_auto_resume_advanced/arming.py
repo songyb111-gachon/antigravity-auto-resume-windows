@@ -1143,17 +1143,17 @@ class Arming:
         # v0.6.16-beta.4 (j): the near-limit percentages of a window stay in order - checked as they would be after.
         warned = {}
         if capability in ('usage_meter', 'usage_wrap_up', 'usage_pause'):
-            from .engine import usage
+            from .engine import limits
             definition = self.registry.get(capability)
             option = definition.option(key)
             try:
-                values = {other: dict(self.state.options(other)) for other in (usage.METER, usage.WRAP_UP, usage.PAUSE)
+                values = {other: dict(self.state.options(other)) for other in (limits.METER, limits.WRAP_UP, limits.PAUSE)
                           if self.registry.get(other) is not None}
             except StateError:
                 values = None
             if values is not None and option is not None and option.takes(value):
                 values.setdefault(capability, {})[option.key] = value
-                problem, warning = usage.order_problem(values, usage.touched(option.key))
+                problem, warning = limits.order_problem(values, limits.touched(option.key))
                 if problem is not None:
                     return {"done": False, "refusal": Refusal.OPTION_ORDER, "generation": self._generation()}
                 if warning is not None:

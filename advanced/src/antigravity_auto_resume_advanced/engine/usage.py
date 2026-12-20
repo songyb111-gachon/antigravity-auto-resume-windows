@@ -44,44 +44,26 @@ from ..codex.turns import Turns, booted_of
 from ..vocabulary import (ContinuationKind, ContinuationReason, OptionKey, RecordState, SpendOutcome,
                           WordingKey)
 from .continued import answer_key, handed
+from .limits import (CLOSE_AFTER, DEFAULT_PAUSE, DEFAULT_STOP_WORDS, DEFAULT_WARN, DEFAULT_WRAP,  # noqa: F401 - others'
+                     FIVE_HOUR, METER, PAUSE, PERCENTS, PERCENT_RANGE, STAGE_OPTIONS, STOP_WORDS_OPTIONS,
+                     WEEKLY, WINDOWS, WINDOW_OPTIONS, WRAP_UP, acting, order_problem, percent, reached, touched)
 from .wrapwords import ON, SWITCH, DEFAULT_STYLE, STYLE_KEYS, STYLES, render  # noqa: F401 - the registry's, the tests'
 
-METER, WRAP_UP, PAUSE = "usage_meter", "usage_wrap_up", "usage_pause"
 # v0.6.20: the analytics, for which the meter keeps each reading as a sample while both stand on (state/analytics.py).
 ANALYTICS = "usage_analytics"
 # Recover every conversation (engine/everyconversation.py): while it is on, core takes up P19's widening, and so does
 # the wrap-up - never more than core would recover.
 EVERY_CONVERSATION = "every_conversation"
-FIVE_HOUR, WEEKLY = 300, 10080
-WINDOWS = (FIVE_HOUR, WEEKLY)
 # The choices a person picks from: the meter's spacing in minutes, a percentage, the wrap-up's wording.
 POLL_CHOICES = (5, 10, 15, 20, 30, 45, 60)
 DEFAULT_POLL = 15
-PERCENTS = (50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 96, 97, 98, 99)
-# v0.6.16-beta.4 (f): what a person may type in beside the choices - any whole percentage, any spacing of 5 to 60.
-PERCENT_RANGE = (1, 100)
 POLL_RANGE = (5, 60)
-# The forced stop's own percentage (usage_pause, v0.6.16-beta.4: 97, above the 95 the wrap-up's words ask for).
-DEFAULT_WARN, DEFAULT_WRAP, DEFAULT_PAUSE = 85, 90, 97
-# v0.6.16-beta.4: the stop percentage the wrap-up's words ask Codex to stop at (wrapwords.py), each window its own.
-DEFAULT_STOP_WORDS = 95
-STOP_WORDS_OPTIONS = {FIVE_HOUR: OptionKey.STOP_WORDS_FIVE_HOUR, WEEKLY: OptionKey.STOP_WORDS_WEEKLY}
 # (g): the continuation after the reset (engine/usagestop.py says it for a conversation it stopped).
 AFTER_RESET_KEY = "continue.after_reset"
-# (e): each window acted on or not - from v0.6.16 final each capability's own pair (the owner's request of 2026-10-18):
-# the meter's decides its warnings, the wrap-up's its messages, the stop's what it holds and stops. Until then the
-# meter's pair decided for all three; state/session.py carries a window switched off there over to the other two once.
-WINDOW_OPTIONS = {FIVE_HOUR: OptionKey.WINDOW_FIVE_HOUR, WEEKLY: OptionKey.WINDOW_WEEKLY}
 # (b): the wrap-up's Custom text for each window (state `wordings`).
 CUSTOM_WORDINGS = {FIVE_HOUR: WordingKey.WRAP_CUSTOM_FIVE_HOUR, WEEKLY: WordingKey.WRAP_CUSTOM_WEEKLY}
-# Each capability's percentage option for each window.
-STAGE_OPTIONS = {METER: {FIVE_HOUR: OptionKey.WARN_FIVE_HOUR, WEEKLY: OptionKey.WARN_WEEKLY},
-                 WRAP_UP: {FIVE_HOUR: OptionKey.WRAP_FIVE_HOUR, WEEKLY: OptionKey.WRAP_WEEKLY},
-                 PAUSE: {FIVE_HOUR: OptionKey.PAUSE_FIVE_HOUR, WEEKLY: OptionKey.PAUSE_WEEKLY}}
 # A reading older than this is not acted on by the wrap-up: two of the longest spacings.
 FRESH = 2 * 60 * max(POLL_CHOICES)
-# A window is past its reset this long after the reset time (engine/resetwatch.CLOSE_AFTER).
-CLOSE_AFTER = 60
 # How long after a warning its notice is shown (the tray takes it from the next tick's surface).
 NOTICE_FOR = 900
 # The wrap-up looks at most once a minute.
@@ -90,19 +72,6 @@ LOOK_EVERY = 60
 # reset of its own (`own_reset`). An outcome not yet known, and the three that reset nothing, leave a pause
 # standing.
 CREDIT_RESET = (SpendOutcome.RESET, SpendOutcome.ALREADY_REDEEMED)
-
-
-def percent(options, capability, minutes) -> int | None:
-    """The percentage a capability's stage acts at for a window of `minutes`, from its options, or None."""
-    key = STAGE_OPTIONS.get(capability, {}).get(minutes)
-    value = options.get(key) if key is not None else None
-    return value if type(value) is int else None
-
-
-def reached(row, threshold, now) -> bool:
-    """Whether a window's row is at or over `threshold` with its reset still ahead (and known)."""
-    return (threshold is not None and row["used_percent"] >= threshold and type(row["reset_at"]) is int
-            and now < row["reset_at"] + CLOSE_AFTER)
 
 
 def windows(rows):
@@ -221,13 +190,6 @@ def _reset_since(rows, minutes, created_at, now) -> bool:
     if type(reset) is not int:
         return False
     return now >= reset + CLOSE_AFTER or reset - minutes * 60 > created_at
-
-
-def acting(options) -> frozenset:
-    """The windows a person lets a capability act on (v0.6.16-beta.4, item (e)), from its own options: each one
-    switched on - both by default. Both off, it acts on neither (the page says so); the meter still reads and shows
-    usage whatever any switch says."""
-    return frozenset(minutes for minutes, key in WINDOW_OPTIONS.items() if options.get(key, ON) == ON)
 
 
 def _acting(scoped) -> frozenset:
@@ -737,31 +699,6 @@ class UsagePause:
             self._scoped.count(code)
         except Exception:
             pass
-
-
-def touched(key) -> tuple:
-    """The windows whose order an option bears on: its own window for a percentage, none for anything else."""
-    return tuple(minutes for minutes in WINDOWS if key == STOP_WORDS_OPTIONS[minutes]
-                 or any(key == stages[minutes] for stages in STAGE_OPTIONS.values()))
-
-
-def order_problem(values, windows_=WINDOWS) -> tuple:
-    """Item (j) of the owner's additions, for each window: the warning at or below the wrap-up, and the wrap-up below the
-    stop the words ask for - else ("order", None); a forced stop below the words' stop only warns ("stop_before_words"),
-    as it would cut Codex off before it stops itself - never refuses. `values` is {capability: its options} as they
-    would be, `windows_` the windows looked at - a change, only those it touches (`touched`), so a value an older
-    beta stored out of order never blocks a change to anything else; (refusal word or None, warning word or None)."""
-    warning = None
-    for minutes in windows_:
-        warn = values.get(METER, {}).get(STAGE_OPTIONS[METER][minutes], DEFAULT_WARN)
-        wrap = values.get(WRAP_UP, {}).get(STAGE_OPTIONS[WRAP_UP][minutes], DEFAULT_WRAP)
-        words = values.get(WRAP_UP, {}).get(STOP_WORDS_OPTIONS[minutes], DEFAULT_STOP_WORDS)
-        forced = values.get(PAUSE, {}).get(STAGE_OPTIONS[PAUSE][minutes], DEFAULT_PAUSE)
-        if not warn <= wrap < words:
-            return "order", None
-        if forced < words:
-            warning = "stop_before_words"
-    return None, warning
 
 
 def previews(state, now) -> dict:

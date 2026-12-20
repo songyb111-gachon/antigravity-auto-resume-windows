@@ -208,8 +208,8 @@ class Scoped:
         def count(code):
             return on is not None and on() is True and state.counted(capability, code)
 
-        def since():
-            row = state.arming().get(capability) or {}
+        def since(of=capability):
+            row = state.arming().get(of) or {}
             return row.get("since") if row.get("state") not in (None, "off") else None
         self._reads = {
             "now": lambda: state.clock(),
@@ -228,6 +228,10 @@ class Scoped:
             "channel_paid": lambda interruption_id, claimed_at: state.channel_paid(interruption_id, claimed_at),
             "request": lambda interruption_id: state.override(interruption_id, capability),
             "since": lambda: since(),
+            # v0.1.2: another capability's request of one record and since when it has stood, read, never written - a
+            # person's Send now passes the pause near a limit.
+            "request_of": lambda other, interruption_id: state.override(interruption_id, other),
+            "since_of": lambda other: since(other),
             # v0.6.18: a time its own code keeps (ChoicesMixin.stamp) - read always, written only while it is on.
             "stamped": lambda key: state.stamped(capability, key),
             "stamp": lambda key, value: on is not None and on() is True and state.stamp(capability, key, value),
