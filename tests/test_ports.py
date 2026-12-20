@@ -168,6 +168,9 @@ ENGINE_TO_SOURCE = {
     # v0.6.12: whether Codex's history has caught up and how many turns run and items wait, asked only
     # for an armed power action whose own checks have passed - counts and sizes, never content.
     "activity",
+    # v0.1.2: which conversations an extra home's source holds, so that a power action's are asked of their own home
+    # (engine/freshness.py activity) - only while the edition supplies one.
+    "conversations",
     # v0.6.16-beta.3: which conversations besides a person's own its reads take up (P19) - set on it by the engine
     # from the plug's answer each tick, never read back; the standard edition sets the empty set, A15 as ever.
     "widened",

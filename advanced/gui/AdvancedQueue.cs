@@ -153,7 +153,7 @@ namespace AntigravityAutoResume
         private string PromptRefusal(string refusal)
         {
             if (refusal == "cli_conversation")
-                return Word("page.refused.cli_conversation", "This conversation belongs to the agy CLI. Scheduled messages require a desktop conversation.");
+                return Word("page.refused.cli_conversation", "That is an agy CLI conversation. A message can wait only for a conversation of the desktop app.");
             if (refusal == "prompt_refused")
                 return Word("page.refused.prompt_refused", "That message cannot be queued: it is empty or too long, holds a marker of this product's, or is one of its own continuations.");
             if (refusal == "queue_full")

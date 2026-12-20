@@ -133,28 +133,28 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
 
     `live` is a quota.QuotaReader's `read`: called only when some pool is not held by a stop's reset still ahead,
     and at most once. Without it, only the stops decide. `age` is its `age`: a reading it returns may be minutes old,
-    and is said with the time it was taken (`windows_at`).
+    and is said with the time it was taken (`windows_at`). `extra_sources` are other stores that spend the same pools: their
+    stops count beside `home`'s, and `extra_unread` says that one of them could not be read.
     """
     home = Path(home) if home is not None else paths.default_home()
     now = time.time() if now is None else now
     safe, reason = ai_credits_spend_prevented()
     stops = {pool: [] for pool in KNOWN_POOLS}
     stopped = {pool: [] for pool in KNOWN_POOLS}
-    try:
-        sources = [(home, history.list_conversations(home, include_subagents=True))]
-        sources.extend((source.home, source.conversations()) for source in extra_sources)
-        for root, conversations in sources:
-            for row in conversations:
-                for pool, stop in _conversation_stops(root, row["conversation_id"]).items():
-                    stops[pool].append(stop[:2])
-                    stopped[pool].append(stop[2])
-    except (OSError, sqlite3.Error, ValueError, RuntimeError):
-        if extra_sources:
-            return {"pools": {pool: _combined(None, None, now) for pool in KNOWN_POOLS},
-                    "stopped_at": {pool: None for pool in KNOWN_POOLS}, "ai_credits_safe": False,
-                    "reason": "quota_stop_unknown", "awaits": AWAITS_MEASUREMENTS}
-        stops = {pool: [] for pool in KNOWN_POOLS}
-        stopped = {pool: [] for pool in KNOWN_POOLS}
+    # Each store read by itself: one that cannot be read costs its own stops alone.
+    unread = False
+    for source in (None, *extra_sources):
+        try:
+            root, rows = ((home, history.list_conversations(home, include_subagents=True)) if source is None
+                          else (source.home, source.conversations()))
+            read = [_conversation_stops(root, row["conversation_id"]) for row in rows]
+        except (OSError, sqlite3.Error, ValueError, RuntimeError):
+            unread = unread or source is not None
+            continue
+        for found in read:
+            for pool, stop in found.items():
+                stops[pool].append(stop[:2])
+                stopped[pool].append(stop[2])
     resets = {pool: _newest_reset(records) for pool, records in stops.items()}
     reading, taken_ago = {}, None
     if live is not None and any(reset is None or now >= reset for reset in resets.values()):
@@ -178,4 +178,6 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     if windows is not None:
         result["windows"] = windows
         result["windows_at"] = round(now - (taken_ago or 0))
+    if unread:
+        result["extra_unread"] = True
     return result

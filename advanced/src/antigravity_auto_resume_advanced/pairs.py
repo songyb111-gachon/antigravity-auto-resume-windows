@@ -88,9 +88,7 @@ PAIR_CARD_KEYS = {
     frozenset({"send_now", "capacity_retry"}): "page.pair.send_now_capacity",
     frozenset({"send_now", "usage_pause"}): "page.pair.send_now_pause",
     **{frozenset({"other_sessions", capability}): "page.pair.cli_" + capability
-       for capability in ("usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
-                          "prompt_queue", "reset_message", "wake_for_reset", "power_after_tasks",
-                          "push_notices", "idle_update_check")},
+       for capability in ("capacity_retry", "prompt_queue", "reset_message", "power_after_tasks")},
 }
 
 

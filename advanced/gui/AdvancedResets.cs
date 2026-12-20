@@ -729,7 +729,7 @@ namespace AntigravityAutoResume
             if (refusal == "being_sent")
                 return Word("page.refused.being_sent", "It is being sent, so it can no longer be cancelled.");
             if (refusal == "cli_conversation")
-                return Word("page.refused.cli_conversation", "This conversation belongs to the agy CLI. Scheduled messages require a desktop conversation.");
+                return Word("page.refused.cli_conversation", "That is an agy CLI conversation. A message can wait only for a conversation of the desktop app.");
             if (refusal == "conversation_off")
                 return Word("page.refused.conversation_off", "That conversation is switched off, so no message can wait for it. Switch it on first.");
             if (refusal == "not_on") return Word("page.refused.not_on", "Turn it on first.");

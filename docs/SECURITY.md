@@ -668,6 +668,16 @@ that cannot be proven to have arrived within a day turns its capability off, and
 free never lets anything go (`advanced/tests/test_advanced_desktop_claims.py`, `test_advanced_desktop_messages.py`,
 `test_advanced_desktop_resets.py`, `test_advanced_desktop_early.py`).
 
+**What continues a conversation of `agy`.** *Recover agy CLI conversations* is the one that starts Antigravity's own
+command line for a turn. It runs `agy` by its full path, with an argument list and no shell, windowless, in a job object
+that ends it when the watcher ends, in the folder the conversation itself names - exactly one, on this PC, reached through no
+link. The words go to its standard input, never onto a command line. Nothing is written before its first line has named that
+conversation, that folder, the model the stop named and the mode in which every tool asks first; nobody answers such a
+question, so a tool that asks is refused. The run's own settings file keeps that mode and switches AI credits off, whatever
+the person's settings say. One open in a terminal is left alone. The claim, the marker, the last look and the launch guard
+are the ones every send passes, and a live reading has to show quota left for that model's pool. An `agy` that does not come
+up as asked is tried at most five times, each wait longer (`advanced/tests/test_advanced_cli_detection.py`).
+
 **What only holds back or watches.** *Usage meter* reads, and *Stop near a limit* holds what this product would send into the
 pool near its limit; it stops no turn. *Start with Antigravity* is the one thing the plugin's server does when Antigravity
 starts it: it runs this installation's own launcher, detached, and only where no watcher runs, recovery is not paused, no

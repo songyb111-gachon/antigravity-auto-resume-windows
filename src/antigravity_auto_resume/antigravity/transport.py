@@ -22,6 +22,14 @@ class AntigravityBackend:
     binds_app_identity = True
     allows_uncertain_resend = False
 
+    # What a home the edition supplies answers otherwise (runtime/homes.py ExtraHomes): that a continuation goes only on a
+    # live reading of its pool, and that a run of its own is going.
+    requires_live_quota = False
+
+    @staticmethod
+    def has_live_run() -> bool:
+        return False
+
     def __init__(
         self,
         home: Path | str | None = None,
@@ -37,7 +45,7 @@ class AntigravityBackend:
             cwd=self.product_home, locate=lambda: quota.agy_path(named=agy_exe))
         # The last outcome returned by the relay and the relay identity it came from, for the watcher's self-check.
         self.last_relay_result: tuple[str, tuple[int, int | float] | None] | None = None
-        self.extra_usage_sources = ()
+        self.extra_usage_sources = ()     # stores of other homes that spend the same pools (runtime/homes.py ExtraHomes)
 
     def check_interface(self) -> dict:
         """Report channel availability without spawning external binaries."""

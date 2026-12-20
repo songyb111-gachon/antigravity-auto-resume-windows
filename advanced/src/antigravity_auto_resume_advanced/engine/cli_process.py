@@ -11,7 +11,7 @@ import threading
 import time
 
 from antigravity_auto_resume.win.childless import CREATE_SUSPENDED
-from ..win.job import _ExtendedLimits, _kernel
+from ..win import job as jobs
 
 START_SECONDS = 45
 MAX_LINE = 256 * 1024
@@ -29,9 +29,9 @@ class Child:
                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                       creationflags=subprocess.CREATE_NO_WINDOW | CREATE_SUSPENDED)
         try:
-            kernel = _kernel()
+            kernel = jobs._kernel()
             self.job = kernel.CreateJobObjectW(None, None)
-            limits = _ExtendedLimits()
+            limits = jobs._ExtendedLimits()
             limits.basic.flags = KILL_ON_CLOSE | (ACTIVE_PROCESS if version else 0)
             if version:
                 limits.basic.active_process_limit = 1
@@ -59,7 +59,7 @@ class Child:
     def close(self):
         with self._close_lock:
             if self.job:
-                _kernel().CloseHandle(self.job)
+                jobs._kernel().CloseHandle(self.job)
                 self.job = None
 
     def stop(self):

@@ -225,6 +225,14 @@ class Homes:
         self.runs.clear()
 
 
+def _running(backend) -> bool:
+    """Whether the backend has a run of its own going; one that starts none says nothing of it."""
+    try:
+        return bool(backend.has_live_run())
+    except AttributeError:
+        return False
+
+
 class ExtraHomes:
     """Root-bound engines supplied by the edition; the default engine remains the primary one."""
 
@@ -260,7 +268,7 @@ class ExtraHomes:
                 watching = store.records_in(machine.WATCHED, home_key=key)
                 active = any(row["state"] != "submission_unknown" or machine.still_followed(
                     row, run.engine.clock(), run.engine.options["unknown_reconcile_window_seconds"]) for row in watching)
-                if not observing and not active and not getattr(run.backend, "has_live_run", lambda: False)():
+                if not observing and not active and not _running(run.backend):
                     run.close()
                     del self.runs[key]
         for adapter in supplied:
@@ -317,8 +325,7 @@ class ExtraHomes:
                 self.app._record_failure("extra home tick")
 
     def watch_needed(self):
-        return any(run.engine.watch_needed() or getattr(run.backend, "has_live_run", lambda: False)()
-                   for run in self.runs.values())
+        return any(run.engine.watch_needed() or _running(run.backend) for run in self.runs.values())
 
     def watch(self):
         for run in self.runs.values():

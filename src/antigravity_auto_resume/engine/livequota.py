@@ -32,7 +32,7 @@ class LiveQuotaMixin:
             return self._live_usage(row, live, early=True)
         if live is not None and pool is not None and self._told_lifted(row)[0] == pool:
             return self._live_usage(row, live)
-        requires_live = getattr(self.backend, "requires_live_quota", False) is True
+        requires_live = self._requires_live()
         whole = forced or relaxed == "capacity" or requires_live
         found = pools.pool_usage(self.usage(), pool, live_only=whole or row.get("category") != failures.USAGE_LIMIT)
         if live is None:
@@ -42,6 +42,13 @@ class LiveQuotaMixin:
         # The standard edition's own fallback stays; a send the plug brought forward needs both windows read.
         return (self._live_usage(row, live, binding_only=requires_live and not forced and relaxed != "capacity")
                 if whole and found.get("available") is True else found)
+
+    def _requires_live(self) -> bool:
+        """Whether this home's backend sends only on a live reading; one that does not say so needs none."""
+        try:
+            return self.backend.requires_live_quota is True
+        except AttributeError:
+            return False
 
     def _told_lifted(self, record) -> tuple:
         """(the pool, when) of a record of the plug's whose limit the plug saw lift before its reset

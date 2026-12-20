@@ -9,8 +9,10 @@ from pathlib import Path
 from antigravity_auto_resume import config, failures
 from antigravity_auto_resume.antigravity import AntigravitySource, errors, history, paths
 from antigravity_auto_resume.antigravity.passed import step_turn_id
-from antigravity_auto_resume.domain import ids
+from antigravity_auto_resume.antigravity.source import _row_modified_epoch
+from antigravity_auto_resume.domain import errors as domain_errors, ids
 from antigravity_auto_resume.domain.plug import ExtraHome
+from antigravity_auto_resume.win import inventory
 
 CAPABILITY = "other_sessions"
 CLI_DIRECTORY = "antigravity-cli"
@@ -67,6 +69,7 @@ class CliSource(AntigravitySource):
     def __init__(self, home, desktop):
         super().__init__(home)
         self.desktop = Path(desktop)
+        self.active_run = lambda: False              # cli_backend.py: whether a run of ours is live
 
     def conversations(self, *, include_subagents=False):
         summary = paths.summaries_db(self.home)
@@ -119,35 +122,50 @@ class CliSource(AntigravitySource):
             labels["name"] = labels["project"] or row["conversation_id"]
         return labels
 
-    def activity(self, threads=(), now=None, recent=3600, booted=None):
-        """An open terminal, even if idle, or a run of ours holds a PC power action."""
+    def activity(self, threads=(), now=None, recent=3600.0, booted=None):
+        """The desktop source's three answers (antigravity/source.py `activity`) for the conversations of `agy`.
+
+        There is no app whose running says that work goes on: a conversation is at work while an `agy` has it open - it
+        holds the conversation's presence lock, or its parent's - and the summary says so, or while a run of ours is
+        live. A terminal left open with nothing running holds no power action, as the desktop app left open holds
+        none; nor does what an ended `agy` left unfinished, which nothing goes on with."""
         unknown = {"history": None, "running": None, "queued": None}
         try:
-            from antigravity_auto_resume.win.inventory import resource_users
-            rows = self.conversations()
-            owned = {row["conversation_id"] for row in rows}
             summary = paths.summaries_db(self.home)
             if not all(safe_file(self.home, file) for file in self.database_files(summary)):
                 return unknown
-            listed = {row["conversation_id"] for row in history.list_conversations(self.home, ownership=True,
-                                                                                include_subagents=True)
-                      if row.get("app_data_dir") == CLI_DIRECTORY and not row.get("killed")}
-            if not (set(threads) | listed) <= owned:
-                return unknown
-            running = int(getattr(self, "active_run", lambda: False)())
+            rows = [row for row in history.list_conversations(self.home, ownership=True, include_subagents=True)
+                    if row.get("app_data_dir") == CLI_DIRECTORY]
+            # A conversation opened and never written to has a row and no history: nothing of it can be behind.
+            begun = [row for row in rows if row["conversation_id"] in threads or history_exists(self.home, row["conversation_id"])]
+            agrees = self._history_agrees(begun, threads, now, recent)
+            if agrees is not True:
+                return unknown if agrees is None else dict(unknown, history=False)
+            if not domain_errors.epoch(booted) or any(row.get("summary_unreadable") for row in rows):
+                return dict(unknown, history=True)
+            by_id = {row["conversation_id"]: row for row in rows}
+            working = [row for row in rows if self._conversation_is_running(row, now, booted) and self._open(row, by_id)]
             queued = 0
-            for row in rows:
-                thread = row["conversation_id"]
-                lock = paths.presence_lock(self.home, thread)
-                if not safe_file(self.home, lock) or not lock.is_file():
-                    return unknown
-                running += bool(resource_users(lock)) or not history.conversation_is_idle(self.home, thread)
-                if not self.projection(thread)["fresh"]:
-                    return unknown
-                queued += history.count_queued_steps(self.home, thread, booted=booted)
-            return {"history": True, "running": running, "queued": queued}
+            for row in begun:
+                waits = history.count_queued_steps(self.home, row["conversation_id"], booted=booted,
+                                                   summary_modified=_row_modified_epoch(row))
+                queued += waits if waits and self._open(row, by_id) else 0
+            return {"history": True, "running": int(self.active_run()) + len(working), "queued": queued}
         except Exception:
             return unknown
+
+    def _open(self, row, by_id):
+        """Whether an `agy` has this conversation open, or one above it: a subagent works inside its parent's."""
+        seen = set()
+        while row is not None and row["conversation_id"] not in seen:
+            seen.add(row["conversation_id"])
+            lock = paths.presence_lock(self.home, row["conversation_id"])
+            if not safe_file(self.home, lock):
+                raise PermissionError("linked presence lock")
+            if lock.is_file() and inventory.resource_users(lock):        # the 0-byte file stays behind when nobody holds it
+                return True
+            row = by_id.get(row.get("parent_conversation_id"))
+        return False
 
     def latest_failures(self, since=None, **_options):
         return [row for row in super().latest_failures(since)
@@ -211,19 +229,23 @@ def source_for(desktop, key):
 
 
 def cli_conversation(thread):
-    """Identify copied rows without reading a conversation's messages."""
+    """Whether `thread` is a conversation of agy's, which no message written for later can be sent into.
+
+    One the desktop app lists as its own is told by whether agy's store has files of it, so a store of agy's that cannot
+    be read holds no desktop conversation's message. Reads no conversation."""
     if not ids.is_uuid(thread):
         return False
     desktop = paths.resolve_home()
-    if desktop is None:
-        return False
-    home = local_home(desktop)
+    home = local_home(desktop) if desktop is not None else None
     if home is None:
         return False
     try:
-        if any(row["conversation_id"] == thread and row.get("source") == "CORTEX_TRAJECTORY_SOURCE_CLI"
-               for row in history.list_conversations(desktop, ownership=True)):
-            return True
+        own = [row for row in history.list_conversations(desktop, ownership=True) if row["conversation_id"] == thread]
+    except Exception:
+        own = []
+    if own:
+        return own[0].get("source") == "CORTEX_TRAJECTORY_SOURCE_CLI" or history_exists(home, thread)
+    try:
         summary = paths.summaries_db(home)
         if not all(safe_file(home, file) for file in CliSource.database_files(summary)):
             return True

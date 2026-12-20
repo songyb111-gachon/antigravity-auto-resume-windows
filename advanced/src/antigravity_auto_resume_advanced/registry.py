@@ -2132,11 +2132,11 @@ def _desktop_early_reset():
 
 def _cli_sessions():
     from .engine.cli_sessions import make
-    from .engine.cli_backend import CREDIT_OVERRIDE_VERIFIED_VERSIONS
+    from .engine.cli_backend import CREDIT_OVERRIDE_FROM
     return CapabilityDef(
         id="other_sessions", points=frozenset({Point.SESSIONS}), revision=2,
         departs_from=("A2", "A11", "A15", "A30", "A32", "B3", "B4", "B6", "C9", "F6"),
-        compat=None, target_bound=False, sends=True, unmeasured=not CREDIT_OVERRIDE_VERIFIED_VERSIONS,
+        compat=None, target_bound=False, sends=True, unmeasured=CREDIT_OVERRIDE_FROM is None,
         ceilings=Ceilings(per_day=48, per_conversation=5), journal_prefix="sess", make=make,
         codes=tuple(str(word) for word in RunEnd),
         options=(Option(OptionKey.CEILING_HOURS, (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12), 1),),

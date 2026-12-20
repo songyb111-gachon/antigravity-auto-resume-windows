@@ -19,10 +19,15 @@ from .cli_process import Child, StreamRun, START_SECONDS
 from .cli_sessions import CAPABILITY, home_key, safe_file
 from ..vocabulary import OptionKey, RunEnd
 
-# Part B must verify the one-run override against the global credit setting.
-CREDIT_OVERRIDE_VERIFIED_VERSIONS = frozenset()
+# The first agy on which the one-run setting was seen to keep AI credits off whatever the person's own setting says
+# (plans/MEASUREMENTS.md, the CLI sitting's part B), or None until it has been: nothing is sent before that.
+CREDIT_OVERRIDE_FROM = None
 MIN_VERSION = (1, 6, 1)
-NOT_STARTED = {"outcome": "not_started", "error_code": "queue_consent_refused"}
+# Given back as if never tried: a guard said no, or what was looked at moved, before one byte was written.
+REFUSED = {"outcome": "not_started", "error_code": "queue_consent_refused"}
+# An agy that could not be started, or came up as another run than the one asked for: nothing was written either, and it is
+# counted, so it waits longer each time and ends (engine/delivery.py) instead of starting agy again at every look.
+NO_RUN = {"outcome": "not_started", "error_code": "cli_run_refused"}
 
 
 def version_of(path, cwd):
@@ -32,19 +37,19 @@ def version_of(path, cwd):
 
 
 def workspace(row):
+    """The one local folder `row`'s conversation works in, or None: none, several, one gone since, or one elsewhere."""
     raw = row.get("workspace_uris")
     if isinstance(raw, str) and raw.strip().startswith("["):
         raw = json.loads(raw)
-    if isinstance(raw, list):
-        if len(raw) != 1:
-            return None
+    listed = isinstance(raw, list)
+    if listed and len(raw) == 1:
         raw = raw[0]
-    if not isinstance(raw, str) or "," in raw or "\n" in raw:
+    if not isinstance(raw, str) or "\n" in raw or (not listed and "," in raw):     # unlisted, a comma parts two folders
         return None
     # A remote file URI must never be interpreted as a local path.
     if raw.lower().startswith("file://") and not raw.lower().startswith("file:///"):
         return None
-    plain = _first_workspace_path(raw)
+    plain = _first_workspace_path([raw])
     if plain is None:
         return None
     folder = Path(plain)
@@ -107,8 +112,11 @@ class CliBackend:
         return dict(ok=interface["available"], interface=interface, state=interface["state"], reason=interface["reason"])
 
     def usage(self):
-        return usage.probe_usage(self.source.desktop, now=self.clock(), live=self.quota.read, age=self.quota.age,
-                                 extra_sources=(self.source,))
+        found = usage.probe_usage(self.source.desktop, now=self.clock(), live=self.quota.read, age=self.quota.age,
+                                  extra_sources=(self.source,))
+        if found.get("extra_unread"):            # our own stops: without them no reading says that this quota is free
+            found = dict(found, ai_credits_safe=False, reason="quota_stop_unknown")
+        return found
 
     def live_quota(self, longest=None, refresh=True):
         return self.quota.snapshot(longest) if refresh else self.quota.newest()
@@ -127,7 +135,8 @@ class CliBackend:
     def credits_safe(self):
         if self._credit_verified is not None:
             return self._credit_verified is True
-        return self._version_value in CREDIT_OVERRIDE_VERIFIED_VERSIONS
+        return (CREDIT_OVERRIDE_FROM is not None and self._version_value is not None
+                and self._version_value >= CREDIT_OVERRIDE_FROM)
 
     def loaded(self, thread, app_identity):
         try:
@@ -142,7 +151,7 @@ class CliBackend:
                 return "unknown"
             if not self.credits_safe():
                 return "unknown"
-            return "loaded" if self.source.latest(thread) is not None else "unknown"
+            return "loaded" if self._target(thread) is not None else "unknown"
         except Exception:
             return "unknown"
 
@@ -152,21 +161,22 @@ class CliBackend:
     def _bound_stop(self, thread, claim, identity):
         if self.loaded(thread, identity) != "loaded" or not self.source.failure_matches(claim):
             return None
-        found = self.source.latest(thread)
-        if (not found or found.get("category") != failures.USAGE_LIMIT
-                or errors.identify(found, home_key(self.home)) != claim["interruption_id"]):
-            return None
-        model = found.get("conversation_model")
-        if (not isinstance(model, str) or re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", model) is None
-                or pools.pool_for_model(model) != claim["blocked_pool"]):
+        target = self._target(thread)
+        if (target is None or errors.identify(target[0], home_key(self.home)) != claim["interruption_id"]
+                or pools.pool_for_model(target[1]) != claim["blocked_pool"]):
             return None
         latest = history.read_latest_step(self.home, thread)
-        if latest is None or latest["idx"] != claim["ordinal"]:
+        return target[1:] if latest is not None and latest["idx"] == claim["ordinal"] else None
+
+    def _target(self, thread):
+        """(the stop, its model, the conversation's folder) a run would have, or None: a stop that names no model, or a
+        conversation without exactly one folder still on this PC, is never claimed to be given back again."""
+        found = self.source.latest(thread)
+        model = found.get("conversation_model") if found and found.get("category") == failures.USAGE_LIMIT else None
+        if not isinstance(model, str) or re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", model) is None:
             return None
-        directory = workspace(self.source._conversation_row(thread))
-        if directory is None:
-            return None
-        return model, directory
+        folder = workspace(self.source._conversation_row(thread))
+        return (found, model, folder) if folder is not None else None
 
     def _quota_now(self, claim):
         now = self.clock()
@@ -183,7 +193,8 @@ class CliBackend:
         path = self.state.path.parent / "cli-run-settings.json"
         if any(config.is_link(part) for part in (path, *path.parents)):
             raise OSError("linked settings file")
-        relay.atomic_json(path, {"useG1Credits": False})
+        # request-review: whatever the person's own agy asks, a run nobody watches never approves a tool by itself.
+        relay.atomic_json(path, {"useG1Credits": False, "toolPermission": "request-review"})
         return path
 
     def send(self, thread, prompt, *, launch_guard=None, start_guard=None, app_identity=None, recovery_claim=None):
@@ -196,43 +207,46 @@ class CliBackend:
             if (not self.credits_safe() or claim is None or launch_guard is None or start_guard is None
                     or claim.get("thread_id") != thread or claim.get("home_key") != home_key(self.home)
                     or ids.find_markers(prompt) != [claim.get("marker")]):
-                return NOT_STARTED
+                return REFUSED
             key = claim["interruption_id"]
             bound = self._bound_stop(thread, claim, app_identity)
             if bound is None or not self._quota_now(claim):
-                return NOT_STARTED
+                return REFUSED
             model, cwd = bound
             hours = self.state.options(CAPABILITY).get(OptionKey.CEILING_HOURS, 1)
             if type(hours) is not int or not 1 <= hours <= 12:
-                return NOT_STARTED
+                return REFUSED
             settings = self._settings()
             argv = [str(app_identity[0]), "--conversation", thread, "--input-format", "stream-json",
                     "--output-format", "stream-json", "--settings", str(settings),
                     "--model", model, "--print-timeout", str(hours) + "h"]
             with start_guard as permitted:
                 if permitted is not True or time.monotonic() >= deadline:
-                    return NOT_STARTED
+                    return REFUSED
                 child = self._launch(argv, cwd)
             stream = StreamRun(child)
             init = stream.wait_init(deadline)
             if (init is None or init[0] != thread or init[2] != model or init[3] != "request-review"
                     or not isinstance(init[1], str) or not Path(init[1]).is_absolute()
                     or os.path.normcase(os.path.normpath(init[1])) != os.path.normcase(str(cwd))):
-                return NOT_STARTED
+                return NO_RUN
             if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim):
-                return NOT_STARTED
+                return REFUSED
             # Persist the run before writing: a killed watcher leaves its row and core's durable claim.
             started = self.clock()
             ends = started + hours * 3600
             self.state.run_started(key, CAPABILITY, thread, started_at=started, ends_by=ends)
             registered = True
             with launch_guard as permitted:
-                if permitted is not True or time.monotonic() >= deadline:
-                    return NOT_STARTED
+                if permitted is not True:
+                    return REFUSED
+                if time.monotonic() >= deadline:
+                    return NO_RUN
                 # Last look inside the launch guard, before the first byte.
-                if (self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim)
-                        or time.monotonic() >= deadline):
-                    return NOT_STARTED
+                if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim):
+                    return REFUSED
+                if time.monotonic() >= deadline:
+                    return NO_RUN
                 attempted = True
                 accepted = stream.submit(prompt, deadline)
             self._run, self._run_key, self._ends_by = stream, key, ends
@@ -244,7 +258,7 @@ class CliBackend:
             stream = None
             return {"outcome": "accepted" if accepted else "unknown"}
         except Exception:
-            return {"outcome": "unknown"} if attempted else NOT_STARTED
+            return {"outcome": "unknown"} if attempted else NO_RUN
         finally:
             if stream is not None:
                 if attempted:

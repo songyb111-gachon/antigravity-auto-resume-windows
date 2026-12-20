@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 from pathlib import Path
+import re
 import sqlite3
 import json
 import subprocess
@@ -14,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 from antigravity_auto_resume import config, managed
 from antigravity_auto_resume.antigravity import paths, quota
+from antigravity_auto_resume.domain import pools
 from antigravity_auto_resume.domain.plug import guard, NULL
 from antigravity_auto_resume.runtime.app import App
 from antigravity_auto_resume_advanced import policy, runtime
@@ -164,7 +166,6 @@ class CliDetectionTests(TestCase):
             db.commit()
         self.assertEqual(source.latest_failures(), [])
 
-
     def ready(self, mode="correct", holders=None, *, after_reset=True, remaining=0.6):
         """A synthetic stop after reset, with a fake stream-json child and one shared live reading."""
         with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
@@ -216,7 +217,10 @@ class CliDetectionTests(TestCase):
         def launch(argv, cwd):
             self.launches.append(argv)
             with patch("subprocess.Popen", self.real_popen):
-                return Child([sys.executable, "-u", str(script), mode, str(receipt), *argv[1:]], cwd)
+                child = Child([sys.executable, "-u", str(script), mode, str(receipt), *argv[1:]], cwd)
+            self.addCleanup(child.child.wait, timeout=10)       # its folder goes after it
+            self.addCleanup(child.stop)
+            return child
         backend._launch = launch
         if after_reset:
             self.now = RESET_EPOCH + 61
@@ -280,7 +284,6 @@ class CliDetectionTests(TestCase):
         self.assertEqual(self.launches, [])
         self.assertEqual(row["attempt_count"], 0)
 
-
     def test_wrong_conversation_never_gets_input(self):
         backend = self.ready("wrong_conversation")
         self.cycle()
@@ -302,7 +305,6 @@ class CliDetectionTests(TestCase):
         self.assertEqual(self.launches, [])
         row, = self.store.all_records()
         self.assertEqual(row["attempt_count"], 0)
-
 
     def test_disarm_cancels_waiting_and_releases_home(self):
         self.arm()
@@ -326,11 +328,59 @@ class CliDetectionTests(TestCase):
         self.assertEqual(surfaces.rows(self.plug.runtime, store=self.store, source=self.primary.source),
                          {"kinds": {row["interruption_id"]: "cli"}})
 
-    def test_power_holds_open_terminal(self):
-        backend = self.ready()
-        with patch("antigravity_auto_resume.win.inventory.resource_users", return_value=[{"pid": 42}]):
-            self.assertEqual(backend.source.activity(now=self.now, booted=self.now - 3600)["running"], 1)
+    def subagent(self, **row):
+        """A subagent of the stopped conversation, with `row`'s columns set on it."""
+        self.seed(UUID_TOP_B, parent=UUID_TOP_A)
+        with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+            db.execute("UPDATE conversation_summaries SET app_data_dir='antigravity-cli'")     # seeding wrote the rows anew
+            for name, value in row.items():
+                db.execute("UPDATE conversation_summaries SET %s=? WHERE conversation_id=?" % name, (value, UUID_TOP_B))
+            db.commit()
 
+    def activity(self, holders=(), **row):
+        """The CLI source's answer to the power action, with `row`'s columns set on the stopped conversation."""
+        if row:
+            with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+                db.execute("UPDATE conversation_summaries SET %s WHERE conversation_id=?"
+                           % ", ".join(name + "=?" for name in row), (*row.values(), UUID_TOP_A))
+                db.commit()
+        source = CliSource(self.home, self.desktop)
+        with patch("antigravity_auto_resume.win.inventory.resource_users", side_effect=lambda lock: list(holders)):
+            return source.activity(now=self.now, booted=self.now - 3600)
+
+    def lock(self, conversation=UUID_TOP_A):
+        lock = paths.presence_lock(self.home, conversation)
+        lock.parent.mkdir(exist_ok=True)
+        lock.touch()
+
+    def test_power_is_held_by_work_in_a_terminal_and_not_by_an_idle_one(self):
+        self.lock()
+        free = {"history": True, "running": 0, "queued": 0}
+        self.assertEqual(self.activity([{"pid": 42}]), free, "a terminal left open runs nothing")
+        self.assertEqual(self.activity([{"pid": 42}], not_fully_idle=1)["running"], 1)
+        self.assertEqual(self.activity([]), free, "what an ended agy left unfinished goes on with nothing")
+
+    def test_power_is_not_held_by_a_missing_lock_a_subagent_or_a_row_without_history(self):
+        free = {"history": True, "running": 0, "queued": 0}
+        self.assertEqual(self.activity([{"pid": 42}]), free, "a lock file that is not there is held by nobody")
+        self.subagent()
+        paths.transcript_full_path(self.home, UUID_TOP_B).unlink()
+        self.assertEqual(self.activity([]), free, "a subagent has no transcript")
+        paths.conversation_db(self.home, UUID_TOP_B).unlink()
+        with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+            db.execute("UPDATE conversation_summaries SET parent_conversation_id=NULL WHERE conversation_id=?", (UUID_TOP_B,))
+            db.commit()
+        self.assertEqual(self.activity([]), free, "opened and never written to")
+
+    def test_power_is_held_by_a_subagent_at_work_inside_an_open_terminal(self):
+        self.lock()
+        self.subagent(not_fully_idle=1)
+        self.assertEqual(self.activity([{"pid": 42}])["running"], 1)
+        self.assertEqual(self.activity([])["running"], 0)
+
+    def test_power_is_unknown_where_the_store_cannot_be_read(self):
+        with patch("antigravity_auto_resume.antigravity.history.list_conversations", side_effect=OSError):
+            self.assertEqual(self.activity(), {"history": None, "running": None, "queued": None})
 
     def test_meter_composes_with_cli_send(self):
         backend = self.ready()
@@ -428,15 +478,24 @@ class CliDetectionTests(TestCase):
         self.cycle()
         self.assertEqual(started, [])
 
-    def test_power_tasks_on_open_cli_terminal_holds_global_activity(self):
+    def test_power_tasks_are_held_by_cli_work_and_let_go_after_it(self):
+        from antigravity_auto_resume import poweraction
         self.ready(after_reset=False)
         self.arm("power_after_tasks")
+        cli, self.home = self.home, self.desktop
+        self.summaries = []
+        self.seed(UUID_TOP_B, ownership="antigravity")
+        self.home = cli
+        self.primary.source._desktop_processes = lambda: []
+        self.cycle()
         with patch("antigravity_auto_resume.win.inventory.resource_users", return_value=[{"pid": 42}]):
-            self.cycle()
-            self.assertEqual(self.primary.activity([UUID_TOP_A])["running"], None)
-            # The desktop home is deliberately missing here; aggregate unknown is a power hold.
-            from antigravity_auto_resume import poweraction
-            self.assertIsNotNone(poweraction.judge_activity(self.primary.activity([UUID_TOP_A])))
+            threads = [UUID_TOP_A, UUID_TOP_B]
+            self.store.watcher_status = lambda: {"booted_at": self.now - 3600}
+            self.assertIsNone(poweraction.judge_activity(self.primary.activity(threads)), self.primary.activity(threads))
+            with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+                db.execute("UPDATE conversation_summaries SET not_fully_idle=1")
+                db.commit()
+            self.assertEqual(poweraction.judge_activity(self.primary.activity(threads)), poweraction.PowerWait.TURN_RUNNING)
 
     def test_push_is_told_of_cli_detection(self):
         self.arm("other_sessions")
@@ -452,12 +511,96 @@ class CliDetectionTests(TestCase):
         self.cycle()
         self.assertTrue(code._scoped.outbox.waiting(self.now))
 
-
     def test_exit_before_init_never_gets_input(self):
         self.ready("exit")
         self.cycle()
         self.assertEqual(len(self.launches), 1)
         self.assertFalse(self.receipt.exists())
+
+    def test_an_agy_that_never_takes_the_turn_is_not_started_without_end(self):
+        """Fails with every refusal given back as if never tried: agy was then started again at every look."""
+        self.ready("exit")
+        for _ in range(120):
+            self.cycle()
+            self.now += 60
+        row, = self.store.all_records()
+        self.assertEqual((row["state"], row["last_error"]), ("failed", "queue_launch_retry_limit"))
+        self.assertLessEqual(len(self.launches), 5)
+        self.assertFalse(self.receipt.exists())
+
+    def test_a_look_that_moved_before_the_first_byte_costs_no_try(self):
+        self.ready(holders=lambda: [{"pid": 42}] if self.launches else [])
+        self.cycle()
+        row, = self.store.all_records()
+        self.assertEqual((row["retry_count"], row["last_error"]), (0, "released_before_send"))
+
+    def test_the_run_gets_its_own_settings_and_asks_before_a_tool(self):
+        backend = self.ready()
+        self.cycle()
+        file = Path(self.launches[0][self.launches[0].index("--settings") + 1])
+        self.assertEqual(json.loads(file.read_text(encoding="utf-8")),
+                         {"useG1Credits": False, "toolPermission": "request-review"})
+        backend._follow_thread.join(timeout=5)
+
+    def test_a_conversation_without_its_one_folder_is_never_claimed(self):
+        self.ready()
+        for uris in ([], [self.root.as_uri(), self.root.as_uri()], [(self.root / "gone").as_uri()], ["file://host/share"]):
+            with self.subTest(uris), closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+                db.execute("UPDATE conversation_summaries SET workspace_uris=?", (json.dumps(uris),))
+                db.commit()
+                self.now += 61
+                self.cycle()
+                row, = self.store.all_records()
+                self.assertEqual((row["attempt_count"], row["last_error"], self.launches), (0, "loaded_state_unknown", []))
+
+    def test_a_folder_s_name_may_hold_a_comma(self):
+        from antigravity_auto_resume_advanced.engine.cli_backend import workspace
+        folder = self.root / "one, two"
+        folder.mkdir()
+        self.assertEqual(workspace({"workspace_uris": json.dumps([folder.as_uri()])}), folder)
+        self.assertIsNone(workspace({"workspace_uris": "%s,%s" % (folder.as_uri(), self.root.as_uri())}))
+
+    def test_a_cli_store_that_cannot_be_read_costs_the_cli_alone(self):
+        backend = self.ready()
+        alone = self.primary.backend.usage()
+        self.assertTrue(alone["pools"]["gemini"]["available"])
+        with patch.object(CliSource, "conversations", side_effect=OSError):
+            desktop, cli = self.primary.backend.usage(), backend.usage()
+        self.assertTrue(desktop["pools"]["gemini"]["available"], "the desktop's recoveries go on")
+        self.assertTrue(desktop["ai_credits_safe"])
+        row, = self.store.all_records()
+        self.assertIsNone(pools.pool_usage(cli, row["blocked_pool"])["available"])
+
+    def test_credit_setting_is_trusted_from_the_version_it_was_seen_on(self):
+        from antigravity_auto_resume_advanced.engine import cli_backend
+        backend = self.ready()
+        backend._credit_verified = None
+        self.assertFalse(backend.credits_safe(), "not measured yet")
+        with patch.object(cli_backend, "CREDIT_OVERRIDE_FROM", (1, 6, 1)):
+            for version, safe in (((1, 6, 1), True), ((1, 7, 0), True), ((1, 6, 0), False), (None, False)):
+                backend._version_value = version
+                self.assertIs(backend.credits_safe(), safe, version)
+
+    def test_an_unreadable_cli_store_holds_no_desktop_conversation_s_message(self):
+        from antigravity_auto_resume_advanced.engine import cli_sessions
+        self.assertTrue(cli_sessions.cli_conversation(UUID_TOP_A))
+        cli, self.home = self.home, self.desktop
+        self.summaries = []
+        self.seed(UUID_TOP_B, ownership="antigravity")
+        self.home = cli
+        self.assertFalse(cli_sessions.cli_conversation(UUID_TOP_B))
+        paths.summaries_db(self.home).write_bytes(b"not a database")
+        self.assertFalse(cli_sessions.cli_conversation(UUID_TOP_B))
+        self.assertTrue(cli_sessions.cli_conversation(UUID_TOP_A), "a conversation the desktop app does not know")
+
+    def test_the_window_lists_the_runs_of_every_offered_capability_that_has_them(self):
+        from antigravity_auto_resume_advanced.vocabulary import RunEnd
+        source = (Path(__file__).resolve().parents[1] / "gui" / "AdvancedRuns.cs").read_text(encoding="utf-8")
+        listed = set(re.findall(r'"(\w+)"', source.split("RunningIds = {", 1)[1].split("}", 1)[0]))
+        having = {definition.id for definition in offered_registry(self.product.home)
+                  if set(map(str, RunEnd)) <= set(definition.codes)}
+        self.assertIn("other_sessions", having)
+        self.assertLessEqual(having, listed)
 
     def test_no_init_is_bounded_and_never_gets_input(self):
         self.ready("no_init")
