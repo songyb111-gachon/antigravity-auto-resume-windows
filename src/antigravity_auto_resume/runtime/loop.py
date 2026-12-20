@@ -308,7 +308,9 @@ class WatchLoop:
                 return None
             watching = False
             try:
-                watching = bool(getattr(engine, "watch_needed", lambda: False)())
+                extra = getattr(self, "_extra_homes", None)
+                watching = bool(getattr(engine, "watch_needed", lambda: False)()) or (
+                    extra is not None and extra.watch_needed())
             except Exception:
                 watching = False
             fired = self._wait_for(stop, wake, min(remaining, WATCH_SECONDS) if watching else remaining)
@@ -324,6 +326,8 @@ class WatchLoop:
             try:
                 if engine is not None:
                     engine.watch()
+                if extra is not None:
+                    extra.watch()
             except Exception:
                 self._record_failure("watch")
 
@@ -382,7 +386,17 @@ class WatchLoop:
                     # Before any gate runs: what fell due during a long sleep waits for a person first.
                     if waking is not None:
                         waking.before(engine, self.settings)
+                    extra = getattr(self, "extra_homes", lambda: None)()
+                    if extra is not None:
+                        try:
+                            extra.sync(store, engine)
+                        except Exception:
+                            for run in extra.runs.values():
+                                run.engine.retiring = True
+                            self._record_failure("extra home discovery")
                     engine.tick()
+                    if extra is not None:
+                        extra.tick()
                     ok = True
                 except (StateFromNewerVersion, RecordSchemaMismatch):
                     # A newer version's state, or its rows met mid-tick: never a corruption,
@@ -447,6 +461,9 @@ class WatchLoop:
                     self._record_failure("letting this PC sleep")
             if icon is not None:
                 icon.stop()
+            extra = getattr(self, "_extra_homes", None)
+            if extra is not None:
+                extra.close()
             self._ended(health, store, end)
             store.close()
             try:

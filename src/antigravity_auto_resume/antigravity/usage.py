@@ -127,7 +127,8 @@ def live_windows(reading: dict) -> list[dict] | None:
 
 
 def probe_usage(home: Path | None = None, *, now: float | None = None,
-                live: Callable[[], dict] | None = None, age: Callable[[], float | None] | None = None) -> dict:
+                live: Callable[[], dict] | None = None, age: Callable[[], float | None] | None = None,
+                extra_sources=()) -> dict:
     """Report each pool's usage from its newest quota stop and, where that does not hold it, `live`'s reading.
 
     `live` is a quota.QuotaReader's `read`: called only when some pool is not held by a stop's reset still ahead,
@@ -140,12 +141,18 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     stops = {pool: [] for pool in KNOWN_POOLS}
     stopped = {pool: [] for pool in KNOWN_POOLS}
     try:
-        conversations = history.list_conversations(home, include_subagents=True)
-        for row in conversations:
-            for pool, stop in _conversation_stops(home, row["conversation_id"]).items():
-                stops[pool].append(stop[:2])
-                stopped[pool].append(stop[2])
+        sources = [(home, history.list_conversations(home, include_subagents=True))]
+        sources.extend((source.home, source.conversations()) for source in extra_sources)
+        for root, conversations in sources:
+            for row in conversations:
+                for pool, stop in _conversation_stops(root, row["conversation_id"]).items():
+                    stops[pool].append(stop[:2])
+                    stopped[pool].append(stop[2])
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
+        if extra_sources:
+            return {"pools": {pool: _combined(None, None, now) for pool in KNOWN_POOLS},
+                    "stopped_at": {pool: None for pool in KNOWN_POOLS}, "ai_credits_safe": False,
+                    "reason": "quota_stop_unknown", "awaits": AWAITS_MEASUREMENTS}
         stops = {pool: [] for pool in KNOWN_POOLS}
         stopped = {pool: [] for pool in KNOWN_POOLS}
     resets = {pool: _newest_reset(records) for pool, records in stops.items()}

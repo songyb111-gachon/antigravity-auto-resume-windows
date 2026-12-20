@@ -309,6 +309,17 @@ class ActivityTests(unittest.TestCase):
         src = self.fx.source(processes=[(1234, APP_STARTED)])
         self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED), {"history": True, "running": 0, "queued": 0})
 
+    def test_recent_cli_summary_without_desktop_history_does_not_hold_power(self):
+        self.fx.set_conversation(UUID_A, raw_summary=_raw_summary(modified=NOW - 600.0))
+        self.fx.set_conversation(UUID_B, raw_summary=_raw_summary(modified=NOW - 30.0), write_transcript=False)
+        with closing(sqlite3.connect(paths.summaries_db(self.fx.home))) as db:
+            db.execute("ALTER TABLE conversation_summaries ADD COLUMN source TEXT")
+            db.execute("UPDATE conversation_summaries SET source='CORTEX_TRAJECTORY_SOURCE_CLI' WHERE conversation_id=?",
+                       (UUID_B,))
+            db.commit()
+        src = self.fx.source(processes=[(1234, APP_STARTED)])
+        self.assertEqual(src.activity((UUID_A,), NOW, booted=BOOTED), {"history": True, "running": 0, "queued": 0})
+
     def test_each_running_signal_counts_while_app_runs(self):
         cases = (
             ("status_running", {"status": "CASCADE_RUN_STATUS_RUNNING", "raw_summary": _raw_summary(status_enum=2)}),

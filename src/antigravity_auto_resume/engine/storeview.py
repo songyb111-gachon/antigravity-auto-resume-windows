@@ -38,18 +38,20 @@ class StoreView:
     """
     __slots__ = ("now", "_reads")
 
-    def __init__(self, store, now, last_usage=None, home_key=None, live_quota=None):
+    def __init__(self, store, now, last_usage=None, home_key=None, live_quota=None, extra_keys=()):
         self.now = now
         # v0.6.15-beta: the engine's own Codex home, so a plug is shown the records of that home alone - the
         # default home's, for the one engine a plug is given (runtime/homes.py) - however it asks.
+        keys = {home_key, *extra_keys}
         mine = (lambda rows: rows) if home_key is None else (
-            lambda rows: [row for row in rows if row["home_key"] == home_key])
+            lambda rows: [row for row in rows if row["home_key"] in keys])
         # Written out one by one rather than looked up by name, so that each read names the
         # store call it makes and tests/test_ports.py sees every one of them: a call built at
         # run time is one no table can hold.
         reads = {
             "get": lambda *a, **k: store.get(*a, **k),
-            "records_in": lambda *a, **k: store.records_in(*a, **dict(k, home_key=home_key)),
+            "records_in": lambda *a, **k: (mine(store.records_in(*a, **dict(k, home_key=None))) if extra_keys
+                                           else store.records_in(*a, **dict(k, home_key=home_key))),
             "settings": lambda *a, **k: store.settings(*a, **k),
             "thread_enabled": lambda *a, **k: store.thread_enabled(*a, **k),
             "others_in_flight": lambda *a, **k: store.others_in_flight(*a, **k),

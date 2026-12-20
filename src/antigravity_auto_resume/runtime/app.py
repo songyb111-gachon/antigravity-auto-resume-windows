@@ -35,7 +35,7 @@ from ..store import SCHEMA_VERSION, Store, StoreError
 from ..win import folderid, network
 from ..win.homelock import HomeLock
 from ..win.sync import Mutex, StopEvent, WakeEvent
-from .homes import desktop_home
+from .homes import ExtraHomes, desktop_home
 from .loop import EXIT_BUSY, EXIT_ERROR, EXIT_MEMORY_GUARD, EXIT_OK, EXIT_SCHEMA_NEWER, WatchLoop  # noqa: F401
 from .plugnotices import PlugNotices
 from .toasts import Toasts
@@ -156,10 +156,16 @@ class App(WatchLoop, PlugNotices):
             if not self._settings_good:
                 raise policy.Unreadable("not read yet", True)
         source = self.source()
+        return self._bound_engine(store, source, self.backend(), desktop.record_home_key(source.home),
+                                  self._holds_desktop_home, self.engine_state,
+                                  dispatch_lock=dispatch_lock)
+
+    def _bound_engine(self, store, source, backend, key, held, compatibility, *,
+                      dispatch_lock=None, primary=True):
         kwargs = {"log": EngineLog(self.logger), "notify": self._toasts(self._notifier(source)),
-                  "language": l10n.current(), "engine_state": self.engine_state,
-                  "home_key": desktop.record_home_key(source.home),
-                  "home_lock": self._holds_desktop_home,
+                  "language": l10n.current(), "engine_state": compatibility,
+                  "home_key": key, "primary_home": primary,
+                  "home_lock": held,
                   # v0.6.11: asked only while Wait for an internet connection is on (power.py).
                   "connectivity": network.internet}
         kwargs["dispatch_lock"] = dispatch_lock if dispatch_lock is not None else self.dispatch_lock
@@ -167,11 +173,18 @@ class App(WatchLoop, PlugNotices):
         kwargs["open_store"] = self.worker_store
         # v0.6.16-beta.3: the words for this time a person added in the Dashboard, beside the state (oncewords.py).
         kwargs["once_words"] = oncewords.OnceWords.of(self.paths)
-        engine = Engine(store, source, self.backend(), plug=self.plug, options=Engine.WATCHER_OPTIONS, **kwargs)
+        engine = Engine(store, source, backend, plug=self.plug, options=Engine.WATCHER_OPTIONS, **kwargs)
         engine.apply_policy(self._stored, self.managed)
         self._observe_only(engine)
         self._managed_pause(engine)
         return engine
+
+    def extra_homes(self):
+        if self.plug.null:
+            return None
+        if getattr(self, "_extra_homes", None) is None:
+            self._extra_homes = ExtraHomes(self)
+        return self._extra_homes
 
     def worker_store(self) -> Store:
         """A connection of its own to the watcher's state, for one worker's launch guard (engine/launches.py): the

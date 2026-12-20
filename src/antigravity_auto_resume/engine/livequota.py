@@ -32,14 +32,16 @@ class LiveQuotaMixin:
             return self._live_usage(row, live, early=True)
         if live is not None and pool is not None and self._told_lifted(row)[0] == pool:
             return self._live_usage(row, live)
-        whole = forced or relaxed == "capacity"
+        requires_live = getattr(self.backend, "requires_live_quota", False) is True
+        whole = forced or relaxed == "capacity" or requires_live
         found = pools.pool_usage(self.usage(), pool, live_only=whole or row.get("category") != failures.USAGE_LIMIT)
         if live is None:
             return found
         if found.get("available") is False and found.get("reason") == "quota_stop_reset" and self._lifted_early(pool):
             return self._live_usage(row, live)
         # The standard edition's own fallback stays; a send the plug brought forward needs both windows read.
-        return self._live_usage(row, live) if whole and found.get("available") is True else found
+        return (self._live_usage(row, live, binding_only=requires_live and not forced and relaxed != "capacity")
+                if whole and found.get("available") is True else found)
 
     def _told_lifted(self, record) -> tuple:
         """(the pool, when) of a record of the plug's whose limit the plug saw lift before its reset
@@ -78,7 +80,7 @@ class LiveQuotaMixin:
                    ladder.EARLY_WINDOW if getattr(self.backend, "live_quota", None) is None else ladder.EARLY_LANDED)
         return 0 <= now - self._early_at < longest
 
-    def _live_usage(self, row, live, early=False) -> dict:
+    def _live_usage(self, row, live, early=False, binding_only=False) -> dict:
         """What the live reading alone says of `row`'s pool: available only with quota left in both of its windows, read
         since the pool's newest stop. An early look takes none from before its window opened - two looks are two
         readings - and since a reading is taken in the background, its window stays open until its own has come."""
@@ -96,9 +98,11 @@ class LiveQuotaMixin:
         stopped = self._newest_stop(pool)
         if stopped is not None and now - age < stopped:
             return dict(UNKNOWN)
-        if pools.complete_pool(reading, pool):
-            return {"available": True, "reset_at": None, "pool": pool, "reason": pools.LIVE_READING}
         entry = reading.get(pool) if isinstance(reading, dict) else None
+        positive = (isinstance(entry, dict) and entry.get("available") is True
+                    if binding_only else pools.complete_pool(reading, pool))
+        if positive:
+            return {"available": True, "reset_at": None, "pool": pool, "reason": pools.LIVE_READING}
         if isinstance(entry, dict) and entry.get("available") is False:
             return {"available": False, "reset_at": entry.get("reset_at"), "pool": pool, "reason": pools.LIVE_READING}
         return dict(UNKNOWN)

@@ -61,7 +61,7 @@ class ClaimsMixin:
 
     # --------------------------------------------------------------- claiming
     @contextmanager
-    def submission_guard(self, interruption_id: str):
+    def submission_guard(self, interruption_id: str, *, ledger=None, carried=frozenset(), home_held=None):
         """Serialize final consent with the queue process launch, and only launch. Cancel, Pause and
         thread-disable use the same SQLite write lock: once one of those commits, a later launch cannot
         use its old consent. The transport releases this before waiting for a receipt."""
@@ -76,6 +76,12 @@ class ClaimsMixin:
                 and not row["cancel_requested"] and row["hold"] is None
                 and settings["enabled"] and not settings["observe_only"]
                 and self._thread_enabled(connection, row["thread_id"]))
+            if permitted and carried:
+                ledger = guard(ledger)
+                permitted = not ledger.null and not self._ledger_holds(
+                    connection, ledger, dict(row, phase="launch"), row["submitted_at"], carried)
+            if permitted and home_held is not None:
+                permitted = home_held() is True
             yield permitted
 
     def reserve(self, interruption_id: str, now: float, **options) -> bool:

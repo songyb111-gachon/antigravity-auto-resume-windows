@@ -461,14 +461,18 @@ class ActionsMixin:
         with self._open() as store:
             record = self._bound_record(store, key, thread)
         desktop_key = desktop.record_home_key(source.home) if isinstance(source, AntigravitySource) else None
-        seen = {}
+        seen, extra = {}, {}
 
         def project_of(row):
-            if desktop_key is not None and row.get("home_key") != desktop_key:
-                return None
-            mark = (row.get("home_key") or "", row["thread_id"])
+            home = row.get("home_key") or ""
+            reader = source
+            if desktop_key is not None and home != desktop_key:
+                if home not in extra:
+                    extra[home] = self.plug.source_for_home(source.home, home)
+                reader = extra[home]
+            mark = (home, row["thread_id"])
             if mark not in seen:
-                seen[mark] = self._project_of(source, row["thread_id"])
+                seen[mark] = self._project_of(reader, row["thread_id"])
             return seen[mark]
         project = project_of(record)
         if project is None:

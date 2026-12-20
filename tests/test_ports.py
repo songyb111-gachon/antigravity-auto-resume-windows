@@ -123,7 +123,7 @@ ENGINE_TO_STORE = {
 ENGINE_TO_BACKEND = {"app_identity", "delete_queue", "holder", "loaded", "send", "usage",
                      # v0.1.2: `agy usage`'s own reading with its age, without a stop's reset beside it - for a look the
                      # edition's plug asks for before that reset (engine/livequota.py), with getattr and a default.
-                     "live_quota",
+                     "live_quota", "requires_live_quota",  # extra backend requires a current positive reading
                      # v0.1.2: whether the relay that runs takes a record of the plug's (engine/recordchannel.py), with getattr.
                      "takes_records",
                      # 2026-12-12: what Antigravity's relay backend declares of itself - that its send is bound to the
@@ -211,7 +211,7 @@ STORE_TO_LEDGER = {"claim_ledger_checked", "null", "wants"}
 # `start_held` (v0.6.16-beta.3, issue #31): why the start route just asked named none, for the line
 # the start with Codex writes - asked only after DEFER at P9, and not a point.
 # v0.6.20: and whether it answers for tasks a person picked (P21), before the power action is armed for them.
-CONTROL_TO_PLUG = {"conversation_off", "start_held", "start_route", "surface", "wants"}
+CONTROL_TO_PLUG = {"conversation_off", "start_held", "start_route", "surface", "wants", "source_for_home"}
 # What the one layer a front end calls asks of the state: what to show, and the four things a
 # person can ask for - pause, cancel, retry now, give the attempts back.
 CONTROL_TO_STORE = {

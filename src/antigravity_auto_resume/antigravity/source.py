@@ -372,7 +372,8 @@ class AntigravitySource:
         classify = self._effective_classifier(classifier)
         found = []
         for conv in self.conversations(include_subagents=include_subagents):
-            if conv.get("killed"):
+            if conv.get("killed") or any(exclude(conv["conversation_id"])
+                                          for exclude in getattr(self, "extra_home_excludes", ())):
                 continue
             conversation_id = conv["conversation_id"]
             try:
@@ -843,6 +844,8 @@ class AntigravitySource:
         or transcript behind the latest user input cannot authorize the send. A conversation stopped at a usage limit
         takes none before the reset its stop gave, but where that limit was seen to lift since the stop, at `lifted`.
         """
+        if any(exclude(thread) for exclude in getattr(self, "extra_home_excludes", ())):
+            return None
         summary = self._conversation_row(thread)
         parsed = self.read_conversation(thread)
         if (not self._projection_agrees(summary, parsed) or marker in parsed["markers"]
@@ -976,7 +979,8 @@ class AntigravitySource:
         except (OSError, ValueError, RuntimeError):
             return unknown
         try:
-            summaries = self.conversations(include_subagents=True)
+            rows = history.list_conversations(self.home, include_subagents=True, ownership=True)
+            summaries = [row for row in rows if row.get("source") != "CORTEX_TRAJECTORY_SOURCE_CLI"]
         except (OSError, sqlite3.Error, ValueError, RuntimeError):
             return unknown
         by_id = {row["conversation_id"]: row for row in summaries}
