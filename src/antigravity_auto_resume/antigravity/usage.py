@@ -30,8 +30,10 @@ def ai_credits_spend_prevented() -> tuple[bool, str]:
     The credit setting cannot be read locally (A-M9), so safety does not rest on it: a pool never reads `available`
     while the reset written in its newest quota stop is still ahead, and otherwise only where a live reading says
     every bucket of it that binds has quota left, or, with no reading, once that stop's reset has passed
-    (`probe_usage`). `domain.pools.pool_ready` opens a recovery only for that exact pool when it is `available`. The
-    continuation then draws on quota. With credit overages on, Antigravity does not stop at all, so nothing waits.
+    (`probe_usage`). Only a temporary error from after that stop is answered by the live reading of both windows before
+    that reset (engine/livequota.py). `domain.pools.pool_ready` opens a recovery only for that exact pool when it is
+    `available`. The continuation then draws on quota. With credit overages on, Antigravity does not stop at all, so
+    nothing waits.
     """
     return (True, AFTER_RESET_REASON)
 

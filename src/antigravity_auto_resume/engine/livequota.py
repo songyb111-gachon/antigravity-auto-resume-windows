@@ -1,10 +1,12 @@
 """What usage says of one recovery's own quota pool, and when only the live reading may say it.
 
 Antigravity counts two quotas apart - Gemini's, and the one Claude and GPT share - so a reading is taken for the pool a
-record is blocked by (`usage_for`). A pool's newest stop holds it until the reset that stop gave: the rule every recovery
-of the standard edition keeps. v0.1.2 adds the two cases in which the advanced edition's plug may look past it, both off
-unless turned on there, and both on the live reading of the whole pool alone (`_live_usage`): a send the plug brought
-forward (a person's Send now, a capacity retry), and a look before the reset (EARLY, engine/relaxed.py).
+record is blocked by (`usage_for`). A pool's newest stop holds it until the reset that stop gave: the rule every stop at a
+usage limit keeps in the standard edition. A temporary error from after that stop is continued as v0.6.26 continued it, on
+the live reading of the whole pool alone (`_live_usage`; the maintainer, 2026-12-13): work went on there, so a person may
+have used a banked reset, or the limit have been lifted for everyone. v0.1.2 adds two cases in which the advanced edition's
+plug may look past the reset, both off unless turned on there and both on that reading too: a send the plug brought forward
+(a person's Send now, a capacity retry), and a look before the reset (EARLY, engine/relaxed.py).
 """
 from __future__ import annotations
 
@@ -38,7 +40,8 @@ class LiveQuotaMixin:
         found = pools.pool_usage(self.usage(), pool, live_only=whole or row.get("category") != failures.USAGE_LIMIT)
         if live is None:
             return found
-        if found.get("available") is False and found.get("reason") == "quota_stop_reset" and self._lifted_early(pool):
+        if (found.get("available") is False and found.get("reason") == "quota_stop_reset"
+                and (self._lifted_early(pool) or self._failed_since_stop(row, pool))):
             return self._live_usage(row, live)
         if found.get("available") is not True:
             return found
@@ -100,6 +103,12 @@ class LiveQuotaMixin:
             return False
         lifted, stopped = self._lifted.get(pool), self._newest_stop(pool)
         return lifted is not None and stopped is not None and stopped < lifted
+
+    def _failed_since_stop(self, row, pool) -> bool:
+        """Whether `row` is no usage limit's and its turn failed after the newest quota stop of `pool`."""
+        stopped, failed = self._newest_stop(pool), row.get("completed_at")
+        return (row.get("category") != failures.USAGE_LIMIT and stopped is not None
+                and type(failed) in (int, float) and failed > stopped)
 
     def _newest_stop(self, pool):
         """When the newest quota stop of `pool` was, as the usage reading says it, or None."""
