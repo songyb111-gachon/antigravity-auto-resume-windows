@@ -168,15 +168,13 @@ class KeptApartTests(unittest.TestCase):
 
     def test_the_refresh_still_knows_one_address_and_it_is_the_registrys(self):
         """The standard edition's one address is the Antigravity Desktop compatibility data (removed with the Codex
-        registry in runtime step 7b, restored for the Desktop on the maintainer's word of 2026-12-14), and from v0.6.20
-        the advanced edition's own measurement data beside it, which an advanced installation alone asks for
-        (tests/test_compat_bootstrap_advanced.py): neither is the counts."""
+        registry in runtime step 7b, restored for the Desktop on the maintainer's word of 2026-12-14). The advanced
+        edition asks for nothing beside it: Codex's measurement data went with Codex
+        (tests/test_compat_bootstrap_advanced.py). The address is not the counts'."""
         script = (ROOT / "scripts" / "bootstrap.ps1").read_text(encoding="utf-8")
         addresses = re.findall(r"https://raw\.githubusercontent\.com/[^\s'\"]+", script)
         self.assertEqual(addresses, ["https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/"
-                                     "main/src/antigravity_auto_resume/data/antigravity_compat.json",
-                                     "https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/"
-                                     "main/advanced/compat/codex_compat_advanced.json"])
+                                     "main/src/antigravity_auto_resume/data/antigravity_compat.json"])
         self.assertNotIn("reported.json", script)
         self.assertNotIn("evidence/community", script)
 

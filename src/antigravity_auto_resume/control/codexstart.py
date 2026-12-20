@@ -167,6 +167,11 @@ def _process_there(pid) -> bool:
         return False
 
 
+def detached_only(route) -> bool:
+    """Whether the route a plug named at P9 asks that core start the watcher itself, and only apart from this job."""
+    return route is not DEFER and getattr(route, "detached_only", False) is True
+
+
 def _automatic_start_held(self):
     """A deliberate stop is respected for the current Antigravity lifetime."""
     if self.managed().disable_auto_resume:
@@ -316,7 +321,7 @@ class CodexStartMixin:
             return "not started: the watcher could not be asked"
         if windows.install_in_progress() is not False:
             return "not started: an installation is in progress"
-        if route is not DEFER and getattr(route, "detached_only", False):
+        if detached_only(route):
             held = _automatic_start_held(self)
             if held:
                 return "not started: automatic start held (%s)" % held
@@ -351,8 +356,7 @@ class CodexStartMixin:
             process = self._launch_watcher(windows.CREATE_BREAKAWAY_FROM_JOB if breakaway else 0,
                                            launcher_only=True, on_its_own=True)
         except OSError:
-            if not breakaway or (route is not DEFER and getattr(route, "detached_only", False)
-                                 and ends_with_job(context) is not False):
+            if not breakaway or (detached_only(route) and ends_with_job(context) is not False):
                 raise
             # The job refused to let it go after all; a watcher inside it is still a watcher.
             process = self._launch_watcher(0, launcher_only=True, on_its_own=True)

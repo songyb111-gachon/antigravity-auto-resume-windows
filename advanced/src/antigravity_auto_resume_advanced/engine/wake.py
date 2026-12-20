@@ -1,8 +1,14 @@
 # ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
-"""Wake this PC before the earliest waiting usage-limit recovery.
+"""Wake this PC before the earliest time something waits for (wake_for_reset).
 
-The timer belongs to the watcher process and never changes Windows settings.
-A move in a waiting record's due time moves the timer on the next tick.
+Once a tick (P8, an errand run last) the earliest of these, less the lead a person chose, is what a waitable timer of the
+watcher's own is set for; it moves with that time, and goes when nothing waits, when the time has come, when Windows does
+not allow wake timers, and when recovery is paused or the capability is turned off. It never changes a Windows setting:
+* core's waiting usage-limit records (`earliest_due`): each one's schedule, its reset or a person's postponement,
+  whichever is last, and none held for a person;
+* the capabilities it stands beside, so that both keep their promise: the reset actions' pending rules that know when
+  they act (`due_at`), the reset a held usage window waits for (usage_pause), and while Start the 5-hour window early
+  stands on, its next occasion (engine/anchor.next_due). One that is off or not offered has none of these.
 """
 from __future__ import annotations
 
@@ -23,6 +29,8 @@ STALE = 180
 ASK_EVERY = 60
 # Core's waiting states, and the category a usage-limit record is in.
 USAGE_LIMIT = "usage_limit"
+# Start the 5-hour window early, whose occasions it wakes for too (v0.6.20).
+ANCHOR = "window_anchor"
 
 
 def _number(value):
@@ -108,7 +116,37 @@ class WakeForReset:
 
     def earliest(self, view):
         """The earliest time something waits for that is still to come, in Unix seconds, or None."""
-        return earliest_due(view, self._scoped.now())
+        now = self._scoped.now()
+        found = [earliest_due(view, now)]
+        for rule in self._scoped.resets.reset_rules():
+            found.append(_number(rule.get("due_at")))
+        for row in self._scoped.meter.rows().values():
+            held = row.get("paused_reset_at")
+            if held is not None and held == row.get("reset_at"):
+                found.append(_number(held))
+        found.append(_number(self._anchor_due(now)))
+        return min((at for at in found if at is not None and at > now), default=None)
+
+    def _anchor_due(self, now):
+        """window_anchor's next occasion while it stands on (engine/anchor.next_due), or None: off, or unreadable - and
+        the next look of an occasion it holds open, a full weekly window's reset among them, which the stamps of what is
+        done alone do not show (ANCHOR_NEXT_LOOK): the earlier of the two still ahead."""
+        scoped = self._scoped
+        try:
+            if scoped.armed(ANCHOR) is not True:
+                return None
+            from .anchor import next_due
+            found = [next_due(scoped.options_of(ANCHOR), now, scoped.stamped_of(ANCHOR, OptionKey.ANCHOR_SLOT_DONE),
+                              scoped.stamped_of(ANCHOR, OptionKey.ANCHOR_SEEN_RESET),
+                              scoped.stamped_of(ANCHOR, OptionKey.ANCHOR_RESET_DONE))]
+        except Exception:                              # noqa: BLE001
+            return None
+        try:
+            found.append(scoped.stamped_of(ANCHOR, OptionKey.ANCHOR_NEXT_LOOK))
+        except Exception:                              # noqa: BLE001
+            pass
+        ahead = [at for at in found if isinstance(at, (int, float)) and not isinstance(at, bool) and at > now]
+        return min(ahead) if ahead else None
 
     def lead(self) -> int:
         value = (self._scoped.options() or {}).get(OptionKey.WAKE_LEAD_MINUTES, DEFAULT_LEAD)

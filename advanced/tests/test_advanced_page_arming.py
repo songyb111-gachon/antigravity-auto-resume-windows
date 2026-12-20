@@ -567,7 +567,7 @@ class PageTests(PageCase):
         result, _ = self.of("scenario_declined")
         self.assertEqual(len(result["asked"]), 2)
         self.assertEqual(sent(result, "advanced-arm"), [])
-        self.assertTrue(result["asked"][1].startswith("„%s“ erst beobachten?" % "Mit Codex starten"), result["asked"][1])
+        self.assertTrue(result["asked"][1].startswith("„%s“ erst beobachten?" % "Mit Antigravity starten"), result["asked"][1])
 
     def test_a_confirmation_that_went_stale_is_read_again_and_asked_again(self):
         result, expected = self.of("scenario_changed")

@@ -30,7 +30,7 @@ class StatementTests(unittest.TestCase):
         found = catalogs()
         self.assertEqual(len(found), 22)
         english = found["en"]
-        self.assertIn("reaches the percentage you set for a warning (85% by default,", english["statement.usage_meter.does"])
+        self.assertIn("at the threshold you set (85% by default,", english["statement.usage_meter.does"])
         self.assertIn("reaches the wrap-up percentage you set (90% by default,", english["statement.usage_wrap_up.does"])
         self.assertIn("reaches the stop percentage you set (97% by default,", english["statement.usage_pause.does"])
         self.assertIn("reaches its stop percentage", english["page.pause_limits"])

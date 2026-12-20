@@ -35,7 +35,8 @@ class NoticeKindTests(unittest.TestCase):
     def test_the_product_registers_only_offered_notice_kinds(self):
         from antigravity_auto_resume_advanced.registry import REGISTRY
         advanced.create(self.paths)
-        expected = ("update_offered",) if REGISTRY.get("idle_update_check") is not None else ()
+        expected = ("near_limit",) if REGISTRY.get("usage_meter") is not None else ()
+        expected += ("update_offered",) if REGISTRY.get("idle_update_check") is not None else ()
         expected += ("restart_gave_up",)
         if REGISTRY.get("python_choice") is not None:
             expected += ("python_returned",)
