@@ -15,11 +15,13 @@ from __future__ import annotations
 
 from ..engine import fleet
 from ..vocabulary import ArmingState, OptionKey, Refusal, WordingKey
-from .resets import _refused, _stale, _standing
+from .asked import _refused, _stale, _standing
 
 
 def view(runtime, *, now=None) -> dict:
     """advanced-fleet: {"state", "alias", "folder", "stand", "peers": [...], "ignored", "generation"}."""
+    if runtime.registry.get(fleet.CAPABILITY) is None:
+        return _refused(Refusal.UNKNOWN_CAPABILITY)
     try:
         state = runtime.states(fresh=True).get(fleet.CAPABILITY, ArmingState.OFF)
         words = runtime.state.wordings(fleet.CAPABILITY)
@@ -41,6 +43,8 @@ def view(runtime, *, now=None) -> dict:
 def save(runtime, alias, folder, generation) -> dict:
     """advanced-fleet-save: the alias and the folder kept, each as they must be: WORDING_INVALID with the `problem` word
     otherwise. The watcher is asked to write afresh at its next tick, and a rename takes the old file with it."""
+    if runtime.registry.get(fleet.CAPABILITY) is None:
+        return _refused(Refusal.UNKNOWN_CAPABILITY)
     if _stale(runtime, generation):
         return _refused(Refusal.STALE_GENERATION, runtime)
     if not _standing(runtime, fleet.CAPABILITY):
@@ -71,7 +75,8 @@ def save(runtime, alias, folder, generation) -> dict:
         return _refused(Refusal.STATE_UNAVAILABLE, runtime)
     if was_alias and was_alias != alias and was_folder == folder and fleet.alias_valid(was_alias):
         try:
-            fleet.bounded(lambda: fleet.remove_old_name(folder, was_alias))
+            fleet.bounded(lambda: fleet.remove_old_name(folder, was_alias)
+                          if fleet.folder_problem(folder, runtime.paths) is None else False)
         except TimeoutError:
             pass                                    # left there: the share did not answer in time
     return view(runtime)
