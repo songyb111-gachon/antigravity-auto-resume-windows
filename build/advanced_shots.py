@@ -138,12 +138,15 @@ NEEDS = {
 }
 
 # Every capability the seed turns on ("armed") or watches ("shadow"), in this order; and each seed variant's own: the
-# capabilities it adds and the five-hour window's use it reads (None: the stills' reading).
+# capabilities it adds, the five-hour window's use it reads (None: the stills' reading), and whether the page lists what
+# this edition offers (registry.offered_registry: what a person sees, and what a picture in the documents has to show) or
+# every definition kept from v0.6.26, for the pictures of capabilities that are not offered yet.
 BASE_TURNED = (("compat_report", "armed"), ("reset_message", "armed"), ("reset_credit", "armed"),
                ("prompt_queue", "armed"), ("send_now", "armed"), ("capacity_retry", "armed"),
                ("structured_rules", "armed"), ("unknown_failure_budget", "watched"), ("early_reset", "watched"))
-VARIANTS = {"base": {"turned": (), "five_hour": None},
-            "near_limit": {"turned": (("usage_meter", "armed"), ("usage_pause", "armed")), "five_hour": 96}}
+VARIANTS = {"base": {"turned": (), "five_hour": None, "offered": False},
+            "near_limit": {"turned": (("usage_meter", "armed"), ("usage_pause", "armed")), "five_hour": 96,
+                           "offered": True}}
 # The seed's words (before-after.md B.20, B.21): the reset message for example-project, the queued messages for
 # example-service - one after the turn now running, one every day at 09:00, thirty times at most.
 RESET_WORDS = "Run the tests again, then carry on with the release notes."
@@ -281,21 +284,29 @@ def generation(surface) -> int:
 
 
 def seed(surface, runtime, variant: str) -> None:
-    """The advanced edition's records every advanced picture shows, written through its own bridge and state."""
+    """The advanced edition's records every advanced picture shows, written through its own bridge and state. A list of
+    what this edition offers is seeded with what that list holds, and nothing else."""
     import make_screenshots as shots
     now = shots.ENVELOPE_NOW
+    offered = VARIANTS[variant]["offered"]
+    held = {definition.id for definition in runtime.registry}
     for capability, state in BASE_TURNED + VARIANTS[variant]["turned"]:
-        turn(surface, capability, state)
-    ask_ok(surface, "advanced-reset-add", {"kind": "message", "bucket": "codex", "minutes": 300, "ordinal": 1,
+        if capability in held or not offered:
+            turn(surface, capability, state)
+    ask_ok(surface, "advanced-reset-add", {"kind": "message", "bucket": "gemini" if offered else "codex",
+                                           "minutes": 300, "ordinal": 1,
                                            "thread_id": shots.WINDOW_THREADS[0], "words": RESET_WORDS,
                                            "generation": generation(surface)})
-    ask_ok(surface, "advanced-reset-add", {"kind": "credit", "bucket": "codex", "minutes": 300, "ordinal": 1,
-                                           "repeat": False, "ask_first": True, "generation": generation(surface)})
+    if not offered:
+        ask_ok(surface, "advanced-reset-add", {"kind": "credit", "bucket": "codex", "minutes": 300, "ordinal": 1,
+                                               "repeat": False, "ask_first": True, "generation": generation(surface)})
     ask_ok(surface, "advanced-prompt-add", {"thread_id": shots.WINDOW_THREADS[1], "words": AFTER_TURN_WORDS,
                                             "trigger": "after_turn", "generation": generation(surface)})
     ask_ok(surface, "advanced-prompt-add", {"thread_id": shots.WINDOW_THREADS[1], "words": DAILY_WORDS,
                                             "trigger": "recurring", "at": int(now) + DAILY_AT, "every": "day",
                                             "occurrences": DAILY_TIMES, "generation": generation(surface)})
+    if offered:
+        return
     ask_ok(surface, "advanced-rule-add", dict(RULE, generation=generation(surface)))
     state = runtime.state
     for index, sample in enumerate(SAMPLES):
@@ -347,10 +358,10 @@ def advanced_installation(workspace: Path, variant: str = "base"):
         stack.enter_context(mock.patch.object(document, "windows_version", return_value=WINDOWS))
         paths = core.paths
         seed_engine_line(paths)
-        # The pictures show every definition kept from v0.6.26, not only those this edition offers yet (registry.REGISTRY).
-        kept = registry.Registry(registry.DEFINITIONS + registry.offered(MEASURED) + registry.on_an_installation())
-        made = plug.AdvancedPlug(paths, registry=kept, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,
-                                 view=lambda: arming._view_of(paths))
+        listed = {} if VARIANTS[variant]["offered"] else {"registry": registry.Registry(     # {}: the product's own list
+            registry.DEFINITIONS + registry.offered(MEASURED) + registry.on_an_installation())}
+        made = plug.AdvancedPlug(paths, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,
+                                 view=lambda: arming._view_of(paths), **listed)
         stack.callback(lambda: made._runtime is not None and made._runtime.state.close())
         surface = control.Control(paths, plug=made)
         seed(surface, made.runtime, variant)
@@ -473,8 +484,15 @@ def read_answers(edition: str, variant: str, locale: str, report: bool = False) 
                     os.environ.pop(l10n.ENV_LANG, None)
                 else:
                     os.environ[l10n.ENV_LANG] = previous
-            failed = [command for command, _argument, reply in out if not reply.get("ok")
-                      or (isinstance(reply.get("result"), dict) and reply["result"].get("done") is False)]
+            # The page asks for the rules, the samples and the kept conversations whichever capabilities are offered. A
+            # command this edition does not serve (surfaces.DESKTOP_COMMANDS) is unknown to it: the product's own answer.
+            unserved = set()
+            if edition == "advanced" and VARIANTS[variant]["offered"]:
+                from antigravity_auto_resume_advanced.surfaces import DESKTOP_COMMANDS
+                unserved = {command for command, _argument, reply in out if command.startswith("advanced-")
+                            and command not in DESKTOP_COMMANDS and reply.get("error") == "unknown command"}
+            failed = [command for command, _argument, reply in out if command not in unserved and (not reply.get("ok")
+                      or (isinstance(reply.get("result"), dict) and reply["result"].get("done") is False))]
             if failed:
                 raise RuntimeError("the pinned installation could not answer %s" % failed)
             envelope = "\n".join(json.dumps({"command": command, "argument": argument,

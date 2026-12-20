@@ -209,6 +209,23 @@ class JobTests(unittest.TestCase):
         self.assertNotIn(int(each.custom[1]), option["choices"], "a number of its own, beside the presets")
         self.assertIn("warn_weekly", [option["key"] for option in meter["options"]], "both windows")
 
+    def test_a_picture_for_the_documents_lists_what_this_edition_offers_and_names_nothing_of_codex(self):
+        """Fails with every definition kept from v0.6.26 on the page: it then lists what nobody can turn on here."""
+        from antigravity_auto_resume_advanced import registry, statement
+        for name in ("P7-after", "P8"):
+            each = shots_made.shot(name)
+            for locale in shots_made.LOCALES:
+                with self.subTest(name, locale=locale):
+                    read, _envelope = shots_made.read_answers("advanced", each.variant, locale)
+                    listing = [reply["result"] for command, _argument, reply in read if command == "advanced-list"][0]
+                    self.assertEqual({item["id"] for item in listing["capabilities"]},
+                                     {definition.id for definition in registry.offered_registry()}
+                                     | {definition.id for definition in registry.on_an_installation(ROOT / "nowhere")})
+                    words = [reply["result"]["words"] for command, _argument, reply in read
+                             if command == "advanced-words"][0]
+                    names = [words[statement.name_key(item["id"])] for item in listing["capabilities"]]
+                    self.assertEqual([name for name in names if not name or "codex" in name.lower()], [])
+
     def test_p7_s_status_card_says_the_five_hour_window_at_96_and_the_recoveries_waiting(self):
         """The P7 decision (STOP-NOTES): the reason the Overview's status card shows near a limit is the window's own -
         the recoveries waiting under "Waiting" and the usage line with the five-hour window at 96 % and its reset -
