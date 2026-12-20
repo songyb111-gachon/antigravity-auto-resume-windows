@@ -657,7 +657,7 @@ folder alone.
 
 **What each does, once it is on.**
 
-**What reaches a conversation.** A recovery brought forward (*Send now*, *Short retries when the service is at capacity*,
+**What reaches a conversation.** A recovery brought forward (*Send now*, *Short retries when Antigravity is at capacity*,
 *Notice a usage limit that lifts early*) is the standard continuation, with its marker: one claim, the last look before the
 send, and the relay inside Antigravity. Each passes only the waits its statement names - never consent, a pause, quiet
 hours, an administrator's limit or the usage check - and only on a reading of `agy`'s that shows quota left in both windows of that

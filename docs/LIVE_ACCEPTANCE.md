@@ -728,7 +728,7 @@ later final release is published on `releases/latest`, pause recovery on an inst
 and accept the offered release. *A pass:* the check names the new release, verifies its
 archive before extracting, installs it, and keeps recovery paused.
 
-The advanced edition has no checklist yet: it is written with the advanced edition, planned for v0.1.2 ([roadmap](ROADMAP.md)).
+The advanced edition's own checks are in [its checklist](#the-012-advanced-edition-checklist).
 
 #### A-M8 · agy on Windows
 
@@ -747,6 +747,136 @@ The advanced edition has no checklist yet: it is written with the advanced editi
 - **Record** — The probe writes `docs/evidence/live/measurement-am8.json`. The executable
   path, digest, and captured streams stay out of the record. Re-run the probe after
   correcting a blocked step.
+
+## The 0.1.2 advanced edition checklist
+
+0.1.2 is the first release with the advanced edition. The steps above are the standard
+edition's acceptance; they hold for the advanced edition too while nothing in it is turned
+on. The checks below are what the advanced edition asks besides. The validator knows none of
+them, so each result is written in the Result column here, in plain machine words, with the
+date, the Antigravity Desktop version and the Windows build. Until a check is run its result
+says *not run*; one that could not be reached honestly says *not reached* and why, and is
+never written as a pass.
+
+Everything above still holds: a throwaway conversation only, AI credit overages OFF
+(`Never`), no usage limit manufactured, no state edited, every click a person's, and no id,
+path or text a conversation held written anywhere. Four of the checks send a message of
+yours into the throwaway conversation, and each costs one short turn; they say so. Between
+step 13 and step 14, change the installation step 13 left to the advanced edition, make the
+checks, and change it back before step 14, so that steps 14 and 15 run on the standard
+edition as written.
+
+**Turning a capability on.** In the Dashboard, open **Advanced features** and choose the
+capability. Read its statement and every warning it shows, since turning it on says you did,
+then choose **Turn on** and answer yes. **Turn off** on the same capability, or **Turn every
+advanced feature off**, turns it off. A capability that turned itself off says so under its
+state, with the reason.
+
+| Check | Costs a turn | Result |
+| --- | --- | --- |
+| The edition change, standard to advanced and back | no | not run |
+| An installed 0.1.1 choosing the advanced edition in *Install another version...* (after publication) | no | not run |
+| With nothing turned on, it is the standard edition | no | not run |
+| Start with Antigravity | no | not run |
+| Restart the watcher if it stops unexpectedly | no | not run |
+| Usage meter, against Antigravity's own numbers | no | not run |
+| Queue messages for later | 1 or 2 | not run |
+| Send your own message when a limit resets | 1 | not run |
+| Stop near a limit, with a recovery waiting | no | not run |
+| Two that meet: a queued message and a waiting recovery in one conversation | 1 more | not run |
+| Send now, on a recovery that waits for a reset | no | not run |
+| Notice a usage limit that lifts early | no | not run |
+| Short retries when Antigravity is at capacity | no | not run |
+| Recover `agy` CLI conversations: found, listed, and nothing sent | no | not run |
+| Wake this PC for a reset | no | not run |
+| Sleep or shut down after tasks you pick | 1 | not run |
+| Send notices to your phone or inbox | no | not run |
+| Check for updates once a week, and another Python version | no | not run |
+
+**The edition change.** Run the advanced setup program over the standard installation. It says
+the edition changes before anything moves and asks; answer yes. Look at Settings and Pending.
+Later, run the standard setup program over it the same way. *A pass:* each way the change is
+said and asked before anything moves; settings, the pause and the waiting recoveries are what
+they were; the window names the advanced edition with every capability off; after the change
+back the **Advanced features** page is gone.
+
+**0.1.1 choosing the advanced edition.** Once 0.1.2 is published: on an installed 0.1.1, press
+**Install another version...** on Diagnostics and pick 0.1.2, advanced edition. It is 0.1.1's
+own installer that downloads, checks and installs it. *A pass:* the list shows both editions
+of 0.1.2, it says what it checked the archive against, and the result is the edition change
+above.
+
+**With nothing turned on.** Leave the watcher running for ten minutes. *A pass:* no notice, no
+send and no `agy` that the standard edition would not have made, and the Dashboard's other
+pages read as they did.
+
+**Start with Antigravity.** Turn it on, stop the watcher from its icon, close Antigravity
+completely and open it again; then close Antigravity once more. *A pass:* the watcher starts
+within a minute of Antigravity opening and still runs after it closes. With the capability off
+the same steps start no watcher.
+
+**Restart the watcher.** Turn it on, and end the watcher's `pythonw.exe` in Task Manager (the
+one under this installation's `runtime`). *A pass:* it runs again within about ten seconds.
+Stop it from its icon: it stays stopped.
+
+**Usage meter.** Turn it on and wait for the first reading. *A pass:* the icon's tooltip and
+popup show the Gemini pool and the one Claude and GPT share, each with its two windows, within
+a few percent of what Antigravity's own usage page shows at the same moment, with the same
+reset times.
+
+**Queue messages for later.** Costs a turn for each message. In the throwaway conversation
+start a turn that takes about a minute, and while it runs queue a short message *after the turn
+now running*; queue a second one for a time five minutes on. *A pass:* nothing arrives while
+the turn runs; each message arrives once, exactly as written, with the marker under it; the
+card says each was sent; a message taken back before its time never arrives.
+
+**Your own message at a reset.** Costs one turn. With some of the five-hour window used, write
+a message for the next five-hour reset of that pool. *A pass:* it arrives once, after the reset
+the usage meter shows and not before it, exactly as written.
+
+**Stop near a limit.** Needs the usage meter, and a recovery that waits: an induced transient
+failure as step 4 describes is enough. Before its next try, set the five-hour stop percentage
+below what the meter shows for that pool. *A pass:* the recovery does not go and Pending says
+why; a message of your own goes all the same. Set the percentage back, and the recovery goes on
+by its schedule.
+
+**Two that meet.** Needs a recovery that waits, so it waits for a real stop. Queue a message in
+the same conversation. *A pass:* the recovery's continuation goes first, then the message,
+each once, and both cards say so while they wait.
+
+**Send now.** Needs a recovery that waits for a usage reset, so it waits for a real stop.
+Press **Send now...** on it. *A pass:* it says that it goes at the reset, and nothing is sent
+before that.
+
+**A limit that lifts early, and short retries at capacity.** Neither can be summoned. Where a
+limit did lift early (a banked reset used by you counts), *a pass* is that the waiting
+continuation went once, after two readings five minutes apart. Where Antigravity said it was at
+capacity, *a pass* is that the retries came at the card's spacing and ended in one
+continuation. Otherwise write *not reached*.
+
+**Recover `agy` CLI conversations.** Needs a CLI conversation that really stopped at a usage
+limit. *A pass:* with the capability on and its terminal closed, the stop is listed on Pending
+under the conversation's name and, while the card says that sending waits for a measurement,
+nothing is sent when the reset passes. Once a release sends, *a pass* is one continuation in
+that conversation, with the same model, and no AI credits used.
+
+**Wake this PC.** With a recovery or a message of yours waiting for a reset, and **Allow wake
+timers** on in Windows' power options, put the PC to sleep. *A pass:* it wakes shortly before
+the reset. Note whether Antigravity took the message at once, and whether the PC is one that
+sleeps the modern way: some of those do not wake, which is written as seen, not as a failure.
+
+**Sleep or shut down after tasks.** Costs one turn, and puts the PC to sleep: save your work.
+Start a turn in the throwaway conversation, pick it on the card with **Sleep**, and leave the
+PC alone. *A pass:* nothing happens while the turn runs; a notice with the time and **Don't
+sleep** comes after it ended; the PC sleeps when the time is up.
+
+**Notices.** Set up one service on **Send notices to your phone or inbox** and press **Send a
+test**. *A pass:* the test arrives; the next real notice you picked arrives with no
+conversation title or words in it; **Forget** removes what was saved.
+
+**The weekly check and another Python.** Turn each on, press its button once, and go back to
+the Python this program came with. *A pass:* the check says what **Check for updates** says;
+the watcher runs on the chosen version and, after going back, on its own.
 
 ## The power action's checklist
 

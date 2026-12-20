@@ -241,7 +241,7 @@ tool carries it on, instead of sending a continuation. It never creates a goal a
 what the goal says.
 **Where it stands.** Waits for a measurement: an Antigravity equivalent is not known.
 
-### Short retries when the service is at capacity
+### Short retries when Antigravity is at capacity
 
 **What it does.** When the service says it is at capacity, tries again sooner and more often than the
 standard edition does, for as long as you choose, on a budget of its own (it departs from A20).
