@@ -6,13 +6,13 @@ The courier is this product's own code, so it runs under pythonw.exe beside the 
 (startup.python_launcher, rule 12), `-c <BOOTSTRAP> <import roots> --home <home>`, and no console: CREATE_NO_WINDOW, and
 CREATE_SUSPENDED so it is in this process's one job object - made
 KILL_ON_JOB_CLOSE, its one handle never closed here - before it runs an instruction; then resumed. That is the chain
-codex/wmi_escape.py and report/github.py use, and it means the courier ends with the process that started it, however
+report/github.py uses, and it means the courier ends with the process that started it, however
 that process ends. One that cannot be put in the job is ended before it runs.
 
 The import roots are on the command line, not in PYTHONPATH: an installed copy runs the embeddable runtime, whose
 python3XX._pth makes it ignore the environment (sys.flags.ignore_environment), so a PYTHONPATH reached nothing there and
 every courier start from an installation failed on its first import (v0.6.22's live acceptance, F7). BOOTSTRAP is the
-two-line dispatcher codex/wmi_escape.py's helper runs: the roots onto sys.path, then the courier's own main. A constant;
+two-line dispatcher: the roots onto sys.path, then the courier's own main. A constant;
 what follows it is paths and this module's own words, never a person's text.
 
 `start` never waits: the watcher's tick goes on at once, whatever the courier does (E11). From the watcher it starts

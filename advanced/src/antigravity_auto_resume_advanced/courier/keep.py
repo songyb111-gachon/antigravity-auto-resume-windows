@@ -103,6 +103,16 @@ def begin_pairing(state, code, now) -> None:
                            "code_expires_at = excluded.code_expires_at", (digest(code), float(now + PAIR_SECONDS)))
 
 
+def reset_pairing(state) -> bool:
+    """A different bot has its own update sequence; discard the previous bot's unfinished pairing and offset."""
+    try:
+        with state._transaction() as connection:
+            connection.execute("DELETE FROM remote WHERE channel = 'telegram'")
+    except Exception:
+        return False
+    return True
+
+
 def pairing(state):
     """The `remote` row of telegram as a dict, or None."""
     with state._read() as connection:

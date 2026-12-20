@@ -131,6 +131,15 @@ class AdvancedCase(unittest.TestCase):
         self.addCleanup(made.state.close)
         return made
 
+    def offered_runtime(self):
+        """The product constructor on a scratch home with the policy and clock seams."""
+        from unittest.mock import patch
+        from antigravity_auto_resume_advanced import registry, runtime
+        with patch.object(runtime, "REGISTRY", registry.offered_registry(self.paths.home)):
+            made = runtime.create_runtime(self.paths, clock=lambda: self.now, policy=lambda: self.policy)
+        self.addCleanup(made.state.close)
+        return made
+
     def plug(self, *definitions) -> advanced.AdvancedPlug:
         made = advanced.AdvancedPlug(self.paths, **self.options(*definitions))
         self.addCleanup(lambda: made._runtime and made._runtime.state.close())
@@ -138,7 +147,7 @@ class AdvancedCase(unittest.TestCase):
 
     def arm(self, runtime, capability="test_wake", state="armed", **changes):
         request = dict(state=state, revision=runtime.registry.get(capability).revision,
-                       generation=runtime.state.meta()["generation"], acknowledged_version=ENGINE,
+                       generation=runtime.state.meta()["generation"], acknowledged_version=None if runtime._desktop else ENGINE,
                        actor="dashboard")
         request.update(changes)
         return runtime.arming.arm(capability, **request)

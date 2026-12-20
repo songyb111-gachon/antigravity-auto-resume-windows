@@ -123,8 +123,12 @@ def save(runtime, argument, *, secrets=None, start=None) -> dict:
         elif channel == "telegram" and argument.get("pair") is True:
             return _pair(runtime, secrets, start)
         elif channel == "telegram":
-            secrets.write(PUSH, "telegram_token", checked_token(argument.get("token"), shape=TELEGRAM_TOKEN))
-            secrets.delete(PUSH, "telegram_chat")         # a new bot is paired afresh
+            token = checked_token(argument.get("token"), shape=TELEGRAM_TOKEN)
+            previous = keep.read(secrets, "telegram_token")
+            secrets.delete(PUSH, "telegram_chat")         # close remote access before replacing the token
+            if previous != token and not keep.reset_pairing(runtime.state):
+                return _refused(Refusal.STATE_UNAVAILABLE)
+            secrets.write(PUSH, "telegram_token", token)         # a new bot is paired afresh
             secrets.delete(PUSH, "telegram_chat_name")
         else:
             blob = checked_smtp({name: argument.get(name) for name in ("host", "port", "user", "password", "from",

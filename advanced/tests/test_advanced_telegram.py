@@ -110,7 +110,7 @@ class TelegramCase(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(PUSH_NOTICES, TELEGRAM_REMOTE, TELEGRAM_CONTINUE)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.secrets = Secrets(telegram_token=BOT_INK, telegram_chat=str(CHAT))
         self.layer = Layer()
@@ -371,6 +371,23 @@ class CommandTests(TelegramCase):
         self.assertIn("offset=%d" % (self.update + 1), bot.reads[1])
         self.assertEqual(self.layer.calls, [("set_enabled", False)], "not again")
 
+    def test_replayed_update_is_never_acted_on_even_if_returned_again(self):
+        message = self.message("/pause")
+        bot = Bot([message, message], [message])
+        poller = self.poller(bot)
+        poller.once()
+        poller.once()
+        self.assertEqual(self.layer.calls, [("set_enabled", False)])
+        self.assertEqual(len(bot.answers), 1)
+
+    def test_a_list_from_the_previous_chat_cannot_target_the_new_pairing(self):
+        poller = self.poller(Bot())
+        self.said("/list", poller=poller)
+        self.secrets.kept["telegram_chat"] = str(OTHER)
+        self.assertEqual(self.said("/cancel task 1", poller=poller, chat=OTHER),
+                         ["The list has changed. Send /list again."])
+        self.assertEqual(self.layer.calls, [])
+
     def test_the_offset_survives_a_new_process(self):
         self.said("/status")
         bot = Bot()
@@ -538,7 +555,7 @@ class ContinueTests(TelegramCase):
 
 class ArmingTests(TelegramCase):
     def also(self, *capabilities):
-        return [{"capability": capability, "revision": 1, "warnings": [], "engine_version": ac.ENGINE}
+        return [{"capability": capability, "revision": 1, "warnings": [], "engine_version": None}
                 for capability in capabilities]
 
     def test_all_are_off_until_a_person_turns_them_on(self):
@@ -595,6 +612,11 @@ class PairingTests(TelegramCase):
         states = self.rt.states(fresh=True)
         self.assertEqual(states.get("telegram_continue", ArmingState.OFF), ArmingState.OFF)
         self.assertEqual(states["push_notices"], ArmingState.ARMED, "the notices are not what was guessed at")
+
+    def test_duplicate_wrong_codes_dont_trip_the_pairing(self):
+        self.on("push_notices", "telegram_remote")
+        self.pairing_run(self.wrong(1) * 5)
+        self.assertEqual(self.rt.states(fresh=True)["telegram_remote"], ArmingState.ARMED)
 
     def test_four_do_not(self):
         self.on("push_notices", "telegram_remote")
@@ -757,7 +779,16 @@ class PausedTests(TelegramCase):
 
     def restarted(self, *definitions):
         """A watcher that started again: a runtime of its own, its resident's mutex free, its starts noted."""
-        made = self.runtime(*(definitions or (PUSH_NOTICES, TELEGRAM_REMOTE, TELEGRAM_CONTINUE)))
+        if definitions:
+            from antigravity_auto_resume_advanced import runtime, registry
+            from dataclasses import replace
+            offered = registry.offered_registry(self.paths.home)
+            extras = tuple(replace(each, compat=None, target_bound=False) for each in definitions if offered.get(each.id) is None)
+            with patch.object(runtime, "REGISTRY", registry.Registry((*offered, *extras))):
+                made = runtime.create_runtime(self.paths, clock=lambda: self.now, policy=lambda: self.policy)
+            self.addCleanup(made.state.close)
+        else:
+            made = self.offered_runtime()
         made.arming.catalogs = statement.CATALOGS
         self.started = []
         for definition in made.registry.at(Point.RESIDENT):
@@ -783,7 +814,9 @@ class PausedTests(TelegramCase):
     def test_the_edition_s_plug_answers_p22_and_wants_it_while_a_resident_stands_on(self):
         """Through the plug core holds (Guarded over AdvancedPlug): fails where the plug leaves P22 to NULL's answer."""
         from antigravity_auto_resume.domain.plug import guard
-        made = self.plug(PUSH_NOTICES, TELEGRAM_REMOTE, TELEGRAM_CONTINUE)
+        from antigravity_auto_resume_advanced.plug import AdvancedPlug
+        made = AdvancedPlug(self.paths, desktop=True)
+        made._runtime = self.offered_runtime()
         self.started = []
         code = made.runtime._code_of(made.runtime.registry.get("telegram_remote"))
         code._running = lambda paths: False
@@ -800,7 +833,7 @@ class PausedTests(TelegramCase):
         sends = ac.definition(points=frozenset({Point.TICK, Point.GATES}))
         made = self.restarted(PUSH_NOTICES, TELEGRAM_REMOTE, TELEGRAM_CONTINUE, sends)
         made.arming.catalogs = ac.catalogs(Path(self.home).parent / "with-sends", sends)
-        warned = [str(word) for word in made.arming.warnings(sends)]
+        warned = [str(word) for word in made.arming.warnings(made.registry.get("test_wake"))]
         self.assertTrue(self.arm(made, "test_wake", warnings=warned)["done"])
         asked = []
         ac.code_of(made).answers["tick"] = lambda view: asked.append("tick") or Errand()

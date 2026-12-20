@@ -24,7 +24,7 @@ from antigravity_auto_resume_advanced.registry import LOCAL_API, PUSH_NOTICES, T
 class BothResidentsTests(telegram_case.TelegramCase):
     def setUp(self):
         super().setUp()
-        self.rt = self.runtime(PUSH_NOTICES, TELEGRAM_REMOTE, LOCAL_API)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = telegram_case.statement.CATALOGS
         self.on("push_notices", "telegram_remote", "local_api")
         self.launches = []

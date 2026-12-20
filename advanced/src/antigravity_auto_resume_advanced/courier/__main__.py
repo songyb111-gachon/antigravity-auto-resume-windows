@@ -152,6 +152,7 @@ def check() -> int:
     or EXIT_REFUSED where one cannot be."""
     try:
         from . import channels, keep, outbox  # noqa: F401  (and .http, through them)
+        from . import api, page, resident, telegram  # noqa: F401
         from ..runtime import create_runtime  # noqa: F401
         from ..ownreport.reading import paused  # noqa: F401
         from antigravity_auto_resume import l10n, settings  # noqa: F401
