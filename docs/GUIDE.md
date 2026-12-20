@@ -1736,8 +1736,8 @@ $env:ANTIGRAVITY_AR_LIVE = '1'; $env:PYTHONPATH = 'src'; python -m unittest test
 ```
 
 What a person does on a real machine is the procedure in [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md). The same variable
-also switches on `advanced/tests/test_integration_live.py`, which still reads a Codex home; it belongs to the advanced
-edition, which is planned for v0.1.2 ([roadmap](ROADMAP.md)).
+also switches on the advanced edition's own, `advanced/tests/test_integration_live.py`, which reads the conversations
+`agy` keeps on this PC in the same way, and starts no program.
 
 ## Security
 
