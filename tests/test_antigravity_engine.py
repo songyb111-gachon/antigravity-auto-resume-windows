@@ -479,6 +479,29 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertEqual(backend.sent[0][0], CONV_GEMINI)
         self.assertIn(record["marker"], backend.sent[0][1])
 
+    def test_a_temporary_stop_waits_for_the_reading_it_asked_for_and_never_a_quarter_of_an_hour(self):
+        """v0.6.26 read usage in the look itself. Here the look starts the reading, and the next one has it."""
+        sim, store, _src, backend, engine, now, _logs = self._make_harness(
+            classifier=_server_classifier, sim_backend=LiveUsageBackend
+        )
+        sim.add_conversation(
+            CONV_GEMINI,
+            steps=[
+                {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro", "content": "work"},
+                {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "created_at": _iso(BASE_TIME), "error": "busy"},
+            ],
+        )
+        backend.answer = _usage_json(0.4, BASE_TIME + 9000.0)
+        engine.tick()
+        asked = None
+        while not backend.sent and now[0] < BASE_TIME + 900.0:
+            now[0] += 5.0
+            engine.tick()
+            asked = asked or (now[0] if backend.runs else None)
+        self.assertEqual(len(backend.sent), 1)
+        self.assertLessEqual(now[0] - asked, 20.0, "the next look after the reading came")
+        self.assertEqual(len(backend.runs), 1)
+
     def _stops_again_after_each_continuation(self, *, works_first):
         """A conversation whose every continuation ends in the same server error; returns what was recorded and sent."""
         sim, store, _src, backend, engine, now, _logs = self._make_harness(

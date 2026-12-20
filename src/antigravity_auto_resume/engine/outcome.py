@@ -151,7 +151,7 @@ class OutcomeMixin:
                 self.transition(row, "terminal_failure", "usage_not_restored_after_reset", **extra)
                 return
         wait = (max(60, probe_reset + self.options["reset_grace_seconds"] - now) if probe_reset
-                else self.options["conservative_poll_seconds"])
+                else self._unread_wait(limits, self.options["conservative_poll_seconds"]))
         # v0.6.26: and a read that said neither says which way it broke, where the reading's answer names it.
         self.transition(row, "waiting_for_usage",
                         "usage_unavailable" if available is False
