@@ -135,17 +135,22 @@ class InUseProbeTests(Case):
         for name in names:
             shutil.copy2(base / name, where / name)
         self.assertFalse(pythons._in_use(where))
-        process = subprocess.Popen([str(where / "pythonw.exe"), "-I", "-c", "import time; time.sleep(30)"],
-                                   env=dict(os.environ, PYTHONHOME=str(base)), stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        # Not -I: an isolated interpreter does not read PYTHONHOME, finds no standard library beside these four files and
+        # ends within a tenth of a second - and the sweep below then rightly takes a folder nothing runs from any more. So
+        # it says when it is up, and only then is the folder looked at.
+        env = {name: value for name, value in os.environ.items() if not name.upper().startswith("PYTHON")}
+        process = subprocess.Popen([str(where / "pythonw.exe"), "-s", "-c",
+                                    "import time; print('up', flush=True); time.sleep(60)"],
+                                   env=dict(env, PYTHONHOME=str(base)), stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.addCleanup(process.stdout.close)
         try:
-            deadline = time.monotonic() + 20
-            while not pythons._in_use(where) and time.monotonic() < deadline and process.poll() is None:
-                time.sleep(0.1)
+            self.assertEqual(process.stdout.readline().strip(), b"up", "the copied interpreter did not start")
             self.assertTrue(pythons._in_use(where))
             pythons._sweep(self.home, None)
             self.assertEqual(sorted(entry.name for entry in where.iterdir()), sorted(names), "left whole while it runs")
+            self.assertIsNone(process.poll(), "it ran all the while")
         finally:
             process.kill()
             process.wait(timeout=10)
