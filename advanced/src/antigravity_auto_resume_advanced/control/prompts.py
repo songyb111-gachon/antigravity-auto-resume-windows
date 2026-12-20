@@ -204,6 +204,10 @@ def add(runtime, argument) -> dict:
         return _refused(Refusal.INVALID_REQUEST, runtime)
     if not _standing(runtime, CAPABILITY):
         return _refused(Refusal.NOT_ON, runtime)
+    if getattr(runtime, "_desktop", False):
+        from ..engine.cli_sessions import cli_conversation
+        if cli_conversation(thread):
+            return _refused(Refusal.CLI_CONVERSATION, runtime)
     if switched_off(runtime, thread):
         return _refused(Refusal.CONVERSATION_OFF, runtime)
     try:

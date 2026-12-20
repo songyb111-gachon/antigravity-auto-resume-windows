@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Ta wersja Antigravity nie jest obsługiwana, więc nic nie jest wysyłane.",
   "why.engine_unknown": "Nie wiadomo jeszcze, czy ta wersja Antigravity jest obsługiwana.",
   "why.held": "Rozmowa lub projekt tego zadania najpierw pyta Ciebie: nic nie zostanie wysłane, dopóki nie pozwolisz kontynuować.",
-  "why.held_by_other_session": "Otwarta w innej sesji; będzie kontynuowana, gdy aplikacja desktopowa Antigravity ją przejmie.",
+  "why.held_by_other_session": "Zamknij tę rozmowę w jej terminalu, aby odzyskiwanie mogło być kontynuowane.",
   "why.home_lock_unavailable": "Za ten folder Antigravity odpowiada inny monitor.",
   "why.loaded_state_unknown": "Nie da się jeszcze stwierdzić, czy rozmowa jest otwarta.",
   "why.no_progress_budget": "Ostatnie kontynuacje nie przyniosły postępu, więc zadanie zostało zatrzymane.",

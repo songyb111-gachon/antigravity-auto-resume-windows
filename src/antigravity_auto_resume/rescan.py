@@ -198,7 +198,12 @@ def judge_for(control, sources=None, *, now=None, seconds=SECONDS):
     def judged(row, kin):
         key = row.get("home_key") or ""
         if key not in sources:
-            return UNRESOLVED, HOME_UNKNOWN
+            home = desktop_home()
+            plug = getattr(control, "plug", None)
+            reader = plug.source_for_home(home, key) if home is not None and plug is not None else None
+            if reader is None:
+                return UNRESOLVED, HOME_UNKNOWN
+            sources[key] = reader
         if key not in engines:
             engines[key] = Engine(None, sources[key], None, clock=lambda: now, home_key=key)
         return judge(engines[key], row, kin, deadline)

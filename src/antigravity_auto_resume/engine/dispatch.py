@@ -1,22 +1,10 @@
-"""Sending one continuation, and everything checked at the last moment.
+"""The engine's consent, schedule, safety gates and one claimed send.
 
-`attempt` gathers the facts and evaluates the gates, and `dispatch` claims the right to send and
-starts the queue process, after `presend_problem` (engine/delivery.py), the look taken after the
-claim and before the process - the only moment where giving the claim back is still provably safe.
-
-The edition's plug is asked here at seven points, every one of them after the consent gate: the
-schedule (P7) and the gates (P3) once core's own evaluation has passed, where what it can answer is
-HOLD - and at known_failure, which is also asked for a record P17 took up whose kind core does not
-recover alone (v0.6.14), the words that take it up again, without which it ends unsent
-(engine/relaxed.py); what continues a conversation the app does not hold (P16,
-engine/delivery.py) where core would wait for it to be opened; the words (P4), what the send is
-handed to (P5) and how it is carried and proven (P15, engine/delivery.py) before the claim; and
-its ledger (P11) inside the claim. Whatever it answers, the send is still this module's one call,
-made after the one claim, the pre-send look (engine/delivery.py) and inside the launch guard, and
-a route named at P16 is carried out the same way in its place - and so is an uncertain submission
-sent once more, which P7 asked for and engine/resend.py proved may go (v0.6.14) - and a record of
-the plug's own it hands over at P2, the words a person wrote, which takes the same one send after a
-claim and a look of its own (engine/plugrecords.py, v0.6.14).
+attempt evaluates each gate before dispatch re-reads the record under the dispatch lock.
+P7 can change the schedule, P3 can hold a gate, P16 can name a route, P4 and P15 can
+change the message and its proof, and P5 can name the sender. Every actual send goes
+through the core claim (including the ledger, P11), the final history look and launch guard.
+Own records (P2), unloaded routes and the explicit uncertain-resend path share that boundary.
 """
 from __future__ import annotations
 
@@ -291,6 +279,8 @@ class DispatchMixin:
                                     if taken) | self.relaxed_points("resend" if resend else relaxed)
                 carried |= (self.relaxed_points("forced" if forced else None) | self._pooled(sender, client)
                             | ({Point.UNLOADED} if route in _QUEUED else frozenset()))
+                if not self.primary_home:
+                    carried |= {Point.SESSIONS}
                 at = self.clock()
                 claimed, gate, reason = self.store.reserve_detailed(
                     key, at, limits=self.forced_limits(limits) if forced else limits, gates=vector,
@@ -328,6 +318,13 @@ class DispatchMixin:
                 words, carrying = ((message, {"client_id": client}) if client is not None
                                    else (message + "\n\n" + claim["marker"], {}))
                 thread, launch_guard = claim["thread_id"], self.store.submission_guard(key)
+                if not self.primary_home:
+                    carrying["recovery_claim"] = claim
+                    launch_guard = self.store.submission_guard(key, ledger=self.plug, carried={Point.SESSIONS},
+                                                               home_held=self.home_lock)
+                    carrying["start_guard"] = self.store.submission_guard(key, ledger=self.plug,
+                                                                         carried={Point.SESSIONS},
+                                                                         home_held=self.home_lock)
             if sender is self.backend and getattr(sender, "binds_app_identity", False) is True:  # relay: checked app
                 carrying["app_identity"] = app
             if self._launched(current, sender.send, thread, words, current.get("interruption_id"), carrying):

@@ -284,7 +284,11 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
     "early.none", "early.available_first", "early.lifted", "early.limited", "early.unknown", "early.not_read"))
 # v0.1.2: what a card says while another capability that changes what it does is on too (pairs.py PAIR_CARD_KEYS).
-PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + "pair." + name for name in ("send_now_capacity", "send_now_pause"))
+PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + "pair." + name for name in (
+    "send_now_capacity", "send_now_pause", "cli_capacity_retry", "cli_prompt_queue", "cli_reset_message",
+    "cli_power_after_tasks"))
+# v0.1.2 (other_sessions): a message written for a conversation of agy's, which only the desktop app's conversations take.
+PAGE_KEYS = PAGE_KEYS + (PAGE_PREFIX + "refused.cli_conversation",)
 # v0.6.20 (push_notices, status_feed - the courier): what a push says (its event in words and the edition, also the card's
 # event switches), the courier's card - its channels, fields, buttons, outcomes and refusals - and the status feed's line
 # on the Overview with its choice.

@@ -128,7 +128,9 @@ class FreshnessMixin:
                 if row is None:
                     self.store.usage_check_taken(key)
                     continue
-                self.store.usage_not_checked(key, now, self._not_served(row, now, self.quiet_until(now)) or "held")
+                if (self.primary_home and row["home_key"] not in getattr(self, "_extra_home_keys", ())) or (
+                        not self.primary_home and row["home_key"] == self.home_key):
+                    self.store.usage_not_checked(key, now, self._not_served(row, now, self.quiet_until(now)) or "held")
         except Exception:
             pass                                        # a state that cannot be read now is swept at the next tick
 
@@ -232,7 +234,19 @@ class FreshnessMixin:
         except Exception:
             booted = None
         try:
-            found = self.source.activity(tuple(threads), self.clock(), booted=booted)
+            extra = getattr(self, "_extra_activity_sources", ())
+            remaining, results = set(threads), []
+            for source in extra:
+                owned = {row["conversation_id"] for row in source.conversations()}
+                results.append(source.activity(tuple(remaining & owned), self.clock(), booted=booted))
+                remaining -= owned
+            found = self.source.activity(tuple(remaining) if extra else tuple(threads), self.clock(), booted=booted)
+            if results:
+                results.append(found)
+                found = {name: (None if any(result.get(name) is None for result in results)
+                                else all(result[name] for result in results) if name == "history"
+                                else sum(result[name] for result in results))
+                         for name in ("history", "running", "queued")}
         except Exception:
             found = None
         if not isinstance(found, dict):
@@ -281,13 +295,15 @@ class FreshnessMixin:
         cancel, in one transaction (store.hold_waiting), and one notice says how long it slept and how
         many wait. Nothing is sent or made sooner. Asked only while the watcher listens, which it never
         does at the defaults. Returns how many were held."""
-        self._usage_cache = None
-        self._loaded_cache.clear()
+        engines = (self, *getattr(self, "_extra_engines", ()))
+        for engine in engines:
+            engine._usage_cache = None
+            engine._loaded_cache.clear()
         threshold = power.sleep_threshold(self.policy_values)
         if threshold is None or not slept or slept < threshold:
             return 0
         now = self.clock()
-        due = [row["interruption_id"] for row in self._records(WAITING)
+        due = [row["interruption_id"] for engine in engines for row in engine._records(WAITING)
                if power.fell_due(row, since, now)]
         held = self.store.hold_waiting(due, power.HOLD, now, actor="engine") if due else 0
         if held:

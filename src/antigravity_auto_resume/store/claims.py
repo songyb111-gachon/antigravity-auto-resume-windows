@@ -61,22 +61,22 @@ class ClaimsMixin:
 
     # --------------------------------------------------------------- claiming
     @contextmanager
-    def submission_guard(self, interruption_id: str):
-        """Serialize final consent with the queue process launch, and only launch. Cancel, Pause and
-        thread-disable use the same SQLite write lock: once one of those commits, a later launch cannot
-        use its old consent. The transport releases this before waiting for a receipt."""
+    def submission_guard(self, interruption_id: str, *, ledger=None, carried=frozenset(), home_held=None):
+        """Serialize final consent with the launch alone: Cancel, Pause and thread-disable use the same SQLite write lock, so
+        once one of those commits, a later launch cannot use its old consent. Released before the wait for a receipt."""
         with self._transaction() as connection:
             row = self._row(connection, interruption_id)
             settings = self._read_settings(connection)
-            # A hold or observe-only (schema 4) that commits first stops the launch as a Pause
-            # does; neither is ever set at the defaults.
+            # A hold or observe-only (schema 4) that commits first stops the launch as a Pause does; neither is a default.
             permitted = bool(
-                row is not None and row["state"] == "submitting"
-                and row["submitted_at"] is not None and row["queue_id"] is None
+                row is not None and row["state"] == "submitting" and row["submitted_at"] is not None and row["queue_id"] is None
                 and not row["cancel_requested"] and row["hold"] is None
                 and settings["enabled"] and not settings["observe_only"]
                 and self._thread_enabled(connection, row["thread_id"]))
-            yield permitted
+            if permitted and carried:
+                ledger, held = guard(ledger), dict(row, phase="launch")
+                permitted = not (ledger.null or self._ledger_holds(connection, ledger, held, row["submitted_at"], carried))
+            yield permitted and (home_held is None or home_held() is True)
 
     def reserve(self, interruption_id: str, now: float, **options) -> bool:
         return self.reserve_detailed(interruption_id, now, **options)[0]

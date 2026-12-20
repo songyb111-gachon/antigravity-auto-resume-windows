@@ -438,12 +438,18 @@ not known.
 
 ### Recover `agy` CLI conversations
 
-**What it does.** Also finds the stops of conversations you run with Antigravity's `agy` CLI, and recovers
-them as it recovers the desktop app's. The standard edition recovers desktop-app conversations only, and
-`agy` CLI conversations are the advanced edition's by the maintainer's decision.
+**What it does.** Also finds the usage-limit stops of conversations you run with Antigravity's `agy` CLI, in
+a terminal or with `agy -p`. After the reset, once a live reading says the stopped model has quota again,
+one hidden `agy` continues that same conversation once, with the same model and in the same folder. A
+conversation still open in a terminal waits until you close it there. The standard edition recovers
+desktop-app conversations only, and `agy` CLI conversations are the advanced edition's by the maintainer's
+decision.
+**What it costs.** The same quota, and at most the hours you choose for one run (1 by default, 12 at most).
+Nobody can answer an approval request in a hidden run, so a tool that asks for one is refused there.
 **Where it stands.** Being built. Where `agy` records a conversation and its stop, and one message
-into one exact conversation, were measured on 2026-12-19 with `agy` 1.6.1; a message that is
-answered is still to be watched.
+into one exact conversation, were measured on 2026-12-19 with `agy` 1.6.1. A message that is answered, and
+the setting that keeps AI credits off for one run, are still to be watched; until they have been, it finds
+and lists these stops and sends nothing by itself.
 
 ### Continue a turn that ended with no reply
 

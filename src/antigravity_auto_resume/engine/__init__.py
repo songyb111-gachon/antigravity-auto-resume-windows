@@ -90,7 +90,8 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, Detect
         self.watch()
         self.observe_all()
         self.watch_resent()             # v0.6.14: a resend found twice; nothing for the standard edition
-        self._prune_once_words()        # v0.6.16-beta.3: words of a recovery no longer waiting, deleted
+        if self.primary_home:
+            self._prune_once_words()    # once per watcher cycle, for every home
         # v0.6.15-beta: a Codex home taken out of Settings only watches what it sent until that settles.
         if self.retiring:
             return
@@ -103,7 +104,8 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, Detect
                 self.log(None, skips.RECOVERY_OFF, None)
             # v0.6.15-beta: what the plug sent that Codex still holds is taken back, the plug asked nothing.
             self.paused_records()
-            self._paused_residents()
+            if self.primary_home:
+                self._paused_residents()
             return
         self._off_told = False
         # The plug is asked nothing more while recovery is paused: a Pause beats every
@@ -116,7 +118,10 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, Detect
         self.session_kinds()
         view = StoreView(self.store, self.clock(), self.last_usage, home_key=self.home_key,
                          live_quota=getattr(self.backend, "live_quota", None))
-        errand = self.plug.tick(view)
+        extras = getattr(self, "_extra_home_keys", ())
+        whole = (StoreView(self.store, self.clock(), self.last_usage, home_key=self.home_key,
+                           live_quota=getattr(self.backend, "live_quota", None), extra_keys=extras) if extras else view)
+        errand = self.plug.tick(whole) if self.primary_home else DEFER
         try:
             try:
                 self.collect()
@@ -146,7 +151,8 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, Detect
             # P2: the records of the advanced store that are due, after core's own, each carried out
             # by core - its gates, its one claim, the one send - and those in flight watched
             # (engine/plugrecords.py, v0.6.14). The standard edition's plug hands over none.
-            self.plug_records(view)
+            if self.primary_home:
+                self.plug_records(view)
         finally:
             if errand is not DEFER:
                 self._errand(errand)

@@ -126,12 +126,23 @@ class RecordsMixin:
                     named = source.identities()
                 except Exception:
                     named = {}
+        extra = {}
+        if desktop_key is not None:
+            for key in {row["home_key"] for row in rows} - {desktop_key, ""}:
+                reader = self.plug.source_for_home(source.home, key)
+                if reader is not None:
+                    try:
+                        extra[key] = reader.identities()
+                    except Exception:
+                        extra[key] = {}
         listed = []
         for row in rows:
             identity = {}
             if named is not None:
                 if row.get("home_key") == desktop_key:
                     identity = named.get(row["thread_id"]) or {}
+                elif row.get("home_key") in extra:
+                    identity = extra[row["home_key"]].get(row["thread_id"]) or {"name": row["thread_id"]}
             elif source is not None:
                 try:
                     identity = source.identity(row["thread_id"]) or {}

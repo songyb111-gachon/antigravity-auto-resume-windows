@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "이 Antigravity 버전은 지원하지 않아 아무것도 보내지 않습니다.",
   "why.engine_unknown": "이 Antigravity 버전을 지원하는지 아직 알 수 없습니다.",
   "why.held": "대화나 프로젝트가 먼저 묻도록 되어 있어, 이어 가도록 허용하기 전까지 아무것도 보내지 않습니다.",
-  "why.held_by_other_session": "다른 세션에서 열려 있습니다. Antigravity 데스크톱 앱이 잡으면 이어집니다.",
+  "why.held_by_other_session": "터미널에서 이 대화를 닫아야 복구를 계속할 수 있습니다.",
   "why.home_lock_unavailable": "다른 워처가 이 Antigravity 폴더를 맡고 있습니다.",
   "why.loaded_state_unknown": "대화가 열려 있는지 아직 알 수 없습니다.",
   "why.no_progress_budget": "최근 이어서 하기에 진전이 없어 멈췄습니다.",

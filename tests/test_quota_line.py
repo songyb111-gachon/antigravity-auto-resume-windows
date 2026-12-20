@@ -101,7 +101,7 @@ class TimeTests(unittest.TestCase):
         reader.read()
         self.finish()
         self.now[0] += 700
-        backend = types.SimpleNamespace(home=self.root, quota=reader)
+        backend = types.SimpleNamespace(home=self.root, quota=reader, extra_usage_sources=())
         before = time.time()
         found = AntigravityBackend.usage(backend)
         self.assertAlmostEqual(found["windows_at"], before - 700, delta=5)

@@ -99,7 +99,7 @@ _MESSAGES = {
     ("waiting_for_loaded_thread", "notLoaded"): "notLoaded\nwaiting until Antigravity Desktop relay is on",
     ("waiting_for_loaded_thread", "loaded_state_unknown"): "loaded state unknown; waiting safely without queueing",
     ("waiting_for_loaded_thread", "held_by_other_session"):
-        "open in another session; waiting until Antigravity Desktop holds it",
+        "open in a terminal; waiting until it is closed there",
     ("waiting_for_loaded_thread", "version_newer_than_engine"):
         "a newer version wrote this conversation than the one here; waiting until Antigravity is updated",
     ("waiting_for_loaded_thread", "loaded_recheck_failed"): "loaded re-check failed at dispatch time; waiting",

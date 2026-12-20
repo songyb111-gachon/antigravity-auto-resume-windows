@@ -84,7 +84,7 @@ def exercise(root, plant=False):
     assert set(offered.ids) == {
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
         "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
-        "prompt_queue", "reset_message", "start_with_codex", "wake_for_reset", "power_after_tasks",
+        "prompt_queue", "reset_message", "start_with_codex", "wake_for_reset", "power_after_tasks", "other_sessions",
     }, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
@@ -101,12 +101,19 @@ def exercise(root, plant=False):
         assert dict(vars(usage)) == buckets
         for definition in offered:
             statement = rt.arming.statement(definition)
-            assert statement["engine_version"] is None and not statement["warnings"]["items"], statement
+            assert statement["engine_version"] is None, statement
+            warnings = [str(word) for word in rt.arming.warnings(definition)]
+            assert warnings == (["unmeasured"] if definition.id == "other_sessions" else []), warnings
             result = rt.arming.arm(definition.id, state="armed", revision=definition.revision,
                                    generation=rt.state.meta()["generation"], acknowledged_version=None,
-                                   actor="dashboard", keep_on=True)
+                                   warnings=warnings, actor="dashboard", keep_on=True)
             assert result["done"], result
         assert set(rt.states(fresh=True).values()) == {"armed"}
+        from antigravity_auto_resume.antigravity.transport import AntigravityBackend
+        desktop = home / "desktop"
+        adapters = made.extra_homes(desktop, AntigravityBackend(desktop, product_home=paths.home),
+                                    made.sessions(), set())
+        assert len(adapters) == 1 and adapters[0].enabled and adapters[0].source.latest_failures() == []
         from antigravity_auto_resume_advanced.engine import powertasks, wake
         from antigravity_auto_resume_advanced.win import waketimer
         stack.enter_context(patch.object(waketimer, "WakeTimer", side_effect=AssertionError("real wake timer")))

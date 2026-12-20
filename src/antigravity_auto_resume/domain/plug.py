@@ -41,6 +41,7 @@ in domain/plughands.py. Those are `StrEnum`s held to every rule `domain/vocabula
 from __future__ import annotations
 
 from contextlib import nullcontext
+from dataclasses import dataclass
 import copy
 
 from . import ids
@@ -105,6 +106,16 @@ class _Backend:
 # DEFER, and the one send went through the rebound method, outside the launch guard, with the
 # claim told it carried nothing of the plug's.
 BACKEND = _Backend()
+
+
+@dataclass(frozen=True)
+class ExtraHome:
+    """An edition-supplied, root-bound adapter pair. Core owns its engine and lock."""
+    key: str
+    path: str
+    source: object
+    backend: object
+    enabled: bool
 
 
 class Plug:
@@ -224,6 +235,14 @@ class Plug:
         while the plug wants P16, for the default Codex home - where the app is not running and
         nothing holds the conversation's writer lock, and there only a route is taken."""
         return DEFER
+
+    def source_for_home(self, desktop_home, key):
+        """Read-only source for a record whose home key belongs to this edition."""
+        return None
+
+    def extra_homes(self, desktop_home, backend, kinds, existing):
+        """Composition seam for P18: no extra adapters in the standard edition."""
+        return ()
 
     def sessions(self):                               # P18
         """Which conversations besides the Codex app's core watches (v0.6.16-beta.4): SessionKind words, asked once a
@@ -651,6 +670,28 @@ class Guarded:
     def sessions(self) -> frozenset:
         """P18 (v0.6.16-beta.4): the plug's SessionKind words (plughands.kinds_of); the empty set otherwise."""
         return kinds_of(self._ask(Point.SESSIONS))
+
+    def source_for_home(self, desktop_home, key):
+        if self.plug is not NULL and ids.is_interruption_id(key):
+            try:
+                return self.plug.source_for_home(desktop_home, key)
+            except Exception:
+                self.failures += 1
+        return None
+
+    def extra_homes(self, desktop_home, backend, kinds, existing) -> tuple | None:
+        if self.plug is NULL:
+            return ()
+        try:
+            found = tuple(self.plug.extra_homes(desktop_home, backend, kinds, frozenset(existing)))
+            if all(isinstance(home, ExtraHome) and isinstance(home.path, str)
+                   and home.path and isinstance(home.key, str)
+                   and len(home.key) == 64 and all(c in "0123456789abcdef" for c in home.key)
+                   and type(home.enabled) is bool for home in found):
+                return found
+        except Exception:
+            self.failures += 1
+        return None
 
     def wants(self, point) -> bool:
         """Plug.wants, True only if it says True: not a point, so NULL and a raise want nothing."""

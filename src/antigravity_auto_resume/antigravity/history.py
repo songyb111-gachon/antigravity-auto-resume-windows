@@ -159,7 +159,7 @@ def names_user_step(last_user_input: object, user_index: object) -> bool:
     return last_user_input == user_index or (last_user_input == -1 and user_index == 0)
 
 
-def list_conversations(home: Path, *, include_subagents: bool = False) -> list[dict]:
+def list_conversations(home: Path, *, include_subagents: bool = False, ownership: bool = False) -> list[dict]:
     """Read conversation_summaries read-only without creating WAL/SHM sidecar files.
 
     Enforces A15 standard-edition subagent exclusion when `include_subagents` is False:
@@ -172,7 +172,8 @@ def list_conversations(home: Path, *, include_subagents: bool = False) -> list[d
     connection = _open_readonly(db_path)
     try:
         cols = {row[1] for row in connection.execute("PRAGMA table_info(conversation_summaries)").fetchall()}
-        present_optional = [col for col in _OPTIONAL_SUMMARY_COLUMNS if col in cols]
+        optional = _OPTIONAL_SUMMARY_COLUMNS + (("app_data_dir", "source") if ownership else ())
+        present_optional = [col for col in optional if col in cols]
         selected = [
             "conversation_id",
             "parent_conversation_id",
@@ -217,7 +218,7 @@ def list_conversations(home: Path, *, include_subagents: bool = False) -> list[d
             **(_summary_facts(row["raw_summary_type"], row["raw_summary"]) if "raw_summary" in cols
                else _NO_SUMMARY),
         }
-        for col in _OPTIONAL_SUMMARY_COLUMNS:
+        for col in optional:
             entry[col] = row[col] if col in present_optional else None
         items.append(entry)
     return items

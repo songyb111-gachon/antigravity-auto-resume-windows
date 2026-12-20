@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Cette version d'Antigravity n'est pas prise en charge, donc rien n'est envoyé.",
   "why.engine_unknown": "On ne sait pas encore si cette version d'Antigravity est prise en charge.",
   "why.held": "Sa conversation ou son projet vous demande d'abord : rien n'est envoyé tant que vous ne la laissez pas continuer.",
-  "why.held_by_other_session": "Ouverte dans une autre session ; elle reprend dès que l'application de bureau Antigravity la détient.",
+  "why.held_by_other_session": "Fermez cette conversation dans son terminal pour que la récupération puisse continuer.",
   "why.home_lock_unavailable": "Un autre surveillant est responsable de ce dossier Antigravity.",
   "why.loaded_state_unknown": "On ne peut pas encore dire si la conversation est ouverte.",
   "why.no_progress_budget": "Les dernières relances n'ont apporté aucun progrès, donc elle s'est arrêtée.",

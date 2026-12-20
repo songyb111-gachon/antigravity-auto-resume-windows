@@ -30,8 +30,8 @@ namespace AntigravityAutoResume
 {
     internal sealed partial class SettingsForm
     {
-        // The capabilities that run a turn here (registry: HEADLESS_RUN, COMPACT_CONTINUE, MODEL_FALLBACK).
-        private static readonly string[] RunningIds = { "headless_run", "compact_continue", "model_fallback" };
+        // The capabilities that run a turn here (registry: HEADLESS_RUN, COMPACT_CONTINUE, MODEL_FALLBACK and agy's conversations).
+        private static readonly string[] RunningIds = { "headless_run", "compact_continue", "model_fallback", "other_sessions" };
 
         // The runs the last snapshot's status held (surfaces.runs), or null before one or where there are none.
         private List<object> advancedRuns;
@@ -146,7 +146,7 @@ namespace AntigravityAutoResume
         private void StopRunAdvanced(string key)
         {
             if (busy > 0 || key == null) return;
-            if (!AskAdvanced(Word("page.confirm.run_stop", "Stop this turn? Codex interrupts it at the watcher's next look, as Stop in Codex would, and the recovery ends as that turn ends."),
+            if (!AskAdvanced(Word("page.confirm.run_stop", "Stop this turn? The watcher ends it at its next look, and the recovery ends as that turn ends."),
                              Affirm(Word("page.runs.stop", "Stop..."))))
                 return;
             AdvancedCall("advanced-headless-stop", "{\"interruption_id\":" + Json.Escape(key) + "}", true, delegate(Dictionary<string, object> reply)

@@ -783,6 +783,11 @@ edition's code (`tests/test_privacy_claims.py`).
   write on this PC until they are sent - a series until its last one - or cancelled, and then delete them. A message goes
   through Antigravity into the one conversation you chose, exactly as you wrote it, and from there it is a turn of yours
   like any other.
+- **Conversations of `agy`.** With *Recover agy CLI conversations* on, the watcher also reads the conversation store
+  Antigravity's command line keeps beside the desktop app's, in the same way and as far: ids, times, states, the folder a
+  conversation works in and the one error record that stopped it, never an auth file. It sees which program has a
+  conversation open, to leave one that is open alone. The continuation is the standard one, given to `agy` on this PC;
+  from there it is a turn under your own account like any other.
 - **How often usage is read.** The standard edition reads it when a recovery is due or when you ask. The usage meter reads
   it every 5 to 60 minutes, the early look at a limit every five minutes while a conversation waits for a reset, and a
   message waiting for a reset about every 15 minutes: the same hidden `agy usage --json`, one reading shared by all of
@@ -791,7 +796,8 @@ edition's code (`tests/test_privacy_claims.py`).
   words, never the error's text. Whether Windows allows wake timers, for *Wake this PC for a reset*: read, never changed.
   For *Sleep or shut down after tasks you pick*, which of your conversations has a turn running and how the turns you
   picked ended, from the records on this PC. And the values an administrator may set for this edition: read, never written.
-- **What it starts.** *Start with Antigravity* starts this installation's own watcher, and nothing else. *Run on another
+- **What it starts.** *Recover agy CLI conversations* starts one hidden `agy` for the one turn, in that conversation's own
+  folder, with a settings file of this product's that switches AI credits off for that run. *Start with Antigravity* starts this installation's own watcher, and nothing else. *Run on another
   Python version*, only when you press its button, reads python.org's public list of releases and downloads one package
   from `www.python.org`, which sends nothing of yours.
 - **What it stores.** `config/advanced/advanced.sqlite`, made only when something is first turned on or changed: each

@@ -235,7 +235,8 @@ def _usage_limit(error: Message, metadata: dict) -> dict:
     except (ValueError, OverflowError, OSError):
         raise _Refused("invalid_reset_time") from None
     return {"category": failures.USAGE_LIMIT, "reason": "quota_exhausted",
-            "blocked_pool": pool_for_model(metadata.get("model")), "reset_at": reset_at,
+            "blocked_pool": pool_for_model(metadata.get("model")), "blocked_model": metadata.get("model"),
+            "reset_at": reset_at,
             "stopped_at": _stop_time(reset_at, metadata.get("quotaResetDelay")),
             "limit_type": "unknown", "uncertain": False}
 
@@ -344,7 +345,7 @@ def _classify_payload(entry: dict, conversation_pool: str) -> dict:
     return found
 
 
-def classify_error(entry: dict | None, *, conversation_model: str | None = None) -> dict:
+def classify_error(entry: dict | None, *, conversation_model: str | None = None, blocked_model=False) -> dict:
     """Classify one type-17 step and expose only its scheduling facts.
 
     `recoverable` is the category's own (failures.is_recoverable) once every guard passed. A refusal keeps
@@ -377,6 +378,8 @@ def classify_error(entry: dict | None, *, conversation_model: str | None = None)
     except _Refused as refused:
         result["reason"] = refused.reason
         return result
+    if not blocked_model:
+        found.pop("blocked_model", None)
     result.update(found, recoverable=failures.is_recoverable(found["category"]))
     if not result["recoverable"]:
         result["blocked_pool"] = POOL_UNKNOWN

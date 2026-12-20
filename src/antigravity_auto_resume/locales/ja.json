@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "この Antigravity のバージョンには対応していないため、何も送信されません。",
   "why.engine_unknown": "この Antigravity のバージョンに対応しているかどうかは、まだわかりません。",
   "why.held": "会話またはプロジェクトが先に確認を求めています。続行を許可するまで何も送信されません。",
-  "why.held_by_other_session": "別のセッションで開かれています。Antigravity デスクトップアプリが保持したら続行します。",
+  "why.held_by_other_session": "この会話をターミナルで閉じると、復旧を続けられます。",
   "why.home_lock_unavailable": "別の監視プロセスがこの Antigravity フォルダーを担当しています。",
   "why.loaded_state_unknown": "会話が開いているかどうか、まだ判断できません。",
   "why.no_progress_budget": "直近の継続メッセージで進展がなかったため、停止しました。",

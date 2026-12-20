@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Tato verze Antigravity není podporovaná, proto se nic neodesílá.",
   "why.engine_unknown": "Zatím není známo, zda je tato verze Antigravity podporovaná.",
   "why.held": "Její konverzace nebo projekt se vás nejdřív ptá: nic se neodešle, dokud jí nedovolíte pokračovat.",
-  "why.held_by_other_session": "Otevřeno v jiné relaci; bude pokračovat, jakmile ji převezme desktopová aplikace Antigravity.",
+  "why.held_by_other_session": "Zavřete tuto konverzaci v jejím terminálu, aby obnovení mohlo pokračovat.",
   "why.home_lock_unavailable": "Za tuto složku Antigravity odpovídá jiný hlídač.",
   "why.loaded_state_unknown": "Zatím nelze zjistit, zda je konverzace otevřená.",
   "why.no_progress_budget": "Poslední pokračování nepřinesla žádný postup, proto se zastavila.",

@@ -163,6 +163,7 @@ class CapabilityDef:
     sends: bool | None = None
     # Independent routes have no target version to confirm.
     target_bound: bool = True
+    unmeasured: bool = False
     # No `keepable` (v0.6.16-beta.4 to v0.6.19-beta.2): the owner's word of 2026-10-24 is that a person may keep every
     # capability on (K8) - the choice is offered on each, and none is kept on unless the person chose it there.
 
@@ -2129,12 +2130,25 @@ def _desktop_early_reset():
     return replace(_early_reset(), revision=2, make=make_patient)
 
 
+def _cli_sessions():
+    from .engine.cli_sessions import make
+    from .engine.cli_backend import CREDIT_OVERRIDE_FROM
+    return CapabilityDef(
+        id="other_sessions", points=frozenset({Point.SESSIONS}), revision=2,
+        departs_from=("A2", "A11", "A15", "A30", "A32", "B3", "B4", "B6", "C9", "F6"),
+        compat=None, target_bound=False, sends=True, unmeasured=CREDIT_OVERRIDE_FROM is None,
+        ceilings=Ceilings(per_day=48, per_conversation=5), journal_prefix="sess", make=make,
+        codes=tuple(str(word) for word in RunEnd),
+        options=(Option(OptionKey.CEILING_HOURS, (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12), 1),),
+    )
+
+
 # The only capabilities available in the product.
 def offered_registry(root=None):
     definitions = (
         _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
         _desktop_reset_message(), _desktop_prompt_queue(),
-        replace(_capacity_retry(), revision=3),
+        replace(_capacity_retry(), revision=3), _cli_sessions(),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),
         replace(_wake_for_reset(), measurements=()),

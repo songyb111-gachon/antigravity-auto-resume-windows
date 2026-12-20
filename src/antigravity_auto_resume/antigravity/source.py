@@ -372,7 +372,8 @@ class AntigravitySource:
         classify = self._effective_classifier(classifier)
         found = []
         for conv in self.conversations(include_subagents=include_subagents):
-            if conv.get("killed"):
+            if conv.get("killed") or any(exclude(conv["conversation_id"])
+                                          for exclude in getattr(self, "extra_home_excludes", ())):
                 continue
             conversation_id = conv["conversation_id"]
             try:
@@ -843,6 +844,8 @@ class AntigravitySource:
         or transcript behind the latest user input cannot authorize the send. A conversation stopped at a usage limit
         takes none before the reset its stop gave, but where that limit was seen to lift since the stop, at `lifted`.
         """
+        if any(exclude(thread) for exclude in getattr(self, "extra_home_excludes", ())):
+            return None
         summary = self._conversation_row(thread)
         parsed = self.read_conversation(thread)
         if (not self._projection_agrees(summary, parsed) or marker in parsed["markers"]
@@ -951,6 +954,67 @@ class AntigravitySource:
             return True
         return False
 
+    def _history_agrees(self, summaries, threads, now, recent) -> bool | None:
+        """Whether the summaries and the transcripts of `threads` (at any age) and of every conversation changed in the last
+        `recent` seconds agree: False when one is behind, None when one cannot be read."""
+        by_id = {row["conversation_id"]: row for row in summaries}
+        wanted = {thread for thread in threads if ids.is_uuid(thread)}
+        for tid in wanted:
+            row = by_id.get(tid)
+            if row is None:
+                return False
+            try:
+                parsed = self.read_conversation(tid)
+            except (transcript.TranscriptTooLarge, OSError, ValueError, RuntimeError):
+                return None
+            if not self._projection_agrees(row, parsed):
+                return False
+        for row in summaries:
+            cid = row["conversation_id"]
+            if cid in wanted:
+                continue
+            mod = _row_modified_epoch(row)
+            try:
+                tx_path = paths.assert_safe_read_path(paths.transcript_full_path(self.home, cid))
+                try:
+                    file_mtime = tx_path.stat().st_mtime
+                except FileNotFoundError:
+                    file_mtime = None
+            except (OSError, ValueError, RuntimeError):
+                return None
+            is_subagent = bool(row.get("parent_conversation_id")) or (row.get("nesting_depth") or 0) > 0
+            if is_subagent and file_mtime is None:
+                continue
+            summary_recent = mod is not None and mod >= now - recent
+            file_recent = (
+                file_mtime is not None
+                and now - recent <= file_mtime <= now + _FILE_MTIME_SKEW_SECONDS
+            )
+            if summary_recent or file_recent:
+                try:
+                    parsed = self.read_conversation(cid)
+                except (transcript.TranscriptTooLarge, OSError, ValueError, RuntimeError):
+                    return None
+                if not self._projection_agrees(row, parsed):
+                    return False
+        brain_dir = self.home / "brain"
+        try:
+            if not config.is_link(brain_dir) and brain_dir.is_dir():
+                for entry in brain_dir.iterdir():
+                    cid = entry.name
+                    if cid in by_id or not ids.is_uuid(cid):
+                        continue
+                    tx_path = paths.assert_safe_read_path(paths.transcript_full_path(self.home, cid))
+                    try:
+                        file_mtime = tx_path.stat().st_mtime
+                    except FileNotFoundError:
+                        continue
+                    if now - recent <= file_mtime <= now + _FILE_MTIME_SKEW_SECONDS:
+                        return False
+        except (OSError, ValueError, RuntimeError):
+            return None
+        return True
+
     def activity(self, threads=(), now=None, recent: float = 3600.0, booted=None) -> dict:
         """Whether anything may still run in this Antigravity home, for the power action.
 
@@ -976,65 +1040,13 @@ class AntigravitySource:
         except (OSError, ValueError, RuntimeError):
             return unknown
         try:
-            summaries = self.conversations(include_subagents=True)
+            rows = history.list_conversations(self.home, include_subagents=True, ownership=True)
+            summaries = [row for row in rows if row.get("source") != "CORTEX_TRAJECTORY_SOURCE_CLI"]
         except (OSError, sqlite3.Error, ValueError, RuntimeError):
             return unknown
-        by_id = {row["conversation_id"]: row for row in summaries}
-        wanted = {thread for thread in threads if ids.is_uuid(thread)}
-        for tid in wanted:
-            row = by_id.get(tid)
-            if row is None:
-                return {"history": False, "running": None, "queued": None}
-            try:
-                parsed = self.read_conversation(tid)
-            except (transcript.TranscriptTooLarge, OSError, ValueError, RuntimeError):
-                return unknown
-            if not self._projection_agrees(row, parsed):
-                return {"history": False, "running": None, "queued": None}
-        for row in summaries:
-            cid = row["conversation_id"]
-            if cid in wanted:
-                continue
-            mod = _row_modified_epoch(row)
-            try:
-                tx_path = paths.assert_safe_read_path(paths.transcript_full_path(self.home, cid))
-                try:
-                    file_mtime = tx_path.stat().st_mtime
-                except FileNotFoundError:
-                    file_mtime = None
-            except (OSError, ValueError, RuntimeError):
-                return unknown
-            is_subagent = bool(row.get("parent_conversation_id")) or (row.get("nesting_depth") or 0) > 0
-            if is_subagent and file_mtime is None:
-                continue
-            summary_recent = mod is not None and mod >= now - recent
-            file_recent = (
-                file_mtime is not None
-                and now - recent <= file_mtime <= now + _FILE_MTIME_SKEW_SECONDS
-            )
-            if summary_recent or file_recent:
-                try:
-                    parsed = self.read_conversation(cid)
-                except (transcript.TranscriptTooLarge, OSError, ValueError, RuntimeError):
-                    return unknown
-                if not self._projection_agrees(row, parsed):
-                    return {"history": False, "running": None, "queued": None}
-        brain_dir = self.home / "brain"
-        try:
-            if not config.is_link(brain_dir) and brain_dir.is_dir():
-                for entry in brain_dir.iterdir():
-                    cid = entry.name
-                    if cid in by_id or not ids.is_uuid(cid):
-                        continue
-                    tx_path = paths.assert_safe_read_path(paths.transcript_full_path(self.home, cid))
-                    try:
-                        file_mtime = tx_path.stat().st_mtime
-                    except FileNotFoundError:
-                        continue
-                    if now - recent <= file_mtime <= now + _FILE_MTIME_SKEW_SECONDS:
-                        return {"history": False, "running": None, "queued": None}
-        except (OSError, ValueError, RuntimeError):
-            return unknown
+        agrees = self._history_agrees(summaries, threads, now, recent)
+        if agrees is not True:
+            return unknown if agrees is None else {"history": False, "running": None, "queued": None}
 
         found = {"history": True, "running": None, "queued": None}
         if not domain_errors.epoch(booted):

@@ -116,8 +116,7 @@ class PageTests(PageCase):
         # This edition's notes on a row (CellsWritten), read from the sample's own status while the view is built.
         (others,) = self.parts(looks["other_sessions"], 1, "history")
         self.assertEqual([row[0] for row in others["rows"]],
-                         ["example-project", "example-service · " + words["page.row.kind.cli"],
-                          "example-app · " + words["page.row.kind.ide"]])
+                         ["example-project", "example-service · " + words["page.row.kind.cli"]])
         (silent,) = self.parts(looks["silent_continuation"], 1, "history")
         self.assertIn(words["page.row.silent"], silent["rows"][0][1])
         (compact,) = self.parts(looks["compact_continue"], 1, "pending")

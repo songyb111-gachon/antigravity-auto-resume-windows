@@ -253,8 +253,12 @@ class QuotaReader:
         self._cached: tuple[float, dict] | None = None
         self._running = False
 
+    def executable(self):
+        """The same executable this reader will ask for usage."""
+        return self._locate()
+
     def _take(self) -> dict:
-        path = self._locate()
+        path = self.executable()
         if path is None:
             return unread(AGY_MISSING)
         # Its log names the working folder as the workspace (Check 9): run it from the product's own folder.

@@ -261,7 +261,7 @@ WORDING_LIMIT = 2000
 # Stage 4's (v0.6.16-beta.4).
 STAGE4_TABLES = ("headless_runs", "chat_messages")
 # The capabilities whose turns `headless_runs` holds.
-HEADLESS_CAPABILITIES = ("headless_run", "compact_continue", "model_fallback")
+HEADLESS_CAPABILITIES = ("headless_run", "compact_continue", "model_fallback", "other_sessions")
 # A model's name at most, as Codex says it (codex/headless.py reads no longer one): what a fallback turn owes back.
 MODEL_NAME = 128
 # A chat message's words at most (A27's length).
@@ -1031,6 +1031,14 @@ def widen_pools(connection) -> None:
         stored = _stored(connection, table)
         if stored is not None and "'claude_gpt'" not in stored:
             _made_again(connection, table, stored.replace(_one_of("bucket", BUCKETS), _one_of("bucket", METER_BUCKETS)))
+
+
+def widen_headless(connection) -> None:
+    """Accept CLI runs in existing state files, keeping every old run."""
+    stored = _stored(connection, "headless_runs")
+    if stored is not None and "'other_sessions'" not in stored:
+        _made_again(connection, "headless_runs", stored.replace(
+            _one_of("capability", HEADLESS_CAPABILITIES[:-1]), _one_of("capability", HEADLESS_CAPABILITIES)))
 
 
 def wordings_checked(connection) -> bool:

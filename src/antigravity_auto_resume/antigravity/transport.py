@@ -22,6 +22,14 @@ class AntigravityBackend:
     binds_app_identity = True
     allows_uncertain_resend = False
 
+    # What a home the edition supplies answers otherwise (runtime/homes.py ExtraHomes): that a continuation goes only on a
+    # live reading of its pool, and that a run of its own is going.
+    requires_live_quota = False
+
+    @staticmethod
+    def has_live_run() -> bool:
+        return False
+
     def __init__(
         self,
         home: Path | str | None = None,
@@ -37,6 +45,7 @@ class AntigravityBackend:
             cwd=self.product_home, locate=lambda: quota.agy_path(named=agy_exe))
         # The last outcome returned by the relay and the relay identity it came from, for the watcher's self-check.
         self.last_relay_result: tuple[str, tuple[int, int | float] | None] | None = None
+        self.extra_usage_sources = ()     # stores of other homes that spend the same pools (runtime/homes.py ExtraHomes)
 
     def check_interface(self) -> dict:
         """Report channel availability without spawning external binaries."""
@@ -62,13 +71,14 @@ class AntigravityBackend:
         """Each pool from its newest quota stop and the live `agy usage` reading (usage.probe_usage). The engine asks
         only for a record at its usage gate or a person's Retry now or Rescan, and `agy` runs at most once per
         quota.CACHE_SECONDS."""
-        return usage.probe_usage(self.home, live=self.quota.read, age=self.quota.age)
+        return usage.probe_usage(self.home, live=self.quota.read, age=self.quota.age,
+                                 extra_sources=self.extra_usage_sources)
 
     def live_quota(self, longest=None, refresh=True):
         """The same reader used at the usage gate, without the stop-derived reset fallback: (its age, the reading). One
         older than `longest` seconds, where that is given, is read again in the background. Without `refresh`, the one
         held now or None, and nothing is read."""
-        if self.app_identity() is None:
+        if self.app_identity() is None and not self.extra_usage_sources:
             return None
         return self.quota.snapshot(longest) if refresh else self.quota.newest()
 
@@ -78,6 +88,8 @@ class AntigravityBackend:
 
     def loaded(self, thread_id: str, app_identity) -> str:
         """A11 requires a live relay and an idle conversation, including one outside the app's view."""
+        if any(source.excludes_primary(thread_id) for source in self.extra_usage_sources):
+            return "unknown"
         state, identity = relay.relay_status(home=self.product_home)
         if state == "off":
             return "notLoaded"

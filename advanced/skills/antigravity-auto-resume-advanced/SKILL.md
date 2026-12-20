@@ -36,6 +36,11 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Start with Antigravity** (`start_with_codex`). When Antigravity starts the plugin server,
   start the watcher independently if recovery is enabled and a deliberate stop, installation,
   policy or unsupported process context does not prevent it.
+- **Recover agy CLI conversations** (`other_sessions`). Detect the CLI store's usage-limit stops,
+  wait for their reset and a positive live reading in the stopped model's pool, and continue the
+  exact conversation through a hidden agy run from its working folder. An open terminal waits.
+  Approval requests cannot be answered in the hidden run. Automatic sending remains held until
+  post-reset delivery and the session credit-off setting are verified.
 - **Wake this PC for a reset** (`wake_for_reset`). Set a process-owned wake timer for the earliest
   waiting usage-limit recovery, less the chosen lead, where Windows allows wake timers.
 - **Power after selected tasks** (`power_after_tasks`). Sleep, hibernate or shut down once the

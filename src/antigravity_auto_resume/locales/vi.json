@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Phiên bản Antigravity này không được hỗ trợ, nên không gửi gì.",
   "why.engine_unknown": "Chưa biết phiên bản Antigravity này có được hỗ trợ hay không.",
   "why.held": "Cuộc trò chuyện hoặc dự án của nó yêu cầu hỏi bạn trước: không gửi gì cho đến khi bạn cho phép tiếp tục.",
-  "why.held_by_other_session": "Đang mở trong một phiên khác; sẽ tiếp tục khi ứng dụng desktop Antigravity giữ nó.",
+  "why.held_by_other_session": "Hãy đóng cuộc trò chuyện này trong terminal của nó để việc khôi phục có thể tiếp tục.",
   "why.home_lock_unavailable": "Một bộ theo dõi khác đang phụ trách thư mục Antigravity này.",
   "why.loaded_state_unknown": "Chưa biết được cuộc trò chuyện có đang mở hay không.",
   "why.no_progress_budget": "Các lần tiếp tục gần đây không có tiến triển, nên nó đã dừng.",

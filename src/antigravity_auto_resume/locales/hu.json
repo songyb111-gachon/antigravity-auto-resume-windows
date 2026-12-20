@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Ez az Antigravity-verzió nem támogatott, ezért semmi sem lesz elküldve.",
   "why.engine_unknown": "Még nem ismert, hogy ez az Antigravity-verzió támogatott-e.",
   "why.held": "A beszélgetése vagy a projektje először Önt kérdezi: semmi sem lesz elküldve, amíg nem engedi folytatódni.",
-  "why.held_by_other_session": "Egy másik munkamenetben van megnyitva; akkor folytatódik, amikor az Antigravity asztali alkalmazás veszi át.",
+  "why.held_by_other_session": "Zárja be ezt a beszélgetést a termináljában, hogy a helyreállítás folytatódhasson.",
   "why.home_lock_unavailable": "Egy másik figyelő felel ezért az Antigravity-mappáért.",
   "why.loaded_state_unknown": "Még nem állapítható meg, hogy a beszélgetés meg van-e nyitva.",
   "why.no_progress_budget": "Az utolsó folytatások nem hoztak előrehaladást, ezért leállt.",

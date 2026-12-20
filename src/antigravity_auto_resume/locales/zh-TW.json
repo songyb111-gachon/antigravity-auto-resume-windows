@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "不支援此 Antigravity 版本，因此不會傳送任何內容。",
   "why.engine_unknown": "尚不清楚是否支援此 Antigravity 版本。",
   "why.held": "它的對話或專案要求先詢問您：在您允許它接續之前，不會傳送任何內容。",
-  "why.held_by_other_session": "已在另一個工作階段中開啟；Antigravity 桌面應用程式接手後即繼續。",
+  "why.held_by_other_session": "請先在終端機中關閉此對話，復原才能繼續。",
   "why.home_lock_unavailable": "另一個監看程式正在負責此 Antigravity 資料夾。",
   "why.loaded_state_unknown": "暫時無法判斷此對話是否已開啟。",
   "why.no_progress_budget": "最近幾次接續沒有進展，因此已停止。",

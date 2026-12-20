@@ -89,7 +89,7 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(statement.CATALOGS.missing(POWER_AFTER_TASKS), [])
         keys = [key for key in statement.PAGE_KEYS if "powertasks" in key or "power_after_tasks" in key
                 or key.endswith("power_no_turn") or key.endswith("power_refused")]
-        self.assertEqual(len(keys), 17)
+        self.assertEqual(len(keys), 18, "its own 17, and what its card says beside the recovery of agy's conversations")
         for locale in l10n.LOCALES:
             with self.subTest(locale):
                 own = statement.CATALOGS.own(locale)
