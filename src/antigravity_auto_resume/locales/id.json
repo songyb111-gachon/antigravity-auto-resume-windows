@@ -594,6 +594,8 @@
   "installer.done.installed_version": "v{version} terinstal",
   "installer.done.left_stopped": "Pemantau tidak berjalan sebelumnya, jadi tetap dihentikan dan belum ada yang dipantau. Mulai dengan menekan \"Mulai pemantau\" di Dasbor, atau buka Antigravity Auto Resume dari menu Mulai dan mulai dari sana.",
   "installer.done.started_again": "Pemantau berhenti secara tak terduga sebelumnya, jadi dijalankan lagi dan kini berjalan.",
+  "installer.done.antigravity_open": "Antigravity terbuka dan sedang memakai file produk ini, jadi tidak ada yang diubah. Tutup Antigravity, lalu tekan Coba lagi.",
+  "installer.try_again": "Coba lagi",
   "installer.done.not_started": "Penginstal tidak dapat dimulai.",
   "installer.done.open": "Buka Dasbor",
   "installer.done.previous_running": "Pemantau sebelumnya masih menyelesaikan pekerjaannya. Setelah berhenti, mulai pemantau dari Dasbor.",

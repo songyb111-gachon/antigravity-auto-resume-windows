@@ -89,6 +89,9 @@ namespace AntigravityAutoResume
         private bool startedAgain;
         // `agy` was not found, so temporary stops are not continued (InstallerFlow.NoAgyLine).
         private bool noAgy;
+        // Antigravity was open and held the files, so the run stopped before it changed anything (InstallerFlow.HeldLine,
+        // HeldUninstallLine).
+        private bool heldOpen;
         // What the Finish page says of the shortcut on the Desktop: what install.ps1 said of it (-DesktopShortcut given on
         // the command line), and what became of the Finish page's own box.
         private bool desktopFailed, desktopTaken;
@@ -386,6 +389,7 @@ namespace AntigravityAutoResume
 
         private void Forward()
         {
+            if (page == InstallerFlow.Finish && Held) { Again(); return; }
             if (page == InstallerFlow.Finish) { Finish(); return; }
             if (page == InstallerFlow.Notes) { Answer(true); return; }
             // Repair starts here; Remove goes on to the uninstall's question.
@@ -409,13 +413,17 @@ namespace AntigravityAutoResume
                 int index = Array.IndexOf(pages, name);
                 back.Visible = backShown = index > 0 && name != InstallerFlow.Progress && name != InstallerFlow.Finish &&
                                           name != InstallerFlow.Notes;
-                cancel.Visible = cancelShown = name != InstallerFlow.Finish;
+                // The Finish page of a run Antigravity stopped asks for an answer: Try again, or Close for later.
+                bool again = name == InstallerFlow.Finish && Held;
+                cancel.Visible = cancelShown = name != InstallerFlow.Finish || again;
                 cancel.Enabled = name != InstallerFlow.Progress;
                 forward.Visible = forwardShown = name != InstallerFlow.Progress;
                 forward.Enabled = name != InstallerFlow.Options || flow.CanStart();
                 cancel.Text = name == InstallerFlow.Notes ? words.Say("action.not_now", "Not now")
+                            : again ? words.Say("action.close", "Close")
                             : words.Say("action.cancel", "Cancel");
-                forward.Text = name == InstallerFlow.Finish && flow.Mode == InstallerFlow.Update && code == 0
+                forward.Text = again ? words.Say("installer.try_again", "Try again")
+                             : name == InstallerFlow.Finish && flow.Mode == InstallerFlow.Update && code == 0
                                ? words.Say("installer.done.open", "Open the Dashboard")
                              : name == InstallerFlow.Notes ? words.Say("installer.update", "Update")
                              : name == InstallerFlow.Finish ? words.Say("installer.finish", "Finish")
@@ -929,6 +937,8 @@ namespace AntigravityAutoResume
         /// window's own thread. False when the window is gone.
         internal bool Ask(string notes)
         {
+            // Asked once: a run started again (Again) goes on with the Update the person pressed.
+            if (go) return true;
             Post(delegate
             {
                 flow.NotesText = notes;
@@ -954,6 +964,8 @@ namespace AntigravityAutoResume
                 Row(Words(InstallerNotes.Brief(flow.NotesText, 4), null, Palette.Secondary), 8);
             string more = code == 0 ? null : words.Explain(code);
             if (more != null) Row(Words(more, null, Palette.Ink), 8);
+            if (Held)
+                Row(new SoftCallout(words.Say("installer.done.antigravity_open", "Antigravity is open and is using this product's files, so nothing was changed. Close Antigravity, then press Try again.")), 12);
             if (code == 0 && unconfirmed)
                 Row(new SoftCallout(words.Say("installer.done.unconfirmed", "The watcher could not be confirmed running, so nothing is being watched yet. Start it from the Dashboard.")), 12);
             if (code == 0 && leftStopped)
@@ -1197,6 +1209,27 @@ namespace AntigravityAutoResume
             });
         }
 
+        /// Whether the run ended because Antigravity is open: the installer said so and stopped with a code of its own.
+        private bool Held { get { return heldOpen && code != 0 && HasExitCode(code); } }
+
+        /// Try again (the Finish page of a run Antigravity stopped): the same run once more, with the answers the person
+        /// gave. The run before it stopped before it changed anything, so this one begins as that one did: what it said of
+        /// itself is forgotten, its steps and its bar start over, and the log goes on under its lines.
+        private void Again()
+        {
+            if (running || !Held) return;
+            code = int.MinValue;
+            heldOpen = unconfirmed = previousRunning = leftStopped = startedAgain = noAgy = false;
+            desktopFailed = desktopTaken = reopened = closingAsked = false;
+            at = reached = 0;
+            step = "starting";
+            under.Clear();
+            bar.Restart();
+            log.AppendLine();
+            logArea.Box.AppendText(Environment.NewLine);
+            Start();
+        }
+
         // ------------------------------------------------------------------ what the run says, as the window takes it
         // v0.6.24 final (re-check 2 on the owner's install): after Repair the setup's first page hung half painted - two grey
         // boxes, no Cancel, no press taken - for 2 to more than 15 s, and the Progress page showed with 7 of its 9 steps
@@ -1388,6 +1421,8 @@ namespace AntigravityAutoResume
             if (said.StartsWith(InstallerFlow.LeftStoppedLine, StringComparison.Ordinal)) leftStopped = true;
             if (said.StartsWith(InstallerFlow.StartedAgainLine, StringComparison.Ordinal)) startedAgain = true;
             if (said.StartsWith(InstallerFlow.NoAgyLine, StringComparison.Ordinal)) noAgy = true;
+            if (said.StartsWith(flow.Mode == InstallerFlow.Uninstall ? InstallerFlow.HeldUninstallLine : InstallerFlow.HeldLine,
+                                StringComparison.Ordinal)) heldOpen = true;
             if (said.StartsWith("[ok] The Dashboard was opened again on the new version", StringComparison.Ordinal)) reopened = true;
             if (said.StartsWith(DesktopShortcut.FailedLine, StringComparison.Ordinal)) desktopFailed = true;
             if (said.StartsWith(DesktopShortcut.TakenLine, StringComparison.Ordinal)) desktopTaken = true;
@@ -1896,6 +1931,17 @@ namespace AntigravityAutoResume
 
         /// What the bar draws now, from 0 to 1.
         internal double Shown { get { return shown; } }
+
+        /// Empty again, for a run started over (InstallerWindow.Again): the one way back it has.
+        internal void Restart()
+        {
+            finished = null;
+            Halt();
+            value = shown = 0;
+            said = -1;
+            lastDrawn = -ReducedInterval;
+            Invalidate();
+        }
 
         /// Whether the bar's timer runs: only while what it draws has somewhere left to go.
         internal bool Moving { get { return timer.Enabled || rendered; } }

@@ -1337,5 +1337,7 @@
   "panel.compat_refresh": "7ff4a06fd0765f2c",
   "desktop.relay.app_closed": "f852eabdf6f13ae9",
   "desktop.relay.no_answer": "83ef41f648bc0dbc",
-  "desktop.relay_missing": "f618f58423a5fdc1"
+  "desktop.relay_missing": "f618f58423a5fdc1",
+  "installer.done.antigravity_open": "a6cd56f56d409b9f",
+  "installer.try_again": "d8b8392e2c542950"
 }

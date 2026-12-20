@@ -190,6 +190,15 @@ namespace AntigravityAutoResume
         /// what is not continued without it (desktop.agy_missing).
         internal const string NoAgyLine = "Without agy, tasks stopped by temporary errors ";
 
+        /// The start of install.ps1's line where Antigravity is open and runs this product's relay from the files an install,
+        /// an update or a repair would replace: it stops before it changes anything (standard E8: the person is asked to close
+        /// Antigravity, and nothing of it is ended). The Finish page says so in the person's language and offers Try again.
+        internal const string HeldLine = "[x]  Antigravity is holding the plugin files";
+
+        /// The same of an uninstall, before it removes anything (install.ps1, Get-UninstallBlocker). Read in an uninstall
+        /// alone, to its end: a later step's "Close Antigravity to release the plugin files" is said once work is done.
+        internal const string HeldUninstallLine = "Close Antigravity to release the plugin files, then run this uninstaller again";
+
         /// The status light for each phase the window shows, in one place (the owner, 2026-10-20: the light is the state
         /// that is true there, in every phase). Only the Dashboard's own states, by its rule (DashboardActions.HeaderLight):
         /// grey "idle" for a watcher not known to be running, a lit state only for one that is.

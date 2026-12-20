@@ -203,7 +203,8 @@ running watcher to stop and waits up to a minute so the new version takes over; 
 it, and if the old one is still finishing it leaves it running and says so. It replaces the plugin's
 folder in Antigravity's plugins folder with the new version's; while Antigravity runs the plugin's
 relay or its tools' server from the installed files, setup stops before replacing them and asks you
-to close Antigravity first. `Uninstall.cmd` removes it; see
+to close Antigravity first. The setup window says so and has a **Try again** button, which runs the same
+installation, update, repair or uninstall once more with your answers. `Uninstall.cmd` removes it; see
 [Uninstall](#uninstall) for what it leaves behind.
 
 It runs beside an installed Codex Auto Resume and never touches it: its own folder, registry entries,

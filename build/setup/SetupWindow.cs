@@ -397,13 +397,13 @@ namespace AntigravityAutoResume
                         each.Value.NotesText = SampleNotes;
                     }
                     foreach (int ended in Endings())
-                    for (int pass = 0; pass < (ended == 0 ? 2 : 1); pass++)
+                    for (int pass = 0; pass < (ended == 0 || ended == 1 ? 2 : 1); pass++)
                     {
                         using (var window = new InstallerWindow(each.Value, words, delegate(string other) { return words; },
                                                                 delegate { return 0; }, null, font))
                         {
                             bool again = pass == 1;
-                            string where = each.Key + "/" + (ended == int.MinValue ? "pages" : "finish " + ended) + (again ? " started again" : "");
+                            string where = each.Key + "/" + (ended == int.MinValue ? "pages" : "finish " + ended) + (!again ? "" : ended == 0 ? " started again" : " held");
                             if (ended == int.MinValue)
                             {
                                 foreach (string page in each.Value.Pages())
@@ -420,6 +420,9 @@ namespace AntigravityAutoResume
                                   // Never both in one run: one finish has the left-stopped box, the other the started-again one.
                                   (again ? InstallerFlow.StartedAgainLine + "update (in this sign-in, not by a stop or a restart), so it was started again and is running."
                                          : InstallerFlow.LeftStoppedLine + "update, so it was left stopped; nothing is being watched yet.")
+                                // A failure, and the one Antigravity caused by being open: its box, and Try again beside Close.
+                                : again ? "  " + InstallerFlow.HeldLine + "; the program files were not replaced.\n       " +
+                                          InstallerFlow.HeldUninstallLine + "."
                                 : "  [x]  Something did not work.");
                             Check(window, where, findings);
                         }

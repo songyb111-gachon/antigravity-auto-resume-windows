@@ -594,6 +594,8 @@
   "installer.done.installed_version": "Đã cài đặt v{version}",
   "installer.done.left_stopped": "Bộ theo dõi không chạy trước đó nên vẫn được để dừng, và hiện chưa có gì được theo dõi. Hãy khởi động nó bằng “Chạy bộ theo dõi” trong Bảng điều khiển, hoặc mở Antigravity Auto Resume từ menu Bắt đầu và khởi động nó ở đó.",
   "installer.done.started_again": "Bộ theo dõi đã kết thúc bất ngờ trước đó, nên đã được khởi động lại và đang chạy.",
+  "installer.done.antigravity_open": "Antigravity đang mở và đang dùng các tệp của sản phẩm này nên chưa có gì bị thay đổi. Hãy đóng Antigravity, rồi bấm “Thử lại”.",
+  "installer.try_again": "Thử lại",
   "installer.done.not_started": "Không thể khởi động trình cài đặt.",
   "installer.done.open": "Mở Bảng điều khiển",
   "installer.done.previous_running": "Bộ theo dõi trước đó vẫn đang hoàn tất việc nó đang làm. Khi nó dừng, hãy khởi động bộ theo dõi từ Bảng điều khiển.",

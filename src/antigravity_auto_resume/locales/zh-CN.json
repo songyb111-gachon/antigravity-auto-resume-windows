@@ -594,6 +594,8 @@
   "installer.done.installed_version": "已安装 v{version}",
   "installer.done.left_stopped": "监视程序之前没有运行，因此保持停止状态，目前没有任何内容在受监视。请在仪表板中用“启动监视程序”启动它，或从“开始”菜单打开 Antigravity Auto Resume 并在其中启动它。",
   "installer.done.started_again": "监视程序之前意外结束，因此已重新启动，正在运行。",
+  "installer.done.antigravity_open": "Antigravity 已打开，并正在使用本产品的文件，因此未做任何更改。请关闭 Antigravity，然后按“重试”。",
+  "installer.try_again": "重试",
   "installer.done.not_started": "无法启动安装程序。",
   "installer.done.open": "打开仪表板",
   "installer.done.previous_running": "之前的监视程序仍在处理手头的工作。待其停止后，请在仪表板中启动监视程序。",

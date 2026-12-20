@@ -594,6 +594,8 @@
   "installer.done.installed_version": "ติดตั้ง v{version} แล้ว",
   "installer.done.left_stopped": "ตัวเฝ้าดูไม่ได้ทำงานมาก่อน จึงถูกปล่อยให้หยุดอยู่ และยังไม่มีสิ่งใดถูกเฝ้าดู เริ่มด้วย เริ่มตัวเฝ้าดู ในแดชบอร์ด หรือเปิด Antigravity Auto Resume จากเมนูเริ่มแล้วเริ่มที่นั่น",
   "installer.done.started_again": "ตัวเฝ้าดูสิ้นสุดลงโดยไม่คาดคิดก่อนหน้านี้ จึงเริ่มใหม่อีกครั้งและกำลังทำงานอยู่",
+  "installer.done.antigravity_open": "Antigravity เปิดอยู่และกำลังใช้ไฟล์ของผลิตภัณฑ์นี้ จึงไม่มีสิ่งใดถูกเปลี่ยนแปลง ปิด Antigravity แล้วกด ลองอีกครั้ง",
+  "installer.try_again": "ลองอีกครั้ง",
   "installer.done.not_started": "เริ่มตัวติดตั้งไม่ได้",
   "installer.done.open": "เปิดแดชบอร์ด",
   "installer.done.previous_running": "ตัวเฝ้าดูตัวก่อนหน้ายังทำสิ่งที่ทำอยู่ไม่เสร็จ เมื่อหยุดแล้ว ให้เริ่มตัวเฝ้าดูจากแดชบอร์ด",

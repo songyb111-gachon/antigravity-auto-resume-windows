@@ -594,6 +594,8 @@
   "installer.done.installed_version": "Zainstalowano v{version}",
   "installer.done.left_stopped": "Monitor nie działał wcześniej, więc pozostał zatrzymany i na razie nic nie jest monitorowane. Uruchom go przyciskiem Uruchom monitor w oknie Dashboard albo otwórz Antigravity Auto Resume z menu Start i uruchom go tam.",
   "installer.done.started_again": "Monitor zakończył się wcześniej nieoczekiwanie, więc uruchomiono go ponownie i działa.",
+  "installer.done.antigravity_open": "Antigravity jest otwarte i używa plików tego produktu, więc nic nie zostało zmienione. Zamknij Antigravity, a potem naciśnij Spróbuj ponownie.",
+  "installer.try_again": "Spróbuj ponownie",
   "installer.done.not_started": "Nie udało się uruchomić instalatora.",
   "installer.done.open": "Otwórz Dashboard",
   "installer.done.previous_running": "Poprzedni monitor wciąż kończy to, co robił. Gdy się zatrzyma, uruchom monitor z okna Dashboard.",

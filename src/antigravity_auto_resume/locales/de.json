@@ -594,6 +594,8 @@
   "installer.done.installed_version": "v{version} installiert",
   "installer.done.left_stopped": "Der Watcher lief vorher nicht und bleibt daher gestoppt; es wird noch nichts überwacht. Starten Sie ihn mit „Watcher starten“ im Dashboard, oder öffnen Sie „Antigravity Auto Resume“ über das Startmenü und starten Sie ihn dort.",
   "installer.done.started_again": "Der Watcher hatte sich vorher unerwartet beendet und wurde daher wieder gestartet; er läuft.",
+  "installer.done.antigravity_open": "Antigravity ist geöffnet und verwendet die Dateien dieses Produkts, deshalb wurde nichts geändert. Schließen Sie Antigravity und klicken Sie dann auf „Erneut versuchen“.",
+  "installer.try_again": "Erneut versuchen",
   "installer.done.not_started": "Das Installationsprogramm konnte nicht gestartet werden.",
   "installer.done.open": "Dashboard öffnen",
   "installer.done.previous_running": "Der bisherige Watcher beendet noch, was er gerade tat. Sobald er angehalten hat, starten Sie den Watcher im Dashboard.",
