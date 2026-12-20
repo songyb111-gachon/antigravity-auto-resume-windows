@@ -92,7 +92,7 @@ class SetupSaysLeftStoppedTests(unittest.TestCase):
 class LastWordTests(unittest.TestCase):
     """install.ps1's setup call and its last word, lifted verbatim, setup stubbed."""
 
-    CALL = ("    $SETUP_UNCONFIRMED = 2", "    # After the change succeeded")
+    CALL = ("    $SETUP_UNCONFIRMED = 2", "    # Set up again: the sign-in record")
     WORD = ("    Step 'Checking the installation'", "    Write-Host 'To change anything")
 
     def run_script(self, script):

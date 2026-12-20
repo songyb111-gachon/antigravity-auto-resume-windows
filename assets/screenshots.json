@@ -30,7 +30,7 @@
   "window_drawn": "offscreen",
   "inputs": {
     "plugin/plugin.json": "7c7fb770e719b2540b71dd3bbc74aba451b6233079824dc1307bb9b062827be8",
-    "<window sources>": "1e73480d8b301704707fe5a1b1608bc858d82520a135879b87bcdd568fada271",
+    "<window sources>": "a5b20de03b61e09f28a8606bd357a0fb3c641e992ccbb7dbc55d7eacc78161fb",
     "gui/app.manifest": "9e87b03771d5dc24716058c6e96ca44604561f90ef635f0383c5d7d16a46a72f",
     "assets/antigravity-auto-resume.ico": "7475ca49981411a8ceb211f1c11bde14ec3b6856dda72922922b6fd8fcae6fd0",
     "build/capture_window.ps1": "d1bf330f2fa0b12d482c68bb195459c2ff73cbd2c8de2da5ad88bacf37174ee3",

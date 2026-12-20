@@ -102,7 +102,6 @@ class ReceivedWholeTests(unittest.TestCase):
             "notify._SCRIPT": toast,
             "shortcut._MAKER": shortcut._MAKER,
             "shortcut._READER": shortcut._READER,
-            "codexstart._WMI_CREATE": advanced_constant("control/codexstart.py", "_WMI_CREATE"),
             "wmi_escape._WMI_SCRIPT": advanced_constant("codex/wmi_escape.py", "_WMI_SCRIPT"),
         }
         self.assertEqual(shortcut._MAKER.count('"'), 10, "the maker's double quotes are what this proves")

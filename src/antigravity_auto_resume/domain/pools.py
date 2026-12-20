@@ -6,6 +6,13 @@ POOL_CLAUDE_GPT = "claude_gpt"
 POOL_UNKNOWN = "unknown"
 KNOWN_POOLS = (POOL_GEMINI, POOL_CLAUDE_GPT)
 STORED_POOLS = ("", POOL_GEMINI, POOL_CLAUDE_GPT, POOL_UNKNOWN)
+# A live reading of the pools (antigravity/quota.py takes it), as the engine asks about one: the windows each pool has,
+# the reason the reading gives, the one given while it is still being taken, and for how many seconds one is used before
+# another is taken.
+KNOWN_WINDOWS = ("5h", "weekly")
+LIVE_READING = "live_reading"
+READING_PENDING = "agy_reading_pending"
+READING_SECONDS = 300
 
 _GEMINI_MARKERS = ("gemini",)
 _CLAUDE_GPT_MARKERS = ("claude", "chatgpt", "gpt", "o1", "o3", "o4")
@@ -23,6 +30,16 @@ def pool_for_model(model_name: str | None) -> str:
     if any(token in normalized for token in _CLAUDE_GPT_MARKERS):
         return POOL_CLAUDE_GPT
     return POOL_UNKNOWN
+
+
+def complete_pool(reading, pool) -> bool:
+    """Advanced sends require a live positive reading of both windows in the sending pool."""
+    entry = reading.get(pool) if isinstance(reading, dict) and pool in KNOWN_POOLS else None
+    if not isinstance(entry, dict) or entry.get("available") is not True:
+        return False
+    binding = [bucket for bucket in entry.get("buckets", ()) if bucket.get("disabled") is False]
+    return ({bucket.get("window") for bucket in binding} >= set(KNOWN_WINDOWS)
+            and all(type(bucket.get("remaining")) in (float, int) and bucket["remaining"] > 0 for bucket in binding))
 
 
 def pool_ready(usage_snapshot: dict | None, blocked_pool: str | None) -> tuple[bool, str]:

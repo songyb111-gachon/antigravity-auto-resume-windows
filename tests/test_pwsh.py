@@ -147,10 +147,9 @@ class NoValueInScriptTests(unittest.TestCase):
         self.assertEqual(sorted(set(calls)), ["antigravity_auto_resume/notify.py", "antigravity_auto_resume/shortcut.py"])
 
     def test_every_advanced_pwsh_run_call_passes_a_module_constant(self):
-        """The advanced edition runs its own WMI creates through `pwsh.run` (start-with-Codex and
-        the app-server escape). `srcscan` reads only `src/`, so those callers are not held to the
+        """The advanced edition runs its own WMI create through `pwsh.run` (the app-server escape). `srcscan` reads only `src/`, so those callers are not held to the
         same rule there; this holds them here - every `pwsh.run` script in the advanced package is
-        a module-level constant, and the callers are exactly the two that make a WMI create."""
+        a module-level constant, and the only caller is the one that makes a WMI create."""
         advanced_src = ROOT / "advanced" / "src"
         if not advanced_src.is_dir():
             self.skipTest("the advanced package is not present")
@@ -169,8 +168,7 @@ class NoValueInScriptTests(unittest.TestCase):
                         self.assertIsInstance(node.args[0], ast.Name, "the script must be a named constant")
                         self.assertIn(node.args[0].id, constants, "the script must be a module-level constant")
         self.assertEqual(sorted(set(callers)),
-                         ["antigravity_auto_resume_advanced/codex/wmi_escape.py",
-                          "antigravity_auto_resume_advanced/control/codexstart.py"])
+                         ["antigravity_auto_resume_advanced/codex/wmi_escape.py"])
 
     def test_nothing_builds_an_encoded_powershell_command(self):
         """Issue #65: no script goes to PowerShell as base64 after the encoded-command switch, the shape Avast's

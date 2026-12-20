@@ -97,7 +97,7 @@ class WordsTests(unittest.TestCase):
     def test_the_existing_catalogs_are_still_complete(self):
         # The catalog shape is retained for the existing strings endpoint.
         keys = ("installer.options.saved_accounts", "installer.options.delete_saved_accounts")
-        catalogs = sorted((ROOT / "src/antigravity_auto_resume/locales").glob("*.json"))
+        catalogs = sorted((ROOT / "src").rglob("locales/*.json"))
         self.assertEqual(len(catalogs), 22)
         english = json.loads(source("src/antigravity_auto_resume/locales/en.json"))
         for catalog in catalogs:
