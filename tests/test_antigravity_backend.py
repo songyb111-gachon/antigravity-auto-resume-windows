@@ -69,6 +69,15 @@ class BackendTests(unittest.TestCase):
             if errors:
                 raise errors[0]
 
+        def free(action):
+            """As the sidecar waits for a file that something on this PC holds for a moment (run_relay.Relay._taken)."""
+            for _look in range(100):
+                try:
+                    return action()
+                except PermissionError:
+                    time.sleep(0.02)
+            return action()
+
         def work():
             try:
                 while not stop.is_set():
@@ -79,8 +88,8 @@ class BackendTests(unittest.TestCase):
                     if before_claim:
                         before_claim()
                     claimed = self.root / pending.name
-                    pending.rename(claimed)
-                    request = json.loads(claimed.read_bytes())
+                    free(lambda: pending.rename(claimed))
+                    request = json.loads(free(claimed.read_bytes))
                     self.requests.append(request)
                     result = relay.request_problem(request, pending.stem, time.time()) or outcome
                     if after_claim:

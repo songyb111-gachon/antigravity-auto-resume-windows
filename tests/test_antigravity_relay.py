@@ -196,6 +196,27 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.result(path)["outcome"], "sent")
         self.assertEqual(len(self.calls()), 1)
 
+    def test_a_request_something_holds_for_a_moment_is_still_read_and_sent(self):
+        """Once taken, it was refused for its form where it could not be opened, and left unanswered where it could not be
+        removed: a try lost, and a recovery held as one that may have arrived."""
+        for name, held in (("open", 2), ("unlink", 2), ("unlink", 10 ** 6)):
+            with self.subTest(name=name, held=held):
+                sidecar = self.make_worker()
+                path, _ = self.request()
+                real, left = getattr(Path, name), [held]
+
+                def once_free(target, *args, **kwargs):
+                    if target.parent == sidecar.claims and target.suffix == ".part" and left[0]:
+                        left[0] -= 1
+                        raise PermissionError(13, "The process cannot access the file")
+                    return real(target, *args, **kwargs)
+
+                before = len(self.calls())
+                with patch.object(type(path), name, once_free), patch.object(worker, "HELD_WAIT", 0):
+                    sidecar.handle(path)
+                self.assertEqual(self.result(path)["outcome"], "sent")
+                self.assertEqual(len(self.calls()), before + 1)
+
     def test_failed_result_write_does_not_make_a_claim_sendable_again(self):
         sidecar = self.make_worker()
         path, row = self.request()
