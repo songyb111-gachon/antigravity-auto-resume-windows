@@ -23,76 +23,68 @@ sys.path.insert(0, str(HERE))
 
 import reportfixtures as fixtures  # noqa: E402
 
-from antigravity_auto_resume_advanced.ownreport import evidence  # noqa: E402
-from antigravity_auto_resume_advanced.report import document, records  # noqa: E402
+from antigravity_auto_resume.ownreport import evidence, document as own, reading as records
+from tests import test_own_report as desktop  # noqa: E402
+from antigravity_auto_resume_advanced.report import document  # noqa: E402
 from antigravity_auto_resume_advanced.report.document import DocumentError, DocumentRefusal  # noqa: E402
 
 GOLDEN = HERE / "golden" / "report"
-VERSION = "0.6.14-beta"
+VERSION = "0.1.1"
 WINDOWS = "10.0.26200"
 
 
 def receiver():
     spec = importlib.util.spec_from_file_location("community_report_for_document_tests",
-                                                  fixtures.ROOT / "advanced" / "tests" / "codex_community_report.py")
+                                                  fixtures.ROOT / "build" / "community_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def body(name) -> dict:
-    home, asked = fixtures.scenario(name)
+    # Vary the real standard reader's state, including an empty installation.
+    home = desktop.Home(rows=[] if name == "state4_empty" else desktop.ROWS)
     try:
-        with fixtures.isolated(home):
-            return records.read(home.paths, home.codex, asked, now=fixtures.NOW, view=home.raw_view)["body"]
+        return own.assemble(records.read_all(home.paths, view=desktop.view()), product_version=VERSION,
+                            windows=WINDOWS, now=desktop.dec(30, 12))
     finally:
         home.close()
 
 
 def made(found, login=fixtures.LOGIN, **options) -> dict:
-    options = dict(dict(product_version=VERSION, windows=WINDOWS, now=fixtures.NOW), **options)
-    return document.assemble(found, login, **options)
+    if options:
+        found = dict(found, **options)
+    return document.assemble(found, login)
 
 
 class AssemblyTests(unittest.TestCase):
-    def test_it_is_the_reporters_file_but_for_who_wrote_it(self):
-        for name in fixtures.SCENARIOS:
+    def test_it_uses_the_standard_report_body_word_for_word(self):
+        for name in ("desktop_records", "state4_empty"):
             with self.subTest(name):
-                golden = json.loads((GOLDEN / ("%s.json" % name)).read_text(encoding="ascii"))
-                written = made(body(name))
-                self.assertEqual(list(written), golden["keys"], "the reporter's keys, in its order")
-                for field, value in golden["envelope"].items():
+                source = body(name)
+                written = made(source)
+                entry = next(item for item in source["versions"] if item["antigravity_version"] == desktop.ENGINE)
+                for field, value in entry["body"].items():
                     self.assertEqual(written[field], value)
-                for field, value in golden["body"].items():
-                    self.assertEqual(json.dumps(written[field]), json.dumps(value))
-                self.assertEqual(written["recorded_at"], "2026-09-30T12:00:00Z")
-                self.assertEqual(written["recorded_by"],
-                                 "Codex Auto Resume 0.6.14-beta (advanced edition), on a contributor's Windows machine")
-                self.assertEqual(written["reporter"], {"github_login": "ExampleUser", "tool": "codex-auto-resume",
+                self.assertEqual(list(written), list(document.TOP_KEYS))
+                self.assertEqual(written["recorded_at"], source["recorded_at"])
+                self.assertEqual(written["reporter"], {"github_login": "ExampleUser", "tool": "antigravity-auto-resume",
                                                        "tool_version": VERSION, "product_version": VERSION,
                                                        "windows": WINDOWS})
 
     def test_the_project_takes_every_one_as_it_is(self):
-        """codex_community_report.py, as that repository's pull-request check runs it: nothing refused, and
-        nothing its recomputation would change."""
         project = receiver()
-        for name in fixtures.SCENARIOS:
+        for name in ("desktop_records", "state4_empty"):
             with self.subTest(name):
-                raw = document.encode(made(body(name)))
-                report, refused, recomputed = project.inspect(raw, author=fixtures.LOGIN, now=fixtures.NOW + 60)
+                raw = document.check(made(body(name)))
+                report, refused, recomputed = project.inspect(raw, author=fixtures.LOGIN, now=desktop.dec(30, 12) + 60)
                 self.assertEqual((refused, recomputed), ([], []))
-                self.assertEqual(raw, project.encode(report), "the project's own bytes for it")
-                self.assertEqual(project.filed_copy(report)["recorded_by"],
-                                 project.OURS["recorded_by"] % ("codex-auto-resume", VERSION))
+                self.assertEqual(raw, project.encode(report))
 
-    def test_this_repository_refuses_every_one_by_its_format(self):
-        """This repository's own reader takes reports about Antigravity Desktop only (build/community_report.py)."""
-        spec = importlib.util.spec_from_file_location("community_report_of_this_repository",
-                                                      fixtures.ROOT / "build" / "community_report.py")
-        here = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(here)
-        refused = here.inspect(document.encode(made(body("state4_ledger2"))), now=fixtures.NOW + 60)[1]
-        self.assertEqual(refused, ["keys: missing antigravity_version; 1 the format does not have"])
+    def test_this_repository_refuses_the_old_codex_format(self):
+        changed = made(body("desktop_records"))
+        changed["format"] = "codex-auto-resume-compat-evidence/1"
+        self.assertTrue(receiver().inspect(document.encode(changed), now=desktop.dec(30, 12) + 60)[1])
 
     def test_the_bytes_are_ascii_two_space_json_with_one_newline(self):
         written = made(body("state4_ledger2"))
@@ -106,7 +98,7 @@ class AssemblyTests(unittest.TestCase):
         from antigravity_auto_resume import config
         if sys.platform != "win32" or config.version() == "unknown":
             self.skipTest("an installation's own version, on Windows")
-        written = document.assemble(body("state4_empty"), fixtures.LOGIN, now=fixtures.NOW)
+        written = document.assemble(dict(body("state4_empty"), product_version=config.version(), windows=own.windows_version()), fixtures.LOGIN)
         self.assertEqual(written["reporter"]["product_version"], config.version())
         version = sys.getwindowsversion()
         self.assertEqual(written["reporter"]["windows"], "%d.%d.%d" % (version.major, version.minor, version.build))
@@ -163,7 +155,7 @@ class SelfCheckTests(unittest.TestCase):
             lambda r: r.pop("note"),
             lambda r: r.update(note="Sent by me"),
             lambda r: r.update(format="codex-auto-resume-compat-evidence/2"),
-            lambda r: r.update(codex_version="codex-cli 00.158.0"),
+            lambda r: r.update(antigravity_version="00.158.0"),
             lambda r: r.update(verdict="GREAT"),
             lambda r: r.update(recorded_at="yesterday"),
             lambda r: r["reporter"].update(tool="codex-compat-reporter"),
@@ -179,9 +171,9 @@ class SelfCheckTests(unittest.TestCase):
             lambda r: r["records"][0].update(gates_passed=True),
             lambda r: r["records"][0].update(text="a private sentence"),
             lambda r: r["records"][0].update(progress_items={"agentMessage": 1}),
-            lambda r: r["capabilities"].pop("usage_probe"),
-            lambda r: r["capabilities"]["usage_probe"].update(level="GREAT"),
-            lambda r: r["capabilities"]["usage_probe"].update(confirmed=-1),
+            lambda r: r["capabilities"].pop(next(iter(r["capabilities"]))),
+            lambda r: r["capabilities"][next(iter(r["capabilities"]))].update(level="GREAT"),
+            lambda r: r["capabilities"][next(iter(r["capabilities"]))].update(confirmed=-1),
         ]
         for number, change in enumerate(faults):
             with self.subTest(number):
@@ -190,15 +182,11 @@ class SelfCheckTests(unittest.TestCase):
                 for leak in ("ExampleUser", "secret", "Hello", "private"):
                     self.assertNotIn(leak, str(raised.exception))
 
-    def test_the_sentences_are_the_reporters_word_for_word(self):
-        golden = json.loads((GOLDEN / "state4_ledger2.json").read_text(encoding="ascii"))
-        self.assertEqual(document.RULE, golden["envelope"]["attribution"]["rule"])
-        self.assertEqual(document.NOTE, golden["envelope"]["note"])
-        self.assertEqual(document.FORMAT, golden["envelope"]["format"])
+    def test_the_envelope_matches_this_projects_submission_format(self):
         project = receiver()
         self.assertEqual((document.FORMAT, document.MAX_BYTES, document.TOOL),
-                         (project.FORMAT, project.MAX_BYTES, project.PRODUCT_TOOL))
-        self.assertEqual(document.RESERVED, project.RESERVED)
+                         (project.FORMAT, project.MAX_BYTES, project.TOOL))
+        self.assertEqual(document.RULE, own.RULE)
         self.assertEqual(document.LOGIN.pattern, r"\A%s\Z" % project.LOGIN.pattern)
 
     def test_the_closed_words_keep_the_editions_rule(self):

@@ -36,13 +36,14 @@ from antigravity_auto_resume.win.kernel import NO_WINDOW  # noqa: E402
 from antigravity_auto_resume_advanced import plug as advanced, policy, surfaces
 from advanced.tests import legacyregistry as registry
 from antigravity_auto_resume_advanced.registry import Registry, problems  # noqa: E402
-from antigravity_auto_resume_advanced.report import document, flow, github, records  # noqa: E402
+from antigravity_auto_resume_advanced.report import document, flow, github
+from antigravity_auto_resume.ownreport import reading as records  # noqa: E402
 from advanced.tests.legacyruntime import Runtime  # noqa: E402
 from antigravity_auto_resume_advanced.statement import CATALOGS  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import (BridgeCommand, CapabilityKind, ReportRefusal,  # noqa: E402
                                                    ReportStatus)
 
-VERSION = "0.6.14-beta"
+VERSION = "0.1.1"
 WINDOWS = "10.0.26200"
 EXE = r"C:\Tools\gh\gh.exe"
 ENGINE = "0.158.0"                                 # the watcher's report of reportfixtures names codex-cli 0.158.0
@@ -54,39 +55,40 @@ BUILD, SAVE, CHECK, SEND, JOB = (str(BridgeCommand.ADVANCED_REPORT_BUILD), str(B
 
 def receiver():
     spec = importlib.util.spec_from_file_location("community_report_for_flow_tests",
-                                                  fixtures.ROOT / "advanced" / "tests" / "codex_community_report.py")
+                                                  fixtures.ROOT / "build" / "community_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 class ReportCase(unittest.TestCase):
-    """A product home with records, its advanced runtime and the Dashboard's long-lived bridge to it."""
-
-    home_options = {}
+    """A standard own-report fixture, with the offered runtime and a fake gh runner."""
 
     def setUp(self):
-        self.fixture = fixtures.Home(fixtures.BASE, state=4, watcher_report=fixtures.watcher(), **self.home_options)
+        from tests import test_own_report as own_fixture
+        from antigravity_auto_resume_advanced import runtime, registry as product
+        self.fixture = own_fixture.Home()
         self.addCleanup(self.fixture.close)
-        isolated = fixtures.isolated(self.fixture)
-        isolated.__enter__()
-        self.addCleanup(isolated.__exit__, None, None, None)
         self.paths = self.fixture.paths
         self.gh = FakeGh()
         self.policy = policy.NONE
-        self.view = ac.view(version=ENGINE)
         self.flows = []
-        self.definition = dataclasses.replace(registry.COMPAT_REPORT, make=self.make)
-        options = dict(registry=Registry((self.definition,)), clock=time.time, policy=lambda: self.policy,
-                       view=lambda: self.view, measured=dict, catalogs=CATALOGS)
-        self.plug = advanced.AdvancedPlug(self.paths, **options)
-        self.addCleanup(lambda: self.plug._runtime and self.plug._runtime.state.close())
+        offered = product.offered_registry(self.paths.home)
+        self.definition = dataclasses.replace(offered.get(REPORT), make=self.make)
+        offered = Registry(self.definition if each.id == REPORT else each for each in offered)
+        with mock.patch.object(runtime, "REGISTRY", offered):
+            self.plug = advanced.AdvancedPlug(self.paths, desktop=True, clock=lambda: own_fixture.dec(30, 12),
+                                               policy=lambda: self.policy)
+            self.plug.runtime
+        self.addCleanup(self.plug.runtime.state.close)
         self.control = control.Control(self.paths, plug=self.plug)
+        self.set_enabled(int(getattr(self, "home_options", {}).get("enabled", True)))
 
     def make(self, paths, **changes):
+        from tests import test_own_report as own_fixture
         options = dict(runner=lambda *a, **k: self.gh(*a, **k), find_gh=lambda: EXE, sleep=lambda _s: None,
-                       product_version=VERSION, windows=WINDOWS, codex_home=self.fixture.codex,
-                       view=self.fixture.raw_view)
+                       product_version=VERSION, windows=WINDOWS, clock=lambda: own_fixture.dec(30, 12),
+                       view=own_fixture.view())
         options.update(changes)
         made = flow.Flow(paths, **options)
         self.flows.append(made)
@@ -170,7 +172,7 @@ class DefinitionTests(unittest.TestCase):
 
 class OffTests(ReportCase):
     def test_off_every_command_but_a_job_s_status_is_refused_and_nothing_is_read(self):
-        with mock.patch.object(records, "read") as read, mock.patch.object(records, "paused") as paused:
+        with mock.patch.object(records, "read_all") as read, mock.patch.object(records, "paused") as paused:
             for command, argument in ((BUILD, {"login": LOGIN}), (SAVE, {"sha256": "0" * 64, "path": "x"}),
                                       (CHECK, {"sha256": "0" * 64}),
                                       (SEND, {"sha256": "0" * 64, "writes": [], "word": "send"})):
@@ -191,7 +193,7 @@ class OffTests(ReportCase):
 
     def test_an_argument_it_does_not_take_is_refused(self):
         self.turn("armed")
-        self.refused(self.bridge(BUILD, {"login": LOGIN, "codex_version": "codex-cli 0.1.0"}), "invalid_request")
+        self.refused(self.bridge(BUILD, {"login": LOGIN, "antigravity_version": "codex-cli 0.1.0"}), "invalid_request")
 
 
 class WatchedTests(ReportCase):
@@ -222,16 +224,16 @@ class WriteTests(ReportCase):
         built = self.written()
         raw = built["text"].encode("ascii")
         self.assertEqual(built["sha256"], __import__("hashlib").sha256(raw).hexdigest())
-        self.assertEqual((built["bytes"], built["codex_version"], built["login"]), (len(raw), "codex-cli 0.158.0", LOGIN))
-        self.assertEqual(built["file_name"], "codex-cli-0.158.0.json")
-        report, refused, recomputed = receiver().inspect(raw, author=LOGIN, now=time.time() + 60)
+        self.assertEqual((built["bytes"], built["antigravity_version"], built["login"]), (len(raw), "2.38.0", LOGIN))
+        self.assertEqual(built["file_name"], "antigravity-2.38.0.json")
+        report, refused, recomputed = receiver().inspect(raw, author=LOGIN, now=__import__("tests.test_own_report", fromlist=["dec"]).dec(30, 12) + 60)
         self.assertEqual((refused, recomputed), ([], []))
-        self.assertEqual(json.loads(raw)["reporter"]["tool"], "codex-auto-resume")
-        self.assertEqual(set(built["left_out"]), {"hidden", "another_route", "beyond_reach", "elsewhere", "unplaced"})
+        self.assertEqual(json.loads(raw)["reporter"]["tool"], "antigravity-auto-resume")
+        self.assertEqual(set(built["left_out"]), {"hidden", "another_route", "beyond_reach", "unplaced"})
 
     def test_a_login_the_project_cannot_take_is_refused_before_anything_is_read(self):
         self.turn("armed")
-        with mock.patch.object(records, "read") as read:
+        with mock.patch.object(records, "read_all") as read:
             for login, code in (("not a login", "login_invalid"), ("-dash", "login_invalid"), (None, "login_invalid"),
                                 ("COM1", "login_reserved"), ("nul", "login_reserved"),
                                 ("songyb111-gachon", "login_owner")):
@@ -311,8 +313,8 @@ class SendTests(ReportCase):
     def test_an_open_pull_request_of_the_same_file_is_sent_already(self):
         self.turn("armed")
         built = self.written()
-        branch = "compat-report/codex-cli-0.158.0"
-        target = "docs/evidence/community/%s/codex-cli-0.158.0.json" % LOGIN
+        branch = "compat-report/antigravity-2.38.0"
+        target = "docs/evidence/community/%s/antigravity-2.38.0.json" % LOGIN
         self.gh = FakeGh(fork="fork", branch=True, pulls=[pull(ref=branch, number=5)],
                          contents={(target, branch): github.blob_sha(built["text"].encode("ascii"))})
         checked = self.checked(built)
@@ -328,7 +330,7 @@ class SendTests(ReportCase):
         self.assertEqual((web["status"], web["why"], web["who"], web["login"]), ("web", "gh_other_login", "SomeoneElse",
                                                                               LOGIN))
         self.assertEqual((web["branch"], web["file_name"], web["project_page"]),
-                         ("compat-report/codex-cli-0.158.0", "codex-cli-0.158.0.json", github.PROJECT_PAGE))
+                         ("compat-report/antigravity-2.38.0", "antigravity-2.38.0.json", github.PROJECT_PAGE))
 
     def test_a_hung_gh_is_ended_and_refused(self):
         self.turn("armed")
@@ -351,15 +353,14 @@ class SendTests(ReportCase):
         self.finished(self.send(built, self.checked(built)))
         self.assertEqual(ledger(), before)
 
-    def test_a_new_codex_version_turns_it_off_and_refuses_the_send(self):
+    def test_the_approved_report_remains_bound_to_its_desktop_version(self):
         self.turn("armed")
         built = self.written()
         checked = self.checked(built)
-        self.view = ac.view(version="0.159.0")
-        self.refused(self.send(built, checked), "not_on")
-        item = next(entry for entry in self.bridge("advanced-list")["capabilities"] if entry["id"] == REPORT)
-        self.assertEqual((item["stored"], item["reason"]), ("off", "engine_changed"))
-        self.assertEqual(self.gh.writes(), [])
+        self.assertEqual(built["antigravity_version"], "2.38.0")
+        self.assertEqual(self.finished(self.send(built, checked))["status"], "sent")
+        self.assertEqual(json.loads(ghfake.uploaded(next(call for call in self.gh.calls if "PUT" in call["argv"])))
+                         ["antigravity_version"], "2.38.0")
 
 
 class StoppedTests(ReportCase):
