@@ -20,6 +20,7 @@ from antigravity_auto_resume.antigravity import (
     quota,
     step_turn_id,
     transport,
+    usage,
 )
 from antigravity_auto_resume.engine import Engine
 from antigravity_auto_resume.domain import ids
@@ -534,6 +535,26 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
                     engine.tick()
                 self.assertEqual(backend.sent, [])
                 self.assertEqual(store.all_records()[0]["last_error"], "usage_unavailable")
+
+    def test_a_temporary_stop_after_a_limit_that_was_lifted_goes_on_the_live_reading(self):
+        """A person may use a banked reset, or the limit be lifted for everyone: v0.6.26 asked the live usage alone."""
+        ahead = BASE_TIME + 3650 * 86400.0          # the backend's own usage is told by the real clock
+        left, none = _usage_json(0.4, ahead), _usage_json(0.0, ahead)
+        one_window = json.dumps({"command": {"data": {"groups": [{"buckets": [
+            {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.4, "reset_time": _iso(ahead)}]}]}}}).encode()
+        for name, stopped, answer, sent in (("lifted since", -600.0, left, 1), ("not lifted", -600.0, none, 0),
+                                            ("one window unread", -600.0, one_window, 0),
+                                            ("no reading", -600.0, quota.QuotaUnavailable(quota.AGY_FAILED), 0),
+                                            ("the limit came after the error", 5.0, left, 0)):
+            with self.subTest(name):
+                _sim, _store, _src, backend, engine, now, _logs = self._temporary_stop()
+                backend.answer = answer
+                at = BASE_TIME + stopped
+                with mock.patch.object(usage, "_conversation_stops", lambda *_: {POOL_GEMINI: (at, ahead, at)}):
+                    while now[0] < BASE_TIME + 1200.0:
+                        now[0] += 15.0
+                        engine.tick()
+                self.assertEqual(len(backend.sent), sent)
 
     def test_a_reading_that_failed_before_the_stop_costs_its_retry_no_quarter_of_an_hour(self):
         _sim, _store, _src, backend, engine, now, _logs = self._temporary_stop()

@@ -137,7 +137,7 @@ class PauseWithSendingTests(PauseCase):
 
     def test_the_short_retries_wait_too_and_go_on_after_the_reset(self):
         self.near(METER, CAP, "capacity_retry", reset=HOUR // 2)
-        self.pass_time(HOUR // 2)
+        self.pass_time(HOUR // 2 - 60)                     # `near` has used a minute of it: to the reset itself
         self.assertEqual((self.backend.sent, self.row(CLAUDE)["attempt_count"]), ([], 0))
         self.reads(claude=1.0, reset=5 * HOUR)
         self.pass_time(600)
