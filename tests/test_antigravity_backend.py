@@ -70,7 +70,7 @@ class BackendTests(unittest.TestCase):
                 raise errors[0]
 
         def free(action):
-            """As the sidecar waits for a file that something on this PC holds for a moment (run_relay.Relay._taken)."""
+            """As the sidecar waits for a file that something on this PC holds for a moment (run_relay.Relay._out_of_drop)."""
             for _look in range(100):
                 try:
                     return action()

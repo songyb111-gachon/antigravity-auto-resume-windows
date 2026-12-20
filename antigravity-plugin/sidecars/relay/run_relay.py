@@ -276,7 +276,7 @@ class Relay:
             return "timeout"
         return "unanswered" if guard_failed else ("sent" if code == 0 else f"failed:{code}")
 
-    def _taken(self, working: Path) -> dict:
+    def _out_of_drop(self, working: Path) -> dict:
         """The request of a file just taken out of the drop, and the file gone. One that something holds for a moment is
         looked at again: it is not a request of the wrong form, nor one to leave without an answer. A file that stays
         held after it was read is the clean-up's."""
@@ -310,7 +310,7 @@ class Relay:
             # else holds for a moment is still in the drop, and the next look takes it.
             return
         try:
-            request = self._taken(working)
+            request = self._out_of_drop(working)
         except FileNotFoundError:
             return
         try:
