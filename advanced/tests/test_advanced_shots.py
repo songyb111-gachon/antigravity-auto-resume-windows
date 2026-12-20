@@ -183,7 +183,7 @@ class JobTests(unittest.TestCase):
                           ("P1-after", "ko"), ("P4-after", "ko"), ("P5", "ko")])
         self.assertEqual([frame["index"] for frame in data["frames"]], list(range(6)))
         self.assertEqual(data["frames"][0], {"index": 0, "locale": "en", "page": "advanced", "light": 0,
-                                             "capability": "compat_report"})
+                                             "capability": "prompt_queue"})
         self.assertEqual(data["frames"][1], {"index": 1, "locale": "en", "page": "pending", "light": 0})
         self.assertEqual(data["frames"][2]["report"], {"login": shots_made.LOGIN, "check": True})
         self.assertEqual(data["frames"][2]["show"], "report.file")
@@ -212,10 +212,12 @@ class JobTests(unittest.TestCase):
     def test_a_picture_for_the_documents_lists_what_this_edition_offers_and_names_nothing_of_codex(self):
         """Fails with every definition kept from v0.6.26 on the page: it then lists what nobody can turn on here."""
         from antigravity_auto_resume_advanced import registry, statement
-        for name in ("P7-after", "P8"):
-            each = shots_made.shot(name)
+        pictures = {each.variant: each for each in shots_made.SHOTS
+                    if each.edition == "advanced" and shots_made.published(each)}
+        self.assertEqual(sorted(pictures), ["near_limit", "offered"])
+        for variant, each in sorted(pictures.items()):
             for locale in shots_made.LOCALES:
-                with self.subTest(name, locale=locale):
+                with self.subTest(variant, locale=locale):
                     read, _envelope = shots_made.read_answers("advanced", each.variant, locale)
                     listing = [reply["result"] for command, _argument, reply in read if command == "advanced-list"][0]
                     self.assertEqual({item["id"] for item in listing["capabilities"]},
@@ -225,6 +227,19 @@ class JobTests(unittest.TestCase):
                              if command == "advanced-words"][0]
                     names = [words[statement.name_key(item["id"])] for item in listing["capabilities"]]
                     self.assertEqual([name for name in names if not name or "codex" in name.lower()], [])
+
+    def test_a_picture_of_what_is_not_offered_is_a_proof_only_and_leaves_the_manifest(self):
+        """Fails with the report's picture drawn into docs/images, where it showed a card nobody can open here."""
+        self.assertEqual([each.name for each in shots_made.SHOTS if not shots_made.published(each)], ["P5"])
+        with mock.patch.object(shots_made, "make", side_effect=AssertionError("drawn")):
+            with self.assertRaisesRegex(SystemExit, "with --out only.*P5"):
+                shots_made.main(["P5", "P8"])
+        key, kept = shots_made.manifest_key(shots_made.shot("P5"), "ko"), shots_made.manifest_key(shots_made.shot("P8"), "ko")
+        manifest = {"inputs": {key: "a", kept: "b"}, "parts": {key: {}, kept: {}},
+                    "images": {"docs/images/advanced-report-ko.png": {}, "docs/images/advanced-usage-numbers-ko.png": {}}}
+        shots_made.withdraw(manifest)
+        self.assertEqual(manifest, {"inputs": {kept: "b"}, "parts": {kept: {}},
+                                    "images": {"docs/images/advanced-usage-numbers-ko.png": {}}})
 
     def test_p7_s_status_card_says_the_five_hour_window_at_96_and_the_recoveries_waiting(self):
         """The P7 decision (STOP-NOTES): the reason the Overview's status card shows near a limit is the window's own -
@@ -323,7 +338,7 @@ class MadeTests(unittest.TestCase):
                 path = shots_made.target(each, locale)
                 key = str(path.relative_to(ROOT)).replace("\\", "/")
                 with self.subTest(key):
-                    if not path.exists():
+                    if not shots_made.published(each) or not path.exists():
                         self.assertNotIn(key, manifest["images"])
                         continue
                     recorded = manifest["images"].get(key)
