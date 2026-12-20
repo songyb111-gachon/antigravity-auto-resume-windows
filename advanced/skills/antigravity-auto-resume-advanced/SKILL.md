@@ -60,6 +60,10 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Short retries when Antigravity is at capacity** (`capacity_retry`). The measured capacity
   and overload errors use short retry intervals, respecting server RetryInfo and live quota
   in the conversation's pool. Other failures retain the standard retry policy.
+- **Queue messages for later** (`prompt_queue`). The user's own messages for one conversation, written in
+  the Dashboard: after the turn now running, at a time, or every day or week. Each is sent once, as
+  written with a marker, never into a running turn; a recovery waiting in the conversation goes first.
+  Text only. Once sent, a message cannot be taken back.
 - **Push notices** (`push_notices`). The watcher can relay the notices the user chooses to the
   channels they configure in the Dashboard. The user controls the destinations and may turn
   the capability off at any time.

@@ -26,7 +26,7 @@ from antigravity_auto_resume import l10n  # noqa: E402
 from antigravity_auto_resume_advanced import statement  # noqa: E402
 from antigravity_auto_resume_advanced.codex import account  # noqa: E402
 from antigravity_auto_resume_advanced.control import account as card, keepgoing, prompts, resets  # noqa: E402
-from antigravity_auto_resume_advanced.registry import ACCOUNT_SWITCH  # noqa: E402
+from antigravity_auto_resume_advanced.registry import ACCOUNT_SWITCH, PROMPT_QUEUE  # noqa: E402
 from antigravity_auto_resume_advanced.vocabulary import Actor, Measurement, Verdict  # noqa: E402
 
 CAP = "account_switch"
@@ -43,7 +43,7 @@ class AnswerTests(ac.AdvancedCase):
     def setUp(self):
         super().setUp()
         self.compat = ac.view(capability="usage_probe")
-        self.rt = self.runtime(ACCOUNT_SWITCH)
+        self.rt = self.runtime(ACCOUNT_SWITCH, PROMPT_QUEUE)      # the queue that hands over in a running turn
         self.rt.arming.catalogs = statement.CATALOGS
         card._SWITCHES.clear()
         self.addCleanup(card._SWITCHES.clear)

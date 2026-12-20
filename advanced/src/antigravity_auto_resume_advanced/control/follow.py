@@ -30,9 +30,9 @@ from antigravity_auto_resume import machine
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.public import public_code
 
-from ..engine.promptqueue import CAPABILITY
+from ..engine.queued import CAPABILITY
 from ..vocabulary import PromptReason, PromptState, Refusal
-from .resets import _refused, _standing
+from .asked import _refused, _standing
 
 # How many cut-offs one message is followed through at most: a recovery cut off again and again is a chain, and a chain
 # this long has long stopped (core's own chain cap is far below it).
@@ -72,6 +72,28 @@ def read_turns(home):
             return []
         except Exception:
             return None
+    return read
+
+
+def desktop_turns(paths, source=None):
+    """The same of Antigravity's history: the step that holds the occurrence's marker, with how its turn stands and the
+    error steps in it (a cut-off there is its error step's, not the turn's)."""
+    def read(thread_id, record_id):
+        from ..engine.powertasks import Turns
+        try:
+            turns = Turns(paths, source=source)
+            return [dict(row, status=turns.status(thread_id, row["turn_id"]) or row["status"])
+                    for row in turns.source.marker_rows(thread_id, ids.short_marker(record_id))]
+        except Exception:
+            return None
+
+    def errors(thread_id, turn_id):
+        from ..engine.powertasks import Turns
+        try:
+            return Turns(paths, source=source).error_turns(thread_id, turn_id)
+        except Exception:
+            return ()
+    read.errors = errors
     return read
 
 
@@ -115,19 +137,20 @@ def _by_time(prompt, records):
     return NONE, None, AMBIGUOUS if found else NOT_FOUND
 
 
-def _cut_off(records, turn_id, parent):
-    """The interruption of `turn_id` - or, failing that, the one whose parent is `parent` - the earliest detected."""
-    found = [record for record in records if record.get("turn_id") == turn_id]
+def _cut_off(records, turn_id, parent, errors=()):
+    """The interruption of `turn_id`, or of one of its error steps (`errors`) - or, failing that, the one whose parent is
+    `parent` - the earliest detected."""
+    found = [record for record in records if record.get("turn_id") in {turn_id, *errors}]
     if not found and parent is not None:
         found = [record for record in records if record.get("parent_interruption_id") == parent]
     found.sort(key=lambda record: (record.get("detected_at") or 0, record.get("interruption_id") or ""))
     return found[0] if found else None
 
 
-def follow(prompt, found, records) -> dict:
+def follow(prompt, found, records, errors_of=None) -> dict:
     """The follow-through of the delivered message `prompt` (a prompts row): `found` the marker rows of its occurrence's
     turn (None where Codex's history could not be read), `records` core's interruptions of its conversation. Pure: what
-    it answers is made from these alone."""
+    it answers is made from these alone - and `errors_of`(thread, turn), where a cut-off is a turn's error step's."""
     records = [record for record in records if record.get("thread_id") == prompt["thread_id"]]
     answer = {"link": NONE, "why": None, "turn_id": None, "turn_status": None, "steps": [], "end": UNKNOWN}
     if prompt.get("record_id") is None:
@@ -142,7 +165,7 @@ def follow(prompt, found, records) -> dict:
         return answer
     steps, current, parent, seen = [], turn, None, set()
     while current is not None and len(steps) < STEPS:
-        record = _cut_off(records, current, parent)
+        record = _cut_off(records, current, parent, errors_of(prompt["thread_id"], current) if errors_of else ())
         if record is None or record["interruption_id"] in seen:
             break
         seen.add(record["interruption_id"])
@@ -193,10 +216,13 @@ def view(runtime, prompt, reader=None) -> dict:
     except Exception:
         return _refused(Refusal.STATE_UNAVAILABLE, runtime)
     if reader is None:
-        from ..codex import inuse
-        reader = read_turns(inuse.home(runtime.paths))
+        if getattr(runtime, "_desktop", False):
+            reader = desktop_turns(runtime.paths)
+        else:
+            from ..codex import inuse
+            reader = read_turns(inuse.home(runtime.paths))
     found = None if row["record_id"] is None else reader(row["thread_id"], row["record_id"])
-    answer = follow(row, found, records)
+    answer = follow(row, found, records, getattr(reader, "errors", None))
     answer.update(done=True, refusal=None, prompt=prompt, thread_id=row["thread_id"], sent_at=row.get("sent_at"),
                   delivered_at=row.get("finished_at"), due_at=row.get("due_at"), occurrence=row.get("sent_count"),
                   occurrences=row.get("occurrences"), trigger=row.get("trigger"))

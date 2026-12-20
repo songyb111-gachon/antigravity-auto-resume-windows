@@ -229,6 +229,9 @@ def answer(runtime, name, facts):
         if name == Surface.STATUS and runtime.registry.get("early_reset") is not None:
             from .control import earlycheck
             shown.update(earlycheck.view(runtime))
+        if name == Surface.STATUS and runtime.registry.get("prompt_queue") is not None:
+            from .control import prompts
+            shown.update(prompts.counts(runtime))
         if name == Surface.TRAY and runtime.registry.get("idle_update_check") is not None:
             shown.update(update_view(runtime))
         if name == Surface.DIAGNOSTICS:
@@ -486,6 +489,8 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-courier-forget", "advanced-courier-test",
     "advanced-power-tasks",
     "advanced-power-tasks-arm",
+    "advanced-prompts", "advanced-prompt-add", "advanced-prompt-cancel", "advanced-prompt-go-on",
+    "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow",
 })
 
 

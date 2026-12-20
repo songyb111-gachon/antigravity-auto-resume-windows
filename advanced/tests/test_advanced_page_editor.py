@@ -98,7 +98,29 @@ class PageTests(PageCase):
         cls.on(bridge)
         return cls.opened(bridge, [{"do": "editor", "thread": cls.thread(bridge), "words": WORDS, "press": "cancel"}])
 
+    @classmethod
+    def scenario_waits(cls, bridge):
+        """What the offered edition's bridge answers (v0.1.2): no turn can be joined and no picture sent."""
+        made = cls.add(bridge, while_running="wait")
+        listed = bridge("advanced-prompts", {})
+        listed["result"].update(joins_turn=False, pictures=False)
+        return cls.opened(bridge, [{"do": "editor", "thread": cls.thread(bridge), "words": WORDS, "when": "at_time",
+                                    "hour": "14", "press": "save"}],
+                          {"advanced-prompt-add": [made], "advanced-prompts": [listed]})
+
     # ---------------------------------------------------------------- tests
+    def test_where_no_turn_can_be_joined_it_says_the_message_waits_and_offers_no_choice_nor_picture(self):
+        result, expected = self.of("scenario_waits")
+        (editor,) = result["dialogs"]
+        self.assertFalse(editor["mode_shown"])
+        self.assertTrue(editor["after_turn_shown"])
+        self.assertEqual(editor["after_turn_says"], expected["words"]["page.editor.mode.waits"])
+        self.assertIsNone(editor["add_image"])
+        self.assertIsNone(editor["kept_line"])
+        self.assertTrue(editor["taken"], editor)
+        (request,) = sent(result, "advanced-prompt-add")
+        self.assertEqual((request["words"], request["while_running"]), (WORDS, "wait"))
+
     def test_saved_it_closes_and_the_saved_row_is_the_one_to_choose(self):
         result, expected = self.of("scenario_new")
         (editor,) = result["dialogs"]

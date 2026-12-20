@@ -17,7 +17,10 @@ from antigravity_auto_resume import config, machine
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.power_vocabulary import PowerTasks
 
+from ..vocabulary import PromptState
+
 CAPABILITY = "power_after_tasks"
+QUEUE = "prompt_queue"
 FILE_NAME = "power-tasks.json"
 FORMAT = "antigravity-auto-resume/power-tasks/1"
 FILE_LIMIT = 16 * 1024
@@ -309,6 +312,21 @@ class PowerAfterTasks:
         self.paths = paths
         self._records = records or (lambda: core_records(paths))
         self._turns = turns
+        self._scoped = None
+
+    def bind(self, scoped):
+        self._scoped = scoped
+
+    def queued(self) -> set:
+        """The conversations a person's queued message (prompt_queue, while it is on) is due in now and has not gone or
+        is on its way: their task has more to do. Raises where it cannot be read. One due later holds nothing."""
+        scoped = self._scoped
+        if scoped is None or not scoped.armed(QUEUE):
+            return set()
+        handle = scoped.prompts
+        now = handle.now()
+        return {row["thread_id"] for row in handle.prompts(pending=True)
+                if row["state"] != PromptState.HELD and (row["due_at"] is None or row["due_at"] <= now)}
 
     def turns(self):
         if self._turns is not None:
@@ -320,11 +338,15 @@ class PowerAfterTasks:
         try:
             records = self._records()
             turns = self.turns()
+            queued = self.queued()
         except Exception:
             return [(task, UNKNOWN) for task in document["tasks"]]
         found = []
         for task in document["tasks"]:
             own = [record for record in records if record.get("thread_id") == task["thread_id"]]
+            if task["thread_id"] in queued:
+                found.append((task, RUNNING))
+                continue
             found.append((task, end_of(task, own, turns.status, getattr(turns, "latest", None),
                                        getattr(turns, "error_turns", None),
                                        getattr(turns, "pending_failure", None))))

@@ -25,7 +25,8 @@ from ..engine import credits as reset_credit
 from ..engine.resetmessage import CAPABILITY as MESSAGE, LONG, SHORT_LIMIT
 from ..state.resets import CREDIT_RULES_LIMIT, MESSAGES_LIMIT
 from ..state.schema import BUCKETS
-from ..vocabulary import ArmingState, Measurement, Refusal, RuleState
+from ..vocabulary import Measurement, Refusal, RuleState
+from .asked import _on, _refused, _stale, _standing, switched_off  # noqa: F401 - others'
 
 CREDIT = reset_credit.CAPABILITY
 KINDS = {"credit": CREDIT, "message": MESSAGE}
@@ -37,35 +38,6 @@ DEFAULT_FAMILIES = (("codex", 300), ("codex", WEEK))
 # What the Dashboard is shown of a rule, and nothing else of its row.
 SHOWN = ("rule_id", "capability", "bucket", "minutes", "ordinal", "repeat", "ask_first", "state", "reason", "gate",
          "gate_reason", "created_at", "adopted_at", "due_at", "sent_at", "finished_at", "thread_id")
-
-
-def _refused(refusal, runtime=None) -> dict:
-    found = {"done": False, "refusal": Refusal(refusal)}
-    if runtime is not None:
-        try:
-            found["generation"] = runtime.state.meta()["generation"]
-        except Exception:
-            pass
-    return found
-
-
-def _stale(runtime, generation) -> bool:
-    try:
-        return type(generation) is not int or runtime.state.meta()["generation"] != generation
-    except Exception:
-        return True
-
-
-def _on(runtime, capability) -> bool:
-    return runtime.states(fresh=True).get(capability, ArmingState.OFF) == ArmingState.ARMED
-
-
-def _standing(runtime, capability) -> bool:
-    """Whether `capability` is on or watched (v0.6.16-beta.3): what a person may set up - a rule, a conversation
-    kept going, a queued message - since a watched capability has something to watch only once it has rows. A watched
-    one's rows are evaluated and journalled, never acted on (runtime.Runtime.records); spending a credit now is still
-    for one that is on alone (credit_now)."""
-    return runtime.states(fresh=True).get(capability, ArmingState.OFF) in (ArmingState.ARMED, ArmingState.SHADOW)
 
 
 def words_limit(runtime) -> int:
@@ -82,18 +54,6 @@ def occasion_problem(bucket, minutes, ordinal) -> bool:
     if type(ordinal) is not int or ordinal not in ORDINALS:
         return True
     return minutes >= WEEK and ordinal != 1
-
-
-def switched_off(runtime, thread) -> bool:
-    """Whether core holds conversation `thread` switched off now, read from core's state as the Dashboard's
-    own reads open it. One that cannot be read refuses nothing: P2 cancels a message whose conversation it
-    finds off (engine/resetmessage.py)."""
-    from antigravity_auto_resume.store import Store
-    try:
-        with Store(runtime.paths.state_dir) as store:
-            return store.thread_enabled(thread) is False
-    except Exception:
-        return False
 
 
 def count_unproven(runtime) -> bool:

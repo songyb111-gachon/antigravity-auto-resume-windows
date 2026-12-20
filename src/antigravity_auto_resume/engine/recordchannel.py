@@ -57,7 +57,7 @@ class RecordChannelMixin:
         facts = bind(record["thread_id"], record["marker"], self._record_words(record), self.home_key, now)
         if facts is None:
             return None
-        return dict(record, **facts)
+        return dict(record, conversation_pool=facts["blocked_pool"], **facts)  # a message has one pool: its own
 
     def _record_delivered(self, record):
         """The desktop's marked user step must agree with the steps database and be unique."""

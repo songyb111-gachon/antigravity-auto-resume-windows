@@ -2099,6 +2099,18 @@ def _desktop_pause():
     )
 
 
+def _desktop_prompt_queue():
+    """prompt_queue where a message is text, and nothing takes one while a turn runs (revision 4): it waits here for the
+    turn's end, and core sends it with its own checks."""
+    from .engine.messages import make
+    return CapabilityDef(
+        id="prompt_queue", points=frozenset({Point.RECORDS}), revision=4,
+        departs_from=("A8", "A17", "A26", "A27", "C4", "D2", "H6"), compat=None, target_bound=False,
+        ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP), journal_prefix="queue", make=make,
+        codes=("due", "sent", "delivered", "unknown", "expired", "missed", "held", "superseded"),
+    )
+
+
 def _desktop_early_reset():
     """early_reset where usage is two pools' and read in the background (revision 2: what it asks, and whom)."""
     from .engine.earlyreset import make_patient
@@ -2109,6 +2121,7 @@ def _desktop_early_reset():
 def offered_registry(root=None):
     definitions = (
         _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
+        _desktop_prompt_queue(),
         replace(_capacity_retry(), revision=3),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),

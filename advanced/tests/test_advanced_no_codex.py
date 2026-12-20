@@ -84,7 +84,7 @@ def exercise(root, plant=False):
     assert set(offered.ids) == {
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
         "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
-        "start_with_codex", "wake_for_reset", "power_after_tasks",
+        "prompt_queue", "start_with_codex", "wake_for_reset", "power_after_tasks",
     }, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
@@ -144,6 +144,7 @@ def exercise(root, plant=False):
         update._installed = lambda: "0.1.1"
         class Idle:
             def records_in(self, states): return []
+            def thread_enabled(self, thread): return True
             def live_quota(self):
                 return 0, {
                     "gemini": {"buckets": [
@@ -163,6 +164,18 @@ def exercise(root, plant=False):
         assert made.surface(Surface.TRAY, {})["update"]["notices"][0]["version"] == "0.1.2"
         assert made.surface(Surface.BRIDGE, {"command": "advanced-send-now",
                                               "argument": {"interruption_id": "a" * 64}})["refusal"] == "invalid_request"
+        asked = {"thread_id": "11111111-1111-4111-8111-111111111111", "words": "Synthetic", "trigger": "after_turn",
+                 "generation": rt.state.meta()["generation"]}
+        queued = made.surface(Surface.BRIDGE, {"command": "advanced-prompt-add", "argument": asked})
+        assert queued["done"] and len(queued["prompts"]) == 1, queued
+        assert made.surface(Surface.STATUS, {})["prompts"] == 1
+        assert made.records(Idle()) is DEFER, "its conversation cannot be read here"
+        followed = made.surface(Surface.BRIDGE, {"command": "advanced-prompt-follow",
+                                                 "argument": {"prompt": queued["prompt"]}})
+        assert followed is not DEFER, "a follow-through is asked of this edition"
+        gone = made.surface(Surface.BRIDGE, {"command": "advanced-prompt-cancel", "argument": {
+            "prompt": queued["prompt"], "generation": rt.state.meta()["generation"]}})
+        assert gone["done"], gone
         assert made.schedule({"state": "waiting_backoff", "interruption_id": "a" * 64}, now) is DEFER
         assert made.admission({"category": "server_5xx", "antigravity": True, "takes": frozenset()}) is DEFER
         assert made.supervise({"phase": "runtime"}) is DEFER
@@ -170,7 +183,7 @@ def exercise(root, plant=False):
         # Hidden capabilities are not usable, even if requested through a direct bridge.
         assert rt.arming.arm("status_feed", state="armed", revision=1, generation=0,
                              acknowledged_version=None, actor="dashboard")["refusal"] == "unknown_capability"
-        assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "waiting"}, 0, ()) is DEFER
+        assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "waiting"}, 0, ()) == Alternative.HOLD
         assert made.claim_ledger(None, {"record_id": "a" * 64, "phase": "claim"}, 0, ()) == Alternative.HOLD
         assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
         assert card.view(rt, secrets=Secrets())["done"]

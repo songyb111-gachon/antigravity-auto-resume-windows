@@ -248,7 +248,7 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in ("option.open_idle_
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
     "scheduled.add", "queue.edit", "editor.title_new", "editor.title_edit",
     "editor.mode", "editor.mode.wait", "editor.mode.queue", "editor.mode.after_turn", "editor.save", "done.prompt_saved",
-    "refused.prompt_moved"))
+    "refused.prompt_moved", "editor.mode.waits"))
 # Find a conversation (v0.6.20, #50: advanced/gui/AdvancedFind.cs): the button beside a conversation picker, the dialog it opens
 # with its search box and its list, and what it says when nothing matches or the list could not be read.
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (

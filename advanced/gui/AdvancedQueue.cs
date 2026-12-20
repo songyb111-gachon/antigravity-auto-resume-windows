@@ -167,7 +167,7 @@ namespace AntigravityAutoResume
             if (refusal == "images_full")
                 return ImageWord("page.refused.images_full", "A message holds at most {n} pictures.");
             if (refusal == "images_unavailable")
-                return Word("page.refused.images_unavailable", "Pictures cannot be sent on this Codex: a measurement found that its queue does not take them.");
+                return Word("page.refused.images_unavailable", "Pictures cannot be sent here: no way to send one through Antigravity has been measured.");
             return ResetRefusal(refusal);
         }
     }

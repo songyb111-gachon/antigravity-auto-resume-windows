@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -109,15 +110,25 @@ class AnswerTests(ImagesCase):
         channel = plug.runtime._code_of(plug.runtime.registry.get(self.cap)).sender(record, object())
         self.assertIsInstance(channel, promptqueue.ImageChannel)
 
-    def test_it_may_ask_codex_for_one_method_and_its_statement_names_the_new_departures(self):
+    def test_it_may_ask_codex_for_one_method_and_its_definition_names_the_departures(self):
         self.assertEqual(protocol.CAPABILITY_METHODS["prompt_queue"], ("thread/queue/add",))
         self.assertEqual(PROMPT_QUEUE.revision, 3)
         for standard in ("A2", "A4", "B3", "B4"):
             self.assertIn(standard, PROMPT_QUEUE.departs_from)
-        from antigravity_auto_resume_advanced import statement
-        does = statement.CATALOGS.own("en")[statement.key(PROMPT_QUEUE.id, "does")]
-        self.assertIn("copy", does)
-        self.assertIn("until the message is delivered", does)
+
+    def test_the_statement_is_the_offered_ones_and_offers_no_picture(self):
+        """The words are read beside what Antigravity is offered (registry._desktop_prompt_queue): text only."""
+        from antigravity_auto_resume_advanced import registry, statement
+        with tempfile.TemporaryDirectory() as home:
+            offered = registry.offered_registry(Path(home)).get(PROMPT_QUEUE.id)
+        words = statement.CATALOGS.own("en")
+        self.assertIn("text only", words[statement.key(PROMPT_QUEUE.id, "does")])
+        departs = words[statement.key(PROMPT_QUEUE.id, "departs")]
+        for standard in ("A2", "A4", "B3", "B4"):
+            self.assertNotIn(standard, offered.departs_from)
+            self.assertNotRegex(departs, r"\b%s\b" % standard)
+        for standard in offered.departs_from:
+            self.assertRegex(departs, r"\b%s\b" % standard)
 
 
 if __name__ == "__main__":

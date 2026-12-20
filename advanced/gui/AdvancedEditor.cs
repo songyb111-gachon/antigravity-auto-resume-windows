@@ -224,6 +224,7 @@ namespace AntigravityAutoResume
             editorImages = new List<EditorImage>();
             editorThumbs = null;
             editorAddImage = null;
+            editorKept = null;
             editorHadImages = false;
         }
 
@@ -321,41 +322,7 @@ namespace AntigravityAutoResume
             editorCount = HelpText("");
             card.Controls.Add(editorCount);
 
-            // Its pictures: a caption, what it takes, the thumbnails, and Add a picture... (v0.6.20, #50 item 1).
-            card.Controls.Add(Caption(Word("page.editor.images", "Pictures")));
-            card.Controls.Add(HelpText(ImageWord("page.editor.images.help",
-                "Paste with Ctrl+V, drop files here or add them: up to {n} pictures, PNG, JPEG, GIF or WebP, {mb} MB each. Each is kept as a copy until the message is delivered.")));
-            // v0.6.22: how many pictures the product keeps now for every message still to go, and their size.
-            Dictionary<string, object> kept = Map(advancedPrompts, "images_kept");
-            object keptBytes = Get(kept, "bytes");
-            editorKept = HelpText(Word("page.editor.images.kept", "Pictures kept until delivered: {n} ({mb} MB)",
-                                       "n", Whole(Get(kept, "count")))
-                                  .Replace("{mb}", Mirror.Embed(Megabytes(keptBytes is double ? (long)(double)keptBytes : 0))));
-            card.Controls.Add(editorKept);
-            editorThumbs = new FlowLayoutPanel();
-            editorThumbs.AutoSize = true;
-            editorThumbs.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            editorThumbs.WrapContents = true;
-            editorThumbs.FlowDirection = FlowDirection.LeftToRight;
-            editorThumbs.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            editorThumbs.Margin = Pad(0, 0, 0, 0);
-            editorThumbs.BackColor = Card;
-            editorThumbs.AccessibleName = Word("page.editor.images", "Pictures");
-            card.Controls.Add(editorThumbs);
-            editorAddImage = CardButton(card, Word("page.editor.images.add", "Add a picture..."), delegate { ChooseImages(); });
-            if (editing)
-                foreach (object listed in Items(row, "images") ?? new List<object>())
-                {
-                    string id = Str(listed as Dictionary<string, object>, "id");
-                    string copy = Str(listed as Dictionary<string, object>, "path");
-                    if (id == null) continue;
-                    var image = new EditorImage();
-                    image.Id = id;
-                    image.Thumb = copy == null ? null : Thumbnail(copy);
-                    editorImages.Add(image);
-                    editorHadImages = true;
-                }
-            ShowThumbs();
+            if (PicturesTaken) BuildPictures(card, row, editing);
 
             string when = Word("page.queue.when", "When");
             editorWhen = EditorCombo(when, 220);
@@ -396,7 +363,7 @@ namespace AntigravityAutoResume
 
             // What it does while a turn runs: two named behaviours, the recommended one first and chosen for a new one.
             string mode = Word("page.editor.mode", "When a turn is running in that conversation:");
-            card.Controls.Add(Caption(mode));
+            if (JoinsTurn) card.Controls.Add(Caption(mode));
             editorMode = new ChoiceGroup();
             editorMode.Dock = DockStyle.Fill;
             editorMode.Font = Font;
@@ -405,10 +372,13 @@ namespace AntigravityAutoResume
             editorMode.Add(new ChoiceCard("wait", Word("page.editor.mode.wait", "Wait until it ends (recommended)"), ""));
             editorMode.Add(new ChoiceCard("queue", Word("page.editor.mode.queue",
                 "Add it to Codex's queue now - Codex runs it after that turn"), ""));
-            editorMode.Value = editing && Str(row, "while_running") == "queue" ? "queue" : "wait";
+            editorMode.Value = JoinsTurn && editing && Str(row, "while_running") == "queue" ? "queue" : "wait";
             card.Controls.Add(editorMode);
-            editorAfterTurn = HelpText(Word("page.editor.mode.after_turn",
-                "\"After this turn\" goes into Codex's queue: Codex runs it when the turn now running ends."));
+            editorAfterTurn = HelpText(JoinsTurn
+                ? Word("page.editor.mode.after_turn",
+                    "\"After this turn\" goes into Codex's queue: Codex runs it when the turn now running ends.")
+                : Word("page.editor.mode.waits",
+                    "If a turn is running in that conversation, the message waits until it ends. A recovery waiting there goes first."));
             card.Controls.Add(editorAfterTurn);
             editorSteerWarning = HelpText(Word("page.editor.steer.warning",
                 "A steer goes into the turn running now, through the Codex app's own connection, and cannot be taken back. The Codex app shows the line in that turn as your own message; History here records what was sent too."));
@@ -462,7 +432,7 @@ namespace AntigravityAutoResume
             {
                 if (e.Control && e.KeyCode == Keys.V && PasteImages()) e.SuppressKeyPress = true;
             };
-            TakeDrops(dialog);
+            if (PicturesTaken) TakeDrops(dialog);
             editorDialog = dialog;
             ShowEditorState();
 
@@ -472,7 +442,7 @@ namespace AntigravityAutoResume
             int lines = inner - card.Padding.Horizontal;
             foreach (Control control in card.Controls)
                 if (control is WrapLabel) control.MaximumSize = new Size(lines, 0);
-            editorThumbs.MaximumSize = new Size(lines, 0);
+            if (editorThumbs != null) editorThumbs.MaximumSize = new Size(lines, 0);
             editorSaid.MaximumSize = new Size(lines, 0);
             dialog.ClientSize = new Size(width, Px(400));
             editorBody = body;
@@ -481,6 +451,52 @@ namespace AntigravityAutoResume
             body.ResumeLayout(true);
             ShowEditorState();
             return dialog;
+        }
+
+        /// Whether a message may carry pictures, as the bridge says: an app with no measured way to take one offers none.
+        private bool PicturesTaken { get { return !Equals(Get(advancedPrompts, "pictures"), false); } }
+
+        /// Whether a message can be handed over while a turn runs, for the app to run after it. Where it cannot, every message
+        /// waits for that turn's end, and the editor says so instead of asking.
+        private bool JoinsTurn { get { return !Equals(Get(advancedPrompts, "joins_turn"), false); } }
+
+        private void BuildPictures(TableLayoutPanel card, Dictionary<string, object> row, bool editing)
+        {
+            // Its pictures: a caption, what it takes, the thumbnails, and Add a picture... (v0.6.20, #50 item 1).
+            card.Controls.Add(Caption(Word("page.editor.images", "Pictures")));
+            card.Controls.Add(HelpText(ImageWord("page.editor.images.help",
+                "Paste with Ctrl+V, drop files here or add them: up to {n} pictures, PNG, JPEG, GIF or WebP, {mb} MB each. Each is kept as a copy until the message is delivered.")));
+            // v0.6.22: how many pictures the product keeps now for every message still to go, and their size.
+            Dictionary<string, object> kept = Map(advancedPrompts, "images_kept");
+            object keptBytes = Get(kept, "bytes");
+            editorKept = HelpText(Word("page.editor.images.kept", "Pictures kept until delivered: {n} ({mb} MB)",
+                                       "n", Whole(Get(kept, "count")))
+                                  .Replace("{mb}", Mirror.Embed(Megabytes(keptBytes is double ? (long)(double)keptBytes : 0))));
+            card.Controls.Add(editorKept);
+            editorThumbs = new FlowLayoutPanel();
+            editorThumbs.AutoSize = true;
+            editorThumbs.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            editorThumbs.WrapContents = true;
+            editorThumbs.FlowDirection = FlowDirection.LeftToRight;
+            editorThumbs.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            editorThumbs.Margin = Pad(0, 0, 0, 0);
+            editorThumbs.BackColor = Card;
+            editorThumbs.AccessibleName = Word("page.editor.images", "Pictures");
+            card.Controls.Add(editorThumbs);
+            editorAddImage = CardButton(card, Word("page.editor.images.add", "Add a picture..."), delegate { ChooseImages(); });
+            if (editing)
+                foreach (object listed in Items(row, "images") ?? new List<object>())
+                {
+                    string id = Str(listed as Dictionary<string, object>, "id");
+                    string copy = Str(listed as Dictionary<string, object>, "path");
+                    if (id == null) continue;
+                    var image = new EditorImage();
+                    image.Id = id;
+                    image.Thumb = copy == null ? null : Thumbnail(copy);
+                    editorImages.Add(image);
+                    editorHadImages = true;
+                }
+            ShowThumbs();
         }
 
         /// The dialog as tall as what it shows now - the send mode's two choices for a time, or the line on after this
@@ -546,8 +562,8 @@ namespace AntigravityAutoResume
             editorHour.Enabled = later;
             editorTimes.Enabled = value == "day" || value == "week";
             editorDepends.Enabled = !steer;
-            editorMode.Visible = later;
-            editorAfterTurn.Visible = value == "after_turn";
+            editorMode.Visible = later && JoinsTurn;
+            editorAfterTurn.Visible = JoinsTurn ? value == "after_turn" : !steer;
             editorSteerWarning.Visible = steer;
             string save = steer ? Word("page.editor.steer.send", "Steer now") : Word("page.editor.save", "Save and return");
             if (editorSave.Text != save) editorSave.Text = save;
@@ -597,6 +613,7 @@ namespace AntigravityAutoResume
         /// Explorer. False where the clipboard holds neither, so the words box pastes its text as it always did.
         private bool PasteImages()
         {
+            if (editorThumbs == null) return false;
             try
             {
                 if (Clipboard.ContainsFileDropList())

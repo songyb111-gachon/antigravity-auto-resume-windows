@@ -27,13 +27,14 @@ from __future__ import annotations
 
 from antigravity_auto_resume import continuation
 from antigravity_auto_resume.domain import ids
+from antigravity_auto_resume.domain.plug import Point
 
-from ..engine.promptqueue import CAPABILITY, LONG, SHORT_LIMIT
 from .. import images as copies
+from ..engine.queued import CAPABILITY, LONG, SHORT_LIMIT
 from ..state.choices import Refused
 from ..state.prompts import COMPLETED, PENDING, PER_CONVERSATION, PROMPTS_LIMIT
 from ..vocabulary import Measurement, PromptState, Refusal
-from .resets import _on, _refused, _stale, _standing, switched_off
+from .asked import _on, _refused, _stale, _standing, switched_off
 
 SHOWN = ("prompt_id", "thread_id", "trigger", "at", "every", "occurrences", "sent_count", "until", "depends",
          "position", "state", "reason", "gate", "gate_reason", "created_at", "due_at", "sent_at", "finished_at",
@@ -50,11 +51,30 @@ def counts(runtime) -> dict:
         return {}
     found = {"prompts": len(rows)} if rows else {}
     # v0.6.20: the steers waiting for the watcher (control/steer.py), a count.
-    from .steer import waiting
-    steers = waiting(runtime)
-    if steers:
-        found["steers_waiting"] = steers
+    if runtime.registry.get("steer_send") is not None:
+        from .steer import waiting
+        steers = waiting(runtime)
+        if steers:
+            found["steers_waiting"] = steers
     return found
+
+
+def _rests_on(runtime, measurement) -> bool:
+    """Whether the queue this installation offers rests a part of itself on `measurement`."""
+    definition = runtime.registry.get(CAPABILITY)
+    return definition is not None and measurement in (definition.narrowed_by or ())
+
+
+def joins(runtime) -> bool:
+    """Whether a message can be handed over while a turn runs, for the app to run it after: Codex has a queue for that.
+    With none, every message waits here until the turn has ended, and the page offers no other way."""
+    return _rests_on(runtime, Measurement.MT)
+
+
+def pictured(runtime) -> bool:
+    """Whether a message may carry pictures: only where the queue has a way of its own to send them."""
+    definition = runtime.registry.get(CAPABILITY)
+    return definition is not None and Point.SENDER in definition.points
 
 
 def words_limit(runtime) -> int:
@@ -69,7 +89,7 @@ def view(runtime) -> dict:
         generation = runtime.state.meta()["generation"]
     except Exception:
         return _refused(Refusal.STATE_UNAVAILABLE)
-    now = runtime.clock()
+    now, queues = runtime.clock(), joins(runtime)
     shown = []
     for row in rows:
         if row["state"] not in (PromptState.WAITING, PromptState.READY, PromptState.HELD) and (
@@ -77,25 +97,33 @@ def view(runtime) -> dict:
             continue
         item = {name: row.get(name) for name in SHOWN}
         item["words"] = row["words"]
-        item["in_codex"] = row["record_state"] == "in_flight" and row["sent_at"] is not None
-        item["being_sent"] = row["record_state"] == "in_flight" and row["sent_at"] is None
+        # One the app's queue holds can be taken back; with no such queue, one handed over is sent, its arrival awaited.
+        item["in_codex"] = queues and row["record_state"] == "in_flight" and row["sent_at"] is not None
+        item["being_sent"] = row["record_state"] == "in_flight" and not item["in_codex"]
         # v0.6.19 (#50): finished as completed work, so Delete completed may take it off the list.
         item["completed"] = row["state"] == PromptState.DONE and row["reason"] in COMPLETED
         # v0.6.20 (#50): the product's own copies of its pictures, while it is still to go.
         if row["state"] in PENDING:
             item["images"] = copies.of(runtime.paths, row["prompt_id"])
         shown.append(item)
-    try:
-        verdict = runtime.arming.verdict(Measurement.MT)
-        unproven, after_turn_failed = verdict != "pass", verdict == "fail"
-    except Exception:
-        unproven, after_turn_failed = True, False
-    from .steer import rows as steers
+    unproven = after_turn_failed = False
+    if queues:
+        try:
+            verdict = runtime.arming.verdict(Measurement.MT)
+            unproven, after_turn_failed = verdict != "pass", verdict == "fail"
+        except Exception:
+            unproven, after_turn_failed = True, False
+    steers = []
+    if runtime.registry.get("steer_send") is not None:
+        from . import steer
+        steers = steer.rows(runtime)
     return {"done": True, "refusal": None, "generation": generation, "prompts": shown, "after_turn_unproven": unproven,
             # v0.6.20: ... and whether that is because MT failed (the card says so).
             "after_turn_failed": after_turn_failed,
             # v0.6.20 (#50): the steers History lists, with their words and outcomes (control/steer.py).
-            "steers": steers(runtime),
+            "steers": steers,
+            # v0.1.2: whether a message can be handed over while a turn runs, and whether it may carry pictures.
+            "joins_turn": queues, "pictures": pictured(runtime),
             "limits": {"prompts": PROMPTS_LIMIT, "per_conversation": PER_CONVERSATION, "words": words_limit(runtime),
                        "occurrences": 30, "days": 30, "images": copies.MOST_IMAGES, "image_bytes": copies.MOST_BYTES},
             "images_unavailable": _images_failed(runtime),
@@ -110,7 +138,9 @@ def _kept(runtime, rows) -> dict:
 
 
 def _images_failed(runtime) -> bool:
-    """Whether MIMG failed on the Codex in force (v0.6.20): pictures are then refused."""
+    """Whether MIMG failed on the Codex in force (v0.6.20), or no way to send one is offered: pictures are refused."""
+    if not pictured(runtime):
+        return True
     try:
         return runtime.arming.verdict(Measurement.MIMG) == "fail"
     except Exception:
@@ -226,6 +256,11 @@ def cancel(runtime, prompt, generation) -> dict:
     if type(prompt) is not int:
         return _refused(Refusal.INVALID_REQUEST, runtime)
     try:
+        if not joins(runtime):
+            # With no queue of the app's to take it back out of, one handed over cannot be cancelled any more.
+            row = runtime.state.prompt(prompt)
+            if row is not None and row["record_state"] == "in_flight":
+                return _refused(Refusal.BEING_SENT, runtime)
         how = runtime.state.cancel_prompt(prompt, at=runtime.clock())
     except Refused as refused:
         return _refused(refused.refusal, runtime)

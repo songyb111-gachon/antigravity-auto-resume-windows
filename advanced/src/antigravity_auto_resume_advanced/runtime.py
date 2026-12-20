@@ -1020,7 +1020,7 @@ class Runtime:
         from .state.resets import UNLAUNCHED_AFTER
         flying = []
         if self.registry.get("prompt_queue") is not None:
-            from .engine.promptqueue import handed
+            from .engine.queued import handed
             try:
                 self.state.release_unlaunched_prompts(UNLAUNCHED_AFTER, at=self.clock())
                 flying.extend(handed(row) for row in self.state.prompts_in_flight())
@@ -1235,11 +1235,9 @@ class Runtime:
         if point not in (Point.SENDER, Point.DELIVERY):
             return None
         definition = self.registry.get('prompt_queue')
-        if definition is None:
+        if definition is None or point not in definition.points:
             return None
         from .engine import promptqueue
-        if definition is None:
-            return None
         if point == Point.SENDER and self.states().get(promptqueue.CAPABILITY) != ArmingState.ARMED:
             return None
         try:

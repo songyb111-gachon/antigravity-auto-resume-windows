@@ -1418,9 +1418,10 @@ namespace AntigravityAutoResume
             if (Str(step, "words") != null) editorWords.Box.Text = Str(step, "words");
             if (Str(step, "mode") != null) editorMode.Value = Str(step, "mode");
             record["images_before"] = (double)editorImages.Count;
-            record["add_image"] = editorAddImage.Text;
+            // v0.1.2: null where no picture can be sent, and the editor has no place for one.
+            record["add_image"] = editorThumbs == null ? null : editorAddImage.Text;
             List<object> chosen = Items(step, "images");
-            if (chosen != null)
+            if (chosen != null && editorThumbs != null)
             {
                 var files = new List<string>();
                 foreach (object file in chosen) files.Add(file as string);
@@ -1430,7 +1431,7 @@ namespace AntigravityAutoResume
                 record["said_on_add"] = editorSaid.Text;
             }
             record["thumbs_added"] = ThumbNames();
-            if (Get(step, "remove") != null)
+            if (Get(step, "remove") != null && editorThumbs != null)
             {
                 int place = Whole(Get(step, "remove"));
                 Control tile = place < editorThumbs.Controls.Count ? editorThumbs.Controls[place] : null;
@@ -1438,11 +1439,12 @@ namespace AntigravityAutoResume
                 if (remove != null) Pressed.Invoke(remove, new object[] { EventArgs.Empty });
             }
             record["thumbs"] = ThumbNames();
-            record["thumbs_shown"] = OwnVisible(editorThumbs);
-            record["thumbs_fit"] = editorThumbs.Width <= editorThumbs.Parent.ClientSize.Width;
-            record["add_enabled"] = editorAddImage.Enabled;
+            record["thumbs_shown"] = editorThumbs != null && OwnVisible(editorThumbs);
+            record["thumbs_fit"] = editorThumbs == null || editorThumbs.Width <= editorThumbs.Parent.ClientSize.Width;
+            record["add_enabled"] = editorThumbs != null && editorAddImage.Enabled;
             record["mode_shown"] = OwnVisible(editorMode);
             record["after_turn_shown"] = OwnVisible(editorAfterTurn);
+            record["after_turn_says"] = editorAfterTurn.Text;
             // v0.6.20 (#50): When's choices, the steer's warning and what the buttons and fields say once filled.
             record["whens"] = ItemsOf(editorWhen);
             record["steer_shown"] = OwnVisible(editorSteerWarning);
@@ -1477,7 +1479,7 @@ namespace AntigravityAutoResume
         private List<object> ThumbNames()
         {
             var names = new List<object>();
-            foreach (Control tile in editorThumbs.Controls)
+            if (editorThumbs != null) foreach (Control tile in editorThumbs.Controls)
             {
                 var picture = tile.Controls[0] as SoftThumb;
                 names.Add(picture.AccessibleName + (picture.Image != null ? ":drawn" : ":blank"));

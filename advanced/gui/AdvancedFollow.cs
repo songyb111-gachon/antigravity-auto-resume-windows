@@ -171,7 +171,7 @@ namespace AntigravityAutoResume
                 return;
             }
             string link = Str(result, "link");
-            AddFollow(Number(result, "sent_at"), Word("page.follow.sent", "Sent to Codex"));
+            AddFollow(Number(result, "sent_at"), Word("page.follow.sent", "Sent to Antigravity"));
             AddFollow(Number(result, "delivered_at"), link == "exact"
                 ? Word("page.follow.delivered_turn", "Delivered - it started its turn")
                 : Word("page.follow.delivered", "Delivered"));
@@ -235,7 +235,7 @@ namespace AntigravityAutoResume
         {
             string link = Str(result, "link"), why = Str(result, "why"), said;
             if (link == "exact")
-                said = Word("page.follow.link.exact", "Linked exactly: the message's own mark is in this turn in Codex's history.");
+                said = Word("page.follow.link.exact", "Linked exactly: the message's own mark is in this turn in Antigravity's history.");
             else if (link == "time")
                 said = Word("page.follow.link.time", "Linked by time: the message's own mark could not be found, so this is the one cut-off in that conversation whose turn started between its sending and its delivery. It may not be the message's own turn.");
             else if (why == "ambiguous")
@@ -243,7 +243,7 @@ namespace AntigravityAutoResume
             else if (why == "no_record")
                 said = Word("page.follow.link.no_record", "Not linked: nothing was kept of its sending.");
             else
-                said = Word("page.follow.link.not_found", "Not linked: its turn could not be found in Codex's history, and no cut-off started between its sending and its delivery.");
+                said = Word("page.follow.link.not_found", "Not linked: its turn could not be found in Antigravity's history, and no cut-off started between its sending and its delivery.");
             int occurrences = Whole(Get(result, "occurrences"));
             if (occurrences > 1)
                 said += " " + Word("page.follow.series", "This follows its last occurrence, {n} of {of}.", "n", Whole(Get(result, "occurrence")))

@@ -150,15 +150,16 @@ class RefusalTests(ModeCase):
                 self.assertEqual((answer["done"], answer["refusal"]), (False, Refusal.OCCASION_INVALID))
         self.assertEqual(plug.runtime.state.prompts(pending=None), [])
 
-    def test_the_statement_names_the_mode_and_its_revision_moved_on(self):
+    def test_the_statement_says_what_the_offered_queue_does_in_a_running_turn_and_its_revision_moved_on(self):
         """The statement describes the default, so its revision moved on (#50): a person who had the queue on reads
-        the new one before it is on again (arming.py's tripwire)."""
+        the new one before it is on again (arming.py's tripwire). The words are the offered queue's (v0.1.2): it waits."""
         # 2 for the mode; 3 from v0.6.20, when a message may carry pictures (#50 item 1): it moved on again.
         self.assertGreaterEqual(PROMPT_QUEUE.revision, 2)
-        from antigravity_auto_resume_advanced import statement
+        from antigravity_auto_resume_advanced import registry, statement
+        self.assertGreater(registry._desktop_prompt_queue().revision, PROMPT_QUEUE.revision)
         does = statement.CATALOGS.own("en")[statement.key(PROMPT_QUEUE.id, "does")]
-        self.assertIn("running", does)
-        self.assertIn("recommended", does)
+        self.assertIn("never into a turn that is running", does)
+        self.assertIn("waits until that turn has ended", does)
 
 
 if __name__ == "__main__":

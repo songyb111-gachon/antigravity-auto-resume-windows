@@ -315,7 +315,7 @@ namespace AntigravityAutoResume
             string state = Str(row, "state");
             string code = state == "held" || Str(row, "reason") == "withdraw_refused" ? "exhausted"
                         : Equals(Get(row, "in_codex"), true) || Equals(Get(row, "being_sent"), true) ? "submitted" : "scheduled";
-            string mode = Str(row, "trigger") == "after_turn" || Str(row, "while_running") != "wait"
+            string mode = JoinsTurn && (Str(row, "trigger") == "after_turn" || Str(row, "while_running") != "wait")
                 ? Word("page.scheduled.mode.queue", "Codex's queue")
                 : Word("page.scheduled.mode.wait", "waits");
             string stands = PromptState(row), when = PromptWhen(row);

@@ -90,7 +90,7 @@ class EarlyCase(TestCase):
         flush, project = self.sim._flush_conversation, self.sim._project_steps
 
         def record():
-            for conversation, (at, payload) in self.errors.items():
+            for conversation, (at, payload, *step) in self.errors.items():
                 database = paths.conversation_db(self.sim.home, conversation)
                 if not database.exists():
                     continue
@@ -98,13 +98,13 @@ class EarlyCase(TestCase):
                     held = {row[1] for row in conn.execute("PRAGMA table_info(steps)")}
                     for column in {"metadata", "step_payload"} - held:
                         conn.execute(f"ALTER TABLE steps ADD COLUMN {column} BLOB")
-                    conn.execute("UPDATE steps SET metadata=?, step_payload=? WHERE idx=2",
-                                 (sim._step_metadata(created=at), payload))
+                    conn.execute("UPDATE steps SET metadata=?, step_payload=? WHERE idx=?",
+                                 (sim._step_metadata(created=at), payload, step[0] if step else 2))
                     conn.commit()
             with closing(sqlite3.connect(paths.summaries_db(self.sim.home))) as conn:
                 if "raw_summary" not in {row[1] for row in conn.execute("PRAGMA table_info(conversation_summaries)")}:
                     conn.execute("ALTER TABLE conversation_summaries ADD COLUMN raw_summary BLOB")
-                for conversation, (at, _) in self.errors.items():
+                for conversation, (at, *_) in self.errors.items():
                     says = self.summaries.get(conversation) or sim._raw_summary(modified=at, termination_reason=1)
                     conn.execute("UPDATE conversation_summaries SET raw_summary=? WHERE conversation_id=?",
                                  (says, conversation))

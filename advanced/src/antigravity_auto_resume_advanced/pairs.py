@@ -13,6 +13,8 @@ MOMENTS = {
     "early_reset": frozenset({"waiting", "send", "quota_read"}),
     "send_now": frozenset({"waiting", "send", "quota_read"}),
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
+    # A person's message waits behind its conversation's recovery, and a due one holds a chosen task's power action.
+    "prompt_queue": frozenset({"waiting", "send", "quota_read"}),
     "wake_for_reset": frozenset({"waiting", "power"}),
     # A chosen task stands by its conversation: waiting, sent and ended. Its countdown is told, and starts once nothing runs.
     "power_after_tasks": frozenset({"waiting", "send", "power", "notice", "idle"}),
@@ -36,6 +38,15 @@ PAIRS = {
     frozenset({"usage_pause", "capacity_retry"}): ("COMPOSE", "PauseWithSendingTests"),
     frozenset({"usage_pause", "wake_for_reset"}): ("COMPOSE", "PauseWithThePcTests"),
     frozenset({"usage_pause", "power_after_tasks"}): ("COMPOSE", "PauseWithThePcTests"),
+    # A queued message is the person's own: the recovery of its conversation goes first, however it is brought forward, and
+    # the message after that turn. What holds or speeds this product's recoveries moves no message.
+    frozenset({"prompt_queue", "usage_meter"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "usage_pause"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "early_reset"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "send_now"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "capacity_retry"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "wake_for_reset"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"prompt_queue", "power_after_tasks"}): ("COMPOSE", "QueueWithTheOthersTests"),
     # The wake is for a reset's own time: no early look and no short retry sets one, and whatever sends takes it back.
     frozenset({"wake_for_reset", "early_reset"}): ("COMPOSE", "WakeWithSendingTests"),
     frozenset({"wake_for_reset", "send_now"}): ("COMPOSE", "WakeWithSendingTests"),
