@@ -311,7 +311,7 @@ def plugin_copy(home: Path | None, product: Path, installed: str) -> dict:
     sidecar = folder / "sidecars" / "relay" / "sidecar.json"
     try:
         for path in (root.parent.parent, root.parent, root, folder, sidecar.parent.parent, sidecar.parent):
-            paths.assert_safe_read_path(path)
+            paths.assert_safe_read_path(path, above=True)
             if config.is_link(path):
                 return result
         folder.stat()

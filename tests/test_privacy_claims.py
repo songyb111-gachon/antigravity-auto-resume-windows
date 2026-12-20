@@ -391,7 +391,7 @@ class WordingTests(unittest.TestCase):
         Append to it when a version ships; the current version is checked separately, by
         tests/test_plugin.py.
         """
-        shipped = ("v0.1.0",)
+        shipped = ("v0.1.0", "v0.1.1")
         text = (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
         missing = [tag for tag in shipped
                    if not re.search(r"^##\s+%s\b" % re.escape(tag), text, re.M)]

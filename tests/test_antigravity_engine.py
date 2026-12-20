@@ -958,7 +958,7 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
             self.assertFalse(Path(str(db_file) + "-shm").exists())
             self.assertEqual(src.rescan_evidence(CONV_GEMINI, step_turn_id(CONV_GEMINI, 1)), "still_latest")
             with self.assertRaises(PermissionError):
-                history.read_conversation_steps(sim.home / "oauth_cache", CONV_GEMINI)
+                history.read_conversation_steps(Path(tmp) / ".gemini" / "oauth_cache", CONV_GEMINI)
 
     def test_labels_are_one_line_of_at_most_72_characters(self):
         """B8 and D6: Antigravity's own title and the workspace folder's name, cut to 72 with the ellipsis counted."""
