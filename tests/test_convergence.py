@@ -709,10 +709,8 @@ class EditionReleaseTests(unittest.TestCase):
     repository's, so it does that with `unzip` and `grep`. Two rules, written four times in
     three languages: they drift, so they are compared here.
 
-    The editions are the ones the release publishes (build/make_release.py, PUBLISHED_EDITIONS): the
-    standard one alone since the maintainer's decision of 2026-12-13, its advanced steps left in the
-    workflow as comments. What runs is read without them (`running`), so a commented-out line never
-    passes for a step.
+    The editions are the ones the release publishes (build/make_release.py, PUBLISHED_EDITIONS). What
+    runs is read without its comments (`running`), so a commented-out line never passes for a step.
     """
 
     def setUp(self):
@@ -822,42 +820,26 @@ class EditionReleaseTests(unittest.TestCase):
         order = [self.build.index(marker) for marker in markers]
         self.assertEqual(order, sorted(order))
 
-    def test_the_first_release_carries_no_advanced_asset(self):
-        """The maintainer, 2026-12-13: the first release carries the standard edition only, and the advanced
-        edition follows once its capabilities are re-judged for Antigravity ("표준판만 먼저 (추천)"). So nothing
-        that runs builds, checks, attests or publishes an advanced file, the two audits that would want an
-        advanced archive are told there is none, and the release page links no advanced setup program -
-        while every advanced line stays in the workflow as a comment, to be put back as it was."""
-        self.assertEqual(self.published, ("standard",))
-        whole = self.build + self.publish
-        for advanced in ("-Edition advanced", "--edition advanced", "ADVANCED_ZIP", "ADVANCED_SETUP",
-                         "AntigravityAutoResume-Advanced-"):
-            with self.subTest(advanced):
-                self.assertNotIn(advanced, whole)
-        self.assertIn("run: python build/edition_audit.py --standard-only\n", self.build)
-        self.assertIn("run: python build/legacy_bootstraps.py --standard-only\n", self.build)
+    def test_a_release_carries_every_file_of_every_edition_it_publishes(self):
+        """v0.1.0 and v0.1.1 carried the standard edition alone (the maintainer, 2026-12-13). Both go out since
+        v0.1.2: built, built again and compared, checked, audited against each other and published."""
+        self.assertEqual(self.published, ("standard", "advanced"))
+        for line in ("./build/make_gui.ps1 -Edition advanced\n", "./build/make_gui.ps1 -Edition advanced | Out-Null\n",
+                     "run: python build/make_release.py --edition advanced\n",
+                     "run: python build/make_setup.py --check --edition advanced\n",
+                     "run: python build/edition_audit.py\n", "run: python build/legacy_bootstraps.py\n"):
+            with self.subTest(line):
+                self.assertIn(line, self.build)
+        self.assertNotIn("--standard-only", self.build)
         create = self.publish[self.publish.index("gh release create"):]
         create = create[:create.index("--title")]
+        names = ["$%s_%s" % (edition.upper(), kind) for edition in self.published for kind in ("ZIP", "SETUP")]
         self.assertEqual(sorted(re.findall(r'"(\$[A-Z_]+(?:\.sha256)?)"', create)),
-                         ["$STANDARD_SETUP", "$STANDARD_SETUP.sha256", "$STANDARD_ZIP", "$STANDARD_ZIP.sha256"])
-        attest = self.step(self.publish, "Attest the archives")
-        self.assertEqual(re.findall(r"\$\{\{ env\.([A-Z_]+) \}\}", attest), ["STANDARD_ZIP", "STANDARD_SETUP"])
-        notes = _build_module("release_notes").download_block("0.1.0")
-        self.assertIn("/releases/download/v0.1.0/AntigravityAutoResume-Setup-v0.1.0.exe)", notes)
-        self.assertNotIn("Advanced", notes)
-        # Left out in a way that is easy to put back: each advanced line is still there, commented out.
-        for kept in ("# ./build/make_gui.ps1 -Edition advanced\n",
-                     "#   run: python build/make_release.py --edition advanced\n",
-                     "#   run: python build/make_setup.py --check --edition advanced\n",
-                     "# advanced = \"build/dist/AntigravityAutoResume-Advanced-v$($env:VERSION)-win-x64.zip\"\n",
-                     "# run: python build/edition_audit.py\n",
-                     "# run: python build/legacy_bootstraps.py\n",
-                     "# ADVANCED_ZIP: dist/AntigravityAutoResume-Advanced-v${{ needs.build.outputs.version }}-win-x64.zip\n",
-                     "# ADVANCED_SETUP: dist/AntigravityAutoResume-Advanced-Setup-v${{ needs.build.outputs.version }}.exe\n",
-                     '#   "$ADVANCED_ZIP" "$ADVANCED_ZIP.sha256" \\\n',
-                     '#   "$ADVANCED_SETUP" "$ADVANCED_SETUP.sha256" \\\n'):
-            with self.subTest(kept=kept):
-                self.assertIn(kept, self.workflow)
+                         sorted(names + [name + ".sha256" for name in names]))
+        attested = self.step(self.publish, "Attest the archives")
+        for name in names:
+            with self.subTest(attested=name):
+                self.assertIn("${{ env.%s }}\n" % name[1:], attested)
 
 
 class ArgumentQuotingTests(unittest.TestCase):

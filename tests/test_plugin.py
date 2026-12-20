@@ -781,13 +781,12 @@ class ReleaseNotesTests(unittest.TestCase):
             self.notes.section(self.changelog, "9.9.9")
 
     def test_the_notes_start_with_direct_links_to_the_published_setup_programs_of_that_tag(self):
-        """Each setup program the release publishes, and no other: the first release carries the standard
-        edition alone (the maintainer, 2026-12-13, "표준판만 먼저 (추천)"), so its page links no advanced setup
-        program it does not carry - a link that would only ever answer 404."""
+        """Each setup program the release publishes, and no other: a link to one it does not carry would only
+        ever answer 404."""
         import re
         setup = _load("make_setup_for_notes", ROOT / "build" / "make_setup.py")
         release = _load("make_release_for_notes", ROOT / "build" / "make_release.py")
-        self.assertEqual(release.PUBLISHED_EDITIONS, ("standard",))
+        self.assertEqual(release.PUBLISHED_EDITIONS, ("standard", "advanced"))
         for version in ("0.6.15", "v0.6.16-beta.3", self.version):
             with self.subTest(version):
                 bare = version.lstrip("v")
@@ -795,9 +794,8 @@ class ReleaseNotesTests(unittest.TestCase):
                 self.assertTrue(body.startswith("**\u2b07 Download:**"))
                 first, second = body.split("\n")[:2]
                 self.assertEqual(re.findall(r"/releases/download/v[^/]+/([^)]+)\)", first),
-                                 [setup.setup_name("standard", bare)])
-                self.assertNotIn(setup.setup_name("advanced", bare), body)
-                self.assertNotIn("Advanced", body)
+                                 [setup.setup_name(edition, bare) for edition in release.PUBLISHED_EDITIONS])
+                self.assertIn("SHA-256 files", second)
                 self.assertTrue(second.startswith("<sub>"))
 
     def test_the_block_comes_first_then_a_blank_line_then_the_changelog_section(self):

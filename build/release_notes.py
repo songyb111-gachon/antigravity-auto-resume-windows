@@ -153,8 +153,8 @@ def kinds(text: str, version: str) -> list:
 def download_block(version: str) -> str:
     """The first lines of every release page: direct links to the tag's setup programs, so nobody
     has to scroll to Assets. The file names come from make_setup, which builds them; the editions
-    linked are the ones the release publishes (make_release.PUBLISHED_EDITIONS) - the standard one
-    alone since 2026-12-13, so the page never links an advanced setup program it does not carry."""
+    linked are the ones the release publishes (make_release.PUBLISHED_EDITIONS), so the page never
+    links a setup program it does not carry."""
     version = str(version).lstrip("v")
     tag = "v" + version
 

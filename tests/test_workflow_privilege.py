@@ -223,10 +223,8 @@ class ReleaseAttestationTests(unittest.TestCase):
     second archive is a second subject, and a step naming only the first would publish the
     other unattested with every check green. The setup programs (build/make_setup.py) are two more.
 
-    The files are those of the editions the release publishes (build/make_release.py, PUBLISHED_EDITIONS):
-    the standard edition's alone since the maintainer's decision of 2026-12-13 ("표준판만 먼저 (추천)"), the
-    advanced lines left in the workflow as comments. The job is read without its comment lines, so a
-    commented-out line never passes for one that runs, and no advanced file is named by one that does.
+    The files are those of the editions the release publishes (build/make_release.py, PUBLISHED_EDITIONS).
+    The job is read without its comment lines, so a commented-out line never passes for one that runs.
     """
 
     PUBLISHED = _published_editions()
@@ -238,10 +236,10 @@ class ReleaseAttestationTests(unittest.TestCase):
         self.source = text("release.yml")
         self.publish = _running(job(self.source, "publish"))
 
-    def test_the_first_release_carries_the_standard_edition_alone(self):
-        self.assertEqual(self.PUBLISHED, ("standard",))
-        self.assertEqual(self.FILES, ("STANDARD_ZIP", "STANDARD_SETUP"))
-        self.assertNotIn("ADVANCED_", self.publish)
+    def test_a_release_carries_both_editions(self):
+        """Since v0.1.2; v0.1.0 and v0.1.1 carried the standard edition alone (the maintainer, 2026-12-13)."""
+        self.assertEqual(self.PUBLISHED, ("standard", "advanced"))
+        self.assertEqual(self.FILES, ("STANDARD_ZIP", "ADVANCED_ZIP", "STANDARD_SETUP", "ADVANCED_SETUP"))
 
     def step(self, name):
         start = self.publish.index("- name: %s\n" % name)
@@ -266,10 +264,8 @@ class ReleaseAttestationTests(unittest.TestCase):
         self.assertIn("uses: actions/attest-build-provenance@", step)
         subjects = re.search(r"subject-path: \|\n((?:            \S.*\n?)+)", step)
         self.assertIsNotNone(subjects, "the attestation names no list of subjects")
-        # Each edition's archive, then its setup program: the standard edition's alone for now.
         self.assertEqual([line.strip() for line in subjects.group(1).splitlines()],
-                         ["${{ env.%s }}" % name for edition in self.PUBLISHED
-                          for name in ("%s_ZIP" % edition.upper(), "%s_SETUP" % edition.upper())])
+                         ["${{ env.%s }}" % name for name in self.FILES])
 
     def test_only_the_publish_job_can_attest(self):
         for grant in ("id-token: write", "attestations: write"):
