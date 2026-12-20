@@ -106,10 +106,11 @@ class StructureTests(unittest.TestCase):
         self.assertNotRegex(control, r"\bipc\b")
         self.assertEqual(STEER_SEND.points, frozenset({registry.Point.TICK}), "P8's errand, run by core with its guards")
 
-    def test_the_steers_table_is_version_9_and_still_readable_from_7(self):
-        self.assertEqual((schema.SCHEMA_VERSION, schema.READABLE_FROM), (9, 7))
-        self.assertEqual(set(schema.TABLES) - set(schema.TABLES_V8), {"steers"})
-        self.assertEqual(schema.TABLES_V8, {name: columns for name, columns in schema.TABLES.items() if name != "steers"})
+    def test_the_steers_table_came_with_version_9_and_is_still_readable_from_7(self):
+        self.assertEqual((schema.SCHEMA_VERSION, schema.READABLE_FROM), (10, 7))
+        self.assertEqual(set(schema.TABLES_V9) - set(schema.TABLES_V8), {"steers"})
+        self.assertEqual(schema.TABLES_V8,
+                         {name: columns for name, columns in schema.TABLES_V9.items() if name != "steers"})
 
 
 class _Channel:

@@ -2301,7 +2301,6 @@ try {
         exit 1
     }
 
-    # After the change succeeded, never before: setup has finished, so the standard edition is what is installed.
     # Set up again: the sign-in record a keep-data uninstall left has been read by the window that started this run.
     Remove-SignInLeft
 

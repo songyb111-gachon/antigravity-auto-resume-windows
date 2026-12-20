@@ -237,7 +237,6 @@ namespace AntigravityAutoResume
                 // A first installation's choice only: on an update install.ps1 keeps the sign-in entry as it is.
                 if (!Upgrade && !StartAtSignIn) switches.Add("-SkipStartup");
                 if (EditionChange && ChangeEdition) switches.Add("-AllowEditionChange");
-
             }
             if (given != null)
             {

@@ -2490,7 +2490,7 @@ if ($Versions) {
 $pickConvert = $false
 if ($Pick) {
     if ($CheckOnly -or $Update -or $ArchivePath -or $Compatibility -or $Version) {
-        Fail '-Pick installs the version picked in Install another version..., and goes with -Edition, -Force, -NoStartup alone.'
+        Fail '-Pick installs the version picked in Install another version..., and goes with -Edition, -Force and -NoStartup alone.'
         Step 'Nothing was downloaded, and nothing was changed.'
         exit 1
     }

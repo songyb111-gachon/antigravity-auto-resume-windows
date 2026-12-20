@@ -505,7 +505,6 @@ namespace AntigravityAutoResume
             bool force = words.Contains("older") || words.Contains("edition");
             string flag = "-Pick " + row[0] + " -Edition " + (row[1] == "advanced" ? "Advanced" : "Standard") +
                           (force ? " -Force" : "");
-            // The same switch the setup window passes (InstallerFlow.Switches), only for what the confirmation offered it for.
             string version = row[0], edition = row[1];
             string before = WatcherIdentity();
             string shown = diagUpdate.Text;
