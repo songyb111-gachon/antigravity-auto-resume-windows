@@ -18,6 +18,7 @@ from enum import StrEnum
 import json
 
 from . import ids
+from .pools import KNOWN_POOLS
 from .states import EPOCH_STORE, epoch
 
 # How many records of the plug's own core takes in one tick (P2), at most: more is a plug's mistake.
@@ -36,8 +37,10 @@ BASE_RECORD_KEYS = frozenset({"record_id", "thread_id", "marker", "state", "word
 # v0.6.15-beta: and what the words are (RecordPurpose), the turn a continuation follows, the queue item Codex said it
 # took and whether a person asked for it back - each optional, a record without it being what one was before. v0.6.23:
 # and whether a Pause leaves it in Codex's queue (`pause_keeps`, the in-app chat's: its statement departs from H4),
-# taken back then only where the plug asks for it back or its conversation is off.
-RECORD_KEYS = BASE_RECORD_KEYS | {"purpose", "ordinal", "queue_id", "withdraw", "pause_keeps"}
+# taken back then only where the plug asks for it back or its conversation is off. v0.1.2: and, for one that waits for a
+# limit's reset, the quota pool the plug saw lift before that reset and when (`lifted`): core then goes by the pool's
+# live reading alone, as it does for a recovery looked at early, while nothing stopped in that pool since.
+RECORD_KEYS = BASE_RECORD_KEYS | {"purpose", "ordinal", "queue_id", "withdraw", "pause_keeps", "lifted"}
 # How long the words of one may be, at most: what core's one send carries, less the blank line and the
 # marker it ends with (continuation.validate_prompt checks them again, as text). 30,000: continuation.PROMPT_SEND_LIMIT,
 # written again because this layer is below it (the owner, 2026-11-10; a test holds the two equal).
@@ -258,6 +261,10 @@ def _record(found):
     keeps = found.get("pause_keeps", False)
     if type(keeps) is not bool:
         return None
+    lifted = found.get("lifted")
+    if lifted is not None and (state != "waiting" or type(lifted) is not tuple or len(lifted) != 2
+                               or lifted[0] not in KNOWN_POOLS or not epoch(lifted[1], *EPOCH_STORE, exact=True)):
+        return None
     if (type(key) is not str or not ids.is_interruption_id(key) or ids.uuid_problem(thread) is not None
             or found["marker"] != ids.short_marker(key) or purpose not in tuple(RecordPurpose)):
         return None
@@ -276,9 +283,10 @@ def _record(found):
             return None
     else:
         return None
-    return {"record_id": key, "thread_id": thread, "marker": str(found["marker"]), "state": state,
+    made = {"record_id": key, "thread_id": thread, "marker": str(found["marker"]), "state": state,
             "words": words, "sent_at": None if sent is None else float(sent), "purpose": str(purpose),
             "ordinal": ordinal, "queue_id": queue_id, "withdraw": withdraw, "pause_keeps": keeps}
+    return made if lifted is None else dict(made, lifted=(str(lifted[0]), float(lifted[1])))
 
 
 def records_of(answer) -> tuple:

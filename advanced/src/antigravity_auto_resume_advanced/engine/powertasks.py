@@ -17,10 +17,10 @@ from antigravity_auto_resume import config, machine
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.power_vocabulary import PowerTasks
 
-from ..vocabulary import PromptState
+from ..vocabulary import PromptState, RuleState
 
 CAPABILITY = "power_after_tasks"
-QUEUE = "prompt_queue"
+QUEUE, AT_RESET = "prompt_queue", "reset_message"
 FILE_NAME = "power-tasks.json"
 FORMAT = "antigravity-auto-resume/power-tasks/1"
 FILE_LIMIT = 16 * 1024
@@ -318,15 +318,22 @@ class PowerAfterTasks:
         self._scoped = scoped
 
     def queued(self) -> set:
-        """The conversations a person's queued message (prompt_queue, while it is on) is due in now and has not gone or
-        is on its way: their task has more to do. Raises where it cannot be read. One due later holds nothing."""
+        """The conversations a person's message is due in now and has not gone or is on its way, queued or written for a
+        reset that has come (prompt_queue and reset_message, each while it is on): their task has more to do. Raises
+        where it cannot be read. One due later holds nothing."""
         scoped = self._scoped
-        if scoped is None or not scoped.armed(QUEUE):
+        if scoped is None:
             return set()
+        found = set()
+        if scoped.armed(AT_RESET):
+            found = {rule["thread_id"] for rule in scoped.resets.reset_rules(capability=AT_RESET)
+                     if rule["state"] == RuleState.READY}
+        if not scoped.armed(QUEUE):
+            return found
         handle = scoped.prompts
         now = handle.now()
-        return {row["thread_id"] for row in handle.prompts(pending=True)
-                if row["state"] != PromptState.HELD and (row["due_at"] is None or row["due_at"] <= now)}
+        return found | {row["thread_id"] for row in handle.prompts(pending=True)
+                        if row["state"] != PromptState.HELD and (row["due_at"] is None or row["due_at"] <= now)}
 
     def turns(self):
         if self._turns is not None:

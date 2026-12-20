@@ -20,24 +20,35 @@ import secrets
 
 from antigravity_auto_resume import continuation
 from antigravity_auto_resume.domain import ids
+from antigravity_auto_resume.domain.pools import KNOWN_POOLS
 
-from ..engine import credits as reset_credit
-from ..engine.resetmessage import CAPABILITY as MESSAGE, LONG, SHORT_LIMIT
+from ..engine.resetsend import CAPABILITY as MESSAGE, LONG, SHORT_LIMIT
+from ..engine.windowcount import CREDIT
 from ..state.resets import CREDIT_RULES_LIMIT, MESSAGES_LIMIT
 from ..state.schema import BUCKETS
 from ..vocabulary import Measurement, Refusal, RuleState
 from .asked import _on, _refused, _stale, _standing, switched_off  # noqa: F401 - others'
 
-CREDIT = reset_credit.CAPABILITY
 KINDS = {"credit": CREDIT, "message": MESSAGE}
 # A week, in minutes: a weekly window is offered once - its next reset - and every shorter one up to nine times.
 WEEK = 10080
 ORDINALS = range(1, 10)
 # The families offered where nothing has been counted yet: Codex's 5-hour and weekly windows.
 DEFAULT_FAMILIES = (("codex", 300), ("codex", WEEK))
+# Antigravity's, all of them (v0.1.2): each quota pool has the two, and no other.
+POOL_FAMILIES = tuple((pool, minutes) for pool in KNOWN_POOLS for minutes in (300, WEEK))
 # What the Dashboard is shown of a rule, and nothing else of its row.
 SHOWN = ("rule_id", "capability", "bucket", "minutes", "ordinal", "repeat", "ask_first", "state", "reason", "gate",
          "gate_reason", "created_at", "adopted_at", "due_at", "sent_at", "finished_at", "thread_id")
+
+
+def _use_now() -> int:
+    from ..engine.credits import USE_NOW
+    return USE_NOW
+
+
+def _desktop(runtime) -> bool:
+    return getattr(runtime, "_desktop", False) is True
 
 
 def words_limit(runtime) -> int:
@@ -46,10 +57,11 @@ def words_limit(runtime) -> int:
     return continuation.PROMPT_LIMIT if _on(runtime, LONG) else SHORT_LIMIT
 
 
-def occasion_problem(bucket, minutes, ordinal) -> bool:
+def occasion_problem(bucket, minutes, ordinal, pools=False) -> bool:
     """Whether (bucket, minutes, ordinal) is no occasion on offer: a bucket core keeps, a length in minutes, and the
-    1st to 9th next reset - only the next for a weekly window."""
-    if bucket not in BUCKETS or type(minutes) is not int or not 0 < minutes <= 10 * WEEK:
+    1st to 9th next reset - only the next for a weekly window. With `pools`, a window of Antigravity's."""
+    if type(minutes) is not int or (bucket, minutes) not in POOL_FAMILIES if pools else (
+            bucket not in BUCKETS or type(minutes) is not int or not 0 < minutes <= 10 * WEEK):
         return True
     if type(ordinal) is not int or ordinal not in ORDINALS:
         return True
@@ -58,7 +70,10 @@ def occasion_problem(bucket, minutes, ordinal) -> bool:
 
 def count_unproven(runtime) -> bool:
     """Whether counting a window's resets and fills past the next one is unproven on the Codex in force: MU has not
-    passed there (design 3, a warning and never a refusal). True where that cannot be read."""
+    passed there (design 3, a warning and never a refusal). True where that cannot be read. Not asked of Antigravity,
+    whose windows say when they reset."""
+    if _desktop(runtime):
+        return False
     try:
         return runtime.arming.verdict(Measurement.MU) != "pass"
     except Exception:
@@ -67,10 +82,19 @@ def count_unproven(runtime) -> bool:
 
 def _failed(runtime, measurement) -> bool:
     """Whether `measurement` failed (arming.verdict): the card then says that, not that it has not been made."""
+    if _desktop(runtime):
+        return False
     try:
         return runtime.arming.verdict(measurement) == "fail"
     except Exception:
         return False
+
+
+def _families(runtime, windows) -> list:
+    """The windows on offer, in the order shown: Antigravity's pool by pool, Codex's the shorter first."""
+    if _desktop(runtime):
+        return list(POOL_FAMILIES)
+    return sorted(set(DEFAULT_FAMILIES) | set(windows), key=lambda family: (family[1], family[0]))
 
 
 def view(runtime) -> dict:
@@ -104,7 +128,7 @@ def view(runtime) -> dict:
     families = [{"bucket": bucket, "minutes": minutes,
                  "open_reset_at": (windows.get((bucket, minutes)) or {}).get("open_reset_at"),
                  "open_full": bool((windows.get((bucket, minutes)) or {}).get("open_full"))}
-                for bucket, minutes in sorted(set(DEFAULT_FAMILIES) | set(windows), key=lambda family: (family[1], family[0]))]
+                for bucket, minutes in _families(runtime, windows)]
     credit_on = _on(runtime, CREDIT)
     last = next((spend for spend in spends if spend["outcome"] is not None), None)
     return {"done": True, "refusal": None, "generation": generation, "rules": shown, "families": families,
@@ -117,7 +141,7 @@ def view(runtime) -> dict:
             # v0.6.20: ... and whether MU failed, and whether MR - what lets a credit be used with no click - failed.
             "count_failed": _failed(runtime, Measurement.MU), "credit_failed": _failed(runtime, Measurement.MR),
             "limits": {"messages": MESSAGES_LIMIT, "credit_rules": CREDIT_RULES_LIMIT, "words": words_limit(runtime), "ordinals": 9,
-                       "use_now_minutes": reset_credit.USE_NOW // 60}}
+                       **({} if _desktop(runtime) else {"use_now_minutes": _use_now() // 60})}}
 
 
 def add(runtime, argument) -> dict:
@@ -133,7 +157,7 @@ def add(runtime, argument) -> dict:
     if not _standing(runtime, capability):
         return _refused(Refusal.NOT_ON, runtime)
     bucket, minutes, ordinal = argument.get("bucket"), argument.get("minutes"), argument.get("ordinal")
-    if occasion_problem(bucket, minutes, ordinal):
+    if occasion_problem(bucket, minutes, ordinal, _desktop(runtime)):
         return _refused(Refusal.OCCASION_INVALID, runtime)
     from ..state import Refused, StateError
     try:
@@ -244,7 +268,7 @@ def credit_now(runtime, argument) -> dict:
     except StateError:
         return _refused(Refusal.STATE_UNAVAILABLE, runtime)
     _wake(runtime)
-    return {"done": True, "refusal": None, "rule": rule, "expires_at": now + reset_credit.USE_NOW}
+    return {"done": True, "refusal": None, "rule": rule, "expires_at": now + _use_now()}
 
 
 def counts(runtime) -> dict:

@@ -1027,7 +1027,7 @@ class Runtime:
             except StateError:
                 pass
         if self.registry.get("reset_message") is not None:
-            from .engine.resetmessage import handed
+            from .engine.resetsend import handed
             try:
                 self.state.release_unlaunched(at=self.clock())
                 flying.extend(handed(row) for row in self.state.messages_in_flight())

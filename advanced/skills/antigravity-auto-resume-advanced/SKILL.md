@@ -60,6 +60,12 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Short retries when Antigravity is at capacity** (`capacity_retry`). The measured capacity
   and overload errors use short retry intervals, respecting server RetryInfo and live quota
   in the conversation's pool. Other failures retain the standard retry policy.
+- **Send your own message when a limit resets** (`reset_message`). One message of the user's own for one
+  conversation, written in the Dashboard, sent once when the five-hour or weekly window they picked - of
+  the Gemini quota or the one Claude and GPT share - has reset, the next time or a later one. It goes in
+  the place of a recovery waiting there for the same reset, never into a running turn, and with the model
+  the conversation already uses. Resets missed while the PC was off are counted on only when the user
+  says so. Once sent, it cannot be taken back.
 - **Queue messages for later** (`prompt_queue`). The user's own messages for one conversation, written in
   the Dashboard: after the turn now running, at a time, or every day or week. Each is sent once, as
   written with a marker, never into a running turn; a recovery waiting in the conversation goes first.

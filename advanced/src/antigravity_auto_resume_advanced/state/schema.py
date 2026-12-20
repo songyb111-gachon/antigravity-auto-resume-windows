@@ -493,7 +493,7 @@ _STATEMENTS_RESETS = (
         seen_at REAL,
         misses INTEGER NOT NULL %s,
         PRIMARY KEY (bucket, minutes)
-    )""" % (_one_of("bucket", BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("open_reset_at"),
+    )""" % (_one_of("bucket", METER_BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("open_reset_at"),
             _flag("open_full"), _int("last_closed_at"), _int("resets", null=False), _int("hits", null=False),
             _int("misses", null=False)),
     """CREATE TABLE readings (
@@ -532,7 +532,7 @@ _STATEMENTS_RESETS = (
                                  AND typeof(words) = 'text' AND length(words) BETWEEN 1 AND 8192)),
         CHECK ((capability = 'reset_message') = (record_id IS NOT NULL)),
         CHECK (ordinal > 0 OR capability = 'reset_credit')
-    )""" % (_one_of("capability", RESET_CAPABILITIES), _one_of("bucket", BUCKETS),
+    )""" % (_one_of("capability", RESET_CAPABILITIES), _one_of("bucket", METER_BUCKETS),
             _int("minutes", low=1, high=100800, null=False), _int("ordinal", high=9, null=False), _flag("repeat"),
             _flag("ask_first"), _int("base"), _one_of("state", RuleState),
             ", ".join("'%s'" % word for word in RuleReason), _gate_word("gate"), _gate_word("gate_reason"),
@@ -964,14 +964,6 @@ STATEMENTS_BEFORE_STAGE4 = (_STATEMENTS_V2 + _STATEMENTS_V3 + _STATEMENTS_V4 + _
 FREE_OPTIONS = _remade(_OPTIONS_FREE, "options", TABLES["options"], suffix="free") + (MARKED,)
 
 
-def widen_meter(connection):
-    """Keep existing window marks while admitting Antigravity's two quota pools."""
-    stored = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='meter'").fetchone()
-    if stored is not None and "'claude_gpt'" not in stored[0]:
-        for statement in _remade(_STATEMENTS_V5[0], "meter", TABLES["meter"], suffix="pools"):
-            connection.execute(statement)
-
-
 def hourly_bound(connection):
     """The highest global hourly ceiling the stored `meta` still names in its CHECK, or None where it names none."""
     stored = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='meta'").fetchone()
@@ -997,27 +989,48 @@ WORDS_TABLES = ("reset_rules", "prompts", "steers")
 _WORDS_OLD = re.compile(r"(length\(words\)\s+BETWEEN\s+1\s+AND\s+)%d\b" % WORDS_BEFORE, re.I)
 
 
+def _made_again(connection, table, wider) -> None:
+    """`table` made again as `wider`, its CREATE with a wider CHECK: every row, index and id counter kept."""
+    made = re.sub(r"^CREATE TABLE\s+\"?%s\"?" % table, "CREATE TABLE %s_wide" % table, wider, count=1)
+    indexes = [row[0] for row in connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (table,))]
+    columns = ", ".join(row[1] for row in connection.execute("PRAGMA table_info(%s)" % table))
+    counter = (connection.execute("SELECT seq FROM sqlite_sequence WHERE name=?", (table,)).fetchone()
+               if re.search(r"\bAUTOINCREMENT\b", wider, re.I) else None)
+    connection.execute(made)
+    connection.execute("INSERT INTO %s_wide (%s) SELECT %s FROM %s" % (table, columns, columns, table))
+    connection.execute("DROP TABLE %s" % table)
+    connection.execute("ALTER TABLE %s_wide RENAME TO %s" % (table, table))
+    for index in indexes:
+        connection.execute(index)
+    if counter is not None:                    # an id once given is never given again: a prompt's pictures go by it
+        connection.execute("DELETE FROM sqlite_sequence WHERE name=?", (table,))
+        connection.execute("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", (table, counter[0]))
+
+
+def _stored(connection, table):
+    found = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+    return None if found is None else found[0]
+
+
 def widen_words(connection) -> None:
     """The tables of WORDS_TABLES whose CHECK still says WORDS_BEFORE, made again saying WORDS_MOST."""
     for table in WORDS_TABLES:
-        found = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
-        if found is None or _WORDS_OLD.search(found[0]) is None:
-            continue
-        wider = _WORDS_OLD.sub(lambda match: match.group(1) + str(WORDS_MOST), found[0])
-        made = re.sub(r"^CREATE TABLE\s+\"?%s\"?" % table, "CREATE TABLE %s_wide" % table, wider, count=1)
-        indexes = [row[0] for row in connection.execute(
-            "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (table,))]
-        columns = ", ".join(row[1] for row in connection.execute("PRAGMA table_info(%s)" % table))
-        counter = connection.execute("SELECT seq FROM sqlite_sequence WHERE name=?", (table,)).fetchone()
-        connection.execute(made)
-        connection.execute("INSERT INTO %s_wide (%s) SELECT %s FROM %s" % (table, columns, columns, table))
-        connection.execute("DROP TABLE %s" % table)
-        connection.execute("ALTER TABLE %s_wide RENAME TO %s" % (table, table))
-        for index in indexes:
-            connection.execute(index)
-        if counter is not None:                # an id once given is never given again: a prompt's pictures go by it
-            connection.execute("DELETE FROM sqlite_sequence WHERE name=?", (table,))
-            connection.execute("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", (table, counter[0]))
+        stored = _stored(connection, table)
+        if stored is not None and _WORDS_OLD.search(stored) is not None:
+            _made_again(connection, table, _WORDS_OLD.sub(lambda match: match.group(1) + str(WORDS_MOST), stored))
+
+
+# v0.1.2: the tables that keep a window take Antigravity's two pools beside Codex's buckets, made again the same way.
+POOL_TABLES = ("meter", "windows", "reset_rules")
+
+
+def widen_pools(connection) -> None:
+    """The tables of POOL_TABLES whose CHECK names no pool, made again with METER_BUCKETS."""
+    for table in POOL_TABLES:
+        stored = _stored(connection, table)
+        if stored is not None and "'claude_gpt'" not in stored:
+            _made_again(connection, table, stored.replace(_one_of("bucket", BUCKETS), _one_of("bucket", METER_BUCKETS)))
 
 
 def wordings_checked(connection) -> bool:

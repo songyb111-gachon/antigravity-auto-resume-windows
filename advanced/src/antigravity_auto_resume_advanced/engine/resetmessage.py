@@ -42,26 +42,14 @@ notification, the status, MCP or a golden.
 from __future__ import annotations
 
 from antigravity_auto_resume import failures
-from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.plug import DEFER, Alternative
-from antigravity_auto_resume.domain.plughands import RECORDS_LIMIT
 
 from ..codex import credits
-from ..vocabulary import ContinuationKind, Measurement, RecordState, RuleReason, RuleState
-from . import resetwatch
+from ..vocabulary import ContinuationKind, Measurement, RecordState, RuleState
+from .resetsend import (CAPABILITY, DUE_FOR, HOLD_FOR, KEEP_FOR, LONG, SHORT_LIMIT, USAGE, MessageAtReset,  # noqa: F401
+                        handed)
 from .resetwatch import TOL, Watch
 
-CAPABILITY = "reset_message"
-LONG = "long_reset_message"
-# A message's words, at most: A27's 2,000 characters, unless Longer reset messages is on.
-SHORT_LIMIT = 2000
-# How long one waits to be sent, at most: eight days from when it was written, a day from when it fell due.
-KEEP_FOR = 8 * 86400
-DUE_FOR = 86400
-# How long a core record of its conversation is held for one due or being sent, at most, from when it fell due:
-# then a recovery waiting there goes on (H7), whatever became of the message.
-HOLD_FOR = 1800
-USAGE = "usage"
 # v0.6.26 (review V1): the forced stop near a usage limit (engine/usagestop.py), whose turn after the reset carries a
 # message due in a conversation it stopped.
 PAUSE = "usage_pause"
@@ -96,33 +84,13 @@ class _Errand:
         return self.code.look(self.view)
 
 
-def handed(rule) -> dict | None:
-    """What core is handed of one message (P2: plughands.records_of), or None for one not to hand."""
-    key = rule["record_id"]
-    # A person's own message (P2's MESSAGE, v0.6.15-beta): no turn it follows, the queue item Codex took it as, and
-    # whether a person's Cancel asked for it back out of Codex's queue.
-    own = {"record_id": key, "thread_id": rule["thread_id"], "marker": ids.short_marker(key),
-           "purpose": "message", "ordinal": None}
-    if rule["record_state"] == RecordState.IN_FLIGHT:
-        return dict(own, state="in_flight", words=None, sent_at=rule["sent_at"], queue_id=rule.get("queue_id"),
-                    withdraw=bool(rule.get("withdraw")))
-    if rule["state"] == RuleState.READY and rule["record_state"] == RecordState.WAITING and rule["words"]:
-        return dict(own, state="waiting", words=rule["words"], sent_at=None, queue_id=None, withdraw=False)
-    return None
-
-
-class ResetMessage:
+class ResetMessage(MessageAtReset):
     """The capability's code: its hooks at P8, P2 and P3. `bind` gives it its view of the state."""
-    __slots__ = ("paths", "_scoped", "_open", "_turn")
+    __slots__ = ("_open",)
 
     def __init__(self, paths, *, session=None):
-        self.paths = paths
-        self._scoped = None
+        super().__init__(paths)
         self._open = session
-        self._turn = 0
-
-    def bind(self, scoped):
-        self._scoped = scoped
 
     def _watch(self, reader=None):
         scoped = self._scoped
@@ -166,91 +134,8 @@ class ResetMessage:
         return None
 
     # ------------------------------------------------------------------ P2
-    def records(self, view):
-        """P2: the windows closed by time first, then every message due, with its words, and every one in
-        flight. Those whose conversation is off, and those that waited too long, end here."""
-        scoped = self._scoped
-        if scoped is None:
-            return DEFER
-        handle = scoped.resets
-        rows = self._watch().by_time()
-        now = scoped.now()
-        found, waiting = [], []
-        for rule in handle.reset_rules(capability=CAPABILITY):
-            if rule["record_state"] == RecordState.IN_FLIGHT:
-                if rule["words"] is not None and rule["launching_at"] is not None:
-                    # Sent, by its launch, though the move that said so was not written: its words go now.
-                    handle.change_rule(rule["rule_id"], expect=RuleState.READY, sent_at=rule["launching_at"])
-                    rule = dict(rule, sent_at=rule["launching_at"])
-                handed_ = handed(rule)
-                if handed_ is not None:
-                    found.append(handed_)
-                continue
-            ended = self._ended(rule, view, now)
-            if ended is not None:
-                handle.end_rule(rule["rule_id"], *ended)
-                if ended[1] == RuleReason.EXPIRED:
-                    self._count("expired")
-                continue
-            row = rows.get((rule["bucket"], rule["minutes"]))
-            if resetwatch.due(rule, row):
-                handle.change_rule(rule["rule_id"], expect=RuleState.COUNTING, state=RuleState.READY, due_at=now)
-                rule = dict(rule, state=RuleState.READY, due_at=now)
-                self._count("due")
-            if self._stop_carries(rule):
-                continue                                 # the forced stop's turn after the reset carries it (V1)
-            handed_ = handed(rule)
-            if handed_ is not None:
-                waiting.append(handed_)
-        # Core tries RECORDS_LIMIT a tick, and up to fifty (MESSAGES_LIMIT) may be due: those due are handed in turn, from a place
-        # that moves on each tick, so none waits behind the others for good.
-        if waiting:
-            start = (self._turn * RECORDS_LIMIT) % len(waiting)
-            waiting = waiting[start:] + waiting[:start]
-            self._turn += 1
-        return found + waiting or DEFER
-
-    def watched_due(self, view):
-        """While watched (v0.6.16-beta.3, runtime.Runtime._watched_records): the id of each message whose reset has come by
-        the windows as last stored - the time-based step alone, saved nowhere - or that is due already; nothing is
-        written, and usage is not read for it (a watched capability's errand is only journalled)."""
-        scoped = self._scoped
-        if scoped is None:
-            return []
-        handle = scoped.resets
-        now = scoped.now()
-        rows = {family: resetwatch.by_time(row, now)[0] for family, row in (handle.windows() or {}).items()}
-        found = []
-        for rule in handle.reset_rules(capability=CAPABILITY):
-            if rule["record_state"] == RecordState.IN_FLIGHT or rule["words"] is None:
-                continue
-            try:
-                on = view.thread_enabled(rule["thread_id"])
-            except Exception:
-                on = True
-            if on is False:
-                continue
-            if rule["state"] == RuleState.READY or resetwatch.due(rule, rows.get((rule["bucket"], rule["minutes"]))):
-                # A key the runtime journals (runtime._watched_records takes text): the rule's own id, as text.
-                found.append("rule:%d" % rule["rule_id"])
-        return found
-
-    def _ended(self, rule, view, now):
-        """(state, reason) a message not yet sent ends with now, or None. One the forced stop holds for its turn does not
-        expire, and one it held counts its day and its eight days from the hold's end (`_held_by_stop`, audit4 B3)."""
-        try:
-            on = view.thread_enabled(rule["thread_id"])
-        except Exception:
-            on = True                                    # what cannot be read cancels nothing
-        if on is False:
-            return RuleState.CANCELLED, RuleReason.CONVERSATION_OFF
-        if (now - rule["created_at"] >= KEEP_FOR or (rule["due_at"] is not None
-                                                     and now - max(rule["due_at"], rule.get("waiting_since") or 0)
-                                                     >= DUE_FOR)) and not self._held_by_stop(rule, now):
-            return RuleState.DONE, RuleReason.EXPIRED
-        if rule["words"] is not None and len(rule["words"]) > SHORT_LIMIT and not self._scoped.armed(LONG):
-            return RuleState.CANCELLED, RuleReason.TURNED_OFF
-        return None
+    def _counted(self) -> dict:
+        return self._watch().by_time()
 
     # ------------------------------------------------------------------ P3
     def gate(self, name, record, facts):
@@ -307,6 +192,12 @@ class ResetMessage:
         except Exception:
             return True
 
+    def _left(self, rule) -> bool:
+        return self._stop_carries(rule)
+
+    def _kept(self, rule, now) -> bool:
+        return self._held_by_stop(rule, now)
+
     def _held_by_stop(self, rule, now) -> bool:
         """audit4 B3: whether a message that would expire is held by the forced stop instead - carried by its turn after
         the reset (`_stop_carries`), or let go by that stop less than DUE_FOR ago (its continuation finished after the
@@ -335,12 +226,6 @@ class ResetMessage:
         return any(isinstance(stop.get("finished_at"), (int, float)) and stop["finished_at"] >= since
                    and (due is None or stop["created_at"] <= due) and now - stop["finished_at"] < DUE_FOR
                    for stop in stops)
-
-    def _count(self, code) -> None:
-        try:
-            self._scoped.count(code)
-        except Exception:
-            pass
 
     def _session(self):
         if self._open is not None:

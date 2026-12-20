@@ -54,8 +54,10 @@ class RecordChannelMixin:
             return record
         if record["purpose"] == RecordPurpose.WRAP_UP:
             return None
-        facts = bind(record["thread_id"], record["marker"], self._record_words(record), self.home_key, now)
-        if facts is None:
+        pool, at = self._told_lifted(record)
+        facts = bind(record["thread_id"], record["marker"], self._record_words(record), self.home_key, now,
+                     **({} if at is None else {"lifted": at}))
+        if facts is None or (at is not None and facts["blocked_pool"] != pool):
             return None
         return dict(record, conversation_pool=facts["blocked_pool"], **facts)  # a message has one pool: its own
 
@@ -119,6 +121,8 @@ class RecordChannelMixin:
         """What the one send is handed beside the words: the derived client id marker-free, else nothing."""
         client = self._record_client(record)
         if "relay_binding" in record:
+            pool, at = self._told_lifted(record)
+            self._went_early({"blocked_pool": pool}, None if at is None else "early", record["claim_at"])
             return {"record_claim": {"record_id": record["record_id"], "claimed_at": record["claim_at"]}}
         return {"client_id": client} if client is not None else {}
 

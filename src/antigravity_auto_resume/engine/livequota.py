@@ -30,6 +30,8 @@ class LiveQuotaMixin:
         live = getattr(self.backend, "live_quota", None)
         if early and live is not None:
             return self._live_usage(row, live, early=True)
+        if live is not None and pool is not None and self._told_lifted(row)[0] == pool:
+            return self._live_usage(row, live)
         whole = forced or relaxed == "capacity"
         found = pools.pool_usage(self.usage(), pool, live_only=whole or row.get("category") != failures.USAGE_LIMIT)
         if live is None:
@@ -38,6 +40,13 @@ class LiveQuotaMixin:
             return self._live_usage(row, live)
         # The standard edition's own fallback stays; a send the plug brought forward needs both windows read.
         return self._live_usage(row, live) if whole and found.get("available") is True else found
+
+    def _told_lifted(self, record) -> tuple:
+        """(the pool, when) of a record of the plug's whose limit the plug saw lift before its reset
+        (domain/plughands.py), while nothing stopped in that pool since; (None, None) for any other."""
+        pool, at = record.get("lifted") or (None, None)
+        stopped = None if at is None else self._newest_stop(pool)
+        return (None, None) if at is None or (stopped is not None and stopped >= at) else (pool, at)
 
     def _went_early(self, row, relaxed, at) -> None:
         """A continuation claimed at `at`: the one of a look before its reset says the limit of its pool has lifted."""

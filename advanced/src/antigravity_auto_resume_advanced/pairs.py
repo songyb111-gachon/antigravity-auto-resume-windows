@@ -15,6 +15,7 @@ MOMENTS = {
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
     # A person's message waits behind its conversation's recovery, and a due one holds a chosen task's power action.
     "prompt_queue": frozenset({"waiting", "send", "quota_read"}),
+    "reset_message": frozenset({"waiting", "send", "quota_read"}),
     "wake_for_reset": frozenset({"waiting", "power"}),
     # A chosen task stands by its conversation: waiting, sent and ended. Its countdown is told, and starts once nothing runs.
     "power_after_tasks": frozenset({"waiting", "send", "power", "notice", "idle"}),
@@ -47,6 +48,14 @@ PAIRS = {
     frozenset({"prompt_queue", "capacity_retry"}): ("COMPOSE", "QueueWithTheOthersTests"),
     frozenset({"prompt_queue", "wake_for_reset"}): ("COMPOSE", "QueueWithTheOthersTests"),
     frozenset({"prompt_queue", "power_after_tasks"}): ("COMPOSE", "QueueWithTheOthersTests"),
+    frozenset({"reset_message", "usage_meter"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "usage_pause"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "early_reset"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "send_now"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "capacity_retry"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "prompt_queue"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "wake_for_reset"}): ("COMPOSE", "ResetWithTheOthersTests"),
+    frozenset({"reset_message", "power_after_tasks"}): ("COMPOSE", "ResetWithTheOthersTests"),
     # The wake is for a reset's own time: no early look and no short retry sets one, and whatever sends takes it back.
     frozenset({"wake_for_reset", "early_reset"}): ("COMPOSE", "WakeWithSendingTests"),
     frozenset({"wake_for_reset", "send_now"}): ("COMPOSE", "WakeWithSendingTests"),

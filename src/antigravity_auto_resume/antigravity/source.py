@@ -836,11 +836,12 @@ class AntigravitySource:
             why is not None and why[0] == skips.NOT_RECOVERED
             and meta["category"] not in (None, failures.UNKNOWN, failures.USAGE_LIMIT))
 
-    def message_claim_binding(self, thread: str, marker: str, words: str, home_key: str, now: float):
+    def message_claim_binding(self, thread: str, marker: str, words: str, home_key: str, now: float, lifted=None):
         """Content-free binding for an ordinary message into a fully idle conversation.
 
         The current model and the actual database steps must still agree at relay launch. A summary
-        or transcript behind the latest user input cannot authorize the send.
+        or transcript behind the latest user input cannot authorize the send. A conversation stopped at a usage limit
+        takes none before the reset its stop gave, but where that limit was seen to lift since the stop, at `lifted`.
         """
         summary = self._conversation_row(thread)
         parsed = self.read_conversation(thread)
@@ -859,8 +860,9 @@ class AntigravitySource:
         if failure is None and not self._last_error_told(thread, parsed, classify, summary):
             return None
         if failure is not None and failure.get("category") == failures.USAGE_LIMIT:
-            reset = failure.get("reset_at")
-            if reset is None or reset > now or failure.get("blocked_pool") != pool:
+            reset, stopped = failure.get("reset_at"), failure.get("completed_at")
+            early = lifted is not None and stopped is not None and stopped < lifted
+            if reset is None or (reset > now and not early) or failure.get("blocked_pool") != pool:
                 return None
         facts = [thread, home_key, parsed["conversation_model"], pool, steps,
                  parsed["last_step_index"], marker, words]

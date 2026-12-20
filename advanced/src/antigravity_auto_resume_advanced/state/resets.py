@@ -27,7 +27,7 @@ from antigravity_auto_resume import machine
 
 from ..vocabulary import Refusal, RecordState, RuleReason, RuleState, SpendOutcome
 from .choices import Refused
-from .schema import BUCKETS, RESET_CAPABILITIES, WORDS_MOST
+from .schema import METER_BUCKETS, RESET_CAPABILITIES, WORDS_MOST
 from .session import StateError, _key, _thread, _timestamp, _word
 
 CREDIT, MESSAGE = RESET_CAPABILITIES
@@ -70,7 +70,7 @@ def paced_wait(connection, record_id, gate, reason, now) -> None:
 
 
 def _family(bucket, minutes):
-    if bucket not in BUCKETS or type(minutes) is not int or not 0 < minutes <= 10 * 10080:
+    if bucket not in METER_BUCKETS or type(minutes) is not int or not 0 < minutes <= 10 * 10080:
         raise StateError("invalid window")
     return bucket, minutes
 

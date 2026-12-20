@@ -2105,9 +2105,21 @@ def _desktop_prompt_queue():
     from .engine.messages import make
     return CapabilityDef(
         id="prompt_queue", points=frozenset({Point.RECORDS}), revision=4,
-        departs_from=("A8", "A17", "A26", "A27", "C4", "D2", "H6"), compat=None, target_bound=False,
+        departs_from=("A8", "A17", "A26", "C4", "D2", "H6"), compat=None, target_bound=False,
         ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP), journal_prefix="queue", make=make,
         codes=("due", "sent", "delivered", "unknown", "expired", "missed", "held", "superseded"),
+    )
+
+
+def _desktop_reset_message():
+    """reset_message where a window is one of a quota pool's and the count is of its own readings (revision 3). Nothing
+    takes a message back here, so a Pause departs from nothing."""
+    from .engine.poolresets import make
+    return CapabilityDef(
+        id="reset_message", points=frozenset({Point.TICK, Point.RECORDS, Point.GATES}), revision=3,
+        departs_from=("A8", "A17", "A26", "C4", "C9", "D2", "H6"), compat=None, target_bound=False,
+        ceilings=Ceilings(per_day=20, per_conversation=4), journal_prefix="resetmsg", make=make,
+        codes=("due", "sent", "delivered", "unknown", "expired", "not_started", "gap", "gone"),
     )
 
 
@@ -2121,7 +2133,7 @@ def _desktop_early_reset():
 def offered_registry(root=None):
     definitions = (
         _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
-        _desktop_prompt_queue(),
+        _desktop_reset_message(), _desktop_prompt_queue(),
         replace(_capacity_retry(), revision=3),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),

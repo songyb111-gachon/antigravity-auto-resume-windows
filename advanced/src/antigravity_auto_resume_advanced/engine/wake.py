@@ -7,7 +7,7 @@ not allow wake timers, and when recovery is paused or the capability is turned o
 * core's waiting usage-limit records (`earliest_due`): each one's schedule, its reset or a person's postponement,
   whichever is last, and none held for a person;
 * the capabilities it stands beside, so that both keep their promise: the reset actions' pending rules that know when
-  they act (`due_at`), the reset a held usage window waits for (usage_pause), and while Start the 5-hour window early
+  they act (`due_at`, and for a message the reset that will make it due), the reset a held usage window waits for (usage_pause), and while Start the 5-hour window early
   stands on, its next occasion (engine/anchor.next_due). One that is off or not offered has none of these.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ import threading
 from antigravity_auto_resume.domain.plug import DEFER
 
 from ..vocabulary import OptionKey
+from .windowcount import next_due
 
 CAPABILITY = "wake_for_reset"
 LEADS = (1, 2, 5)
@@ -118,8 +119,11 @@ class WakeForReset:
         """The earliest time something waits for that is still to come, in Unix seconds, or None."""
         now = self._scoped.now()
         found = [earliest_due(view, now)]
-        for rule in self._scoped.resets.reset_rules():
-            found.append(_number(rule.get("due_at")))
+        rules = self._scoped.resets.reset_rules()
+        rows = self._scoped.resets.windows() if rules else {}
+        for rule in rules:
+            # A message that counts for the reset open now waits for that reset (v0.1.2), as a recovery does.
+            found += [_number(rule.get("due_at")), next_due(rule, rows.get((rule["bucket"], rule["minutes"])))]
         for row in self._scoped.meter.rows().values():
             held = row.get("paused_reset_at")
             if held is not None and held == row.get("reset_at"):

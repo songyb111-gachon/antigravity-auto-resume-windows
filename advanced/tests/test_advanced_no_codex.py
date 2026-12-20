@@ -84,7 +84,7 @@ def exercise(root, plant=False):
     assert set(offered.ids) == {
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
         "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
-        "prompt_queue", "start_with_codex", "wake_for_reset", "power_after_tasks",
+        "prompt_queue", "reset_message", "start_with_codex", "wake_for_reset", "power_after_tasks",
     }, offered.ids
     paths = config.Paths(installation)
     paths.ensure()

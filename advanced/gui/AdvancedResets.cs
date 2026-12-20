@@ -102,7 +102,15 @@ namespace AntigravityAutoResume
         }
 
         // ---------------------------------------------------------------- words
-        /// A window family in words: the 5-hour limit, the weekly limit, or one of another length.
+        /// A window family in words: the 5-hour limit, the weekly limit, or one of another length - and whose it is, where
+        /// `bucket` is one of Antigravity's two quotas: each has both windows, and they reset apart (v0.1.2).
+        private string WindowWord(int minutes, string bucket)
+        {
+            string pool = bucket == "gemini" ? S("usage.pool.gemini", "Gemini")
+                : bucket == "claude_gpt" ? S("usage.pool.claude_gpt", "Claude and GPT") : null;
+            return WindowWord(minutes) + (pool == null ? "" : " (" + Mirror.Embed(pool) + ")");
+        }
+
         private string WindowWord(int minutes)
         {
             if (minutes == 300) return Word("page.resets.window.300", "the 5-hour limit");
@@ -124,7 +132,7 @@ namespace AntigravityAutoResume
             if (Equals(Get(rule, "being_sent"), true)) return Word("page.resets.state.being_sent", "being sent");
             if (state == "held")
                 return reason == "window_gone"
-                    ? Word("page.resets.state.window_gone", "held: Codex no longer reports this window")
+                    ? Word("page.resets.state.window_gone", "held: this window is no longer reported")
                     : Word("page.resets.state.count_gap", "held: this PC was off or paused for longer than the window, so a reset may have been missed");
             if (state == "ready")
             {
@@ -160,7 +168,7 @@ namespace AntigravityAutoResume
             if (reason == "lapsed") return Word("page.resets.state.lapsed", "nothing was used: the window reset first");
             if (reason == "delivered") return Word("page.resets.state.delivered", "sent");
             if (reason == "expired") return Word("page.resets.state.expired", "not sent: it waited too long");
-            if (reason == "not_started") return Word("page.resets.state.not_started", "not sent: Codex did not start it");
+            if (reason == "not_started") return Word("page.resets.state.not_started", "not sent: it was not started");
             if (reason == "unknown") return Word("page.resets.state.unknown", "what came of it cannot be known");
             return Word("page.resets.state.done", "done");
         }
@@ -169,12 +177,13 @@ namespace AntigravityAutoResume
         private string RuleWhat(Dictionary<string, object> rule)
         {
             int minutes = Whole(Get(rule, "minutes")), ordinal = Whole(Get(rule, "ordinal"));
+            string family = WindowWord(minutes, Str(rule, "bucket"));
             if (Str(rule, "capability") == ResetCreditId)
                 return ordinal == 0
-                    ? Word("page.resets.rule.now", "A reset credit now, for {window}", "window", WindowWord(minutes))
-                    : Word("page.resets.rule.credit", "A reset credit when {window} is reached ({which})", "window", WindowWord(minutes))
+                    ? Word("page.resets.rule.now", "A reset credit now, for {window}", "window", family)
+                    : Word("page.resets.rule.credit", "A reset credit when {window} is reached ({which})", "window", family)
                           .Replace("{which}", OrdinalWord(ordinal));
-            return Word("page.resets.rule.message", "A message to {conversation} when {window} resets ({which})", "window", WindowWord(minutes))
+            return Word("page.resets.rule.message", "A message to {conversation} when {window} resets ({which})", "window", family)
                 .Replace("{which}", OrdinalWord(ordinal)).Replace("{conversation}", ConversationOf(Str(rule, "thread_id")));
         }
 
@@ -360,11 +369,12 @@ namespace AntigravityAutoResume
                 CountResetWords();
             }
             string windowName = Word("page.resets.field.window", "Window");
-            resetFamily = NewResetCombo(windowName, 220, kind + "family");
+            resetFamily = NewResetCombo(windowName, 260, kind + "family");
             foreach (object entry in Items(advancedResets, "families") ?? new List<object>())
             {
                 var family = entry as Dictionary<string, object>;
-                if (family != null) resetFamily.Items.Add(new Choice(FamilyValue(family), Capital(WindowWord(Whole(Get(family, "minutes"))))));
+                if (family != null)
+                    resetFamily.Items.Add(new Choice(FamilyValue(family), Capital(WindowWord(Whole(Get(family, "minutes")), Str(family, "bucket")))));
             }
             PickDraft(resetFamily, kind + "family");
             card.Controls.Add(NewRow(windowName, resetFamily));
@@ -595,7 +605,7 @@ namespace AntigravityAutoResume
             string bucket = ChosenBucket();
             int minutes = ChosenMinutes();
             if (ordinal == null || bucket == null || minutes <= 0) return;
-            string window = WindowWord(minutes), which = OrdinalWord(int.Parse(ordinal.Value, CultureInfo.InvariantCulture));
+            string window = WindowWord(minutes, bucket), which = OrdinalWord(int.Parse(ordinal.Value, CultureInfo.InvariantCulture));
             var argument = new System.Text.StringBuilder("{\"kind\":");
             argument.Append(Json.Escape(credit ? "credit" : "message")).Append(",\"bucket\":").Append(Json.Escape(bucket))
                     .Append(",\"minutes\":").Append(minutes.ToString(CultureInfo.InvariantCulture)).Append(",\"ordinal\":").Append(ordinal.Value);
