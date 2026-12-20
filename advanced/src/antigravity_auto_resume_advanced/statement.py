@@ -283,6 +283,8 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
 # line's Check now and settings button went with the line (the owner's decision of 2026-10-24), and their words.
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
     "early.none", "early.available_first", "early.lifted", "early.limited", "early.unknown", "early.not_read"))
+# v0.1.2: what a card says while another capability that changes what it does is on too (pairs.py PAIR_CARD_KEYS).
+PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + "pair." + name for name in ("send_now_capacity",))
 # v0.6.20 (push_notices, status_feed - the courier): what a push says (its event in words and the edition, also the card's
 # event switches), the courier's card - its channels, fields, buttons, outcomes and refusals - and the status feed's line
 # on the Overview with its choice.

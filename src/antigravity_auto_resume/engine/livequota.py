@@ -1,0 +1,92 @@
+"""What usage says of one recovery's own quota pool, and when only the live reading may say it.
+
+Antigravity counts two quotas apart - Gemini's, and the one Claude and GPT share - so a reading is taken for the pool a
+record is blocked by (`usage_for`). A pool's newest stop holds it until the reset that stop gave: the rule every recovery
+of the standard edition keeps. v0.1.2 adds the two cases in which the advanced edition's plug may look past it, both off
+unless turned on there, and both on the live reading of the whole pool alone (`_live_usage`): a send the plug brought
+forward (a person's Send now, a capacity retry), and a look before the reset (EARLY, engine/relaxed.py).
+"""
+from __future__ import annotations
+
+from .. import failures, ladder
+from ..domain import pools
+from ..domain.plug import Point
+
+UNKNOWN = {"available": None, "reset_at": None, "reason": "usage_unknown"}
+
+
+class LiveQuotaMixin:
+    def usage_for(self, row, relaxed=None, forced=False):
+        """Usage reading scoped to `row`'s blocked quota pool (Antigravity two-pool isolation). A stop that is no
+        usage limit's asks for a live reading: an earlier limit's reset having passed is no word on the quota now.
+
+        A look before the reset the pool's stop gave (`relaxed` "early") would always be answered by that reset: only the
+        live reading can say the limit has lifted. Once such a look has continued one conversation, the same stop no
+        longer holds another recovery in the pool, whatever it failed with: the live reading does."""
+        pool, early = row.get("blocked_pool"), relaxed == "early"
+        live = getattr(self.backend, "live_quota", None)
+        if early and live is not None:
+            return self._live_usage(row, live, early=True)
+        whole = forced or relaxed == "capacity"
+        found = pools.pool_usage(self.usage(), pool, live_only=whole or row.get("category") != failures.USAGE_LIMIT)
+        if live is None:
+            return found
+        if found.get("available") is False and found.get("reason") == "quota_stop_reset" and self._lifted_early(pool):
+            return self._live_usage(row, live)
+        # The standard edition's own fallback stays; a send the plug brought forward needs both windows read.
+        return self._live_usage(row, live) if whole and found.get("available") is True else found
+
+    def _went_early(self, row, relaxed, at) -> None:
+        """A continuation claimed at `at`: the one of a look before its reset says the limit of its pool has lifted."""
+        if relaxed == "early":
+            self._lifted[row.get("blocked_pool")] = at
+
+    def _lifted_early(self, pool) -> bool:
+        """Whether a look before its reset continued a conversation in `pool` after the pool's newest stop, while the
+        plug still answers at the schedule. In memory only: a watcher started since waits for the reset again."""
+        if not self._lifted:
+            return False
+        if self.plug.null or not self.plug.wants(Point.SCHEDULE):
+            self._lifted.clear()
+            return False
+        lifted, stopped = self._lifted.get(pool), self._newest_stop(pool)
+        return lifted is not None and stopped is not None and stopped < lifted
+
+    def _newest_stop(self, pool):
+        """When the newest quota stop of `pool` was, as the usage reading says it, or None."""
+        stops = self.usage().get("stopped_at")
+        return stops.get(pool) if isinstance(stops, dict) else None
+
+    def _early_open(self, now) -> bool:
+        """Whether core's early window is open: as long as one usage reading lasts; and, where a reading is taken in the
+        background, until its own has come, and then long enough for every record to be looked at with it."""
+        if self._early_at is None:
+            return False
+        longest = (ladder.EARLY_SPACING if self._early_unread else
+                   ladder.EARLY_WINDOW if getattr(self.backend, "live_quota", None) is None else ladder.EARLY_LANDED)
+        return 0 <= now - self._early_at < longest
+
+    def _live_usage(self, row, live, early=False) -> dict:
+        """What the live reading alone says of `row`'s pool: available only with quota left in both of its windows, read
+        since the pool's newest stop. An early look takes none from before its window opened - two looks are two
+        readings - and since a reading is taken in the background, its window stays open until its own has come."""
+        from ..antigravity import quota
+        pool, now = row.get("blocked_pool"), self.clock()
+        if pool not in pools.KNOWN_POOLS or pool != row.get("conversation_pool"):
+            return dict(UNKNOWN)
+        # A second of grace: the reading's age is told by another clock.
+        longest = min(quota.CACHE_SECONDS, max(0, now - self._early_since) + 1) if early else quota.CACHE_SECONDS
+        age, reading = live(longest) or (None, None)
+        if age is None or age > longest:
+            return dict(UNKNOWN)
+        if early and self._early_unread:
+            self._early_unread, self._early_at = False, now
+        stopped = self._newest_stop(pool)
+        if stopped is not None and now - age < stopped:
+            return dict(UNKNOWN)
+        if quota.complete_pool(reading, pool):
+            return {"available": True, "reset_at": None, "pool": pool, "reason": quota.READ}
+        entry = reading.get(pool) if isinstance(reading, dict) else None
+        if isinstance(entry, dict) and entry.get("available") is False:
+            return {"available": False, "reset_at": entry.get("reset_at"), "pool": pool, "reason": quota.READ}
+        return dict(UNKNOWN)

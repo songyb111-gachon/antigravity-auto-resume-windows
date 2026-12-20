@@ -188,6 +188,16 @@ def _pool_reading(buckets: list[dict]) -> dict:
             "reason": READ}
 
 
+def complete_pool(reading, pool) -> bool:
+    """Advanced sends require a live positive reading of both windows in the sending pool."""
+    entry = reading.get(pool) if isinstance(reading, dict) and pool in KNOWN_POOLS else None
+    if not isinstance(entry, dict) or entry.get("available") is not True:
+        return False
+    binding = [bucket for bucket in entry.get("buckets", ()) if bucket.get("disabled") is False]
+    return ({bucket.get("window") for bucket in binding} >= set(KNOWN_WINDOWS)
+            and all(type(bucket.get("remaining")) in (float, int) and bucket["remaining"] > 0 for bucket in binding))
+
+
 def unread(reason: str) -> dict:
     """Every pool unknown, for `reason`."""
     return {pool: {"available": None, "reset_at": None, "buckets": [], "reason": reason} for pool in KNOWN_POOLS}
@@ -279,13 +289,14 @@ class QuotaReader:
                 self._cached = (taken_at, reading)
                 self._running = False
 
-    def read(self) -> dict:
-        """The reading as it stands now, never waiting for `agy` (see the class)."""
+    def read(self, longest: float | None = None) -> dict:
+        """The reading as it stands now, never waiting for `agy` (see the class). One older than `longest` seconds,
+        where that is given, starts a refresh too, however young the cache holds it to be."""
         with self._lock:
             now = self._clock()
             age = None if self._cached is None else now - self._cached[0]
             # A clock set back ends a reading too.
-            if age is not None and 0 <= age < self._seconds:
+            if age is not None and 0 <= age < self._seconds and (longest is None or age <= longest):
                 return self._cached[1]
             current = self._cached[1] if age is not None and 0 <= age < self._stale else unread(REFRESHING)
             start, self._running = not self._running, True
@@ -296,6 +307,15 @@ class QuotaReader:
                 with self._lock:
                     self._running = False
         return current
+
+    def snapshot(self, longest: float | None = None) -> tuple[float | None, dict]:
+        """Read once (`read`) and return its age, keeping the reading and its timestamp paired."""
+        reading = self.read(longest)
+        with self._lock:
+            if self._cached is None or self._cached[1] is not reading:
+                return None, reading
+            age = self._clock() - self._cached[0]
+            return (age if 0 <= age < self._stale else None), reading
 
     def age(self) -> float | None:
         """How many seconds ago the reading `read` would return now was taken, or None where there is none."""

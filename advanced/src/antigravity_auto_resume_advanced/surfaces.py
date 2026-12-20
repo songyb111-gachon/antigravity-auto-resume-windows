@@ -220,9 +220,15 @@ def answer(runtime, name, facts):
     """What this edition shows on surface `name`, or DEFER."""
     if getattr(runtime, '_desktop', False) and name in BADGE_SURFACES:
         shown = badge(runtime)
+        if name in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS) and runtime.registry.get("usage_meter") is not None:
+            from .engine import meter
+            shown.update(meter.view(runtime))
         if name == Surface.STATUS and runtime.registry.get("crash_restart") is not None:
             from .engine import supervise
             shown.update(supervise.view(runtime))
+        if name == Surface.STATUS and runtime.registry.get("early_reset") is not None:
+            from .control import earlycheck
+            shown.update(earlycheck.view(runtime))
         if name == Surface.TRAY and runtime.registry.get("idle_update_check") is not None:
             shown.update(update_view(runtime))
         if name == Surface.DIAGNOSTICS:
@@ -475,7 +481,7 @@ def diagnostics(runtime) -> dict:
 DESKTOP_COMMANDS = frozenset({
     "advanced-list", "advanced-words", "advanced-statement", "advanced-arm", "advanced-disarm",
     "advanced-disarm-all", "advanced-option", "advanced-watch-log", "advanced-keep-on",
-    "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
+    "advanced-send-now", "advanced-early-check", "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
     "advanced-python-back", "advanced-courier", "advanced-courier-save",
     "advanced-courier-forget", "advanced-courier-test",
 })

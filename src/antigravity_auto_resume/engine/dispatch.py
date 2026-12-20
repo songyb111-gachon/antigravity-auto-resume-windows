@@ -158,7 +158,7 @@ class DispatchMixin:
             return
         vector["no_newer_user_work"] = machine.gate(machine.PASS)
         recent = self.store.recent_claims(row["thread_id"], now - 86400)
-        per_day, cooldown = self.caps(relaxed)
+        per_day, cooldown = self.caps(None if forced else relaxed)
         if self.store.recent_claim_count(row["thread_id"], now - 86400) >= per_day:
             # Defer until the oldest claim rolls out of the 24h window rather than
             # permanently abandoning a still-valid interruption. Bounded to N/day per thread.
@@ -172,11 +172,11 @@ class DispatchMixin:
             return
         if self._plugged("attempt_budget", row, vector) or self._offline(row, vector, now):  # v0.6.11
             return
-        usage = self.usage_for(row)
+        relaxed = relaxed or ("early" if early else None)
+        usage = self.usage_for(row, relaxed, forced)
         if usage.get("available") is not True:
-            vector["usage"] = machine.gate(
-                machine.WAIT if usage.get("available") is False else machine.UNKNOWN,
-                "usage_unavailable" if usage.get("available") is False else "usage_unknown")
+            vector["usage"] = (machine.gate(machine.WAIT, "usage_unavailable") if usage.get("available") is False
+                               else machine.gate(machine.UNKNOWN, "usage_unknown"))
             self.store.record_gates(row["interruption_id"], vector, now)
             if not early:                                   # a look early that finds none changes nothing
                 self._usage_wait(row, usage, now)
@@ -189,8 +189,7 @@ class DispatchMixin:
         # v0.6.11: the task-changed guard, which reads nothing at the defaults (engine/guard.py).
         if self._guarded(row, vector, now) or (not forced and self._objection(row, vector, now)):
             return
-        self.dispatch(row, app, vector, limits, route, relaxed=relaxed or ("early" if early else None),
-                      forced=forced)
+        self.dispatch(row, app, vector, limits, route, relaxed=relaxed, forced=forced)
 
     def _plugged(self, name, row, vector) -> bool:
         """P3: gate `name`, which core has just passed, put to the plug. True if it held. Never asked
@@ -233,7 +232,7 @@ class DispatchMixin:
                     if not resend and not self._parked(current, vector):
                         self.transition(current, "waiting_for_loaded_thread", "loaded_recheck_failed", delay=60)
                     return
-                if self.usage_for(current).get("available") is not True:
+                if self.usage_for(current, relaxed, forced).get("available") is not True:
                     if not resend and not self._parked(current, vector):
                         self.transition(current, "waiting_for_usage", "usage_recheck_failed", delay=900)
                     return
@@ -297,12 +296,13 @@ class DispatchMixin:
                     key, at, limits=self.forced_limits(limits) if forced else limits, gates=vector,
                     ledger=self.plug, carried=carried, quiet_until=self.quiet_until(at), relaxed=relaxed,
                     resend=self.resend_window() if resend else None, forced=forced,
-                    caps=self.caps() if resend else self.caps(relaxed))
+                    caps=self.caps() if resend or forced else self.caps(relaxed))
                 if not claimed:
                     if not resend:                          # a resend refused stays as it was
                         self._refused(current, gate, reason)
                     return
                 self.moved(current, "submitting")
+                self._went_early(current, relaxed, at)
                 claim = self.store.get(key)
                 problem = self.presend_problem(claim, forced=True) if forced else self.presend_problem(claim)
                 if problem is None and client is not None and self.proof(claim) != client:

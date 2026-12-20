@@ -201,7 +201,7 @@ class RelaxedMixin:
                 or machine.gate_schedule(row, now, quiet_until=quiet_until, early=True)[0] != machine.PASS):
             return False
         opened = self._early_at
-        inside = opened is not None and 0 <= now - opened < ladder.EARLY_WINDOW
+        inside = self._early_open(now)                       # engine/livequota.py
         # v0.6.19 (issue #50): a person's reading (the advanced edition asks it with a Retry now's or a Rescan's, while
         # early_reset stands on) opens the window before its five minutes are up - never inside one reading's life - and a
         # reading of the last 30 seconds answers it (C9): the click's own, made at this look, is the one.
@@ -214,7 +214,8 @@ class RelaxedMixin:
         if self._schedule_said is not Alternative.EARLY:
             return False
         if not inside:
-            self._early_at = now
+            self._early_at = self._early_since = now
+            self._early_unread = getattr(self.backend, "live_quota", None) is not None
             if asked:
                 self.store.early_check_taken()
         self._early_look = row["interruption_id"]

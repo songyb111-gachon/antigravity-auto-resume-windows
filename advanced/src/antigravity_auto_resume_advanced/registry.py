@@ -228,7 +228,7 @@ def problems(definition) -> list:
         if definition.target_bound and (not isinstance(definition.compat, str) or not ID_SHAPE.fullmatch(definition.compat)):
             found.append("compat")
         elif not definition.target_bound and (definition.compat is not None or definition.measurements
-                                               or definition.narrowed_by or (isinstance(points, frozenset) and points & SENDING_POINTS)):
+                                               or definition.narrowed_by):
             found.append("independent route has target dependencies")
         ceilings = definition.ceilings
         if (not isinstance(ceilings, Ceilings) or not _count(ceilings.per_day)
@@ -2094,9 +2094,31 @@ def __getattr__(name):
     return builder()
 
 
+def _desktop_meter():
+    from .engine import meter
+    return CapabilityDef(
+        id="usage_meter", points=frozenset({Point.TICK}), revision=3,
+        departs_from=("C4", "C9"), compat=None, target_bound=False,
+        ceilings=Ceilings(per_day=1, per_conversation=1), journal_prefix="meter",
+        make=meter.Meter, codes=("read", "unreadable", "warned", "app_closed"),
+        options=(Option(OptionKey.POLL_MINUTES, meter.POLL_CHOICES, meter.DEFAULT_POLL, custom=(5, 60)),
+                 Option(OptionKey.WARN_FIVE_HOUR, meter.PERCENTS, meter.DEFAULT_WARN, custom=(1, 100)),
+                 Option(OptionKey.WARN_WEEKLY, meter.PERCENTS, meter.DEFAULT_WARN, custom=(1, 100)),
+                 Option(OptionKey.WINDOW_FIVE_HOUR, (1, 2), 1),
+                 Option(OptionKey.WINDOW_WEEKLY, (1, 2), 1)),
+    )
+
+
+def _desktop_early_reset():
+    """early_reset where usage is two pools' and read in the background (revision 2: what it asks, and whom)."""
+    from .engine.earlyreset import make_patient
+    return replace(_early_reset(), revision=2, make=make_patient)
+
+
 # The only capabilities available in the product.
 def offered_registry(root=None):
-    definitions = (_crash_restart(), _idle_update_check(), _push_notices()) + on_an_installation(root)
+    definitions = (_crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_early_reset(),
+                   _send_now(), replace(_capacity_retry(), revision=3)) + on_an_installation(root)
     return Registry(replace(definition, compat=None, target_bound=False) for definition in definitions)
 
 

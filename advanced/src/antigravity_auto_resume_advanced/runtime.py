@@ -526,13 +526,16 @@ class Runtime:
         The first capability to answer is the one taken, in registry order, with one exception (`_preferred`):
         a person's Send now is preferred to an early look at P7 where core would carry it out (v0.6.17)."""
         definitions = self.registry.at(point)
+        if self._desktop and point == Point.SCHEDULE:
+            from .pairs import schedule_order
+            definitions = schedule_order(definitions)
         if not self._desktop and point in OWN_RECORD_POINTS and _own_record(arguments[0]):
             return self._own_record_answer(point, arguments)
         if not definitions:
             return getattr(NULL, HOOKS[point])(*arguments)
         states = self.states()
         record = arguments[SENDING[point]] if point in SENDING else None
-        if point == Point.SCHEDULE and isinstance(record, dict) and record.get("state") == SUBMISSION_UNKNOWN:
+        if not self._desktop and point == Point.SCHEDULE and isinstance(record, dict) and record.get("state") == SUBMISSION_UNKNOWN:
             again = self._send_again(record, states)
             if again is not None:
                 return again
@@ -710,6 +713,9 @@ class Runtime:
         if point == Point.DELIVERY and _route_ask(arguments[0]):
             # v0.6.17 (#47 P-6): a route's P15 takes SILENT alone; anything else is not an answer there.
             return answer is Alternative.SILENT
+        if self._desktop and point == Point.SCHEDULE and answer == Alternative.SEND_NOW:
+            from .control.sendnow import desktop_refusal
+            return desktop_refusal(arguments[0], self.clock()) is None
         if point == Point.ADMISSION:
             facts = arguments[0]
             try:
@@ -814,6 +820,10 @@ class Runtime:
         """The ceiling that leaves `definition` nothing to spend on `record` now, looked at
         before the claim; the claim looks again, under its lock, before it spends. `verified`: for a
         reset core verified (`_verified`, ledger.ceiling_reached)."""
+        if self._desktop and definition.id == "send_now":
+            from .control.sendnow import core_day_spent
+            if core_day_spent(self, record.get("thread_id")):
+                return True
         try:
             counts = self.state.spent(definition.id, record.get("thread_id"))
             from .ledger import ceiling_reached
@@ -1138,6 +1148,9 @@ class Runtime:
         if not len(self.registry):
             return DEFER
         if self._desktop and not _own_record(record):
+            if self.registry.at(Point.SCHEDULE) or self.registry.at(Point.ADMISSION):
+                if self.arming.moved(record, state):
+                    self.states(fresh=True)
             return DEFER
         if self._desktop and not self.registry.at(Point.RECORDS):
             return DEFER
@@ -1360,8 +1373,8 @@ class Runtime:
         that carries a capability's answer, that answer could not be paid for, so the claim is
         held and nothing of it is sent; core takes back whatever the ledger had written."""
         own = _own_record(record) and record.get("phase") in ("claim", "launch", "relay")
-        if self._desktop and own and not self.registry.at(Point.RECORDS):
-            return Alternative.HOLD
+        if self._desktop and _own_record(record) and not self.registry.at(Point.RECORDS):
+            return Alternative.HOLD if own else DEFER
         if self._desktop and not hasattr(self, "ledger"):
             return DEFER
         if _own_record(record) and isinstance(record, dict) and "phase" in record:

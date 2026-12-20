@@ -60,6 +60,13 @@ class AntigravityBackend:
         quota.CACHE_SECONDS."""
         return usage.probe_usage(self.home, live=self.quota.read, age=self.quota.age)
 
+    def live_quota(self, longest=None):
+        """The same reader used at the usage gate, without the stop-derived reset fallback: (its age, the reading). One
+        older than `longest` seconds, where that is given, is read again in the background."""
+        if self.app_identity() is None:
+            return None
+        return self.quota.snapshot(longest)
+
     def app_identity(self):
         """The heartbeat's pid and start time identify one desktop-managed relay."""
         return relay.relay_status(home=self.product_home)[1]

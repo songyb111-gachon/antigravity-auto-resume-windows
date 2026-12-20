@@ -121,6 +121,9 @@ ENGINE_TO_STORE = {
 # v0.6.16-beta.4: and who holds a conversation while the app is not running - asked only while the plug wants P16
 # (engine/routes.py), so never by the standard edition.
 ENGINE_TO_BACKEND = {"app_identity", "delete_queue", "holder", "loaded", "send", "usage",
+                     # v0.1.2: `agy usage`'s own reading with its age, without a stop's reset beside it - for a look the
+                     # edition's plug asks for before that reset (engine/livequota.py), with getattr and a default.
+                     "live_quota",
                      # 2026-12-12: what Antigravity's relay backend declares of itself - that its send is bound to the
                      # app identity the engine re-checked (engine/dispatch.py), and that an uncertain send is never a
                      # resend candidate (engine/resend.py) - read with getattr and a default, never set.

@@ -36,6 +36,7 @@ from .dispatch import DispatchMixin
 from .foropen import ForOpenMixin
 from .freshness import FreshnessMixin
 from .guard import GuardMixin
+from .livequota import LiveQuotaMixin
 from .launches import LaunchPool
 from .notices import NoticeMixin
 from .options import (BACKOFF_LADDER, TRANSIENT_BACKOFF, OptionsMixin,  # noqa: F401
@@ -53,7 +54,7 @@ from .routes import RoutesMixin
 from .storeview import StoreView
 
 
-class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, DetectMixin, ReconcileMixin, OutcomeMixin, DispatchMixin,
+class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, DetectMixin, ReconcileMixin, OutcomeMixin, DispatchMixin,
              DeliveryMixin, GuardMixin, NoticeMixin, RelaxedMixin, ResendMixin, PlugRecordsMixin,
              ForOpenMixin, RoutesMixin, KindsMixin, ToSessionMixin, CompactionMixin,
              RecordChannelMixin):
@@ -113,7 +114,8 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, DetectMixin, Reconcile
         # P18 (v0.6.16-beta.4), which conversations besides the app's; each one that leaves ends the waiting records
         # only it took up (engine/kinds.py, v0.6.20 for P19).
         self.session_kinds()
-        view = StoreView(self.store, self.clock(), self.last_usage, home_key=self.home_key)
+        view = StoreView(self.store, self.clock(), self.last_usage, home_key=self.home_key,
+                         live_quota=getattr(self.backend, "live_quota", None))
         errand = self.plug.tick(view)
         try:
             try:

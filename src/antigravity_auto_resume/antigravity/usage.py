@@ -43,10 +43,17 @@ def _conversation_stops(home: Path, conversation_id: str) -> dict:
         pool = error["blocked_pool"]
         # Only a quota stop carries a reset; a temporary kind's pool says nothing of the quota.
         if error["category"] == failures.USAGE_LIMIT and error["recoverable"] and pool in KNOWN_POOLS:
-            latest.setdefault(pool, (error["stopped_at"], error["reset_at"]))
+            # Its time by the limit's own words, and where they say none the step's: the second orders nothing.
+            stopped = error["stopped_at"]
+            latest.setdefault(pool, (stopped, error["reset_at"], step["stop_epoch"] if stopped is None else stopped))
         if len(latest) == len(KNOWN_POOLS):
             break
     return latest
+
+
+def _newest_stop(times: list[float | None]) -> float | None:
+    """When a pool's newest quota stop was, or None where there is none or one of them does not say."""
+    return max(times) if times and None not in times else None
 
 
 def _newest_reset(stops: list[tuple[float | None, float]]) -> float | None:
@@ -76,7 +83,7 @@ def _combined(reset: float | None, live: dict | None, now: float) -> dict:
     return {"available": None, "reset_at": None, "reason": named}
 
 
-def _live_windows(reading: dict) -> list[dict] | None:
+def live_windows(reading: dict) -> list[dict] | None:
     """Allowlisted usage windows from `live`'s reading only (never from a stop's reset), in fixed pool and slot order."""
     if not isinstance(reading, dict):
         return None
@@ -131,13 +138,16 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
     now = time.time() if now is None else now
     safe, reason = ai_credits_spend_prevented()
     stops = {pool: [] for pool in KNOWN_POOLS}
+    stopped = {pool: [] for pool in KNOWN_POOLS}
     try:
         conversations = history.list_conversations(home, include_subagents=True)
         for row in conversations:
             for pool, stop in _conversation_stops(home, row["conversation_id"]).items():
-                stops[pool].append(stop)
+                stops[pool].append(stop[:2])
+                stopped[pool].append(stop[2])
     except (OSError, sqlite3.Error, ValueError, RuntimeError):
         stops = {pool: [] for pool in KNOWN_POOLS}
+        stopped = {pool: [] for pool in KNOWN_POOLS}
     resets = {pool: _newest_reset(records) for pool, records in stops.items()}
     reading, taken_ago = {}, None
     if live is not None and any(reset is None or now >= reset for reset in resets.values()):
@@ -154,8 +164,10 @@ def probe_usage(home: Path | None = None, *, now: float | None = None,
         "ai_credits_safe": safe,
         "reason": reason,
         "awaits": AWAITS_MEASUREMENTS,
+        # When each pool's newest stop was: a live reading taken before it says nothing of the quota since.
+        "stopped_at": {pool: _newest_stop(times) for pool, times in stopped.items()},
     }
-    windows = _live_windows(reading)
+    windows = live_windows(reading)
     if windows is not None:
         result["windows"] = windows
         result["windows_at"] = round(now - (taken_ago or 0))

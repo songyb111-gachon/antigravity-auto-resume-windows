@@ -301,7 +301,7 @@ def _build(event, detail, identity=None, *, sound=False):
         said = detail.get("kind")
         return _notice("near_limit_" + said if said in notify.NEAR_LIMIT_KINDS else "near_limit",
                        notify.near_limit_content(detail.get("minutes"), detail.get("percent"),
-                                                 detail.get("reset_at"), said), key=None)
+                                                 detail.get("reset_at"), said, bucket=detail.get("bucket")), key=None)
     if event == "update_offered":
         # v0.6.18: the advanced edition's weekly update check found a newer version. About this installation: no key, no card
         # replaced; its button opens Diagnostics, where an update is installed. A version not of a release's shape says nothing.

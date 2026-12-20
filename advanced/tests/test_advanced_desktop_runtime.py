@@ -36,7 +36,7 @@ class DesktopRoutesTests(unittest.TestCase):
                 request = {"thread_id": "11111111-1111-4111-8111-111111111111", "text": "Synthetic request"}
                 self.assertFalse(controlcli.dispatch(control, "advanced-prompt-add", request)["ok"])
                 self.assertIsNone(made.runtime.registry.get("prompt_queue"))
-                self.assertIsNone(made.runtime.registry.get("send_now"))
+                self.assertIsNotNone(made.runtime.registry.get("send_now"))
                 self.assertIs(made.records(None), DEFER)
             # P2 is the runtime's: with no record capability offered it stands aside before it looks at any row.
             for call in (lookup, process, send, flying):

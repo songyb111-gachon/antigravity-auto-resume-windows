@@ -140,6 +140,10 @@ class OptionsMixin:
         # record looked at early now and when the last early window opened (EARLY, engine/relaxed.py).
         self._unadmitted = {}
         self._early_look = self._early_at = None
+        # A reading taken in the background (Antigravity's) comes a look or two after the window that asked for it:
+        # since when one counts, and whether the open window still waits for its own. And each pool a look before its
+        # stop's reset continued in, with when (engine/freshness.py).
+        self._early_since, self._early_unread, self._lifted = None, False, {}
         # v0.6.14: the plug's records whose would-send line was written in this process (plugrecords.py).
         self._records_noted = set()
         # and what P7 said of the record looked at now, where it was asked at a refused schedule.

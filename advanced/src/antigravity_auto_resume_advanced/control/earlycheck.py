@@ -32,6 +32,8 @@ from ..engine.earlyreset import EARLY_STATES, SPACING, WINDOW
 from ..vocabulary import ArmingState, OptionKey, Refusal
 
 CAPABILITY = "early_reset"
+# How long a look begun just now may still wait for its reading, where usage is read in the background (the desktop's).
+SETTLING = 60
 # What the last probe read, as the line says it.
 READ_AVAILABLE, READ_LIMITED, READ_UNKNOWN, READ_NONE = "available", "still_limited", "unknown", "not_read"
 # What a request for the probe did: asked, coalesced into a reading just made or already asked for, or taken back with no watcher.
@@ -107,6 +109,8 @@ def view(runtime, store=None) -> dict:
     # continued wait no more - or else what the waiting records' looks at it wrote (the review of 2026-10-24).
     found = times[OptionKey.FOUND_AT]
     read = None if not checked else READ_AVAILABLE if found == checked else _read(rows, checked)
+    if read == READ_UNKNOWN and getattr(runtime, "_desktop", False) and 0 <= now - checked < SETTLING:
+        checked = read = None                    # its reading has not come yet: no reading to speak of
     shown = {"checked_at": checked, "read": read,
              "available_at": available, "confirm_at": available + SPACING if available else None,
              "lifted_at": lifted, "lifted": bool(checked and lifted == checked), "waiting": len(rows),

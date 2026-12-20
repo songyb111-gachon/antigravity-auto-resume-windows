@@ -21,6 +21,8 @@ from antigravity_auto_resume import engine as package  # noqa: E402
 from antigravity_auto_resume.engine import Engine  # noqa: E402
 
 MIXINS = (package.OptionsMixin, package.AnnounceMixin, package.FreshnessMixin,
+          # v0.1.2: what usage says of one recovery's own pool, out of freshness.py at its size (engine/livequota.py).
+          package.LiveQuotaMixin,
           package.DetectMixin, package.ReconcileMixin, package.OutcomeMixin,
           package.DispatchMixin, package.NoticeMixin,
           # v0.6.11: how a continuation is carried and proven (P15), and the look before it goes.
@@ -149,6 +151,9 @@ METHODS = {
     # and a person's message of the plug's carried marker-free (engine/recordchannel.py).
     "_marker_free", "_bound_record", "_record_delivered", "_record_carried", "_record_queued", "_record_client", "_record_proof", "_record_words", "_record_carrying",
 }
+
+# v0.1.2: the live reading of one pool, where the plug may look past its newest stop's reset (engine/livequota.py).
+METHODS |= {"_went_early", "_lifted_early", "_newest_stop", "_live_usage", "_early_open"}
 
 # What `from antigravity_auto_resume.engine import ...` has to keep answering (app.py, the tests).
 SURFACE = {"Engine", "BACKOFF_LADDER", "TRANSIENT_BACKOFF", "NOTIFY_ON_STATE", "SETTLED",

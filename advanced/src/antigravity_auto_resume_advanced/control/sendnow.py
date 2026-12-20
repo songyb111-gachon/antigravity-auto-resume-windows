@@ -22,7 +22,10 @@ record waits for its schedule as the standard edition's would.
 """
 from __future__ import annotations
 
-from antigravity_auto_resume import machine
+import sqlite3
+
+from antigravity_auto_resume import config, failures, machine
+from antigravity_auto_resume.domain.pools import KNOWN_POOLS
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.plug import DEFER, Alternative
 
@@ -52,6 +55,54 @@ def wake(paths) -> bool:
     return bool(WakeEvent(str(paths.state_dir)).signal())
 
 
+def desktop_refusal(row, now):
+    """The request and the schedule must name a known pool and a passed reset."""
+    if row is None or row["state"] not in machine.WAITING:
+        return Refusal.INVALID_REQUEST
+    if row.get("blocked_pool") not in KNOWN_POOLS or row.get("blocked_pool") != row.get("conversation_pool"):
+        return "usage_unknown"
+    reset = row.get("reset_at")
+    if reset is not None and reset > now:
+        return "waiting_reset"
+    if row.get("category") == failures.USAGE_LIMIT and reset is None:
+        return "usage_unknown"
+    return None
+
+
+def _state_path(runtime):
+    path = runtime.paths.state_dir / "state.sqlite"
+    if config.is_link(path) or config.is_link(path.parent) or not path.is_file() or not runtime.paths.confined(path):
+        return None
+    return path
+
+
+def core_day_spent(runtime, thread):
+    """The person's one-shot request must keep the standard day's conversation cap."""
+    from ..ownreport.reading import readonly
+    from ..registry import CORE_DAILY_CAP
+    from ..ledger import core_claims
+    path = _state_path(runtime)
+    if path is None:
+        return True
+    try:
+        with readonly(path) as connection:
+            return core_claims(connection, thread, runtime.clock()) >= CORE_DAILY_CAP
+    except sqlite3.Error:
+        return True
+
+
+def _desktop_record(runtime, key):
+    from ..ownreport.reading import readonly
+    path = _state_path(runtime)
+    if path is None:
+        return None
+    with readonly(path) as connection:
+        connection.row_factory = sqlite3.Row
+        row = connection.execute("SELECT state, category, reset_at, blocked_pool, conversation_pool "
+                                 "FROM interruptions WHERE interruption_id=?", (key,)).fetchone()
+        return dict(row) if row is not None else None
+
+
 def request(runtime, interruption_id) -> dict:
     """advanced-send-now: a person's request, in the Dashboard, that the waiting recovery
     `interruption_id` go at the watcher's next look. Refused for an id of the wrong shape
@@ -65,6 +116,13 @@ def request(runtime, interruption_id) -> dict:
     if runtime.states(fresh=True).get(CAPABILITY, ArmingState.OFF) != ArmingState.ARMED:
         return {"done": False, "refusal": Refusal.NOT_ON}
     now = runtime.clock()
+    if runtime._desktop:
+        try:
+            refusal = desktop_refusal(_desktop_record(runtime, interruption_id), now)
+        except Exception:
+            refusal = Refusal.STATE_UNAVAILABLE
+        if refusal is not None:
+            return {"done": False, "refusal": refusal}
     from ..state import StateError
     try:
         runtime.state.renew_override(interruption_id, CAPABILITY, OverrideKind.FORCE_ONCE, at=now)

@@ -81,7 +81,8 @@ def exercise(root, plant=False):
     (installation / "runtime").mkdir(parents=True)
     (installation / "runtime" / "python.exe").touch()
     offered = registry.offered_registry(installation)
-    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice", "idle_update_check"}, offered.ids
+    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice", "idle_update_check", "usage_meter", "early_reset",
+                                "send_now", "capacity_retry"}, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
     with ExitStack() as stack:
@@ -130,6 +131,12 @@ def exercise(root, plant=False):
         update._installed = lambda: "0.1.1"
         class Idle:
             def records_in(self, states): return []
+            def live_quota(self):
+                return 0, {
+                    "gemini": {"buckets": [
+                        {"window": "5h", "remaining": 0.1, "fraction": True, "disabled": False,
+                         "reset_at": now + 3600}]},
+                }
         # A real tick after arming is later than the confirmation's timestamp.
         now = rt.state.clock() + updatecheck.LOOK_EVERY
         rt.state.clock = lambda: now
@@ -138,8 +145,13 @@ def exercise(root, plant=False):
         assert errand is not DEFER
         errand.run(None)
         assert update.offered() == ("0.1.2", False), (update._said, update._line)
+        assert made.surface(Surface.TRAY, {})["meter"]["windows"][0]["bucket"] == "gemini"
         made.tick(Idle())
         assert made.surface(Surface.TRAY, {})["update"]["notices"][0]["version"] == "0.1.2"
+        assert made.surface(Surface.BRIDGE, {"command": "advanced-send-now",
+                                              "argument": {"interruption_id": "a" * 64}})["refusal"] == "invalid_request"
+        assert made.schedule({"state": "waiting_backoff", "interruption_id": "a" * 64}, now) is DEFER
+        assert made.admission({"category": "server_5xx", "antigravity": True, "takes": frozenset()}) is DEFER
         assert made.supervise({"phase": "runtime"}) is DEFER
         assert rt.action(offered.get("python_choice")).paths == paths
         # Hidden capabilities are not usable, even if requested through a direct bridge.
@@ -150,7 +162,7 @@ def exercise(root, plant=False):
         assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
         assert card.view(rt, secrets=Secrets())["done"]
         for surface in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS):
-            assert made.surface(surface, {})["on"] == 4
+            assert made.surface(surface, {})["on"] == len(offered)
         listing = made.surface(Surface.BRIDGE, {"command": "advanced-list", "argument": {}})
         assert {row["id"] for row in listing["capabilities"]} == set(offered.ids)
         assert made.surface(Surface.MCP, {"request": "tools"})["tools"]

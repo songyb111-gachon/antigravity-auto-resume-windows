@@ -201,7 +201,9 @@ LAYER = {_q(name): layer for layer, names in {
                # and a full context window's compaction turns.
                "engine.kinds", "engine.tosession", "engine.compaction", "engine.recordchannel",
                # v0.6.26: whether recovery cannot work here, judged of the watcher's own looks - pure.
-               "engine.impossible"),
+               "engine.impossible",
+               # v0.1.2: what usage says of one recovery's own quota pool, and the live reading alone.
+               "engine.livequota"),
     # v0.6.10-alpha: control.py became control/, ten files, `Control` composed from eight
     # mixins. `layer` is where the composition lives, so that the front holds no code.
     "control": ("control", "control.actions", "control.codexstart", "control.errors",
@@ -363,6 +365,9 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # v0.6.24: what an update set aside, swept by the long-lived bridge on a thread of its own.
     ("controlcli", "setaside"): ("cost", "the set-aside sweep, only in the long-lived bridge, on its own thread"),
     ("antigravity.relay", "edition"): ("cost", "the installed edition is needed only to render a plugin copy"),
+    # v0.1.2: the live reading alone, asked only where the edition's plug looks past a pool's newest stop.
+    ("engine.livequota", "antigravity"): ("cost", "the package above the quota reading"),
+    ("engine.livequota", "antigravity.quota"): ("cost", "whether a pool's windows are all read, only for such a look"),
     ("compat.views", "antigravity"): ("cost", "load the Desktop adapters only for the local view"),
     ("compat.views", "antigravity.quota"): ("cost", "the Desktop view checks executable presence"),
     ("compat.views", "antigravity.relay"): ("cost", "the Desktop view reads the local heartbeat"),

@@ -1323,6 +1323,12 @@ namespace AntigravityAutoResume
                     about.Controls.Add(caption);
                     about.Controls.Add(body);
                 }
+                // v0.1.2: with another capability on that changes what this one does, one line for each (pairs.py).
+                foreach (object interaction in Items(item, "interaction_keys") ?? new List<object>())
+                {
+                    string together = interaction is string ? Word((string)interaction, "") : "";
+                    if (together.Length > 0) about.Controls.Add(HelpText(together));
+                }
                 // v0.6.16-beta.3: what it needs on (registry.CapabilityDef.requires), which turning it on turns on too.
                 string needs = NamesOf(Items(item, "requires"));
                 if (needs.Length > 0) about.Controls.Add(HelpText(Word("page.requires", "Needs: {names}", "names", needs)));

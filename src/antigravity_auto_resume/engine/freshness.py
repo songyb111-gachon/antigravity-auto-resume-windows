@@ -19,7 +19,7 @@ answered by one reading, the 30 seconds' cache.
 from __future__ import annotations
 
 from .. import failures, machine, power
-from ..domain import gates, pools
+from ..domain import gates
 from ..domain import usage as readings
 from ..machine import WAITING, WATCHED
 
@@ -52,12 +52,6 @@ class FreshnessMixin:
         if self._usage_cache is None or not 0 <= now - self._usage_cache[0] <= 30:
             self._usage_cache = (now, self.backend.usage())
         return self._usage_cache[1]
-
-    def usage_for(self, row):
-        """Usage reading scoped to `row`'s blocked quota pool (Antigravity two-pool isolation). A stop that is no
-        usage limit's asks for a live reading: an earlier limit's reset having passed is no word on the quota now."""
-        return pools.pool_usage(self.usage(), row.get("blocked_pool"),
-                                live_only=row.get("category") != failures.USAGE_LIMIT)
 
     def _schedule_gate(self, row, vector, now, quiet_until):
         """The schedule gate for `row`, and the record it is for: a usage reset still ahead is first put to

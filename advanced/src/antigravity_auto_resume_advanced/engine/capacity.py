@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import time
 
+from antigravity_auto_resume import failures
 from antigravity_auto_resume.domain.plug import DEFER, Alternative
 
 from ..vocabulary import OptionKey
@@ -57,12 +58,15 @@ class CapacityRetry:
         hours = DEFAULT_HOURS
         if self._scoped is not None:
             hours = self._scoped.options().get(OptionKey.CEILING_HOURS, DEFAULT_HOURS)
-        return _time(started) and self._now() - started < hours * HOUR
+        return _time(started) and 0 <= self._now() - started < hours * HOUR
 
     def admission(self, failure):
         """P17: CAPACITY for Codex at capacity, while its task is inside the time chosen - a first
         failure always is; DEFER for anything else."""
-        if failure.get("category") != KIND or failure.get("code") != CODE:
+        if failure.get("antigravity") is True:
+            if not failures.admits(failure, Alternative.CAPACITY):
+                return DEFER
+        elif failure.get("category") != KIND or failure.get("code") != CODE:
             return DEFER
         chain = failure.get("chain")
         if chain is None:

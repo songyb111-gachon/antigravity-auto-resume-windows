@@ -25,12 +25,17 @@ last lifted a limit (LIFTED_AT). And a person's Retry now or Rescan there (contr
 is asked with too) opens the next probe at once, past the five minutes between two - never inside one reading's life,
 and every click made before that probe began is the one request. The probe it opens is a probe like any other: it is
 one of the two readings, and the two still have to be at least five minutes apart.
+
+Antigravity (v0.1.2): the quota is two pools', and each has its own count of answers - one pool's yes says nothing of
+the other's. A reading is taken in the background, so a probe stays open until its own has come (`patient`), and the
+five minutes are counted from the look it came at. And an answer from before a conversation stopped is none about its
+stop: a conversation stopped again after a limit was lifted waits for two new ones.
 """
 from __future__ import annotations
 
 import time
 
-from antigravity_auto_resume import failures, machine
+from antigravity_auto_resume import failures, ladder, machine
 from antigravity_auto_resume.domain.plug import DEFER, Alternative
 
 from ..vocabulary import OptionKey
@@ -39,8 +44,12 @@ from ..vocabulary import OptionKey
 EARLY_STATES = ("waiting_reset", "waiting_poll")
 # Five minutes between two probes, and at least as much between the two answers that lift a limit.
 SPACING = 300
-# A probe's first seconds, in which every waiting record is looked at with it.
-WINDOW = 30
+# A probe's first seconds, in which every waiting record is looked at with it; and, where the reading comes later, those
+# after it came (core's own two, ladder.py).
+WINDOW = ladder.EARLY_WINDOW
+LANDED = ladder.EARLY_LANDED
+# How many of a pool's answers in a row are kept, the first aside: an hour's, for any conversation stopped meanwhile.
+KEPT_ANSWERS = 12
 USAGE = "usage"
 # The schedule gate of a record looked at early (core's EARLY: passed, by the plug).
 LOOKED_EARLY = machine.gate(machine.PASS, machine.PLUGGED)
@@ -50,19 +59,42 @@ def _time(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _pool(record) -> str:
+    """The quota pool a record waits for; a record of no pool (Codex's one) counts in one of its own."""
+    pool = record.get("blocked_pool")
+    return pool if isinstance(pool, str) else ""
+
+
 class EarlyReset:
     """The capability's code: its hooks at P7 and P3. `bind` gives it the runtime's clock and the
     count of its own two words (state.Scoped)."""
-    __slots__ = ("paths", "_scoped", "probe_at", "reached", "first_available_at", "lifted_at", "released")
+    __slots__ = ("paths", "_scoped", "_patient", "probe_at", "read_at", "reached", "answers", "lifted_at", "released")
 
-    def __init__(self, paths):
+    def __init__(self, paths, patient=False):
         self.paths = paths
         self._scoped = None
+        self._patient = patient              # a probe waits for its reading, which comes a look or two later
         self.probe_at = None
-        self.reached = False
-        self.first_available_at = None
+        self.read_at = None                  # the look its reading came at, once it found usage
+        self.reached = set()                 # the pools this probe found usage in
+        self.answers = {}                    # each pool's answers in a row, as the looks they came at
         self.lifted_at = None
         self.released = set()
+
+    @property
+    def first_available_at(self):
+        """The first yes of the counts now running, or None."""
+        return min((times[0] for times in self.answers.values()), default=None)
+
+    def _open(self, now) -> bool:
+        """Whether the probe is still open: its first seconds, those after its reading came, or the wait for it."""
+        if self.probe_at is None:
+            return False
+        if not self._patient:
+            return 0 <= now - self.probe_at < WINDOW
+        if self.read_at is None:
+            return 0 <= now - self.probe_at < SPACING
+        return 0 <= now - self.read_at < LANDED
 
     def bind(self, scoped):
         self._scoped = scoped
@@ -109,13 +141,16 @@ class EarlyReset:
             # for a person's Send now: no probe is opened for it.
             return DEFER
         opened = self.probe_at
-        if opened is None or not 0 <= now - opened < WINDOW:
-            if opened is not None and 0 <= now - opened < SPACING and not self._asked(opened, now):
+        if not self._open(now):
+            last = opened if self.read_at is None else self.read_at
+            if opened is not None and 0 <= now - last < SPACING and not self._asked(opened, now):
                 return DEFER
-            if not self.reached and self.first_available_at is not None:
-                self.first_available_at = None       # the last probe found no yes: start again
-                self._stamp(OptionKey.AVAILABLE_AT, None)
-            self.probe_at, self.reached, self.released = now, False, set()
+            forgotten = [pool for pool in self.answers if pool not in self.reached]
+            for pool in forgotten:                   # the last probe found no yes there: start again
+                del self.answers[pool]
+            if forgotten:
+                self._stamp(OptionKey.AVAILABLE_AT, self.first_available_at)
+            self.probe_at, self.read_at, self.reached, self.released = now, None, set(), set()
             self._stamp(OptionKey.CHECKED_AT, now)
             self._stamp(OptionKey.CHECK_ASKED, None)   # every click before it is this probe's
         self.released.add(record.get("interruption_id"))
@@ -137,15 +172,21 @@ class EarlyReset:
                 or record.get("interruption_id") not in self.released
                 or tuple(facts.get("schedule") or ()) != LOOKED_EARLY):
             return DEFER
-        if not self.reached:
+        if self.read_at is None:
+            self.read_at = self._now()
             self._stamp(OptionKey.FOUND_AT, self.probe_at)   # this probe's reading found usage (the line on Pending)
-        self.reached = True
-        if self.first_available_at is None:
-            self.first_available_at = self.probe_at
-            self._stamp(OptionKey.AVAILABLE_AT, self.probe_at)
-            self._count("probed")
-            return Alternative.HOLD
-        if self.probe_at - self.first_available_at < SPACING:
+        pool = _pool(record)
+        answers = self.answers.setdefault(pool, [])
+        if pool not in self.reached:
+            self.reached.add(pool)
+            answers.append(self.read_at)
+            del answers[1:-KEPT_ANSWERS]
+            if len(answers) == 1:
+                self._stamp(OptionKey.AVAILABLE_AT, self.first_available_at)
+                self._count("probed")
+        stopped = record.get("detected_at")
+        first = next((at for at in answers if not _time(stopped) or at >= stopped), None)
+        if first is None or self.read_at - first < SPACING:
             return Alternative.HOLD
         if self.lifted_at != self.probe_at:
             self.lifted_at = self.probe_at
@@ -157,3 +198,8 @@ class EarlyReset:
 def make(paths) -> EarlyReset:
     """The capability's factory (registry.CapabilityDef.make): its code for one installation."""
     return EarlyReset(paths)
+
+
+def make_patient(paths) -> EarlyReset:
+    """The same for a product whose usage is read in the background."""
+    return EarlyReset(paths, patient=True)

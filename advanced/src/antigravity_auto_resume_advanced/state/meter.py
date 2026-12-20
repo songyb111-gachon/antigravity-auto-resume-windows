@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 
-from .schema import BUCKETS
+from .schema import METER_BUCKETS
 from .session import StateError
 
 # The meter's capability, whose move off deletes the rows.
@@ -26,7 +26,7 @@ _COLUMNS = ("bucket", "minutes", "used_percent", "reset_at", "read_at", "warned_
 
 
 def _family(bucket, minutes):
-    if bucket not in BUCKETS or type(minutes) is not int or not 1 <= minutes <= MAX_MINUTES:
+    if bucket not in METER_BUCKETS or type(minutes) is not int or not 1 <= minutes <= MAX_MINUTES:
         raise StateError("invalid window")
     return bucket, minutes
 
@@ -48,7 +48,7 @@ class MeterMixin:
             rows = connection.execute("SELECT %s FROM meter" % ", ".join(_COLUMNS)).fetchall()
         return {(row["bucket"], row["minutes"]): dict(row) for row in rows}
 
-    def save_meter(self, windows, *, at=None) -> int:
+    def save_meter(self, windows, *, at=None, preserve_missing=False) -> int:
         """One successful reading written: each window of `windows` (core's kept form - bucket, window_minutes,
         used_percent, reset_at) upserted, the stages' marks kept; a window the reading no longer shows is
         deleted. How many rows it holds after."""
@@ -75,7 +75,11 @@ class MeterMixin:
                     "reset_at=excluded.reset_at, read_at=excluded.read_at", (bucket, minutes, used, reset_at, now))
             for bucket, minutes in [tuple(row) for row in connection.execute("SELECT bucket, minutes FROM meter")]:
                 if (bucket, minutes) not in kept:
-                    connection.execute("DELETE FROM meter WHERE bucket=? AND minutes=?", (bucket, minutes))
+                    if preserve_missing:
+                        # A missing reading hides this window, but keeps its once-per-reset warning mark.
+                        connection.execute("UPDATE meter SET read_at=0 WHERE bucket=? AND minutes=?", (bucket, minutes))
+                    else:
+                        connection.execute("DELETE FROM meter WHERE bucket=? AND minutes=?", (bucket, minutes))
             return connection.execute("SELECT count(*) FROM meter").fetchone()[0]
 
     def mark_meter(self, bucket, minutes, *, warned_reset_at=None, paused_reset_at=None, clear_pause=False,

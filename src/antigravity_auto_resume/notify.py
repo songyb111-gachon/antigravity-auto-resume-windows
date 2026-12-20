@@ -493,7 +493,7 @@ def memory_content(event, used, limit) -> dict:
 NEAR_LIMIT_KINDS = ("not_stopped", "press_resume", "not_continued")
 
 
-def near_limit_content(minutes, percent, reset_at, kind=None) -> dict:
+def near_limit_content(minutes, percent, reset_at, kind=None, *, bucket=None) -> dict:
     """The advanced edition's usage meter at a warning (v0.6.16-beta.3, issue #29): which window, how much is left of it
     (v0.6.24 final; how full it was before) and when it resets - in the words the popup's usage line uses - and one
     button that opens the Dashboard. About no
@@ -526,6 +526,8 @@ def near_limit_content(minutes, percent, reset_at, kind=None) -> dict:
     else:
         body = (say("usage.window_resets", window=window, percent=share, time=_local_time(reset_at))
                 if type(reset_at) is int else say("usage.window", window=window, percent=share))
+    if bucket in ("gemini", "claude_gpt"):
+        body = say("usage.pool." + bucket) + ": " + body
     return _content(l10n.message("toast_near_limit"), body,
                     more=[(l10n.message("toast_button_open"), open_uri("overview"))])
 

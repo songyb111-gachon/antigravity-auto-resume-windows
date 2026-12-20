@@ -35,6 +35,19 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 
 - **Restart the watcher after a crash** (`crash_restart`). If the watcher stops unexpectedly,
   the supervisor restarts it within its retry limits. A deliberate stop stays stopped.
+- **Usage meter** (`usage_meter`). Shows the Gemini and Claude/GPT pools' five-hour and weekly
+  usage windows and optionally warns near each limit. The hidden agy usage reader is shared
+  with recovery; if it is unavailable, there is no reading.
+- **Notice a usage limit that lifts early** (`early_reset`). While a conversation waits for a limit
+  to reset, Antigravity's usage is read about every five minutes, once for every waiting conversation.
+  Two readings at least five minutes apart that show quota in both windows of its own pool continue
+  it before its reset; it only reads, and never sends anything to open a usage window.
+- **Send now** (`send_now`). A confirmed request for one waiting recovery skips its own retry
+  schedule, cooldown and personal attempt budget after its reset, while all other gates still run.
+  Both windows of its quota pool must be available live. The request expires after 15 minutes.
+- **Short retries when Antigravity is at capacity** (`capacity_retry`). The measured capacity
+  and overload errors use short retry intervals, respecting server RetryInfo and live quota
+  in the conversation's pool. Other failures retain the standard retry policy.
 - **Push notices** (`push_notices`). The watcher can relay the notices the user chooses to the
   channels they configure in the Dashboard. The user controls the destinations and may turn
   the capability off at any time.

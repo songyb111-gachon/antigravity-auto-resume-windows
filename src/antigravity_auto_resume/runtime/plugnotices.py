@@ -43,8 +43,11 @@ class PlugNotices:
         watcher's life by its key - a window and its reset (_unshown). The standard edition adds none."""
         for notice in _unshown(self, added, "meter", "_near_limit_shown"):
             # v0.6.16-beta.4: `kind` is what the forced stop says, a closed word, else a warning.
-            self._watcher_notice("near_limit", {"minutes": notice.get("window_minutes"), "percent": notice.get(
-                "used_percent"), "reset_at": notice.get("reset_at"), "kind": notice.get("kind")})
+            detail = {"minutes": notice.get("window_minutes"), "percent": notice.get("used_percent"),
+                      "reset_at": notice.get("reset_at"), "kind": notice.get("kind")}
+            if notice.get("bucket") in ("gemini", "claude_gpt"):
+                detail["bucket"] = notice["bucket"]
+            self._watcher_notice("near_limit", detail)
 
 
 # How many notice keys a watcher remembers per part. The plug repeats a notice in every snapshot while it holds (the

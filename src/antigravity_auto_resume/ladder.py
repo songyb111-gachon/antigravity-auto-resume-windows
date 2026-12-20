@@ -95,6 +95,9 @@ RESET_PER_DAY = 24
 # most, for every record together, each window as long as one usage reading lasts (engine/freshness.py).
 EARLY_SPACING = 300
 EARLY_WINDOW = 30
+# And where a reading is taken in the background (v0.1.2): how long the window stays open once its reading has come, so
+# the next look still takes the records that were looked at before it came.
+EARLY_LANDED = 90
 # The waits such a record may be looked at early in: a usage limit's reset, or a poll for one - and, from
 # v0.6.14, a wait for usage a usage read found unavailable. The engine looks early in exactly these, and
 # the claim takes an early look in exactly these (engine/relaxed.py, store/ledger.py).

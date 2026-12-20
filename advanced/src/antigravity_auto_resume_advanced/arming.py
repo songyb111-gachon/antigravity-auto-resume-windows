@@ -230,7 +230,7 @@ def offers_send_again(definition) -> bool:
     that resends by itself, an action, or one answering only at P3, where an answer can hold a record and pays for no
     send."""
     from .runtime import SENDING, Point          # lazily: runtime imports this module
-    return (not definition.resends and definition.kind != CapabilityKind.ACTION
+    return (definition.target_bound and not definition.resends and definition.kind != CapabilityKind.ACTION
             and bool(definition.points & (frozenset(SENDING) - {Point.GATES})))
 
 
@@ -678,6 +678,10 @@ class Arming:
         if not len(self.registry):
             return
         if self._desktop:
+            if self.registry.get("send_now") is not None or self.registry.get("capacity_retry") is not None:
+                self._settle(core_view)
+            if self.registry.get("send_now") is not None:
+                self._void_requests(states)
             return
         self._settle(core_view)
         self._duplicates(core_view)
@@ -1064,7 +1068,7 @@ class Arming:
             row = self.state.arming().get(definition.id) or {}
         except StateError:
             return refused(Refusal.STATE_UNAVAILABLE)
-        if send_again and not row.get("send_again") and not offers_send_again(definition):
+        if send_again and (self._desktop or not row.get("send_again") and not offers_send_again(definition)):
             return refused(Refusal.INVALID_REQUEST)
         wanted = kept_words(keep_on, send_again)
         if not set(wanted) <= set(kept_words(row.get("keep_on"), row.get("send_again"))):
@@ -1329,6 +1333,12 @@ class Arming:
                 # (rules_view, samples_view) - never in this list, which MCP reads too.
                 "options": self._options(definition),
                 "rules_editor": definition.rules_editor, "samples": definition.samples})
+        if self._desktop:
+            from .pairs import active_notes
+            for item in shown:
+                notes = active_notes(item["id"], states)
+                if notes:
+                    item["interaction_keys"] = notes
         return {"generation": meta["generation"], "global_hourly": meta["global_hourly"],
                 "global_hourly_default": GLOBAL_HOURLY, "engine_version": engine_version(view),
                 "policy": policy.as_json(), "on": sum(item["state"] == ArmingState.ARMED for item in shown),

@@ -260,6 +260,8 @@ namespace AntigravityAutoResume
         private string KeepOnRefusal(Dictionary<string, object> result)
         {
             if (Str(result, "refusal") == "not_on") return Word("page.refused.not_on", "Turn it on first.");
+            if (Str(result, "refusal") == "waiting_reset") return S("why.waiting_reset", "The usage limit has not reset yet.");
+            if (Str(result, "refusal") == "usage_unknown") return S("why.usage_unknown", "Usage could not be read, so it waits rather than guess.");
             return AdvancedRefusal(result);
         }
     }

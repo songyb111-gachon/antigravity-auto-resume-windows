@@ -271,6 +271,7 @@ RESET_TABLES = ("windows", "readings", "reset_rules", "credit_spends")
 # The buckets a usage window is kept under (core's domain/usage.BUCKETS), and the capabilities whose
 # rules `reset_rules` holds (registry.RESET_CREDIT, RESET_MESSAGE).
 BUCKETS = ("codex", "premium", "legacy", "other")
+METER_BUCKETS = BUCKETS + ("gemini", "claude_gpt")
 RESET_CAPABILITIES = ("reset_credit", "reset_message")
 # The capabilities whose continuations `continuations` holds (v0.6.15-beta).
 CONTINUATION_CAPABILITIES = ("empty_response", "subagent_parent", "keep_going", "usage_wrap_up",
@@ -661,7 +662,7 @@ _STATEMENTS_V5 = (
         warned_at REAL,
         paused_reset_at INTEGER %s,
         PRIMARY KEY (bucket, minutes)
-    )""" % (_one_of("bucket", BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at"),
+    )""" % (_one_of("bucket", METER_BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at"),
             _int("warned_reset_at"), _int("paused_reset_at")),
 )
 # Version 6's own table (v0.6.16-beta.4): a person's own wording, text a person wrote and nothing else.
@@ -961,6 +962,14 @@ STATEMENTS_BEFORE_STAGE4 = (_STATEMENTS_V2 + _STATEMENTS_V3 + _STATEMENTS_V4 + _
 # READABLE_FROM - its version left at 7. Taken while names_checked, in the opening's one transaction, so a run cut short
 # leaves the old table whole, to be made again at the next opening.
 FREE_OPTIONS = _remade(_OPTIONS_FREE, "options", TABLES["options"], suffix="free") + (MARKED,)
+
+
+def widen_meter(connection):
+    """Keep existing window marks while admitting Antigravity's two quota pools."""
+    stored = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='meter'").fetchone()
+    if stored is not None and "'claude_gpt'" not in stored[0]:
+        for statement in _remade(_STATEMENTS_V5[0], "meter", TABLES["meter"], suffix="pools"):
+            connection.execute(statement)
 
 
 def hourly_bound(connection):
