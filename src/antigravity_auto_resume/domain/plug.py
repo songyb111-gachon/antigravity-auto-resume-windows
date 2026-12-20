@@ -685,8 +685,7 @@ class Guarded:
         try:
             found = tuple(self.plug.extra_homes(desktop_home, backend, kinds, frozenset(existing)))
             if all(isinstance(home, ExtraHome) and isinstance(home.path, str)
-                   and home.path and isinstance(home.key, str)
-                   and len(home.key) == 64 and all(c in "0123456789abcdef" for c in home.key)
+                   and home.path and ids.is_digest(home.key)
                    and type(home.enabled) is bool for home in found):
                 return found
         except Exception:
