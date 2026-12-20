@@ -29,7 +29,7 @@
     },
     "en/overview": {
       "exact": 1.0,
-      "light": 409,
+      "light": 388,
       "outside": 0,
       "passed": true,
       "worst": 0
@@ -164,11 +164,11 @@
       "size": "776x578"
     },
     "docs/images/readme-motion-ko.png": {
-      "bytes": 9544036,
+      "bytes": 9550153,
       "frames": 1910,
       "ms": 47597,
       "scenes": {
-        "S0": 259556,
+        "S0": 259544,
         "S1": 271108,
         "S10": 142944,
         "S11": 623598,
@@ -186,18 +186,18 @@
         "S5": 222586,
         "S6": 211615,
         "S7": 247265,
-        "S8": 205856,
+        "S8": 211985,
         "S9": 1270967
       },
-      "sha256": "0f050b7120d09a2f25af0ec0d569cbcf1ec1e09d8940d1a6b4d82bf99a33ca84",
+      "sha256": "fbd2d9be911f891b1f4068594bfc1c0f8bbea301d7267b4c9792fddec377e3bb",
       "size": "1500x927"
     },
     "docs/images/readme-motion.png": {
-      "bytes": 9720699,
+      "bytes": 9722271,
       "frames": 1913,
       "ms": 47817,
       "scenes": {
-        "S0": 273601,
+        "S0": 274683,
         "S1": 292640,
         "S10": 155517,
         "S11": 629256,
@@ -215,10 +215,10 @@
         "S5": 241952,
         "S6": 235350,
         "S7": 283911,
-        "S8": 234530,
+        "S8": 235020,
         "S9": 1225040
       },
-      "sha256": "dfb3a4bf0065a4dd12a27dde1ece2652ef6411805ecd52fb21299a71ae0d6e8c",
+      "sha256": "328be9a025af772fa49057355a173f59b0c82385c92cd6e59673e70cd187e66f",
       "size": "1500x927"
     },
     "docs/images/tray-popup-motion-ko.png": {

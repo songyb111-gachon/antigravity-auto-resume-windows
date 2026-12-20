@@ -243,7 +243,7 @@ class DesktopClaimTests(unittest.TestCase):
 class LastErrorTests(unittest.TestCase):
     """What an idle conversation stopped at decides whether a person's message may go there."""
 
-    def binding(self, stop, now=None):
+    def binding(self, stop, now=None, **more):
         fixture = relay_tests.RelayTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
@@ -255,7 +255,7 @@ class LastErrorTests(unittest.TestCase):
         log.write_text(json.dumps(earlier) + "\n" + log.read_text(encoding="utf-8"), encoding="utf-8")
         return AntigravitySource(fixture.desktop).message_claim_binding(
             CONVERSATION, "marker", "words", paths.record_home_key(fixture.desktop),
-            quota_tests.RESET_EPOCH - 60 if now is None else now)
+            quota_tests.RESET_EPOCH - 60 if now is None else now, **more)
 
     def test_no_message_passes_an_error_that_cannot_be_told(self):
         told = {"read as no error": None, "at capacity": engine_tests._step(reason="MODEL_CAPACITY_EXHAUSTED"),
@@ -272,6 +272,11 @@ class LastErrorTests(unittest.TestCase):
         stop = engine_tests._stop()
         self.assertIsNone(self.binding(stop))
         self.assertIsNotNone(self.binding(stop, now=quota_tests.RESET_EPOCH + 1))
+
+    def test_a_usage_limit_seen_to_lift_since_the_stop_holds_no_longer(self):
+        stop = engine_tests._stop()
+        self.assertIsNotNone(self.binding(stop, lifted=quota_tests.RESET_EPOCH - 61))
+        self.assertIsNone(self.binding(stop, lifted=1), "what lifted before this stop says nothing of it")
 
 
 class NoOwnRecordsTests(unittest.TestCase):

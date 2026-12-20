@@ -767,13 +767,39 @@ choose is stored in `config/settings.json` with your other settings.
 
 ## The advanced edition
 
-The advanced edition is not part of any release yet; it is planned for v0.1.2 ([roadmap](ROADMAP.md)). Its capabilities, each off until a person
-turns it on, were built for Codex Auto Resume and are being looked at again, one by one, against
-what Antigravity offers; this section will say what each one that comes back adds to everything
-above, before that edition is released. What holds for its code already: its package imports no
+The advanced edition is not part of any release yet; it is planned for v0.1.2 ([roadmap](ROADMAP.md)). This section is
+what it adds to everything above. Each of its capabilities is off until a person turns it on, in the Dashboard's **Advanced
+features** page; with none on it reads, runs and sends nothing more than the standard edition. Its package imports no
 networking module but in its courier's own folder, which a test checks as it checks the standard
 edition's code (`tests/test_privacy_claims.py`).
 
+- **What the courier sends.** With *Send notices to your phone or inbox* on, a notice you picked goes as a short message
+  to the services you set up on its card and nowhere else: an ntfy topic, a webhook, a Telegram bot (api.telegram.org) or
+  an SMTP server. It says what happened, the task's place in Pending (`task 3`), the failure's category word, the time and
+  the edition - never a conversation's title or words, a project, a path, an id, an error's text or an account. Each
+  service sees this PC's address and the courier's name. The addresses, tokens and passwords you type are kept in Windows
+  Credential Manager, never in a file, a log or the diagnostics. While recovery is paused nothing is sent.
+- **Messages of your own.** *Queue messages for later* and *Send your own message when a limit resets* keep the words you
+  write on this PC until they are sent - a series until its last one - or cancelled, and then delete them. A message goes
+  through Antigravity into the one conversation you chose, exactly as you wrote it, and from there it is a turn of yours
+  like any other.
+- **How often usage is read.** The standard edition reads it when a recovery is due or when you ask. The usage meter reads
+  it every 5 to 60 minutes, the early look at a limit every five minutes while a conversation waits for a reset, and a
+  message waiting for a reset about every 15 minutes: the same hidden `agy usage --json`, one reading shared by all of
+  them, under your own account. Nothing is ever sent to start a usage window or keep one open.
+- **What else it reads.** The failure reason Antigravity records when it is at capacity, for the short retries: two fixed
+  words, never the error's text. Whether Windows allows wake timers, for *Wake this PC for a reset*: read, never changed.
+  For *Sleep or shut down after tasks you pick*, which of your conversations has a turn running and how the turns you
+  picked ended, from the records on this PC. And the values an administrator may set for this edition: read, never written.
+- **What it starts.** *Start with Antigravity* starts this installation's own watcher, and nothing else. *Run on another
+  Python version*, only when you press its button, reads python.org's public list of releases and downloads one package
+  from `www.python.org`, which sends nothing of yours.
+- **What it stores.** `config/advanced/advanced.sqlite`, made only when something is first turned on or changed: each
+  capability's state, since when, from which surface and why; the choices you made; what each has spent, with the ids of the
+  conversation and the recovery it was spent on; your waiting messages, as above; what the usage windows were last seen to
+  do; and a journal and daily counts of fixed codes. Beside it, `power-tasks.json` holds the ids of the tasks you picked
+  while a power action waits for them. No reply, error text, title, path or secret. `Uninstall.cmd -Purge` removes it all
+  with the rest of `config\`.
 - **Saved accounts.** Account switching is still outside the offered edition. This product
   reads, copies and keeps no Antigravity sign-in, and setup and uninstall leave an unrelated
   accounts folder alone.
@@ -782,7 +808,7 @@ edition's code (`tests/test_privacy_claims.py`).
   same requests as a check you start, including the Antigravity Desktop compatibility data.
   A newer version is offered for you to install from the Dashboard.
 
-Other capabilities of the earlier product are being judged for Antigravity before they are offered.
+The capabilities not offered yet are listed in [EDITIONS.md](EDITIONS.md); what one adds is said here before it is.
 
 ## Third parties
 

@@ -657,11 +657,26 @@ folder alone.
 
 **What each does, once it is on.**
 
-v0.6.26's capabilities that act on the target app - starting the watcher with the app, the marker-free and
-goal continuations, stopping near a limit, opening the app on a notice, running, compacting or changing the model
-of a conversation, reset credits, the usage meter and messages at a reset - were built for the app this product was
-ported from. Each is judged again for Antigravity, and described here, before the advanced edition ships. Only the
-capabilities below, which do not act on the app, are described now.
+**What reaches a conversation.** A recovery brought forward (*Send now*, *Short retries when the service is at capacity*,
+*Notice a usage limit that lifts early*) is the standard continuation, with its marker: one claim, the last look before the
+send, and the relay inside Antigravity. Each passes only the waits its statement names - never consent, a pause, quiet
+hours, an administrator's limit or the usage check - and only on a reading of `agy`'s that shows quota left in both windows of that
+conversation's own pool. A message of your own (*Queue messages for later*, *Send your own message when a limit resets*)
+goes the same way under a claim of the edition's own, into a conversation that is idle by its own record, never into one
+whose last error cannot be told; a relay from before this edition is never asked to send one. It is sent once: a message
+that cannot be proven to have arrived within a day turns its capability off, and is not sent again. The other pool being
+free never lets anything go (`advanced/tests/test_advanced_desktop_claims.py`, `test_advanced_desktop_messages.py`,
+`test_advanced_desktop_resets.py`, `test_advanced_desktop_early.py`).
+
+**What only holds back or watches.** *Usage meter* reads, and *Stop near a limit* holds what this product would send into the
+pool near its limit; it stops no turn. *Start with Antigravity* is the one thing the plugin's server does when Antigravity
+starts it: it runs this installation's own launcher, detached, and only where no watcher runs, recovery is not paused, no
+installation is under way and you did not stop the watcher yourself. *Wake this PC for a reset* sets a timer of the watcher's
+own, which is gone when the watcher is, and changes no Windows setting. *Sleep or shut down after tasks you pick* arms the standard
+power action, with its countdown and its ways to stop it; what it cannot read keeps the PC on
+(`advanced/tests/test_advanced_desktop_pairs.py`).
+
+The capabilities not offered yet ([EDITIONS.md](EDITIONS.md)) are described here before they are.
 
 **The compatibility report** is an action: core never asks it anything, and it sends nothing to a
 conversation. Writing it reads this PC's records read-only, and saving never writes over a file.

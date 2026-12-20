@@ -310,6 +310,18 @@ class CheckedTests(unittest.TestCase):
         for answer in (DEFER, None, {"record_id": KEY}, "records", record()):
             self.assertEqual(plughands.records_of(answer), ())
 
+    def test_a_pool_that_lifted_is_taken_only_whole_and_while_it_waits(self):
+        (found,) = plughands.records_of([dict(record(), lifted=("gemini", 1000.0))])
+        self.assertEqual(found["lifted"], ("gemini", 1000.0))
+        self.assertNotIn("lifted", plughands.records_of([record()])[0], "a record without it is what one was before")
+        for bad in (("unknown", 1000.0), ("gemini",), ("gemini", "soon"), ("gemini", float("nan")), ["gemini", 1000.0],
+                    ("gemini", True), "gemini"):
+            with self.subTest(lifted=bad):
+                self.assertEqual(plughands.records_of([dict(record(), lifted=bad)]), ())
+        sent = record(state="in_flight", words=None, sent_at=5.0)
+        self.assertEqual(len(plughands.records_of([sent])), 1)
+        self.assertEqual(plughands.records_of([dict(sent, lifted=("gemini", 1000.0))]), ())
+
     def test_a_record_core_takes_is_a_copy(self):
         handed = record()
         taken = plughands.records_of([handed])[0]
