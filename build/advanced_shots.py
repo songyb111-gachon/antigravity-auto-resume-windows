@@ -1,8 +1,8 @@
 """Make the Advanced features pictures (v0.6.16 final, before-after.md P1, P4, P5, P7 and P8): the real window, drawn
 offscreen.
 
-    python -X utf8 build/advanced_shots.py                    # every picture, in English and Korean, into docs/images
-    python -X utf8 build/advanced_shots.py P1 P5 --locale ko  # some of them (P1 is P1-before and P1-after)
+    python -X utf8 build/advanced_shots.py                    # every published picture, in English and Korean, into docs/images
+    python -X utf8 build/advanced_shots.py P1 P8 --locale ko  # some of them (P1 is P1-before and P1-after)
     python -X utf8 build/advanced_shots.py --out <folder>     # a proof: into <folder>, the manifest left alone
     python -X utf8 build/advanced_shots.py --list             # each picture, what it needs, what this tree lacks
 
@@ -101,9 +101,9 @@ class Shot(NamedTuple):
 
 SHOTS = (
     Shot("P1-before", "advanced-page-before", "standard", "overview"),
-    Shot("P1-after", "advanced-page-after", "advanced", "advanced", "compat_report"),
+    Shot("P1-after", "advanced-page-after", "advanced", "advanced", "prompt_queue", variant="offered"),
     Shot("P4-before", "advanced-scheduled-before", "standard", "pending"),
-    Shot("P4-after", "advanced-scheduled-after", "advanced", "pending"),
+    Shot("P4-after", "advanced-scheduled-after", "advanced", "pending", variant="offered"),
     Shot("P5", "advanced-report", "advanced", "advanced", "compat_report", report=True, show="report.file"),
     Shot("P7-before", "advanced-pause-before", "standard", "overview"),
     Shot("P7-after", "advanced-pause-after", "advanced", "overview", variant="near_limit"),
@@ -125,9 +125,9 @@ BETA4 = "v0.6.16-beta.4"
 # The one table of what each advanced picture needs. P8's usage numbers and P7's stop near a limit came with
 # v0.6.16-beta.4, and what each shows of it was settled when it was merged (the module docstring).
 NEEDS = {
-    "P1-after": (Need("capability", "compat_report", "v0.6.11"),),
-    "P4-after": (Need("capability", "reset_message", "v0.6.14"), Need("capability", "reset_credit", "v0.6.14"),
-                 Need("capability", "prompt_queue", "v0.6.15-beta"), Need("command", "advanced-prompts", "v0.6.15-beta")),
+    "P1-after": (Need("capability", "prompt_queue", "v0.6.15-beta"), Need("command", "advanced-prompts", "v0.6.15-beta")),
+    "P4-after": (Need("capability", "reset_message", "v0.6.14"), Need("capability", "prompt_queue", "v0.6.15-beta"),
+                 Need("command", "advanced-prompts", "v0.6.15-beta")),
     "P5": (Need("capability", "compat_report", "v0.6.11"), Need("command", "advanced-report-check", "v0.6.14")),
     "P7-after": (Need("capability", "usage_meter", "v0.6.16-beta.3"), Need("capability", "usage_pause", "v0.6.16-beta.3"),
                  # The forced stop near a limit, which holds core's records at their gate as they wait for the reset.
@@ -139,12 +139,14 @@ NEEDS = {
 
 # Every capability the seed turns on ("armed") or watches ("shadow"), in this order; and each seed variant's own: the
 # capabilities it adds, the five-hour window's use it reads (None: the stills' reading), and whether the page lists what
-# this edition offers (registry.offered_registry: what a person sees, and what a picture in the documents has to show) or
-# every definition kept from v0.6.26, for the pictures of capabilities that are not offered yet.
+# this edition offers (registry.offered_registry: what a person sees, and what a picture in docs/images has to show) or
+# every definition kept from v0.6.26, for the pictures of capabilities that are not offered yet, which are drawn as a
+# proof only (`published`).
 BASE_TURNED = (("compat_report", "armed"), ("reset_message", "armed"), ("reset_credit", "armed"),
                ("prompt_queue", "armed"), ("send_now", "armed"), ("capacity_retry", "armed"),
                ("structured_rules", "armed"), ("unknown_failure_budget", "watched"), ("early_reset", "watched"))
 VARIANTS = {"base": {"turned": (), "five_hour": None, "offered": False},
+            "offered": {"turned": (("usage_meter", "armed"),), "five_hour": None, "offered": True},
             "near_limit": {"turned": (("usage_meter", "armed"), ("usage_pause", "armed")), "five_hour": 96,
                            "offered": True}}
 # The seed's words (before-after.md B.20, B.21): the reset message for example-project, the queued messages for
@@ -168,6 +170,13 @@ def shot(name: str) -> Shot:
         if each.name == name:
             return each
     raise KeyError("no picture is called %s" % name)
+
+
+def published(each: Shot) -> bool:
+    """Whether a picture belongs in docs/images: the standard edition's, and the advanced edition's where its page lists
+    what this edition offers. One of a capability kept from v0.6.26 and not offered yet - P5, the compatibility report -
+    shows what nobody can turn on here, and is drawn with --out only."""
+    return each.edition == "standard" or VARIANTS[each.variant]["offered"]
 
 
 def chosen(names) -> list:
@@ -639,11 +648,22 @@ def write_manifest(manifest: dict) -> None:
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def withdraw(manifest: dict) -> None:
+    """Takes a picture that is no longer published out of the manifest; its file is a person's to delete."""
+    for each in SHOTS:
+        if not published(each):
+            for locale in LOCALES:
+                key = manifest_key(each, locale)
+                for kept in (manifest["inputs"], manifest.get("parts", {})):
+                    kept.pop(key, None)
+                manifest["images"].pop(str(target(each, locale).relative_to(ROOT)).replace("\\", "/"), None)
+
+
 # ---------------------------------------------------------------------------------------------------- making them
 def reads_report(edition: str, variant: str) -> bool:
     """Whether the answers of `edition`'s pictures of `variant` include the report's: every picture of the pair is drawn
     from one reading, so as soon as one of them shows the report, all of them are read - and recorded - with it, whichever
-    of them a run draws (P1-after's and P4-after's inputs once missed what P5 put into their shared answers)."""
+    of them a run draws."""
     return any(shot.report for shot in SHOTS if (shot.edition, shot.variant) == (edition, variant))
 
 
@@ -707,6 +727,11 @@ def main(argv=None) -> int:
     import make_screenshots as shots
     real = out is None
     if real:
+        kept = [each for each in wanted if published(each)]
+        if names and len(kept) < len(wanted):
+            raise SystemExit("drawn with --out only, as this edition does not offer what it shows: "
+                             + ", ".join(each.name for each in wanted if not published(each)))
+        wanted = kept
         recorded = json.loads(shots.MANIFEST.read_text(encoding="utf-8"))
         if shots.stills_dpi_problem(recorded):
             raise SystemExit(shots.stills_dpi_problem(recorded))
@@ -716,6 +741,7 @@ def main(argv=None) -> int:
         work = Path(name)
         manifest = read_manifest()
         if real:
+            withdraw(manifest)
             import motion_fidelity
             import motion_window
             # motion_window.compile_window writes into a folder that must exist (make_motion hands it its own work
