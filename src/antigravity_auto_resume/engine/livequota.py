@@ -70,12 +70,11 @@ class LiveQuotaMixin:
         """What the live reading alone says of `row`'s pool: available only with quota left in both of its windows, read
         since the pool's newest stop. An early look takes none from before its window opened - two looks are two
         readings - and since a reading is taken in the background, its window stays open until its own has come."""
-        from ..antigravity import quota
         pool, now = row.get("blocked_pool"), self.clock()
         if pool not in pools.KNOWN_POOLS or pool != row.get("conversation_pool"):
             return dict(UNKNOWN)
         # A second of grace: the reading's age is told by another clock.
-        longest = min(quota.CACHE_SECONDS, max(0, now - self._early_since) + 1) if early else quota.CACHE_SECONDS
+        longest = min(pools.READING_SECONDS, max(0, now - self._early_since) + 1) if early else pools.READING_SECONDS
         age, reading = live(longest) or (None, None)
         if age is None or age > longest:
             return dict(UNKNOWN)
@@ -84,9 +83,9 @@ class LiveQuotaMixin:
         stopped = self._newest_stop(pool)
         if stopped is not None and now - age < stopped:
             return dict(UNKNOWN)
-        if quota.complete_pool(reading, pool):
-            return {"available": True, "reset_at": None, "pool": pool, "reason": quota.READ}
+        if pools.complete_pool(reading, pool):
+            return {"available": True, "reset_at": None, "pool": pool, "reason": pools.LIVE_READING}
         entry = reading.get(pool) if isinstance(reading, dict) else None
         if isinstance(entry, dict) and entry.get("available") is False:
-            return {"available": False, "reset_at": entry.get("reset_at"), "pool": pool, "reason": quota.READ}
+            return {"available": False, "reset_at": entry.get("reset_at"), "pool": pool, "reason": pools.LIVE_READING}
         return dict(UNKNOWN)

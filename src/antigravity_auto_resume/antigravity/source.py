@@ -864,7 +864,7 @@ class AntigravitySource:
                 return None
         facts = [thread, home_key, parsed["conversation_model"], pool, steps,
                  parsed["last_step_index"], marker, words]
-        digest = hashlib.sha256(json.dumps(facts, sort_keys=True).encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(json.dumps(facts, sort_keys=True, allow_nan=False).encode("utf-8")).hexdigest()
         return {"blocked_pool": pool, "relay_binding": digest}
 
     def failure_matches(self, claim: dict) -> bool:

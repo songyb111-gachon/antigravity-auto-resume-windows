@@ -105,6 +105,8 @@ ITEM = {_q(name): item for item, names in {
                # and which conversations besides the app's are watched (P18), one sent to another session (P16),
                # and a full context window's compaction turns.
                "engine.kinds", "engine.tosession", "engine.compaction", "engine.recordchannel",
+               # and what usage says of one recovery's own quota pool (v0.1.2).
+               "engine.livequota",
                # v0.6.26: whether recovery cannot work here, judged of the watcher's own looks - pure.
                "engine.impossible"),
     "policy": ("failures", "reasons", "settings", "settings_schema", "continuation", "openstate", "domain.gates",

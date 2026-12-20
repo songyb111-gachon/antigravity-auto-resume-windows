@@ -365,9 +365,6 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     # v0.6.24: what an update set aside, swept by the long-lived bridge on a thread of its own.
     ("controlcli", "setaside"): ("cost", "the set-aside sweep, only in the long-lived bridge, on its own thread"),
     ("antigravity.relay", "edition"): ("cost", "the installed edition is needed only to render a plugin copy"),
-    # v0.1.2: the live reading alone, asked only where the edition's plug looks past a pool's newest stop.
-    ("engine.livequota", "antigravity"): ("cost", "the package above the quota reading"),
-    ("engine.livequota", "antigravity.quota"): ("cost", "whether a pool's windows are all read, only for such a look"),
     ("compat.views", "antigravity"): ("cost", "load the Desktop adapters only for the local view"),
     ("compat.views", "antigravity.quota"): ("cost", "the Desktop view checks executable presence"),
     ("compat.views", "antigravity.relay"): ("cost", "the Desktop view reads the local heartbeat"),

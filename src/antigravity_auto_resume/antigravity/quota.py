@@ -29,11 +29,12 @@ from typing import Callable
 
 from .. import config
 from ..domain.errors import AdapterError
+from ..domain.pools import (KNOWN_WINDOWS, LIVE_READING as READ, READING_SECONDS as CACHE_SECONDS,  # noqa: F401
+                            complete_pool)
 from ..win import childless
 from .pools import KNOWN_POOLS, POOL_CLAUDE_GPT, POOL_GEMINI
 
 AGY_TIMEOUT = 30
-CACHE_SECONDS = 300
 # How long a reading older than CACHE_SECONDS is still used while its refresh runs. More than the engine's
 # conservative poll (900 s, engine/options.py): a read that starts a refresh answers unknown, the engine then looks
 # again after that poll, and the reading the refresh took must still be usable then, or every look starts a new
@@ -43,10 +44,7 @@ STALE_SECONDS = 1200
 MAX_OUTPUT = 256 * 1024
 # How long a killed child's pipes are waited for: a grandchild holding them must not hold the watcher.
 _KILL_WAIT = 5
-# Closed window words this version reads from `agy usage --json` (Check 9).
-KNOWN_WINDOWS = ("5h", "weekly")
 
-READ = "live_reading"
 REFRESHING = "agy_reading_pending"
 AGY_MISSING, AGY_FAILED, AGY_TIMEOUT_REASON, UNREADABLE, POOL_ABSENT, NO_BINDING_BUCKET = (
     "agy_missing", "agy_failed", "agy_timeout", "agy_output_unreadable", "pool_absent", "no_binding_bucket")
@@ -186,16 +184,6 @@ def _pool_reading(buckets: list[dict]) -> dict:
     resets = [bucket["reset_at"] for bucket in empty]
     return {"available": False, "reset_at": None if None in resets else max(resets), "buckets": buckets,
             "reason": READ}
-
-
-def complete_pool(reading, pool) -> bool:
-    """Advanced sends require a live positive reading of both windows in the sending pool."""
-    entry = reading.get(pool) if isinstance(reading, dict) and pool in KNOWN_POOLS else None
-    if not isinstance(entry, dict) or entry.get("available") is not True:
-        return False
-    binding = [bucket for bucket in entry.get("buckets", ()) if bucket.get("disabled") is False]
-    return ({bucket.get("window") for bucket in binding} >= set(KNOWN_WINDOWS)
-            and all(type(bucket.get("remaining")) in (float, int) and bucket["remaining"] > 0 for bucket in binding))
 
 
 def unread(reason: str) -> dict:

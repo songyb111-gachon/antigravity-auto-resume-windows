@@ -109,8 +109,12 @@ class InstallerSourceTests(unittest.TestCase):
 
     def test_the_record_is_taken_away_after_the_new_setup_has_run(self):
         text = INSTALL_PS1.replace("\r\n", "\n")
-        saved = text.index("    $null = Remove-SavedAccounts -Asked ([bool]$DeleteSavedAccounts)")
-        self.assertIn("\n    Remove-SignInLeft\n", text[saved:saved + 400])
+        ran = text.index("    try { $code = Invoke-Setup $setupArgs }")
+        failed = text.index("\n        exit 1\n    }\n", ran)
+        self.assertIn("\n    Remove-SignInLeft\n",
+                      text[failed:text.index("    Step 'Checking the installation'", failed)],
+                      "only once setup has not failed")
+        self.assertEqual(text.count("\n    Remove-SignInLeft\n"), 1)
 
     def test_the_window_and_the_installer_name_the_same_file(self):
         flow = (ROOT / "gui" / "InstallerFlow.cs").read_text(encoding="utf-8")
