@@ -371,6 +371,9 @@ LAZY_IMPORTS = {(_q(importer), _q(imported)): (kind, reason) for (importer, impo
     ("compat.views", "antigravity"): ("cost", "load the Desktop adapters only for the local view"),
     ("compat.views", "antigravity.quota"): ("cost", "the Desktop view checks executable presence"),
     ("compat.views", "antigravity.relay"): ("cost", "the Desktop view reads the local heartbeat"),
+    # v0.1.2: whether the desktop app runs, asked only while the edition's start with it looks.
+    ("control.codexstart", "antigravity"): ("cost", "load the Desktop adapters only for a look at the app"),
+    ("control.codexstart", "antigravity.source"): ("cost", "the app's running processes, read only for a look"),
     ("control.watcher", "antigravity"): ("cost", "load the Desktop plugin reader only on request"),
     ("control.watcher", "antigravity.relay"): ("cost", "read installed plugin metadata only on request"),
     ("control.watcher", "compat"): ("cost", "load the compatibility package only for Desktop status"),

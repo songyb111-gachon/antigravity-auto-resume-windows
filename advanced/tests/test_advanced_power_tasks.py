@@ -26,10 +26,11 @@ from antigravity_auto_resume import l10n, managed  # noqa: E402
 from antigravity_auto_resume.control import Control, policy as control_policy, poweraction as control_power  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER, Point, guard  # noqa: E402
 from antigravity_auto_resume_advanced import statement
-from advanced.tests import legacyregistry as registry
+from antigravity_auto_resume_advanced import registry, runtime
 from antigravity_auto_resume_advanced.control import powertasks as card  # noqa: E402
 from antigravity_auto_resume_advanced.engine import powertasks  # noqa: E402
-from antigravity_auto_resume_advanced.registry import POWER_AFTER_TASKS, problems  # noqa: E402
+from antigravity_auto_resume_advanced.registry import problems
+POWER_AFTER_TASKS = registry.REGISTRY.get("power_after_tasks")  # noqa: E402
 
 THREAD, OTHER = ac.THREAD, ac.OTHER_THREAD
 TURN = "11111111-1111-7111-8111-111111111111"
@@ -81,8 +82,8 @@ class DefinitionTests(unittest.TestCase):
 
     def test_its_place_is_the_end_of_group_two(self):
         shown = [definition.id for definition in registry.shown(registry.REGISTRY)]
-        self.assertEqual(shown[shown.index("usage_analytics") + 1], "power_after_tasks")
-        self.assertLess(shown.index("power_after_tasks"), shown.index("empty_response"), "before group 3")
+        self.assertLess(registry.SHOWN_ORDER.index("usage_analytics"), registry.SHOWN_ORDER.index("power_after_tasks"))
+        self.assertLess(registry.SHOWN_ORDER.index("power_after_tasks"), registry.SHOWN_ORDER.index("empty_response"))
 
     def test_its_statement_and_card_words_are_in_every_language(self):
         self.assertEqual(statement.CATALOGS.missing(POWER_AFTER_TASKS), [])
@@ -152,6 +153,22 @@ class EndTests(unittest.TestCase):
         statuses = Statuses({TURN: "interrupted", RECOVERY: "inProgress"}, latest={THREAD: (RECOVERY, "inProgress")})
         code = powertasks.PowerAfterTasks(None, records=lambda: [record(1, "superseded_by_user")], turns=statuses)
         self.assertEqual(code.stand({"tasks": [{"thread_id": THREAD, "turn_id": TURN}]})[0][1], "running")
+
+    def test_a_task_somebody_simply_went_on_with_ends_where_the_conversation_does(self):
+        """Antigravity says how the newest turn ended and nothing of the one before it: with no cut-off recorded, or
+        one the person cancelled, a later message would otherwise leave the task unreadable for good."""
+        task = {"thread_id": THREAD, "turn_id": TURN}
+        for cut in ([], [record(1, "cancelled")]):
+            for status, end in (("inProgress", "running"), ("completed", "completed"), ("interrupted", "interrupted"),
+                                (None, "unknown")):
+                with self.subTest(cut=bool(cut), status=status):
+                    statuses = Statuses({RECOVERY: status}, latest={THREAD: (RECOVERY, status)})
+                    self.assertEqual(powertasks.end_of(task, cut, statuses.status, statuses.latest), end)
+            waiting = cut + [record(2, "waiting_reset", RECOVERY)]
+            statuses = Statuses({RECOVERY: "failed"}, latest={THREAD: (RECOVERY, "failed")})
+            self.assertEqual(powertasks.end_of(task, waiting, statuses.status, statuses.latest), "running")
+        alone = Statuses({}, latest={THREAD: (TURN, None)})
+        self.assertEqual(powertasks.end_of(task, [], alone.status, alone.latest), "unknown", "its own turn, unreadable")
 
     def test_unreadable_is_unknown(self):
         task = {"thread_id": THREAD, "turn_id": TURN}
@@ -223,15 +240,17 @@ class AnswerTests(ac.AdvancedCase):
 
     def test_only_an_armed_capability_is_asked_and_taken(self):
         self.listed()
-        plug = self.plug(POWER_AFTER_TASKS)
+        from antigravity_auto_resume_advanced.plug import AdvancedPlug
+        plug = AdvancedPlug(self.paths, policy=lambda: self.policy, clock=lambda: self.now)
         runtime = plug.runtime
+        self.addCleanup(runtime.state.close)
         self.assertIs(guard(plug).power({"nonce": NONCE}), None, "off: nothing wanted, nothing asked")
         with mock.patch.object(powertasks, "core_records", return_value=[]), \
                 mock.patch.object(powertasks.PowerAfterTasks, "turns", return_value=self.statuses):
-            self.arm(runtime, "power_after_tasks", state="shadow")
+            self.arm(runtime, "power_after_tasks", state="shadow", acknowledged_version=None)
             runtime.states(fresh=True)
             self.assertIs(guard(plug).power({"nonce": NONCE}), None, "watched: a would-have, never taken")
-            self.assertTrue(self.arm(runtime, "power_after_tasks").get("done"))
+            self.assertTrue(self.arm(runtime, "power_after_tasks", acknowledged_version=None).get("done"))
             runtime.states(fresh=True)          # as the watcher's next tick reads them
             self.listed()                       # watching it took the list away: a watched one waits for nothing
             self.assertEqual(guard(plug).power({"nonce": NONCE}), {"tasks": "met", "threads": (THREAD,)})
@@ -258,7 +277,11 @@ class ArmTests(ac.AdvancedCase):
         self.statuses = Statuses({TURN: "inProgress"}, latest={THREAD: (TURN, "inProgress"),
                                                                 OTHER: ("44444444-4444-7444-8444-444444444444",
                                                                         "completed")})
-        self.run_ = self.runtime(POWER_AFTER_TASKS)
+        self.run_ = runtime.create_runtime(self.paths, clock=lambda: self.now, policy=lambda: self.policy)
+        self.addCleanup(self.run_.state.close)
+        turn_patch = mock.patch.object(powertasks.PowerAfterTasks, "turns", return_value=self.statuses)
+        turn_patch.start()
+        self.addCleanup(turn_patch.stop)
 
     def arm_tasks(self, threads=(THREAD,), **changes):
         request = dict(threads=list(threads), action="sleep", grace_minutes=5, failed=False, interrupted=False,
@@ -274,7 +297,7 @@ class ArmTests(ac.AdvancedCase):
         self.assertFalse(self.paths.power_action_file.exists())
 
     def test_refused_for_a_conversation_whose_turn_does_not_run(self):
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         self.assertEqual(self.arm_tasks((THREAD, OTHER))["refusal"], "no_turn_running")
         unlisted = "55555555-5555-7555-8555-555555555555"
         self.assertEqual(self.arm_tasks((unlisted,))["refusal"], "no_turn_running")
@@ -284,7 +307,7 @@ class ArmTests(ac.AdvancedCase):
         self.assertFalse(self.paths.power_action_file.exists())
 
     def test_armed_once_for_tasks_with_its_list_under_cores_nonce(self):
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         answer = self.arm_tasks(failed=True)
         self.assertTrue(answer["done"], answer)
         armed = self.stored()["armed"]
@@ -298,7 +321,7 @@ class ArmTests(ac.AdvancedCase):
         self.assertEqual(answer["armed"]["tasks"][0]["thread_id"], THREAD)
 
     def test_core_refusing_is_said_and_writes_no_list(self):
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         self.policies.stop()
         with mock.patch.object(control_policy, "managed_policy",
                                return_value=managed.Managed(disable_power_action=True)):
@@ -307,8 +330,14 @@ class ArmTests(ac.AdvancedCase):
         self.assertEqual((answer["refusal"], answer["reason"]), ("power_refused", "managed_by_policy"))
         self.assertIsNone(powertasks.read(self.paths))
 
+    def test_a_list_write_failure_does_not_arm_power(self):
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
+        with mock.patch.object(powertasks, "write", return_value=False):
+            self.assertEqual(self.arm_tasks()["refusal"], "state_unavailable")
+        self.assertFalse(self.paths.power_action_file.exists())
+
     def test_turning_the_capability_off_turns_a_tasks_arming_off(self):
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         self.assertTrue(self.arm_tasks()["done"])
         self.run_.arming.disarm("power_after_tasks", actor="dashboard")
         self.assertIsNone(self.stored()["armed"])
@@ -317,7 +346,7 @@ class ArmTests(ac.AdvancedCase):
     def test_turned_off_while_it_armed_the_arming_is_turned_off_too(self):
         """seatA:B-M8 (v0.6.23 audit). Fails without the second look: the tray's every-feature-off ran between the
         card's first look and the arming, found nothing armed, and the arming stood with the capability off."""
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         real = card._on
         looks = []
 
@@ -336,7 +365,7 @@ class ArmTests(ac.AdvancedCase):
     def test_a_standard_arming_is_left_alone_when_it_goes_off(self):
         Control(self.paths).arm_power_action({"action": "sleep", "after": "all_recovered", "repeat": "once",
                                              "grace_minutes": 5})
-        self.arm(self.run_, "power_after_tasks")
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
         self.run_.arming.disarm("power_after_tasks", actor="dashboard")
         self.assertIsNotNone(self.stored()["armed"], "only an arming for tasks follows the capability")
 

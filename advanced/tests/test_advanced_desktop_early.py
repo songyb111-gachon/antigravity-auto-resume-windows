@@ -48,7 +48,7 @@ class EarlyCase(TestCase):
         self.addCleanup(fixture.doCleanups)
         self.sim, _, source, self.backend, engine, self.now, _ = fixture._make_harness(
             sim_backend=ClockedBackend)
-        self.errors = {}
+        self.errors, self.summaries = {}, {}
         self.keep_errors()
         product = config.Paths(self.sim.home.parent / "product")
         product.ensure()
@@ -105,8 +105,9 @@ class EarlyCase(TestCase):
                 if "raw_summary" not in {row[1] for row in conn.execute("PRAGMA table_info(conversation_summaries)")}:
                     conn.execute("ALTER TABLE conversation_summaries ADD COLUMN raw_summary BLOB")
                 for conversation, (at, _) in self.errors.items():
+                    says = self.summaries.get(conversation) or sim._raw_summary(modified=at, termination_reason=1)
                     conn.execute("UPDATE conversation_summaries SET raw_summary=? WHERE conversation_id=?",
-                                 (sim._raw_summary(modified=at, termination_reason=1), conversation))
+                                 (says, conversation))
                 conn.commit()
         self.sim._flush_conversation = lambda conversation: (flush(conversation), record())
         self.sim._project_steps = lambda conversation: (project(conversation), record())

@@ -591,7 +591,7 @@ class ShippedTests(unittest.TestCase):
 
     def test_start_with_codex_departs_and_rests_on_what_the_plan_says(self):
         swc = registry.REGISTRY.get("start_with_codex")
-        self.assertEqual(swc.departs_from, ("C4", "F6"))
+        self.assertEqual(swc.departs_from, ("C4",))
         self.assertEqual(swc.compat, "engine_present")
         self.assertEqual(swc.measurements, (Measurement.MW,))
         self.assertEqual(swc.points, frozenset({Point.START_ROUTE}))

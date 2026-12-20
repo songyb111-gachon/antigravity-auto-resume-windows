@@ -1,25 +1,9 @@
 # ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
-"""The power action after tasks a person picked (power_after_tasks, v0.6.20, Discussion #57): its list, and its answer
-at P21.
+"""Power after selected Antigravity tasks, using core's countdown and power gates.
 
-A person picks one or more conversations whose turn runs now and arms core's own power action for them, once
-(control/powertasks.py). Core keeps the arming, the countdown, its notice with the Stop of that one batch, every way to
-turn it off, and every condition but one (poweraction.decide: a stop first, DisablePowerAction, a pause, every recovery
-open anywhere, Codex's history and turns and queue, two idle minutes, the countdown run out). The one it asks here is
-whether those tasks have ended as the person chose to count them: one word, PowerTasks.
-
-The list is a file of this edition's state folder, config/advanced/power-tasks.json (never settings.json): the core
-arming's nonce it belongs to, whether a failed and an interrupted ending count beside a completed one, and each task as
-its conversation and the turn that ran when it was armed - ids and booleans, nothing a conversation says (D2). Written
-whole under its own named lock; a list for another nonce - a spent or replaced arming - answers nothing core may act on.
-
-A task's end is followed as the follow-through view follows a delivered message (control/follow.py), ids and statuses
-only: the turn's status in Codex's history (codex/turns.status, read-only); core's interruption of that turn, if one -
-still waiting or on its way is running, recovered goes on to its recovery turn, given way to the person's own message
-(superseded_by_user, superseded) goes on to the conversation's newest turn after it - the person's continuation is the
-task's real end, waited for as a recovery turn is (v0.6.23) - ended otherwise is the task ended as its turn's status says
-(interrupted, else failed); with none, the turn's own status. Anything that cannot be read is
-UNKNOWN, on which core waits. Nothing here sends anything, or writes anything but the list.
+The list binds each selected user-input step to the nonce of one core arming.
+Recovery records and the transcript connect an error step to its user input,
+and a delivered continuation to its next user input. Unknown evidence waits.
 """
 from __future__ import annotations
 
@@ -27,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 
 from antigravity_auto_resume import config, machine
 from antigravity_auto_resume.domain import ids
@@ -132,10 +117,98 @@ def remove(paths) -> None:
 
 
 # ------------------------------------------------------------------------------ one task's end
-def _cut_off(records, turn_id, parent):
+class Turns:
+    """Content-free task identities and endings from the desktop source."""
+
+    def __init__(self, paths, *, source=None):
+        from antigravity_auto_resume.antigravity.paths import resolve_home
+        from antigravity_auto_resume.antigravity.source import AntigravitySource
+        if source is None:
+            home = resolve_home()
+            if home is None:
+                raise OSError("desktop home unavailable")
+            source = AntigravitySource(home, product_home=paths.home)
+        self.source = source
+
+    def _read(self, thread, row=None):
+        if row is None:
+            row = self.source._conversation_row(thread)
+        if row is None or row.get("summary_unreadable"):
+            raise OSError("conversation unavailable")
+        parsed = self.source.read_conversation(thread)
+        if not self.source._projection_agrees(row, parsed):
+            raise OSError("conversation history incomplete")
+        return row, parsed
+
+    def latest(self, thread, row=None):
+        from antigravity_auto_resume.antigravity.passed import step_turn_id
+        row, parsed = self._read(thread, row)
+        users = parsed["user_inputs"]
+        if not users:
+            return None
+        turn = step_turn_id(thread, users[-1]["step_index"])
+        return SimpleNamespace(turn_id=turn, status=self._status(row, parsed, users[-1]["step_index"]))
+
+    def _slice(self, thread, turn):
+        from antigravity_auto_resume.antigravity.passed import step_turn_id
+        row, parsed = self._read(thread)
+        for user in parsed["user_inputs"]:
+            index = user["step_index"]
+            if step_turn_id(thread, index) == turn:
+                return row, parsed, index
+        raise OSError("turn unavailable")
+
+    def error_turns(self, thread, turn):
+        from antigravity_auto_resume.antigravity.passed import step_turn_id
+        from antigravity_auto_resume.antigravity.source import _step_slice
+        row, parsed, index = self._slice(thread, turn)
+        _, errors, _ = _step_slice(parsed, index)
+        return {step_turn_id(thread, error["step_index"]) for error in errors}
+
+    def status(self, thread, turn):
+        return self._status(*self._slice(thread, turn))
+
+    def _status(self, row, parsed, index):
+        from antigravity_auto_resume.antigravity import history
+        from antigravity_auto_resume.antigravity.source import _step_slice
+        turns, errors, later = _step_slice(parsed, index)
+        if later:
+            # Only the current slice has the summary's authoritative termination.
+            return None
+        active = (history.RUN_STATUS_RUNNING, history.RUN_STATUS_CANCELING, history.RUN_STATUS_BUSY)
+        if (row.get("status") in (*active, "RUNNING", "CANCELING", "BUSY", "CASCADE_RUN_STATUS_RUNNING",
+                                  "CASCADE_RUN_STATUS_CANCELING", "CASCADE_RUN_STATUS_BUSY")
+                or row.get("summary_status") in active
+                or row.get("not_fully_idle") or row.get("summary_not_fully_idle")
+                or row.get("background_task_count") or row.get("has_running_subagents")):
+            return "inProgress"
+        if not history.is_idle_status(row.get("status")) or row.get("summary_status") not in (None, history.RUN_STATUS_IDLE):
+            return None
+        reason = row.get("termination_reason")
+        if row.get("cut_off") or row.get("killed"):
+            return None  # Desktop can resume a cut-off task itself.
+        if reason == history.TERMINATION_USER_CANCELED:
+            return "interrupted"
+        if reason == history.TERMINATION_ERROR and errors:
+            return "failed"
+        if reason == history.TERMINATION_NO_TOOL_CALL and turns:
+            last = turns[-1]
+            if (last.get("type") == "PLANNER_RESPONSE" and last.get("status") == "DONE"
+                    and all(error["step_index"] < last["step_index"] for error in errors)):
+                return "completed"
+        return None
+
+    def pending_failure(self, thread, turn):
+        """A recoverable error may precede the engine's durable waiting record."""
+        latest = self.source.latest(thread)
+        return (latest is not None and latest.get("user_turn_id") == turn
+                and latest.get("category") is not None)
+
+
+def _cut_off(records, turn_id, parent, aliases=()):
     """Core's interruption of `turn_id` - or, failing that, the one whose parent is `parent` - the earliest detected
     (control/follow.py's rule)."""
-    found = [record for record in records if record.get("turn_id") == turn_id]
+    found = [record for record in records if record.get("turn_id") in {turn_id, *aliases}]
     if not found and parent is not None:
         found = [record for record in records if record.get("parent_interruption_id") == parent]
     found.sort(key=lambda record: (record.get("detected_at") or 0, record.get("interruption_id") or ""))
@@ -147,17 +220,32 @@ def _status_end(status) -> str:
             "interrupted": INTERRUPTED}.get(status, UNKNOWN)
 
 
-def end_of(task, records, status_of, latest_of=None) -> str:
+def _newer(thread, turn, latest_of):
+    """The conversation's newest turn where it is another than `turn`, else None. Antigravity says how the newest turn
+    ended and nothing of the turns before it, so a task somebody went on with ends where the conversation does."""
+    following = getattr(latest_of(thread), "turn_id", None) if latest_of is not None else None
+    return following if ids.is_uuid(following) and following != turn else None
+
+
+def end_of(task, records, status_of, latest_of=None, error_turns=None, pending_failure=None) -> str:
     """How the task `task` stands (ENDS): `records` core's interruptions of its conversation, `status_of(thread, turn)`
     a turn's status (None for no such turn; raising for unreadable), `latest_of(thread)` the conversation's newest turn
-    (codex/turns.Turn, None for none; raising for unreadable) - followed where the person continued the conversation
-    themselves (CONTINUED). Pure but for `status_of` and `latest_of`."""
+    (None for no turn; raising for unreadable) - followed where the person continued the conversation
+    themselves (CONTINUED, or a later turn of their own). Pure but for `status_of` and `latest_of`."""
     thread, turn, parent, seen = task["thread_id"], task["turn_id"], None, set()
     try:
         for _ in range(STEPS):
-            record = _cut_off(records, turn, parent)
+            aliases = error_turns(thread, turn) if error_turns is not None else ()
+            record = _cut_off(records, turn, parent, aliases)
             if record is None:
-                return _status_end(status_of(thread, turn))
+                end = _status_end(status_of(thread, turn))
+                following = _newer(thread, turn, latest_of) if end == UNKNOWN else None
+                if following is not None:
+                    turn, parent = following, None  # no cut-off here: the person simply went on with the conversation
+                    continue
+                if end == FAILED and pending_failure is not None and pending_failure(thread, turn):
+                    return RUNNING
+                return end
             key = record.get("interruption_id")
             if key in seen:
                 return UNKNOWN
@@ -165,19 +253,27 @@ def end_of(task, records, status_of, latest_of=None) -> str:
             state = record.get("state")
             if state in machine.WAITING or state not in machine.TERMINAL:
                 return RUNNING                       # waiting for its recovery, or on its way
-            if state in ("recovered", "resumed"):
+            if state in ("submission_unknown", "outcome_unverified"):
+                return UNKNOWN
+            if state in ("recovered", "resumed", "handed_over", "recovery_turn_failed") and (
+                    state in ("recovered", "resumed") or record.get("recovery_turn_id")):
                 following = record.get("recovery_turn_id")
                 if not ids.is_uuid(following):
                     return RUNNING
                 turn, parent = following, key
                 continue
-            if state in CONTINUED and latest_of is not None:
-                newest = latest_of(thread)
-                following = getattr(newest, "turn_id", None)
-                if ids.is_uuid(following) and following != turn:
-                    turn, parent = following, key   # the person's own turn after it is the task's continuation
-                    continue
-            return INTERRUPTED if status_of(thread, turn) == "interrupted" else FAILED
+            following = _newer(thread, turn, latest_of) if state in CONTINUED else None
+            if following is not None:
+                turn, parent = following, key       # the person's own turn after it is the task's continuation
+                continue
+            status = _status_end(status_of(thread, turn))
+            following = _newer(thread, turn, latest_of) if status == UNKNOWN else None
+            if following is not None:
+                turn, parent = following, None
+                continue
+            if status in (UNKNOWN, RUNNING):
+                return status
+            return INTERRUPTED if status == INTERRUPTED else FAILED
     except Exception:
         return UNKNOWN
     return UNKNOWN
@@ -197,18 +293,17 @@ def judge(ends, failed=False, interrupted=False) -> str:
 
 # ------------------------------------------------------------------------------ the capability's code
 def core_records(paths) -> list:
-    """Core's interruptions, every one, read as follow.py reads them; [] where core's state is not there yet. Raises
-    where it cannot be read."""
+    """Core's interruptions, every one, read as follow.py reads them; Raises where it cannot be read."""
     from antigravity_auto_resume.store import Store
     if not (Path(paths.state_dir) / "state.sqlite").is_file():
-        return []
+        raise OSError("recovery state unavailable")
     with Store(paths.state_dir) as store:
         return list(store.all_records())
 
 
 class PowerAfterTasks:
     """power_after_tasks' code: its answer at P21. `records` and `turns` are seams a test fills: core's interruptions
-    (`core_records`), and Codex's turn history (codex/turns.Turns of the home the watcher drives)."""
+    (`core_records`), and Antigravity's turn history."""
 
     def __init__(self, paths, *, records=None, turns=None):
         self.paths = paths
@@ -218,21 +313,21 @@ class PowerAfterTasks:
     def turns(self):
         if self._turns is not None:
             return self._turns
-        from ..codex import inuse
-        from ..codex.turns import Turns
-        return Turns(inuse.home(self.paths))
+        return Turns(self.paths)
 
     def stand(self, document):
         """[(task, its end)] for the list `document`, every task UNKNOWN where core's records cannot be read."""
         try:
             records = self._records()
+            turns = self.turns()
         except Exception:
             return [(task, UNKNOWN) for task in document["tasks"]]
-        turns = self.turns()
         found = []
         for task in document["tasks"]:
             own = [record for record in records if record.get("thread_id") == task["thread_id"]]
-            found.append((task, end_of(task, own, turns.status, getattr(turns, "latest", None))))
+            found.append((task, end_of(task, own, turns.status, getattr(turns, "latest", None),
+                                       getattr(turns, "error_turns", None),
+                                       getattr(turns, "pending_failure", None))))
         return found
 
     def power(self, facts):

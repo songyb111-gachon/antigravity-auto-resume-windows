@@ -191,7 +191,7 @@ class PowerActionMixin:
         finally:
             lock.__exit__(None, None, None)
 
-    def arm_power_action(self, choice, actor="dashboard", tasks=False) -> dict:
+    def arm_power_action(self, choice, actor="dashboard", tasks=False, prepare_tasks=None) -> dict:
         """Arm it as a person chose in the Dashboard - the only place it is armed - and return the view.
 
         A second arming replaces the first. It carries the usage-limit recoveries open now, and begins its
@@ -230,6 +230,9 @@ class PowerActionMixin:
             armed.update(carried=[], **{poweraction.TASKS_KEY: True})
 
         def change(why, document):
+            # Bind the selected tasks to this exact nonce while other power armings wait.
+            if tasks and prepare_tasks is not None and prepare_tasks(dict(armed)) is not True:
+                raise ControlError(FAILED % "the tasks could not be written", code="request_failed")
             kept = document if why == poweraction.READ_OK else poweraction.blank()
             return dict(kept, armed=armed, shown=None)
         return poweraction.view(self._power_change(change, now))

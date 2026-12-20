@@ -4,6 +4,7 @@
 # These are decision moments, not merely hooks that happen to run in the same tick.
 MOMENTS = {
     "crash_restart": frozenset({"watcher_ended"}),
+    "start_with_codex": frozenset({"watcher_start", "watcher_ended"}),
     "idle_update_check": frozenset({"idle"}),
     "push_notices": frozenset({"notice"}),
     "python_choice": frozenset({"watcher_start"}),
@@ -11,6 +12,9 @@ MOMENTS = {
     "early_reset": frozenset({"waiting", "send", "quota_read"}),
     "send_now": frozenset({"waiting", "send", "quota_read"}),
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
+    "wake_for_reset": frozenset({"waiting", "power"}),
+    # A chosen task stands by its conversation: waiting, sent and ended. Its countdown is told, and starts once nothing runs.
+    "power_after_tasks": frozenset({"waiting", "send", "power", "notice", "idle"}),
 }
 
 # (capability pair): (result, test class demonstrating the result).
@@ -23,6 +27,20 @@ PAIRS = {
     frozenset({"usage_meter", "send_now"}): ("COMPOSE", "DesktopSendNowTests"),
     frozenset({"usage_meter", "capacity_retry"}): ("COMPOSE", "DesktopCapacityTests"),
     frozenset({"send_now", "capacity_retry"}): ("COMPOSE", "DesktopCapacityTests"),
+    # The wake is for a reset's own time: no early look and no short retry sets one, and whatever sends takes it back.
+    frozenset({"wake_for_reset", "early_reset"}): ("COMPOSE", "WakeWithSendingTests"),
+    frozenset({"wake_for_reset", "send_now"}): ("COMPOSE", "WakeWithSendingTests"),
+    frozenset({"wake_for_reset", "capacity_retry"}): ("COMPOSE", "WakeWithSendingTests"),
+    # A task whose conversation waits or was just continued is running, whichever of them continues it.
+    frozenset({"power_after_tasks", "early_reset"}): ("COMPOSE", "PowerWithSendingTests"),
+    frozenset({"power_after_tasks", "send_now"}): ("COMPOSE", "PowerWithSendingTests"),
+    frozenset({"power_after_tasks", "capacity_retry"}): ("COMPOSE", "PowerWithSendingTests"),
+    frozenset({"wake_for_reset", "power_after_tasks"}): ("COMPOSE", "PcPairsTests"),
+    frozenset({"power_after_tasks", "push_notices"}): ("COMPOSE", "PcPairsTests"),
+    frozenset({"power_after_tasks", "idle_update_check"}): ("COMPOSE", "PcPairsTests"),
+    # Antigravity starts the watcher, and the supervisor starts it again after a crash: one watcher either way.
+    frozenset({"start_with_codex", "crash_restart"}): ("COMPOSE", "PcPairsTests"),
+    frozenset({"start_with_codex", "python_choice"}): ("COMPOSE", "PcPairsTests"),
 }
 
 PAIR_CARD_KEYS = {

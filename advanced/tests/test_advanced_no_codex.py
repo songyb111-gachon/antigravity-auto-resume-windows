@@ -81,8 +81,11 @@ def exercise(root, plant=False):
     (installation / "runtime").mkdir(parents=True)
     (installation / "runtime" / "python.exe").touch()
     offered = registry.offered_registry(installation)
-    assert set(offered.ids) == {"crash_restart", "push_notices", "python_choice", "idle_update_check", "usage_meter", "early_reset",
-                                "send_now", "capacity_retry"}, offered.ids
+    assert set(offered.ids) == {
+        "crash_restart", "push_notices", "python_choice", "idle_update_check",
+        "usage_meter", "early_reset", "send_now", "capacity_retry",
+        "start_with_codex", "wake_for_reset", "power_after_tasks",
+    }, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
     with ExitStack() as stack:
@@ -104,6 +107,12 @@ def exercise(root, plant=False):
                                    actor="dashboard", keep_on=True)
             assert result["done"], result
         assert set(rt.states(fresh=True).values()) == {"armed"}
+        from antigravity_auto_resume_advanced.engine import powertasks, wake
+        from antigravity_auto_resume_advanced.win import waketimer
+        stack.enter_context(patch.object(waketimer, "WakeTimer", side_effect=AssertionError("real wake timer")))
+        assert made.start_route({"in_job": False}) is not DEFER
+        assert made.power({"nonce": "fedcba9876543210"})["tasks"] == "unknown"
+        assert made.surface(Surface.BRIDGE, {"command": "advanced-power-tasks", "argument": {}})["running"] == []
         crash = rt._code_of(offered.get("crash_restart"))
         crash._stop = Stop()
         assert made.supervise({"phase": "start"}) == Alternative.SUPERVISE
@@ -162,7 +171,7 @@ def exercise(root, plant=False):
         assert made.surface(Surface.BRIDGE, {"command": "advanced-python", "argument": {}})["done"]
         assert card.view(rt, secrets=Secrets())["done"]
         for surface in (Surface.STATUS, Surface.TRAY, Surface.DIAGNOSTICS):
-            assert made.surface(surface, {})["on"] == len(offered)
+            assert made.surface(surface, {})["on"] == len(offered.ids)
         listing = made.surface(Surface.BRIDGE, {"command": "advanced-list", "argument": {}})
         assert {row["id"] for row in listing["capabilities"]} == set(offered.ids)
         assert made.surface(Surface.MCP, {"request": "tools"})["tools"]

@@ -559,9 +559,9 @@ class Arming:
 
         v0.6.20: so does core's power action armed for tasks a person picked (control/powertasks.follow) - turned off,
         and its list gone, at every way power_after_tasks goes off, so nothing waits on an answer that never comes."""
+        self._power_tasks_follow()
         if self._desktop:
             return
-        self._power_tasks_follow()
         from .control import hookplugin
         try:
             from .codex import inuse

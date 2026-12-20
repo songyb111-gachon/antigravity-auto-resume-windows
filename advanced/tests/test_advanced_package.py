@@ -233,7 +233,7 @@ class SkillTests(unittest.TestCase):
             expected = set(offered_registry(Path(home)).ids)
         text = SKILL.read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"^- \*\*[^\n]+?\*\* \(`([a-z_]+)`\)", text, re.M)), expected)
-        self.assertNotRegex(text, r"(?i)codex|app server|WMI|goals")
+        self.assertNotRegex(text.replace("`start_with_codex`", ""), r"(?i)codex|app server|WMI|goals")
 
     def test_it_tells_the_model_never_to_turn_a_capability_on(self):
         text = SKILL.read_text(encoding="utf-8")
