@@ -229,8 +229,11 @@ class JobTests(unittest.TestCase):
                     self.assertEqual([name for name in names if not name or "codex" in name.lower()], [])
 
     def test_a_picture_of_what_is_not_offered_is_a_proof_only_and_leaves_the_manifest(self):
-        """Fails with the report's picture drawn into docs/images, where it showed a card nobody can open here."""
-        self.assertEqual([each.name for each in shots_made.SHOTS if not shots_made.published(each)], ["P5"])
+        """Fails with such a picture drawn into docs/images, where it would show a card nobody can open here. Every
+        picture is of something offered today, so the report's stands in, drawn from the list that offers more."""
+        self.assertEqual([each.name for each in shots_made.SHOTS if not shots_made.published(each)], [])
+        every = tuple(each._replace(variant="base") if each.name == "P5" else each for each in shots_made.SHOTS)
+        self.enterContext(mock.patch.object(shots_made, "SHOTS", every))
         with mock.patch.object(shots_made, "make", side_effect=AssertionError("drawn")):
             with self.assertRaisesRegex(SystemExit, "with --out only.*P5"):
                 shots_made.main(["P5", "P8"])

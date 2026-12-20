@@ -3,11 +3,20 @@
 
 # These are decision moments, not merely hooks that happen to run in the same tick.
 MOMENTS = {
+    # What another program or the paired chat asks for is core's own control call, as the Dashboard makes it: a cancel, a
+    # held recovery let go on. The readers (the status server, the shared folder) decide nothing.
+    "local_api": frozenset({"resident"}),
+    "local_api_actions": frozenset({"resident", "waiting"}),
+    "local_api_lan": frozenset({"resident"}),
+    "telegram_remote": frozenset({"resident", "waiting", "bot"}),
+    "telegram_continue": frozenset({"waiting"}),
+    "fleet_view": frozenset({"shared_folder"}),
+    "compat_report": frozenset({"report"}),
     "other_sessions": frozenset({"failure", "waiting", "send", "quota_read", "power", "notice", "idle"}),
     "crash_restart": frozenset({"watcher_ended"}),
     "start_with_codex": frozenset({"watcher_start", "watcher_ended"}),
     "idle_update_check": frozenset({"idle"}),
-    "push_notices": frozenset({"notice"}),
+    "push_notices": frozenset({"notice", "bot"}),
     "python_choice": frozenset({"watcher_start"}),
     "usage_meter": frozenset({"near_limit", "quota_read"}),
     "usage_pause": frozenset({"near_limit", "quota_read", "waiting", "send"}),
@@ -82,6 +91,23 @@ PAIRS = {
     # Antigravity starts the watcher, and the supervisor starts it again after a crash: one watcher either way.
     frozenset({"start_with_codex", "crash_restart"}): ("COMPOSE", "PcPairsTests"),
     frozenset({"start_with_codex", "python_choice"}): ("COMPOSE", "PcPairsTests"),
+    # A cancel or a release asked for from outside this PC is core's control call: every one of these sees the recovery it
+    # would see cancelled or let go on in the Dashboard, and nothing is sent before its time.
+    **{frozenset({remote, capability}): ("COMPOSE", "PcPairsTests")
+       for remote in ("local_api_actions", "telegram_remote", "telegram_continue")
+       for capability in ("other_sessions", "usage_pause", "early_reset", "send_now", "capacity_retry", "prompt_queue",
+                          "reset_message", "wake_for_reset", "power_after_tasks")},
+    frozenset({"local_api_actions", "telegram_remote"}): ("COMPOSE", "PcPairsTests"),
+    frozenset({"local_api_actions", "telegram_continue"}): ("COMPOSE", "PcPairsTests"),
+    frozenset({"telegram_remote", "telegram_continue"}): ("COMPOSE", "ContinueTests"),
+    # One bot for the notices and the commands: while a pairing runs, no command is read.
+    frozenset({"push_notices", "telegram_remote"}): ("COMPOSE", "PairingTests"),
+    # One process serves both the status server and the bot, started once.
+    frozenset({"local_api", "telegram_remote"}): ("COMPOSE", "BothResidentsTests"),
+    frozenset({"local_api_lan", "telegram_remote"}): ("COMPOSE", "OfferedRemoteTests"),
+    frozenset({"local_api", "local_api_actions"}): ("COMPOSE", "OfferedRemoteTests"),
+    frozenset({"local_api", "local_api_lan"}): ("COMPOSE", "OfferedRemoteTests"),
+    frozenset({"local_api_actions", "local_api_lan"}): ("COMPOSE", "OfferedRemoteTests"),
 }
 
 PAIR_CARD_KEYS = {

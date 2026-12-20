@@ -1445,7 +1445,8 @@ class WatcherProbeTests(unittest.TestCase):
                 "with Mutex(%r, timeout=0):\n"
                 "    print('held', flush=True)\n"
                 "    time.sleep(60)\n" % (SRC, str(self.paths.state_dir)))
-        process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
+        process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, encoding="utf-8", errors="replace",
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             self.assertEqual(process.stdout.readline().strip(), "held")
             yield
@@ -1496,7 +1497,7 @@ class BridgeImportTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-c", self.PROGRAM, SRC,
                                      "--home", str(Path(temporary) / "home")] + list(argv),
                                     input=stdin, capture_output=True, text=True, encoding="utf-8",
-                                    env=environment, timeout=60)
+                                    env=environment, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = result.stdout.splitlines()
         self.assertTrue(lines and lines[-1].startswith("MODULES "), result.stdout)

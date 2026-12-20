@@ -85,6 +85,7 @@ def exercise(root, plant=False):
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
         "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
         "prompt_queue", "reset_message", "start_with_codex", "wake_for_reset", "power_after_tasks", "other_sessions",
+        "local_api", "local_api_actions", "local_api_lan", "telegram_remote", "telegram_continue", "fleet_view", "compat_report",
     }, offered.ids
     paths = config.Paths(installation)
     paths.ensure()
@@ -126,6 +127,11 @@ def exercise(root, plant=False):
         assert made.supervise({"phase": "ended", "exit_code": 1, "clean": False}) == Alternative.RESTART
         pushed = rt._code_of(offered.get("push_notices"))
         pushed._paused = lambda paths: False
+        for name in ("local_api", "telegram_remote"):
+            definition = offered.get(name)
+            if definition is not None:
+                resident_code = rt._code_of(definition)
+                resident_code._running = lambda paths: True
         started = []
         pushed._launch = lambda paths, now: started.append(now)
         result = rt.arming.set_option("push_notices", "ntfy", 1,
@@ -211,6 +217,12 @@ def exercise(root, plant=False):
                                 paused=lambda paths: False, secrets=Secrets()) == courier.EXIT_DONE
             assert make.call_count == 1
         assert courier.check() == courier.EXIT_DONE
+        from antigravity_auto_resume_advanced.control import remote
+        assert remote.api_view(rt, secrets=Secrets(), running=lambda rt: False, watcher=lambda rt: False)["done"]
+        assert remote.pair_state(rt, secrets=Secrets(), running=lambda rt: False, watcher=lambda rt: False)["done"]
+        from antigravity_auto_resume_advanced.control import fleet
+        assert fleet.view(rt)["done"]
+        assert rt.action(offered.get("compat_report")).paths == paths
         with patch.object(job, "_kernel", return_value="job") as kernel:
             assert launch._kernel() == "job"
             kernel.assert_called_once()

@@ -70,6 +70,12 @@ class PcPairsTests(ac.AdvancedCase):
         push = self.code("push_notices")
         push._paused = lambda paths: False
         self.pushed = []
+        self.residents = []
+        for name in ("local_api", "telegram_remote"):
+            if offered.get(name) is not None:
+                code = self.code(name)
+                code._running = lambda paths: False
+                code._launch = lambda paths: self.residents.append(paths) or True
         push._launch = lambda paths, now: self.pushed.append(now)
         self.checks = []
         update = self.code("idle_update_check")
@@ -87,6 +93,46 @@ class PcPairsTests(ac.AdvancedCase):
 
     def code(self, name):
         return self.rt._code_of(self.rt.registry.get(name))
+
+    def test_what_is_asked_from_outside_acts_on_the_recovery_the_others_wait_with(self):
+        """Every offered capability on: the paired chat's /continue lets the held recovery go on without moving its reset,
+        and the status server's cancel takes it away for all of them. Nothing is sent by either."""
+        from antigravity_auto_resume_advanced.control import remote
+        from antigravity_auto_resume_advanced.courier import api, telegram
+        from test_advanced_telegram import BOT_INK, CHAT, Bot, Secrets
+        self.sim.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 0, "status": "RUNNING",
+             "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro", "content": "work"}])
+        self.summary(history.RUN_STATUS_RUNNING, None)
+        self.sim.append_step(CONV_GEMINI, {"type": "ERROR_MESSAGE", "status": "ERROR", "error": "quota",
+                                           "created_at": _iso(BASE_TIME)})
+        self.summary(history.RUN_STATUS_IDLE, history.TERMINATION_ERROR)
+        self.engine.tick()
+        self.assertIsNotNone(self.timer.due, "the PC wakes for this reset")
+        layer = Control(self.paths, plug=self.plugged)
+        listed = remote.pending(layer)
+        self.assertEqual([row["task"] for row in listed["pending"]], ["task 1"])
+        self.assertEqual(len(self.residents), 1, "one process for the server and the bot")
+        row, = self.store.pending()
+        with self.store._transaction() as db:
+            db.execute("UPDATE interruptions SET hold='ask' WHERE interruption_id=?", (row["interruption_id"],))
+        bot = Bot([{"update_id": 1, "message": {"chat": {"id": CHAT}, "date": int(self.now), "text": "/continue task 1"}}])
+        poller = telegram.Poller(self.rt, layer=layer, opener=bot, locale="en", clock=lambda: self.now,
+                                 secrets=Secrets(telegram_token=BOT_INK, telegram_chat=str(CHAT)))
+        poller.identity, poller.listed = ((BOT_INK, CHAT), None), listed["snapshot"]
+        poller.once()
+        self.assertIn("goes on", bot.answers[0]["text"])
+        kept = self.store.get(row["interruption_id"])
+        self.assertIsNone(kept["hold"])
+        self.assertEqual((kept["state"], kept["reset_at"]), (row["state"], row["reset_at"]))
+        self.engine.tick()
+        self.assertEqual(self.backend.sent, [])
+        service = api.Service(self.rt, 0, False, layer=layer, clock=lambda: self.now)
+        service.cancel("task 1", remote.pending(layer)["snapshot"])
+        self.engine.tick()
+        self.assertEqual(self.store.pending(), [])
+        self.assertIsNone(self.timer.due, "no wake is left for a recovery cancelled from outside")
+        self.assertEqual(self.backend.sent, [])
 
     def summary(self, status, termination):
         db = paths.summaries_db(self.sim.home)
