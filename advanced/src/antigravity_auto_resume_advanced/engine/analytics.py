@@ -40,12 +40,12 @@ def pace(samples, row, now) -> dict:
     if not row.get("read_at") or type(reset) is not int or reset <= now:
         return found
     start = now - PACE_SECONDS
-    if type(reset) is int and type(row.get("minutes")) is int:
+    if type(row.get("minutes")) is int:
         start = max(start, reset - row["minutes"] * 60)          # this window's samples alone, after its last reset
     points = sorted((sample["at"], float(sample["used_percent"])) for sample in samples
                     if sample.get("bucket") == row.get("bucket") and sample.get("minutes") == row.get("minutes")
                     and start <= sample.get("at", 0) <= now
-                    and (reset is None or sample.get("reset_at") == reset))
+                    and sample.get("reset_at") == reset)
     if points and isinstance(used, (int, float)):
         found["change_hour"] = round(float(used) - points[0][1], 1)
     if len(points) < PACE_SAMPLES or points[-1][0] - points[0][0] < PACE_SPAN:
@@ -61,7 +61,7 @@ def pace(samples, row, now) -> dict:
     if slope <= 0 or not isinstance(used, (int, float)):
         return found
     eta = now + max(0.0, 100.0 - float(used)) / slope
-    if type(reset) is int and eta >= reset:
+    if eta >= reset:
         return found                                              # full only after it resets: no estimate
     found["eta"] = int(eta)
     return found
