@@ -960,6 +960,20 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 history.read_conversation_steps(Path(tmp) / ".gemini" / "oauth_cache", CONV_GEMINI)
 
+    def test_a_conversation_without_a_folder_has_no_project(self):
+        """Antigravity writes its folders as a list: an empty one was taken for a folder named "[]"."""
+        from antigravity_auto_resume.antigravity.source import _first_workspace_path
+        for empty in ("[]", " [ ] ", "", None, [], '[""]'):
+            with self.subTest(empty=empty):
+                self.assertFalse(_first_workspace_path(empty))
+        self.assertEqual(_first_workspace_path('[7, "file:///C:/work/one", "file:///C:/work/two"]'), str(Path("C:/work/one")))
+        self.assertEqual(_first_workspace_path("file:///C:/work/one,file:///C:/work/two"), str(Path("C:/work/one")))
+        home = SyntheticDesktopHome(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        home.add_conversation(CONV_GEMINI, title="No folder", workspace_uris="[]")
+        source = AntigravitySource(home.home)
+        self.assertEqual(source.identity(CONV_GEMINI), {"name": "No folder", "project": None})
+        self.assertIsNone(source.project_key(CONV_GEMINI))
+
     def test_labels_are_one_line_of_at_most_72_characters(self):
         """B8 and D6: Antigravity's own title and the workspace folder's name, cut to 72 with the ellipsis counted."""
         with tempfile.TemporaryDirectory() as tmp:
