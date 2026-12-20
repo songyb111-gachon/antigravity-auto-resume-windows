@@ -120,7 +120,7 @@ class Relay:
                 return
             self.protocol.atomic_json(path, {
                 "format": self.protocol.BEAT_FORMAT, "pid": os.getpid(), "started_at": self.started,
-                "last_beat_at": time.time(), "version": version,
+                "last_beat_at": time.time(), "version": version, "takes": list(self.protocol.TAKES),
             })
         except OSError:
             # A reader can briefly hold the file open on Windows. The next beat is independent.

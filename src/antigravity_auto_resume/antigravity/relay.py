@@ -23,6 +23,10 @@ from .history import conversation_is_idle
 REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v2"
 RESULT_FORMAT = "antigravity-auto-resume-relay-result-v2"
 BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v2"
+# What this version's relay takes beside a recovery, as its heartbeat says. One started before an update goes on running
+# until Antigravity is restarted, says nothing of it, and refuses what it does not know.
+TAKES_RECORDS = "record_claim"
+TAKES = (TAKES_RECORDS,)
 ENV_RELAY_EDITION = "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"
 ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")
@@ -182,6 +186,16 @@ def relay_status(*, home: Path | str | None = None) -> tuple[str, tuple[int, int
             and started <= last_beat <= time.time() <= last_beat + STALE_AFTER):
         return "on", (pid, started)
     return "stale", None
+
+
+def relay_takes(what: str, *, home: Path | str | None = None) -> bool:
+    """Whether the relay that runs now says it takes `what` (TAKES)."""
+    state, identity = relay_status(home=home)
+    if state != "on":
+        return False
+    row = read_json(relay_directory(relay_root(home)) / "heartbeat.json")
+    takes = row.get("takes")
+    return (row.get("pid"), row.get("started_at")) == identity and isinstance(takes, list) and what in takes
 
 
 def relay_state(*, home: Path | str | None = None) -> str:

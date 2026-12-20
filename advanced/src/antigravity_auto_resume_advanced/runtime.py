@@ -1402,7 +1402,7 @@ class Runtime:
             answer = self.ledger.claim(connection, record, now, acted, verified=frozenset(vouched & carrying),
                                        unvouched=bool(vouched - carrying))
         except Exception:
-            if acted or (self._desktop and self.registry.at(Point.RECORDS)):
+            if acted:
                 return Alternative.HOLD
             raise
         if Point.TEXT in carried and answer is not Alternative.HOLD:

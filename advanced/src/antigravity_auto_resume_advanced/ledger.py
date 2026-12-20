@@ -266,20 +266,20 @@ class ClaimLedger:
         if not ids.is_interruption_id(key) or ids.short_marker(key) != record.get("marker"):
             return Alternative.HOLD
         row = connection.execute(
-            "SELECT c.capability, c.thread_id, c.state, c.claimed_at, k.binding, k.relay_at, a.state, a.since "
+            "SELECT c.capability, c.thread_id, c.state, c.claimed_at, k.binding, k.relay_at, a.state, a.since, c.withdraw "
             "FROM {s}.records c JOIN {s}.relay_claims k ON c.record_id=k.record_id "
             "JOIN {s}.arming a ON c.capability=a.capability WHERE c.record_id=?".format(s=ATTACHED),
             (key,)).fetchone()
         if row is None:
             return Alternative.HOLD
-        capability, thread, state, claimed, binding, relayed, armed, since = row
+        capability, thread, state, claimed, binding, relayed, armed, since, withdrawn = row
         definition = self.registry.get(capability)
         if (definition is None or Point.RECORDS not in definition.points or thread != record.get("thread_id")
                 or state != RecordState.IN_FLIGHT or claimed != record.get("claimed_at")
-                or binding != record.get("relay_binding") or relayed is not None
+                or binding != record.get("relay_binding") or relayed is not None or withdrawn
                 or armed != ArmingState.ARMED or claimed is None or since is None or since > claimed):
             return Alternative.HOLD
-        # A claim not yet published, or one cancelled after publication, must not launch.
+        # A claim not yet published, or one whose message is no longer to go, must not launch.
         if capability == "prompt_queue":
             table, pending = "prompts", "ready"
         elif capability == "reset_message":

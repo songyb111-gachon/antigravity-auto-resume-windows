@@ -124,6 +124,8 @@ ENGINE_TO_BACKEND = {"app_identity", "delete_queue", "holder", "loaded", "send",
                      # v0.1.2: `agy usage`'s own reading with its age, without a stop's reset beside it - for a look the
                      # edition's plug asks for before that reset (engine/livequota.py), with getattr and a default.
                      "live_quota",
+                     # v0.1.2: whether the relay that runs takes a record of the plug's (engine/recordchannel.py), with getattr.
+                     "takes_records",
                      # 2026-12-12: what Antigravity's relay backend declares of itself - that its send is bound to the
                      # app identity the engine re-checked (engine/dispatch.py), and that an uncertain send is never a
                      # resend candidate (engine/resend.py) - read with getattr and a default, never set.

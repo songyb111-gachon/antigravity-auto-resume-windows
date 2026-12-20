@@ -43,6 +43,10 @@ class AntigravityBackend:
         state = relay.relay_state(home=self.product_home)
         return {"available": state == "on", "state": state, "reason": None if state == "on" else f"relay_{state}"}
 
+    def takes_records(self) -> bool:
+        """Whether the relay that runs takes a message of the edition's own: one from before an update refuses each."""
+        return relay.relay_takes(relay.TAKES_RECORDS, home=self.product_home)
+
     def engine_checks(self) -> dict:
         """The heartbeat establishes relay availability, with no desktop version probe."""
         interface = self.check_interface()

@@ -814,6 +814,28 @@ class AntigravitySource:
                        else _is_int(last_user) and last_user in (-1, 0))
         return _is_int(step_count) and step_count >= len(parsed["turns"]) and user_agrees
 
+    def _last_error_told(self, thread: str, parsed: dict, classify, summary) -> bool:
+        """Whether the conversation's newest error, where no recovery comes of it, is known for what it is: none at all,
+        one its conversation went on after, or one of a kind that is no usage limit. One that cannot be read, dated or
+        named may be a limit whose reset is still ahead, so it lets no message pass."""
+        latest = None
+        if classify is errors.classify_error:
+            try:
+                steps, latest = history.read_error_steps_with_latest(self.home, thread, newest_only=True)
+            except (OSError, sqlite3.Error, RuntimeError):
+                return False
+        else:
+            steps = sorted(parsed["errors"], key=lambda item: item.get("step_index") or 0)[-1:]
+        if not steps:
+            return True
+        _, why, meta = passed.evaluate_error_step(
+            thread, steps[0], parsed, summary, classify, latest_turn_step_index=latest)
+        if not meta.get("valid"):
+            return False
+        return bool(meta["later"]) or (
+            why is not None and why[0] == skips.NOT_RECOVERED
+            and meta["category"] not in (None, failures.UNKNOWN, failures.USAGE_LIMIT))
+
     def message_claim_binding(self, thread: str, marker: str, words: str, home_key: str, now: float):
         """Content-free binding for an ordinary message into a fully idle conversation.
 
@@ -832,7 +854,10 @@ class AntigravitySource:
         users = [step["idx"] for step in steps if step["step_type"] == 14]
         if users != [step["step_index"] for step in parsed["user_inputs"]]:
             return None
-        failure = self._failure_record_for(thread, parsed, self._effective_classifier(None), summary)
+        classify = self._effective_classifier(None)
+        failure = self._failure_record_for(thread, parsed, classify, summary)
+        if failure is None and not self._last_error_told(thread, parsed, classify, summary):
+            return None
         if failure is not None and failure.get("category") == failures.USAGE_LIMIT:
             reset = failure.get("reset_at")
             if reset is None or reset > now or failure.get("blocked_pool") != pool:

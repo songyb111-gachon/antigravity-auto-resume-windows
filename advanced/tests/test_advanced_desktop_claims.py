@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from antigravity_auto_resume import config, edition
-from antigravity_auto_resume.antigravity import AntigravitySource, paths, relay
+from antigravity_auto_resume.antigravity import AntigravitySource, paths, relay, transport
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.plug import Point, guard
 from antigravity_auto_resume.store import Store
@@ -53,7 +53,7 @@ class DesktopClaimTests(unittest.TestCase):
         self.marker = ids.short_marker(self.key)
         self.words = "Please review the sample."
         self.text = self.words + "\n\n" + self.marker
-        prompt = self.state.add_prompt(CONVERSATION, self.words, "after_turn", now=self.now)
+        self.prompt = prompt = self.state.add_prompt(CONVERSATION, self.words, "after_turn", now=self.now)
         self.state.add_record(self.key, "prompt_queue", CONVERSATION, at=self.now)
         self.state.change_prompt(prompt, state="ready", record_id=self.key)
         self.source = AntigravitySource(fixture.desktop)
@@ -180,11 +180,98 @@ class DesktopClaimTests(unittest.TestCase):
             engine._watch_record(record)
             told.assert_not_called()
 
+    def test_a_message_cancelled_after_publication_never_goes(self):
+        self.claim()
+        self.state.change_prompt(self.prompt, sent_at=self.now)
+        self.assertEqual(self.state.cancel_prompt(self.prompt, at=self.now), "withdrawing")
+        self.assertEqual(self.send(), "refused:consent")
+        self.assertEqual(self.fixture.calls(), [])
+
+    def test_a_damaged_file_of_the_edition_never_holds_a_standard_recovery(self):
+        key = self.core_row()
+        self.state.close()
+        path = self.state.path
+        for beside in path.parent.glob(path.name + "-*"):
+            beside.unlink()
+        path.write_bytes(b"not a database" * 100)
+        self.assertTrue(self.store.reserve(key, self.now, ledger=self.plug))
+
+    def test_a_locked_file_of_the_edition_never_keeps_the_store_from_being_written(self):
+        self.claim()                                         # the claim attached the edition's file, and it stays
+        store = self.store._connection
+        store.execute("PRAGMA busy_timeout=20")
+        self.assertIn("advanced", [row[1] for row in store.execute("PRAGMA database_list")])
+        with closing(sqlite3.connect(self.state.path, isolation_level=None)) as other:
+            other.execute("BEGIN IMMEDIATE")
+            self.store.set_enabled(False, self.now + 1)
+            self.store.set_enabled(True, self.now + 2)
+            other.execute("ROLLBACK")
+        self.assertTrue(self.store.settings()["enabled"])
+
+    def try_record(self):
+        """The engine's look at the waiting record with the real relay protocol, its one dispatch watched."""
+        backend = transport.AntigravityBackend(self.fixture.desktop, product_home=self.paths.home)
+        engine = Engine(self.store, self.source, backend, clock=lambda: self.now, home_key=self.home_key)
+        snapshot = {"available": True, "ai_credits_safe": True,
+                    "pools": {"gemini": {"available": True, "reason": "live_reading"}}}
+        record = dict(self.record, purpose="message", ordinal=None, state="waiting", sent_at=None)
+        with (patch.object(backend, "app_identity", return_value="app"),
+              patch.object(backend, "loaded", return_value="loaded"),
+              patch.object(backend, "usage", return_value=snapshot),
+              patch.object(engine, "dispatch") as dispatch, patch.object(engine, "_record_waits") as waits):
+            engine._try_record(record)
+        return dispatch.call_count, [call.args[1:] for call in waits.call_args_list]
+
+    def test_a_relay_from_before_an_update_is_never_asked_to_send_an_own_message(self):
+        beat = relay.relay_directory(relay.relay_root(self.paths.home)) / "heartbeat.json"
+        self.sidecar.beat(config.version())
+        self.assertEqual(self.try_record(), (1, []))
+        old = relay.read_json(beat)
+        old.pop("takes")
+        relay.atomic_json(beat, old)                         # what 0.1.0 and 0.1.1 write, and go on writing
+        self.assertEqual(relay.relay_state(home=self.paths.home), "on")
+        self.assertEqual(self.try_record(), (0, [("thread_available", "app_server_unmatched")]))
+        self.assertEqual(self.state.records_on(CONVERSATION)[0]["state"], "waiting")
+
     def test_pause_after_publication_refuses(self):
         self.claim()
         self.store.set_enabled(False, self.now + 1)
         self.assertEqual(self.send(), "refused:consent")
         self.assertEqual(self.fixture.calls(), [])
+
+
+class LastErrorTests(unittest.TestCase):
+    """What an idle conversation stopped at decides whether a person's message may go there."""
+
+    def binding(self, stop, now=None):
+        fixture = relay_tests.RelayTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        fake = SimpleNamespace(home=fixture.desktop, summaries=[])
+        quota_tests.QuotaHistoryTests._seed(fake, CONVERSATION, stop=stop)
+        log = paths.transcript_full_path(fixture.desktop, CONVERSATION)
+        earlier = {"type": "PLANNER_RESPONSE", "step_index": 33, "status": "DONE", "created_at": quota_tests.USER_TIME,
+                   "model": "gemini-example"}
+        log.write_text(json.dumps(earlier) + "\n" + log.read_text(encoding="utf-8"), encoding="utf-8")
+        return AntigravitySource(fixture.desktop).message_claim_binding(
+            CONVERSATION, "marker", "words", paths.record_home_key(fixture.desktop),
+            quota_tests.RESET_EPOCH - 60 if now is None else now)
+
+    def test_no_message_passes_an_error_that_cannot_be_told(self):
+        told = {"read as no error": None, "at capacity": engine_tests._step(reason="MODEL_CAPACITY_EXHAUSTED"),
+                "a model that is not there": engine_tests._step(reason="MODEL_NOT_FOUND", code=404)}
+        for name, stop in told.items():
+            with self.subTest(name):
+                self.assertIsNotNone(self.binding(stop))
+        for name, stop in {"unreadable": b"\xff\xff\xff", "empty": b"",
+                           "a reason nobody has seen": engine_tests._step(reason="SOMETHING_NEW", code=418)}.items():
+            with self.subTest(name):
+                self.assertIsNone(self.binding(stop))
+
+    def test_a_usage_limit_holds_until_its_reset(self):
+        stop = engine_tests._stop()
+        self.assertIsNone(self.binding(stop))
+        self.assertIsNotNone(self.binding(stop, now=quota_tests.RESET_EPOCH + 1))
 
 
 class NoOwnRecordsTests(unittest.TestCase):

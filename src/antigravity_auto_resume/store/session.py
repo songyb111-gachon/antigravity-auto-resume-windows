@@ -160,7 +160,7 @@ class SessionMixin:
             raise StoreError("Store is closed")
         connection = self._connection
         try:
-            connection.execute(statement)
+            self._begin_without_the_ledgers(connection, statement)
             yield connection
             connection.execute("COMMIT")
         except Exception as exc:
@@ -169,6 +169,23 @@ class SessionMixin:
             if isinstance(exc, sqlite3.Error):
                 raise StoreError("State transaction failed") from exc
             raise
+
+    @staticmethod
+    def _begin_without_the_ledgers(connection, statement) -> None:
+        """Begin; and where that fails with a ledger's own file attached (P11), begin once more without it.
+
+        A file a claim attached stays, and every write transaction takes its lock too. One that is locked, damaged or
+        gone must not keep this store from being written: it is let go, and the next claim attaches it again if it can
+        be read by then."""
+        try:
+            connection.execute(statement)
+        except sqlite3.Error:
+            attached = [row[1] for row in connection.execute("PRAGMA database_list") if row[1] not in ("main", "temp")]
+            if not attached or connection.in_transaction:
+                raise
+            for name in attached:
+                connection.execute('DETACH DATABASE "%s"' % name.replace('"', '""'))
+            connection.execute(statement)
 
     def _row(self, connection, interruption_id) -> dict | None:
         value = connection.execute(self._record_sql + " WHERE interruption_id=?", (interruption_id,)).fetchone()

@@ -508,9 +508,12 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(relay.relay_state(home=self.home), "on")
         path = self.root / "heartbeat.json"
         row = relay.read_json(path)
-        self.assertEqual(set(row), {"format", "pid", "started_at", "last_beat_at", "version"})
+        self.assertEqual(set(row), {"format", "pid", "started_at", "last_beat_at", "version", "takes"})
+        self.assertTrue(relay.relay_takes(relay.TAKES_RECORDS, home=self.home))
+        self.assertFalse(relay.relay_takes("anything else", home=self.home))
         with patch.object(relay.time, "time", return_value=row["last_beat_at"] + relay.STALE_AFTER + 1):
             self.assertEqual(relay.relay_state(home=self.home), "stale")
+            self.assertFalse(relay.relay_takes(relay.TAKES_RECORDS, home=self.home), "a relay that ended takes nothing")
         relay.atomic_json(path, {**row, "format": "other"})
         self.assertEqual(relay.relay_state(home=self.home), "stale")
 

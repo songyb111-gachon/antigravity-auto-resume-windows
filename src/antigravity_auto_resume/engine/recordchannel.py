@@ -41,6 +41,12 @@ class RecordChannelMixin:
         except Exception:
             return False
 
+    def _relay_takes_it(self) -> bool:
+        """Whether the backend's running relay takes a record of the plug's at all. Asked before the claim: one started
+        before an update refuses every such message until the app is restarted, and nothing is spent on it."""
+        takes = getattr(self.backend, "takes_records", None)
+        return takes is None or takes() is True
+
     def _bound_record(self, record, now):
         """The desktop adapter binds its own records to the exact idle conversation and model."""
         bind = getattr(self.source, "message_claim_binding", None)

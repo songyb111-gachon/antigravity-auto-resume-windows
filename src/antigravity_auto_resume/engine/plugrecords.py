@@ -209,6 +209,8 @@ class PlugRecordsMixin:
             return self._record_waits(record, "no_newer_user_work", "user_input_queued")
         if self.offline():
             return self._record_waits(record, "usage", power.OFFLINE)
+        if not self._relay_takes_it():
+            return self._record_waits(record, "thread_available", "app_server_unmatched")
         bound = self._bound_record(record, now)
         if bound is None:
             return self._record_waits(record, "identity", "projection_stale")
