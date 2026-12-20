@@ -174,28 +174,31 @@ Antigravity's sign-in is ever read, copied or kept, and no token Antigravity hol
 
 ## Its capabilities, and where each stands
 
-Every "where it stands" line below is provisional until the capability has been judged again for Antigravity.
-
 The advanced edition is built from the fifty-two capabilities below; one of them, *Run on another
-Python version*, only an installed copy has. None of them is offered in the first release. Each section says in a
+Python version*, only an installed copy has. The releases so far offer none of them. Each section says in a
 few words what the capability does, then where it stands for Antigravity:
 
+- **Offered** - built for Antigravity; it comes with the advanced edition's first release, v0.1.2, off until you
+  turn it on;
+- **Being built** - its route was measured, and it is on the way;
 - **Being judged again** - it does not rest on how the agent tool behaves (the watcher, this PC,
   notices, your own messages), so it may come back much as it was, once it is judged again;
 - **Waits for a measurement** - it rests on something Antigravity has to be seen to do first, and
   nothing of it is built until that is measured (a failed measurement narrows its route, and is said
   here);
-- **Not carried over** - it conflicts with a rule this product keeps for Antigravity, or it is not
-  needed, because the standard edition already does it.
+- **Not carried over** - it is not needed, because the standard edition already does it.
+
+Capabilities that are on at the same time work together: each does what it says with the others on, and where one
+changes what another does, the card of the one that is on says so.
 
 ### Start with Antigravity
 
 **What it does.** Starts the watcher when the agent tool starts this product's plugin, if recovery is
 not paused, no watcher is running and no installation is in progress, so that the watcher runs without
 start at sign-in. It starts this installation's own launcher and nothing else, and sends nothing itself.
-**Where it stands.** Being judged again. In Antigravity the plugin's only running part is the send
-relay, which Antigravity starts and stops and which sends the one message the watcher asks for and does
-nothing else (F8); a start of the watcher would need a part of its own.
+**Where it stands.** Offered. Antigravity starts the plugin's server a few seconds after it opens,
+and the server starts the watcher as a program of its own, so it keeps running after Antigravity
+closes. A watcher you stopped yourself stays stopped until Antigravity is started again.
 
 ### Restart the watcher if it stops unexpectedly
 
@@ -203,7 +206,7 @@ nothing else (F8); a start of the watcher would need a part of its own.
 unexpectedly - not stopped by you, by an update or the uninstaller, by the memory guard, or because
 another watcher already runs for this installation - the launcher starts it again five seconds later, at
 most three times an hour, and after that leaves it stopped and says so in one notification.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered.
 
 ### Wake this PC for a reset
 
@@ -211,8 +214,10 @@ most three times an hour, and after that leaves it stopped and says so in one no
 that time, less the minutes you choose, so a PC asleep wakes and the watcher looks at once. It does so
 only where Windows' **Allow wake timers** already allows it; the product reads that setting and never
 changes it.
-**Where it stands.** Being judged again. Whether a PC woken this way lets Antigravity, and its relay,
-send at once waits for a measurement.
+**Where it stands.** Offered. It wakes for the earliest reset anything waits for, and only for that:
+no early look and no short retry sets a timer. Whether a PC woken this way lets Antigravity, and its
+relay, send at once is not measured yet; some PCs that sleep the modern way do not wake for such a
+timer at all.
 
 ### Marker-free continuation
 
@@ -240,8 +245,9 @@ what the goal says.
 
 **What it does.** When the service says it is at capacity, tries again sooner and more often than the
 standard edition does, for as long as you choose, on a budget of its own (it departs from A20).
-**Where it stands.** Waits for a measurement: how Antigravity records a failure at capacity is not
-measured (only the quota stop is, so far).
+**Where it stands.** Offered. It acts on the two failure reasons by which Antigravity says it is at
+capacity, and on no other error; the waits the server names are kept. The reasons are read from the
+conversation's own record; a real failure at capacity has not been watched being recovered.
 
 ### Compact a full conversation, then continue
 
@@ -254,8 +260,9 @@ conversation is compacted in it, is not measured.
 
 **What it does.** When a turn keeps failing because its model is at capacity, runs the next turn on the
 default model instead, then puts the conversation's own model back.
-**Where it stands.** Not carried over. This product never switches a conversation's model, and never
-moves a conversation from one quota pool to the other.
+**Where it stands.** Waits for a measurement: whether one message into a conversation can name
+another model, and what the conversation does with it afterwards. The standard edition never
+switches a conversation's model.
 
 ### Rules for error codes
 
@@ -294,8 +301,9 @@ that proves the sign-in works, are not measured.
 and when two reads at least five minutes apart both say it is available, continues the waiting
 conversations before the reset time the stop gave. It only reads: it never sends anything to start a
 usage window or keep one open.
-**Where it stands.** Waits for a measurement: a usage read in Antigravity is not measured. It would read
-each quota pool on its own, and never let a conversation go on because the other pool is free.
+**Where it stands.** Offered. It reads through `agy usage --json`, each quota pool on its own, and
+needs both the five-hour and the weekly window to say yes; a conversation never goes on because the
+other pool is free. The recoveries of the same pool that were not looked at early go on with it.
 
 ### Once more when unsure
 
@@ -311,8 +319,8 @@ never confirmed did not land is not measured.
 **What it does.** Lists the recoveries waiting now, each with *Send now...*. For the one you choose, the
 watcher sends its continuation at its next look instead of when its schedule says - never before a usage
 reset, and never past a limit your administrator set.
-**Where it stands.** Being judged again. In Antigravity it could never send before the reset time the
-stop gave, so that the turn draws on the refreshed quota and never on AI credits.
+**Where it stands.** Offered. It never sends before the reset time the stop gave, so that the turn
+draws on the refreshed quota and never on AI credits.
 
 ### Open Antigravity on a notice
 
@@ -328,7 +336,7 @@ done or failed, a conversation that needs you, the watcher stopped or restarted,
 also sends a short message to the services you set up: an ntfy topic, a webhook, a Telegram bot or an
 e-mail address over SMTP. The message says what happened, the task's place in Pending, the failure's
 category word and the time - never a conversation's title or words.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered.
 
 ### Show the service's status
 
@@ -379,16 +387,18 @@ lift a pause. Neither sends anything itself: the watcher still checks everything
 
 **What it does.** At a usage limit you pick, spends one of the account's reset credits, so a waiting
 recovery can go on.
-**Where it stands.** Not carried over. This product never spends credits on its own: it sends only after
-the reset, so that the turn draws on the refreshed quota.
+**Where it stands.** Waits for a measurement. A reset credit refills a usage limit at once; it is
+not money. Whether one can be used from outside Antigravity's own window, and how many are left, is
+not known. The standard edition never uses one.
 
 ### Send your own message when a limit resets
 
 **What it does.** You write a message of your own for one conversation and pick the reset it goes at. At
 that reset the watcher sends it once, exactly as you wrote it, with its marker, through every check a
 continuation passes.
-**Where it stands.** Being judged again. In Antigravity it would go through the same send relay, after the
-reset time the stop gave, into the quota pool that stopped the conversation.
+**Where it stands.** Offered. The resets are those of the two quota pools, each with a five-hour and
+a weekly window, counted from `agy`'s usage. It goes through the send relay, into a conversation
+with no turn running, in the place of the recovery waiting there for the same reset.
 
 ### Longer messages
 
@@ -431,8 +441,9 @@ not known.
 **What it does.** Also finds the stops of conversations you run with Antigravity's `agy` CLI, and recovers
 them as it recovers the desktop app's. The standard edition recovers desktop-app conversations only, and
 `agy` CLI conversations are the advanced edition's by the maintainer's decision.
-**Where it stands.** Waits for a measurement: where `agy` records a conversation and its stop, and a send
-into one exact `agy` conversation, are not measured.
+**Where it stands.** Being built. Where `agy` records a conversation and its stop, and one message
+into one exact conversation, were measured on 2026-12-19 with `agy` 1.6.1; a message that is
+answered is still to be watched.
 
 ### Continue a turn that ended with no reply
 
@@ -457,11 +468,12 @@ records is not measured.
 
 ### Queue messages for later
 
-**What it does.** You queue messages of your own for one conversation - after the turn now running, at a
-time you pick, or on a schedule - and they go in order, each once, exactly as you wrote them, waiting while
-a turn is running there.
-**Where it stands.** Being judged again. In Antigravity a message would never go into a conversation that is
-running a turn.
+**What it does.** You queue messages of your own for one conversation - after the turn now running,
+at a time you pick, or every day or week from a time - and they go in order, each once, exactly as
+you wrote them, waiting while a turn is running there.
+**Where it stands.** Offered. Text only: no way to send a picture through Antigravity has been
+measured. A message never goes into a running turn; a recovery waiting in the same conversation goes
+first.
 
 ### Steer the running turn
 
@@ -487,35 +499,38 @@ are marked, is not measured.
 
 **What it does.** While the app runs, reads your usage every 5 to 60 minutes and shows it in the icon's
 tooltip and the popup, with a warning when a window reaches the percentage you set.
-**Where it stands.** Waits for a measurement: a usage read in Antigravity is not measured. It would show
-each quota pool on its own.
+**Where it stands.** Offered. It shows the Gemini pool and the one Claude and GPT share, each with
+its own windows, read through `agy usage --json`; without `agy` it shows no reading.
 
 ### Wrap up near a limit
 
 **What it does.** Needs the usage meter. When a window reaches the percentage you set, each conversation
 with a turn running is sent one message asking it to finish the current step.
-**Where it stands.** Waits for a measurement, as the usage meter does; and the standard edition never sends
-into a conversation that is running a turn.
+**Where it stands.** Waits for a measurement: the standard edition never sends into a conversation
+that is running a turn, and whether a message put into one reaches that turn is not measured.
 
 ### Stop near a limit
 
-**What it does.** Needs the usage meter. When a window reaches the stop percentage you set, stops the turns
-running in your conversations, so that a limit does not cut one off mid-step.
-**Where it stands.** Waits for a measurement, as the usage meter does, and for a way to stop a running
-Antigravity turn.
+**What it does.** Needs the usage meter. When a window reaches the stop percentage you set, this
+product sends nothing more of its own into that quota pool until the window resets; the other pool
+goes on, and so do a Send now and a message of your own.
+**Where it stands.** Offered. It holds what this product itself would send; it does not stop a turn
+that is already running, which waits for a measurement of a way to do that in Antigravity.
 
 ### Usage and token analytics
 
 **What it does.** Needs the usage meter. Adds up each model call's token counts by day for each project -
 counts only, nothing else of a conversation - and shows how much of each window is left.
-**Where it stands.** Waits for a measurement, as the usage meter does.
+**Where it stands.** Waits for a measurement: what Antigravity's records say of a model call's token
+counts is not measured.
 
 ### Sleep or shut down after tasks you pick
 
 **What it does.** Its card lists your own conversations whose turn is running now. Pick one or more and a
 power action - Sleep, Hibernate or Shut down, as Settings offers it - and it arms that power action once,
 for when every task you picked has ended and nothing else waits or runs, after a warning you can stop.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered. A task cut off by a usage limit is recovered first, and it waits for
+that task's real end.
 
 ### Start the 5-hour window early
 
@@ -535,28 +550,27 @@ with no words at all, proving its arrival another way.
 **What it does.** At most once a week, while no recovery is waiting, being sent or being watched, runs the
 same check the Dashboard's **Check for updates** runs, and shows one notification when a newer release is
 there. The check refreshes Antigravity Desktop compatibility data. It offers the release for you to install.
-**Where it stands.** Offered in the advanced edition, off until you turn it on.
+**Where it stands.** Offered.
 
 ### Switch the Antigravity account
 
 **What it does.** Shows which account the agent tool is signed in to, and signs out and in with another
 account on your command.
-**Where it stands.** Not carried over yet. This product never reads, copies or keeps Antigravity's
-sign-in or any token, and never runs `agy` beyond its read-only `agy usage --json`; a switch would need a route
-that keeps to that.
+**Where it stands.** Waits for a measurement. This product never reads, copies or keeps
+Antigravity's sign-in or any token, and never runs `agy` beyond its read-only `agy usage --json`; a
+switch needs a route that keeps to that.
 
 ### Switch to another saved account at a usage limit
 
 **What it does.** At a usage limit, switches to another account you saved, so that the conversation goes on
 under that account's limits.
-**Where it stands.** Not carried over yet. It kept copies of the sign-in for each saved account, and this
-product never reads, copies or keeps Antigravity's sign-in.
+**Where it stands.** Waits for the same measurement as the switch above.
 
 ### Run on another Python version
 
 **What it does.** Lets this program run on another official Python from python.org instead of the one it
 came with. Nothing is read from the network until you press a button.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered.
 
 ### Compatibility report
 
@@ -619,11 +633,8 @@ from, each with its `.sha256` beside it, and one build attestation names them al
 
 ## What comes next
 
-The first release is the standard edition alone, published as a pre-release first. The advanced
-edition comes after it, built from the capabilities above as each is judged again for Antigravity: the
-ones marked *being judged again* first, as they rest on nothing Antigravity has to be seen to do, and
-those that wait for a measurement only once the measurement is made and passes on this kind of PC.
-Recovering `agy` CLI conversations is the advanced edition's by the maintainer's decision. Each
-capability that comes back is the advanced edition's alone, off until you turn it on, with a statement
-that names the standards it departs from. This is a direction, not a promise;
-[ROADMAP.md](ROADMAP.md) has the whole list.
+The releases so far are the standard edition's. The advanced edition comes with v0.1.2, with the capabilities
+marked *offered* above; those that wait for a measurement follow only once the measurement is made and passes
+on this kind of PC. Recovering `agy` CLI conversations is the advanced edition's by the maintainer's decision. Each
+capability is the advanced edition's alone, off until you turn it on, with a statement that names the standards it
+departs from. This is a direction, not a promise; [ROADMAP.md](ROADMAP.md) has the whole list.
