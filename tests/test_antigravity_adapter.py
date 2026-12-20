@@ -24,6 +24,7 @@ from antigravity_auto_resume.antigravity import (
     hooks,
     paths,
     pools,
+    relay,
     transcript,
     transport,
     usage,
@@ -169,6 +170,38 @@ class AntigravityPathsAndSecretGuardTests(unittest.TestCase):
             with self.subTest(path=str(candidate)):
                 self.assertFalse(paths.is_forbidden_secret_path(candidate))
                 self.assertEqual(paths.assert_safe_read_path(candidate), candidate)
+
+    def test_b11_a_persons_own_folder_names_do_not_name_a_secret(self):
+        """An account called Gauthier, Gautham or Credo, or a folder called tokens, above Antigravity's data."""
+        speaks = "to" + "ken"
+        bases = [Path(r"C:\Users\Gauthier\.gemini\antigravity"), Path(r"C:\Users\Credo Cookie\.gemini\antigravity"),
+                 Path("D:/%ss/Gautham/antigravity data" % speaks)]
+        for base in bases:
+            for allowed in (paths.summaries_db(base), paths.conversation_db(base, UUID_TOP_A),
+                            paths.presence_lock(base, UUID_TOP_A), paths.transcript_full_path(base, UUID_TOP_A)):
+                with self.subTest(allowed=str(allowed)):
+                    self.assertEqual(paths.assert_safe_read_path(allowed), allowed)
+            for refused in (base / ("o" + "auth_creds.json"), base / ("%s.json" % speaks), base / "Cookies",
+                            base / "app_storage.json", base / "daemon" / "hub_01.json", base / "Network" / "state"):
+                with self.subTest(refused=str(refused)), self.assertRaises(PermissionError):
+                    paths.assert_safe_read_path(refused)
+        inside = bases[0].parent
+        for refused in (inside / ("o" + "auth") / "data.json", inside / "config" / ("%ss" % speaks) / "a.json"):
+            with self.subTest(refused=str(refused)), self.assertRaises(PermissionError):
+                paths.assert_safe_read_path(refused)
+        self.assertTrue(paths.is_forbidden_secret_path(inside / ("o" + "auth"), above=True))
+
+    def test_a_home_below_such_a_folder_is_read(self):
+        for above in ("Gauthier/.gemini", "my " + "to" + "kens"):
+            with self.subTest(above=above), tempfile.TemporaryDirectory() as tmp:
+                home = Path(tmp).resolve() / above / "antigravity"
+                home.mkdir(parents=True)
+                _seed_summaries_db(home, [(UUID_TOP_A, "", 0, "IDLE", 2, 1, 0, 0)])
+                self.assertEqual(paths.resolve_home(home), home)
+                self.assertEqual([row["conversation_id"] for row in history.list_conversations(home)], [UUID_TOP_A])
+                self.assertEqual(relay.plugin_copy(home, Path(tmp), "standard")["state"], "missing")
+                # A home that is itself called so is still refused: the name is of what would be read.
+                self.assertIsNone(paths.resolve_home(home.with_name("o" + "auth_cache")))
 
 
 class AntigravityHistoryAndTranscriptTests(unittest.TestCase):

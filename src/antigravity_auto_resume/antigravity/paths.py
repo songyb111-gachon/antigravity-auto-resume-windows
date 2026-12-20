@@ -100,8 +100,18 @@ def agentapi_bat(home: Path) -> Path:
     return Path(home) / "bin" / "agentapi.bat"
 
 
-def is_forbidden_secret_path(path: Path) -> bool:
-    """Return True if `path` matches B11 never-read Antigravity secret/session stores."""
+def _named_parts(parts: list[str], above: bool) -> list[str]:
+    """The parts of a path whose words can name a secret: those inside Antigravity's data folder, or the path's own last
+    name where it shows no such folder. The folders above are the person's: an account called Gauthier or a folder
+    called "tokens" says nothing about a file below it (until v0.1.2 such a PC's conversations were never read)."""
+    if ".gemini" in parts:
+        return parts[len(parts) - parts[::-1].index(".gemini"):]
+    return [] if above else parts[-1:]
+
+
+def is_forbidden_secret_path(path: Path, *, above: bool = False) -> bool:
+    """Return True if `path` matches B11 never-read Antigravity secret/session stores. `above`: the path may be a folder
+    above Antigravity's data, whose name is the person's."""
     parts = [part.lower() for part in Path(path).parts]
     if not parts:
         return False
@@ -112,7 +122,7 @@ def is_forbidden_secret_path(path: Path) -> bool:
         return True
     if len(parts) >= 2 and parts[-2] == "daemon" and name.startswith("hub_") and name.endswith(".json"):
         return True
-    for part in parts:
+    for part in _named_parts(parts, above):
         if any(word in part for word in _FORBIDDEN_COMPONENT_WORDS):
             return True
         if any(word in part for word in _SECRET_SUBSTRINGS):
@@ -120,9 +130,9 @@ def is_forbidden_secret_path(path: Path) -> bool:
     return False
 
 
-def assert_safe_read_path(path: Path) -> Path:
+def assert_safe_read_path(path: Path, *, above: bool = False) -> Path:
     """Raise PermissionError if `path` is covered by the B11 never-read guard."""
     target = Path(path)
-    if is_forbidden_secret_path(target):
+    if is_forbidden_secret_path(target, above=above):
         raise PermissionError("Refusing to open forbidden Antigravity credential or browser store path")
     return target
