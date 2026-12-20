@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Esta versión de Antigravity no es compatible, así que no se envía nada.",
   "why.engine_unknown": "Aún no se sabe si esta versión de Antigravity es compatible.",
   "why.held": "Su conversación o su proyecto te pregunta primero: no se envía nada hasta que la dejes continuar.",
-  "why.held_by_other_session": "Abierta en otra sesión; continúa en cuanto la aplicación de escritorio de Antigravity la tenga.",
+  "why.held_by_other_session": "Cierra esta conversación en su terminal para que la recuperación pueda continuar.",
   "why.home_lock_unavailable": "Otro monitor está a cargo de esta carpeta de Antigravity.",
   "why.loaded_state_unknown": "Aún no se sabe si la conversación está abierta.",
   "why.no_progress_budget": "Las últimas continuaciones no avanzaron, así que se detuvo.",

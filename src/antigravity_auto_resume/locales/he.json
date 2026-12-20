@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "גרסת Antigravity זו אינה נתמכת, ולכן דבר לא נשלח.",
   "why.engine_unknown": "עדיין לא ידוע אם גרסת Antigravity זו נתמכת.",
   "why.held": "השיחה שלה או הפרויקט שלה שואלים אותך קודם: דבר לא יישלח עד לאישורך להמשיך.",
-  "why.held_by_other_session": "פתוחה בהפעלה אחרת; היא תמשיך ברגע שאפליקציית שולחן העבודה של Antigravity תחזיק בה.",
+  "why.held_by_other_session": "יש לסגור את השיחה הזו במסוף שלה כדי שהשחזור יוכל להמשיך.",
   "why.home_lock_unavailable": "תהליך ניטור אחר אחראי על תיקיית Antigravity הזו.",
   "why.loaded_state_unknown": "עדיין לא ניתן לדעת אם השיחה פתוחה.",
   "why.no_progress_budget": "הודעות ההמשך האחרונות לא הניבו התקדמות, ולכן היא נעצרה.",

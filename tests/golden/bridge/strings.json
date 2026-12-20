@@ -729,7 +729,7 @@
           "why.app_server_unmatched:named_engine": "The desktop app runs a different engine from the one set in Settings; recovery waits until they match.",
           "why.notLoaded": "The conversation cannot be reached: the Desktop relay is off.",
           "why.loaded_state_unknown": "Whether the conversation is open cannot be told yet.",
-          "why.held_by_other_session": "Open in another session; it continues once the Antigravity desktop app holds it.",
+          "why.held_by_other_session": "Close this conversation in its terminal before recovery can continue.",
           "why.version_newer_than_engine": "A newer version than the one here last ran this conversation; it continues once Antigravity is updated.",
           "why.usage_unavailable": "Usage is not available yet.",
           "why.usage_unknown": "Usage could not be read, so it waits rather than guess.",

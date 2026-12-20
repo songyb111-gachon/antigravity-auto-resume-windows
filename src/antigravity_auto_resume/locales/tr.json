@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Bu Antigravity sürümü desteklenmiyor, bu nedenle hiçbir şey gönderilmez.",
   "why.engine_unknown": "Bu Antigravity sürümünün desteklenip desteklenmediği henüz bilinmiyor.",
   "why.held": "Sohbeti veya projesi önce size soruyor: siz devam etmesine izin verene kadar hiçbir şey gönderilmez.",
-  "why.held_by_other_session": "Başka bir oturumda açık; Antigravity masaüstü uygulaması tuttuğunda devam eder.",
+  "why.held_by_other_session": "Kurtarmanın sürebilmesi için bu sohbeti terminalinde kapatın.",
   "why.home_lock_unavailable": "Bu Antigravity klasöründen başka bir izleyici sorumlu.",
   "why.loaded_state_unknown": "Sohbetin açık olup olmadığı henüz anlaşılamıyor.",
   "why.no_progress_budget": "Son devam mesajları ilerleme sağlamadı, bu nedenle durdu.",

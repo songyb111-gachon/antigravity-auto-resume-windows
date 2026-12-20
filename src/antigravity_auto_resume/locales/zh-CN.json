@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "不支持此 Antigravity 版本，因此不会发送任何内容。",
   "why.engine_unknown": "尚不清楚是否支持此 Antigravity 版本。",
   "why.held": "它的对话或项目要求先问你：在你允许它继续之前，不会发送任何内容。",
-  "why.held_by_other_session": "已在另一个会话中打开；Antigravity 桌面应用接管后即继续。",
+  "why.held_by_other_session": "请先在终端中关闭此对话，恢复才能继续。",
   "why.home_lock_unavailable": "另一个监视程序正在负责此 Antigravity 文件夹。",
   "why.loaded_state_unknown": "暂时无法判断此对话是否已打开。",
   "why.no_progress_budget": "最近几次续接没有进展，因此已停止。",

@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Versi Antigravity ini tidak didukung, jadi tidak ada yang dikirim.",
   "why.engine_unknown": "Belum diketahui apakah versi Antigravity ini didukung.",
   "why.held": "Percakapan atau proyeknya menanyai Anda dulu: tidak ada yang dikirim sampai Anda mengizinkannya berlanjut.",
-  "why.held_by_other_session": "Terbuka di sesi lain; dilanjutkan setelah aplikasi desktop Antigravity memegangnya.",
+  "why.held_by_other_session": "Tutup percakapan ini di terminalnya agar pemulihan dapat dilanjutkan.",
   "why.home_lock_unavailable": "Pemantau lain bertanggung jawab atas folder Antigravity ini.",
   "why.loaded_state_unknown": "Belum dapat diketahui apakah percakapan terbuka.",
   "why.no_progress_budget": "Lanjutan terakhir tidak menghasilkan kemajuan, jadi tugas ini dihentikan.",

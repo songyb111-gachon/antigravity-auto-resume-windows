@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "إصدار Antigravity هذا غير مدعوم، لذا لا يُرسل شيء.",
   "why.engine_unknown": "لا يُعرف بعد ما إذا كان إصدار Antigravity هذا مدعومًا.",
   "why.held": "محادثتها أو مشروعها يسألك أولًا: لا يُرسل شيء حتى تسمح لها بالمتابعة.",
-  "why.held_by_other_session": "مفتوحة في جلسة أخرى؛ تستمر بمجرد أن يتولاها تطبيق Antigravity لسطح المكتب.",
+  "why.held_by_other_session": "أغلق هذه المحادثة في طرفيتها كي تتمكن الاستعادة من المتابعة.",
   "why.home_lock_unavailable": "مراقِب آخر مسؤول عن مجلد Antigravity هذا.",
   "why.loaded_state_unknown": "لا يمكن بعد معرفة ما إذا كانت المحادثة مفتوحة.",
   "why.no_progress_budget": "لم تُحرز المتابعات الأخيرة أي تقدّم، لذا توقفت.",

@@ -1243,7 +1243,7 @@
   "why.engine_incompatible": "Diese Antigravity-Version wird nicht unterstützt, deshalb wird nichts gesendet.",
   "why.engine_unknown": "Ob diese Antigravity-Version unterstützt wird, ist noch nicht bekannt.",
   "why.held": "Ihre Unterhaltung oder ihr Projekt fragt Sie zuerst: Es wird nichts gesendet, bis Sie sie fortfahren lassen.",
-  "why.held_by_other_session": "In einer anderen Sitzung geöffnet; es geht weiter, sobald die Antigravity-Desktop-App sie hält.",
+  "why.held_by_other_session": "Schließen Sie diese Unterhaltung in ihrem Terminal, damit die Wiederherstellung fortfahren kann.",
   "why.home_lock_unavailable": "Ein anderer Watcher ist für diesen Antigravity-Ordner zuständig.",
   "why.loaded_state_unknown": "Ob die Unterhaltung geöffnet ist, lässt sich noch nicht sagen.",
   "why.no_progress_budget": "Die letzten Fortsetzungen brachten keinen Fortschritt, deshalb wurde sie gestoppt.",
