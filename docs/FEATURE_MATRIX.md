@@ -85,8 +85,8 @@ establish a real recovery in Antigravity. Read each citation and its limits sepa
 
 - **Every row is about the standard edition unless it says otherwise.** The same tree builds
   an advanced edition as well: the standard one plus capabilities, each off until a person
-  turns it on, that depart from a standard the standard edition keeps. The first release is the
-  standard edition only. Where an advanced capability changes what a row claims, the row says
+  turns it on, that depart from a standard the standard edition keeps. The releases before
+  v0.1.2 carried the standard edition only. Where an advanced capability changes what a row claims, the row says
   so, and §18 holds the rows about the two editions and about what the advanced edition adds.
   Its citations under `advanced/tests/` run in the advanced lane only, with the advanced
   package on the path.
@@ -649,15 +649,14 @@ workflows that check and file a report someone sends belong to this repository, 
 
 ## 18. The two editions
 
-The standard edition is every row above, and it is the only edition in the first release. The
-advanced edition is the same program plus capabilities that each depart from a standard the
+The standard edition is every row above. The
+advanced edition, published from v0.1.2, is the same program plus capabilities that each depart from a standard the
 standard edition keeps, each off until a person turns it on. Its capabilities were built for
-Codex in the base product and have not been ported; the advanced edition is planned for v0.1.2 ([the
-roadmap](ROADMAP.md)), and each capability will be weighed against what Antigravity
-offers first. The first rows below, about keeping the two editions
-apart, hold for this product. The rest record what this tree's tests show of the advanced code as
-it came from the base product: where they name Codex they describe that code, not this product's
-target. They rest on the engine driven through `tests/codexsim.py` and on a fake app server, and
+Codex in the base product, and each is judged again for Antigravity before it is offered
+([EDITIONS.md](EDITIONS.md) says where each stands). The rows about keeping the two editions
+apart, and those that name Antigravity, hold for this product. The rest record what this tree's tests show of the
+advanced code as it came from the base product, which no release offers: where they name Codex they describe that
+code, not this product's target. They rest on the engine driven through `tests/codexsim.py` and on a fake app server, and
 none of them has been run against Antigravity.
 
 | Capability | Evidence | What backs it | What is still missing |

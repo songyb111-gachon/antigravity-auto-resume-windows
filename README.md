@@ -73,9 +73,13 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 **Windows 10/11. No Python needed. No administrator rights.**
 
-The releases so far come in one edition, **Standard**, which keeps every one of the project's
-standards - every promise on this page among them. An advanced edition is planned for v0.1.2.
-[docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) says what the editions are.
+It comes in two editions, of which you install one. **Standard**, the default and the one the routes
+below install, keeps every one of the project's standards - every promise on this page among them.
+**Advanced** adds capabilities that each depart from at least one of those standards on purpose, every
+one off until you turn it on in the Dashboard's **Advanced features** page; take the files with
+`Advanced` in their name. An update stays in your edition, and installing the other one over it
+switches, keeping your settings and everything waiting.
+[docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) says what each capability does and where it stands.
 
 ### With the setup program (recommended)
 
@@ -233,7 +237,7 @@ folder in Antigravity's plugins folder, and Windows registrations that belong to
 | [docs/PLUGIN.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PLUGIN.md) | The Antigravity plugin: its send relay, skill, twenty MCP tools and settings panel, and how it is installed, switched off and removed. |
 | [docs/COMPARISON.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/COMPARISON.md) | Other projects in this space, and what each does better than this one. |
 | [docs/ROADMAP.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/ROADMAP.md) | Where the project is heading, release by release: a planned direction, not a promise. |
-| [docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) | The standard and the planned advanced edition: what each is, and how to choose and switch. |
+| [docs/EDITIONS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/EDITIONS.md) | The standard and the advanced edition: what each is, what each advanced capability does and where it stands, and how to choose and switch. |
 | [docs/STANDARDS.md](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/STANDARDS.md) | Every rule the product keeps, by id, with how each is held and the tests that hold it. |
 | [PRIVACY.md](docs/PRIVACY.md) | What is read, what is stored, and what is sent anywhere. |
 | [SECURITY.md](docs/SECURITY.md) | The threat model and how to report a vulnerability. |

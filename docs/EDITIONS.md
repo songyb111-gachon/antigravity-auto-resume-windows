@@ -1,10 +1,9 @@
 # The two editions
 
 Antigravity Auto Resume is built as two editions, from one repository, with one version: the
-**standard** edition and the **advanced** edition. **The releases so far carry the standard edition
-only**; the advanced edition is planned for v0.1.2 ([roadmap](ROADMAP.md)), once each of its capabilities has been
-judged again for Google Antigravity. This page says what each edition is, what each of the advanced edition's capabilities
-would do and where it stands, how to choose and switch between them, and what comes next. The rules
+**standard** edition and the **advanced** edition. The releases before v0.1.2 carried the standard edition
+only; from v0.1.2 a release carries both. This page says what each edition is, what each of the advanced edition's
+capabilities does and where it stands, how to choose and switch between them, and what comes next. The rules
 both editions are held to are listed by id in [STANDARDS.md](STANDARDS.md); where this page names
 one, it says in a few words what it is.
 
@@ -37,18 +36,16 @@ already did is loosened (0.2). Among what it keeps:
 It holds none of the advanced edition's code. Its archive and its setup program are built from
 trees that do not include `advanced/`, and `build/edition_audit.py` proves from their own bytes, in
 every release build, that nothing of the advanced edition is in them ([K1](STANDARDS.md#k-the-advanced-editions-own-rules)).
-Everything the [guide](GUIDE.md) describes is the standard edition, and it is the edition the first
-release carries.
+Everything the [guide](GUIDE.md) describes is the standard edition.
 
 ## The advanced edition
 
-**Not released yet.** The releases so far carry the standard edition only. The advanced edition
-is planned for v0.1.2, once each of its capabilities has been judged again for Antigravity: most of the capabilities
-below were built around another agent tool's own interfaces, and none is offered until it has a route
-in Antigravity that was measured on this kind of PC ([Its capabilities](#its-capabilities-and-where-each-stands)
-says where each stands). What follows is how the edition works, and keeps working, when it is
-released: these rules are the edition's own standards (family K), and they do not change with the
-target.
+**Released from v0.1.2, and not with everything yet.** Most of the capabilities
+below were first built around another agent tool's own interfaces, and none is offered until it has been judged
+again for Antigravity and has a route there that was measured on this kind of PC
+([Its capabilities](#its-capabilities-and-where-each-stands) says where each stands). What follows is how the
+edition works: these rules are the edition's own standards (family K), and they do not change as capabilities
+are added.
 
 The advanced edition is the standard edition plus capabilities that each depart, on purpose, from
 at least one of those standards, and say which (K4). A capability that kept every standard would
@@ -175,10 +172,10 @@ Antigravity's sign-in is ever read, copied or kept, and no token Antigravity hol
 ## Its capabilities, and where each stands
 
 The advanced edition is built from the fifty-two capabilities below; one of them, *Run on another
-Python version*, only an installed copy has. The releases so far offer none of them. Each section says in a
+Python version*, only an installed copy has. Each section says in a
 few words what the capability does, then where it stands for Antigravity:
 
-- **Offered** - built for Antigravity; it comes with the advanced edition's first release, v0.1.2, off until you
+- **Offered** - built for Antigravity; it is in the advanced edition from its first release, v0.1.2, off until you
   turn it on;
 - **Being built** - its route was measured, and it is on the way;
 - **Being judged again** - it does not rest on how the agent tool behaves (the watcher, this PC,
@@ -588,8 +585,8 @@ opens a public pull request with it through gh, the GitHub CLI you installed.
 ## Choosing an edition
 
 - **Standard**, if you want every promise in [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md)
-  to hold in the code itself, not in a setting. It is the edition the first release carries.
-- **Advanced**, once it is released, if you want one of the capabilities above and accept what its
+  to hold in the code itself, not in a setting.
+- **Advanced**, if you want one of the capabilities above and accept what its
   statement says. Until you turn one on or have one watched, it behaves as the standard edition.
 
 Two editions installed side by side are not supported: one installation is one edition.
@@ -639,8 +636,7 @@ from, each with its `.sha256` beside it, and one build attestation names them al
 
 ## What comes next
 
-The releases so far are the standard edition's. The advanced edition comes with v0.1.2, with the capabilities
-marked *offered* above; those that wait for a measurement follow only once the measurement is made and passes
-on this kind of PC. Recovering `agy` CLI conversations is the advanced edition's by the maintainer's decision. Each
+The advanced edition's first release, v0.1.2, has the capabilities marked *offered* above; those that wait for a
+measurement follow only once the measurement is made and passes on this kind of PC. Recovering `agy` CLI conversations is the advanced edition's by the maintainer's decision. Each
 capability is the advanced edition's alone, off until you turn it on, with a statement that names the standards it
 departs from. This is a direction, not a promise; [ROADMAP.md](ROADMAP.md) has the whole list.

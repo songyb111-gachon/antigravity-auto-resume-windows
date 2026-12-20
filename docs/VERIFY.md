@@ -4,7 +4,7 @@ How to check that the setup program or the archive you are about to install is t
 project published, what the Dashboard's update check checks for you, how to rebuild a release
 yourself, and what none of that covers.
 
-A release can publish two editions, and every check below applies to each file it installs from,
+A release publishes two editions, and every check below applies to each file it installs from,
 with that file's own name and its own `.sha256`:
 
 | Edition | Archive | Setup program |
@@ -12,8 +12,8 @@ with that file's own name and its own `.sha256`:
 | Standard | `AntigravityAutoResume-vX.Y.Z-win-x64.zip` | `AntigravityAutoResume-Setup-vX.Y.Z.exe` |
 | Advanced | `AntigravityAutoResume-Advanced-vX.Y.Z-win-x64.zip` | `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe` |
 
-The first release publishes the standard edition alone. The commands below use the standard
-names; for the advanced edition, once it is published, put its names in their place. One
+Releases before v0.1.2 carry the standard edition alone. The commands below use the standard
+names; for the advanced edition, put its names in their place. One
 attestation names every file a release publishes, so `gh attestation verify` finds it for whichever
 file you give it, and it is worth running on the setup program and on the archive alike. Each
 edition's archive has a pin of its own in `scripts/release.json` (step 3 below).

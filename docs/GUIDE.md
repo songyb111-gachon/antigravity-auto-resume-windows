@@ -590,8 +590,7 @@ of its own.
 [Safety model](#safety-model) and [Privacy](#privacy) promise among them - and what it gains keeps them too, each
 addition off, or doing what the release before it did, until you change it. The **advanced** edition is the standard
 one plus capabilities that break one of those standards on purpose, each off until you turn it on after reading
-which it breaks. The releases so far carry the standard edition only; the advanced edition is planned for v0.1.2, once its
-capabilities are judged again for Antigravity. Its code is left out of the standard edition's archive, and
+which it breaks. A release carries both from v0.1.2 on; those before it carried the standard edition only. Its code is left out of the standard edition's archive, and
 `build/edition_audit.py` proves from the archive's own bytes, in every release build, that none of it is there. The
 [roadmap](ROADMAP.md) says what each has, and what is still to come. [EDITIONS.md](EDITIONS.md) says what each edition
 is, and [STANDARDS.md](STANDARDS.md) lists every standard by its id, with how it is held.

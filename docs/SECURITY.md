@@ -6,7 +6,7 @@ built and can be checked, how it was reviewed, and what was actually found and f
 This document describes the version this source tree builds, the one its `plugin/plugin.json`
 names. Unreleased source changes do not change any published release's bytes.
 
-This tree builds two editions; the first release carries the standard edition only. Everything
+This tree builds two editions, and from v0.1.2 a release carries both. Everything
 below describes the standard edition, and holds for the advanced edition too unless a passage
 names it: the advanced edition's capabilities are each off until a person turns one on, through
 the local bridge the Dashboard uses, and [The advanced edition](#the-advanced-edition) says what
@@ -574,8 +574,8 @@ edition](#the-advanced-edition).
 
 ## The advanced edition
 
-No release so far carries the advanced edition; it is planned for v0.1.2 ([roadmap](ROADMAP.md)),
-once each of its capabilities is judged again for Antigravity. What this section says holds for its code as this tree builds it.
+The advanced edition is published from v0.1.2 on. Each of its capabilities is judged again for Antigravity before it is
+offered, and [EDITIONS.md](EDITIONS.md) says where each stands.
 
 The advanced edition is the standard edition plus capabilities that each depart,
 on purpose, from at least one of the standards the standard edition keeps, and each one's
@@ -888,13 +888,12 @@ tagged commit, not from a developer's working tree.
   digest; if the version has none, its SHA-256 is compared with nothing, and the script says so.
   Every archive also carries a GitHub build provenance attestation, which ties it
   to the workflow run and the commit that built it.
-- **Editions and attestation.** `.github/workflows/release.yml` is enabled and, while releases
-  publish the standard edition alone (`PUBLISHED_EDITIONS = ("standard",)` in
-  `build/make_release.py`), publishes and attests both standard files
-  (`AntigravityAutoResume-vX.Y.Z-win-x64.zip` and `AntigravityAutoResume-Setup-vX.Y.Z.exe`) in one
-  attestation (`tests/test_workflow_privilege.py`). When the advanced edition joins, the same
-  attestation covers all four files (`AntigravityAutoResume-Advanced-vX.Y.Z-win-x64.zip` and
-  `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe` too), each with its `.sha256`.
+- **Editions and attestation.** `.github/workflows/release.yml` publishes both editions from v0.1.2 on
+  (`PUBLISHED_EDITIONS` in `build/make_release.py`) and attests all four files in one attestation
+  (`tests/test_workflow_privilege.py`): `AntigravityAutoResume-vX.Y.Z-win-x64.zip` and
+  `AntigravityAutoResume-Setup-vX.Y.Z.exe`, and `AntigravityAutoResume-Advanced-vX.Y.Z-win-x64.zip` and
+  `AntigravityAutoResume-Advanced-Setup-vX.Y.Z.exe`, each with its `.sha256`. Releases before it carry the two
+  standard files.
   `scripts/release.json` pins the standard archive's digest under `sha256` and the advanced
   archive's under `advanced`, each version in both in the same commit on `main`, and each edition's
   bootstrap checks its own archive against its own pin. A setup program has no pin of its own: it

@@ -4,8 +4,7 @@ Antigravity Auto Resume runs on your machine. It has no server, no account and n
 the watcher makes no outbound network request of its own.
 
 This page describes the standard edition. There is an advanced edition as well
-([EDITIONS.md](EDITIONS.md)), which is not part of the first release;
-[The advanced edition](#the-advanced-edition) says where it stands.
+([EDITIONS.md](EDITIONS.md)); [The advanced edition](#the-advanced-edition) says what it adds.
 
 It does cause network traffic, though, and that is worth stating up front rather than in a
 footnote. There are four kinds, and they are genuinely different:
@@ -767,8 +766,7 @@ choose is stored in `config/settings.json` with your other settings.
 
 ## The advanced edition
 
-The advanced edition is not part of any release yet; it is planned for v0.1.2 ([roadmap](ROADMAP.md)). This section is
-what it adds to everything above. Each of its capabilities is off until a person turns it on, in the Dashboard's **Advanced
+The advanced edition is published from v0.1.2 on. This section is what it adds to everything above. Each of its capabilities is off until a person turns it on, in the Dashboard's **Advanced
 features** page; with none on it reads, runs and sends nothing more than the standard edition. Its package imports no
 networking module but in its courier's own folder, which a test checks as it checks the standard
 edition's code (`tests/test_privacy_claims.py`).
