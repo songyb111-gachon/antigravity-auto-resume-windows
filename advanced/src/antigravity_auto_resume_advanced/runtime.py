@@ -1008,6 +1008,11 @@ class Runtime:
         for answer in answers:
             for record in answer:
                 key = record.get("record_id") if isinstance(record, dict) else None
+                if key is not None and self._desktop and record.get("state") == "waiting":
+                    from .engine.cli_sessions import cli_conversation
+                    if cli_conversation(record.get("thread_id")):
+                        self._record_moved(dict(record, gate="identity", reason="cli_conversation"), RecordMove.WAITING)
+                        continue
                 if key is not None and any(holds(record) for holds in held):
                     continue                                 # held back this tick (usage_pause's `holds`)
                 if key is not None and key not in seen:
@@ -1375,7 +1380,20 @@ class Runtime:
         if self._desktop and _own_record(record) and not self.registry.at(Point.RECORDS):
             return Alternative.HOLD if own else DEFER
         if self._desktop and not hasattr(self, "ledger"):
-            return DEFER
+            return Alternative.HOLD if Point.SESSIONS in carried else DEFER
+        if Point.SESSIONS in carried:
+            from . import policy
+            allowed = policy.read()
+            if (not self._desktop or record.get("home_key") != getattr(self, "_cli_home_key", None)
+                    or not allowed.admits("other_sessions") or allowed.force_shadow):
+                return Alternative.HOLD
+            if record.get("phase") == "launch":
+                # Core's transaction still holds the attached advanced state against a disarm.
+                if not self.state.attach(connection):
+                    return Alternative.HOLD
+                row = connection.execute("SELECT state FROM advanced.arming WHERE capability=?",
+                                         ("other_sessions",)).fetchone()
+                return DEFER if row and row[0] == ArmingState.ARMED else Alternative.HOLD
         if _own_record(record) and isinstance(record, dict) and "phase" in record:
             try:
                 return self.ledger.record(connection, record, now)
@@ -1396,6 +1414,8 @@ class Runtime:
                 words = acted.setdefault(capability, set())
                 if word in ANSWERS:
                     words.add(Alternative(word))
+        if Point.SESSIONS in carried:
+            acted.setdefault("other_sessions", set())
         try:
             answer = self.ledger.claim(connection, record, now, acted, verified=frozenset(vouched & carrying),
                                        unvouched=bool(vouched - carrying))

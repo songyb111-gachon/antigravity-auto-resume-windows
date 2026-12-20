@@ -176,6 +176,10 @@ def add(runtime, argument) -> dict:
                 return _refused(Refusal.MESSAGE_REFUSED, runtime)
             if len(words) > words_limit(runtime):
                 return _refused(Refusal.MESSAGE_REFUSED, runtime)
+            if _desktop(runtime):
+                from ..engine.cli_sessions import cli_conversation
+                if cli_conversation(thread):
+                    return _refused(Refusal.CLI_CONVERSATION, runtime)
             if switched_off(runtime, thread):
                 return _refused(Refusal.CONVERSATION_OFF, runtime)
             rule = runtime.state.add_reset_rule(MESSAGE, bucket, minutes, ordinal, thread_id=thread, words=words,

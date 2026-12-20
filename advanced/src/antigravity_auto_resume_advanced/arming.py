@@ -149,7 +149,7 @@ def warnings_for(definition, view, measured=MEASURED, *, parts=True, checked=Non
     pass on this Codex outranks it; a call gone is AUTO_CHECK_FAILED, which trips as any warning of what a capability
     stands on does; and only a row it can carry, over a person's pass, is no UNMEASURED."""
     version = engine_version(view)
-    found = set()
+    found = {ArmingWarning.UNMEASURED} if definition.unmeasured else set()
     for measurement in _rests_on(definition, parts=parts):
         from . import autocheck
         word = autocheck.settled(measurement, version, measured, checked)

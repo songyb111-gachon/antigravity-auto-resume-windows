@@ -42,7 +42,7 @@ from .schema import (ADD_RESETS, ATTACHED, FILE_NAME, SCHEMA_VERSION, STATEMENTS
                      TABLES_BEFORE_STAGE4, UPGRADE_TO_STAGE4, WINDOW_CHOICES, WINDOW_FOLLOWERS, WINDOW_LEADER,
                      WINDOW_OFF, WINDOW_ON, FREE_OPTIONS, MARKED, READABLE_FROM, holds, names_checked,
                      readable_from, TABLES_V7, UPGRADE_TO_V019, FREE_WORDINGS, wordings_checked, TABLES_V8,
-                     UPGRADE_TO_V020, V019_VERSION, HOURLY_REMADE, hourly_bound, widen_words, TABLES_V9, V020_VERSION, UPGRADE_TO_RELAY, widen_pools)
+                     UPGRADE_TO_V020, V019_VERSION, HOURLY_REMADE, hourly_bound, widen_words, TABLES_V9, V020_VERSION, UPGRADE_TO_RELAY, widen_pools, widen_headless)
 
 
 class StateError(RuntimeError):
@@ -239,6 +239,7 @@ class SessionMixin:
             # v0.6.23: the tables holding a person's words, made again with today's longest message, once (schema.widen_words).
             widen_words(connection)
             widen_pools(connection)
+            widen_headless(connection)
         if connection.execute("SELECT count(*) FROM meta").fetchone()[0] != 1:
             raise StateError("malformed advanced state")
         self._carry_windows(connection)

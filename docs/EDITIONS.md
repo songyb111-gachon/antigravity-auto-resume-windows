@@ -428,11 +428,17 @@ not known.
 
 ### Recover `agy` CLI conversations
 
-**What it does.** Also finds the stops of conversations you run with Antigravity's `agy` CLI, and recovers
-them as it recovers the desktop app's. The standard edition recovers desktop-app conversations only, and
-`agy` CLI conversations are the advanced edition's by the maintainer's decision.
-**Where it stands.** Waits for a measurement: where `agy` records a conversation and its stop, and a send
-into one exact `agy` conversation, are not measured.
+**What it does.** Finds usage-limit stops of conversations in the separate `agy` CLI store, including
+terminal and headless conversations. After the recorded reset and a live positive reading of the stopped
+model's quota pool, one hidden `agy` run continues the exact conversation from its own working folder.
+Close an open conversation in its terminal first. The continuation uses the same quota, runs for the chosen
+duration (1 hour by default, up to 12), and cannot answer an approval request in the hidden run.
+Scheduled user messages remain limited to desktop conversations.
+
+**Where it stands.** CLI storage, stop records, model preservation and the stream-json init and input contract
+were measured on agy 1.6.1 on 2026-12-19. Detection and the guarded transport are implemented. Automatic sends
+remain held until Part B verifies an answered continuation and the one-run credit-off setting against the
+global credit setting. This preserves the no-spending requirement of A32.
 
 ### Continue a turn that ended with no reply
 

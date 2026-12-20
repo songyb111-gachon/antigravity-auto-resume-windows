@@ -120,6 +120,22 @@ class AdvancedPlug(Plug):
     def admission(self, failure):
         return self.runtime.ask(Point.ADMISSION, failure)
 
+    def source_for_home(self, desktop_home, key):
+        if self._desktop:
+            from .engine.cli_sessions import source_for
+            return source_for(desktop_home, key)
+        return None
+
+    def extra_homes(self, desktop_home, backend, kinds, existing):
+        if not self._desktop:
+            return ()
+        if getattr(self.runtime, "_unreadable", False):
+            return None
+        if not (kinds or existing):
+            return ()
+        from .engine.cli_sessions import adapters
+        return adapters(desktop_home, backend, kinds, existing, self.runtime)
+
     def sessions(self):
         return self.runtime.sessions()
 

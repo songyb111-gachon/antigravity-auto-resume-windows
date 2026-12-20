@@ -487,7 +487,7 @@ def diagnostics(runtime) -> dict:
 DESKTOP_COMMANDS = frozenset({
     "advanced-list", "advanced-words", "advanced-statement", "advanced-arm", "advanced-disarm",
     "advanced-disarm-all", "advanced-option", "advanced-watch-log", "advanced-keep-on",
-    "advanced-send-now", "advanced-early-check", "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
+    "advanced-send-now", "advanced-headless-stop", "advanced-early-check", "advanced-ceiling", "advanced-python", "advanced-python-check", "advanced-python-use",
     "advanced-python-back", "advanced-courier", "advanced-courier-save",
     "advanced-courier-forget", "advanced-courier-test",
     "advanced-power-tasks",
@@ -559,6 +559,8 @@ def bridge(runtime, command, argument):
         from .control import sendnow
         return sendnow.request(runtime, argument.get("interruption_id"))
     if command == BridgeCommand.ADVANCED_HEADLESS_STOP:
+        if getattr(runtime, "_desktop", False) and runtime.registry.get("other_sessions") is None:
+            return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         return headless_stop(runtime, argument.get("interruption_id"))
     if command == BridgeCommand.ADVANCED_EARLY_CHECK:
         from .control import earlycheck
@@ -756,6 +758,10 @@ def headless_stop(runtime, interruption_id):
     if not ids.is_interruption_id(interruption_id):
         return {"done": False, "refusal": Refusal.INVALID_REQUEST}
     try:
+        if getattr(runtime, "_desktop", False) and not any(
+                row["interruption_id"] == interruption_id and row["capability"] == "other_sessions"
+                for row in runtime.state.runs()):
+            return {"done": False, "refusal": Refusal.INVALID_REQUEST}
         stopped = runtime.state.run_stop(interruption_id, at=runtime.clock())
     except StateError:
         return {"done": False, "refusal": Refusal.STATE_UNAVAILABLE}
@@ -805,6 +811,21 @@ def rows(runtime, *, store=None, source=None) -> dict:
     none of them on nothing of core's or Codex's is read at all. `store` is core's state and `source` the Codex
     home's reader - the Dashboard's own, by default; a test's."""
     from .registry import COMPACT_CONTINUE, MODEL_FALLBACK, OTHER_SESSIONS
+    if getattr(runtime, "_desktop", False):
+        from antigravity_auto_resume.antigravity import paths
+        from .engine.cli_sessions import home_key, local_home
+        try:
+            if store is None and not (runtime.paths.state_dir / "state.sqlite").is_file():
+                return {}
+            desktop = source.home if source is not None else paths.resolve_home()
+            home = local_home(desktop) if desktop is not None else None
+            if home is None:
+                return {}
+            key = home_key(home)
+            kinds = {row["interruption_id"]: "cli" for row in _listed(runtime, store) if row.get("home_key") == key}
+            return {"kinds": kinds} if kinds else {}
+        except Exception:
+            return {}
     try:
         states = runtime.states()
     except Exception:

@@ -152,6 +152,7 @@ class Refusal(StrEnum):
     ALREADY_SCHEDULED = "already_scheduled"
     BEING_SENT = "being_sent"
     CONVERSATION_OFF = "conversation_off"
+    CLI_CONVERSATION = "cli_conversation"
     # Stage 3c (v0.6.15-beta, state/prompts.py, state/continuations.py): a prompt the check refuses or too long;
     # twenty waiting, or five in that conversation; one that waits for the one before it where there is none; and
     # a count of continuations to keep going that is not one on offer.

@@ -3,6 +3,7 @@
 
 # These are decision moments, not merely hooks that happen to run in the same tick.
 MOMENTS = {
+    "other_sessions": frozenset({"failure", "waiting", "send", "quota_read", "power", "notice", "idle"}),
     "crash_restart": frozenset({"watcher_ended"}),
     "start_with_codex": frozenset({"watcher_start", "watcher_ended"}),
     "idle_update_check": frozenset({"idle"}),
@@ -23,6 +24,17 @@ MOMENTS = {
 
 # (capability pair): (result, test class demonstrating the result).
 PAIRS = {
+    frozenset({"other_sessions", "usage_meter"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "usage_pause"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "early_reset"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "send_now"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "capacity_retry"}): ("SPLIT", "CliDetectionTests"),
+    frozenset({"other_sessions", "prompt_queue"}): ("SPLIT", "CliDetectionTests"),
+    frozenset({"other_sessions", "reset_message"}): ("SPLIT", "CliDetectionTests"),
+    frozenset({"other_sessions", "wake_for_reset"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "power_after_tasks"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "push_notices"}): ("COMPOSE", "CliDetectionTests"),
+    frozenset({"other_sessions", "idle_update_check"}): ("COMPOSE", "CliDetectionTests"),
     # One reading of `agy` serves both. A limit lifted early opens its pool for the other recoveries too (engine/livequota.py),
     # and neither a Send now nor a retry ever passes a reset still ahead by itself.
     frozenset({"usage_meter", "early_reset"}): ("COMPOSE", "EarlyWithSendingTests"),
@@ -75,6 +87,10 @@ PAIRS = {
 PAIR_CARD_KEYS = {
     frozenset({"send_now", "capacity_retry"}): "page.pair.send_now_capacity",
     frozenset({"send_now", "usage_pause"}): "page.pair.send_now_pause",
+    **{frozenset({"other_sessions", capability}): "page.pair.cli_" + capability
+       for capability in ("usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
+                          "prompt_queue", "reset_message", "wake_for_reset", "power_after_tasks",
+                          "push_notices", "idle_update_check")},
 }
 
 
