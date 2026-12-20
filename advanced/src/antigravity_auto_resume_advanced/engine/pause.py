@@ -45,7 +45,7 @@ class HoldNearLimit:
                 pass
         return DEFER
 
-    def _rows(self, view, now) -> list:
+    def _rows(self, view, now) -> dict:
         """Each pool's two windows: the meter's row, with the numbers of a newer reading the product holds."""
         rows = {key: dict(row) for key, row in self._scoped.meter.rows().items()
                 if key[0] in KNOWN_POOLS and key[1] in limits.WINDOWS}
@@ -55,15 +55,19 @@ class HoldNearLimit:
             for window in live_windows(reading) or ():
                 row = rows.get((window["bucket"], window["window_minutes"]))
                 if row is not None and now - age > row["read_at"]:
-                    row.update(used_percent=window["used_percent"], reset_at=window["reset_at"])
-        return list(rows.values())
+                    row.update(used_percent=window["used_percent"], reset_at=window["reset_at"], read_at=now - age)
+        return rows
 
     def _look(self, view) -> None:
         scoped, now = self._scoped, self._scoped.now()
         options = scoped.options()
         on, until = limits.acting(options), {}
-        for row in self._rows(view, now):
-            over = (row["minutes"] in on
+        rows = self._rows(view, now)
+        # A window read before the account in use changed is the old account's: nothing is held for it.
+        current = [(row["bucket"], row["minutes"]) for row in limits.of_account(
+            rows, self.paths, getattr(scoped, "stamped_of", None), profiles=False)]
+        for key, row in rows.items():
+            over = (key in current and row["minutes"] in on
                     and limits.reached(row, limits.percent(options, limits.PAUSE, row["minutes"]), now))
             if over:
                 until[row["bucket"]] = max(until.get(row["bucket"], 0), row["reset_at"] + limits.CLOSE_AFTER)

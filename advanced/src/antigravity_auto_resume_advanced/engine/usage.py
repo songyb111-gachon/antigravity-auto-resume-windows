@@ -46,7 +46,8 @@ from ..vocabulary import (ContinuationKind, ContinuationReason, OptionKey, Recor
 from .continued import answer_key, handed
 from .limits import (CLOSE_AFTER, DEFAULT_PAUSE, DEFAULT_STOP_WORDS, DEFAULT_WARN, DEFAULT_WRAP,  # noqa: F401 - others'
                      FIVE_HOUR, METER, PAUSE, PERCENTS, PERCENT_RANGE, STAGE_OPTIONS, STOP_WORDS_OPTIONS,
-                     WEEKLY, WINDOWS, WINDOW_OPTIONS, WRAP_UP, acting, order_problem, percent, reached, touched)
+                     WEEKLY, WINDOWS, WINDOW_OPTIONS, WRAP_UP, acting, order_problem, percent, reached, touched,
+                     before_change, changed_at, of_account, windows)
 from .wrapwords import ON, SWITCH, DEFAULT_STYLE, STYLE_KEYS, STYLES, render  # noqa: F401 - the registry's, the tests'
 
 # v0.6.20: the analytics, for which the meter keeps each reading as a sample while both stand on (state/analytics.py).
@@ -74,11 +75,6 @@ LOOK_EVERY = 60
 CREDIT_RESET = (SpendOutcome.RESET, SpendOutcome.ALREADY_REDEEMED)
 
 
-def windows(rows):
-    """The rows of the five-hour and the weekly windows, any bucket's."""
-    return [row for row in rows.values() if row["minutes"] in WINDOWS]
-
-
 def credit_resets(scoped, rows) -> dict:
     """{(bucket, minutes): when the newest reset credit of that window was answered} for the windows of
     `rows`, from the spends this edition wrote (engine/credits.py, state/resets.credit_spends). Empty
@@ -104,68 +100,6 @@ def credit_resets(scoped, rows) -> dict:
         if at > found.get(family, 0):
             found[family] = at
     return found
-
-
-def _switched_at(paths):
-    """When account_auto_switch last put another Codex account in, or None (v0.6.23 audit A-R4): a window the meter read
-    before that is the old account's, so the pause holds nothing on it - or every recovery the switch was made for would
-    wait for the old account's reset through the switch's early window. v0.6.26 (audit A2): or when a switch still
-    under way began - an account not read yet after the swap (UNVERIFIED), a put-back not made yet - since the swap
-    itself is the change, and switch.last is written only once the switch is known to have been made."""
-    try:
-        from ..profiles import Profiles
-        profiles = Profiles(paths.home)
-        found = [profiles.last_switch_at()]
-        intent = profiles.intent()
-        if isinstance(intent, dict) and not intent.get("damaged"):
-            found.append(intent.get("at"))
-        found = [at for at in found if type(at) is int]
-        return max(found) if found else None
-    except Exception:
-        return None
-
-
-# The capabilities that change the Codex account in use, and the stamps each keeps of when (changed_at), with how long
-# before the stamp the change is known to have been made: a switch is stamped once it is made, so a reading in that
-# very second may be the old account's; account_switch's watch stamps the change once it has seen it, so the change was
-# made before that second, and a reading made in it is the new account's (the meter reads at once after a change).
-AUTO_SWITCH, ACCOUNT_SWITCH = "account_auto_switch", "account_switch"
-CHANGE_STAMPS = ((AUTO_SWITCH, OptionKey.AUTO_SWITCHED_AT, 0), (ACCOUNT_SWITCH, OptionKey.ACCOUNT_CHANGED_AT, 1))
-
-
-def changed_at(paths, stamped_of=None, *, profiles=True):
-    """When the Codex account in use last changed, as far as this edition can tell, or None (v0.6.23 second round B1):
-    the newest of account_auto_switch's last switch (profiles' switch.last, which a person's Switch to this account
-    writes too; `profiles` False leaves that sealed file unread, for a caller that asks often), its stamp of it, and
-    the second before account_switch's watch saw another account signed in. `stamped_of` is the scoped handle's or the
-    state's reader of another capability's stamp, (capability, key) -> int or None. What cannot be read counts as no
-    change."""
-    found = [_switched_at(paths)] if profiles else []
-    for capability, key, before in CHANGE_STAMPS if stamped_of is not None else ():
-        try:
-            at = stamped_of(capability, key)
-        except Exception:
-            continue
-        if isinstance(at, (int, float)) and not isinstance(at, bool):
-            found.append(at - before)
-    found = [at for at in found if isinstance(at, (int, float)) and not isinstance(at, bool)]
-    return max(found) if found else None
-
-
-def before_change(row, changed) -> bool:
-    """Whether the meter read `row` at or before the change of account at `changed`: it is the old account's."""
-    return changed is not None and changed >= (row["read_at"] or 0)
-
-
-def of_account(rows, paths, stamped_of=None) -> list:
-    """The five-hour and weekly windows of `rows` (the meter's) that a stage may act on: those read after the Codex
-    account in use last changed (v0.6.23 second round B1). A reading made at or before an automatic switch, a person's
-    Switch to this account or another sign-in is the old account's - acting on it would tell the turns the switch freed,
-    on an account with room, to wrap up or stop, or hold them for the old account's reset. The one reader of the meter's
-    rows for every stage that acts on a window - the warning, the wrap-up, the forced stop and its pause - so the next
-    one cannot miss the rule (test_advanced_usage_switch)."""
-    changed = changed_at(paths, stamped_of)
-    return [row for row in windows(rows) if not before_change(row, changed)]
 
 
 def _stamped_of(scoped):

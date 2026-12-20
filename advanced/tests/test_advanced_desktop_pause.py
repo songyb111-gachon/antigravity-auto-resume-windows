@@ -100,6 +100,19 @@ class PauseAloneTests(PauseCase):
         self.pass_time(600)
         self.assertEqual(self.threads(), [CLAUDE])
 
+    def test_a_window_read_before_the_account_changed_holds_nothing(self):
+        """The old account's: what it was near is not the account's in use now. The next reading says that again."""
+        self.near(METER, CAP)
+        self.pass_time(120)
+        self.assertEqual(self.held(), {("claude_gpt", 300)})
+        self.backend.answer = b""
+        self.assertTrue(self.rt.state.stamp("account_switch", OptionKey.ACCOUNT_CHANGED_AT, int(self.now[0]) + 1))
+        self.pass_time(60)
+        self.assertEqual(self.held(), set())
+        self.reads(claude=0.01)
+        self.pass_time(HOUR)
+        self.assertEqual(self.held(), {("claude_gpt", 300)})
+
     def test_the_meter_shows_the_window_held_and_no_notice_speaks_of_a_turn(self):
         self.near(METER, CAP)
         self.pass_time(120)
