@@ -1,6 +1,6 @@
 // ADVANCED-EDITION-CODE: in the advanced edition's window, never the standard one's.
 //
-// Codex Auto Resume - the courier's card on the Advanced features page, and the status feed's line on the Overview
+// Antigravity Auto Resume - the courier's card on the Advanced features page, and the status feed's line on the Overview
 // (v0.6.20, plans/v0619-design/D-courier.md).
 //
 // While Send notices to your phone or inbox is on or watched, its column has a card "Where notices go": for each channel

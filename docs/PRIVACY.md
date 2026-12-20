@@ -777,6 +777,35 @@ edition's code (`tests/test_privacy_claims.py`).
   the edition - never a conversation's title or words, a project, a path, an id, an error's text or an account. Each
   service sees this PC's address and the courier's name. The addresses, tokens and passwords you type are kept in Windows
   Credential Manager, never in a file, a log or the diagnostics. While recovery is paused nothing is sent.
+- **What goes into the folder you sync.** With *See your other PCs* on, this PC writes one file every 5 minutes into the
+  folder you chose, named with the name you gave this PC. It holds that name, the edition, when it was written, the
+  version, whether the watcher runs, whether recovery is on, paused or only observing, the engine's compatibility word,
+  how many recoveries wait and at which state, the next check, and usage as last read: no conversation's id or title, no
+  path, no user name, no account. This program sends it nowhere; whatever your sync tool does with the folder, it does
+  with this file, and on a network share anyone who can read the share can read it. The name and the folder are kept in
+  this edition's state and in no log. It reads the other `.json` files there, at most 16 of at most 16 KiB each; one that
+  is not exactly this shape is counted and otherwise ignored. A folder inside Antigravity's data or this product's, a
+  link and a device path are refused. Turned off, nothing more is written or read, and this PC's file stays in the
+  folder until you delete it.
+- **What the status server shows.** With *Read this PC's status from a browser or a script* on, a program on this PC
+  that holds the token can read what the status file holds, and the waiting recoveries as `task 1`, `task 2` and so
+  on: never a conversation's title or words, a project, a path, an id or an account. The token is kept in Windows
+  Credential Manager; the address the card copies carries it, so that address is as private as the token. No request
+  is logged. With *Open the status server to your local network* on too, the same is open to whoever on your network
+  holds the token, over a connection that is not encrypted, so anyone watching that network can read the token and the
+  status.
+- **What Telegram sees of its commands.** With *Control recovery from Telegram* on, the courier reads your bot's messages
+  through api.telegram.org and answers the one chat you paired: how many recoveries wait, their state words, `task N` and
+  the time of the next check, never a conversation's title or words, a project, a path, an id or an account. Telegram
+  sees the bot's token, this PC's address, every command and every answer. A message from any other chat is read only to
+  be ignored, and nothing of it is kept but a count.
+- **What it sends to GitHub.** Besides the weekly update check below, only the compatibility report, only while
+  *Compatibility report* is on, and only after you type `send` in the Dashboard for exactly the file and the writes it
+  showed you. It goes through gh, the GitHub CLI you installed, signed in as you: it forks the project, adds the
+  report on a branch and opens a public pull request, so the report, your GitHub login and the fork are public. The
+  report is the one the **Diagnostics** page writes. Before that, checking what sending would write asks GitHub
+  questions through gh and writes nothing. gh reads your GitHub sign-in itself; this product never sees it. While
+  recovery is paused nothing is checked or sent.
 - **Messages of your own.** *Queue messages for later* and *Send your own message when a limit resets* keep the words you
   write on this PC until they are sent - a series until its last one - or cancelled, and then delete them. A message goes
   through Antigravity into the one conversation you chose, exactly as you wrote it, and from there it is a turn of yours
@@ -799,11 +828,11 @@ edition's code (`tests/test_privacy_claims.py`).
   Python version*, only when you press its button, reads python.org's public list of releases and downloads one package
   from `www.python.org`, which sends nothing of yours.
 - **What it stores.** `config/advanced/advanced.sqlite`, made only when something is first turned on or changed: each
-  capability's state, since when, from which surface and why; the choices you made; what each has spent, with the ids of the
-  conversation and the recovery it was spent on; your waiting messages, as above; what the usage windows were last seen to
-  do; and a journal and daily counts of fixed codes. Beside it, `power-tasks.json` holds the ids of the tasks you picked
-  while a power action waits for them. No reply, error text, title, path or secret. `Uninstall.cmd -Purge` removes it all
-  with the rest of `config\`.
+  capability's state, since when, from which surface and why; the choices you made; what each has spent, with the ids
+  of the conversation and the recovery it was spent on; your waiting messages, as above; what the usage windows were
+  last seen to do; and a journal and daily counts of fixed codes. Beside it, `power-tasks.json` holds the ids of the
+  tasks you picked while a power action waits for them, and `fleet-seen.json` what the other PCs' files last said. No
+  reply, error text, title, path or secret. `Uninstall.cmd -Purge` removes it all with the rest of `config\`.
 - **Saved accounts.** Account switching is still outside the offered edition. This product
   reads, copies and keeps no Antigravity sign-in, and setup and uninstall leave an unrelated
   accounts folder alone.
@@ -820,7 +849,9 @@ The capabilities not offered yet are listed in [EDITIONS.md](EDITIONS.md); what 
 for updates*, which also reads this repository's list of releases from api.github.com, and the
 download of a version you then choose to install; for *Install another version...*, which reads that
 whole list there and downloads the version you confirm; and for the compatibility data from
-raw.githubusercontent.com when you ask for it or the optional weekly update check runs. It is subject to GitHub's own privacy practices, as
+raw.githubusercontent.com when you ask for it or the optional weekly update check runs; and, in the
+advanced edition, for the compatibility report you send, through gh under your own GitHub account
+(*What it sends to GitHub*, above). It is subject to GitHub's own privacy practices, as
 any download would be.
 
 **Google**, only through the Antigravity desktop app already signed in on your machine: the resumed
@@ -830,6 +861,11 @@ model from another provider in Antigravity, the conversation goes where Antigrav
 provider's turns, as all your Antigravity conversations do. The quota reading is the same: `agy
 usage --json` is Antigravity's own command line asking Google for your account's quota, as the app
 does; this product sends nothing to Google itself.
+
+**The services you choose for notices**, in the advanced edition, once you turn *Send notices to your
+phone or inbox* on: the ntfy topic, the webhook, the Telegram bot or the mail server you set up, each
+sent only the short message described under *What the courier sends*, above. **Telegram**, once you
+turn *Control recovery from Telegram* on as well: the commands your paired chat sends and their answers.
 
 Beyond these, and a host that a GitHub redirect might send a download request to (see
 [Installing it](#installing-it)), this tool sends nothing to any other party; Windows may

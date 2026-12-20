@@ -110,7 +110,7 @@ class FakeGh:
         return NOT_FOUND
 
 
-def pull(login=LOGIN, ref="compat-report/codex-cli-0.158.0", number=7, owner=None) -> dict:
+def pull(login=LOGIN, ref="compat-report/antigravity-2.38.0", number=7, owner=None) -> dict:
     """One open pull request as GitHub's list of them gives it."""
     return {"html_url": "https://github.com/%s/pull/%d" % (github.REPOSITORY, number), "user": {"login": login},
             "head": {"ref": ref, "repo": {"owner": {"login": owner or login}}}}

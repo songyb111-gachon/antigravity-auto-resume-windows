@@ -47,7 +47,8 @@ import time
 
 from ..vocabulary import (ArmingState, BridgeCommand, OffReason, Refusal, ReportRefusal, ReportStatus,
                           WebReason)
-from . import document, github, records
+from . import document, github
+from antigravity_auto_resume.ownreport import document as own, reading as records
 
 WORD = "send"                                    # what the person types to send, exactly: no trim, no case fold
 MAX_BUILDS = 4                                   # reports kept to be saved, checked or sent
@@ -133,7 +134,7 @@ class Flow:
     """One installation's report jobs, for the life of this process."""
 
     def __init__(self, paths, *, runner=github.run_process, find_gh=None, mutex=ReportMutex, sleep=time.sleep,
-                 clock=None, product_version=None, windows=None, codex_home=None, view=None):
+                 clock=None, product_version=None, windows=None, view=None):
         self.paths = paths
         self.runner = runner
         self._find = find_gh
@@ -146,7 +147,6 @@ class Flow:
         self.clock = clock if clock is not None else (lambda: time.time())
         self.product_version = product_version
         self.windows = windows
-        self._codex_home = codex_home
         self._view = view
         self._lock = threading.Lock()
         self._builds = OrderedDict()             # sha256 -> Build
@@ -233,17 +233,12 @@ class Flow:
         return self._start(runtime, definition, lambda context: self._write(runtime, definition, login), mutex=False)
 
     def _write(self, runtime, definition, login) -> dict:
-        from ..codex import inuse
-        home = inuse.home(self.paths) if self._codex_home is None else self._codex_home
         try:
-            found = records.read(self.paths, home, now=self.clock(), view=self._view)
-        except records.ReadRefused as refusal:
-            return self._refused(runtime, definition, refusal.code)
-        try:
-            made = document.assemble(found["body"], login, product_version=self.product_version,
-                                     windows=self.windows, now=self.clock())
+            found = own.assemble(records.read_all(self.paths, view=self._view), now=self.clock(),
+                                 product_version=self.product_version, windows=self.windows)
+            made = document.assemble(found, login)
             raw = document.check(made)
-        except document.DocumentRefused as refusal:
+        except (records.ReadRefused, document.DocumentRefused) as refusal:
             return self._refused(runtime, definition, refusal.code)
         sha = hashlib.sha256(raw).hexdigest()
         with self._lock:
@@ -251,10 +246,10 @@ class Flow:
             self._builds.move_to_end(sha)
             while len(self._builds) > MAX_BUILDS:
                 self._builds.popitem(last=False)
-        target, branch = github.destination(made["codex_version"], login)
+        target, branch = github.destination(made["antigravity_version"], login)
         self._note(runtime, definition, "built")
         return {"status": str(ReportStatus.BUILT), "sha256": sha, "bytes": len(raw), "text": raw.decode("ascii"),
-                "codex_version": made["codex_version"], "records": len(made["records"]), "verdict": made["verdict"],
+                "antigravity_version": made["antigravity_version"], "records": len(made["records"]), "verdict": made["verdict"],
                 "left_out": found["left_out"], "login": login, "file_name": target.rsplit("/", 1)[1],
                 "branch": branch}
 
@@ -312,7 +307,7 @@ class Flow:
                 "interrupted": bool(context["abandoned"] or found.has_branch)}
 
     def _web(self, build, found) -> dict:
-        target, branch = github.destination(build.document["codex_version"], build.login)
+        target, branch = github.destination(build.document["antigravity_version"], build.login)
         return {"status": str(ReportStatus.WEB), "why": str(WebReason(found.why)), "login": build.login,
                 "who": found.who, "branch": branch, "target": target, "file_name": target.rsplit("/", 1)[1],
                 "project_page": github.PROJECT_PAGE}

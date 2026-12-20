@@ -1,6 +1,6 @@
 // ADVANCED-EDITION-CODE: in the advanced edition's window, never the standard one's.
 //
-// Codex Auto Resume - See your other PCs: the Overview's Other PCs list, and the card this PC's name and folder are chosen on
+// Antigravity Auto Resume - See your other PCs: the Overview's Other PCs list, and the card this PC's name and folder are chosen on
 // (v0.6.22, plans/v0619-design/D-remote.md).
 //
 // While the capability is on, the Overview gains a card under its two rows of cards: flat hairline rows, one for each other
@@ -223,7 +223,7 @@ namespace AntigravityAutoResume
             if (stand == "late")
                 return Word("page.fleet.stand.late", "The shared folder did not answer in time. It tries again in 5 minutes.");
             if (stand == "inside" || stand == "link" || stand == "invalid")
-                return Word("page.fleet.stand.refused", "This folder cannot be used: it is inside this program's or Codex's folder, it is a link, or it is not a folder on a drive or a network share.");
+                return Word("page.fleet.stand.refused", "This folder cannot be used: it is inside this program's or Antigravity's folder, it is a link, or it is not a folder on a drive or a network share.");
             return null;
         }
 

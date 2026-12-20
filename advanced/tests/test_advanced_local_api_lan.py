@@ -36,7 +36,7 @@ class WhatIsAskedTests(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(LOCAL_API, LOCAL_API_LAN)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.asked = []
 
@@ -45,7 +45,7 @@ class WhatIsAskedTests(ac.AdvancedCase):
         return _Server()
 
     def also(self):
-        return [{"capability": "local_api", "revision": 1, "warnings": [], "engine_version": ac.ENGINE}]
+        return [{"capability": "local_api", "revision": 1, "warnings": [], "engine_version": None}]
 
     def test_off_loopback(self):
         """Fails where the resident asks for the network on its own."""

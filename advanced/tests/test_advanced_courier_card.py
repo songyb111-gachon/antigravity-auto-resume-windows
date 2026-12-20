@@ -92,8 +92,12 @@ class SaveTests(CardCase):
     def test_a_new_bot_token_forgets_the_chat_paired_before(self):
         self.on()
         self.secrets.kept.update(telegram_token=BOT_INK, telegram_chat="77")
+        keep.begin_pairing(self.rt.state, "123456", self.now)
+        with self.rt.state._transaction() as db:
+            db.execute("UPDATE remote SET update_offset=100 WHERE channel='telegram'")
         card.save(self.rt, {"channel": "telegram", "token": "99:" + "B" * 35}, secrets=self.secrets)
         self.assertNotIn("telegram_chat", self.secrets.kept)
+        self.assertIsNone(keep.pairing(self.rt.state))
 
 
 class PairTests(CardCase):
@@ -158,6 +162,58 @@ class BridgeTests(CardCase):
         names = {tool["name"] for tool in surfaces.TOOLS}
         self.assertEqual(names, {str(tool) for tool in McpTool} & names)
         self.assertFalse([name for name in names if "courier" in name or "feed" in name or "push" in name])
+
+
+class OfferedCourierTests(ac.AdvancedCase):
+    def test_save_test_watcher_notice_and_forget_through_the_offered_runtime(self):
+        from antigravity_auto_resume import notifier
+        from antigravity_auto_resume.domain.plug import Surface
+        from antigravity_auto_resume.store import Store
+        from antigravity_auto_resume_advanced import plug, policy, runtime
+        from antigravity_auto_resume_advanced.courier import __main__ as courier, launch
+        from antigravity_auto_resume_advanced.registry import offered_registry
+        from test_advanced_courier_http import Opener
+        from types import SimpleNamespace
+
+        self.paths.ensure()
+        with Store(self.paths.state_dir) as store:
+            store.set_enabled(True, self.now)
+        secrets, opener = Secrets(), Opener()
+        offered = offered_registry(self.paths.home)
+        with patch.object(runtime, "REGISTRY", offered), patch.object(policy, "read", return_value=policy.NONE), \
+                patch.object(keep, "secrets_of", return_value=secrets):
+            made = plug.AdvancedPlug(self.paths, desktop=True, clock=lambda: self.now)
+            rt = made.runtime
+            self.addCleanup(rt.state.close)
+            self.assertTrue(self.arm(rt, "push_notices", acknowledged_version=None)["done"])
+            def bridge(command, **argument):
+                return made.surface(Surface.BRIDGE, {"command": command, "argument": argument})
+
+            def run(paths, *extra, timeout=None):
+                create = runtime.create_runtime
+                def tracked(paths, **seams):
+                    child = create(paths, **seams)
+                    self.addCleanup(child.state.close)
+                    return child
+                with patch.object(runtime, "create_runtime", side_effect=tracked):
+                    return courier.work(paths, courier.parse(["--home", str(paths.home), *extra]),
+                                        secrets=secrets, opener=opener, clock=lambda: self.now)
+
+            self.assertTrue(bridge("advanced-courier-save", channel="ntfy", url=TOPIC)["saved"])
+            self.assertTrue(rt.arming.set_option("push_notices", "ntfy", 1,
+                            generation=rt.state.meta()["generation"], actor="dashboard")["done"])
+            with patch.object(launch, "run", side_effect=run):
+                self.assertEqual(bridge("advanced-courier-test", channel="ntfy")["outcome"], "sent")
+            self.now += 1
+            made.notice(notifier.told(SimpleNamespace(kind="interruption"), {}, at=self.now))
+            with patch.object(launch, "start_due", side_effect=lambda paths, now: run(paths) == 0):
+                made.tick(None).run(None)
+            self.assertEqual(len(opener.requests), 2)
+            self.assertEqual([request.get_header("Tags") for request, _ in opener.requests],
+                             ["test", "usage_limit_detected"])
+            self.assertTrue(bridge("advanced-courier-forget", channel="ntfy")["done"])
+            self.assertEqual(secrets.kept, {})
+            self.assertEqual(bridge("advanced-courier-test", channel="ntfy")["outcome"], "not_saved")
 
 
 if __name__ == "__main__":

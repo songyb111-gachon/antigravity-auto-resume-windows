@@ -18,7 +18,7 @@ The paired chat's text is read as one of COMMANDS and nothing else:
 
 A command addressed to a bot by name (`/pause@name`, as Telegram writes them in a group) is obeyed only when the name is
 this bot's own, asked of Telegram once (getMe); for another bot - or while this one's name cannot be read - it is passed
-over without an answer. Anything else is answered with the list of commands it may send. No command sends to Codex, chats, changes a setting,
+over without an answer. Anything else is answered with the list of commands it may send. No command sends to Antigravity, chats, changes a setting,
 turns a feature on or off, sends now or gives attempts back (a test holds COMMANDS to the design's table); no text of a
 message reaches a conversation. Answers are in the person's language, closed words, numbers and `task N` alone, sent to
 the paired chat by sendMessage - the bot's token only ever in the request's path, never in a log or the journal.
@@ -111,6 +111,7 @@ class Poller:
         self._layer = layer
         self.clock = clock or time.time
         self.locale = locale
+        self.identity = None
         self.listed = None               # the snapshot of the list last answered to the paired chat - once it was sent
         self.offered = None              # the snapshot of a list being answered, until its answer is sent
         self.ignored_at = None           # when what other chats sent was last journalled
@@ -143,18 +144,12 @@ class Poller:
 
     def _pairing(self) -> bool:
         from .keep import pairing
-        try:
-            row = pairing(self.runtime.state) or {}
-        except Exception:
-            return False
+        row = pairing(self.runtime.state) or {}
         return bool(row.get("code_digest") and (row.get("code_expires_at") or 0) > self.clock())
 
     def _offset(self) -> int:
         from .keep import pairing
-        try:
-            found = (pairing(self.runtime.state) or {}).get("update_offset")
-        except Exception:
-            found = None
+        found = (pairing(self.runtime.state) or {}).get("update_offset")
         return found if type(found) is int and found >= 0 else 0
 
     def _keep_offset(self, offset) -> None:
@@ -163,11 +158,23 @@ class Poller:
                                "('telegram', NULL, 0, ?) ON CONFLICT(channel) DO UPDATE SET "
                                "update_offset = excluded.update_offset", (offset,))
 
+    def _same_pair(self, identity, stop):
+        from .keep import pairing
+        return (not (stop is not None and stop.is_set()) and self._kept() == identity[0]
+                and not self._pairing() and (pairing(self.runtime.state) or {}).get("paired_at") == identity[1])
+
     def once(self, stop=None) -> int:
         """One read of the bot and every message it brought, answered; the seconds to wait before the next."""
         kept = self._kept()
         if kept is None or self._pairing():
+            self.identity, self.listed = None, None
             return IDLE
+        from .keep import pairing
+        paired_at = (pairing(self.runtime.state) or {}).get("paired_at")
+        identity = (kept, paired_at)
+        if self.identity != identity:
+            # The task list and bot name belong to exactly one pairing.
+            self.identity, self.listed, self.name = identity, None, None
         token, chat = kept
         offset = self._offset()
         alone, self.alone = self.alone, False
@@ -178,7 +185,8 @@ class Poller:
             if exc.status == CONFLICT:
                 return AFTER_FAILURE
             return AFTER_REFUSAL if exc.word in ("4xx", "tls") else AFTER_FAILURE
-        if stop is not None and stop.is_set():
+        if not self._same_pair(identity, stop):
+            self.listed = None
             return 0                     # turned off while the read was held open: nothing it brought is obeyed
         found = readable(reply)
         if found is None:                # cut, or not Telegram's: never read again at once
@@ -190,14 +198,21 @@ class Poller:
                 self.alone = True
             return AFTER_FAILURE
         start = offset
+        # Ignore stale and duplicate updates even if Telegram returns them again.
+        fresh = {}
         for update in found:
             number = update.get("update_id")
-            if type(number) is int and number >= offset:
-                offset = number + 1
+            if type(number) is int and number >= start:
+                fresh.setdefault(number, update)
+        if fresh:
+            offset = max(fresh) + 1
         self._keep_offset(offset)
         ignored = False
         now = self.clock()
-        for update in found:
+        for _, update in sorted(fresh.items()):
+            if not self._same_pair(identity, stop):
+                self.listed = None
+                return 0
             message = update.get("message") if isinstance(update.get("message"), dict) else {}
             sender = message.get("chat").get("id") if isinstance(message.get("chat"), dict) else None
             sent_at = message.get("date")
@@ -210,6 +225,9 @@ class Poller:
                 continue                 # a command for another bot, in a group: not this one's to answer
             self.offered = None
             said = self.answer(message.get("text"))
+            if not self._same_pair(identity, stop):
+                self.listed = None
+                return 0
             try:
                 self.reply(token, chat, said)
             except (http.Failed, ValueError):
@@ -243,7 +261,7 @@ class Poller:
         return first.split("@", 1)[1].lower() != self.own_name(token)
 
     def reply(self, token, chat, text) -> str:
-        """The paired chat answered (sendMessage): a Telegram message, never anything to Codex."""
+        """The paired chat answered (sendMessage): a Telegram message, never anything to Antigravity."""
         body = json.dumps({"chat_id": chat, "text": text, "disable_web_page_preview": True},
                           ensure_ascii=False).encode("utf-8")
         return http.post("%s%s/sendMessage" % (TELEGRAM_API, token), body, {"Content-Type": "application/json"},

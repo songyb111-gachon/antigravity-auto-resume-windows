@@ -2151,6 +2151,8 @@ def offered_registry(root=None):
         replace(_capacity_retry(), revision=3), _cli_sessions(),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),
+        _local_api(), _local_api_actions(), _local_api_lan(),
+        _telegram_remote(), _telegram_continue(), _fleet_view(), _compat_report(),
         replace(_wake_for_reset(), measurements=()),
     ) + on_an_installation(root)
     return Registry(replace(definition, compat=None, target_bound=False) for definition in definitions)

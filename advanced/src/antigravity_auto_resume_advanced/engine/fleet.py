@@ -10,8 +10,8 @@ closed document, its `format` this file's provenance key, plus the alias and the
 conversation id or title, no path, no user name, no account (KEYS, `clean`). It is written whole or not at all (a
 temporary file beside it, then a replace), and replaces only a regular file that says it is this PC's own (`_ours`).
 
-The folder is checked on every pass (`folder_problem`): never a link or a junction, never inside this product's home or the
-Codex home, directly or through a link, never a device path (`\\?\`, `\\.\`). A file on a cloud drive that is only a
+The folder is checked on every pass (`folder_problem`): never a link or a junction, never inside this product's home or
+Antigravity's data, directly or through a link, never a device path (`\\?\`, `\\.\`). A file on a cloud drive that is only a
 placeholder is not a link (`_linked`).
 
 Python's file calls on a share have no timeout of their own, and a share that stopped answering can hold one for minutes.
@@ -41,8 +41,9 @@ import threading
 import time
 
 from antigravity_auto_resume import config, machine, statusfile
-from antigravity_auto_resume_advanced.codex.legacy import discovery
+from antigravity_auto_resume.antigravity import paths as target_paths
 from antigravity_auto_resume.domain.plug import DEFER
+from antigravity_auto_resume.domain.states import EPOCH_HISTORY
 
 from ..vocabulary import OptionKey, WordingKey
 
@@ -106,7 +107,7 @@ def _version_valid(value) -> bool:
 
 
 def _bounded_time(value) -> bool:
-    return machine.epoch(value, *machine.EPOCH_CODEX)
+    return machine.epoch(value, *EPOCH_HISTORY)
 
 
 def clean(value, stem=None) -> dict:
@@ -174,15 +175,17 @@ def _within(path, root) -> bool:
 
 
 def _guarded(paths) -> list:
-    """The folders it may never be inside: this product's home and the Codex homes it knows of."""
-    from ..codex import inuse
-    homes = [paths.home]
-    for finding in (lambda: inuse.home(paths), discovery.codex_home):
-        try:
-            homes.append(finding())
-        except Exception:
-            pass
-    return homes
+    """The folders it may never be inside: this product's home, the desktop app's data and `agy`'s beside it."""
+    from .cli_sessions import CLI_DIRECTORY
+    desktop = target_paths.default_home()
+    return [paths.home, desktop, desktop.parent / CLI_DIRECTORY]
+
+
+def _another_s(path) -> bool:
+    """Whether a part of `path` is a profile folder of Antigravity's or of another agent tool (config.LEGACY_PROFILE_DIRS).
+    Told by its name alone, so such a folder is refused before it is ever looked at."""
+    parts = {part.casefold().rstrip(" .") for part in str(path).replace("\\", "/").split("/")}
+    return bool(parts & (config.LEGACY_PROFILE_DIRS | {".gemini"}))
 
 
 def _share(drive) -> bool:
@@ -235,6 +238,8 @@ def folder_problem(folder, paths) -> str | None:
             return INVALID
     elif len(drive) != 2 or drive[1] != ":" or not rest.startswith(("\\", "/")):
         return INVALID
+    if _another_s(folder):
+        return INSIDE
     try:
         guarded = _guarded(paths)
         for home in guarded:
@@ -246,6 +251,8 @@ def folder_problem(folder, paths) -> str | None:
         if not stat.S_ISDIR(found.st_mode):
             return INVALID
         real = os.path.realpath(folder)          # a mapped drive's real path may be a share's: a folder too
+        if _another_s(real):
+            return INSIDE
         for home in guarded:
             if _within(real, os.path.realpath(home)):
                 return INSIDE
@@ -536,6 +543,14 @@ class FleetView:
         """An access to the folder begins now: the tick times it from here."""
         self._touched = self._clock()
 
+    def _wanted(self, alias, folder) -> bool:
+        """Whether this pass is still the one a person asked for: on, under this name, in this folder. Asked again before
+        each step that writes: a pass held by a slow folder may outlive the feature being turned off or moved."""
+        scoped = self._scoped
+        words = scoped.wordings()
+        return (not self._late and scoped.armed(CAPABILITY) and scoped.stored_on()
+                and words.get(WordingKey.FLEET_ALIAS) == alias and words.get(WordingKey.FLEET_FOLDER) == folder)
+
     def _pass(self, now, alias, folder, wrote_before):
         """One pass, off the watcher's tick: never raises. Given up (`_late`), it keeps nothing of what it read and says
         nothing: the tick has said LATE for it."""
@@ -545,12 +560,14 @@ class FleetView:
             word = folder_problem(folder, self.paths) or OK
             if word == OK:
                 value = document(self._status(now), alias)
+                if not self._wanted(alias, folder):
+                    return
                 self._step()
                 word = write(folder, alias, value, wrote_before)
                 if word == OK:
                     wrote = max(1, int(value["written_at"]))
                 kept, ignored, held = read_peers(folder, alias, self._step)
-                if not self._late:
+                if self._wanted(alias, folder):
                     write_seen(self.paths, now, kept, ignored, held)
                 if held and word == OK:
                     word = HELD
@@ -600,7 +617,7 @@ class FleetView:
 
 
 def _thread(run):
-    worker = threading.Thread(target=run, daemon=True, name="car-fleet")
+    worker = threading.Thread(target=run, daemon=True, name="aar-fleet")
     worker.start()
     return worker
 

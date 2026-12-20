@@ -49,7 +49,6 @@ after the stills are made, detached, under plans/proof/gui_lock.sh.
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
-import datetime
 import hashlib
 import importlib.util
 import json
@@ -104,7 +103,8 @@ SHOTS = (
     Shot("P1-after", "advanced-page-after", "advanced", "advanced", "prompt_queue", variant="offered"),
     Shot("P4-before", "advanced-scheduled-before", "standard", "pending"),
     Shot("P4-after", "advanced-scheduled-after", "advanced", "pending", variant="offered"),
-    Shot("P5", "advanced-report", "advanced", "advanced", "compat_report", report=True, show="report.file"),
+    Shot("P5", "advanced-report", "advanced", "advanced", "compat_report", variant="offered", report=True,
+         show="report.file"),
     Shot("P7-before", "advanced-pause-before", "standard", "overview"),
     Shot("P7-after", "advanced-pause-after", "advanced", "overview", variant="near_limit"),
     Shot("P8", "advanced-usage-numbers", "advanced", "advanced", "usage_meter", variant="near_limit", show="choices",
@@ -174,8 +174,8 @@ def shot(name: str) -> Shot:
 
 def published(each: Shot) -> bool:
     """Whether a picture belongs in docs/images: the standard edition's, and the advanced edition's where its page lists
-    what this edition offers. One of a capability kept from v0.6.26 and not offered yet - P5, the compatibility report -
-    shows what nobody can turn on here, and is drawn with --out only."""
+    what this edition offers. One of a capability kept from v0.6.26 and not offered yet shows what nobody can turn on
+    here, and is drawn with --out only."""
     return each.edition == "standard" or VARIANTS[each.variant]["offered"]
 
 
@@ -329,22 +329,6 @@ def seed(surface, runtime, variant: str) -> None:
             raise RuntimeError("the seed's sample %d was not kept" % index)
 
 
-def seed_engine_line(paths) -> None:
-    """The one engine line the product's log holds of the stand-in Codex, as runtime/app.py writes it. The report names
-    the engine in use from the log (the watcher's own report is no longer written, ownreport/reading.watcher_view), so
-    an installation with no engine line is one the report refuses (no_engine_version)."""
-    import make_screenshots as shots
-    from antigravity_auto_resume_advanced.ownreport.evidence import ENGINE_LOG_WORDS
-    # The product reads this stamp back with time.mktime, in the machine's own zone, while the stills pin time.localtime
-    # to UTC: written through that pin, the moment read back moved with the zone (a CI runner in UTC read 08:00Z where a
-    # PC in UTC+9 read 23:00Z the day before). datetime.fromtimestamp converts in the real zone, which mktime inverts.
-    when = datetime.datetime.fromtimestamp(shots.ENVELOPE_NOW - 10 * 24 * 3600).strftime("%Y-%m-%d %H:%M:%S")
-    paths.logs_dir.mkdir(parents=True, exist_ok=True)
-    with paths.log_file.open("a", encoding="utf-8") as log:
-        log.write("[%s] engine %s %s. Delivery is still proven per interruption before anything is marked resumed.\n"
-                  % (when, shots.CODEX_VERSION, ENGINE_LOG_WORDS["structurally_compatible"]))
-
-
 @contextmanager
 def advanced_installation(workspace: Path, variant: str = "base"):
     """The stills' pinned scratch installation in `workspace`, with the advanced edition's bridge over it, seeded:
@@ -356,7 +340,8 @@ def advanced_installation(workspace: Path, variant: str = "base"):
     from antigravity_auto_resume_advanced import arming, plug, policy, registry
     from antigravity_auto_resume_advanced.control import sendnow
     from antigravity_auto_resume_advanced.measured import MEASURED
-    from antigravity_auto_resume_advanced.report import document, github
+    from antigravity_auto_resume.ownreport import document, reading
+    from antigravity_auto_resume_advanced.report import github
     with ExitStack() as stack:
         stack.enter_context(mock.patch.object(shots, "sample_usage", usage_reading(VARIANTS[variant]["five_hour"])))
         core = stack.enter_context(shots.pinned_installation(Path(workspace)))
@@ -365,8 +350,10 @@ def advanced_installation(workspace: Path, variant: str = "base"):
         # No gh: the report's check says how to send it on the web, on every machine (P5's four web steps).
         stack.enter_context(mock.patch.object(github, "find_gh", return_value=None))
         stack.enter_context(mock.patch.object(document, "windows_version", return_value=WINDOWS))
+        # The Desktop the report is of is the pictures' own (make_screenshots.STILL_DESKTOP), never this PC's.
+        stack.enter_context(mock.patch.object(reading, "desktop_view", return_value={
+            "version": shots.STILL_DESKTOP, "compatibility": "COMPATIBLE"}))
         paths = core.paths
-        seed_engine_line(paths)
         listed = {} if VARIANTS[variant]["offered"] else {"registry": registry.Registry(     # {}: the product's own list
             registry.DEFINITIONS + registry.offered(MEASURED) + registry.on_an_installation())}
         made = plug.AdvancedPlug(paths, clock=lambda: shots.ENVELOPE_NOW, policy=lambda: policy.NONE,

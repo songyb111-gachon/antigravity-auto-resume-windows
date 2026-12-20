@@ -321,8 +321,9 @@ def pair(runtime, secrets, *, opener=None, clock=None, sleep=None) -> int:
             continue
         for update in _updates(reply):
             number = update.get("update_id")
-            if type(number) is int and number >= offset:
-                offset = number + 1
+            if type(number) is not int or number < offset:
+                continue
+            offset = number + 1
             message = update.get("message") if isinstance(update.get("message"), dict) else {}
             text = message.get("text").strip() if isinstance(message.get("text"), str) else ""
             chat = (message.get("chat") or {}).get("id") if isinstance(message.get("chat"), dict) else None

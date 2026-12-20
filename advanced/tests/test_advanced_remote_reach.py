@@ -44,7 +44,7 @@ class ApiCase(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(LOCAL_API, LOCAL_API_ACTIONS, LOCAL_API_LAN)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.secrets = Secrets(BEARER_INK)
         self.assertTrue(self.arm(self.rt, "local_api")["done"])

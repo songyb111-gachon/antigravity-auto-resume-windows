@@ -37,7 +37,7 @@ class ResidentCase(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(*self.DEFINITIONS)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.alive = False
         self.started = []
@@ -140,7 +140,7 @@ class CapTests(ResidentCase):
         """Fails with the starts kept in a module's memory, as the draft had them: the Dashboard's process and a watcher
         that restarted would each see none."""
         self.run_out()
-        again = self.runtime(*self.DEFINITIONS)
+        again = self.offered_runtime()
         again.arming.catalogs = statement.CATALOGS
         self.rt = again
         self.tick()
@@ -393,7 +393,7 @@ class MainTests(ResidentCase):
 
 class ArmingTests(ResidentCase):
     def also(self, capability="local_api"):
-        return [{"capability": capability, "revision": 1, "warnings": [], "engine_version": ac.ENGINE}]
+        return [{"capability": capability, "revision": 1, "warnings": [], "engine_version": None}]
 
     def test_both_are_off_until_a_person_turns_them_on(self):
         states = self.rt.states(fresh=True)

@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import socket
 import sys
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -85,6 +86,13 @@ def row(key=KEY, thread=THREAD, state="waiting_reset"):
             "next_check_at": None, "title": "a title that must never be served", "cwd": "C:/never/served"}
 
 
+def answered():
+    """Every request's own thread has ended: one whose client went away still reads the state before it answers nobody."""
+    for thread in threading.enumerate():
+        if "process_request_thread" in thread.name:
+            thread.join(10)
+
+
 class ServerCase(ac.AdvancedCase):
     """A real server, its service answering from a stand-in layer and a fake Credential Manager."""
     LAN = False
@@ -94,7 +102,7 @@ class ServerCase(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(LOCAL_API, LOCAL_API_ACTIONS)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.assertTrue(self.arm(self.rt, "local_api")["done"])
         if self.ACTIONS:
@@ -102,6 +110,7 @@ class ServerCase(ac.AdvancedCase):
         self.layer, self.secrets = Layer(), Secrets()
         self.service = api.Service(self.rt, 0, self.LAN, layer=self.layer, secrets=self.secrets, clock=lambda: self.now)
         self.running = api.start(self.rt, 0, False, service=self.service, clock=lambda: self.now)
+        self.addCleanup(answered)
         self.addCleanup(self.running.close)
         self.port = self.running.port
 
@@ -711,6 +720,16 @@ class PageTests(unittest.TestCase):
     def setUp(self):
         self.html = page.render(statement.CATALOGS.catalog("en"), "en").decode("utf-8")
 
+    def test_english_status_and_report_defaults_match_the_catalog(self):
+        catalog = statement.CATALOGS.catalog("en")
+        for file in ("AdvancedFleet.cs", "AdvancedReport.cs", "AdvancedRemote.cs", "AdvancedCourier.cs"):
+            source = (ac.ROOT / "advanced" / "gui" / file).read_text(encoding="utf-8")
+            matches = re.findall(r'Word\("(page\.(?:remote|fleet|report|api|courier)\.[\w.]+)"\s*,\s*"([^"\\]*)"', source)
+            self.assertTrue(matches, file)
+            for key, fallback in matches:
+                with self.subTest(key=key):
+                    self.assertEqual(catalog[key], fallback)
+
     def test_it_names_no_host_and_loads_nothing(self):
         self.assertEqual(re.findall(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}", self.html), [])
         for loads in ("<link", "<img", "<iframe", "<object", "<embed", "src=", "href=", "@import", "url("):
@@ -757,7 +776,7 @@ class CardTests(ac.AdvancedCase):
         super().setUp()
         self.compat = ac.view(capability="engine_present")
         self.catalogs = statement.CATALOGS
-        self.rt = self.runtime(LOCAL_API, LOCAL_API_ACTIONS)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
         self.secrets = Secrets(None)
 
@@ -831,6 +850,44 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(Registry((LOCAL_API, LOCAL_API_ACTIONS)).requires("local_api_actions"), ("local_api",))
         self.assertEqual(Registry((LOCAL_API, LOCAL_API_ACTIONS)).required_by("local_api"), ("local_api_actions",))
         self.assertEqual(PUSH_NOTICES.id, "push_notices")
+
+
+class OfferedRemoteTests(ac.AdvancedCase):
+    def test_offered_role_and_dashboard_commands_with_actions_and_lan(self):
+        from antigravity_auto_resume.domain.plug import Surface
+        from antigravity_auto_resume_advanced import plug, runtime, registry, credentials
+        from antigravity_auto_resume_advanced.courier import resident
+        offered = registry.offered_registry(self.paths.home)
+        with patch.object(runtime, "REGISTRY", offered):
+            made = plug.AdvancedPlug(self.paths, desktop=True, clock=lambda: self.now, policy=lambda: self.policy)
+            rt = made.runtime
+        self.addCleanup(rt.state.close)
+        for name in ("local_api", "local_api_actions", "local_api_lan"):
+            self.assertTrue(self.arm(rt, name, acknowledged_version=None)["done"])
+        secrets = Secrets(None)
+        with patch.object(credentials, "Secrets", return_value=secrets), patch.object(remote, "_running", return_value=False):
+            self.assertTrue(made.surface(Surface.BRIDGE, {"command": "advanced-api-token-new", "argument": {}})["done"])
+            shown = made.surface(Surface.BRIDGE, {"command": "advanced-api", "argument": {}})
+        self.assertTrue(shown["token_saved"] and shown["lan"] and shown["actions"])
+        roles = resident.Roles(rt, server=lambda runtime, port, lan: self.fail("LAN must not bind in a test"))
+        self.assertEqual(roles.wanted(), (47615, True, False))
+        rt.arming.disarm("local_api_lan", actor="dashboard")
+        self.assertEqual(roles.wanted(), (47615, False, False))
+        service = api.Service(rt, 0, False, layer=Layer(), secrets=secrets)
+        running = api.start(rt, 0, False, service=service)
+        self.addCleanup(running.close)
+        def ask():
+            client = http.client.HTTPConnection("127.0.0.1", running.port, timeout=10)
+            try:
+                client.request("POST", "/pause", headers={"Authorization": "Bearer " + secrets.token})
+                reply = client.getresponse()
+                reply.read()
+                return reply.status
+            finally:
+                client.close()
+        self.assertEqual(ask(), 200)
+        rt.arming.disarm("local_api", actor="dashboard")
+        self.assertEqual(ask(), 403)
 
 
 if __name__ == "__main__":

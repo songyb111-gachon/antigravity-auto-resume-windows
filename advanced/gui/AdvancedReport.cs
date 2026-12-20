@@ -1,8 +1,8 @@
 // ADVANCED-EDITION-CODE: in the advanced edition's window, never the standard one's.
 //
-// Codex Auto Resume - the compatibility report's card on the Advanced features page (advanced/gui/AdvancedPage.cs).
+// Antigravity Auto Resume - the compatibility report's card on the Advanced features page (advanced/gui/AdvancedPage.cs).
 //
-// A capability that is an action (the bridge's listing says `kind`) answers at no point and sends nothing to Codex:
+// A capability that is an action (the bridge's listing says `kind`) answers at no point and sends nothing to Antigravity:
 // what it does, a person starts here. Its card follows its statement while it is watched or on - write the report
 // from this PC's own records, read the whole file with its SHA-256, save it where the person chooses - and, only while
 // it is on, ask GitHub through gh what sending would write, show every write, and send once the person has typed the
@@ -84,7 +84,7 @@ namespace AntigravityAutoResume
                 return;
             }
             card.Controls.Add(HelpText(Word("page.report.intro",
-                "Write a report of how recovery went with this PC's Codex, read all of it, and send it to the project as a public pull request on GitHub. It holds counts, states and times, never a conversation's text, an id or a path.")));
+                "Write a report of how recovery went with this PC's Antigravity, read all of it, and send it to the project as a public pull request on GitHub. It holds counts, states and times, never a conversation's text, an id or a path.")));
             if (!on) card.Controls.Add(Accented(Word("page.report.watched", "Watched: the report can be written, read and saved here, and nothing is sent.")));
 
             reportLogin = OneLine(Word("page.report.login", "Your GitHub login"), reportLoginText, false);
@@ -101,14 +101,14 @@ namespace AntigravityAutoResume
             if (reportBuilt != null)
             {
                 TableLayoutPanel facts = Facts(card);
-                Fact(facts, Word("page.report.version", "Codex version")).Text = Str(reportBuilt, "codex_version") ?? "-";
+                Fact(facts, Word("page.report.version", "Antigravity version")).Text = Str(reportBuilt, "antigravity_version") ?? "-";
                 Fact(facts, Word("page.report.records", "Records")).Text = Whole(Get(reportBuilt, "records")).ToString(CultureInfo.CurrentCulture);
                 Fact(facts, Word("page.report.verdict", "Verdict")).Text = Str(reportBuilt, "verdict") ?? "-";
                 Fact(facts, Word("page.report.size", "Size in bytes")).Text = Whole(Get(reportBuilt, "bytes")).ToString(CultureInfo.CurrentCulture);
                 card.Controls.Add(Caption(Word("page.report.sha256", "SHA-256")));
                 card.Controls.Add(ReadOnlyLine(Str(reportBuilt, "sha256"), Word("page.report.sha256", "SHA-256")));
                 card.Controls.Add(HelpText(Word("page.report.left_out",
-                    "Left out, as codex-compat-reporter leaves them out: records hidden with Clear history, on another Codex version or not placed on one, carried by an advanced feature's own route, or claimed before its spend ledger reaches back.")));
+                    "Left out, as in the Diagnostics page's own report: records hidden with Clear history, on another Antigravity version or not placed on one, carried another way, or whose way cannot be told.")));
                 card.Controls.Add(Caption(Word("page.report.file", "The whole file, exactly as it would be sent")));
                 reportFile = new SoftTextArea();
                 reportFile.Dock = DockStyle.Fill;
@@ -399,7 +399,7 @@ namespace AntigravityAutoResume
         private void SaveReport()
         {
             if (busy > 0 || reportBuilt == null) return;
-            string sha = Str(reportBuilt, "sha256"), name = Str(reportBuilt, "file_name") ?? "codex-compat-report.json";
+            string sha = Str(reportBuilt, "sha256"), name = Str(reportBuilt, "file_name") ?? "antigravity-compat-report.json";
             string target = AskSavePath(name);
             if (target == null) return;
             reportTold = null;

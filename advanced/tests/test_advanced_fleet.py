@@ -27,7 +27,7 @@ from antigravity_auto_resume import config, statusfile  # noqa: E402
 from antigravity_auto_resume.domain.plug import DEFER  # noqa: E402
 from antigravity_auto_resume_advanced import standards, statement, surfaces
 from advanced.tests import legacyregistry as registry
-from antigravity_auto_resume_advanced.codex.legacy import discovery  # noqa: E402
+from antigravity_auto_resume.antigravity import paths as target_paths  # noqa: E402
 from antigravity_auto_resume_advanced.control import fleet as card  # noqa: E402
 from antigravity_auto_resume_advanced.engine import fleet  # noqa: E402
 from antigravity_auto_resume_advanced.registry import FLEET_VIEW  # noqa: E402
@@ -80,22 +80,22 @@ class FleetCase(ac.AdvancedCase):
         self.addCleanup(lambda: shutil.rmtree(self.scratch, ignore_errors=True))
         self.folder = self.scratch / "synced"
         self.folder.mkdir()
-        self.codex = self.scratch / "codex-home"
-        self.codex.mkdir()
+        self.target = self.scratch / "antigravity-home"
+        self.target.mkdir()
         self.paths.ensure()
-        for stand_in in (patch.object(discovery, "codex_home", return_value=self.codex),
-                         patch("antigravity_auto_resume_advanced.codex.inuse.home", return_value=self.codex)):
-            stand_in.start()
-            self.addCleanup(stand_in.stop)
-        self.rt = self.runtime(FLEET_VIEW)
+        stand_in = patch.object(target_paths, "default_home", return_value=self.target)
+        stand_in.start()
+        self.addCleanup(stand_in.stop)
+        self.rt = self.offered_runtime()
         self.rt.arming.catalogs = statement.CATALOGS
-        self.code = self.rt._code_of(FLEET_VIEW)
+        self.definition = self.rt.registry.get("fleet_view")
+        self.code = self.rt._code_of(self.definition)
         self.code._status = lambda now: status(now)
         self.code._spawn = inline
 
     def on(self, state="armed"):
         result = self.arm(self.rt, "fleet_view", state=state,
-                          warnings=[str(w) for w in self.rt.arming.warnings(FLEET_VIEW)])
+                          warnings=[str(w) for w in self.rt.arming.warnings(self.definition)])
         self.assertTrue(result["done"], result)
         self.rt.states(fresh=True)
 
@@ -177,7 +177,7 @@ class OffTests(FleetCase):
                 patch.object(fleet, "write", side_effect=AssertionError("written")):
             self.assertIs(self.look(after=fleet.EVERY + 1), DEFER)
         self.assertEqual(list(self.folder.iterdir()), [])
-        self.assertNotIn("car-fleet", {thread.name for thread in threading.enumerate()} - before)
+        self.assertNotIn("aar-fleet", {thread.name for thread in threading.enumerate()} - before)
 
     def test_off_the_card_answers_from_the_state_without_touching_the_folder(self):
         self.on()
@@ -220,7 +220,7 @@ class OffTests(FleetCase):
 
         def spawn(run):
             started.append(run)
-            worker = threading.Thread(target=release.wait, daemon=True, name="car-fleet")
+            worker = threading.Thread(target=release.wait, daemon=True, name="aar-fleet")
             worker.start()
             return worker
         self.code._spawn = spawn
@@ -318,20 +318,34 @@ class ConfinementTests(FleetCase):
     def test_a_folder_inside_the_home_or_the_codex_home_is_refused(self):
         inside = self.paths.home / "shared"
         inside.mkdir()
-        beneath = self.codex / "sessions" / "x"
+        beneath = self.target / "sessions" / "x"
         beneath.mkdir(parents=True)
-        for folder in (self.paths.home, inside, self.paths.state_dir, self.codex, beneath):
+        for folder in (self.paths.home, inside, self.paths.state_dir, self.target, beneath):
             with self.subTest(folder):
                 self.assertEqual(fleet.folder_problem(str(folder), self.paths), fleet.INSIDE)
 
     def test_a_junction_is_refused_wherever_it_points(self):
         outside = self.scratch / "elsewhere"
         outside.mkdir()
-        for target in (self.paths.home, self.codex, outside):
+        for target in (self.paths.home, self.target, outside):
             link = self.scratch / ("via-" + target.name)
             self.junction(link, target)
             with self.subTest(target):
                 self.assertEqual(fleet.folder_problem(str(link), self.paths), fleet.LINK)
+
+    def test_a_profile_folder_is_refused_by_its_name_before_it_is_looked_at(self):
+        """Antigravity's own and another agent tool's: never opened, never asked what it is, on a drive or on a share."""
+        for name in (".gemini", ".Gemini", ".codex", ".codex-auto-resume"):
+            for folder in (str(self.scratch / name / "shared"), "\\\\server\\" + name + "\\shared"):
+                with self.subTest(folder=folder), \
+                        patch.object(os, "lstat", side_effect=AssertionError("it was looked at")), \
+                        patch.object(os, "stat", side_effect=AssertionError("it was looked at")):
+                    self.assertEqual(fleet.folder_problem(folder, self.paths), fleet.INSIDE)
+
+    def test_agy_s_data_beside_the_desktop_app_s_is_guarded_too(self):
+        beside = self.target.parent / "antigravity-cli" / "shared"
+        beside.mkdir(parents=True)
+        self.assertEqual(fleet.folder_problem(str(beside), self.paths), fleet.INSIDE)
 
     def test_a_folder_under_a_junction_into_the_home_is_inside(self):
         (self.paths.home / "shared").mkdir()
@@ -870,7 +884,7 @@ class ShareTests(FleetCase):
 
     def test_a_share_that_is_the_codex_home_by_another_name_is_inside(self):
         """An administrative share names this PC's own drive: what the file system says it is decides, not its name."""
-        self.standing_in(same=self.codex)
+        self.standing_in(same=self.target)
         self.assertEqual(fleet.folder_problem("\\\\localhost\\c$\\somewhere\\.codex", self.paths), fleet.INSIDE)
 
     def test_the_other_checks_still_hold_on_a_share(self):
@@ -943,7 +957,7 @@ class LateTests(FleetCase):
         self.save()
         self.put("desk.json", peer("desk"))
         share = Blocking(self, self.folder)
-        threads = sum(1 for each in threading.enumerate() if each.name == "car-fleet")
+        threads = sum(1 for each in threading.enumerate() if each.name == "aar-fleet")
         _answer, took = self.timed()
         self.assertLess(took, 1, "the tick waited on the folder")
         self.assertTrue(share.entered.wait(10), "the pass never reached the folder")
@@ -960,7 +974,7 @@ class LateTests(FleetCase):
             self.assertIs(answer, DEFER, "a second pass beside the one still held")
             self.assertLess(took, 1)
         self.assertEqual(share.calls, 1, "a second access to the folder while the first still hangs")
-        self.assertEqual(sum(1 for each in threading.enumerate() if each.name == "car-fleet"), threads + 1)
+        self.assertEqual(sum(1 for each in threading.enumerate() if each.name == "aar-fleet"), threads + 1)
         self.assertEqual([code for code in self.journal() if code.startswith("fleet.")], ["fleet.waiting"])
 
     def test_once_the_share_answers_the_next_pass_reads_it_and_the_late_one_keeps_nothing(self):

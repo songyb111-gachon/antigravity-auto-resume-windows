@@ -340,45 +340,49 @@ category word and the time - never a conversation's title or words.
 **What it does.** While a recovery waits for a usage limit or a connection failure, reads the service's
 public status page every so often and, while it reports degraded service or an outage, says so in one line
 on the Overview. The line never decides anything.
-**Where it stands.** Being judged again: which public status page speaks for Antigravity is not settled.
+**Where it stands.** Not offered: Google publishes no status page that covers Antigravity (looked for on
+2026-12-20). It follows if one appears.
 
 ### See your other PCs
 
 **What it does.** This PC writes its status every 5 minutes, as one small file, into a folder you keep in
 sync with a tool of your own, and the Overview lists the files your other PCs put there. This program
 never contacts another PC: whatever moves the file is your tool.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered. What it writes is the standard edition's status file, with the name you give this PC: no
+conversation's id or title. A folder inside Antigravity's data or this product's is refused, and so is a link.
+No sync tool and no second PC has been tried with it yet.
 
 ### Read this PC's status from a browser or a script
 
 **What it does.** A small server runs beside the watcher, on this PC alone (127.0.0.1), and answers what
 the status file holds - whether the watcher runs, how many recoveries wait, the next check - to a request
 that carries the token it makes.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered. The waiting recoveries are listed as task 1, task 2 and so on, never by name.
 
 ### Let whoever holds the token pause and cancel
 
 **What it does.** With the status server on, whoever holds the token can also pause recovery and cancel
 one waiting recovery; there is no way to resume from outside.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered.
 
 ### Open the status server to your local network
 
 **What it does.** With the status server on, it answers on every network this PC is on, so another device
 can read it with the token. This product never changes a firewall rule.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered. It has not been tried from another device yet.
 
 ### Control recovery from Telegram
 
 **What it does.** The Telegram bot you paired for notices also takes commands from that one chat: the
 status, the list of waiting recoveries, cancel one, pause.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered. Its answers carry task numbers and state words alone. It has not been tried with the
+real Telegram service yet.
 
 ### Let Telegram continue a held recovery and lift a pause
 
 **What it does.** With the Telegram control on, the paired chat may also let one held recovery go on, and
 lift a pause. Neither sends anything itself: the watcher still checks everything before it sends.
-**Where it stands.** Being judged again.
+**Where it stands.** Offered, with the same thing left to try.
 
 ### Use a reset credit at the limit you pick
 
@@ -577,10 +581,11 @@ came with. Nothing is read from the network until you press a button.
 
 ### Compatibility report
 
-**What it does.** Writes a report from this PC's own records - counts, states and times for the version of
-the agent tool in use, with no conversation text, id or path - and, only when you start it and type `send`,
+**What it does.** Writes a report from this PC's own records - counts, states and times for the
+Antigravity version in use, with no conversation text, id or path - and, only when you start it and type `send`,
 opens a public pull request with it through gh, the GitHub CLI you installed.
-**Where it stands.** Waits for Antigravity's compatibility data, which is not designed yet.
+**Where it stands.** Offered. The report is the one the Diagnostics page writes, in the form the project takes.
+No real one has been sent this way yet.
 
 ## Choosing an edition
 

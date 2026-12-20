@@ -1,5 +1,5 @@
 # ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
-"""gh, the GitHub CLI the person installed, asked for a report as codex-compat-reporter asks it.
+"""gh, the GitHub CLI the person installed, asked to submit the approved compatibility report.
 
 The one module of this edition that names gh or starts it. Everything else of the report reaches
 GitHub through here, and here reaches it through gh alone: no networking module is imported, no
@@ -16,7 +16,7 @@ configuration says can send a request elsewhere.
 
 Every gh runs in this process's one job object, made with KILL_ON_JOB_CLOSE, whose only handle this
 process holds: started suspended (with CREATE_NO_WINDOW, which CREATE_SUSPENDED does not void), put
-in the job, then resumed - the chain codex/wmi_escape.py uses. So when the Dashboard's service ends,
+in the job, then resumed - the same job ownership as the courier uses. So when the Dashboard's service ends,
 however it ends, Windows ends every gh it started, and no write finishes after it unrecorded. A gh
 that has not answered in TIMEOUT seconds is ended alone (gh_timeout, E8).
 
@@ -237,9 +237,12 @@ def blob_sha(raw: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
 
 
-def destination(codex_version, login) -> tuple:
-    """(path, branch): the one place a report of `codex_version` filed under `login` can have."""
-    name = "codex-cli-%s.json" % codex_version[len("codex-cli "):]
+def destination(antigravity_version, login) -> tuple:
+    """(path, branch): the one place a report of `antigravity_version` filed under `login` can have."""
+    if not isinstance(antigravity_version, str) or not document.evidence.VERSION.fullmatch(antigravity_version):
+        raise ReportRefused(ReportRefusal.VERSION_INVALID)
+    document.check_login(login)
+    name = "antigravity-%s.json" % antigravity_version
     return "%s/%s/%s" % (COMMUNITY, login, name), BRANCH_PREFIX + name[:-len(".json")]
 
 
@@ -345,7 +348,9 @@ def _sent_already(github, login, branch, target, raw, open_ones):
 def inspect(raw, report, login, *, exe, cwd, runner=run_process, sleep=time.sleep):
     """What sending `raw` - the report `report`, filed under `login` - would do, asking GitHub only
     questions: Web, Sent, or Ready; ReportRefused where it may not be sent at all."""
-    target, branch = destination(report["codex_version"], login)
+    if document.check(report) != raw or report["reporter"]["github_login"] != login:
+        raise ReportRefused(ReportRefusal.CHANGED)
+    target, branch = destination(report["antigravity_version"], login)
     if exe is None:
         return Web(WebReason.NO_GH)
     github = GhSession(exe, cwd, runner=runner, sleep=sleep)
@@ -393,11 +398,11 @@ def inspect(raw, report, login, *, exe, cwd, runner=run_process, sleep=time.slee
 
 # ------------------------------------------------------------------------------ the writes
 def title(report, login) -> str:
-    return "Compatibility report: %s (%s)" % (report["codex_version"], login)
+    return "Compatibility report: %s (%s)" % (report["antigravity_version"], login)
 
 
 def body(product_version) -> str:
-    return ("Written by Codex Auto Resume %s (advanced edition) from my own machine's records. Counts, states and "
+    return ("Written by Antigravity Auto Resume %s (advanced edition) from my own machine's records. Counts, states and "
             "times only. It counts towards the Reported grade beside the version and nothing else." % product_version)
 
 
@@ -405,6 +410,11 @@ def publish(ready, raw, report, *, before, runner=run_process, sleep=time.sleep)
     """The writes `ready.writes()` names, in order - each one done added to `ready.written` - and the
     pull request's address. `before()` is asked before every write and raises to stop it; a refusal
     after a write leaves what was written in `ready.written`."""
+    if document.check(report) != raw or report["reporter"]["github_login"] != ready.login:
+        raise ReportRefused(ReportRefusal.CHANGED)
+    target, branch = destination(report["antigravity_version"], ready.login)
+    if (ready.target, ready.branch, ready.fork) != (target, branch, "%s/%s" % (ready.login, NAME)):
+        raise ReportRefused(ReportRefusal.CHANGED)
     github = GhSession(ready.exe, ready.cwd, runner=runner, sleep=sleep)
     written = ready.written
     writes = ready.writes()
@@ -432,7 +442,7 @@ def publish(ready, raw, report, *, before, runner=run_process, sleep=time.sleep)
                                "-f", "ref=refs/heads/" + branch, "-f", "sha=" + ready.base))
     written.append(writes[1])
     before()
-    upload = json.dumps({"message": "Compatibility report for %s from %s" % (report["codex_version"], login),
+    upload = json.dumps({"message": "Compatibility report for %s from %s" % (report["antigravity_version"], login),
                          "branch": branch, "content": base64.b64encode(raw).decode("ascii")}).encode("ascii")
     github.must(github.api("PUT", "repos/%s/contents/%s" % (fork, target), "--input", "-", stdin=upload))
     written.append(writes[2])

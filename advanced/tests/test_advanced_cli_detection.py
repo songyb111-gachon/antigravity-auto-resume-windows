@@ -13,6 +13,8 @@ import tempfile
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from antigravity_auto_resume import config, managed
 from antigravity_auto_resume.antigravity import paths, quota
 from antigravity_auto_resume.domain import pools
@@ -122,6 +124,41 @@ class CliDetectionTests(TestCase):
         self.assertIs(run.engine.store, self.primary.store)
         self.assertIs(run.engine.dispatch_lock(), self.primary.dispatch_lock())
         self.assertFalse(run.engine.primary_home)
+
+    def test_a_cli_recovery_is_listed_and_cancelled_from_outside_by_its_place_alone(self):
+        from antigravity_auto_resume.control import Control
+        from antigravity_auto_resume_advanced.control import remote
+        from antigravity_auto_resume_advanced.courier import telegram
+        from test_advanced_telegram import Bot, Secrets, BOT_INK, CHAT
+        for capability in ("other_sessions", "push_notices", "local_api", "local_api_actions",
+                           "telegram_remote", "telegram_continue", "fleet_view"):
+            self.arm(capability)
+        rt = self.plug.runtime
+        for name in ("local_api", "telegram_remote"):
+            rt._code_of(rt.registry.get(name))._running = lambda paths: True
+        with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+            db.execute("ALTER TABLE conversation_summaries ADD COLUMN title TEXT")
+            db.execute("UPDATE conversation_summaries SET title=? WHERE conversation_id=?", ("CLI sample", UUID_TOP_A))
+            db.commit()
+        self.cycle()
+        row, = self.store.pending()
+        layer = Control(self.product, plug=self.plug)
+        listed = remote.pending(layer)
+        self.assertEqual(set(listed["pending"][0]), {"task", "state", "next_check_at"})
+        self.assertNotIn("CLI sample", json.dumps(listed))
+        with self.store._transaction() as db:
+            db.execute("UPDATE interruptions SET hold='ask' WHERE interruption_id=?", (row["interruption_id"],))
+        bot = Bot([{"update_id": 1, "message": {"chat": {"id": CHAT}, "date": int(self.now), "text": "/continue task 1"}}])
+        poller = telegram.Poller(rt, secrets=Secrets(telegram_token=BOT_INK, telegram_chat=str(CHAT)), opener=bot,
+                                  layer=layer, clock=lambda: self.now, locale="en")
+        poller.identity = ((BOT_INK, CHAT), None)
+        poller.listed = listed["snapshot"]
+        poller.once()
+        self.assertIn("goes on", bot.answers[0]["text"])
+        self.assertEqual(self.store.get(row["interruption_id"])["reset_at"], RESET_EPOCH)
+        self.assertIsNone(self.store.get(row["interruption_id"])["hold"])
+        remote.cancel(layer, "task 1", listed["snapshot"])
+        self.assertEqual(self.store.pending(), [])
 
     def test_measured_first_message_is_detected(self):
         with closing(sqlite3.connect(paths.conversation_db(self.home, UUID_TOP_A))) as db:

@@ -30,11 +30,20 @@ from antigravity_auto_resume.win.kernel import NO_WINDOW  # noqa: E402
 from antigravity_auto_resume_advanced.report import github  # noqa: E402
 from antigravity_auto_resume_advanced.report.github import Ready, ReportRefused, Sent, Web  # noqa: E402
 
-VERSION = "codex-cli 0.158.0"
-REPORT = {"codex_version": VERSION, "reporter": {"tool_version": "0.6.14-beta"}}
-RAW = b'{"format": "a report"}\n'
-TARGET = "docs/evidence/community/%s/codex-cli-0.158.0.json" % LOGIN
-BRANCH = "compat-report/codex-cli-0.158.0"
+from antigravity_auto_resume import ownreport
+from antigravity_auto_resume_advanced.report import document
+from tests import test_own_report as fixture
+
+VERSION = fixture.ENGINE
+_home = fixture.Home()
+try:
+    _own = ownreport.write(_home.paths, now=fixture.dec(30, 12), view=fixture.view())
+    REPORT = document.assemble(__import__("json").loads(_own["text"]), LOGIN)
+finally:
+    _home.close()
+RAW = document.check(REPORT)
+TARGET = "docs/evidence/community/%s/antigravity-%s.json" % (LOGIN, VERSION)
+BRANCH = "compat-report/antigravity-" + VERSION
 FORK = "%s/antigravity-auto-resume-windows" % LOGIN
 EXE = r"C:\Tools\gh\gh.exe"
 ADVANCED = HERE.parent / "src"
@@ -158,7 +167,7 @@ class CheckTests(unittest.TestCase):
     def test_what_github_says_refuses_it_before_any_write(self):
         self.refused("not_open", FakeGh(open_door=False))
         self.refused("already_filed", FakeGh(filed=True))
-        self.refused("pr_open", FakeGh(pulls=[pull(ref="compat-report/codex-cli-0.157.0")]))
+        self.refused("pr_open", FakeGh(pulls=[pull(ref="compat-report/antigravity-2.37.0")]))
         self.refused("fork_named_otherwise", FakeGh(fork="other"))
         self.refused("base_invalid", FakeGh(base="not a sha"))
         self.refused("gh_failed", FakeGh(fail=("repos/%s/pulls" % github.REPOSITORY,)))
@@ -205,7 +214,7 @@ class WriteTests(unittest.TestCase):
         self.assertEqual(create[create.index("--repo") + 1], "github.com/" + github.REPOSITORY)
         self.assertEqual(create[create.index("--head") + 1], "%s:%s" % (LOGIN, BRANCH))
         self.assertEqual(create[create.index("--title") + 1], "Compatibility report: %s (%s)" % (VERSION, LOGIN))
-        self.assertIn("Codex Auto Resume 0.6.14-beta (advanced edition)", create[create.index("--body") + 1])
+        self.assertIn("Antigravity Auto Resume %s (advanced edition)" % REPORT["reporter"]["product_version"], create[create.index("--body") + 1])
 
     def test_the_file_goes_on_stdin_and_nothing_is_written_to_disk(self):
         """No temporary file, as the reporter's upload.json was: the temporary folder is one of this test's own,
@@ -286,7 +295,7 @@ def _gone(pid, seconds=10.0) -> bool:
     return False
 
 
-SLEEPER = "import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(120)"
+SLEEPER = "import os, sys, time; open(sys.argv[1], 'w', encoding='utf-8').write(str(os.getpid())); time.sleep(120)"
 # A stand-in for the Dashboard's service: it starts a sleeper through the real runner, on a thread, and
 # lives until its standard input closes - as controlcli.serve does.
 HOLDER = """

@@ -1,6 +1,6 @@
 // ADVANCED-EDITION-CODE: in the advanced edition's window, never the standard one's.
 //
-// Codex Auto Resume - the loopback API's card and Telegram's on the Advanced features page (v0.6.22,
+// Antigravity Auto Resume - the loopback API's card and Telegram's on the Advanced features page (v0.6.22,
 // plans/v0619-design/D-remote.md).
 //
 // While Read this PC's status from a browser or a script is on or watched, its column has a card "Address and token": how

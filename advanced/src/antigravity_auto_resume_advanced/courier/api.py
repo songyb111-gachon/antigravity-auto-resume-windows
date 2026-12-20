@@ -314,6 +314,10 @@ class Handler(BaseHTTPRequestHandler):
         method, action = ROUTES[route]
         if self.command != method:
             return self._refuse(405, "method", {"Allow": method})
+        states = service.runtime.states(fresh=True)
+        if states.get(API) != ArmingState.ARMED or (service.lan and client != LOOPBACK_CLIENT
+                                                and states.get("local_api_lan") != ArmingState.ARMED):
+            return self._refuse(403, "not_on")
         if route == "/":
             from .page import CSP
             try:

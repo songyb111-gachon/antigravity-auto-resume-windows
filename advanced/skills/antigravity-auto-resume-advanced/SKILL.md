@@ -85,6 +85,25 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Choose which Python runs the product** (`python_choice`). The user can choose a supported
   Python in the Dashboard of an installed copy. The product checks the interpreter before
   using it. The bundled Python remains available.
+- **Read this PC's status from a browser or a script** (`local_api`). While it is on, a small server on
+  this PC alone answers what the status file holds, and the waiting recoveries as task 1, task 2 and so
+  on, never by name, to a request that carries its token. It changes nothing and sends nothing.
+- **Let whoever holds the token pause and cancel** (`local_api_actions`). With the status server on, the
+  token also pauses recovery and cancels one waiting recovery by its place on the list just read. There
+  is no way to resume from outside.
+- **Open the status server to your local network** (`local_api_lan`). The server also answers other
+  devices that hold the token. The connection is not encrypted, and no firewall rule is changed.
+- **Control recovery from Telegram** (`telegram_remote`). The bot paired for notices also takes the
+  commands of that one chat: the status, the list, cancel one task, pause. Answers carry task numbers and
+  state words alone.
+- **Let Telegram continue a held recovery and lift a pause** (`telegram_continue`). The paired chat may
+  also let one held recovery go on and lift a pause. Neither sends: the watcher still checks everything.
+- **See your other PCs** (`fleet_view`). This PC writes its status every five minutes as one small file
+  into a folder the user keeps in sync, and the Overview lists the files of their other PCs. It acts on
+  no other PC and contacts none.
+- **Compatibility report** (`compat_report`). Writes the Diagnostics page's report of this PC's own
+  records for one Antigravity version. The user reads the whole file, and only after they type `send`
+  does their own GitHub CLI open a public pull request with it.
 
 ## Control
 
