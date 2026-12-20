@@ -175,7 +175,7 @@ class AntigravityPathsAndSecretGuardTests(unittest.TestCase):
         """An account called Gauthier, Gautham or Credo, or a folder called tokens, above Antigravity's data."""
         speaks = "to" + "ken"
         bases = [Path(r"C:\Users\Gauthier\.gemini\antigravity"), Path(r"C:\Users\Credo Cookie\.gemini\antigravity"),
-                 Path("D:/%ss/Gautham/antigravity data" % speaks)]
+                 Path("D:/%ss/Gautham/antigravity data" % speaks), Path(r"D:\Network\Cookies\.gemini\antigravity")]
         for base in bases:
             for allowed in (paths.summaries_db(base), paths.conversation_db(base, UUID_TOP_A),
                             paths.presence_lock(base, UUID_TOP_A), paths.transcript_full_path(base, UUID_TOP_A)):

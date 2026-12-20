@@ -445,9 +445,10 @@ not known.
 **What it does.** Also finds the usage-limit stops of conversations you run with Antigravity's `agy` CLI, in
 a terminal or with `agy -p`. After the reset, once a live reading says the stopped model has quota again,
 one hidden `agy` continues that same conversation once, with the same model and in the same folder. A
-conversation still open in a terminal waits until you close it there. The standard edition recovers
-desktop-app conversations only, and `agy` CLI conversations are the advanced edition's by the maintainer's
-decision.
+conversation still open in a terminal waits until you close it there. One you opened in the desktop app as
+well is continued by neither route until you write in it there; from then on it is a desktop conversation.
+The standard edition recovers desktop-app conversations only, and `agy` CLI conversations are the advanced
+edition's by the maintainer's decision.
 **What it costs.** The same quota, and at most the hours you choose for one run (1 by default, 12 at most).
 Nobody can answer an approval request in a hidden run, so a tool that asks for one is refused there.
 **Where it stands.** Offered; for now it finds and lists these stops and sends nothing by itself. Where

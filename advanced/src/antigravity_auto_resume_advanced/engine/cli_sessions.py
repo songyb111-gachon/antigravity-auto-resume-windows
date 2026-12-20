@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from antigravity_auto_resume import config, failures
-from antigravity_auto_resume.antigravity import AntigravitySource, errors, history, paths
+from antigravity_auto_resume.antigravity import AntigravitySource, errors, history, paths, transcript
 from antigravity_auto_resume.antigravity.passed import step_turn_id
 from antigravity_auto_resume.antigravity.source import _row_modified_epoch
 from antigravity_auto_resume.domain import errors as domain_errors, ids
@@ -63,6 +63,21 @@ def history_exists(root, conversation):
     return False
 
 
+def went_on_in_desktop(desktop, home, conversation):
+    """Whether the person went on with a conversation of agy's in the desktop app: its newest message there was written
+    after everything agy's own history of it holds. From then on it is the desktop's, as it is while this capability is
+    off; agy's engine leaves it alone (`collision`), so one engine answers for it. False where either cannot be read, and
+    for one only opened there, whose copy ends where agy's does."""
+    try:
+        there, here = (transcript.read_transcript_full(root, conversation) for root in (desktop, home))
+        written = [row["created_at_epoch"] for row in there["user_inputs"]]
+        before = [row["created_at_epoch"] for name in ("user_inputs", "turns", "errors") for row in here[name]]
+        return bool(there["complete"] and here["complete"] and written and before
+                    and max(written) > max(before))
+    except Exception:
+        return False
+
+
 class CliSource(AntigravitySource):
     """Only authoritative top-level CLI conversations; no temporary or stalled turns."""
 
@@ -72,21 +87,30 @@ class CliSource(AntigravitySource):
         self.active_run = lambda: False              # cli_backend.py: whether a run of ours is live
 
     def conversations(self, *, include_subagents=False):
-        summary = paths.summaries_db(self.home)
-        if not all(safe_file(self.home, file) for file in self.database_files(summary)):
+        return [row for row in self._listed() if self._whole(row["conversation_id"])]
+
+    def _listed(self):
+        """agy's own rows of its summaries, whatever of their history is there."""
+        if not all(safe_file(self.home, file) for file in self.database_files(paths.summaries_db(self.home))):
             return []
-        rows = history.list_conversations(self.home, ownership=True)
-        result = []
-        for row in rows:
-            if row.get("app_data_dir") != CLI_DIRECTORY:
-                continue
-            conversation = row["conversation_id"]
-            database = paths.conversation_db(self.home, conversation)
-            transcript = paths.transcript_full_path(self.home, conversation)
-            files = (*self.database_files(database), transcript)
-            if all(safe_file(self.home, file) for file in files) and database.is_file() and transcript.is_file():
-                result.append(row)
-        return result
+        return [row for row in history.list_conversations(self.home, ownership=True)
+                if row.get("app_data_dir") == CLI_DIRECTORY]
+
+    def _whole(self, conversation):
+        database = paths.conversation_db(self.home, conversation)
+        written = paths.transcript_full_path(self.home, conversation)
+        return (all(safe_file(self.home, file) for file in (*self.database_files(database), written))
+                and database.is_file() and written.is_file())
+
+    def latest(self, thread_id):
+        """The desktop source's, but a stop that cannot be seen now is not one the conversation went on after: a store
+        without its summaries, or a conversation listed without its files, raises, and its recovery waits."""
+        found = super().latest(thread_id)
+        if found is None and (not paths.summaries_db(self.home).is_file()
+                              or any(row["conversation_id"] == thread_id and not row["killed"]
+                                     and not self._whole(thread_id) for row in self._listed())):
+            raise OSError("the conversation's history is not there now")
+        return found
 
     @staticmethod
     def database_files(database):
@@ -112,8 +136,8 @@ class CliSource(AntigravitySource):
         return history_exists(self.desktop, conversation)
 
     def excludes_primary(self, conversation):
-        # A history in this second root must never be submitted through the desktop relay.
-        return history_exists(self.home, conversation)
+        # A history in this second root is never submitted through the desktop relay, until the person writes there.
+        return history_exists(self.home, conversation) and not went_on_in_desktop(self.desktop, self.home, conversation)
 
     @staticmethod
     def _labels(row):

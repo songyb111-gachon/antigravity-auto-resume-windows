@@ -78,12 +78,13 @@ def core_claims(connection, thread_id, now) -> int:
         (thread_id, now - DAY)).fetchone()[0]
 
 
-def held_by_records(connection, thread_id, now, own=(), cap=CORE_DAILY_CAP) -> bool:
+def held_by_records(connection, thread_id, now, own=(), cap=CORE_DAILY_CAP, paced=True) -> bool:
     """Whether this edition's records on `thread_id` hold a claim core's own rows allow. One of `own` - a capability
     with a pace of its own (state/records.own_paced, v0.6.19: the chat) - holds it only while in flight. And (v0.6.20)
     the Stop hook's continuations there, each a claim on the conversation as the caps count one
     (engine/hookclaims.spent_on). `cap` is the day the claim is counted against: core's five, or (v0.6.22, #59) the
-    day core gives a verified reset (ladder.RESET_PER_DAY)."""
+    day core gives a verified reset (ladder.RESET_PER_DAY). `paced` off: a person asked for this one now, which passes the
+    minutes between two sends, a message of theirs included, and nothing else."""
     hooks, hooked = spent_on(connection, ATTACHED, thread_id, now)
     row = connection.execute(
         "SELECT coalesce(sum(state=?), 0), "
@@ -99,7 +100,7 @@ def held_by_records(connection, thread_id, now, own=(), cap=CORE_DAILY_CAP) -> b
     if recent:
         if core_claims(connection, thread_id, now) + recent >= cap:
             return True
-    return last is not None and now - last < CORE_COOLDOWN_SECONDS
+    return paced and last is not None and now - last < CORE_COOLDOWN_SECONDS
 
 
 class ClaimLedger:
@@ -125,7 +126,8 @@ class ClaimLedger:
         if hook_held(connection, ATTACHED, key, now):
             return Alternative.HOLD
         if held_by_records(connection, thread_id, now, own_paced(self.registry),
-                           ladder.RESET_PER_DAY if verified else CORE_DAILY_CAP):
+                           ladder.RESET_PER_DAY if verified else CORE_DAILY_CAP,
+                           paced=not any(Alternative.SEND_NOW in words for words in acted.values())):
             return Alternative.HOLD
         if unvouched and core_claims(connection, thread_id, now) >= CORE_DAILY_CAP:
             return Alternative.HOLD

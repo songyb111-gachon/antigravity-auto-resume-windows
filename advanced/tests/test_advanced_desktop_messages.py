@@ -46,14 +46,16 @@ class MessageCase(PauseCase):
             {"type": "PLANNER_RESPONSE", "step_index": 2, "created_at": sim._iso(at - 5), "status": "DONE",
              "model": model}])
 
-    def cut(self, conversation):
-        """The turn running there meets a usage limit now: the error step the app writes, and core's record of it."""
+    def cut(self, conversation, capacity=False):
+        """The turn running there meets a usage limit now, or its model's `capacity`: the error step the app writes, and
+        core's record of it."""
         at = self.now[0]
         self.sim._conversations[conversation].update(status="IDLE", not_fully_idle=0)
         self.summaries.pop(conversation, None)           # the harness's own: it ended in an error
         step = max(row["step_index"] for row in self.sim._steps[conversation]) + 1
-        self.errors[conversation] = (at, sim._stop(step=step, model="claude-example", reset=sim._iso(at + 2 * HOUR),
-                                                   delay=None), step)
+        self.errors[conversation] = (at, sim._step(step=step, reason="MODEL_CAPACITY_EXHAUSTED", retry=(30, 0)) if capacity
+                                     else sim._stop(step=step, model="claude-example", reset=sim._iso(at + 2 * HOUR),
+                                                    delay=None), step)
         self.sim.append_step(conversation, {"type": "ERROR_MESSAGE", "created_at": sim._iso(at), "error": "stopped",
                                             "status": "ERROR"})
         self.pass_time(60)
@@ -334,6 +336,40 @@ class QueueWithTheOthersTests(MessageCase):
         self.assertEqual(self.stand(), "running", "the message is still to go")
         self.pass_time(HOUR)
         self.assertEqual(self.words_sent(CLAUDE)[1:], ["And then this"])
+
+    def test_a_message_still_to_go_in_another_conversation_is_waited_for(self):
+        """The power action says that nothing else waits: the person's own message elsewhere does."""
+        self.build("power_after_tasks", CAP, gemini=0.0, claude=1.0)
+        self.stop(CLAUDE, "claude-example", capacity=True)
+        self.choose_tasks(CLAUDE)
+        self.pass_time(HOUR)
+        self.finish(CLAUDE)
+        self.assertEqual(self.stand(), "met")
+        self.idle()
+        self.queue("One")
+        self.queue("Two")
+        self.assertEqual(self.stand(), "running", "the first is still to go")
+        self.pass_time(120)
+        self.assertEqual(self.words_sent(OTHER), ["One"])
+        self.finish(OTHER)
+        self.assertEqual(self.stand(), "running", "the second waits for its pace")
+        self.pass_time(HOUR)
+        self.assertEqual(self.words_sent(OTHER), ["One", "Two"])
+        self.finish(OTHER)
+        self.assertEqual(self.stand(), "met")
+
+    def test_send_now_does_not_wait_for_the_pace_a_message_set(self):
+        self.build("send_now", "usage_meter", CAP, gemini=0.0, claude=1.0)
+        self.idle()
+        self.queue("Mine")
+        self.pass_time(120)
+        self.assertEqual(self.words_sent(OTHER), ["Mine"])
+        self.reads(claude=1.0, gemini=0.0)
+        self.cut(OTHER, capacity=True)
+        self.assertEqual(len(self.words_sent(OTHER)), 1)
+        self.send_now(OTHER)
+        self.pass_time(60, every=5)
+        self.assertEqual(len(self.words_sent(OTHER)), 2, "minutes after the message, as asked")
 
     def test_a_message_for_a_later_day_holds_no_power_action(self):
         self.build("power_after_tasks", CAP, gemini=0.0, claude=1.0)

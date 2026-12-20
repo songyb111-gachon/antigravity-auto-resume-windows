@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from antigravity_auto_resume import config, managed
+from antigravity_auto_resume import config, machine, managed
 from antigravity_auto_resume.antigravity import paths, quota
 from antigravity_auto_resume.domain import pools
 from antigravity_auto_resume.domain.plug import guard, NULL
@@ -181,6 +181,71 @@ class CliDetectionTests(TestCase):
         database.parent.mkdir(parents=True)
         database.touch()
         self.assertEqual(CliSource(self.home, self.desktop).latest_failures(), [])
+
+    def in_desktop(self, *, user_time=None):
+        """The conversation's history in the desktop's own store as well, its newest message written at `user_time`."""
+        cli, self.home = self.home, self.desktop
+        kept, self.summaries = self.summaries, []
+        more = [] if user_time is None else [{"type": "USER_INPUT", "step_index": 35, "status": "DONE", "created_at": user_time}]
+        fixture.QuotaHistoryTests._seed(self, UUID_TOP_A, stop=_stop(step=36) if more else _stop(), extra_transcript=more)
+        if more:
+            with closing(sqlite3.connect(paths.conversation_db(self.desktop, UUID_TOP_A))) as db:
+                db.execute("UPDATE steps SET idx=36 WHERE idx=35")
+                db.execute("INSERT INTO steps(idx, step_type, status) VALUES(35, 14, 3)")
+                db.commit()
+            with closing(sqlite3.connect(paths.summaries_db(self.desktop))) as db:
+                db.execute("UPDATE conversation_summaries SET last_user_input_step_index=35, step_count=37")
+                db.commit()
+        self.home, self.summaries = cli, kept
+
+    def test_one_the_person_went_on_with_in_the_desktop_app_is_the_desktop_s(self):
+        self.arm()
+        self.in_desktop()
+        self.cycle()
+        self.assertEqual(self.store.all_records(), [], "only opened there: whose it is cannot be told")
+        self.now += 120
+        self.in_desktop(user_time=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.now - 30)))
+        self.cycle()
+        self.cycle()
+        row, = self.store.all_records()
+        self.assertEqual((row["thread_id"], row["home_key"], row["ordinal"]),
+                         (UUID_TOP_A, self.primary.home_key, 36))
+        with patch.object(CliSource, "_whole", return_value=True):
+            self.assertEqual(CliSource(self.home, self.desktop).latest_failures(), [], "one engine answers for it")
+
+    def away_and_back(self, file):
+        """The recovery waits while `file` of agy's store is not there, and goes once it is back."""
+        self.ready()
+        row, = self.store.all_records()
+        away = file.with_name(file.name + ".away")
+        file.rename(away)
+        self.cycle()
+        self.assertIn(self.store.get(row["interruption_id"])["state"], machine.WAITING)
+        self.assertEqual(self.launches, [])
+        away.rename(file)
+        self.now += 900
+        self.primary.backend.quota.read()
+        self.cycle()
+        self.assertEqual(self.store.get(row["interruption_id"])["state"], "queued")
+
+    def test_a_recovery_waits_while_its_transcript_is_not_there(self):
+        self.away_and_back(paths.transcript_full_path(self.home, UUID_TOP_A))
+
+    def test_a_recovery_waits_while_its_database_is_not_there(self):
+        self.away_and_back(paths.conversation_db(self.home, UUID_TOP_A))
+
+    def test_a_recovery_waits_while_the_summaries_are_not_there(self):
+        self.away_and_back(paths.summaries_db(self.home))
+
+    def test_a_recovery_ends_with_its_conversation(self):
+        self.ready()
+        row, = self.store.all_records()
+        with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
+            db.execute("DELETE FROM conversation_summaries")
+            db.commit()
+        self.cycle()
+        self.assertEqual(self.store.get(row["interruption_id"])["state"], "superseded")
+        self.assertEqual(self.launches, [])
 
     def test_copied_desktop_row_is_excluded_even_with_history(self):
         with closing(sqlite3.connect(paths.summaries_db(self.home))) as db:
