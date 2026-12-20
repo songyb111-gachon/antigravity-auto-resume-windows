@@ -49,7 +49,8 @@ class PcPairsTests(ac.AdvancedCase):
         for definition in offered:
             result = self.rt.arming.arm(definition.id, state="armed", revision=definition.revision,
                                         generation=self.rt.state.meta()["generation"],
-                                        acknowledged_version=None, actor="dashboard")
+                                        acknowledged_version=None, actor="dashboard",
+                                        warnings=[str(word) for word in self.rt.arming.warnings(definition)])
             self.assertTrue(result["done"], result)
         self.rt.states(fresh=True)
         self.store = Store(self.paths.state_dir)
