@@ -343,7 +343,8 @@ category word and the time - never a conversation's title or words.
 **What it does.** While a recovery waits for a usage limit or a connection failure, reads the service's
 public status page every so often and, while it reports degraded service or an outage, says so in one line
 on the Overview. The line never decides anything.
-**Where it stands.** Being judged again: which public status page speaks for Antigravity is not settled.
+**Where it stands.** Not offered: Google publishes no status page that covers Antigravity (looked for on
+2026-12-20). It follows if one appears.
 
 ### See your other PCs
 
