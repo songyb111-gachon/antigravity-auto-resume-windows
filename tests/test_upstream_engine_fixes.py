@@ -210,7 +210,8 @@ class SleepTests(EngineCase):
         found = win_power.counts()
         self.assertIsNotNone(found)
         elapsed, awake = found
-        self.assertGreaterEqual(elapsed, awake)
+        # The two clocks are read one after the other, so the second may be a moment ahead on a PC that never slept.
+        self.assertGreater(elapsed, awake - 1.0)
         self.assertGreaterEqual(awake, 0.0)
 
 

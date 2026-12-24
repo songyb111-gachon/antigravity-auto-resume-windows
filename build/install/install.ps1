@@ -1828,8 +1828,8 @@ if ($Uninstall) {
         Write-Host ''
         Fail 'Some program files are still in use and could not be removed:'
         foreach ($dir in $stuck) { Write-Host ('       ' + $dir) }
-        Write-Host '       Close Antigravity and run this again. The watcher is'
-        Write-Host '       already stopped and unregistered, so nothing is running now.'
+        Write-Host '       Close Antigravity and Antigravity Auto Resume, then run this uninstaller again. The'
+        Write-Host '       watcher is already stopped and unregistered, so nothing is running now.'
         if (Test-Path -LiteralPath (Join-Path $RunDir 'python.exe')) { Write-Host 'The installed runtime was kept so this uninstall can be retried.' }
         exit 1
     }
