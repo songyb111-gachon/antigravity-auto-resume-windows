@@ -237,6 +237,10 @@ var READ_AT = readAt(DATA, Date.now() / 1000);
 // read still out. OWN_CALLS counts the page's own calls - every one made, and those still out - so a read
 // made before one of them is never drawn over what that call changed.
 var READ_AGAIN_MS = 15000;
+// A handed state whose watcher last looked longer ago than this, in seconds, is one Antigravity kept: a conversation
+// opened again shows the panel with the answer of then, and nobody comes back to a page that has just been drawn, so it is
+// read again at once (hostChanged). The watcher looks at least once a minute; with a stopped one it is one read more.
+var KEPT_AFTER = 120;
 var ASKED_AT = Date.now();
 var READING = false;
 var OWN_CALLS = {made: 0, out: 0};
@@ -3052,10 +3056,13 @@ function render() {
 // started something it would undo (busy) or a call of the page's own went out after it. A refusal, an answer
 // that is not the panel's state, or one dropped says nothing: the page goes on showing what it showed, and the
 // next return asks again.
-function readAgain() {
+//
+// `kept`: the page was just drawn from a state of before (KEPT_AFTER). It is asked for at once then, beside the reads that
+// drawing it made; a call made after that still drops the answer.
+function readAgain(kept) {
   if (!HOST || READING || !(HOST.tab || displayMode() === 'fullscreen')) return;
   var now = Date.now();
-  if (now - ASKED_AT < READ_AGAIN_MS || OWN_CALLS.out > 0) return;
+  if (!kept && (now - ASKED_AT < READ_AGAIN_MS || OWN_CALLS.out > 0)) return;
   ASKED_AT = now;
   READING = true;
   var made = OWN_CALLS.made;
@@ -3063,13 +3070,18 @@ function readAgain() {
     return HOST.callTool('open_settings', {});
   }).then(toolPayload).then(function (payload) {
     READING = false;
-    if (!panelState(payload) || made !== OWN_CALLS.made || OWN_CALLS.out > 0 || busy()) return;
+    if (!panelState(payload) || made !== OWN_CALLS.made || (!kept && OWN_CALLS.out > 0) || busy()) return;
     var keep = keyboardAt();
     drawState(payload);
     keyboardBack(keep);
   }, function () {
     READING = false;
   });
+}
+
+function keptFromBefore(data, now) {
+  var tick = ((data.status || {}).watcher || {}).last_tick_at;
+  return typeof tick === 'number' && isFinite(tick) && now - tick > KEPT_AFTER;
 }
 
 // Whether an answer is the panel's state, as open_settings gives it: a status, the settings and the rows.
@@ -3199,6 +3211,7 @@ function hostChanged(event) {
     // Just read, by the tab's own call: a return in the next moments need not ask again.
     ASKED_AT = Date.now();
     drawState(output);
+    if (keptFromBefore(output, ASKED_AT / 1000)) readAgain(true);
     return;
   }
   applyTheme(document.documentElement, DATA.settings, THEME_PINNED);

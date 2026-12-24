@@ -411,7 +411,7 @@ testing the control layer it calls. Only a few rows run the compiled program.
 
 The product's Antigravity plugin carries the send relay (§2), the passive `Stop` hook, a skill
 (`skills/antigravity-auto-resume/SKILL.md`), and a local stdio MCP server (`antigravity-plugin/mcp_config.json`,
-key `auto-resume`) offering twenty tools and an MCP App settings panel.
+key `resume`) offering twenty tools and an MCP App settings panel.
 
 | Capability | Evidence | What backs it | What is still missing |
 | --- | --- | --- | --- |

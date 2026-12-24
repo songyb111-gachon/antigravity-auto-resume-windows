@@ -263,7 +263,7 @@ never stored or logged; no private interface of the app is called. The plugin al
 
 - a passive `Stop` hook that only notes, in one small file, that a turn ended; it reads nothing of
   the conversation, and nothing in this version acts on the note;
-- a local stdio MCP server (`mcp_config.json`, key `auto-resume`) offering twenty tools over the
+- a local stdio MCP server (`mcp_config.json`, key `resume`) offering twenty tools over the
   same validated control layer the Dashboard uses, and a settings panel (an MCP App that opens in
   the side panel beside a conversation or as a full page from the left sidebar, without starting a
   model turn);
@@ -1706,11 +1706,13 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
   that interruption is deliberately left unresumed rather than risking a duplicate.
 - How a quota stop is recorded and that the relay's send lands in exactly that conversation were measured on this
   product's maintainer's PC with throwaway conversations. There the installed app recorded a real weekly stop with its
-  reset, and continued that conversation once, 76 seconds after it (2026-12-21). A 5-hour stop and a stop of the Claude
-  and GPT pool are recognised from the app's own records, and have not been seen.
+  reset, and continued that conversation once, 76 seconds after it (2026-12-21). A 5-hour stop of
+  the Gemini pool was recorded with its reset too (2026-12-25). A stop of the Claude and GPT pool is recognised from the
+  app's own records, and has not been seen.
 - The settings panel, the tools and the skill were seen working in Antigravity Desktop 2.38.0. Antigravity asked before
   each of the four tools the model ran there, those that only read included; another version may ask differently. A
-  panel that stays open reads again when you come back to it, not while you look at it.
+  panel that stays open reads again when you come back to it, and one in a conversation you open again reads at once; none
+  changes while you look at it.
 - A message handed to Antigravity cannot be taken back, so **Don't resume**, **Cancel** and **Pause** stop only what has
   not been handed over yet: a request the relay has not taken is withdrawn, and one it has taken is left to arrive.
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.

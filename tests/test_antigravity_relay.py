@@ -692,6 +692,17 @@ class RelayTests(unittest.TestCase):
 
 
 class PluginTests(unittest.TestCase):
+    def test_antigravity_takes_every_tools_whole_name(self):
+        """Antigravity 2.42.0 names a tool mcp_<plugin>_<server>_<tool> and keeps one longer than 64 characters off: with the
+        server's key "auto-resume" the two switches of one conversation were 68 and 69 long, and the panel's switch was
+        refused (2026-12-25). The two tools of exactly 64 were on."""
+        from antigravity_auto_resume.mcp import tools
+        root = Path(__file__).resolve().parents[1] / "antigravity-plugin"
+        plugin = json.loads((root / "plugin.json").read_text(encoding="utf-8"))["name"]
+        server, = json.loads((root / "mcp_config.json").read_text(encoding="utf-8"))["mcpServers"]
+        self.assertEqual({name: len(name) for name in ("mcp_%s_%s_%s" % (plugin, server, tool["name"]) for tool in tools.TOOLS)
+                          if len(name) > 64}, {})
+
     def test_measured_manifest_shapes_and_plugin_version(self):
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(set(manifest), {"$schema", "name", "displayName", "description", "version"})

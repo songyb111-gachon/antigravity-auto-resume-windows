@@ -205,6 +205,19 @@ class TabTests(unittest.TestCase):
                     + say("called().map(function (c) { return c.name; })"))
         self.assertIn("open_settings", seen)
 
+    def test_a_state_the_app_kept_is_read_again_at_once(self):
+        """A conversation opened again shows the panel with the result of then (seen in Antigravity 2.42.0): a switch turned
+        off elsewhere meanwhile stood on. A state just read is not asked for twice."""
+        for age, asked, shown in ((600, 1, 0), (30, 0, 1)):
+            with self.subTest(age=age):
+                seen = page("""var NOW = 4102444800000; Date.now = function () { return NOW; };
+                    SERVED.status.watcher = {last_tick_at: NOW / 1000 - %d};
+                    handOver(SERVED); await settle();""" % age
+                            + say("{asked: called().filter(function (c) { return c.name === 'open_settings'; }).length,"
+                                  " shown: DATA.pending.length}"),
+                            "TOOLS = function () { return Object.assign(JSON.parse(JSON.stringify(SERVED)), {pending: []}); };")
+                self.assertEqual(seen, {"asked": asked, "shown": shown})
+
     def test_it_never_offers_to_open_beside_the_chat(self):
         seen = page("handOver(SERVED); await settle();" + say("!!byId('car-beside')"))
         self.assertIs(seen, False)

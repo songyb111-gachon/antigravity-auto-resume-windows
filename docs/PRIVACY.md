@@ -410,7 +410,7 @@ its own:
   without reading it, and writes only one file in this product's folder: the word *stop* and the
   time. Nothing in this version reads that file.
 - **The MCP server and settings panel** (`mcp_config.json`, `mcp/run_mcp.py`), one local stdio
-  server under key `auto-resume` that Antigravity starts with this installation's bundled
+  server under key `resume` that Antigravity starts with this installation's bundled
   `pythonw.exe`, running the installed product's code with its working folder set to the product's
   folder, no environment variables set and no network. It serves twenty tools and one self-contained
   MCP App settings page (`ui://antigravity-auto-resume/settings`) that loads no external file and

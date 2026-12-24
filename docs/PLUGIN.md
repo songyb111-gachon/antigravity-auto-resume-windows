@@ -32,7 +32,7 @@ the product's plugin never lives there.
 | `sidecars/relay/run_relay.py` | The send relay itself (below). |
 | `hooks.json` | One passive `Stop` hook (below). |
 | `scripts/on_stop.py` | What that hook runs. |
-| `mcp_config.json` | Declares one local stdio MCP server, key `auto-resume`: the product's bundled `pythonw.exe` running `mcp/run_mcp.py` against the installed product's code, with its working folder set to the product's folder, no environment set and no network. |
+| `mcp_config.json` | Declares one local stdio MCP server, key `resume`: the product's bundled `pythonw.exe` running `mcp/run_mcp.py` against the installed product's code, with its working folder set to the product's folder, no environment set and no network. |
 | `mcp/run_mcp.py` | Entry point that adds the installed `app\src` to `sys.path` and runs `antigravity_auto_resume.mcpserver.main`. |
 | `skills/antigravity-auto-resume/SKILL.md` | Copied from `skills/` by setup (`PLUGIN_FILES`). Tells Antigravity how to use the tools and, when they are not available, the command line. |
 
@@ -148,8 +148,9 @@ server, panel and skill, and four of its tools, were then seen working there (20
 the model ran, one that only reads included, Antigravity asked "Allow using this MCP tool?" with the tool's
 name and four choices.*
 
-`antigravity-plugin/mcp_config.json` declares one local stdio MCP server under key `auto-resume`
-(which Antigravity namespaces as `antigravity-auto-resume_auto-resume` per its documentation).
+`antigravity-plugin/mcp_config.json` declares one local stdio MCP server under key `resume`
+(which Antigravity namespaces as `antigravity-auto-resume_resume`). The key is that short because Antigravity 2.42.0
+turns off a tool whose whole name - `mcp_`, plugin, server and tool - is longer than 64 characters.
 Setup renders absolute paths into `command`, `args` and `cwd` (`antigravity/relay.py`,
 `render_plugin_commands`) because Antigravity expands nothing in a server's `command`: the server
 runs the product's bundled `pythonw.exe` with `-I -B -X disable-remote-debug`, launching
