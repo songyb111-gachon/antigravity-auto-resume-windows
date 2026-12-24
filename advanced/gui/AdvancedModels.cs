@@ -47,7 +47,7 @@ namespace AntigravityAutoResume
                 advancedModels = AdvancedDone(result) ? result : null;
                 ShowAdvancedDetail();
                 if (done != null) done();
-                if (advancedModels != null && (modelsOffered == null || DateTime.UtcNow - modelsOfferedAt > TimeSpan.FromMinutes(10)))
+                if (advancedModels != null && (modelsOffered == null || (DateTime.UtcNow - modelsOfferedAt).TotalSeconds > 600))
                     ListModels();
             });
         }

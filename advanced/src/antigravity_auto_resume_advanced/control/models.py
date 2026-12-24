@@ -22,8 +22,8 @@ LIST_SECONDS = 20
 
 
 def _listed(runtime) -> dict | None:
-    home = runtime.paths.home
-    lister = models.ModelLister(cwd=home, locate=quota.agy_path,
+    paths = runtime.paths
+    lister = models.ModelLister(cwd=paths.home, locate=quota.agy_path,
                                 runner=lambda exe, cwd: quota.run_agy(exe, cwd, timeout=LIST_SECONDS, command=("models",)))
     found = lister.list_models()[1]
     if found is None:
