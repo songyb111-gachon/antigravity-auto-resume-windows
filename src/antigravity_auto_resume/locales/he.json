@@ -45,6 +45,7 @@
   "action.detection_check": "בדיקה מדוע כשל לא נקלט...",
   "action.export": "ייצוא נתוני אבחון...",
   "action.failed": "לא ניתן היה לבצע את הפעולה.",
+  "action.no_answer": "לא התקבלה תשובה, ולכן לא ברור אם הפעולה בוצעה. כדאי לבדוק לפני שמבצעים אותה שוב.",
   "action.install": "התקנה",
   "action.install_prerelease": "התקנת גרסת טרום־הפצה",
   "action.not_now": "לא עכשיו",

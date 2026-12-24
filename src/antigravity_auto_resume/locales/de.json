@@ -45,6 +45,7 @@
   "action.detection_check": "Prüfen, warum ein Fehler nicht aufgegriffen wurde...",
   "action.export": "Diagnose exportieren...",
   "action.failed": "Das konnte nicht ausgeführt werden.",
+  "action.no_answer": "Es kam keine Antwort; ob es ausgeführt wurde, ist ungewiss. Sehen Sie nach, bevor Sie es noch einmal tun.",
   "action.install": "Installieren",
   "action.install_prerelease": "Vorabversion installieren",
   "action.not_now": "Nicht jetzt",

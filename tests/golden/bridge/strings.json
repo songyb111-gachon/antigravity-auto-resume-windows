@@ -57,6 +57,7 @@
           "action.install_prerelease": "Install pre-release",
           "action.not_now": "Not now",
           "action.failed": "That could not be done.",
+          "action.no_answer": "No answer came, so it may or may not have been done. Look before you do it again.",
           "action.open_logs": "Open logs folder",
           "action.pause": "Pause recovery",
           "action.repair": "Repair installation",

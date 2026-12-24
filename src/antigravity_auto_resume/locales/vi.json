@@ -45,6 +45,7 @@
   "action.detection_check": "Kiểm tra vì sao một lỗi chưa được tiếp nhận...",
   "action.export": "Xuất chẩn đoán...",
   "action.failed": "Không thể thực hiện thao tác đó.",
+  "action.no_answer": "Không nhận được trả lời nên không rõ việc này đã được thực hiện hay chưa. Hãy kiểm tra trước khi làm lại.",
   "action.install": "Cài đặt",
   "action.install_prerelease": "Cài bản phát hành trước",
   "action.not_now": "Để sau",

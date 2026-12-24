@@ -45,6 +45,7 @@
   "action.detection_check": "Periksa mengapa kegagalan tidak ditangani...",
   "action.export": "Ekspor diagnostik...",
   "action.failed": "Itu tidak dapat dilakukan.",
+  "action.no_answer": "Tidak ada jawaban, jadi belum pasti apakah ini sudah dilakukan. Periksa dulu sebelum mengulanginya.",
   "action.install": "Instal",
   "action.install_prerelease": "Instal pra-rilis",
   "action.not_now": "Nanti saja",

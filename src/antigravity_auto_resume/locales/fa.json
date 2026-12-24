@@ -45,6 +45,7 @@
   "action.detection_check": "بررسی علت رسیدگی نشدن به خطا...",
   "action.export": "خروجی گرفتن از اطلاعات عیب‌یابی...",
   "action.failed": "انجام این کار ممکن نشد.",
+  "action.no_answer": "پاسخی نرسید؛ بنابراین معلوم نیست انجام شده باشد. پیش از تکرار، بررسی کنید.",
   "action.install": "نصب",
   "action.install_prerelease": "نصب نسخهٔ پیش‌انتشار",
   "action.not_now": "فعلاً نه",

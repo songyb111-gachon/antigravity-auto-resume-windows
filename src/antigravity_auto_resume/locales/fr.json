@@ -45,6 +45,7 @@
   "action.detection_check": "Vérifier pourquoi un échec n'a pas été pris en charge...",
   "action.export": "Exporter les diagnostics...",
   "action.failed": "Cette action n'a pas pu être effectuée.",
+  "action.no_answer": "Aucune réponse n'est arrivée : l'action a peut-être été effectuée, peut-être pas. Vérifiez avant de recommencer.",
   "action.install": "Installer",
   "action.install_prerelease": "Installer la préversion",
   "action.not_now": "Pas maintenant",

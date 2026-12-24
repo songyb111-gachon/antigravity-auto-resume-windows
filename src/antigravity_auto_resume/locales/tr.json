@@ -45,6 +45,7 @@
   "action.detection_check": "Bir hatanın neden ele alınmadığını denetle...",
   "action.export": "Tanılamayı dışa aktar...",
   "action.failed": "Bu işlem yapılamadı.",
+  "action.no_answer": "Yanıt gelmedi; yapılıp yapılmadığı bilinmiyor. Yeniden yapmadan önce kontrol edin.",
   "action.install": "Yükle",
   "action.install_prerelease": "Ön sürümü yükle",
   "action.not_now": "Şimdi değil",

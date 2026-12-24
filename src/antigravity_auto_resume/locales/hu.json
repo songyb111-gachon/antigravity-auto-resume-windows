@@ -45,6 +45,7 @@
   "action.detection_check": "Annak ellenőrzése, miért nem lett felvéve egy hiba...",
   "action.export": "Diagnosztika exportálása...",
   "action.failed": "Ezt nem sikerült végrehajtani.",
+  "action.no_answer": "Nem érkezett válasz, ezért nem tudni, hogy megtörtént-e. Nézze meg, mielőtt újra megteszi.",
   "action.install": "Telepítés",
   "action.install_prerelease": "Előzetes kiadás telepítése",
   "action.not_now": "Most nem",

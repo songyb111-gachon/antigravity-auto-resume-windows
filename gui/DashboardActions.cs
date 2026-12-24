@@ -246,18 +246,23 @@ namespace AntigravityAutoResume
             // sentence beside it is the informative half - a setting naming the bounds it
             // refused, say - so translating it would replace the only useful words with
             // "the request could not be completed".
-            string said = string.IsNullOrEmpty(code) || code == "request_failed"
-                        ? null : S("error." + code, null);
+            string said = code == NoAnswerCode
+                        ? S("action.no_answer", "No answer came, so it may or may not have been done. Look before you do it again.")
+                        : string.IsNullOrEmpty(code) || code == "request_failed" ? null : S("error." + code, null);
             string lead = said ?? S("action.failed", "That could not be done.");
             Tell(lead + (said != null || string.IsNullOrEmpty(english)
                          ? "" : Environment.NewLine + Environment.NewLine + english));
         }
+
+        // This window's own word, never the local service's: an action went to it and no answer came back.
+        private const string NoAnswerCode = "no_answer";
 
         private static Dictionary<string, object> Failure(Exception error)
         {
             var reply = new Dictionary<string, object>();
             reply["ok"] = false;
             reply["error"] = error.Message;
+            if (error is PersistentBridge.NoAnswer) reply["error_code"] = NoAnswerCode;
             return reply;
         }
 

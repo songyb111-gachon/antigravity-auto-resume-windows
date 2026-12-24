@@ -45,6 +45,7 @@
   "action.detection_check": "失敗が対象にならなかった理由を確認...",
   "action.export": "診断情報のエクスポート...",
   "action.failed": "実行できませんでした。",
+  "action.no_answer": "応答がなかったため、実行されたかどうかわかりません。もう一度行う前に確認してください。",
   "action.install": "インストール",
   "action.install_prerelease": "プレリリースをインストール",
   "action.not_now": "今はしない",

@@ -45,6 +45,7 @@
   "action.detection_check": "Sprawdź, dlaczego błąd nie został podjęty...",
   "action.export": "Eksportuj diagnostykę...",
   "action.failed": "Nie udało się tego wykonać.",
+  "action.no_answer": "Nie nadeszła odpowiedź, więc nie wiadomo, czy to się wykonało. Sprawdź, zanim zrobisz to ponownie.",
   "action.install": "Zainstaluj",
   "action.install_prerelease": "Zainstaluj wersję przedpremierową",
   "action.not_now": "Nie teraz",

@@ -396,20 +396,28 @@ namespace AntigravityAutoResume
         /// v0.6.23 (F2): and no step while a glide is on its way or the window has just had a key or the mouse
         /// (IdleStepWaits, the clock the pages made ready ahead wait on too): the steps ran on every idle turn, between a
         /// hover's frames and ahead of a click, for the first seconds after the window opened.
+        // Ends building the Settings editors on idle turns before they are done; null while none is queued.
+        private Action stopBuildingEditors;
+
         private void BuildEditorsLater()
         {
-            if (pendingSchema == null || !shown || buildQueued || auditing) return;
+            if (pendingSchema == null || !shown || buildQueued || auditing || IsDisposed) return;
             buildQueued = true;
             HearInput(true);
             EventHandler idle = null;
+            stopBuildingEditors = delegate
+            {
+                Application.Idle -= idle;
+                HearInput(false);
+                buildQueued = false;
+                stopBuildingEditors = null;
+            };
             idle = delegate
             {
                 // Nothing left (a switch to Settings built it): done, whatever moves.
                 bool left = editorSteps != null || pendingSchema != null;
                 if (!IsDisposed && left && (IdleStepWaits() || BuildEditorsStep())) return;
-                Application.Idle -= idle;
-                HearInput(false);
-                buildQueued = false;
+                stopBuildingEditors();
             };
             Application.Idle += idle;
         }

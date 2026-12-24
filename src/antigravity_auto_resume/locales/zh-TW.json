@@ -45,6 +45,7 @@
   "action.detection_check": "檢查失敗未被接手的原因...",
   "action.export": "匯出診斷資料...",
   "action.failed": "無法完成此操作。",
+  "action.no_answer": "沒有收到答覆，因此無法確定是否已完成。請先查看，再決定是否重試。",
   "action.install": "安裝",
   "action.install_prerelease": "安裝預先發行版本",
   "action.not_now": "暫時不要",

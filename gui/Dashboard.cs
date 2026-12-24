@@ -41,12 +41,35 @@ namespace AntigravityAutoResume
     /// Requests and replies are single JSON lines (controlcli serve). The request bytes
     /// are written as UTF-8 by hand: .NET Framework encodes a redirected stdin with the
     /// console code page, which is CP949 on a Korean machine, and the other end reads
-    /// UTF-8. Anything that goes wrong - a crash, a timeout, a reply out of turn - stops
-    /// the process and answers that call through the one-shot bridge instead, so a broken
-    /// pipe costs speed, never a wrong or missing answer.
+    /// UTF-8. A helper that ended or answered what cannot be read is replaced, and a read it was asked is answered
+    /// through the one-shot bridge instead, so a broken pipe costs speed, never a wrong answer.
+    ///
+    /// A helper that is alive and only late is kept (from Codex Auto Resume's v0.6.28). On a PC that stood still for a
+    /// minute the window ended its helper at 30 s and started another, which stood still too, and the one-shot answer
+    /// beside it. Now the read waits on for the answer it asked for, nothing else is started for it, and every
+    /// replacement and every late answer leaves one line in errors.log - why, the command's name, how long - which
+    /// Export diagnostics carries. At most one request is on the pipe: a late one is answered, taken up again by the
+    /// same question, or thrown away before anything else is asked, and each answer is still held to its request's id.
+    /// An action is sent once: where it may have been carried out it is never asked again, on either bridge.
+    ///
+    /// The answers are read on a thread of the helper's own. They were awaited on a pool worker while reading them took
+    /// another, so with as many reads as processors at once each waited for the pool to grow: 4 s on four processors.
     internal sealed class PersistentBridge
     {
-        private const int ReplyMilliseconds = 30000;
+        /// An action was sent and no answer to it came: it may have been carried out.
+        internal sealed class NoAnswer : Exception
+        {
+            internal NoAnswer() : base("the local service did not answer") { }
+        }
+
+        // A request not answered in this long is late; the call that asked it waits LateMilliseconds more, then gives up
+        // and leaves the helper as it is. Not readonly, so the tests can make each short.
+        internal static int ReplyMilliseconds = 30000;
+        internal static int LateMilliseconds = 60000;
+        // A helper that has not answered one request in this long is taken for dead though its process is there, once a call
+        // has waited ReplyMilliseconds of it (a PC that slept in between gives it that much): the only way a helper that
+        // still runs is replaced, so never more than one in as long.
+        internal static int SilentMilliseconds = 300000;
         // After this many failures in a row the long-lived process is given up for the life
         // of the window. Each failed start costs an interpreter launch on top of the one-shot
         // call that answers it, and a start that has failed three times running is not going
@@ -67,6 +90,36 @@ namespace AntigravityAutoResume
         private int nextId;
         private int failures;
         private volatile bool closed;
+        // The request on the pipe, or 0: what it asked and since when, its answer's line once the helper's thread has read
+        // it, whether a call is waiting for it, and how many actions had been sent when it was asked (Ask).
+        private int askedId;
+        private string askedCommand, askedArgument, answered;
+        private readonly Stopwatch asked = new Stopwatch();
+        private bool askedWaited;
+        private int askedAfter;
+        // The helper's output has ended, or it said a line nobody asked for (Hear).
+        private bool ended, strayed;
+        // How many actions were sent so far, on either bridge: a read asked before one is never taken up after it.
+        private int actions;
+        // What became of the helper, until a call has written it down past the lock (Tell).
+        private readonly List<string> told = new List<string>();
+
+        // What Ask did with a request it has no answer to: never sent, sent to a helper that is gone, or still with one that
+        // is only late.
+        private const int NotSent = 0, Lost = 1, Late = 2;
+
+        /// Every command of the bridge that changes something or does something once: never sent a second time when the
+        /// first may have been carried out. Every other is a read (tests/test_gui_bridge_late.py holds this to the core's),
+        /// but for the compatibility refresh, which goes over the one-shot bridge alone (CallOnce).
+        internal static readonly string[] Actions =
+        {
+            "cancel", "cancel-all", "cancel-thread", "clear-history", "compat-import", "conversation-message",
+            "defaults", "demo", "diagnostics", "enabled", "failure-seen", "interruption-recovery", "once-words",
+            "postpone", "power-arm", "power-disarm", "project-rule", "release-hold", "rescan", "reset-budget", "retry-now",
+            "start-watcher", "startup", "stop-watcher", "thread-enabled", "thread-tier", "unpostpone", "update"
+        };
+
+        private static bool Acts(string command) { return Array.IndexOf(Actions, command) >= 0; }
 
         internal PersistentBridge(string root, Bridge once)
         {
@@ -123,32 +176,36 @@ namespace AntigravityAutoResume
         {
             if (closed) throw new ObjectDisposedException("the window is closing");
             if (Answers != null) return Answers(command, argument);
-            lock (gate)
+            bool acts = Acts(command);
+            try
             {
-                if (closed) throw new ObjectDisposedException("the window is closing");
-                if (failures >= MaxFailures && givenUp.ElapsedMilliseconds >= RetryMilliseconds)
+                lock (gate)
                 {
-                    failures = MaxFailures - 1;
-                    givenUp.Reset();
-                }
-                if (failures < MaxFailures)
-                {
-                    try
+                    if (closed) throw new ObjectDisposedException("the window is closing");
+                    if (failures >= MaxFailures && givenUp.ElapsedMilliseconds >= RetryMilliseconds)
                     {
-                        var reply = Ask(command, argument);
-                        failures = 0;
-                        return reply;
+                        failures = MaxFailures - 1;
+                        givenUp.Reset();
                     }
-                    catch (Exception)
+                    if (failures < MaxFailures)
                     {
-                        FailedLocked();
-                        StopLocked();
-                        // Ended by Stop while the window closes: the request may already have
-                        // been carried out, and there is nobody left to show a second answer to.
-                        if (closed) throw;
+                        int went = NotSent;
+                        try { return Ask(command, argument, acts, out went); }
+                        catch (Exception)
+                        {
+                            // Ended by Stop while the window closes: the request may already have
+                            // been carried out, and there is nobody left to show a second answer to.
+                            if (closed) throw;
+                            // An action it may have carried out, or a request the helper still has and will answer: neither
+                            // is asked again, and the person is told which it was (Failure).
+                            if (acts && went != NotSent) throw new NoAnswer();
+                            if (went == Late) throw;
+                        }
                     }
                 }
             }
+            finally { Tell(); }
+            if (acts) System.Threading.Interlocked.Increment(ref actions);
             // v0.6.23: the one-shot answer past the lock. It can take up to Bridge.CallMilliseconds, and held under the
             // lock it held every other read of the window - the Dashboard's, the chat's, the previews' - behind it, up to
             // about 92 s after a pipe that hung (the long-lived reply limit, the 2 s stop, then the one-shot limit). The
@@ -181,22 +238,20 @@ namespace AntigravityAutoResume
                         failures = MaxFailures - 1;
                         givenUp.Reset();
                     }
-                    try
-                    {
-                        var reply = Ask(command, argument);
-                        failures = 0;
-                        return reply;
-                    }
+                    int went;
+                    try { return Ask(command, argument, action, out went); }
                     catch (Exception)
                     {
-                        FailedLocked();
-                        StopLocked();
                         if (closed) throw;
                         return Reconnecting();
                     }
                 }
             }
-            finally { System.Threading.Interlocked.Decrement(ref calls); }
+            finally
+            {
+                System.Threading.Interlocked.Decrement(ref calls);
+                Tell();
+            }
         }
 
         private static Dictionary<string, object> Reconnecting()
@@ -216,6 +271,7 @@ namespace AntigravityAutoResume
         {
             if (closed) throw new ObjectDisposedException("the window is closing");
             if (Answers != null) return Answers(command, argument);
+            if (Acts(command)) System.Threading.Interlocked.Increment(ref actions);
             System.Threading.Interlocked.Increment(ref calls);
             try { return once.Call(command, argument, Bridge.LongCallMilliseconds); }
             finally { System.Threading.Interlocked.Decrement(ref calls); }
@@ -241,27 +297,278 @@ namespace AntigravityAutoResume
             failures = 0;
         }
 
-        private Dictionary<string, object> Ask(string command, string argument)
+        /// One request on the long-lived pipe and its answer; under the lock, which every wait here lets go of. `went`
+        /// says, when it throws, whether the request was sent and whether the helper still has it.
+        private Dictionary<string, object> Ask(string command, string argument, bool acts, out int went)
         {
-            if (process == null || process.HasExited) StartLocked();
-            int id = ++nextId;
+            went = NotSent;
+            int id = TakeTurn(command, argument, acts, ref went);
+            if (id == 0)
+            {
+                id = Send(command, argument, acts);
+                went = Lost;
+                WriteRequest(id, command, argument);
+            }
+            else went = Lost;
+            long waited = 0;
+            bool exited = false;
+            while (true)
+            {
+                if (closed) throw new ObjectDisposedException("the window is closing");
+                if (askedId != id) throw new InvalidOperationException("the local service closed");
+                if (answered != null) break;
+                if (strayed)
+                {
+                    ReplaceLocked("unreadable");
+                    throw new InvalidOperationException("the local service answered out of turn");
+                }
+                if (Gone(ref exited))
+                {
+                    ReplaceLocked("closed");
+                    throw new InvalidOperationException("the local service closed");
+                }
+                if (Silent(waited))
+                {
+                    ReplaceLocked("timeout");
+                    went = Late;
+                    throw new TimeoutException("the local service did not answer");
+                }
+                long left = (long)ReplyMilliseconds + LateMilliseconds - waited;
+                if (left <= 0)
+                {
+                    askedWaited = false;
+                    went = Late;
+                    Note("is late and was kept", command, asked.ElapsedMilliseconds);
+                    throw new TimeoutException("the local service did not answer");
+                }
+                waited += WaitLocked(left);
+            }
+            string line = answered;
+            long took = asked.ElapsedMilliseconds;
+            if (took >= ReplyMilliseconds) Note("answered late and was kept", command, took);
+            Dictionary<string, object> envelope;
+            object got;
+            try
+            {
+                envelope = (Dictionary<string, object>)Json.Parse(line);
+                if (!envelope.TryGetValue("id", out got) || got == null ||
+                    Convert.ToInt32(got, CultureInfo.InvariantCulture) != id)
+                    throw new InvalidOperationException("the local service answered out of turn");
+                var reply = (Dictionary<string, object>)envelope["reply"];
+                ClearLocked();
+                failures = 0;
+                return reply;
+            }
+            catch (Exception)
+            {
+                ReplaceLocked("unreadable");
+                throw;
+            }
+        }
+
+        // How often a wait looks whether the helper's process is still there: its output's end says so at once, unless
+        // something it started holds that open.
+        private const int LookMilliseconds = 1000;
+
+        private long WaitLocked(long left)
+        {
+            var slice = Stopwatch.StartNew();
+            System.Threading.Monitor.Wait(gate, (int)Math.Min(left, LookMilliseconds));
+            return Math.Min(slice.ElapsedMilliseconds, LookMilliseconds);
+        }
+
+        /// Waits until the pipe has no request of another call's on it. Its id, where the request on it is this same read,
+        /// late, with nobody waiting for it and no action sent since: its answer is this one's. Else 0, and this one can be
+        /// sent. An action does not wait behind a late request: it throws, not sent, and the one-shot bridge carries it.
+        private int TakeTurn(string command, string argument, bool acts, ref int went)
+        {
+            long waited = 0;
+            bool exited = false;
+            while (askedId != 0)
+            {
+                if (closed) throw new ObjectDisposedException("the window is closing");
+                // Not while an answer lies there for the call that waits for it.
+                if (answered == null && strayed) ReplaceLocked("unreadable");
+                else if (answered == null && Gone(ref exited)) ReplaceLocked("closed");
+                else if (answered == null && Silent(waited)) ReplaceLocked("timeout");
+                else if (!askedWaited && !acts && askedCommand == command && askedArgument == (argument ?? "") &&
+                         askedAfter == System.Threading.Volatile.Read(ref actions))
+                {
+                    askedWaited = true;
+                    return askedId;
+                }
+                else
+                {
+                    if (acts && asked.ElapsedMilliseconds >= ReplyMilliseconds)
+                        throw new TimeoutException("the local service did not answer");
+                    long left = (long)ReplyMilliseconds + LateMilliseconds - waited;
+                    if (left <= 0)
+                    {
+                        went = Late;
+                        throw new TimeoutException("the local service did not answer");
+                    }
+                    waited += WaitLocked(left);
+                }
+                if (failures >= MaxFailures) throw new InvalidOperationException("the local service closed");
+            }
+            if (closed) throw new ObjectDisposedException("the window is closing");
+            return 0;
+        }
+
+        /// A helper that can be asked, and this request on record as the one it is asked: its id.
+        private int Send(string command, string argument, bool acts)
+        {
+            if (process != null && (ended || strayed || process.HasExited))
+            {
+                // Between two requests, so nobody asked for what it did: told, and not counted as a failure, as ever.
+                Note("was replaced: " + (strayed ? "unreadable" : "closed"), null, -1);
+                StopLocked();
+            }
+            if (process == null)
+            {
+                try { StartLocked(); }
+                catch (Exception)
+                {
+                    process = null;
+                    FailedLocked();
+                    Note("did not start", command, -1);
+                    throw;
+                }
+            }
+            if (acts) System.Threading.Interlocked.Increment(ref actions);
+            askedId = ++nextId;
+            askedCommand = command;
+            askedArgument = argument ?? "";
+            askedAfter = System.Threading.Volatile.Read(ref actions);
+            askedWaited = true;
+            answered = null;
+            asked.Restart();
+            return askedId;
+        }
+
+        /// The request's line, written past the lock: a helper that stands still reads no more than the pipe holds, and
+        /// held under the lock a longer one would keep every other call, and their time limits, waiting for it.
+        private void WriteRequest(int id, string command, string argument)
+        {
             var line = new StringBuilder("{\"id\":").Append(id.ToString(CultureInfo.InvariantCulture))
                                                      .Append(",\"command\":").Append(Json.Escape(command));
             if (!string.IsNullOrEmpty(argument)) line.Append(",\"argument\":").Append(argument);
             line.Append("}\n");
             byte[] bytes = new UTF8Encoding(false).GetBytes(line.ToString());
             Stream input = process.StandardInput.BaseStream;
-            input.Write(bytes, 0, bytes.Length);
-            input.Flush();
-            Task<string> read = process.StandardOutput.ReadLineAsync();
-            if (!read.Wait(ReplyMilliseconds)) throw new TimeoutException("the local service did not answer");
-            if (read.Result == null) throw new InvalidOperationException("the local service closed");
-            var envelope = (Dictionary<string, object>)Json.Parse(read.Result);
-            object got;
-            if (!envelope.TryGetValue("id", out got) || got == null ||
-                Convert.ToInt32(got, CultureInfo.InvariantCulture) != id)
-                throw new InvalidOperationException("the local service answered out of turn");
-            return (Dictionary<string, object>)envelope["reply"];
+            System.Threading.Monitor.Exit(gate);
+            try
+            {
+                input.Write(bytes, 0, bytes.Length);
+                input.Flush();
+            }
+            catch (Exception) { /* its reader is gone: the wait for the answer finds out, and says why */ }
+            finally { System.Threading.Monitor.Enter(gate); }
+        }
+
+        /// Whether `line` parses as a reply envelope for request `id`, used only for a late answer nobody waits for.
+        private static bool ValidReply(string line, int id)
+        {
+            try
+            {
+                var envelope = Json.Parse(line) as Dictionary<string, object>;
+                object got, reply;
+                if (envelope == null || !envelope.TryGetValue("id", out got) || got == null ||
+                    Convert.ToInt32(got, CultureInfo.InvariantCulture) != id ||
+                    !envelope.TryGetValue("reply", out reply)) return false;
+                return reply is Dictionary<string, object>;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// Whether the request on the pipe has stood so long that its helper is given up (SilentMilliseconds).
+        private bool Silent(long waited)
+        {
+            return asked.ElapsedMilliseconds >= SilentMilliseconds && waited >= ReplyMilliseconds;
+        }
+
+        /// Whether the helper is dead: its output has ended, or its process has and one more look brought nothing.
+        private bool Gone(ref bool exited)
+        {
+            if (process == null || ended) return true;
+            if (!process.HasExited) return false;
+            if (exited) return true;
+            exited = true;
+            return false;
+        }
+
+        /// The helper's own thread: every line it says, until its output ends. Only the line that answers the request on
+        /// the pipe is kept, and none once the helper has been replaced.
+        private void Hear(Process helper, StreamReader output)
+        {
+            try
+            {
+                while (true)
+                {
+                    string line;
+                    try { line = output.ReadLine(); }
+                    catch (Exception) { line = null; }
+                    lock (gate)
+                    {
+                        if (!ReferenceEquals(process, helper)) return;
+                        if (line == null) ended = true;
+                        else if (askedId == 0 || answered != null) strayed = true;
+                        else if (askedWaited) answered = line;
+                        else if (!ValidReply(line, askedId)) strayed = true;
+                        else
+                        {
+                            // Late, and no call waits for it any more: what it says is of then, so the next asks anew.
+                            Note("answered late and was kept", askedCommand, asked.ElapsedMilliseconds);
+                            failures = 0;
+                            ClearLocked();
+                        }
+                        System.Threading.Monitor.PulseAll(gate);
+                        if (ended || strayed) return;
+                    }
+                    Tell();
+                }
+            }
+            finally { output.Dispose(); }
+        }
+
+        /// No request on the pipe any more; the next call waiting for its turn is told.
+        private void ClearLocked()
+        {
+            askedId = 0;
+            askedCommand = askedArgument = answered = null;
+            askedWaited = false;
+            asked.Reset();
+            System.Threading.Monitor.PulseAll(gate);
+        }
+
+        /// The helper ended in the middle of a request, and why. The next call starts another; one that ended by itself or
+        /// said what cannot be read counts as a failure, one that stood still does not: that is the PC's.
+        private void ReplaceLocked(string reason)
+        {
+            Note("was replaced: " + reason, askedCommand, asked.ElapsedMilliseconds);
+            if (reason != "timeout") FailedLocked();
+            StopLocked();
+        }
+
+        /// One line for errors.log, written by Tell: the command's name is the bridge's own word, and nothing of what it
+        /// was given or answered, and no path, is in it.
+        private void Note(string what, string command, long milliseconds)
+        {
+            if (told.Count >= 50) return;
+            told.Add("the helper (bridge serve) " + what + " (" + (command ?? "between two requests") +
+                     (milliseconds < 0 ? "" : ", " + (milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s") + ")");
+        }
+
+        private void Tell()
+        {
+            string[] lines;
+            lock (gate)
+            {
+                if (told.Count == 0) return;
+                lines = told.ToArray();
+                told.Clear();
+            }
+            foreach (string line in lines) UiFaults.Note(new InvalidOperationException(line));
         }
 
         private void StartLocked()
@@ -284,6 +591,12 @@ namespace AntigravityAutoResume
             // Drained, so a child that writes to stderr can never block on a full pipe.
             process.ErrorDataReceived += delegate { };
             process.BeginErrorReadLine();
+            ended = strayed = false;
+            Process helper = process;
+            StreamReader output = process.StandardOutput;
+            var hearing = new System.Threading.Thread(delegate() { Hear(helper, output); });
+            hearing.IsBackground = true;
+            hearing.Start();
         }
 
         /// Called as the window closes, on its own thread - so it must not wait for a call
@@ -310,13 +623,20 @@ namespace AntigravityAutoResume
         {
             Process running = process;
             process = null;
+            // In the middle of a request it would not see its input close, and the call that waits for it is let go.
+            bool busy = askedId != 0;
+            if (busy) ClearLocked();
             if (running == null) return;
             try
             {
                 if (!running.HasExited)
                 {
-                    running.StandardInput.Close();
-                    if (!running.WaitForExit(2000)) running.Kill();
+                    if (busy) running.Kill();
+                    else
+                    {
+                        running.StandardInput.Close();
+                        if (!running.WaitForExit(2000)) running.Kill();
+                    }
                 }
             }
             catch (Exception) { }
@@ -2032,6 +2352,13 @@ namespace AntigravityAutoResume
             prepareQueued = true;
             HearInput(true);
             EventHandler idle = null;
+            stopPreparing = delegate
+            {
+                Application.Idle -= idle;
+                HearInput(false);
+                prepareQueued = false;
+                stopPreparing = null;
+            };
             idle = delegate
             {
                 bool more;
@@ -2041,14 +2368,22 @@ namespace AntigravityAutoResume
                     PrepareFailed(error);
                     more = true;
                 }
-                if (!more)
-                {
-                    Application.Idle -= idle;
-                    HearInput(false);
-                    prepareQueued = false;
-                }
+                if (!more) stopPreparing();
             };
             Application.Idle += idle;
+        }
+
+        // Ends the pages made ready ahead before they are done; null while none are.
+        private Action stopPreparing;
+
+        /// The window's idle turns end with it. Application.Idle is the process's, and its handler held a closed
+        /// window, every page of it, until the next idle turn found it gone.
+        private void StopIdleTurns()
+        {
+            if (stopPreparing != null) stopPreparing();
+            StopUrgent();
+            if (stopBuildingEditors != null) stopBuildingEditors();
+            StopBuildOnScreen();
         }
 
         /// v0.6.23 (F2): starts or stops listening for the window's keys and mouse (PrepareInput) for an idle handler; the
@@ -2829,6 +3164,14 @@ namespace AntigravityAutoResume
             // the last one - the Auto-resume box - is never pushed past a scroll bar.
             columnWeights[list] = weights;
             list.ClientSizeChanged += delegate { FitColumns(list); };
+            // A dialog's list is gone before the window is (each opening of View logs left its list, and through it
+            // the dialog, in these until the Dashboard closed).
+            list.Disposed += delegate
+            {
+                columnWeights.Remove(list);
+                wholeColumns.Remove(list);
+                cellWidths.Remove(list);
+            };
             return list;
         }
 

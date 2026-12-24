@@ -45,6 +45,7 @@
   "action.detection_check": "التحقق من سبب عدم التقاط فشل...",
   "action.export": "تصدير التشخيص...",
   "action.failed": "تعذّر تنفيذ ذلك.",
+  "action.no_answer": "لم يصل رد، لذا قد يكون الإجراء نُفّذ أو لم يُنفّذ. تحقّق قبل تكراره.",
   "action.install": "تثبيت",
   "action.install_prerelease": "تثبيت الإصدار التجريبي",
   "action.not_now": "ليس الآن",

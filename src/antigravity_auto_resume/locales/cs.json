@@ -45,6 +45,7 @@
   "action.detection_check": "Zjistit, proč selhání nebylo převzato...",
   "action.export": "Exportovat diagnostiku...",
   "action.failed": "To se nepodařilo provést.",
+  "action.no_answer": "Nepřišla žádná odpověď, takže není jisté, zda se to provedlo. Než to zopakujete, podívejte se.",
   "action.install": "Nainstalovat",
   "action.install_prerelease": "Nainstalovat předběžnou verzi",
   "action.not_now": "Teď ne",

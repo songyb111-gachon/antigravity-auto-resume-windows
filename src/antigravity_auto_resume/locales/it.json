@@ -45,6 +45,7 @@
   "action.detection_check": "Controlla perché un errore non è stato preso in carico...",
   "action.export": "Esporta diagnostica...",
   "action.failed": "Operazione non riuscita.",
+  "action.no_answer": "Non è arrivata alcuna risposta: l'operazione potrebbe essere stata eseguita oppure no. Controlla prima di ripeterla.",
   "action.install": "Installa",
   "action.install_prerelease": "Installa la pre-release",
   "action.not_now": "Non ora",

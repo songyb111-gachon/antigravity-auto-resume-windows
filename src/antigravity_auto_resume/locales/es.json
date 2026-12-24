@@ -45,6 +45,7 @@
   "action.detection_check": "Comprobar por qué no se atendió un fallo...",
   "action.export": "Exportar diagnóstico...",
   "action.failed": "No se pudo realizar.",
+  "action.no_answer": "No llegó ninguna respuesta, así que puede que se haya hecho o puede que no. Compruébalo antes de repetirlo.",
   "action.install": "Instalar",
   "action.install_prerelease": "Instalar versión preliminar",
   "action.not_now": "Ahora no",
