@@ -86,6 +86,27 @@ class DefinitionTests(unittest.TestCase):
 
 
 class IngestTests(AnalyticsCase):
+    def test_future_days_are_excluded_from_view_and_csv(self):
+        self.prepare(METER)
+        self.arm(CAP)
+        today = control.first_day(self.now[0], 1)
+        state = self.rt.state
+        state.ingest_file("1" * 16, T1, size=1, offset=1, changed_ns=1,
+                          days={today: [10, 0, 0, 0, 1], "2099-01-01": [100, 0, 0, 0, 1]},
+                          project_key=None, at=self.now[0])
+        self.assertEqual(control.aggregate(self.rt, 7)["total"]["input"], 10)
+        self.assertEqual([row[0] for row in control.rows_of(self.rt, 7)], [today])
+
+    def test_failed_replacement_preserves_existing_csv(self):
+        self.prepare(METER)
+        self.arm(CAP)
+        target = self.sim.home.parent / "counts.csv"
+        target.write_bytes(b"previous")
+        with patch.object(os, "replace", side_effect=OSError("refused")):
+            result = control.save_csv(self.rt, {"path": str(target), "replace": True})
+        self.assertFalse(result["done"])
+        self.assertEqual(target.read_bytes(), b"previous")
+
     def test_off_and_on_then_incremental_and_off_again(self):
         self.prepare(METER)
         path = self.transcript(T2, line(self.now[0]))

@@ -100,6 +100,15 @@ class AddressTests(unittest.TestCase):
 
 
 class RequestTests(unittest.TestCase):
+    def test_accepted_post_with_unreadable_body_is_not_retried(self):
+        class Accepted(Reply):
+            def read(self, n=-1):
+                raise TimeoutError()
+
+        opener = Opener(Accepted())
+        self.assertEqual(http.post("https://ntfy.sh/topic", b"hello", {}, opener=opener), "2xx")
+        self.assertTrue(opener.reply.closed)
+
     def test_a_post_goes_once_with_its_body_and_headers_and_reads_at_most_64_kib(self):
         opener = Opener(Reply(200, b"x" * 100000))
         self.assertEqual(http.post("https://ntfy.sh/topic", b"hello", {"Title": "T"}, opener=opener), "2xx")

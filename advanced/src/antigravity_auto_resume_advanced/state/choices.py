@@ -251,6 +251,7 @@ class Scoped:
             # and whether its own stored state is on now, read afresh - not the runtime's view, refreshed at a tick (the
             # wake timer's watch takes the timer back within its quarter of a minute of a turn-off: seatA:B-M5).
             "stored_on": lambda: (state.arming().get(capability) or {}).get("state") == "armed",
+            "stored_on_of": lambda other: (state.arming().get(other) or {}).get("state") == "armed",
             # v0.6.22 (the resident courier, engine/remote.py): when a capability journalled one of its own words - read,
             # never written - so a cap on starts outlives the watcher that made them.
             "journal_times": lambda other, word, since: state.journal_times(other, word, since),

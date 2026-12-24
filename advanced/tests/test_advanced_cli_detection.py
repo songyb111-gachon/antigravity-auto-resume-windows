@@ -793,3 +793,30 @@ class CliDetectionTests(TestCase):
         self.arm()
         self.cycle()
         self.assertEqual(self.store.all_records(), [])
+
+    def test_quiet_hours_starting_during_cli_init_refuse_submit(self):
+        from antigravity_auto_resume import settings
+        backend = self.ready()
+        self.now = ((int(self.now) // 60) + 1) * 60 + 10
+        self.primary.backend.quota.read()
+        lt = time.localtime(self.now)
+        start_min = (lt.tm_hour * 60 + lt.tm_min + 1) % (24 * 60)
+        end_min = (start_min + 60) % (24 * 60)
+        values = dict(settings.defaults(), quiet_hours_start="%02d:%02d" % divmod(start_min, 60),
+                      quiet_hours_end="%02d:%02d" % divmod(end_min, 60), quiet_hours_days="every_day")
+        settings.save(self.product.settings_file, values)
+        self.app._stored = settings.load(self.product.settings_file)       # as the watcher holds what it last read
+        real_launch = backend._launch
+
+        def launch_into_quiet(argv, cwd):
+            child = real_launch(argv, cwd)
+            self.now += 90
+            return child
+
+        backend._launch = launch_into_quiet
+        self.cycle()
+        self.assertEqual(len(self.launches), 1)
+        self.assertFalse(self.receipt.exists())
+        row, = self.store.all_records()
+        self.assertIn(row["state"], machine.WAITING)
+        self.assertIsNone(backend._run)

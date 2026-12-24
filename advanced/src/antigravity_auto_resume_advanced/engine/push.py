@@ -15,6 +15,10 @@ because they go through core's notifier.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+import os
+from pathlib import Path
+
 from antigravity_auto_resume.domain.plug import DEFER, Point
 
 from ..vocabulary import CourierChannel, CourierEvent, OptionKey
@@ -27,8 +31,16 @@ KINDS = {"resumed": CourierEvent.RECOVERED, "failed": CourierEvent.FAILED, "stop
          "needs_you": CourierEvent.NEEDS_YOU, "memory_stopped": CourierEvent.STOPPED_UNEXPECTEDLY,
          "restarted": CourierEvent.RESTARTED, "update_offered": CourierEvent.UPDATE_OFFERED}
 USAGE_LIMIT = "usage_limit"
+MEMORY_STOPPED = "memory_stopped"
 SWITCH = (1, 2)                           # a channel's switch: 1 on, 2 off (registry SWITCH)
 ON, OFF = SWITCH
+
+
+@dataclass(frozen=True)
+class Ended:
+    """A watcher that ended and was not stopped by anyone: when it was last known, and whether its memory guard ended it."""
+    seen: float
+    guard: bool
 
 
 def bit(event) -> int:
@@ -54,6 +66,46 @@ def picked(bits, event) -> bool:
     return type(bits) is int and bool(bits & bit(event))
 
 
+def ended(status, pid, sign_in, booted_at) -> Ended | None:
+    """How the watcher of core's heartbeat `status` ended, read by the watcher `pid` in this sign-in and start of
+    Windows: None for one that was stopped, that went with Windows or a sign-out, or that is `pid` itself."""
+    from antigravity_auto_resume import control
+    from antigravity_auto_resume.domain.vocabulary import WatcherEnd
+    if not isinstance(status, dict) or status.get("pid") == pid:
+        return None
+    how, seen = control.watcher.how_it_ended(status, False, sign_in, booted_at)
+    guard = how == WatcherEnd.MEMORY_GUARD.value
+    if not guard and how != WatcherEnd.UNEXPECTED.value:
+        return None
+    if type(seen) not in (int, float) or isinstance(seen, bool):
+        return None
+    return Ended(float(seen), guard)
+
+
+def _ended_before(paths) -> Ended | None:
+    """`ended` of this installation's heartbeat, asked by this process; None where there is no state to read."""
+    state = Path(paths.state_dir)
+    if not (state / "state.sqlite").is_file():
+        return None
+    try:
+        # Through core's control layer, as control/remote.py reads it: nothing the courier reaches opens the store itself.
+        from antigravity_auto_resume.control import Control
+        from antigravity_auto_resume.win import ownprocess
+        with Control(paths)._open() as store:
+            status = store.watcher_status()
+        if not status:
+            return None
+        return ended(status, os.getpid(), ownprocess.sign_in(), ownprocess.booted_at())
+    except Exception:
+        return None
+
+
+def _channels_for(options, event) -> list:
+    if not picked(options.get(OptionKey.PUSH_EVENTS), event):
+        return []
+    return [channel for channel in CourierChannel if options.get(OptionKey(str(channel))) == ON]
+
+
 class _Errand:
     __slots__ = ("code", "now")
 
@@ -66,30 +118,50 @@ class _Errand:
 
 
 class PushNotices:
-    """push_notices' code: its P20 hook and its P8 errand. `paused` and `launch` are seams a test fills: whether
-    recovery is paused (the compatibility report's read of core's switch) and how the courier is started."""
-    __slots__ = ("paths", "_scoped", "_paused", "_launch")
+    """push_notices' code: its P20 hook and its P8 errand. `paused`, `launch` and `before` are seams a test fills:
+    whether recovery is paused, how the courier is started, and how the watcher before this one ended."""
+    __slots__ = ("paths", "_scoped", "_paused", "_launch", "before")
 
-    def __init__(self, paths, *, paused=None, launch=None):
+    def __init__(self, paths, *, paused=None, launch=None, before=None):
         self.paths = paths
         self._scoped = None
         self._paused = paused or _paused
         self._launch = launch or _start
+        self.before = before
 
     def bind(self, scoped):
         self._scoped = scoped
+
+    def _tell_ended(self, scoped, prev: Ended) -> None:
+        """The one message for the watcher `prev`, written once: a row of either event raised since it was last known
+        says it was told, where a watcher ended again before its first heartbeat."""
+        stopped, restarted = CourierEvent.STOPPED_UNEXPECTEDLY, CourierEvent.RESTARTED
+        if (not scoped.armed(CAPABILITY) or self._paused(self.paths) is not False
+                or scoped.outbox.raised_since((stopped, restarted), prev.seen)):
+            return
+        if prev.guard:
+            events = (restarted,)
+        else:
+            since = scoped.restarts.since(prev.seen)
+            again = bool(since and since[-1].get("restarted"))
+            # Started again after a crash is both: a person who picked only the stop is told of the stop.
+            events = (restarted, stopped) if again else (stopped,)
+        options = scoped.options()
+        for event in events:
+            channels = _channels_for(options, event)
+            if channels:
+                scoped.outbox.enqueue(channels, event, None, None, float(scoped.now()))
+                break
 
     def notice(self, facts):
         """P20: the notice written to the outbox for each channel switched on, while on; Point.NOTICE - what it did
         or would have done - or DEFER where it is not one to push."""
         scoped = self._scoped
         event = event_of(facts)
-        if scoped is None or event is None:
+        if scoped is None or event is None or facts.get("kind") == MEMORY_STOPPED:
             return DEFER
         options = scoped.options()
-        if not picked(options.get(OptionKey.PUSH_EVENTS), event):
-            return DEFER
-        channels = [channel for channel in CourierChannel if options.get(OptionKey(str(channel))) == ON]
+        channels = _channels_for(options, event)
         if not channels:
             return DEFER
         if not scoped.armed(CAPABILITY):
@@ -103,10 +175,23 @@ class PushNotices:
         return Point.NOTICE if written else DEFER
 
     def tick(self, view):
-        """P8: the courier started where a row of the outbox waits (at most once a minute)."""
+        """P8: the courier started where a row of the outbox waits (at most once a minute); at the first, a row for how
+        the watcher before this one ended. One that cannot be written costs that message and nothing else."""
+        before, self.before = self.before, None
+        prev = None
+        if before is not None:
+            try:
+                prev = before(self.paths)
+            except Exception:
+                prev = None
         scoped = self._scoped
         if scoped is None:
             return DEFER
+        if prev is not None:
+            try:
+                self._tell_ended(scoped, prev)
+            except Exception:
+                pass
         try:
             now = scoped.now()
             return _Errand(self, now) if scoped.outbox.waiting(now) else DEFER
@@ -125,4 +210,4 @@ def _start(paths, now):
 
 
 def make(paths) -> PushNotices:
-    return PushNotices(paths)
+    return PushNotices(paths, before=_ended_before)

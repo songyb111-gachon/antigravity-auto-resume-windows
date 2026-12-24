@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 from datetime import date, timedelta
 import io
+import os
 from pathlib import Path
+import tempfile
 import time
 
 from antigravity_auto_resume.domain.pools import KNOWN_POOLS
@@ -55,6 +57,11 @@ def first_day(now, days, local=time.localtime) -> str:
     return (today - timedelta(days=days - 1)).isoformat()
 
 
+def _token_days(runtime, now, days):
+    today = first_day(now, 1)
+    return [row for row in runtime.state.token_days(first_day(now, days)) if row["day"] <= today]
+
+
 class _Labels:
     """Labels resolved at display time, never stored: each conversation's own name and its project's, through core's
     reader of whichever watched home holds it; None where none holds it or it has none."""
@@ -101,7 +108,7 @@ def aggregate(runtime, days, *, now=None) -> dict:
     now = runtime.clock() if now is None else now
     homes = _homes(runtime)
     labels = _Labels(homes)
-    rows = runtime.state.token_days(first_day(now, days))
+    rows = _token_days(runtime, now, days)
     projects = {}
     for row in rows:
         key = row["project_digest"]
@@ -195,7 +202,7 @@ def rows_of(runtime, days, *, now=None) -> list:
     labels = _Labels(_homes(runtime))
     per_day = {}
     names = {}
-    for row in runtime.state.token_days(first_day(now, days)):
+    for row in _token_days(runtime, now, days):
         key = row["project_digest"]
         numbers = per_day.setdefault((row["day"], key), _numbers())
         if not names.get(key):
@@ -225,11 +232,28 @@ def save_csv(runtime, argument) -> dict:
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(COLUMNS)
     writer.writerows(lines)
+    temporary = None
     try:
-        with open(path, "w" if replace else "x", encoding="utf-8-sig", newline="") as handle:
+        target = Path(path).resolve() if replace else Path(path)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="", dir=target.parent,
+                                         prefix="aar-", suffix=".tmp", delete=False) as handle:
+            temporary = handle.name
             handle.write(buffer.getvalue())
+            handle.flush()
+            os.fsync(handle.fileno())
+        if replace:
+            os.replace(temporary, target)
+        else:
+            os.rename(temporary, target)  # Windows: refuses an existing destination.
+        temporary = None
     except FileExistsError:
         return {"done": False, "refusal": ReportRefusal.FILE_EXISTS}
     except OSError:
         return {"done": False, "refusal": ReportRefusal.SAVE_FAILED}
+    finally:
+        if temporary is not None:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
     return {"done": True, "refusal": None, "rows": len(lines)}

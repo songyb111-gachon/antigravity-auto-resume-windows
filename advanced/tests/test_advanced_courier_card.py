@@ -99,6 +99,43 @@ class SaveTests(CardCase):
         self.assertNotIn("telegram_chat", self.secrets.kept)
         self.assertIsNone(keep.pairing(self.rt.state))
 
+    def test_failed_webhook_replacement_never_mixes_old_token_and_new_url(self):
+        self.on()
+        self.assertTrue(card.save(self.rt, {"channel": "webhook", "url": "https://first.example/a", "token": "first"},
+                                  secrets=self.secrets)["done"])
+
+        class FailToken(Secrets):
+            def write(inner, capability, name, secret):
+                if name == "webhook_token" and secret == "second":
+                    raise SecretError("no")
+                super().write(capability, name, secret)
+
+        failing = FailToken(**self.secrets.kept)
+        answer = card.save(self.rt, {"channel": "webhook", "url": "https://second.example/b", "token": "second"},
+                           secrets=failing)
+        self.assertEqual(answer["refusal"], Refusal.SECRET_UNAVAILABLE)
+        self.assertEqual((failing.kept.get("webhook_url"), failing.kept.get("webhook_token")),
+                         ("https://first.example/a", "first"))
+
+    def test_failed_bot_change_never_leaves_old_chat_or_lost_offset(self):
+        self.on()
+        self.secrets.kept.update(telegram_token=BOT_INK, telegram_chat="77")
+        keep.begin_pairing(self.rt.state, "123456", self.now)
+        with self.rt.state._transaction() as db:
+            db.execute("UPDATE remote SET update_offset=100 WHERE channel='telegram'")
+
+        class FailBot(Secrets):
+            def write(inner, capability, name, secret):
+                if name == "telegram_token" and secret.startswith("99:"):
+                    raise SecretError("no")
+                super().write(capability, name, secret)
+
+        failing = FailBot(**self.secrets.kept)
+        answer = card.save(self.rt, {"channel": "telegram", "token": "99:" + "B" * 35}, secrets=failing)
+        self.assertEqual(answer["refusal"], Refusal.SECRET_UNAVAILABLE)
+        self.assertEqual((failing.kept.get("telegram_token"), failing.kept.get("telegram_chat")), (BOT_INK, "77"))
+        self.assertEqual(keep.pairing(self.rt.state)["update_offset"], 100)
+
 
 class PairTests(CardCase):
     def test_pairing_answers_a_code_keeps_its_digest_and_starts_the_courier(self):
@@ -116,6 +153,14 @@ class PairTests(CardCase):
         row = keep.pairing(self.rt.state)
         self.assertEqual(row["code_digest"], keep.digest(answer["code"]))
         self.assertTrue(card.view(self.rt, secrets=self.secrets)["telegram"]["pairing"])
+
+    def test_failed_pair_launch_undoes_pairing(self):
+        self.on()
+        self.secrets.kept["telegram_token"] = BOT_INK
+        answer = card.save(self.rt, {"channel": "telegram", "pair": True}, secrets=self.secrets,
+                           start=lambda paths, *extra: False)
+        self.assertEqual(answer["refusal"], Refusal.COURIER_UNAVAILABLE)
+        self.assertFalse(card.view(self.rt, secrets=self.secrets)["telegram"]["pairing"])
 
 
 class ForgetAndTestTests(CardCase):

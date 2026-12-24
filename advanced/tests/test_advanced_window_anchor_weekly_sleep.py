@@ -128,6 +128,8 @@ class _Scoped:
 
 
 class _Wake:
+    _acting = WakeForReset._acting                        # only for what is on, as the capability itself asks
+
     def __init__(self, rt, now):
         self._scoped = _Scoped(rt, now)
 

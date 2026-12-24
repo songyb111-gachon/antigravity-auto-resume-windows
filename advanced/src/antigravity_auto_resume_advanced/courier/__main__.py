@@ -82,13 +82,26 @@ def main(argv=None, **seams) -> int:
         return EXIT_REFUSED
     if found["mode"] == "serve":
         from .resident import mutex as resident_mutex
-        lock = (seams.get("mutex") or resident_mutex)(paths)
+        lock_of = seams.get("mutex") or resident_mutex
     else:
-        lock = (seams.get("mutex") or mutex)(paths)
-    try:
-        lock.__enter__()
-    except Exception as exc:
-        return EXIT_BUSY if str(exc) == "mutex_busy" else EXIT_REFUSED
+        lock_of = seams.get("mutex") or mutex
+    sleep = seams.get("sleep") or time.sleep
+    waited = 0
+    while True:
+        lock = lock_of(paths)
+        try:
+            lock.__enter__()
+            break
+        except Exception as exc:
+            if str(exc) != "mutex_busy":
+                return EXIT_REFUSED
+            if found["mode"] == "pair":
+                from . import keep
+                if waited < keep.PAIR_SECONDS:
+                    sleep(1.0)
+                    waited += 1
+                    continue
+            return EXIT_BUSY
     try:
         return work(paths, found, **seams)
     except Exception:
@@ -130,9 +143,11 @@ def work(paths, found, **seams) -> int:
                                  smtp=seams.get("smtp"))
         return channels.pair(runtime, secrets, opener=seams.get("opener"), clock=clock)
     if push == ArmingState.ARMED and paused is False:
-        from . import channels
+        from . import channels, keep
         secrets = seams.get("secrets") or channels.secrets_of(runtime.registry)
-        channels.drain(runtime, secrets, opener=seams.get("opener"), smtp=seams.get("smtp"), now=clock())
+        paused_now = seams.get("paused", _paused)
+        channels.drain(runtime, secrets, opener=seams.get("opener"), smtp=seams.get("smtp"), now=clock(),
+                       go_on=lambda: paused_now(paths) is False and not keep.pairing_now(runtime.state, clock()))
     elif runtime.registry.get(PUSH) is not None:
         from . import outbox
         try:
@@ -140,8 +155,9 @@ def work(paths, found, **seams) -> int:
                 runtime.state.counted(PUSH, "dropped_%s" % channel)
         except Exception:
             pass
+    paused_now = seams.get("paused", _paused)
     if (found["mode"] == "feed" and runtime.registry.get(FEED) is not None
-            and states.get(FEED) == ArmingState.ARMED and paused is False):
+            and runtime.states(fresh=True).get(FEED) == ArmingState.ARMED and paused_now(paths) is False):
         from . import feed
         feed.refresh(runtime, opener=seams.get("opener"), now=clock())
     return EXIT_DONE

@@ -388,6 +388,72 @@ class CommandTests(TelegramCase):
                          ["The list has changed. Send /list again."])
         self.assertEqual(self.layer.calls, [])
 
+    def test_cancel_only_a_task_the_chat_was_shown(self):
+        self.rows = [row("%064x" % (n + 1)) for n in range(telegram.LISTED + 2)]
+        poller = self.poller(Bot())
+        self.said("/list", poller=poller)
+        self.assertEqual(self.said("/cancel task %d" % (telegram.LISTED + 1), poller=poller),
+                         ["That could not be done."])
+        self.assertEqual(self.layer.calls, [])
+        self.assertEqual(self.said("/cancel task %d" % telegram.LISTED, poller=poller),
+                         ["task %d is cancelled." % telegram.LISTED])
+        self.assertEqual(len(self.layer.calls), 1)
+
+    def test_refused_list_does_not_authorize_cancel(self):
+        poller = self.poller(Bot())
+        real = poller.word
+
+        def broken(key, fallback, **values):
+            if key == "page.remote.answer.list_item":
+                raise RuntimeError("format failed")
+            return real(key, fallback, **values)
+
+        poller.word = broken
+        self.assertEqual(self.said("/list", poller=poller), ["That could not be done."])
+        poller.word = real
+        self.assertEqual(self.said("/cancel task 1", poller=poller), ["The list has changed. Send /list again."])
+        self.assertEqual(self.layer.calls, [])
+
+    def test_changing_bots_refreshes_own_name(self):
+        poller = self.poller(Bot())
+        self.assertEqual(self.said("/status@my_bot", poller=poller), ["Watcher running, recovery on, 2 waiting."])
+        other_token = "99:" + "B" * 35
+        self.secrets.kept["telegram_token"] = other_token
+        bot = Bot([self.message("/pause@my_bot")])
+        real = bot.open
+
+        def second(request, timeout=None):
+            if request.full_url.endswith("/getMe"):
+                return Reply(b'{"ok":true,"result":{"id":2,"is_bot":true,"username":"Second_Bot"}}')
+            return real(request, timeout)
+
+        bot.open = second
+        poller._opener = bot
+        poller.once()
+        self.assertEqual(self.layer.calls, [])
+        bot2 = Bot([self.message("/pause@second_bot")])
+        bot2.open = lambda request, timeout=None: (
+            Reply(b'{"ok":true,"result":{"id":2,"is_bot":true,"username":"Second_Bot"}}')
+            if request.full_url.endswith("/getMe") else Bot.open(bot2, request, timeout)
+        )
+        poller._opener = bot2
+        poller.once()
+        self.assertEqual(self.layer.calls, [("set_enabled", False)])
+
+    def test_chat_forgotten_during_getme_is_not_obeyed(self):
+        bot = Bot([self.message("/pause@my_bot")])
+        real = bot.open
+
+        def forget_midway(request, timeout=None):
+            if request.full_url.endswith("/getMe"):
+                self.secrets.kept.pop("telegram_chat", None)
+                return Reply(b'{"ok":true,"result":{"id":1,"is_bot":true,"username":"My_Bot"}}')
+            return real(request, timeout)
+
+        bot.open = forget_midway
+        self.poller(bot).once()
+        self.assertEqual((bot.answers, self.layer.calls), ([], []))
+
     def test_the_offset_survives_a_new_process(self):
         self.said("/status")
         bot = Bot()

@@ -208,6 +208,21 @@ class ShapeTests(ChannelCase):
             channels.send("ntfy", self.row(), Secrets(ntfy_url="http://ntfy.example.com/x"), opener=opener)
         self.assertEqual(opener.requests, [])
 
+    def test_webhook_send_rereads_url_across_concurrent_save(self):
+        class Racing(Secrets):
+            def read(inner, capability, name):
+                if name == "webhook_token":
+                    inner.kept["webhook_url"] = "https://second.example/b"
+                    inner.kept["webhook_token"] = "second-token"
+                return super().read(capability, name)
+
+        secrets = Racing(webhook_url="https://first.example/a", webhook_token="first-token")
+        opener = Opener()
+        channels.send("webhook", self.row(), secrets, opener=opener)
+        request, _ = opener.requests[0]
+        self.assertEqual(request.full_url, "https://second.example/b")
+        self.assertEqual(request.get_header("Authorization"), "Bearer second-token")
+
 
 class DrainCase(ChannelCase):
     def setUp(self):
@@ -231,6 +246,96 @@ class DrainCase(ChannelCase):
 
 
 class DrainTests(DrainCase):
+    def test_delayed_drain_observes_hourly_send_limit(self):
+        for offset in (0, 3600):
+            for _ in range(outbox.HOURLY):
+                self.enqueue(at=ac.NOW + offset)
+        opener = Opener()
+        self.assertEqual(channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW + 3600), 30)
+        self.assertEqual(channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW + 3601), 0)
+        self.assertEqual(channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW + 7200), 30)
+
+    def test_disabling_push_in_a_pass_stops_the_next_post(self):
+        self.enqueue("ntfy", "telegram")
+        class Disable(Opener):
+            def open(inner, request, timeout=None):
+                self.rt.arming.disarm("push_notices", actor="dashboard")
+                return super().open(request, timeout)
+        opener = Disable()
+        channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW)
+        self.assertEqual(len(opener.requests), 1)
+
+    def test_failed_outbox_writes_cannot_send_a_fourth_copy(self):
+        self.enqueue()
+        opener = Opener()
+        with self.rt.state._transaction() as connection:
+            connection.execute("CREATE TRIGGER block_state BEFORE UPDATE OF state ON outbox "
+                               "BEGIN SELECT RAISE(ABORT, 'unavailable'); END")
+        try:
+            for offset in (0, 10, 70, 300):
+                try:
+                    channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW + offset)
+                except Exception:
+                    pass
+        finally:
+            with self.rt.state._transaction() as connection:
+                connection.execute("DROP TRIGGER block_state")
+        self.assertEqual(len(opener.requests), 3)
+
+    def test_unreadable_secret_costs_no_try(self):
+        from antigravity_auto_resume_advanced.credentials import SecretError
+        self.enqueue(at=ac.NOW)
+        fail = [True]
+
+        class Flaky(Secrets):
+            def read(inner, capability, name):
+                if fail[0]:
+                    raise SecretError("locked")
+                return super().read(capability, name)
+
+        secrets = Flaky(**self.secrets.kept)
+        opener = Opener()
+        for _ in range(4):
+            with self.assertRaises(SecretError):
+                channels.drain(self.rt, secrets, opener=opener, now=ac.NOW)
+            self.assertEqual([(r["state"], r["tries"]) for r in self.rows()], [("waiting", 0)])
+        fail[0] = False
+        self.assertEqual(channels.drain(self.rt, secrets, opener=opener, now=ac.NOW), 1)
+        self.assertEqual([(r["state"], r["tries"]) for r in self.rows()], [("sent", 1)])
+
+    def test_off_and_on_again_during_a_pass_ends_it(self):
+        self.enqueue("ntfy")
+        self.enqueue("ntfy")
+        posted = [0]
+
+        class Toggle(Opener):
+            def open(inner, request, timeout=None):
+                if posted[0] == 0:
+                    self.now = ac.NOW + 5
+                    self.rt.arming.disarm("push_notices", actor="dashboard")
+                    self.arm(self.rt, "push_notices", warnings=[str(w) for w in self.rt.arming.warnings(PUSH_NOTICES)])
+                posted[0] += 1
+                return super().open(request, timeout)
+
+        opener = Toggle()
+        channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW)
+        channels.drain(self.rt, self.secrets, opener=opener, now=ac.NOW + 6)
+        self.assertEqual(len(opener.requests), 1)
+        self.assertEqual([r["state"] for r in self.rows()], ["sent", "dropped"])
+
+    def test_refusals_crossing_midnight_trip_on_the_twentieth(self):
+        midnight = float((int(ac.NOW) // outbox.DAY + 1) * outbox.DAY)
+        self.now = midnight - 1
+        self.enqueue(at=midnight - 1)
+        self.enqueue(at=midnight - 1)
+        for _ in range(outbox.TRIPWIRE - 1):
+            self.rt.state.counted("push_notices", "refused_ntfy_4xx", at=midnight + 1)
+        refusing = Opener(error=urllib.error.HTTPError(TOPIC, 403, "x", {}, io.BytesIO()))
+        self.now = midnight + 2
+        channels.drain(self.rt, self.secrets, opener=refusing, now=midnight - 1)
+        self.assertEqual(len(refusing.requests), 1)
+        self.assertEqual(self.rt.state.options("push_notices")[OptionKey.NTFY], 2)
+
     def test_a_due_row_is_sent_once_and_journalled_by_channel(self):
         self.enqueue("ntfy", "telegram")
         opener = Opener()
@@ -362,8 +467,73 @@ class ProcessDrainTests(DrainCase):
         courier.main(["--home", str(self.paths.home)], **self.seams(opener))
         self.assertEqual(opener.requests, [])
 
+    def test_pairing_waits_for_busy_mutex_and_stops_active_drain(self):
+        from antigravity_auto_resume.windows import AdapterError
+        self.enqueue("ntfy")
+        self.enqueue("ntfy")
+        self.enqueue("ntfy")
+
+        class StartPair(Opener):
+            def open(inner, request, timeout=None):
+                keep.begin_pairing(self.rt.state, "123456", ac.NOW)
+                return super().open(request, timeout)
+
+        opener = StartPair()
+        self.assertEqual(courier.main(["--home", str(self.paths.home)], **self.seams(opener)), 0)
+        self.assertEqual(len(opener.requests), 1)
+        busy = [3]
+
+        class BusyOnce(_Lock):
+            def __enter__(inner):
+                if busy[0] > 0:
+                    busy[0] -= 1
+                    raise AdapterError("mutex_busy")
+                return inner
+
+        updates = Reply(200, json.dumps({"ok": True, "result": [
+            {"update_id": 1, "message": {"chat": {"id": 888}, "text": "123456"}}]}).encode())
+        seams = dict(self.seams(Opener(reply=updates)), mutex=lambda paths: BusyOnce())
+        from unittest.mock import patch
+        with patch.object(courier.time, "sleep", lambda _: None):
+            self.assertEqual(courier.main(["--home", str(self.paths.home), "--pair"], **seams), 0)
+        self.assertEqual(self.secrets.kept["telegram_chat"], "888")
+
 
 class PairingTests(DrainCase):
+    def test_expired_reply_does_not_pair(self):
+        keep.begin_pairing(self.rt.state, "042317", ac.NOW)
+        code, _ = self.pair([self.updates((777, "042317"))],
+                            clock_steps=[ac.NOW, ac.NOW, ac.NOW, ac.NOW + 121, ac.NOW + 122])
+        self.assertNotEqual(code, courier.EXIT_DONE)
+        self.assertEqual(self.secrets.kept["telegram_chat"], "-1001234")
+
+    def test_replaced_code_cannot_pair_from_outstanding_read(self):
+        keep.begin_pairing(self.rt.state, "042317", ac.NOW)
+        now = [ac.NOW]
+        replaced = [False]
+
+        class Replace(Opener):
+            def open(inner, request, timeout=None):
+                if not replaced[0]:
+                    replaced[0] = True
+                    keep.begin_pairing(self.rt.state, "111111", ac.NOW + 1)
+                    now[0] = ac.NOW + keep.PAIR_SECONDS + 5
+                    return self.updates((777, "042317"))
+                return self.updates()
+
+        code = channels.pair(self.rt, self.secrets, opener=Replace(), clock=lambda: now[0], sleep=lambda _: None)
+        self.assertNotEqual(code, courier.EXIT_DONE)
+        self.assertEqual(self.secrets.kept["telegram_chat"], "-1001234")
+        self.assertEqual(keep.pairing(self.rt.state)["code_digest"], keep.digest("111111"))
+
+    def test_pairing_unnamed_chat_clears_previous_chat_name(self):
+        self.secrets.kept["telegram_chat_name"] = "Old Group"
+        keep.begin_pairing(self.rt.state, "042317", ac.NOW)
+        code, _ = self.pair([self.updates((777, "042317"))])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.secrets.kept["telegram_chat"], "777")
+        self.assertNotIn("telegram_chat_name", self.secrets.kept)
+
     def updates(self, *messages, start=10):
         return Reply(200, json.dumps({"ok": True, "result": [
             {"update_id": start + n, "message": {"chat": {"id": chat}, "text": text}}

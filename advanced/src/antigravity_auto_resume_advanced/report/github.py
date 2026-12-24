@@ -122,39 +122,33 @@ def environment() -> dict:
 
 
 # ------------------------------------------------------------------------------ the job
-_LOCK = threading.Lock()
-_JOB = None
-
-
 def _kernel():
     from ..win.job import _kernel as kernel        # the job object's calls, declared once
     return kernel()
 
 
 def _job(k):
-    """This process's one job object for gh: KILL_ON_JOB_CLOSE, its one handle never inheritable and
-    never closed here, so it closes - and ends every gh in it - when this process ends."""
-    global _JOB
-    with _LOCK:
-        if _JOB is None:
-            from ..win.job import _ExtendedLimits
-            handle = k.CreateJobObjectW(None, None)
-            if not handle:
-                raise OSError("no job object")
-            info = _ExtendedLimits()
-            info.basic.flags = JOB_KILL_ON_CLOSE
-            if not k.SetInformationJobObject(handle, _JOB_EXTENDED_LIMIT_INFORMATION, ctypes.byref(info),
-                                             ctypes.sizeof(info)):
-                k.CloseHandle(handle)
-                raise OSError("the job object refused its limits")
-            _JOB = handle
-        return _JOB
+    """A job object for one gh call: KILL_ON_JOB_CLOSE, its one handle never inheritable, closed when the
+    call ends (or when this process ends), so nothing gh started outlives its time limit or this process."""
+    from ..win.job import _ExtendedLimits
+    handle = k.CreateJobObjectW(None, None)
+    if not handle:
+        raise OSError("no job object")
+    info = _ExtendedLimits()
+    info.basic.flags = JOB_KILL_ON_CLOSE
+    if not k.SetInformationJobObject(handle, _JOB_EXTENDED_LIMIT_INFORMATION, ctypes.byref(info),
+                                     ctypes.sizeof(info)):
+        k.CloseHandle(handle)
+        raise OSError("the job object refused its limits")
+    return handle
 
 
-def _adopt(process) -> None:
-    """`process`, started suspended, put in the job and resumed - or ended, and OSError. Whatever
-    fails first - the kernel's calls, the job object itself, opening, adopting or resuming gh - it
-    is ended before the error goes on: a suspended gh that nobody ends would be waited for for ever."""
+def _adopt(process):
+    """`process`, started suspended, put in its own job and resumed - returning `(kernel, job)` - or ended,
+    and OSError. Whatever fails first - the kernel's calls, the job object itself, opening, adopting or
+    resuming gh - it is ended before the error goes on: a suspended gh that nobody ends would be waited for
+    for ever."""
+    k = job = None
     try:
         k = _kernel()
         job = _job(k)
@@ -168,31 +162,118 @@ def _adopt(process) -> None:
                 raise OSError("gh could not be resumed")
         finally:
             k.CloseHandle(handle)
+        return k, job
     except BaseException:
+        if k is not None and job:
+            try:
+                k.CloseHandle(job)
+            except Exception:
+                pass
         process.kill()
         raise
 
 
+def _feed(pipe, data) -> None:
+    try:
+        if data:
+            pipe.write(data)
+    except (OSError, ValueError):
+        pass
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
+def _drain(pipe, box) -> None:
+    try:
+        box.append(pipe.read())
+    except (OSError, ValueError):
+        box.append(b"")
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
 def run_process(argv, *, env, cwd, stdin, timeout, creationflags=FLAGS):
-    """(exit code, standard output, standard error) of one gh, started in this process's job. Its
+    """(exit code, standard output, standard error) of one gh, started in a job of its own. Its
     output is decoded as UTF-8 with replacement; one that has not answered in `timeout` seconds is
-    ended, and only it (GhTimeout). It is always started windowless and suspended, whatever
-    `creationflags` a caller names (a stand-in runner reads them). One that cannot be put in the job
-    is ended before it runs, and OSError."""
+    ended with anything it started, and only it (GhTimeout). It is always started windowless and
+    suspended, whatever `creationflags` a caller names (a stand-in runner reads them). One that
+    cannot be put in the job is ended before it runs, and OSError."""
     process = subprocess.Popen(argv, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=cwd,
                                creationflags=NO_WINDOW | CREATE_SUSPENDED, close_fds=True, shell=False)
     try:
-        _adopt(process)
+        k, job = _adopt(process)
     except BaseException:
         process.communicate()                    # _adopt ended it: its pipes are closed and it is reaped
         raise
+
+    def close_job():
+        nonlocal job
+        if job:
+            handle, job = job, None
+            try:
+                k.CloseHandle(handle)
+            except Exception:
+                pass
+
+    out_box, err_box = [], []
     try:
-        out, err = process.communicate(stdin, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.communicate()
-        raise GhTimeout() from None
+        deadline = time.monotonic() + timeout
+        if stdin is not None and process.stdin is not None:
+            threading.Thread(target=_feed, args=(process.stdin, stdin), name="gh-stdin", daemon=True).start()
+        readers = []
+        for pipe, box, name in ((process.stdout, out_box, "gh-stdout"), (process.stderr, err_box, "gh-stderr")):
+            thread = threading.Thread(target=_drain, args=(pipe, box), name=name, daemon=True)
+            thread.start()
+            readers.append(thread)
+        timed_out = False
+        for thread in readers:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                if thread.is_alive():
+                    timed_out = True
+                    break
+                continue
+            thread.join(left)
+            if thread.is_alive():
+                timed_out = True
+                break
+        if not timed_out and process.poll() is None:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                timed_out = True
+            else:
+                try:
+                    process.wait(timeout=left)
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+        if timed_out:
+            close_job()
+            try:
+                process.kill()
+            except OSError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            for pipe in (process.stdin, process.stdout, process.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+            raise GhTimeout() from None
+    finally:
+        close_job()
+    out = out_box[0] if out_box else b""
+    err = err_box[0] if err_box else b""
     return process.returncode, out.decode("utf-8", "replace").strip(), err.decode("utf-8", "replace").strip()
 
 

@@ -113,9 +113,12 @@ class Poller:
         self.locale = locale
         self.identity = None
         self.listed = None               # the snapshot of the list last answered to the paired chat - once it was sent
-        self.offered = None              # the snapshot of a list being answered, until its answer is sent
+        self._listed_shown = None        # how many entries that list actually showed (at most LISTED)
+        self._listed_owner = None        # (token, chat) that received self.listed
+        self.offered = None              # (snapshot, shown) of a list being answered, until its answer is sent
         self.ignored_at = None           # when what other chats sent was last journalled
         self.name = None                 # this bot's own name, lower case, once getMe answered it
+        self._name_token = None          # the bot token self.name was asked for
         self.alone = False               # the last reply could not be read: the next read asks for one message alone
 
     @property
@@ -143,20 +146,47 @@ class Poller:
         return token, int(chat)
 
     def _pairing(self) -> bool:
-        from .keep import pairing
-        row = pairing(self.runtime.state) or {}
-        return bool(row.get("code_digest") and (row.get("code_expires_at") or 0) > self.clock())
+        from .keep import pairing_now
+        return pairing_now(self.runtime.state, self.clock())
 
     def _offset(self) -> int:
         from .keep import pairing
         found = (pairing(self.runtime.state) or {}).get("update_offset")
         return found if type(found) is int and found >= 0 else 0
 
-    def _keep_offset(self, offset) -> None:
+    def _keep_offset(self, identity, stop, from_offset, offset) -> bool:
         with self.runtime.state._transaction() as connection:
+            if stop is not None and stop.is_set():
+                return False
+            if self._kept() != identity[0]:
+                return False
+            row = connection.execute("SELECT * FROM remote WHERE channel = 'telegram'").fetchone()
+            row = dict(row) if row is not None else {}
+            expires = row.get("code_expires_at")
+            pairing = bool(row.get("code_digest") and isinstance(expires, (int, float)) and expires > self.clock())
+            if pairing or row.get("paired_at") != identity[1]:
+                return False
+            current = row.get("update_offset")
+            current = current if type(current) is int and current >= 0 else 0
+            if current != from_offset:
+                return False
             connection.execute("INSERT INTO remote (channel, paired_at, bad_codes, update_offset) VALUES "
                                "('telegram', NULL, 0, ?) ON CONFLICT(channel) DO UPDATE SET "
                                "update_offset = excluded.update_offset", (offset,))
+            return True
+
+    def _keep_name(self, identity, stop, chat_object) -> None:
+        try:
+            with self.runtime.state._transaction():
+                if self._same_pair(identity, stop):
+                    keep_chat_name(self.secrets, chat_object)
+        except Exception:
+            pass
+
+    def _clear_listed(self) -> None:
+        self.listed = None
+        self._listed_shown = None
+        self._listed_owner = None
 
     def _same_pair(self, identity, stop):
         from .keep import pairing
@@ -167,14 +197,18 @@ class Poller:
         """One read of the bot and every message it brought, answered; the seconds to wait before the next."""
         kept = self._kept()
         if kept is None or self._pairing():
-            self.identity, self.listed = None, None
+            self.identity = None
+            self._clear_listed()
             return IDLE
         from .keep import pairing
         paired_at = (pairing(self.runtime.state) or {}).get("paired_at")
         identity = (kept, paired_at)
         if self.identity != identity:
             # The task list and bot name belong to exactly one pairing.
-            self.identity, self.listed, self.name = identity, None, None
+            self.identity = identity
+            self._clear_listed()
+            self.name = None
+            self._name_token = None
         token, chat = kept
         offset = self._offset()
         alone, self.alone = self.alone, False
@@ -186,14 +220,14 @@ class Poller:
                 return AFTER_FAILURE
             return AFTER_REFUSAL if exc.word in ("4xx", "tls") else AFTER_FAILURE
         if not self._same_pair(identity, stop):
-            self.listed = None
+            self._clear_listed()
             return 0                     # turned off while the read was held open: nothing it brought is obeyed
         found = readable(reply)
         if found is None:                # cut, or not Telegram's: never read again at once
             if alone:
                 first = UPDATE_ID.search(reply) if isinstance(reply, bytes) else None
                 if first is not None and int(first.group(1)) >= offset:
-                    self._keep_offset(int(first.group(1)) + 1)   # one message too long to read alone: passed over
+                    self._keep_offset(identity, stop, offset, int(first.group(1)) + 1)
             else:
                 self.alone = True
             return AFTER_FAILURE
@@ -206,12 +240,14 @@ class Poller:
                 fresh.setdefault(number, update)
         if fresh:
             offset = max(fresh) + 1
-        self._keep_offset(offset)
+        if not self._keep_offset(identity, stop, start, offset):
+            self._clear_listed()
+            return 0
         ignored = False
         now = self.clock()
         for _, update in sorted(fresh.items()):
             if not self._same_pair(identity, stop):
-                self.listed = None
+                self._clear_listed()
                 return 0
             message = update.get("message") if isinstance(update.get("message"), dict) else {}
             sender = message.get("chat").get("id") if isinstance(message.get("chat"), dict) else None
@@ -220,20 +256,26 @@ class Poller:
                     or not -AHEAD <= now - sent_at <= FRESH):
                 ignored = True
                 continue
-            keep_chat_name(self.secrets, message.get("chat"))   # the card names the chat (M6): only when it changed
+            self._keep_name(identity, stop, message.get("chat"))   # the card names the chat (M6): only when it changed
             if self.elsewhere(token, message.get("text")):
                 continue                 # a command for another bot, in a group: not this one's to answer
+            if not self._same_pair(identity, stop):
+                self._clear_listed()
+                return 0
+            if self._listed_owner is not None and self._listed_owner != (token, chat):
+                self._clear_listed()
             self.offered = None
             said = self.answer(message.get("text"))
             if not self._same_pair(identity, stop):
-                self.listed = None
+                self._clear_listed()
                 return 0
             try:
                 self.reply(token, chat, said)
             except (http.Failed, ValueError):
                 continue                 # a list the person never saw is never what a later `task N` means
             if self.offered is not None:
-                self.listed = self.offered
+                self.listed, self._listed_shown = self.offered
+                self._listed_owner = (token, chat)
         if ignored and (self.ignored_at is None or not 0 <= now - self.ignored_at < IGNORED_EVERY):
             # One line an hour, however much strangers send: a flood must not wear the journal every capability shares.
             self.ignored_at = now
@@ -241,8 +283,10 @@ class Poller:
         return AFTER_FAILURE if found and offset == start else 0   # updates that moved nothing: never read again at once
 
     def own_name(self, token):
-        """This bot's name (getMe), lower case - asked once and kept - or None where it cannot be read."""
-        if self.name is None:
+        """This bot's name (getMe), lower case - asked once per bot and kept - or None where it cannot be read."""
+        if self.name is None or self._name_token != token:
+            self.name = None
+            self._name_token = token
             try:
                 found = json.loads(http.get("%s%s/getMe" % (TELEGRAM_API, token), opener=self._opener).decode("utf-8"))
                 name = found.get("result", {}).get("username") if found.get("ok") is True else None
@@ -314,6 +358,9 @@ class Poller:
 
     def by_task(self, command, alias) -> str:
         number = alias.split(" ", 1)[1]
+        if self._listed_shown is not None and int(number) > self._listed_shown:
+            self._remote.resolve(self.layer, alias, self.listed)
+            raise ValueError("not_shown")
         if command == "/cancel":
             self._remote.cancel(self.layer, alias, self.listed)
             self.runtime.state.counted(TELEGRAM, "cancelled")
@@ -332,8 +379,8 @@ class Poller:
 
     def list(self) -> str:
         found = self._remote.pending(self.layer)
-        self.offered = found["snapshot"]
         if not found["pending"]:
+            self.offered = (found["snapshot"], 0)
             return self.word("page.remote.answer.list_none", "Nothing waits.")
         lines = []
         for row in found["pending"][:LISTED]:
@@ -341,6 +388,7 @@ class Poller:
             lines.append(self.word("page.remote.answer.list_item", "{task}: {state}, next check {at}",
                                    task=row["task"], state=self._state_word(row["state"]),
                                    at=time.strftime("%H:%M", time.localtime(at)) if at else "-"))
+        self.offered = (found["snapshot"], len(lines))
         return "\n".join(lines)
 
     def _state_word(self, code) -> str:

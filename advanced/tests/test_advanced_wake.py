@@ -143,6 +143,35 @@ class OffTests(WakeCase):
 
 
 class SetTests(WakeCase):
+    def test_disabled_capabilities_are_not_reasons_to_wake(self):
+        from types import SimpleNamespace
+        armed = set()
+        reset = ac.NOW + HOUR
+        rule = {"capability": "reset_message", "bucket": "gemini", "minutes": 300, "due_at": reset,
+                "state": "pending"}
+        self.code.bind(SimpleNamespace(now=lambda: ac.NOW, armed=lambda cap: cap in armed,
+                                      resets=SimpleNamespace(reset_rules=lambda: [rule], windows=lambda: {}),
+                                      meter=SimpleNamespace(rows=lambda: {1: {"paused_reset_at": reset, "reset_at": reset}})))
+        self.assertIsNone(self.code.earliest(View()))
+        for capability in ("usage_pause", "reset_message"):
+            armed.add(capability)
+            self.assertEqual(self.code.earliest(View()), reset)
+            armed.clear()
+
+    def test_capability_disarmed_in_store_before_tick_does_not_wake(self):
+        from types import SimpleNamespace
+        reset = ac.NOW + HOUR
+        rule = {"capability": "reset_message", "bucket": "gemini", "minutes": 300, "due_at": reset,
+                "state": "pending"}
+        stored = {"usage_pause": False, "reset_message": False}
+        self.code.bind(SimpleNamespace(now=lambda: ac.NOW, armed=lambda cap: True,
+                                      stored_on_of=lambda cap: stored.get(cap, False),
+                                      resets=SimpleNamespace(reset_rules=lambda: [rule], windows=lambda: {}),
+                                      meter=SimpleNamespace(rows=lambda: {1: {"paused_reset_at": reset, "reset_at": reset}})))
+        self.assertIsNone(self.code.earliest(View()))
+        stored["usage_pause"] = True
+        self.assertEqual(self.code.earliest(View()), reset)
+
     def test_on_the_timer_is_set_for_the_earliest_usage_limit_less_the_lead(self):
         """Fails with the capability reverted: no timer, the PC sleeps through the reset."""
         self.on()

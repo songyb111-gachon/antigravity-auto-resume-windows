@@ -242,7 +242,8 @@ class CliBackend:
                     return REFUSED
                 if time.monotonic() >= deadline:
                     return NO_RUN
-                # Last look inside the launch guard, before the first byte.
+                # Last look inside the launch guard, before the first byte. Quiet hours that began while agy came up closed
+                # the guard itself (engine/options._launch_now).
                 if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim):
                     return REFUSED
                 if time.monotonic() >= deadline:

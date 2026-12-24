@@ -166,5 +166,91 @@ class TickTests(PushCase):
             self.assertLess(time.monotonic() - began, 1.0)
 
 
+class WatcherEndTests(PushCase):
+    def _seed_store(self, *, pid=600, at=None, mark=None, sign_in="00000000000abcde", boot=None):
+        from antigravity_auto_resume.store import Store
+        self.paths.ensure()
+        at = ac.NOW - 30.0 if at is None else at
+        boot = ac.NOW - 5000.0 if boot is None else boot
+        with Store(self.paths.state_dir) as store:
+            store.heartbeat(at, pid=pid, session_id="session", started_at=at - 60.0, ok=True,
+                            engine_state="ok", code_version="0", sign_in=sign_in, booted_at=boot)
+            if mark is not None:
+                store.watcher_ended(at + 1.0, mark)
+
+    def _run_first_tick(self, *, own_pid=700, sign_in="00000000000abcde", boot=None):
+        from antigravity_auto_resume.store import Store
+        boot = ac.NOW - 5000.0 if boot is None else boot
+        code = self.rt._code_of(PUSH_NOTICES)
+
+        def before(paths):
+            with Store(paths.state_dir) as store:
+                status = store.watcher_status()
+            return push.ended(status, own_pid, sign_in, boot) if status else None
+
+        code.before = before
+        answer = self.rt.tick(None)
+        if answer is not DEFER:
+            answer.run(lambda: None)
+
+    def test_starting_watcher_tells_once_how_the_previous_watcher_ended(self):
+        both = push.bit(CourierEvent.STOPPED_UNEXPECTEDLY) + push.bit(CourierEvent.RESTARTED)
+        stop_only = push.bit(CourierEvent.STOPPED_UNEXPECTEDLY)
+        last = ac.NOW - 30.0
+        cases = (
+            ("crashed", both, None, None, ["stopped_unexpectedly"]),
+            ("left", both, None, False, ["stopped_unexpectedly"]),
+            ("again", both, None, True, ["restarted"]),
+            ("again_stop", stop_only, None, True, ["stopped_unexpectedly"]),
+            ("guard", both, "memory_guard", None, ["restarted"]),
+            ("guard_stop", stop_only, "memory_guard", None, []),
+            ("clean", both, "clean", None, []),
+            ("clean_row", both, "clean", True, []),
+            ("unpicked", push.bit(CourierEvent.RECOVERED), None, True, []),
+        )
+        for name, bits, mark, restarted, expected in cases:
+            with self.subTest(case=name):
+                self.setUp()
+                self.on(channels=("ntfy",))
+                self.rt.state.set_option(CAP, OptionKey.PUSH_EVENTS, bits,
+                                         generation=self.rt.state.meta()["generation"], actor="dashboard")
+                self.rt.state.restart_noted(1, True, at=last - 900.0)
+                self._seed_store(at=last, mark=mark)
+                if restarted is not None:
+                    self.rt.state.restart_noted(1, restarted, at=last + 6.0)
+                self._run_first_tick()
+                self.assertEqual([r["event"] for r in self.rows()], expected)
+                self.assertEqual(len(self.launched), len(expected))
+                self._run_first_tick()
+                self.assertEqual([r["event"] for r in self.rows()], expected)
+
+    def test_memory_stopped_notice_waits_for_next_watcher_start(self):
+        self.on(channels=("ntfy",))
+        bits = push.bit(CourierEvent.STOPPED_UNEXPECTEDLY) + push.bit(CourierEvent.RESTARTED)
+        self.rt.state.set_option(CAP, OptionKey.PUSH_EVENTS, bits,
+                                 generation=self.rt.state.meta()["generation"], actor="dashboard")
+        code = self.rt._code_of(PUSH_NOTICES)
+        self.assertIs(code.notice(told("memory_stopped")), DEFER)
+        self.assertEqual(self.rows(), [])
+
+    def test_paused_own_pid_or_other_boot_is_not_told(self):
+        from antigravity_auto_resume.store import Store
+        self.on(channels=("ntfy",))
+        bits = push.bit(CourierEvent.STOPPED_UNEXPECTEDLY) + push.bit(CourierEvent.RESTARTED)
+        self.rt.state.set_option(CAP, OptionKey.PUSH_EVENTS, bits,
+                                 generation=self.rt.state.meta()["generation"], actor="dashboard")
+        self._seed_store(pid=600)
+        self.paused = True
+        self._run_first_tick()
+        self.assertEqual(self.rows(), [])
+        self.paused = False
+        with Store(self.paths.state_dir) as store:
+            status = store.watcher_status()
+        self.assertIsNone(push.ended(status, 700, "00000000000abcde", ac.NOW - 10.0))
+        self.assertIsNone(push.ended(status, 700, "00000000000abcdf", ac.NOW - 5000.0))
+        self.assertIsNone(push.ended(status, 600, "00000000000abcde", ac.NOW - 5000.0))
+        self.assertIsNotNone(push.ended(status, 700, "00000000000abcde", ac.NOW - 5000.0))
+
+
 if __name__ == "__main__":
     unittest.main()
