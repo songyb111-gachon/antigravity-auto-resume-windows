@@ -178,14 +178,15 @@ class CliBackend:
         folder = workspace(self.source._conversation_row(thread))
         return (found, model, folder) if folder is not None else None
 
-    def _quota_now(self, claim):
+    def _quota_now(self, claim, pool=None):
+        target = pool or claim["blocked_pool"]
         now = self.clock()
         age, reading = self.live_quota(pools.READING_SECONDS)
         if age is None or not 0 <= age <= pools.READING_SECONDS:
             return False
-        entry = reading.get(claim["blocked_pool"])
+        entry = reading.get(target)
         usage_now = self.usage()
-        stopped = usage_now["stopped_at"].get(claim["blocked_pool"])
+        stopped = usage_now["stopped_at"].get(target)
         return (usage_now.get("ai_credits_safe") is True and isinstance(entry, dict) and entry.get("available") is True
                 and (stopped is None or now - age >= stopped))
 
@@ -197,7 +198,8 @@ class CliBackend:
         relay.atomic_json(path, {"useG1Credits": False, "toolPermission": "request-review"})
         return path
 
-    def send(self, thread, prompt, *, launch_guard=None, start_guard=None, app_identity=None, recovery_claim=None):
+    def send(self, thread, prompt, *, launch_guard=None, start_guard=None, app_identity=None, recovery_claim=None,
+             model=None):
         deadline = time.monotonic() + START_SECONDS
         claim = recovery_claim
         child = stream = None
@@ -208,29 +210,37 @@ class CliBackend:
                     or claim.get("thread_id") != thread or claim.get("home_key") != home_key(self.home)
                     or ids.find_markers(prompt) != [claim.get("marker")]):
                 return REFUSED
+            target_pool = None
+            if model is not None:
+                if not pools.valid_model_id(model):
+                    return REFUSED
+                target_pool = pools.model_prefix_pool(model)
+                if target_pool not in pools.KNOWN_POOLS:
+                    return REFUSED
             key = claim["interruption_id"]
             bound = self._bound_stop(thread, claim, app_identity)
-            if bound is None or not self._quota_now(claim):
+            if bound is None or not self._quota_now(claim, pool=target_pool):
                 return REFUSED
-            model, cwd = bound
+            stop_model, cwd = bound
+            send_model = model if model is not None else stop_model
             hours = self.state.options(CAPABILITY).get(OptionKey.CEILING_HOURS, 1)
             if type(hours) is not int or not 1 <= hours <= 12:
                 return REFUSED
             settings = self._settings()
             argv = [str(app_identity[0]), "--conversation", thread, "--input-format", "stream-json",
                     "--output-format", "stream-json", "--settings", str(settings),
-                    "--model", model, "--print-timeout", str(hours) + "h"]
+                    "--model", send_model, "--print-timeout", str(hours) + "h"]
             with start_guard as permitted:
                 if permitted is not True or time.monotonic() >= deadline:
                     return REFUSED
                 child = self._launch(argv, cwd)
             stream = StreamRun(child)
             init = stream.wait_init(deadline)
-            if (init is None or init[0] != thread or init[2] != model or init[3] != "request-review"
+            if (init is None or init[0] != thread or init[2] != send_model or init[3] != "request-review"
                     or not isinstance(init[1], str) or not Path(init[1]).is_absolute()
                     or os.path.normcase(os.path.normpath(init[1])) != os.path.normcase(str(cwd))):
                 return NO_RUN
-            if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim):
+            if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim, pool=target_pool):
                 return REFUSED
             # Persist the run before writing: a killed watcher leaves its row and core's durable claim.
             started = self.clock()
@@ -244,7 +254,7 @@ class CliBackend:
                     return NO_RUN
                 # Last look inside the launch guard, before the first byte. Quiet hours that began while agy came up closed
                 # the guard itself (engine/options._launch_now).
-                if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim):
+                if self._bound_stop(thread, claim, app_identity) != bound or not self._quota_now(claim, pool=target_pool):
                     return REFUSED
                 if time.monotonic() >= deadline:
                     return NO_RUN

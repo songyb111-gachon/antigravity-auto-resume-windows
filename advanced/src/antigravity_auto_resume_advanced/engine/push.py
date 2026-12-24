@@ -29,7 +29,8 @@ EVENTS = tuple(event for event in CourierEvent if event != CourierEvent.TEST)
 # The notifier's kinds (core's notifier.build) as the events they are; an interruption is one for a usage limit alone.
 KINDS = {"resumed": CourierEvent.RECOVERED, "failed": CourierEvent.FAILED, "stopped": CourierEvent.FAILED,
          "needs_you": CourierEvent.NEEDS_YOU, "memory_stopped": CourierEvent.STOPPED_UNEXPECTEDLY,
-         "restarted": CourierEvent.RESTARTED, "update_offered": CourierEvent.UPDATE_OFFERED}
+         "restarted": CourierEvent.RESTARTED, "update_offered": CourierEvent.UPDATE_OFFERED,
+         "model_switched": CourierEvent.RECOVERED, "model_mismatch": CourierEvent.FAILED}
 USAGE_LIMIT = "usage_limit"
 MEMORY_STOPPED = "memory_stopped"
 SWITCH = (1, 2)                           # a channel's switch: 1 on, 2 off (registry SWITCH)

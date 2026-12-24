@@ -207,7 +207,9 @@ LAYER = {_q(name): layer for layer, names in {
                # v0.6.26: whether recovery cannot work here, judged of the watcher's own looks - pure.
                "engine.impossible",
                # v0.1.2: what usage says of one recovery's own quota pool, and the live reading alone.
-               "engine.livequota"),
+               "engine.livequota",
+               # P23: explicit model choice for a continuation.
+               "engine.modelchoice"),
     # v0.6.10-alpha: control.py became control/, ten files, `Control` composed from eight
     # mixins. `layer` is where the composition lives, so that the front holds no code.
     "control": ("control", "control.actions", "control.codexstart", "control.errors",

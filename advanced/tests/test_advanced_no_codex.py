@@ -83,7 +83,7 @@ def exercise(root, plant=False):
     offered = registry.offered_registry(installation)
     assert set(offered.ids) == {
         "crash_restart", "push_notices", "python_choice", "idle_update_check",
-        "usage_analytics", "usage_meter", "usage_pause", "early_reset", "send_now", "capacity_retry",
+        "usage_analytics", "usage_meter", "usage_pause", "early_reset", "pool_switch", "send_now", "capacity_retry",
         "prompt_queue", "reset_message", "start_with_codex", "wake_for_reset", "power_after_tasks", "other_sessions",
         "local_api", "local_api_actions", "local_api_lan", "telegram_remote", "telegram_continue", "fleet_view", "compat_report",
     }, offered.ids
@@ -191,6 +191,8 @@ def exercise(root, plant=False):
             "prompt": queued["prompt"], "generation": rt.state.meta()["generation"]}})
         assert gone["done"], gone
         assert made.schedule({"state": "waiting_backoff", "interruption_id": "a" * 64}, now) is DEFER
+        assert made.model({"interruption_id": "a" * 64, "thread_id": "11111111-1111-4111-8111-111111111111",
+                           "blocked_pool": "gemini", "model_due": False}) is DEFER
         assert made.admission({"category": "server_5xx", "antigravity": True, "takes": frozenset()}) is DEFER
         assert made.supervise({"phase": "runtime"}) is DEFER
         assert rt.action(offered.get("python_choice")).paths == paths

@@ -29,6 +29,8 @@ class LiveQuotaMixin:
         A look before the reset the pool's stop gave (`relaxed` "early") would always be answered by that reset: only the
         live reading can say the limit has lifted. Once such a look has continued one conversation, the same stop no
         longer holds another recovery in the pool, whatever it failed with: the live reading does."""
+        if self._model_choice is not None:
+            return self._model_usage(row, self._model_choice)
         pool, early = row.get("blocked_pool"), relaxed == "early"
         live = getattr(self.backend, "live_quota", None)
         if early and live is not None:

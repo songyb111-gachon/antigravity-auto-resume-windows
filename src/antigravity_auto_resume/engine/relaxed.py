@@ -30,7 +30,7 @@ UNADMITTED_SECONDS = 60
 RELAXED_POINTS = {"admitted": frozenset({Point.GATES}), "capacity": frozenset({Point.GATES}),
                   "reset": frozenset({Point.GATES}),
                   "early": frozenset({Point.SCHEDULE}), "resend": frozenset({Point.SCHEDULE}),
-                  "forced": frozenset({Point.SCHEDULE})}
+                  "forced": frozenset({Point.SCHEDULE}), "model": frozenset({Point.MODEL})}
 # The waits a record may be looked at early in: a usage limit's, and (v0.6.14) a wait for usage a usage
 # read found unavailable - the claim's own list (ladder.EARLY_STATES), so a look early is claimed too.
 EARLY_STATES = ladder.EARLY_STATES

@@ -79,17 +79,21 @@ class OffReason(StrEnum):
     # Five wrong codes were sent to the bot during a pairing (v0.6.22, telegram_remote): someone is guessing at the chat it
     # obeys. It turns it off whether or not it is kept on, as a duplicate turns off what sent it (arming.py).
     BAD_CODES = "bad_codes"
+    # A continuation sent with an explicit model was answered by a different model (pool_switch).
+    WRONG_MODEL_ANSWERED = "wrong_model_answered"
 
 
 TRIPWIRES = frozenset({OffReason.SUBMISSION_UNKNOWN, OffReason.LOCAL_CHECK_FAILED,
                        OffReason.FAILED_HERE, OffReason.INCOMPATIBLE, OffReason.HOOK_EXCEPTION,
                        OffReason.STATEMENT_CHANGED, OffReason.MEASUREMENT_FAILED, OffReason.AUTO_CHECK_FAILED,
                        OffReason.DUPLICATE_SEEN, OffReason.NOT_DELIVERED_ON_OPEN, OffReason.REQUIREMENT_OFF,
-                       OffReason.NOT_DISPATCHED_BY_SESSION, OffReason.REFUSED_BY_CODEX, OffReason.BAD_CODES})
+                       OffReason.NOT_DISPATCHED_BY_SESSION, OffReason.REFUSED_BY_CODEX, OffReason.BAD_CODES,
+                       OffReason.WRONG_MODEL_ANSWERED})
 # What a capability kept on (KeepOn, K8) notes instead of turning off, most serious first: the order
 # in which one notice gives way to another (state/arming.py, note_kept). A notice only ever rises.
-KEPT_NOTICES = (OffReason.DUPLICATE_SEEN, OffReason.STATEMENT_CHANGED, OffReason.FAILED_HERE,
-                OffReason.LOCAL_CHECK_FAILED, OffReason.INCOMPATIBLE, OffReason.MEASUREMENT_FAILED, OffReason.AUTO_CHECK_FAILED,
+KEPT_NOTICES = (OffReason.DUPLICATE_SEEN, OffReason.WRONG_MODEL_ANSWERED, OffReason.STATEMENT_CHANGED,
+                OffReason.FAILED_HERE, OffReason.LOCAL_CHECK_FAILED, OffReason.INCOMPATIBLE,
+                OffReason.MEASUREMENT_FAILED, OffReason.AUTO_CHECK_FAILED,
                 OffReason.NOT_DELIVERED_ON_OPEN, OffReason.NOT_DISPATCHED_BY_SESSION, OffReason.REFUSED_BY_CODEX,
                 OffReason.REQUIREMENT_OFF,
                 OffReason.ENGINE_CHANGED,
@@ -375,6 +379,10 @@ class OptionKey(StrEnum):
     AUTO_SWITCHED_AT = "auto_switched_at"
     AUTO_SWITCH_DAY = "auto_switch_day"
     AUTO_SWITCH_COUNT = "auto_switch_count"
+    # pool_switch: minimum remaining percent in both windows of the target pool, going-back choice, and steps 2..4 order.
+    POOL_MIN_PERCENT = "pool_min_percent"
+    POOL_RETURN_MODE = "pool_return_mode"
+    LIMIT_STEP_ORDER = "limit_step_order"
 
 
 class WordingKey(StrEnum):
@@ -386,6 +394,9 @@ class WordingKey(StrEnum):
     # which `wordings` holds since it was freed of the CHECK on its keys (advanced state version 8).
     FLEET_ALIAS = "fleet_alias"
     FLEET_FOLDER = "fleet_folder"
+    # pool_switch: the picked model id for each direction (Gemini -> Claude/GPT and Claude/GPT -> Gemini).
+    POOL_SWITCH_TO_CLAUDE = "pool_switch_to_claude"
+    POOL_SWITCH_TO_GEMINI = "pool_switch_to_gemini"
 
 
 class KeepOn(StrEnum):

@@ -162,6 +162,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "created_at": created_at,
                     "created_at_epoch": created_at_epoch,
                     "status": row.get("status"),
+                    "model": model.strip() if isinstance(model, str) and model.strip() else None,
                     "markers": [],
                 })
             if step_type == "ERROR_MESSAGE" or row.get("status") == "ERROR":
@@ -192,3 +193,21 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
         "conversation_model": latest_model,
         "conversation_pool": pool_for_model(latest_model),
     }
+
+
+def answer_model(parsed, marker) -> str | None:
+    """The model that answered the turn `marker`'s message began, as the transcript (`read_transcript_full`) names it on
+    that turn's last answer, or None while there is none."""
+    if not isinstance(parsed, dict) or not parsed.get("exists") or not isinstance(marker, str) or not marker:
+        return None
+    turns = [turn for turn in parsed.get("turns") or () if type(turn.get("step_index")) is int]
+    asked = [turn["step_index"] for turn in turns if turn.get("type") == "USER_INPUT"]
+    began = max((turn["step_index"] for turn in turns
+                 if turn.get("type") == "USER_INPUT" and marker in (turn.get("markers") or ())), default=None)
+    if began is None:
+        return None
+    ended = min((step for step in asked if step > began), default=None)
+    answers = [(turn["step_index"], turn["model"]) for turn in turns
+               if turn.get("type") == "PLANNER_RESPONSE" and turn.get("model")
+               and turn["step_index"] >= began and (ended is None or turn["step_index"] < ended)]
+    return max(answers, key=lambda answer: answer[0])[1] if answers else None

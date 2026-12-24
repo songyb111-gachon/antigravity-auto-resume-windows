@@ -16,7 +16,7 @@ from antigravity_auto_resume.domain.plug import DEFER, Edition, Plug, Point, Sur
 
 # Written out rather than read from core. The check is whether this package was written for the
 # core beside it, and a number taken from that core would agree with any core at all.
-PLUG_API = 8
+PLUG_API = 9
 
 
 class AdvancedPlug(Plug):
@@ -69,6 +69,10 @@ class AdvancedPlug(Plug):
     def resident(self, view):
         """P22 (v0.6.22): while recovery is paused, the residents that declare they send nothing (runtime.py)."""
         return self.runtime.resident(view)
+
+    def model(self, record):
+        """P23: explicit model choice for a continuation (pool_switch), or DEFER."""
+        return self.runtime.ask(Point.MODEL, record)
 
     def start_route(self, request):
         return self.runtime.start_route(request)

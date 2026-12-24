@@ -608,7 +608,7 @@ class Arming:
         written only where it rises above the one the row holds. Whether it was turned off;
         StateError where nothing could be written or read."""
         row = self.state.arming().get(capability) if row is None else row
-        if (row or {}).get("keep_on") and reason != OffReason.BAD_CODES:   # v0.6.22: no Keep on holds this one back
+        if (row or {}).get("keep_on") and reason not in (OffReason.BAD_CODES, OffReason.WRONG_MODEL_ANSWERED):   # no Keep on holds these back
             if _rises(row.get("reason"), reason):
                 self.state.note_kept(capability, reason, at=self.clock())
             return False
@@ -678,7 +678,8 @@ class Arming:
         if not len(self.registry):
             return
         if self._desktop:
-            if self.registry.get("send_now") is not None or self.registry.get("capacity_retry") is not None:
+            if (self.registry.get("send_now") is not None or self.registry.get("capacity_retry") is not None
+                    or self.registry.get("pool_switch") is not None):
                 self._settle(core_view)
             if self.registry.get("send_now") is not None:
                 self._void_requests(states)

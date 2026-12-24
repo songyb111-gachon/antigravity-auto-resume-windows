@@ -256,9 +256,16 @@ class Relay:
                     return "refused:app_exited"
                 if not self._plugin_enabled():
                     return "refused:disabled"
+                model = request.get("model")
+                if model is not None and not self.protocol.valid_model_id(model):
+                    return "refused:model"
+                argv = [*self.command, "send-message", "--as-user"]
+                if model is not None:
+                    argv.append(f"--model={model}")
+                argv.extend([request["conversation_id"], request["text"]])
                 try:
                     child = subprocess.Popen(
-                        [*self.command, "send-message", "--as-user", request["conversation_id"], request["text"]],
+                        argv,
                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                         shell=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     )

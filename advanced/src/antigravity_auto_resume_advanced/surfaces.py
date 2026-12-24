@@ -237,6 +237,8 @@ def answer(runtime, name, facts):
             shown.update(resets.counts(runtime))
         if name == Surface.TRAY and runtime.registry.get("idle_update_check") is not None:
             shown.update(update_view(runtime))
+        if name == Surface.TRAY and runtime.registry.get("pool_switch") is not None:
+            shown.update(model_view(runtime))
         if name == Surface.DIAGNOSTICS:
             from . import watchlog
             watch = watchlog.exported(runtime)
@@ -249,7 +251,7 @@ def answer(runtime, name, facts):
         return status(runtime)
     if name == Surface.TRAY:
         return dict(badge(runtime), **meter_view(runtime), **notice_view(runtime), **update_view(runtime),
-                    **account_view(runtime), **autoswitch_view(runtime))
+                    **account_view(runtime), **autoswitch_view(runtime), **model_view(runtime))
     if name in BADGE_SURFACES:
         return badge(runtime)
     if not isinstance(facts, dict):
@@ -446,6 +448,19 @@ def account_view(runtime) -> dict:
     except Exception:
         return {}
     return {"account": {"notices": [dict(found)]}} if found else {}
+
+
+def model_view(runtime) -> dict:
+    """What pool_switch asks the watcher to show once: model_switched or model_mismatch notices, {} if none."""
+    from .engine import poolswitch
+    try:
+        definition = runtime.registry.get(poolswitch.CAPABILITY)
+        if definition is None or definition.id not in runtime._code:
+            return {}
+        found = runtime._code_of(definition).notices()
+    except Exception:
+        return {}
+    return {"model": {"notices": found}} if found else {}
 
 
 def diagnostics(runtime) -> dict:

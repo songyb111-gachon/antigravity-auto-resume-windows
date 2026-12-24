@@ -22,6 +22,7 @@ MOMENTS = {
     "usage_meter": frozenset({"near_limit", "quota_read", "quota_sample"}),
     "usage_pause": frozenset({"near_limit", "quota_read", "waiting", "send", "quota_sample"}),
     "early_reset": frozenset({"waiting", "send", "quota_read", "quota_sample"}),
+    "pool_switch": frozenset({"waiting", "send", "quota_read", "notice"}),
     "send_now": frozenset({"waiting", "send", "quota_read"}),
     "capacity_retry": frozenset({"failure", "waiting", "send", "quota_read"}),
     # A person's message waits behind its conversation's recovery, and a due one holds a chosen task's power action.
@@ -113,6 +114,21 @@ PAIRS = {
     frozenset({"local_api", "local_api_actions"}): ("COMPOSE", "OfferedRemoteTests"),
     frozenset({"local_api", "local_api_lan"}): ("COMPOSE", "OfferedRemoteTests"),
     frozenset({"local_api_actions", "local_api_lan"}): ("COMPOSE", "OfferedRemoteTests"),
+    # Continue with another model when a limit is reached (pool_switch): every shared-moment pair.
+    frozenset({"pool_switch", "usage_meter"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "usage_pause"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "early_reset"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "send_now"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "capacity_retry"}): ("SPLIT", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "prompt_queue"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "reset_message"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "wake_for_reset"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "power_after_tasks"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "other_sessions"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "push_notices"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "local_api_actions"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "telegram_remote"}): ("COMPOSE", "PoolSwitchPairsTests"),
+    frozenset({"pool_switch", "telegram_continue"}): ("COMPOSE", "PoolSwitchPairsTests"),
 }
 
 PAIR_CARD_KEYS = {
@@ -131,10 +147,43 @@ def active_notes(capability, states):
 
 
 # The order of the quota-limit alternatives. Each tries its own pool/account route;
-# the standard schedule is the fallback. Send now is considered when its reset is already due.
+# the standard schedule is the fallback. Steps 2 to 4 may be reordered by the user;
+# steps not offered in this edition are skipped.
 LIMIT_ORDER = ("early_reset", "pool_switch", "account_auto_switch", "reset_credit")
+LIMIT_PERMUTATIONS = (
+    ("pool_switch", "account_auto_switch", "reset_credit"),
+    ("pool_switch", "reset_credit", "account_auto_switch"),
+    ("account_auto_switch", "pool_switch", "reset_credit"),
+    ("account_auto_switch", "reset_credit", "pool_switch"),
+    ("reset_credit", "pool_switch", "account_auto_switch"),
+    ("reset_credit", "account_auto_switch", "pool_switch"),
+)
+DEFAULT_LIMIT_STEP_ORDER = 1
 
 
-def schedule_order(definitions):
-    order = {capability: index for index, capability in enumerate(LIMIT_ORDER)}
+def limit_order_code(steps) -> int | None:
+    """Return 1..6 for a permutation of steps 2 to 4, or None."""
+    try:
+        seq = tuple(steps)
+    except TypeError:
+        return None
+    return LIMIT_PERMUTATIONS.index(seq) + 1 if seq in LIMIT_PERMUTATIONS else None
+
+
+def limit_order(offered=None, stored=None) -> tuple:
+    """Return the effective limit order from LIMIT_ORDER with the user's stored order of steps 2 to 4."""
+    middle = LIMIT_PERMUTATIONS[0]
+    if type(stored) is int and 1 <= stored <= len(LIMIT_PERMUTATIONS):
+        middle = LIMIT_PERMUTATIONS[stored - 1]
+    elif isinstance(stored, (list, tuple)) and tuple(stored) in LIMIT_PERMUTATIONS:
+        middle = tuple(stored)
+    full = (LIMIT_ORDER[0],) + middle
+    if offered is None:
+        return full
+    available = set(offered)
+    return tuple(step for step in full if step in available)
+
+
+def schedule_order(definitions, stored=None):
+    order = {capability: index for index, capability in enumerate(limit_order(stored=stored))}
     return tuple(sorted(definitions, key=lambda definition: order.get(definition.id, len(order))))

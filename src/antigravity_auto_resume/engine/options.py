@@ -140,7 +140,7 @@ class OptionsMixin:
         # v0.6.14: when each failure the edition's plug did not take up was last put to it (P17), the
         # record looked at early now and when the last early window opened (EARLY, engine/relaxed.py).
         self._unadmitted = {}
-        self._early_look = self._early_at = None
+        self._early_look = self._early_at = self._model_choice = None
         # A reading taken in the background (Antigravity's) comes a look or two after the window that asked for it:
         # since when one counts, and whether the open window still waits for its own. And each pool a look before its
         # stop's reset continued in, with when (engine/freshness.py).

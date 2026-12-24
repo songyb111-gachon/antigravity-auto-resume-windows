@@ -271,7 +271,7 @@ class DeliveryMixin:
         a channel the plug said may wait beside others (plughands.Channel's `concurrent`) - as the claim is told:
         CONCURRENCY among what it carries, so the plug's ledger pays for it (and its tripwire on a send whose fate is
         unknown covers it, K7). Any other channel is sent inline, one at a time, as before."""
-        self._pooling = self._held_slot is not None and (
+        self._pooling = self._held_slot is not None and self._model_choice is None and (
             (sender is self.backend and client is None)
             or (sender is not self.backend and getattr(sender, "concurrent", False) is True))
         return frozenset({Point.CONCURRENCY}) if self._pooling else frozenset()

@@ -138,6 +138,9 @@ class Asked(Plug):
     def admission(self, failure):
         return self._answer("admission", failure)
 
+    def model(self, record):
+        return self._answer("model", record)
+
     def wants(self, point):
         """Not a hook: what it is told to say, or NULL's False, and never written down as asked."""
         wanted = self.answers.get("wants", False)

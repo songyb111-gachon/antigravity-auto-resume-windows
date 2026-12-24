@@ -140,6 +140,9 @@ class WakeForReset:
             if held is not None and held == row.get("reset_at"):
                 found.append(_number(held))
         found.append(_number(self._anchor_due(now)))
+        if self._acting("pool_switch"):
+            from .poolswitch import earlier_reset_for
+            found.append(_number(earlier_reset_for(view, now, self._scoped.wordings_of("pool_switch"))))
         return min((at for at in found if at is not None and at > now), default=None)
 
     def _anchor_due(self, now):

@@ -77,6 +77,8 @@ NOTICE_STATUS = {
     "account_changed": "paused",    # v0.6.20: the advanced edition saw another account signed in; what waited, waits
     "accounts_exhausted": "paused",  # v0.6.22: its automatic switch found every saved account at its limit
     "python_returned": "paused",  # v0.6.23: the watcher went back to the bundled Python by itself
+    "model_switched": "monitoring",  # continuation went on another model
+    "model_mismatch": "attention",   # answer came back on another model than asked for
 }
 # v0.6.12: the power action after usage-limit recoveries (runtime/afterwork.py), whose kinds are words of
 # its own (domain/power_vocabulary.PowerNotice). Its notices are raised whatever the notification switches
@@ -315,7 +317,7 @@ def _build(event, detail, identity=None, *, sound=False):
         # v0.6.20: the advanced edition's account switch saw another Codex account signed in, and held what waited for a usage
         # limit - or (v0.6.22) its automatic switch found every saved account at its limit. About this PC: no key, one button, Pending.
         return _notice(event, _account_changed_content(detail.get("count"), event, detail.get("why")), key=None)
-    if event == "python_returned":  # v0.6.23: a Python choice taken back by itself; worded by control/pythons.py, about this PC.
+    if event in ("python_returned", "model_switched", "model_mismatch"):
         return _notice(event, detail["content"], key=None)
     if event in POWER_EVENTS:
         # v0.6.12: the power action (runtime/afterwork.py). About this PC, not a conversation, so it has

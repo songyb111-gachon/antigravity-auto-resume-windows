@@ -107,6 +107,8 @@ ITEM = {_q(name): item for item, names in {
                "engine.kinds", "engine.tosession", "engine.compaction", "engine.recordchannel",
                # and what usage says of one recovery's own quota pool (v0.1.2).
                "engine.livequota",
+               # P23: explicit model choice for a continuation.
+               "engine.modelchoice",
                # v0.6.26: whether recovery cannot work here, judged of the watcher's own looks - pure.
                "engine.impossible"),
     "policy": ("failures", "reasons", "settings", "settings_schema", "continuation", "openstate", "domain.gates",

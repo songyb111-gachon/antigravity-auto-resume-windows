@@ -95,7 +95,7 @@ CAPABILITY_POINTS = frozenset(Point) - {Point.CLAIM_LEDGER, Point.SURFACES, Poin
 # The points whose answer leads to a send to Codex, as runtime.SENDING lists them (a test holds the two equal: the
 # runtime imports this module, so it cannot be read from there while the registry is made).
 SENDING_POINTS = frozenset({Point.GATES, Point.TEXT, Point.SENDER, Point.SCHEDULE, Point.OUTCOME, Point.DELIVERY,
-                            Point.UNLOADED, Point.ADMISSION})
+                            Point.UNLOADED, Point.ADMISSION, Point.MODEL})
 
 ID_SHAPE = re.compile(r"[a-z][a-z0-9_]{2,47}")
 PREFIX_SHAPE = re.compile(r"[a-z]{2,8}")
@@ -2123,6 +2123,31 @@ def _desktop_early_reset():
     return replace(_early_reset(), revision=2, make=make_patient)
 
 
+def _desktop_pool_switch():
+    """Continue with another model from the other quota pool when a limit is reached (pool_switch)."""
+    from .engine.poolswitch import (CODES, DEFAULT_LIMIT_ORDER, DEFAULT_MIN_PERCENT, LIMIT_ORDER_CHOICES,
+                                    MIN_PERCENT_CHOICES, MIN_PERCENT_RANGE, RETURN_BACK, RETURN_CHOICES, make)
+    return CapabilityDef(
+        id="pool_switch",
+        points=frozenset({Point.MODEL, Point.TICK}),
+        revision=1,
+        departs_from=("A12", "A32", "A33", "C9"),
+        compat=None,
+        target_bound=False,
+        sends=True,
+        ceilings=Ceilings(per_day=24, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="pswitch",
+        make=make,
+        codes=CODES,
+        wordings=(WordingKey.POOL_SWITCH_TO_CLAUDE, WordingKey.POOL_SWITCH_TO_GEMINI),
+        options=(
+            Option(OptionKey.POOL_MIN_PERCENT, MIN_PERCENT_CHOICES, DEFAULT_MIN_PERCENT, custom=MIN_PERCENT_RANGE),
+            Option(OptionKey.POOL_RETURN_MODE, RETURN_CHOICES, RETURN_BACK),
+            Option(OptionKey.LIMIT_STEP_ORDER, LIMIT_ORDER_CHOICES, DEFAULT_LIMIT_ORDER),
+        ),
+    )
+
+
 def _cli_sessions():
     from .engine.cli_sessions import make
     from .engine.cli_backend import CREDIT_OVERRIDE_FROM
@@ -2139,7 +2164,7 @@ def _cli_sessions():
 # The only capabilities available in the product.
 def offered_registry(root=None):
     definitions = (
-        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
+        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _desktop_pool_switch(), _send_now(),
         _desktop_reset_message(), _desktop_prompt_queue(), _usage_analytics(),
         replace(_capacity_retry(), revision=3), _cli_sessions(),
         replace(_start_with_codex(), measurements=()),

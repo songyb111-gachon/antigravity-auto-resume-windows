@@ -98,6 +98,7 @@ class Point(StrEnum):
     NOTICE = "notice"                        # P20 a notice core raised, told
     POWER = "power"                          # P21 how the tasks a person armed the power action for stand
     RESIDENT = "resident"                    # P22 while paused, the residents that send nothing to Codex
+    MODEL = "model"                          # P23 a model of another quota pool, or back to the first
 
 
 class Alternative(StrEnum):

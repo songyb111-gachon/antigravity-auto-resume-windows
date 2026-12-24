@@ -93,14 +93,15 @@ def agy_path(environ: dict | None = None, *, named: Path | str | None = None) ->
     return None
 
 
-def run_agy(path: Path, cwd: Path | None = None, *, timeout: float = AGY_TIMEOUT) -> bytes:
-    """Run `agy usage --json` hidden and return its stdout, or raise QuotaUnavailable.
+def run_agy(path: Path, cwd: Path | None = None, *, timeout: float = AGY_TIMEOUT,
+            command: tuple[str, ...] = ("usage", "--json")) -> bytes:
+    """Run `agy <command>` hidden and return its stdout, or raise QuotaUnavailable.
 
     No console window (CREATE_NO_WINDOW), no input (stdin is the null device), no shell, and no program started by it
     in turn (win/childless.py). On timeout only this child is killed, by its own handle.
     """
     try:
-        child = subprocess.Popen([str(path), "usage", "--json"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        child = subprocess.Popen([str(path), *command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, cwd=None if cwd is None else str(cwd), shell=False,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | childless.CREATE_SUSPENDED)
     except (OSError, ValueError):

@@ -1238,5 +1238,17 @@
   "page.pair.cli_capacity_retry": "With the short retries at capacity and Recover agy CLI conversations both on: the short retries are for the desktop app's conversations; of agy's, only usage-limit stops are recovered.",
   "page.pair.cli_prompt_queue": "With Queue messages for later and Recover agy CLI conversations both on: messages are queued for the desktop app's conversations only; an agy conversation is only continued after its usage limit.",
   "page.pair.cli_reset_message": "With Send your own message when a limit resets and Recover agy CLI conversations both on: your message goes to a desktop app conversation only; an agy conversation gets the ordinary continuation.",
-  "page.pair.cli_power_after_tasks": "With Sleep or shut down after tasks you pick and Recover agy CLI conversations both on: an agy conversation that is at work, here or in a terminal, or still waits to be continued, keeps this PC on. A terminal left open with nothing running does not."
+  "page.pair.cli_power_after_tasks": "With Sleep or shut down after tasks you pick and Recover agy CLI conversations both on: an agy conversation that is at work, here or in a terminal, or still waits to be continued, keeps this PC on. A terminal left open with nothing running does not.",
+  "name.pool_switch": "Continue with another model when a limit is reached",
+  "statement.pool_switch.does": "When a conversation stops at a usage limit in one quota pool (Gemini, or Claude and GPT) and the other pool has at least the chosen percentage left in both windows on a live reading taken after the stop, continues the conversation at once on the model you picked for that direction if agy models listed it within ten minutes. By default, the next continuation carries the first model back once its pool has room again, unless you picked another model in Antigravity or chose to stay on the other model.",
+  "statement.pool_switch.instead": "In the standard edition, a stopped conversation waits for its own quota pool to reset and continues on the same model.",
+  "statement.pool_switch.departs": "A12 (continues before the stopped pool's reset), A32 and A33 (sends an explicit model from the other quota pool), and C9 (reads live quota and the model list before the stopped pool resets).",
+  "statement.pool_switch.risks": "The conversation stays on the picked model in Antigravity, including for messages you type yourself, until another continuation carries the first model back or you change it in Antigravity. If Antigravity answers on a different model than asked for, this feature turns itself off and notifies you once without sending again.",
+  "statement.pool_switch.stop": "Turn it off here, from Antigravity, or with every advanced feature off. Waiting stops then wait for their own pool's reset as in the standard edition.",
+  "page.tripped.wrong_model_answered": "Turned off: Antigravity answered on a different model than asked for.",
+  "page.kept.wrong_model_answered": "Antigravity answered on a different model than asked for, so it turned itself off.",
+  "notice.pool_switched.title": "Continued with another model",
+  "notice.pool_switched.body": "A stopped conversation continued on {model} using the other quota pool.",
+  "notice.pool_mismatch.title": "Model switch turned off",
+  "notice.pool_mismatch.body": "Asked for {expected}, but Antigravity answered on {actual}. Model switching is now off."
 }

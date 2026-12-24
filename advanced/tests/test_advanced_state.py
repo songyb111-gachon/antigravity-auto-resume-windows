@@ -87,7 +87,9 @@ class VocabularyTests(unittest.TestCase):
                           # and silent_continuation's, Codex refusing a turn with no words.
                           "refused_by_codex",
                           # v0.6.22: telegram_remote's, five wrong codes during a pairing.
-                          "bad_codes"})
+                          "bad_codes",
+                          # pool_switch: Antigravity answered on a different model than asked for.
+                          "wrong_model_answered"})
 
 
 class FileTests(StateCase):

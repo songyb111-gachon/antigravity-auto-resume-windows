@@ -11,6 +11,7 @@ hours, and (v0.6.11) the objection window's minutes and the card that says so.
 from __future__ import annotations
 
 from .. import machine
+from ..domain.plug import Point
 from ..machine import OBSERVING, OUTCOMES, TERMINAL, WAITING, WATCHED
 
 
@@ -71,7 +72,16 @@ class AnnounceMixin:
         core did. NULL is never told, as P6 never asks it, so the standard edition makes no
         call and copies no record it did not."""
         if not self.plug.null and row.get("state") != state:
-            self.plug.moved(row, state)
+            told = row
+            if self.plug.wants(Point.MODEL):
+                choice = getattr(self, "_model_choice", None)
+                if state == "submitting" and choice is not None:
+                    told = dict(row, sending_model=choice.model, sending_pool=choice.pool)
+                elif state in ("turn_started", "turn_completed", "recovered", "recovery_turn_failed", "handed_over"):
+                    answer = self._model_answer(row)
+                    if answer is not None:
+                        told = dict(row, answer_model=answer)
+            self.plug.moved(told, state)
 
     def _release(self, key, claim, target, reason, delay):
         """Give back the claim on record `key` whose send never started, and tell the plug."""

@@ -268,8 +268,9 @@ class JournalMixin:
         bound(connection, "restarts", "at", now - RESTARTS_MAX_AGE)
         bound(connection, "hook_claims", "at", now - HOOK_CLAIMS_MAX_AGE)
         # And v0.6.20's steers (version 9).
-        from . import steers
+        from . import poolswitch, steers
         steers.prune(connection, now, STEERS_MAX_AGE, STEERS_LIMIT)
+        poolswitch.prune(connection, now, EVENT_MAX_AGE, EVENT_LIMIT)
 
     @staticmethod
     def _bound(connection, table, column, before, limit=None, first="") -> None:

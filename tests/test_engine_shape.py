@@ -23,6 +23,8 @@ from antigravity_auto_resume.engine import Engine  # noqa: E402
 MIXINS = (package.OptionsMixin, package.AnnounceMixin, package.FreshnessMixin,
           # v0.1.2: what usage says of one recovery's own pool, out of freshness.py at its size (engine/livequota.py).
           package.LiveQuotaMixin,
+          # P23: explicit model choice for a continuation, with live-quota and launch-guard re-checks.
+          package.ModelChoiceMixin,
           package.DetectMixin, package.ReconcileMixin, package.OutcomeMixin,
           package.DispatchMixin, package.NoticeMixin,
           # v0.6.11: how a continuation is carried and proven (P15), and the look before it goes.
@@ -155,7 +157,9 @@ METHODS = {
 # v0.1.2: the live reading of one pool, where the plug may look past its newest stop's reset (engine/livequota.py).
 METHODS |= {"_relay_takes_it", "_went_early", "_told_lifted", "_lifted_early", "_newest_stop", "_live_usage", "_early_open",
             "_unread_wait", "_requires_live", "_read_since", "_oldest_reading",
-            "_failed_since_stop", "_launch_now", "_guarded_launch", "_watched_now", "_paced", "_usage_told"}
+            "_failed_since_stop", "_launch_now", "_guarded_launch", "_watched_now", "_paced", "_usage_told",
+            "_model_reading", "_model_context", "_model_switch", "_model_return", "_model_usage", "_usage_step",
+            "_model_usage_row", "_model_carried", "_model_launch_guard", "_attach_model", "_model_answer"}
 
 # What `from antigravity_auto_resume.engine import ...` has to keep answering (app.py, the tests).
 SURFACE = {"Engine", "BACKOFF_LADDER", "TRANSIENT_BACKOFF", "NOTIFY_ON_STATE", "SETTLED",

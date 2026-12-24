@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..domain import ids
 from ..domain.errors import AdapterError
+from ..domain.pools import valid_model_id
 from . import paths, quota, relay, usage
 from .history import conversation_is_idle
 
@@ -55,6 +56,10 @@ class AntigravityBackend:
     def takes_records(self) -> bool:
         """Whether the relay that runs takes a message of the edition's own: one from before an update refuses each."""
         return relay.relay_takes(relay.TAKES_RECORDS, home=self.product_home)
+
+    def takes_model(self) -> bool:
+        """Whether the relay that runs advertises taking an explicit `--model` argument."""
+        return relay.relay_takes(relay.TAKES_MODEL, home=self.product_home)
 
     def engine_checks(self) -> dict:
         """The heartbeat establishes relay availability, with no desktop version probe."""
@@ -119,6 +124,7 @@ class AntigravityBackend:
         launch_guard=None,
         app_identity=_CURRENT_APP,
         record_claim=None,
+        model: str | None = None,
         **_kwargs,
     ) -> dict:
         """An accepted relay receipt still needs the transcript marker to prove delivery."""
@@ -126,16 +132,25 @@ class AntigravityBackend:
         short_length = len(ids.MARKER_PREFIX) + ids.SHORT_MARKER_DIGITS + 1
         if not ids.is_uuid(conversation_id) or len(markers) != 1 or len(markers[0]) != short_length:
             return {"outcome": "not_started", "error_code": "relay_preflight_failed"}
+        if model is not None:
+            if not valid_model_id(model):
+                return {"outcome": "not_started", "error_code": "relay_refused_model"}
+            if not self.takes_model():
+                return {"outcome": "not_started", "error_code": "relay_no_model"}
         if app_identity is _CURRENT_APP:
             app_identity = self.app_identity()
         if self.loaded(conversation_id, app_identity) != "loaded":
             return {"outcome": "not_started", "error_code": "queue_consent_refused"}
         try:
+            extra = {}
+            if record_claim is not None:
+                extra["record_claim"] = record_claim
+            if model is not None:
+                extra["model"] = model
             outcome = relay.request_send(
                 conversation_id, prompt, timeout=relay.MAX_REQUEST_AGE + relay.SEND_TIMEOUT,
                 home=self.product_home, launch_guard=self._drop_guard(conversation_id, app_identity, launch_guard),
-                app_identity=app_identity, target_home=self.home,
-                **({"record_claim": record_claim} if record_claim is not None else {}),
+                app_identity=app_identity, target_home=self.home, **extra,
             )
         except Exception:
             outcome = "unanswered"
