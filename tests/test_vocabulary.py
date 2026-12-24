@@ -178,13 +178,13 @@ LISTS = {
     # v0.6.16-beta.3: near_limit; v0.6.16: the forced stop's three notices near a limit, each a kind of its own.
     # v0.6.18: the weekly update check's offer; v0.6.19: the crash restart's notice that it left the watcher stopped.
     # v0.6.20: another Codex account signed in (the advanced edition's account switch); v0.6.22: every saved account at its
-    # limit (its automatic switch).
-    "notifier.NOTICE_STATUS": ("dict", 21, "4dade6f2efa81763"),
+    # limit (its automatic switch). And another model gone on with, or answered by one not asked for.
+    "notifier.NOTICE_STATUS": ("dict", 23, "d959c408c63dd21c"),
     # v0.6.12: the power action's five notices follow them, in a table of their own (PowerNotice), and the
     # whole table is both.
     "notifier.POWER_STATUS": ("dict", 5, "d403490eeafa7732"),
     "notifier.POWER_EVENTS": ("tuple", 5, "e5a05bae37eb8e45"),
-    "notifier.STATUS": ("dict", 26, "89a196a92565e149"),
+    "notifier.STATUS": ("dict", 28, "45c3966215e4a45e"),
     "mcpserver.Server.START_WORDING": ("dict", 4, "f15e04a780f57870"),
     # v0.6.11: the two editions, and the plug that is the whole difference between them.
     "edition.EDITIONS": ("tuple", 2, "49cc206af3867704"),
@@ -199,7 +199,7 @@ LISTS = {
     # SEND_NOW, its word for a waiting record a person asked to send now.
     # v0.6.16-beta.3: P19 eligibility; beta.4: P18; v0.6.19: P20 notice - and P13's SUPERVISE and RESTART.
     # v0.6.20: P21, how the tasks a person armed the power action for stand.
-    "domain.plug.POINTS": ("tuple", 21, "8bbb527d5195f6df"),  # v0.6.22: P22, the residents while paused
+    "domain.plug.POINTS": ("tuple", 22, "9ad71bf56b2454f1"),  # v0.6.22: P22, the residents while paused
     "domain.plug.ANSWERS": ("set", 18, "a09b3ec6779946c9"),        # v0.6.22: VERIFIED_RESET (issue #59)
     "domain.plug.FAILURE_FORMS": ("tuple", 5, "bcc0ad1bd6f81009"),
     "domain.plug.SURFACES": ("tuple", 5, "d41ac5a6d67be21b"),

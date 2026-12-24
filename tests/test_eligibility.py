@@ -141,9 +141,11 @@ class PointTests(PluggedCase):
     def test_p19_is_the_last_point_core_asks_and_its_hook_is_eligibility(self):
         # P19 is the last question the engine asks of a tick that is not paused; after it come only P20 (v0.6.19), which
         # tells and is not asked, P21 (v0.6.20), which the watcher's power action asks, never the engine, and P22
-        # (v0.6.22), which a paused tick asks instead of every other point.
+        # (v0.6.22), which a paused tick asks instead of every other point. P23, the model a continuation goes on with, is
+        # asked of one waiting record at a time (engine/modelchoice.py), named last because it came last.
         points = list(Point)
-        self.assertEqual(points[points.index(Point.ELIGIBILITY) + 1:], [Point.NOTICE, Point.POWER, Point.RESIDENT])
+        self.assertEqual(points[points.index(Point.ELIGIBILITY) + 1:], [Point.NOTICE, Point.POWER, Point.RESIDENT,
+                                                                       Point.MODEL])
         self.assertEqual(Point.ELIGIBILITY.value, "eligibility")
         self.assertEqual(json.dumps(sorted(widening_of({"every_desktop"}))), '["every_desktop"]')
 

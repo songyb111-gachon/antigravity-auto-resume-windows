@@ -541,6 +541,9 @@ class BridgeCommand(StrEnum):
     ADVANCED_PYTHON_CHECK = "advanced-python-check"
     ADVANCED_PYTHON_USE = "advanced-python-use"
     ADVANCED_PYTHON_BACK = "advanced-python-back"
+    # pool_switch: the models Antigravity offers in each quota pool with the ones picked, and one picked (control/models.py).
+    ADVANCED_MODELS = "advanced-models"
+    ADVANCED_MODEL_PICK = "advanced-model-pick"
     # v0.6.19 (the groundwork): every command the stage's designs name, in one block, each the Dashboard's alone and
     # reached by no MCP tool. Until the capability that answers one is built, the bridge passes it over as it passes a
     # command this edition does not have (surfaces.UNANSWERED). The analytics' aggregates and their CSV
@@ -550,9 +553,6 @@ class BridgeCommand(StrEnum):
     # edited and the done ones cleared (#50); the account read and a switch asked for (account_switch).
     ADVANCED_ANALYTICS = "advanced-analytics"
     ADVANCED_ANALYTICS_CSV = "advanced-analytics-csv"
-    # pool_switch: the models Antigravity offers in each quota pool with the ones picked, and one picked (control/models.py).
-    ADVANCED_MODELS = "advanced-models"
-    ADVANCED_MODEL_PICK = "advanced-model-pick"
     ADVANCED_COURIER = "advanced-courier"
     ADVANCED_COURIER_SAVE = "advanced-courier-save"
     ADVANCED_COURIER_FORGET = "advanced-courier-forget"
