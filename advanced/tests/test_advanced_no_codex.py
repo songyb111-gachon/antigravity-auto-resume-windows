@@ -147,6 +147,7 @@ def exercise(root, plant=False):
         errand.run(None)
         assert started
         assert made.surface(Surface.BRIDGE, {"command": "advanced-analytics", "argument": {}})["done"]
+        assert made.surface(Surface.BRIDGE, {"command": "advanced-models", "argument": {"list": False}})["done"]
         from antigravity_auto_resume_advanced.engine import updatecheck
         update = rt._code_of(offered.get("idle_update_check"))
         script = updatecheck.script_of(paths)

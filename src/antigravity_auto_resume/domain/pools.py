@@ -66,6 +66,24 @@ def pool_for_model(model_name: str | None) -> str:
     return POOL_UNKNOWN
 
 
+def answer_model(parsed, marker) -> str | None:
+    """The model that answered the turn `marker`'s message began, as the conversation's own record - parsed, as
+    the source reads it - names it on that turn's last answer, or None while there is none."""
+    if not isinstance(parsed, dict) or not parsed.get("exists") or not isinstance(marker, str) or not marker:
+        return None
+    turns = [turn for turn in parsed.get("turns") or () if type(turn.get("step_index")) is int]
+    asked = [turn["step_index"] for turn in turns if turn.get("type") == "USER_INPUT"]
+    began = max((turn["step_index"] for turn in turns
+                 if turn.get("type") == "USER_INPUT" and marker in (turn.get("markers") or ())), default=None)
+    if began is None:
+        return None
+    ended = min((step for step in asked if step > began), default=None)
+    answers = [(turn["step_index"], turn["model"]) for turn in turns
+               if turn.get("type") == "PLANNER_RESPONSE" and turn.get("model")
+               and turn["step_index"] >= began and (ended is None or turn["step_index"] < ended)]
+    return max(answers, key=lambda answer: answer[0])[1] if answers else None
+
+
 def pool_room(reading, pool, min_percent: int = 10) -> bool:
     """Whether `reading` shows at least `min_percent` percent left in both windows of `pool`.
     A binding window with no `reset_at` and positive remaining is idle and full."""

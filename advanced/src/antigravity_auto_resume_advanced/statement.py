@@ -440,6 +440,12 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
     "api.state.no_watcher", "api.copy_token", "done.api_token_copied", "refused.api_token_not_copied", "api.lan_address",
     "api.copy_which", "remote.state.no_watcher", "remote.state.no_token", "remote.state.no_chat", "remote.paired_chat",
     "remote.not_paired_token", "remote.open_notices", "fleet.folder_help", "fleet.state.last_heard"))
+# pool_switch: the models card (advanced/gui/AdvancedModels.cs), its choices, and the tripwire of an answer by another model.
+PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
+    "models", "models.to_claude_gpt", "models.to_gemini", "models.none", "models.gone", "models.asking",
+    "models.unread", "models.again", "models.nothing", "option.pool_min_percent", "option.pool_return_mode",
+    "option.pool_return_mode.1", "option.pool_return_mode.2", "watchlog.answer.model", "pair.pool_switch_pause",
+    "tripped.wrong_model_answered"))
 # The edition's own continuations' words (v0.6.15-beta): what empty_response, subagent_parent and keep_going send -
 # fixed, each passing core's continuation.validate_continuation in every language (nothing is filled in but, for a
 # subagent's line, its id and a closed kind word).

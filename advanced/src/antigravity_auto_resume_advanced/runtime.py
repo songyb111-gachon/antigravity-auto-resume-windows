@@ -452,8 +452,9 @@ class Runtime:
         if not definitions:
             return False
         states = self.states()
-        return any(states.get(definition.id, ArmingState.OFF) != ArmingState.OFF
-                   for definition in definitions)
+        standing = [definition for definition in definitions if states.get(definition.id, ArmingState.OFF) != ArmingState.OFF]
+        # P23 costs a reading of the quota and of the transcript, so its capability says itself whether it has a question.
+        return any(self._code_of(definition).wanted() for definition in standing) if point == Point.MODEL else bool(standing)
 
     def start_route(self, request):
         """P9, asked where Codex has just started this plugin's MCP server (core's control/codexstart.py).

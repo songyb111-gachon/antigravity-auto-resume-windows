@@ -410,6 +410,13 @@ def audit_data(locale: str, bridge: Bridge) -> dict:  # noqa: C901 - one layout'
                      "pending": shot["pending"], "advanced-resets": fullest_resets(shot, listing["generation"]),
                      "advanced-prompts": fullest_prompts(shot, listing["generation"]),
                      "advanced-analytics": fullest_analytics(), "snapshot": shot,
+                     # The models pool_switch goes on with: names as long as Antigravity's longest, and one not offered now.
+                     "advanced-models": {"done": True, "refusal": None, "read": True, "generation": listing["generation"],
+                                         "picked": {"claude_gpt": "claude-sonnet-5-5-medium", "gemini": "gemini-" + "9" * 40},
+                                         "models": {"claude_gpt": [{"id": "claude-sonnet-5-5-medium",
+                                                                    "name": "Claude Sonnet 5.5 (Medium)"}],
+                                                    "gemini": [{"id": "gemini-4-hydrogen-xhigh",
+                                                                "name": "Gemini Hydrogen (XHigh)"}]}},
                      # v0.6.20: the account card at its fullest - the plan, the masked address, the button and the
                      # longest way a sign-in can end (advanced/gui/AdvancedAccount.cs); v0.6.20 final: after a sign-in,
                      # a restart that could not close Codex, asked again while Codex is busy - every line and both

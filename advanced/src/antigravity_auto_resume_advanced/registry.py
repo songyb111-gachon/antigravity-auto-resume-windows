@@ -2047,6 +2047,8 @@ _DEFINITION_BUILDERS = {
     'STOP_HOOK': _stop_hook,
     'ACCOUNT_AUTO_SWITCH': _account_auto_switch,
     'PYTHON_CHOICE': _python_choice,
+    # Not the original's: Antigravity alone has two quotas.
+    'POOL_SWITCH': lambda: _desktop_pool_switch(),
     'DEFINITIONS': _definitions,
     'WAITING': _waiting,
     'INSTALLED_ONLY': _installed_only,
@@ -2192,7 +2194,7 @@ SHOWN_ORDER = (
     # 2026-10-31, group 1: what gets work going again after a usage limit with no hands (what keeps the watcher
     # going, what starts the recovering, which conversations, and the continuations that need no marker).
     "start_with_codex", "crash_restart", "wake_for_reset", "every_conversation", "queue_for_open", "headless_run",
-    "other_sessions", "marker_free_continuation", "reset_credit", "early_reset",
+    "other_sessions", "marker_free_continuation", "reset_credit", "early_reset", "pool_switch",
     # 2026-11-04 (v0.6.22): the automatic account switch, shown here since MPROFILE and MSWAP passed (2026-11-06).
     "account_auto_switch", "window_anchor", "parallel_dispatch",
     # 2026-10-31, group 2: what saves the person work (messages, the usage meter and what serves it, what a person

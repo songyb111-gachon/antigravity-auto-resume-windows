@@ -825,9 +825,13 @@ edition's code (`tests/test_privacy_claims.py`).
   you have it open and are not kept. *Save as CSV...* writes the days, the projects' names and the numbers to the file
   you pick, and nowhere else. What is older than 90 days is deleted. Nothing of it leaves this PC.
 - **How often usage is read.** The standard edition reads it when a recovery is due or when you ask. The usage meter reads
-  it every 5 to 60 minutes, the early look at a limit every five minutes while a conversation waits for a reset, and a
-  message waiting for a reset about every 15 minutes: the same hidden `agy usage --json`, one reading shared by all of
+  it every 5 to 60 minutes, the early look at a limit and the switch to another model every five minutes while a
+  conversation waits for a reset, and a message waiting for a reset about every 15 minutes: the same hidden `agy usage --json`, one reading shared by all of
   them, under your own account. Nothing is ever sent to start a usage window or keep one open.
+- **Which models there are.** With *Continue with another model when a limit is reached* on and a model picked, the watcher
+  asks `agy models`, hidden, before it goes on with that model, and the card asks it when you open it: the list Antigravity
+  offers your account. It starts no turn and costs no quota. Kept are the models you picked and, for a conversation that
+  went on with one, its id, the two models, when, and which model answered, for at most 90 days.
 - **What else it reads.** The failure reason Antigravity records when it is at capacity, for the short retries: two fixed
   words, never the error's text. Whether Windows allows wake timers, for *Wake this PC for a reset*: read, never changed.
   For *Sleep or shut down after tasks you pick*, which of your conversations has a turn running and how the turns you

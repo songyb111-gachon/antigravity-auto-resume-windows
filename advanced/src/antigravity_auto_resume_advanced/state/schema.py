@@ -237,7 +237,7 @@ TABLES = {
     # Version 9 (v0.6.20, issue #50): the steers.
     "steers": ("steer_id", "thread_id", "words", "client_id", "state", "reason", "created_at", "finished_at"),
     "relay_claims": ("record_id", "binding", "relay_at"),
-    "pool_switches": ("interruption_id", "thread_id", "home_key", "from_model", "from_pool",
+    "pool_switches": ("interruption_id", "thread_id", "home", "from_model", "from_pool",
                       "to_model", "to_pool", "is_return", "switched_at", "state",
                       "answer_model", "verified_at", "returned_at"),
 }
@@ -869,7 +869,7 @@ _STATEMENTS_RELAY = (
     """CREATE TABLE pool_switches (
         interruption_id TEXT PRIMARY KEY %s,
         thread_id TEXT NOT NULL %s,
-        home_key TEXT NOT NULL DEFAULT '',
+        home TEXT NOT NULL DEFAULT '',
         from_model TEXT CHECK (from_model IS NULL OR (typeof(from_model) = 'text' AND length(from_model) BETWEEN 1 AND 64)),
         from_pool TEXT NOT NULL CHECK (from_pool IN ('gemini', 'claude_gpt')),
         to_model TEXT NOT NULL CHECK (typeof(to_model) = 'text' AND length(to_model) BETWEEN 1 AND 64),

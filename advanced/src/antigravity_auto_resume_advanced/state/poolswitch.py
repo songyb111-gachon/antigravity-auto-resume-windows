@@ -60,6 +60,10 @@ class PoolSwitchHandle:
     def active(self, thread_id, *, home_key=None) -> dict | None:
         return self._state.active_pool_switch(thread_id, home_key=home_key)
 
+    def waiting(self) -> bool:
+        """Whether a conversation has yet to answer on the model it was sent, or to go back to its first."""
+        return self._state.pool_switch_waiting()
+
     def unverified(self) -> list:
         return self._state.unverified_pool_switches()
 
@@ -104,7 +108,7 @@ class PoolSwitchMixin:
                 return False
             connection.execute(
                 "INSERT INTO pool_switches "
-                "(interruption_id, thread_id, home_key, from_model, from_pool, to_model, to_pool, "
+                "(interruption_id, thread_id, home, from_model, from_pool, to_model, to_pool, "
                 "is_return, switched_at, state, answer_model, verified_at, returned_at) "
                 "VALUES (?,?,?,?,?,?,?,?,?,'submitting',NULL,NULL,NULL) "
                 "ON CONFLICT (interruption_id) DO UPDATE SET "
@@ -134,7 +138,7 @@ class PoolSwitchMixin:
         where = "WHERE thread_id=? AND is_return=0 AND state IN (?,?) AND returned_at IS NULL"
         params = [thread_id, *_ACTIVE_STATES]
         if home_key is not None:
-            where += " AND home_key=?"
+            where += " AND home=?"
             params.append(home_key)
         with self._read() as connection:
             if connection is None:
@@ -144,6 +148,13 @@ class PoolSwitchMixin:
                 tuple(params),
             ).fetchone()
         return None if row is None else dict(row, returning=bool(row["is_return"]))
+
+    def pool_switch_waiting(self) -> bool:
+        """Whether any switch still waits for its answer, or for the way back to the first model."""
+        with self._read() as connection:
+            return connection is not None and connection.execute(
+                "SELECT 1 FROM pool_switches WHERE is_return=0 AND returned_at IS NULL AND state IN ('submitting', 'sent', "
+                "'verified') OR state IN ('submitting', 'sent') LIMIT 1").fetchone() is not None
 
     def unverified_pool_switches(self) -> list:
         """Return the last day's switch rows still awaiting answer-model verification, oldest first: every one costs a look
@@ -182,7 +193,7 @@ class PoolSwitchMixin:
         where = "WHERE thread_id=? AND is_return=0 AND returned_at IS NULL"
         params = [now, thread_id]
         if home_key is not None:
-            where += " AND home_key=?"
+            where += " AND home=?"
             params.append(home_key)
         with self._transaction(create=False) as connection:
             if connection is None:

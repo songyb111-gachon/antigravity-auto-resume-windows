@@ -861,6 +861,12 @@ namespace AntigravityAutoResume
                 MethodInvoker after = done;
                 done = delegate { ReadAnalytics(after); };
             }
+            // The models pool_switch goes on with (AdvancedModels.cs): in every state, so one can be picked before it is on.
+            if (id == PoolSwitchId)
+            {
+                MethodInvoker after = done;
+                done = delegate { ReadModels(after); };
+            }
             // v0.6.20: the account signed in (AdvancedAccount.cs) - asked only while the capability is on or watched, so
             // off, Codex is not asked which account is signed in.
             if (id == AccountId && Standing(item))
@@ -1165,6 +1171,7 @@ namespace AntigravityAutoResume
                            (IsReport(item) ? ReportShown() : "") + "|" +
                            ResetsShown(item) + "|" + KeepGoingShown(item) + "|" + QueueShown(item) + "|" +
                            WordingsShown(item) + "|" + RunsShown(item) + "|" + CourierShown(item) + "|" + AnalyticsShown(item)
+                           + "|" + ModelsShown(item)
                            + "|" + AnchorShownText(item) + "|" + AccountShown(item) + "|" + PowerTasksShown(item) + "|" + AccountsShown(item)
                            + "|" + RemoteShown(item) + "|" + FleetCardShown(item) + "|" + PythonShown(item);
             if (shown == advancedShown)
@@ -1198,6 +1205,7 @@ namespace AntigravityAutoResume
             ForgetKeepGoingCard();
             ForgetCourierCard();
             ForgetAnalyticsCard();
+            ForgetModelsCard();
             ForgetQueueCard();
             ForgetPowerTasksCard();
             ForgetAccountsCard();
@@ -1385,6 +1393,8 @@ namespace AntigravityAutoResume
             BuildQueue(item);
             // v0.6.20: the usage and token analytics' pace and tokens, and Save as CSV... (AdvancedAnalytics.cs).
             BuildAnalytics(item);
+            // The models gone on with when a quota is used up (AdvancedModels.cs).
+            BuildModels(item);
             // v0.6.20: the Codex account signed in, and how to switch it (AdvancedAccount.cs).
             BuildAccount(item);
             // v0.6.20: the tasks the power action waits for, or the form they are picked with (AdvancedPowerTasks.cs).
@@ -1430,7 +1440,7 @@ namespace AntigravityAutoResume
                     continue;
                 }
                 var combo = new SoftCombo();
-                combo.Width = Px(160);
+                combo.Width = Px(key == "pool_return_mode" ? 230 : 160);
                 IgnoreWheel(combo);
                 int value = Whole(Get(option, "value")), index = -1;
                 choiceFilling = true;
@@ -1526,7 +1536,10 @@ namespace AntigravityAutoResume
                 return Word("page.option.style." + value.ToString(CultureInfo.InvariantCulture),
                             value == 1 ? "Short" : value == 3 ? "Detailed" : value == 4 ? "With the numbers" :
                             value == 5 ? "Custom" : "Standard");
-            if (key.StartsWith("warn_", StringComparison.Ordinal) || key.StartsWith("wrap_", StringComparison.Ordinal) ||
+            if (key == "pool_return_mode")
+                return value == 2 ? Word("page.option.pool_return_mode.2", "Stay on the model picked here")
+                                  : Word("page.option.pool_return_mode.1", "Go back to the first model");
+            if (key == "pool_min_percent" || key.StartsWith("warn_", StringComparison.Ordinal) || key.StartsWith("wrap_", StringComparison.Ordinal) ||
                 key.StartsWith("pause_", StringComparison.Ordinal) || key.StartsWith("stop_words_", StringComparison.Ordinal))
                 return Word("page.option.percent", "{n}%", "n", value);
             return value.ToString(CultureInfo.CurrentCulture);
@@ -1865,6 +1878,8 @@ namespace AntigravityAutoResume
                 said = Word("page.tripped.refused_by_codex", "Turned off: Codex refused to start a turn with no words.");
             else if (reason == "bad_codes")
                 said = Word("page.tripped.bad_codes", "Turned off: five wrong pairing codes were sent to your bot.");
+            else if (reason == "wrong_model_answered")
+                said = Word("page.tripped.wrong_model_answered", "Turned off: another model answered than the one asked for. Nothing was sent again.");
             return said ?? Word("page.tripped", "It turned itself off.");
         }
 
@@ -1904,6 +1919,7 @@ namespace AntigravityAutoResume
             UpdateKeepGoingButtons(idle);
             UpdateCourierButtons(idle);
             UpdateAnalyticsButtons(idle);
+            UpdateModelChoices(idle);
             UpdateQueueButtons(idle);
             UpdateAccountButtons(idle);
             UpdatePowerTasksButtons(idle);

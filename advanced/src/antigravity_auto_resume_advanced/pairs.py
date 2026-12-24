@@ -134,6 +134,7 @@ PAIRS = {
 PAIR_CARD_KEYS = {
     frozenset({"send_now", "capacity_retry"}): "page.pair.send_now_capacity",
     frozenset({"send_now", "usage_pause"}): "page.pair.send_now_pause",
+    frozenset({"pool_switch", "usage_pause"}): "page.pair.pool_switch_pause",
     **{frozenset({"other_sessions", capability}): "page.pair.cli_" + capability
        for capability in ("capacity_retry", "prompt_queue", "reset_message", "power_after_tasks", "usage_analytics")},
 }
@@ -182,6 +183,11 @@ def limit_order(offered=None, stored=None) -> tuple:
         return full
     available = set(offered)
     return tuple(step for step in full if step in available)
+
+
+def order_is_a_choice(offered) -> bool:
+    """Whether two or more of the steps a person may reorder are offered."""
+    return len(set(LIMIT_PERMUTATIONS[0]) & set(offered)) > 1
 
 
 def schedule_order(definitions, stored=None):

@@ -91,9 +91,8 @@ TRIPWIRES = frozenset({OffReason.SUBMISSION_UNKNOWN, OffReason.LOCAL_CHECK_FAILE
                        OffReason.WRONG_MODEL_ANSWERED})
 # What a capability kept on (KeepOn, K8) notes instead of turning off, most serious first: the order
 # in which one notice gives way to another (state/arming.py, note_kept). A notice only ever rises.
-KEPT_NOTICES = (OffReason.DUPLICATE_SEEN, OffReason.WRONG_MODEL_ANSWERED, OffReason.STATEMENT_CHANGED,
-                OffReason.FAILED_HERE, OffReason.LOCAL_CHECK_FAILED, OffReason.INCOMPATIBLE,
-                OffReason.MEASUREMENT_FAILED, OffReason.AUTO_CHECK_FAILED,
+KEPT_NOTICES = (OffReason.DUPLICATE_SEEN, OffReason.STATEMENT_CHANGED, OffReason.FAILED_HERE,
+                OffReason.LOCAL_CHECK_FAILED, OffReason.INCOMPATIBLE, OffReason.MEASUREMENT_FAILED, OffReason.AUTO_CHECK_FAILED,
                 OffReason.NOT_DELIVERED_ON_OPEN, OffReason.NOT_DISPATCHED_BY_SESSION, OffReason.REFUSED_BY_CODEX,
                 OffReason.REQUIREMENT_OFF,
                 OffReason.ENGINE_CHANGED,
@@ -551,6 +550,9 @@ class BridgeCommand(StrEnum):
     # edited and the done ones cleared (#50); the account read and a switch asked for (account_switch).
     ADVANCED_ANALYTICS = "advanced-analytics"
     ADVANCED_ANALYTICS_CSV = "advanced-analytics-csv"
+    # pool_switch: the models Antigravity offers in each quota pool with the ones picked, and one picked (control/models.py).
+    ADVANCED_MODELS = "advanced-models"
+    ADVANCED_MODEL_PICK = "advanced-model-pick"
     ADVANCED_COURIER = "advanced-courier"
     ADVANCED_COURIER_SAVE = "advanced-courier-save"
     ADVANCED_COURIER_FORGET = "advanced-courier-forget"

@@ -305,6 +305,21 @@ usage window or keep one open.
 needs both the five-hour and the weekly window to say yes; a conversation never goes on because the
 other pool is free. The recoveries of the same pool that were not looked at early go on with it.
 
+### Continue with another model when a limit is reached
+
+**What it does.** Antigravity counts two quotas apart: Gemini's, and the one Claude and GPT share. When a
+conversation stops because one is used up and the other still has enough left, continues that conversation at
+once, one time, with the model you picked for the other quota (it departs from A12, A32, A33 and C9). You pick a
+model for each way round, with its effort, from the ones Antigravity offers, and how much must be left in the
+other quota's two windows (10% by default). Once the first quota is back, its next continuation of that
+conversation goes back to the first model, or stays if you chose that; a model you picked in Antigravity since
+then is left alone. With both quotas used up it waits for the one that resets first.
+**Where it stands.** Offered. Measured on Antigravity 2.42.0 on 2026-12-25: the conversation kept its history both
+ways, and Antigravity's own model picker follows the switch, so what you type there goes to that model too.
+Antigravity does not refuse a model it does not know, it answers with another one: so a model is sent only while
+`agy models` lists it, and if another one answers all the same, the capability turns itself off. A stop of the
+Claude and GPT quota has not been seen yet.
+
 ### Once more when unsure
 
 **What it does.** When it cannot be proven that a continuation arrived, sends it once more, with the same

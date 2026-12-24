@@ -83,6 +83,10 @@ def standards_text(rule) -> str:
 STATED_WAITING = (registry.OPEN_TO_SEND, registry.STOP_HOOK, registry.CODEX_RETRY_SETTINGS,
                   registry.ACCOUNT_AUTO_SWITCH) + registry.INSTALLED_ONLY    # v0.6.23: offered only on an installation
 
+# And this port's own, which the original's list does not name.
+PORTS_OWN = (registry.POOL_SWITCH,)
+
+
 class ShippedTests(unittest.TestCase):
     SHIPPED = ("start_with_codex",
                # v0.6.19: the watcher started again after it stopped unexpectedly, beside what starts it.
@@ -131,13 +135,15 @@ class ShippedTests(unittest.TestCase):
     # measurements (MPROFILE and MSWAP, codex-cli 0.166.0-alpha.6, 2026-11-06) and is offered after it: 44.
     # v0.6.22 (beta.2): five remote capabilities and fleet_view join DEFINITIONS - 48 of them, 50 in the registry.
     OFFERED = ("open_to_send", "account_auto_switch")
+    # This port's own, last in the registry the page tests draw (legacyregistry.REGISTRY).
+    PORT = ("pool_switch",)
 
     def test_the_registry_this_edition_ships_is_its_capabilities_in_their_order(self):
         self.assertEqual([d.id for d in registry.DEFINITIONS], list(self.SHIPPED))
         self.assertEqual(len(registry.DEFINITIONS), 48)
-        self.assertEqual(len(registry.REGISTRY), len(self.SHIPPED) + len(self.OFFERED))
-        self.assertEqual(len(registry.REGISTRY), 50)
-        self.assertEqual(registry.REGISTRY.ids, self.SHIPPED + self.OFFERED)
+        self.assertEqual(len(registry.REGISTRY), len(self.SHIPPED) + len(self.OFFERED) + len(self.PORT))
+        self.assertEqual(len(registry.REGISTRY), 51)
+        self.assertEqual(registry.REGISTRY.ids, self.SHIPPED + self.OFFERED + self.PORT)
         self.assertEqual([definition.id for definition in registry.offered(measured.MEASURED)], list(self.OFFERED))
         # The compatibility report is an action, last: it answers at no point, so it is in no list below.
         self.assertEqual([d.id for d in registry.DEFINITIONS if d.kind == CapabilityKind.ACTION],
@@ -167,7 +173,9 @@ class ShippedTests(unittest.TestCase):
                                   # v0.6.20: offered after the rest, so it answers last (registry.offered).
                                   "open_to_send",
                                   # v0.6.22: offered after open_to_send (registry.WAITING's order).
-                                  "account_auto_switch"),
+                                  "account_auto_switch", "pool_switch"),
+                     # The model a continuation goes on with.
+                     Point.MODEL: ("pool_switch",),
                      # v0.6.20: a notice core raised, told to the courier's push notices.
                      Point.NOTICE: ("push_notices",),
                      # v0.6.20: how the tasks a person picked stand, for the power action.
@@ -203,7 +211,8 @@ class ShippedTests(unittest.TestCase):
     SHOWN = ("compat_report",
              # 1)
              "start_with_codex", "crash_restart", "wake_for_reset", "every_conversation", "queue_for_open", "headless_run",
-             "other_sessions", "marker_free_continuation", "reset_credit", "early_reset", "account_auto_switch", "window_anchor", "parallel_dispatch",
+             "other_sessions", "marker_free_continuation", "reset_credit", "early_reset", "pool_switch", "account_auto_switch", "window_anchor",
+             "parallel_dispatch",
              # 2) (open_to_send is hidden until MOPEN passes)
              "reset_message", "long_reset_message", "keep_going", "prompt_queue", "usage_meter", "usage_wrap_up", "usage_pause",
              "push_notices", "telegram_remote", "telegram_continue", "send_now", "open_to_send", "open_codex_button", "codex_chat", "steer_send", "usage_analytics",
@@ -233,7 +242,7 @@ class ShippedTests(unittest.TestCase):
         self.assertEqual(tuple(d.id for d in registry.shown(registry.REGISTRY)),
                          tuple(capability for capability in self.SHOWN if capability in registry.REGISTRY.ids))
         # Presentation only: the registry itself, which decides who answers first, keeps its own order.
-        self.assertEqual(registry.REGISTRY.ids, self.SHIPPED + self.OFFERED)
+        self.assertEqual(registry.REGISTRY.ids, self.SHIPPED + self.OFFERED + self.PORT)
         # A registry of some of them (one a test makes) shows those in the owner's order too.
         made = [registry.REGISTRY.get(capability) for capability in ("structured_rules", "compat_report")]
         self.assertEqual([d.id for d in registry.shown(made)], ["compat_report", "structured_rules"])
@@ -957,15 +966,17 @@ class ShippedCatalogTests(unittest.TestCase):
         english = set(tables["en"])
         # The fixed words, plus the five statement fields of every capability the edition ships.
         shipped_statements = {statement.key(definition.id, field)
-                              for definition in registry.DEFINITIONS + STATED_WAITING for field in statement.FIELDS}
-        self.assertEqual(english, {statement.SENTINEL_KEY, statement.ALL_OFF_KEY}
+                              for definition in registry.DEFINITIONS + STATED_WAITING + PORTS_OWN for field in statement.FIELDS}
+        # pool_switch's two notices, worded by this edition (engine/models.py).
+        notices = {"notice.%s.%s" % (name, part) for name in ("pool_switched", "pool_mismatch") for part in ("title", "body")}
+        self.assertEqual(english, {statement.SENTINEL_KEY, statement.ALL_OFF_KEY} | notices
                          | set(statement.EDITION_KEYS)
                          | {statement.title_key(field) for field in statement.FIELDS}
                          | {"state.off", "state.shadow", "state.armed"}
                          | set(statement.WARNING_KEYS)
                          | set(statement.PAGE_KEYS) | ADDED_PAGE_KEYS
                          | set(statement.CONTINUATION_KEYS)
-                         | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING}
+                         | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING + PORTS_OWN}
                          | shipped_statements)
         self.assertEqual(len(statement.WARNING_KEYS), 2 + len(ArmingWarning))
         for locale, table in tables.items():
@@ -982,7 +993,7 @@ class ShippedCatalogTests(unittest.TestCase):
         (v0.6.20) the edition's own continuations, which See an example shows as what is sent."""
         english = statement.CATALOGS.words("en")
         wanted = (set(statement.PAGE_KEYS) | ADDED_PAGE_KEYS | {"state.off", "state.shadow", "state.armed"}
-                  | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING}
+                  | {statement.name_key(definition.id) for definition in registry.DEFINITIONS + STATED_WAITING + PORTS_OWN}
                   | set(statement.CONTINUATION_KEYS))
         self.assertEqual(set(english), wanted)
         for locale in l10n.LOCALES:

@@ -11,7 +11,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 from .. import failures, machine
-from ..antigravity.transcript import answer_model
 from ..domain import pools
 from ..domain.plug import DEFER, Point
 from .relaxed import EARLY_STATES
@@ -186,4 +185,4 @@ class ModelChoiceMixin:
             parsed = reader(row["thread_id"])
         except Exception:
             return None
-        return answer_model(parsed, row.get("marker"))
+        return pools.answer_model(parsed, row.get("marker"))

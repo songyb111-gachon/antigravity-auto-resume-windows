@@ -62,6 +62,7 @@ ADVANCED_MODULES = (
     "engine.analytics",
     "engine.tokens",
     "control.analytics",
+    "control.models",
     "engine.pause",
     "engine.poolresets",
     "engine.poolswitch",

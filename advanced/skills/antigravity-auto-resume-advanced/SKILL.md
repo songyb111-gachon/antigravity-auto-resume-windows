@@ -66,10 +66,11 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Continue with another model when a limit is reached** (`pool_switch`). When a conversation stops
   at a usage limit in one quota pool (Gemini, or Claude and GPT) and the other pool has enough quota
   left in both windows on a live reading from after the stop, continues the conversation at once on
-  the user-picked model from the other pool if `agy models` listed it within ten minutes. If the
-  answer comes back on another model than asked for, it turns itself off. When the first pool has
-  room again, the next continuation carries the first model back by default unless the user chose
-  to stay or picked another model in Antigravity.
+  the model the user picked for the other pool, if `agy models` listed it within ten minutes. The
+  models are picked on its card in the Dashboard; with none picked it does nothing. Antigravity's own
+  model picker follows the switch. If another model answers than the one asked for, it turns itself
+  off. When the first pool has room again, the next continuation goes back to the first model, unless
+  the user chose to stay or picked another model in Antigravity.
 - **Send now** (`send_now`). A confirmed request for one waiting recovery skips its own retry
   schedule, cooldown and personal attempt budget after its reset, while all other gates still run.
   Both windows of its quota pool must be available live. The request expires after 15 minutes.

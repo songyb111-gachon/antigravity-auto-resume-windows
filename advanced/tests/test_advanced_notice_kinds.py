@@ -20,6 +20,7 @@ for entry in (ROOT / "tests", ROOT / "advanced" / "src", ROOT / "src"):
 
 from antigravity_auto_resume import config, l10n, notice_kinds, notifier, notify, settings  # noqa: E402
 from antigravity_auto_resume_advanced import plug as advanced  # noqa: E402
+from antigravity_auto_resume_advanced.statement import CATALOGS  # noqa: E402
 from advanced.tests.legacyregistry import everything
 
 
@@ -40,6 +41,7 @@ class NoticeKindTests(unittest.TestCase):
         expected += ("restart_gave_up",)
         if REGISTRY.get("python_choice") is not None:
             expected += ("python_returned",)
+        expected += ("model_switched",)
         self.assertEqual(notice_kinds.ids()[len(notice_kinds.CORE):], expected)
 
     def test_making_the_legacy_registry_registers_the_usage_warning_in_every_language(self):
@@ -75,14 +77,16 @@ class NoticeKindTests(unittest.TestCase):
         self.assertEqual(set(covered), set(notifier.STATUS) - {"demo"})
         mine = notice_kinds.ids()[len(notice_kinds.CORE):]
         self.assertEqual(mine, ("near_limit",) + tuple("near_limit_" + said for said in notify.NEAR_LIMIT_KINDS)
-                         + ("update_offered", "restart_gave_up", "account_changed", "accounts_exhausted", "python_returned"))
+                         + ("update_offered", "restart_gave_up", "account_changed", "accounts_exhausted", "python_returned", "model_switched"))
         with patch.object(l10n, "current", lambda: "ko"):
             entry = [entry for entry in settings.describe() if entry["name"] == notice_kinds.FIELD][0]
         for kind_id in mine:
             with self.subTest(kind=kind_id):
                 self.assertIn(kind_id, entry["kinds"])
-                self.assertEqual(entry["labels"][kind_id], l10n.text("msg.toast_" + kind_id, "ko"))
-        self.assertEqual(len(set(entry["labels"][kind_id] for kind_id in mine)), 9, "nine names, none twice")
+                said = (CATALOGS.text("notice.pool_switched.title", "ko") if kind_id == "model_switched"
+                        else l10n.text("msg.toast_" + kind_id, "ko"))
+                self.assertEqual(entry["labels"][kind_id], said)
+        self.assertEqual(len(set(entry["labels"][kind_id] for kind_id in mine)), 10, "ten names, none twice")
 
     def test_each_forced_stop_notice_stays_by_its_own_choice_and_a_click_on_it_opens_a_page(self):
         advanced.register_notice_kinds(everything())

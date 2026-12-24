@@ -249,6 +249,10 @@ namespace AntigravityAutoResume
                 Ex("early_reset",
                    Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Reset + 1))),
                    Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, -290)))),
+                // Before: the conversation waits for its own quota's reset; after: it goes on at once with the other quota's model.
+                Ex("pool_switch",
+                   Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Reset + 1))),
+                   Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Detected + 1)))),
                 // v0.6.22: hidden on the page until MPROFILE and MSWAP are measured - its example waits with it. Before: the
                 // recovery waits for the reset; after: another saved account with room takes it up minutes after the limit.
                 Ex("account_auto_switch",

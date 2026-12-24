@@ -14,7 +14,6 @@ when pool A has room unless the person picked another model in the app.
 """
 from __future__ import annotations
 
-from antigravity_auto_resume.antigravity.transcript import answer_model
 from antigravity_auto_resume.domain import pools, states
 from antigravity_auto_resume.domain.plug import DEFER, ModelChoice
 
@@ -86,6 +85,12 @@ class PoolSwitch:
     def notices(self) -> list[dict]:
         """Tray notices built by this process (model_switched, model_mismatch)."""
         return [dict(item) for item in self._notices]
+
+    def wanted(self) -> bool:
+        """Whether there is anything to ask P23 for: a model the person picked, or a conversation on its way back. While there
+        is none, core reads no quota and no transcript for it (runtime.Runtime.wants)."""
+        return self._scoped is not None and (any((self._scoped.wordings() or {}).values())
+                                             or self._scoped.pool_switches.waiting())
 
     # ------------------------------------------------------------------ P23
     def model(self, record):
@@ -251,7 +256,7 @@ class PoolSwitch:
             self._scoped.pool_switches.update(interruption_id, state="verified",
                                               answer_model=actual, verified_at=now)
             if row["returning"]:
-                self._scoped.pool_switches.mark_returned(row["thread_id"], home_key=row["home_key"], at=now)
+                self._scoped.pool_switches.mark_returned(row["thread_id"], home_key=row["home"], at=now)
                 self._scoped.count("returned")
             else:
                 self._scoped.count("switched")
@@ -273,7 +278,7 @@ class PoolSwitch:
         if not callable(reader) or not callable(getter):
             return DEFER
         for row in self._scoped.pool_switches.unverified():
-            if row.get("home_key"):
+            if row.get("home"):
                 continue
             record = getter(row["interruption_id"])
             if not isinstance(record, dict):
@@ -287,7 +292,7 @@ class PoolSwitch:
                 parsed = reader(row["thread_id"])
             except Exception:
                 continue
-            trip = self._verify_answer(row["interruption_id"], answer_model(parsed, record.get("marker")))
+            trip = self._verify_answer(row["interruption_id"], pools.answer_model(parsed, record.get("marker")))
             if trip is not None:
                 return TripErrand(trip)
         return DEFER

@@ -226,6 +226,9 @@ class WatcherTests(unittest.TestCase):
         def _account_changed(self, added):            # v0.6.20 (account_switch)
             self.shown.append(added)
 
+        def _model_notices(self, added):              # pool_switch
+            self.shown.append(added)
+
     def test_the_flag_is_on_only_while_the_surface_asks_for_it(self):
         watcher = self.Watcher()
         App._edition_notices(watcher, {"notice": {"open_codex": True}})

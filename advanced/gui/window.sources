@@ -42,6 +42,7 @@ advanced/gui/AdvancedRuns.cs
 advanced/gui/AdvancedChat.cs
 advanced/gui/AdvancedCourier.cs
 advanced/gui/AdvancedAnalytics.cs
+advanced/gui/AdvancedModels.cs
 advanced/gui/AdvancedAccount.cs
 advanced/gui/AdvancedPowerTasks.cs
 advanced/gui/AdvancedMeter.cs

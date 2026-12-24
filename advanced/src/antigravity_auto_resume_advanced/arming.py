@@ -67,6 +67,7 @@ from __future__ import annotations
 import math
 import time
 
+from . import pairs as _pairs
 from . import policy as _policy
 from .measured import MEASURED
 from .registry import GLOBAL_HOURLY, shown as _shown
@@ -76,7 +77,7 @@ from .state.choices import DAY, RECENT_DAYS, RULES_LIMIT, aggregated, tag_proble
 from .statement import CATALOGS
 from .vocabulary import ContinuationReason, PromptReason, SteerReason, WordingKey  # noqa: E402  (v0.6.15-beta; v0.6.20)
 from .vocabulary import (KEPT_NOTICES, TRIPWIRES, Actor, ArmingState, ArmingWarning, AutoResult, CapabilityKind,
-                         KeepOn, Measurement, OffReason, OverrideKind, RecordState, Refusal, RuleReason,
+                         KeepOn, Measurement, OffReason, OptionKey, OverrideKind, RecordState, Refusal, RuleReason,
                          RuleState, Verdict)
 from .state.resets import CREDIT
 
@@ -1192,7 +1193,9 @@ class Arming:
         if self.registry.get(capability) is None:
             return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         # v0.6.22: fleet_view's alias and folder are no message: they are checked and kept by control/fleet.save alone.
-        if key in (WordingKey.FLEET_ALIAS, WordingKey.FLEET_FOLDER):
+        # Nor are pool_switch's models: control/models.pick keeps them.
+        if key in (WordingKey.FLEET_ALIAS, WordingKey.FLEET_FOLDER, WordingKey.POOL_SWITCH_TO_CLAUDE,
+                   WordingKey.POOL_SWITCH_TO_GEMINI):
             return {"done": False, "refusal": Refusal.WORDING_INVALID, "generation": self._generation()}
         if words is not None:
             try:
@@ -1233,7 +1236,9 @@ class Arming:
         return [dict({"key": str(option.key), "choices": list(option.choices),
                       "value": values.get(option.key, option.default), "default": option.default},
                      **({"custom": list(option.custom)} if option.custom else {}))
-                for option in definition.options]
+                for option in definition.options
+                # An order of one step is no choice: shown once the account switch or the reset voucher is offered too.
+                if option.key != OptionKey.LIMIT_STEP_ORDER or _pairs.order_is_a_choice(self.registry.ids)]
 
     def rules_view(self) -> dict:
         """The rules as the Dashboard's editor shows them, oldest first: each one's id, code, status

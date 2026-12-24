@@ -172,6 +172,10 @@ namespace AntigravityAutoResume
                 form.advancedResets = Map(kept, "advanced-resets");
                 // v0.6.20: the usage and token analytics' cards at their fullest (AdvancedAnalytics.cs).
                 form.advancedAnalytics = Map(kept, "advanced-analytics");
+                // The models gone on with, one of them no longer offered (AdvancedModels.cs).
+                form.advancedModels = Map(kept, "advanced-models");
+                form.modelsOffered = Map(form.advancedModels, "models");
+                form.modelsUnread = true;
                 // v0.6.20: the account card at its fullest (AdvancedAccount.cs).
                 form.advancedAccount = Map(kept, "advanced-account");
                 // v0.6.22: the saved accounts at their fullest (AdvancedAccounts.cs), drawn once the capability is offered.
@@ -753,6 +757,7 @@ namespace AntigravityAutoResume
         ///    "from": ..., "to": ..., "kind": ...}             samples' drop-down - and Add rule pressed, if it can be
         ///   {"do": "remove", "rule": n}                       that rule's Remove pressed, if it can be
         ///   {"do": "analytics_toggle", "project": key}        a project's Show or Hide conversations pressed ("" for Other)
+        ///   {"do": "pick_model", "pool": ..., "model": id}     a model chosen in that quota's drop-down ("" for none)
         ///   {"do": "wording", "key": ..., "text": ...}         a wrap-up wording box filled and its Save words pressed
         ///   {"do": "custom_option", "key": ...,               Custom... chosen in that choice's drop-down, and its dialog -
         ///    "value": n | "cancel": true}                     built, never shown - given n and Use this value pressed, or
@@ -837,6 +842,7 @@ namespace AntigravityAutoResume
                                       : name == "report_write" ? form.reportWrite : name == "report_save" ? form.reportSave
                                       : name == "report_check" ? form.reportCheck : name == "report_send" ? form.reportSend
                                       : name == "queue_go" ? form.queueAdd
+                                      : name == "models_again" ? form.modelsAgain
                                       : name == "analytics_save" ? form.analyticsSave : null;
                         if (button == null || !button.Enabled || !OwnVisible(button)) disabled.Add(name);
                         else Pressed.Invoke(button, new object[] { EventArgs.Empty });
@@ -866,6 +872,19 @@ namespace AntigravityAutoResume
                                 KeyComesUp.Invoke(toggle, new object[] { new KeyEventArgs(Keys.Space) });
                             }
                             else toggle.AccessibilityObject.DoDefaultAction();
+                        }
+                    }
+                    else if (what == "pick_model")
+                    {
+                        SoftCombo models = form.modelChoices.Find(delegate(SoftCombo each) { return Equals(each.Tag, Str(step, "pool")); });
+                        int at = -1;
+                        for (int n = 0; models != null && n < models.Items.Count; n++)
+                            if (((Choice)models.Items[n]).Value == (Str(step, "model") ?? "")) at = n;
+                        if (models == null || !models.Enabled || at < 0) disabled.Add("pick_model");
+                        else
+                        {
+                            models.SelectedIndex = at;
+                            form.PickModel(Str(step, "pool"), models);
                         }
                     }
                     else if (what == "set_option")
@@ -1762,6 +1781,16 @@ namespace AntigravityAutoResume
             kept["send_again"] = sendAgainButton == null ? (object)null : sendAgainButton.Enabled;
             kept["let_go"] = letGoButton == null ? (object)null : letGoButton.Enabled;
             look["kept"] = kept;
+            // The models card's drop-downs, by quota: what each offers, what it shows and whether it can be used.
+            var modelled = new Dictionary<string, object>();
+            foreach (SoftCombo each in modelChoices)
+            {
+                var names = new List<object>();
+                foreach (object entry in each.Items) names.Add(entry.ToString());
+                modelled[(string)each.Tag] = new Dictionary<string, object> {
+                    { "names", names }, { "shown", each.SelectedItem == null ? null : each.SelectedItem.ToString() }, { "enabled", each.Enabled } };
+            }
+            look["models"] = modelled;
             // v0.6.16-beta.4: the wrap-up's wording boxes, by key, with what each holds now.
             var wordings = new Dictionary<string, object>();
             foreach (KeyValuePair<string, SoftTextArea> box in wordingBoxes) wordings[box.Key] = box.Value.Box.Text;

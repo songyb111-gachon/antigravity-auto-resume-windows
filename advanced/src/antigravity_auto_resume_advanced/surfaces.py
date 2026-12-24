@@ -143,6 +143,8 @@ ARGUMENTS[BridgeCommand.ADVANCED_FLEET_SAVE] = frozenset({"alias", "folder", "ge
 # usage_analytics (v0.6.20, control/analytics.py): its card read, and its CSV saved where the person chose.
 ARGUMENTS.update({BridgeCommand.ADVANCED_ANALYTICS: frozenset({"days"}),
                   BridgeCommand.ADVANCED_ANALYTICS_CSV: frozenset({"days", "path", "replace"})})
+ARGUMENTS.update({BridgeCommand.ADVANCED_MODELS: frozenset({"list"}),
+                  BridgeCommand.ADVANCED_MODEL_PICK: frozenset({"pool", "model", "generation"})})
 # #50 (v0.6.19): the completed prompts the Dashboard showed, deleted from the list (control/prompts.clear_done).
 ARGUMENTS[BridgeCommand.ADVANCED_PROMPTS_CLEAR_DONE] = frozenset({"prompts", "generation"})
 # and one waiting edited (control/prompts.edit): its id, and what advanced-prompt-add takes but the conversation.
@@ -511,6 +513,7 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-report-build", "advanced-report-save", "advanced-report-check", "advanced-report-send", "advanced-report-job",
     "advanced-power-tasks",
     "advanced-analytics", "advanced-analytics-csv",
+    "advanced-models", "advanced-model-pick",
     "advanced-power-tasks-arm",
     "advanced-prompts", "advanced-prompt-add", "advanced-prompt-cancel", "advanced-prompt-go-on",
     "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow",
@@ -622,6 +625,11 @@ def bridge(runtime, command, argument):
         return prompts.go_on(runtime, argument.get("prompt"), argument.get("generation"))
     if command in COURIER_COMMANDS:
         return courier(runtime, command, argument)
+    if command in (BridgeCommand.ADVANCED_MODELS, BridgeCommand.ADVANCED_MODEL_PICK):
+        from .control import models
+        if command == BridgeCommand.ADVANCED_MODELS:
+            return models.view(runtime, argument.get("list", False))
+        return models.pick(runtime, argument.get("pool"), argument.get("model"), argument.get("generation"))
     if command in (BridgeCommand.ADVANCED_ANALYTICS, BridgeCommand.ADVANCED_ANALYTICS_CSV):
         if runtime.registry.get("usage_analytics") is None:
             return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
