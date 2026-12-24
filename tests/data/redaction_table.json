@@ -1,0 +1,861 @@
+{
+ "about": "Synthetic inputs and expected output with a fixed alias key.",
+ "lines": [
+  [
+   "ExampleUser",
+   "open C:\\Clients\\Acme\\plan.txt",
+   "open <path>"
+  ],
+  [
+   "ExampleUser",
+   "C:\\Clients\\Acme: Access is denied. (os error 5)",
+   "<path>: Access is denied. (os error 5)"
+  ],
+  [
+   "ExampleUser",
+   "d:/work/Client Files/plan a.txt: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "copy C:\\a b\\one.txt D:\\c d\\two.txt: failed",
+   "copy <path> <path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "C:\\고객 자료\\계약서.docx: 액세스가 거부되었습니다.",
+   "<path>: 액세스가 거부되었습니다."
+  ],
+  [
+   "ExampleUser",
+   "PATH=C:\\one;D:\\two three;C:\\four",
+   "PATH=<path>"
+  ],
+  [
+   "ExampleUser",
+   "C:Clients\\Acme\\plan.txt is locked",
+   "C:<path> is locked"
+  ],
+  [
+   "ExampleUser",
+   "cd HKCU:\\Software",
+   "cd HKC<path>"
+  ],
+  [
+   "ExampleUser",
+   "C://Clients/Acme: failed",
+   "C:<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "File \"C:\\Clients\\Acme\\run.py\", line 12, in run",
+   "File \"<path>\", line 12, in run"
+  ],
+  [
+   "ExampleUser",
+   "\"C:\\Clients\\Acme\\\"",
+   "\"<path>\\\""
+  ],
+  [
+   "ExampleUser",
+   "\\\\ExampleHost\\Team Files\\Plan A.txt: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "//ExampleHost/Team Files/Plan A.txt: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "\\\\?\\C:\\Example Folder\\first draft.txt: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "\\\\?\\UNC\\ExampleHost\\Team Files\\Plan A.txt",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "\\\\.\\pipe\\private-name",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "Clients\\\\Acme Corp\\\\plan.txt",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "\\\\wsl$\\Ubuntu\\{home-dir}\\minsu\\payroll",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "\\\\wsl.localhost\\Ubuntu\\{home-dir}\\minsu\\pay roll: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "open /{home-dir}/minsu/private/payroll",
+   "open <path>"
+  ],
+  [
+   "ExampleUser",
+   "/mnt/c/{users-dir}/Ana/my report.xlsx: Permission denied",
+   "<path>: Permission denied"
+  ],
+  [
+   "ExampleUser",
+   "cwd=/{home-dir}/minsu",
+   "cwd=<path>"
+  ],
+  [
+   "ExampleUser",
+   "from /tmp/x to '/srv/client a/b': failed",
+   "from <path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "open '/{home-dir}/ana/it's mine/x.txt': denied",
+   "open '<path>': denied"
+  ],
+  [
+   "ExampleUser",
+   "open /work/acme/plan.txt",
+   "open <path>"
+  ],
+  [
+   "ExampleUser",
+   "cat /secret.txt",
+   "cat <path>"
+  ],
+  [
+   "ExampleUser",
+   "경로/{home-dir}/ana/비밀",
+   "경로<path>"
+  ],
+  [
+   "ExampleUser",
+   "/c/{users-dir}/Ana/x",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "file:///C:/{users-dir}/Ana/a.txt",
+   "file:<path>"
+  ],
+  [
+   "ExampleUser",
+   "file:///{home-dir}/ana/a.txt",
+   "file:<path>"
+  ],
+  [
+   "ExampleUser",
+   "codex://threads/abc",
+   "codex:<path>"
+  ],
+  [
+   "ExampleUser",
+   "read ~/secret/plan.txt",
+   "read <path>"
+  ],
+  [
+   "ExampleUser",
+   "read ~\\secret plan\\x: failed",
+   "read <path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "~minsu/payroll",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "%USERPROFILE%\\Clients\\Acme: missing",
+   "<path>: missing"
+  ],
+  [
+   "ExampleUser",
+   "%ProgramFiles(x86)%\\Acme\\x.exe",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "$env:APPDATA\\Private\\x.json",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "${env:ProgramFiles(x86)}\\Acme",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "$HOME/clients/acme",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "${HOME}/clients: gone",
+   "<path>: gone"
+  ],
+  [
+   "ExampleUser",
+   "$(pwd)/clients/acme",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "No such file: 'Clients\\Acme\\plan.txt'",
+   "No such file: '<path>'"
+  ],
+  [
+   "ExampleUser",
+   "..\\Clients\\Acme plan.txt: failed",
+   "<path>: failed"
+  ],
+  [
+   "ExampleUser",
+   "cd ../clients/acme",
+   "cd <path>"
+  ],
+  [
+   "ExampleUser",
+   ".\\private.txt",
+   "<path>"
+  ],
+  [
+   "ExampleUser",
+   "\\{users-dir}\\Ana\\x failed HTTP 503",
+   "<path> failed HTTP 503"
+  ],
+  [
+   "ExampleUser",
+   "signed in as PC-01\\ana, again",
+   "signed in as <path>, again"
+  ],
+  [
+   "ExampleUser",
+   "'C:\\Clients' 'North\\Payroll.csv'",
+   "'<path>' '<path>'"
+  ],
+  [
+   "ExampleUser",
+   "open 'D:\\{users-dir}' Files\\Secret\\notes.txt'",
+   "open '<path>'"
+  ],
+  [
+   "ExampleUser",
+   "'D:\\Team's Files\\Example O'Neil\\notes.txt' failed",
+   "'<path>' failed"
+  ],
+  [
+   "ExampleUser",
+   "open 'C:\\A': read/write failed",
+   "open '<path>': read/write failed"
+  ],
+  [
+   "ExampleUser",
+   "open 'C:\\A' read/write failed",
+   "open '<path>' read/write failed"
+  ],
+  [
+   "ExampleUser",
+   "('C:\\a b','C:\\c d')",
+   "('<path>','<path>')"
+  ],
+  [
+   "ExampleUser",
+   "'C:\\a b' failed, see https://example.org/help",
+   "'<path>' failed, see https://example.org/help"
+  ],
+  [
+   "ExampleUser",
+   "C:\\a b\\c https://example.org/help failed",
+   "<path> https://example.org/help failed"
+  ],
+  [
+   "ExampleUser",
+   "\"C:\\O'Neil\\a.txt\" and \"D:\\b c\"",
+   "\"<path>\" and \"<path>\""
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"C:\\\\{users-dir}\\\\Ana\\\\my file\",\"n\":1}",
+   "{\"a\":\"<path>\",\"n\":1}"
+  ],
+  [
+   "ExampleUser",
+   "{\"detail\":\"{\\\"mail\\\":\\\"alice\\\\u0040example.org\\\"}\"}",
+   "{\"detail\":\"{\\\"mail\\\":\\\"<email>\\\"}\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"detail\":\"{\\\"mail\\\":\\\"alice\\u0040example.org\\\"}\"}",
+   "{\"detail\":\"{\\\"mail\\\":\\\"<email>\\\"}\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"detail\":\"{\\\"where\\\":\\\"C:\\\\\\\\Clients\\\\\\\\Acme\\\",\\\"n\\\":2}\"}",
+   "{\"detail\":\"{\\\"where\\\":\\\"<path>\\\",\\\"n\\\":2}\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"detail\":\"open \\\"C:\\\\Clients\\\\Acme\\\\\\\" failed\"}",
+   "{\"detail\":\"open \\\"<path>\\\\\\\" failed\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"{\\\"b\\\":\\\"{\\\\\\\"c\\\\\\\":\\\\\\\"C:\\\\\\\\\\\\\\\\x y\\\\\\\\\\\\\\\\z\\\\\\\"}\\\"}\"}",
+   "{\"a\":\"{\\\"b\\\":\\\"{\\\\\\\"c\\\\\\\":\\\\\\\"<path>\\\\\\\"}\\\"}\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"mail:\\nalice@example.org\\tend\"}",
+   "{\"a\":\"mail:\\n<email>\\tend\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"\\u0045xampleUser at \\/{home-dir}\\/ana\"}",
+   "{\"a\":\"<user> at <path>\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"\\\\\\\\host\\\\share name\\\\x\",\"b\":\"ok\"}",
+   "{\"a\":\"<path>\",\"b\":\"ok\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"open 'C:\\\\x y\",\"b\":\"D:\\\\z\",\"n\":1}",
+   "{\"a\":\"open '<path>\",\"b\":\"<path>\",\"n\":1}"
+  ],
+  [
+   "ExampleUser",
+   "open \"D:\\new\\table.txt\" failed",
+   "open \"<path>\" failed"
+  ],
+  [
+   "ExampleUser",
+   "{\\\"mail\\\":\\\"alice\\\\u0040example.org\\\"}",
+   "{\\\"mail\\\":\\\"<email>\\\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"0a1b2c3d\\u002d0001\\u002d7000\\u002d8000\\u002d000000000001\"}",
+   "{\"a\":\"thread-085af010\"}"
+  ],
+  [
+   "ExampleUser",
+   "{\"a\":\"\\ud83d\\ude00 alice\\u0040example.org \\ud83d\"}",
+   "{\"a\":\"\\ud83d\\ude00 <email> \\ud83d\"}"
+  ],
+  [
+   "ExampleUser",
+   "mail alice@example.org.",
+   "mail <email>."
+  ],
+  [
+   "ExampleUser",
+   "alice&bob@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "박민수@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "\"Alice Smith\"@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "to \"Al \\\"Q\\\" Smith\"@example.org now",
+   "to <email> now"
+  ],
+  [
+   "ExampleUser",
+   "{\"to\":\"@example.org\",\"from\":\"@bob\"}",
+   "{\"to\":\"@example.org\",\"from\":\"@bob\"}"
+  ],
+  [
+   "ExampleUser",
+   "alice@bücher.de and 이메일@예시.한국",
+   "<email> and <email>"
+  ],
+  [
+   "ExampleUser",
+   "ana@xn--bcher-kva.xn--p1ai",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "alice@example。org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "ana@[192.168.0.1]",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "Customer/department=shipping@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "bounce+alice=corp.example@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "!#$%*+-/?^_`.{|}~@example.org",
+   "<email>"
+  ],
+  [
+   "ExampleUser",
+   "address=private'box@example.org",
+   "address=<email>"
+  ],
+  [
+   "ExampleUser",
+   "{'mail': 'alice@example.org'}",
+   "{'mail': '<email>'}"
+  ],
+  [
+   "ExampleUser",
+   "Alice <alice@example.org>, bob@example.org;",
+   "Alice <<email>>, <email>;"
+  ],
+  [
+   "ExampleUser",
+   "“alice@example.org”",
+   "“<email>”"
+  ],
+  [
+   "ExampleUser",
+   "https://example.org/find?mail=alice%40example.org&page=2",
+   "https://example.org/find?mail=<email>&page=2"
+  ],
+  [
+   "ExampleUser",
+   "https://example.org/find?mail=alice@example.org&page=2",
+   "https://example.org/find?mail=<email>&page=2"
+  ],
+  [
+   "ExampleUser",
+   "ftp://x.example.org/a",
+   "ftp://x.example.org/a"
+  ],
+  [
+   "ExampleUser",
+   "https://ana:secret@example.org/x",
+   "https://<user>/x"
+  ],
+  [
+   "ExampleUser",
+   "git@example.org:team/repo.git",
+   "<email>:team/repo.git"
+  ],
+  [
+   "ExampleUser",
+   "0a1b2c3d-0001-7000-8000-000000000001 failed",
+   "thread-085af010 failed"
+  ],
+  [
+   "ExampleUser",
+   "0A1B2C3D-0001-7000-8000-000000000001_retry",
+   "thread-085af010_retry"
+  ],
+  [
+   "ExampleUser",
+   "rollout-2026-12-23T01-02-03-0a1b2c3d-0001-7000-8000-000000000001.jsonl",
+   "rollout-2026-12-23T01-02-03-thread-085af010.jsonl"
+  ],
+  [
+   "ExampleUser",
+   "thread_0a1b2c3d-0001-7000-8000-000000000001_old",
+   "thread_thread-085af010_old"
+  ],
+  [
+   "ExampleUser",
+   "thread 0a1b2c3d-0001-7000-8000-000000000001에서",
+   "thread thread-085af010에서"
+  ],
+  [
+   "ExampleUser",
+   "threadid0a1b2c3d-0001-7000-8000-000000000001",
+   "threadidthread-085af010"
+  ],
+  [
+   "ExampleUser",
+   "record_abcdef123456.json",
+   "record_record-01206764.json"
+  ],
+  [
+   "ExampleUser",
+   "[codex-auto-resume:abababababababababababababababababababababababababababababababab]",
+   "[codex-auto-resume:record-bd4687d0]"
+  ],
+  [
+   "ExampleUser",
+   "https://example.org/c/0a1b2c3d-0001-7000-8000-000000000001",
+   "https://example.org/c/thread-085af010"
+  ],
+  [
+   "ExampleUser",
+   "http://127.0.0.1:8080/open?p=C:\\Clients\\Acme",
+   "http://127.0.0.1:8080/open?p=<path>"
+  ],
+  [
+   "ExampleUser",
+   "http://127.0.0.1/?p=C%3A%5C{users-dir}%5CAna&x=1",
+   "http://127.0.0.1/?p=<path>&x=1"
+  ],
+  [
+   "ExampleUser",
+   "http://127.0.0.1/?p=%2F{home-dir}%2Fana",
+   "http://127.0.0.1/?p=<path>"
+  ],
+  [
+   "ExampleUser",
+   "http://127.0.0.1/?p=/{home-dir}/ana",
+   "http://127.0.0.1/?p=<path>"
+  ],
+  [
+   "ExampleUser",
+   "account=exampleuser failed",
+   "account=<user> failed"
+  ],
+  [
+   "ExampleUser",
+   "https://example.org/ExampleUser/repo",
+   "https://example.org/<user>/repo"
+  ],
+  [
+   "민수",
+   "account 민수 failed",
+   "account <user> failed"
+  ],
+  [
+   "민수",
+   "민수가 실패",
+   "<user>가 실패"
+  ],
+  [
+   "민수",
+   "{\"who\":\"\\ubbfc\\uc218\"}",
+   "{\"who\":\"<user>\"}"
+  ],
+  [
+   "준",
+   "account 준 failed",
+   "account <user> failed"
+  ],
+  [
+   "준",
+   "이 수준의 오류",
+   "이 수준의 오류"
+  ],
+  [
+   "Li",
+   "account li, Li-PC and LiPC failed",
+   "account <user>, <user>-PC and <user>PC failed"
+  ],
+  [
+   "Li",
+   "failing: a list of limits",
+   "failing: a list of limits"
+  ],
+  [
+   "Li",
+   "{'who': 'LI'}",
+   "{'who': '<user>'}"
+  ],
+  [
+   "Tim",
+   "timeout in 5 s for tim",
+   "timeout in 5 s for <user>"
+  ],
+  [
+   "Tim",
+   "host TIM-PC, myTimPC",
+   "host <user>-PC, my<user>PC"
+  ],
+  [
+   "bob",
+   "{\"a\":\"PC\\bob failed\"}",
+   "{\"a\":\"PC<user> failed\"}"
+  ],
+  [
+   "Example Person",
+   "EXAMPLE PERSON:\\folder name\\notes.txt",
+   "<user>"
+  ],
+  [
+   "Example Person",
+   "Example Person2",
+   "<user>2"
+  ],
+  [
+   "ExampleUser",
+   "GET https://example.org failed HTTP 503",
+   "GET https://example.org failed HTTP 503"
+  ],
+  [
+   "ExampleUser",
+   "unexpected status 503 Service Unavailable: retry later, url: https://chatgpt.com/backend-api/codex/responses",
+   "unexpected status 503 Service Unavailable: retry later, url: https://chatgpt.com/backend-api/codex/responses"
+  ],
+  [
+   "ExampleUser",
+   "see https://example.org/{home-dir}/page?x=1&y=2#top, or http://localhost:8080/",
+   "see https://example.org/{home-dir}/page?x=1&y=2#top, or http://localhost:8080/"
+  ],
+  [
+   "ExampleUser",
+   "HTTPS://EXAMPLE.ORG/A/B",
+   "HTTPS://EXAMPLE.ORG/A/B"
+  ],
+  [
+   "ExampleUser",
+   "wss://example.org/v1/live closed: 1006",
+   "wss://example.org/v1/live closed: 1006"
+  ],
+  [
+   "ExampleUser",
+   "read/write failed and/or timed out after 5/10 s",
+   "read/write failed and/or timed out after 5/10 s"
+  ],
+  [
+   "ExampleUser",
+   "Content-Type: application/json; charset=utf-8",
+   "Content-Type: application/json; charset=utf-8"
+  ],
+  [
+   "ExampleUser",
+   "use /compact or /goal, then retry",
+   "use /compact or /goal, then retry"
+  ],
+  [
+   "ExampleUser",
+   "HTTP/1.1 429 Too Many Requests (retry-after: 12)",
+   "HTTP/1.1 429 Too Many Requests (retry-after: 12)"
+  ],
+  [
+   "ExampleUser",
+   "<html><body><h1>502 Bad Gateway</h1></body></html>",
+   "<html><body><h1>502 Bad Gateway</h1></body></html>"
+  ],
+  [
+   "ExampleUser",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run is missing",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run is missing"
+  ],
+  [
+   "ExampleUser",
+   "Traceback:\\n  ValueError\\tline 3",
+   "Traceback:\\n  ValueError\\tline 3"
+  ],
+  [
+   "ExampleUser",
+   "{\"message\":\"timed out\\nretrying at 10:15\",\"code\":503}",
+   "{\"message\":\"timed out\\nretrying at 10:15\",\"code\":503}"
+  ],
+  [
+   "ExampleUser",
+   "[2026-12-23 01:02:03] watcher started: pid 4242, 3 of 5",
+   "[2026-12-23 01:02:03] watcher started: pid 4242, 3 of 5"
+  ],
+  [
+   "ExampleUser",
+   "0x80070005 E_ACCESSDENIED (os error 5)",
+   "0x80070005 E_ACCESSDENIED (os error 5)"
+  ],
+  [
+   "ExampleUser",
+   "sqlite3.OperationalError: database is locked",
+   "sqlite3.OperationalError: database is locked"
+  ],
+  [
+   "ExampleUser",
+   "it isn't there, it's 'gone'",
+   "it isn't there, it's 'gone'"
+  ],
+  [
+   "ExampleUser",
+   "읽기/쓰기/실행 오류: 액세스가 거부되었습니다.",
+   "읽기/쓰기/실행 오류: 액세스가 거부되었습니다."
+  ],
+  [
+   "ExampleUser",
+   "codex-cli 0.150.1 @ 2026-12-23, 100% done, ~5/10, $5/month",
+   "codex-cli 0.150.1 @ 2026-12-23, 100% done, ~5/10, $5/month"
+  ],
+  [
+   "ExampleUser",
+   "{\"state\": \"waiting_reset\", \"gates\": {\"quiet\": [true, null]}}",
+   "{\"state\": \"waiting_reset\", \"gates\": {\"quiet\": [true, null]}}"
+  ],
+  [
+   "ExampleUser",
+   "a @ b, @scope/name@1.2.3, icon@2x",
+   "a @ b, @scope/name@1.2.3, icon@2x"
+  ],
+  [
+   "ExampleUser",
+   "deadbeef 12ab 1234567890a",
+   "deadbeef 12ab 1234567890a"
+  ],
+  [
+   "ExampleUser",
+   "",
+   ""
+  ],
+  [
+   "ana",
+   "HTTP_PROXY=http://a.example:80;HTTPS_PROXY=http://ana:secret1@10.0.0.2:3128",
+   "HTTP_PROXY=http://a.example:80;HTTPS_PROXY=http://<user>@10.0.0.2:3128"
+  ],
+  [
+   "ana",
+   "NO: http://a.example:80,http://ana:secret1@10.0.0.2:80",
+   "NO: http://a.example:80,http://<user>@10.0.0.2:80"
+  ],
+  [
+   "ana",
+   "error for url (https://a.example/cb?redirect=https://ana:secret1@10.0.0.2/)",
+   "error for url (https://a.example/cb?redirect=https://<user>@10.0.0.2/)"
+  ],
+  [
+   "ana",
+   "http://ben:secret1@10.0.0.1/http://ana:secret2@10.0.0.2",
+   "http://<user>@10.0.0.1/http://<user>@10.0.0.2"
+  ]
+ ],
+ "made": {
+  "seed": 629,
+  "count": 12000,
+  "users": [
+   "ExampleUser",
+   "Li",
+   "Tim",
+   "민수",
+   "가"
+  ],
+  "pieces": [
+   "C:\\",
+   "c:/",
+   "C:",
+   "\\",
+   "\\\\",
+   "\\\\\\",
+   "/",
+   "//",
+   "/{home-dir}/",
+   "/mnt/c/",
+   "/a/b",
+   "~/",
+   "~ana",
+   "%TEMP%\\",
+   "%",
+   "$env:A\\",
+   "$HOME/",
+   "${A}/",
+   "$(a)/",
+   ".\\",
+   "../",
+   ".",
+   "..",
+   "https://",
+   "http://example.org",
+   "https://ana@",
+   "example.org",
+   "example",
+   "@",
+   "%40",
+   "\\u0040",
+   "\\\\u0040",
+   "\\u00e9",
+   "\\u",
+   "\\n",
+   "\\\"",
+   "\\\\\\\"",
+   "\"",
+   "\"",
+   "'",
+   "'",
+   " ",
+   " ",
+   " ",
+   ": ",
+   ":",
+   "=",
+   "?mail=",
+   "&",
+   ",",
+   ";",
+   "<",
+   ">",
+   "|",
+   "(",
+   ")",
+   "[",
+   "]",
+   "{",
+   "}",
+   "`",
+   "\t",
+   "\n",
+   "\r\n",
+   "a",
+   "ab",
+   "n",
+   "b\\c",
+   "Clients",
+   "Acme Corp",
+   "HKCU\\",
+   "Li",
+   "li",
+   "Tim",
+   "time",
+   "PC",
+   "민수",
+   "가",
+   "é",
+   "。",
+   "“",
+   " ",
+   "0a1b2c3d-0001-7000-8000-000000000001",
+   "0A1B2C3D-0001-7000-8000-000000000001",
+   "abcdef123456",
+   "ab12",
+   "0",
+   "١",
+   "_",
+   "-",
+   "u0040",
+   "alice",
+   "alice@example.org",
+   "bücher.de",
+   "xn--p1ai",
+   ".org",
+   "[1.2.3.4]",
+   "[",
+   "%3A%5C",
+   "%2F{home-dir}%2F",
+   "%5c%5c",
+   "s/x",
+   "read/write",
+   "\\ud83d\\ude00",
+   "\\ud83d",
+   "😀",
+   "n:\\n"
+  ],
+  "sha256": "664ea31023afc4ee5bec67851835f5187bfd8e2a3eaf305c6e9fd37faa42fc6c"
+ }
+}

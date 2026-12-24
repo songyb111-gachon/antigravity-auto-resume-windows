@@ -212,10 +212,11 @@ class CustomTextBoundaryTests(unittest.TestCase):
         called = set(re.findall(r"callTool\(\s*'([a-z_]+)'", mcpui._SCRIPT))
         called |= set(re.findall(r"'([a-z_]+_conversation_recovery|[a-z]+_auto_recovery)'", mcpui._SCRIPT))
         # v0.6.14: and open_settings, which the page reads again beside the chat (readAgain) - a read.
+        # And get_status, which a Save with nothing changed reads what stands now by.
         self.assertEqual(called, {"update_settings", "preview_recovery_message", "start_watcher",
                                   "list_pending", "pause_auto_recovery", "resume_auto_recovery",
                                   "enable_conversation_recovery", "disable_conversation_recovery",
-                                  "open_settings"})
+                                  "open_settings", "get_status"})
         tools = {tool["name"] for tool in mcpserver.TOOLS}
         self.assertLessEqual(called, tools)
 

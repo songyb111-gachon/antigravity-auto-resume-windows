@@ -436,8 +436,14 @@ class FileTests(PowerControlCase):
 
     def test_a_file_that_cannot_be_read_just_now_is_unreadable(self):
         self.arm()
+        nonce = self.stored()["armed"]["nonce"]
         with patch.object(Path, "read_text", side_effect=PermissionError("locked")):
             self.assertEqual(self.control.read_power_action(), (poweraction.READ_UNREADABLE, None))
+            self.assertEqual(self.refusal(self.control.disarm_power_action, "mcp"), "state_busy")
+            self.assertEqual(self.refusal(self.control.stop_power_countdown, nonce, actor="toast"), "state_busy")
+        # Once readable again, disarm succeeds and an invalid or absent file stays already off.
+        self.assertEqual(self.control.disarm_power_action("mcp"), {"changed": True})
+        self.assertEqual(self.control.disarm_power_action("mcp"), {"changed": False})
 
     def test_every_write_leaves_no_temporary_file(self):
         self.arm()

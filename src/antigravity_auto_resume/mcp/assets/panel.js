@@ -155,7 +155,17 @@ function followSize(post) {
 
 function initialData() {
   var host = HOST || window.autoResumeHost || {};
-  return parsedOutput(host.toolOutput || host.output || window.__ANTIGRAVITY_AUTO_RESUME__);
+  return handed(parsedOutput(host.toolOutput || host.output || window.__ANTIGRAVITY_AUTO_RESUME__));
+}
+
+// A result the page can draw from - one with a status and the settings. Anything else is no state, so
+// the page says it has none rather than drawing an unknown watcher with buttons that act; and a refused
+// open_settings, whose result is its code alone, is kept to say why (REFUSED).
+function handed(output) {
+  var is = function (part) { return !!part && typeof part === 'object' && !Array.isArray(part); };
+  if (is(output) && is(output.status) && is(output.settings)) return output;
+  REFUSED = is(output) && typeof output.error_code === 'string' ? output.error_code : '';
+  return null;
 }
 
 // A tool result as the host hands it: an object, or the same as JSON text. Null for anything else.
@@ -165,6 +175,8 @@ function parsedOutput(output) {
 }
 
 var HOST = bridge();
+// The code open_settings was refused with, where the page was handed a refusal and no state (handed).
+var REFUSED = '';
 var DATA = initialData();
 // A stamp the page was served with is a documentation capture's pinned theme, which the stored
 // setting must not undo. Antigravity is never served one.
@@ -496,16 +508,44 @@ function collectChanges(editors, schema) {
   return changes;
 }
 
-// Of the collected changes, the settings surfaces are drawn in - language and both themes - that still
-// hold what the page was drawn with. This page is not told when the Dashboard or Antigravity changes them,
-// so sending them back unedited would quietly undo that change; they go only when chosen here, the
-// rule the Dashboard saves by too. Every other setting is still sent whole, as it always was.
-function unedited(changes, saved) {
+function has(map, name) {
+  return Object.prototype.hasOwnProperty.call(map, name);
+}
+
+// Of the collected changes, the settings nobody changed on this page: not touched since it was drawn (`draft`
+// holds what was), or put back to what it was drawn with (`saved`). This page is not told when the Dashboard,
+// the command line or Antigravity changes a setting, and Antigravity may draw it again days later from the result
+// it kept; so sending what it merely shows would quietly undo that change.
+function unedited(changes, saved, draft) {
   saved = saved || {};
-  return ['interface_language', 'theme', 'panel_theme'].filter(function (name) {
-    return Object.prototype.hasOwnProperty.call(changes, name)
-           && Object.prototype.hasOwnProperty.call(saved, name)
-           && changes[name] === saved[name];
+  return Object.keys(changes).filter(function (name) {
+    return !!draft && !has(draft, name) || has(saved, name) && changes[name] === saved[name];
+  });
+}
+
+// The settings as they stand now, for a Save with nothing to send: what the page shows may be old, and the
+// answer is what is stored (get_status, a read).
+function readSettings() {
+  return callTool('get_status', {}).then(function (payload) {
+    if (!payload.settings || typeof payload.settings !== 'object' || Array.isArray(payload.settings)) {
+      throw new Error(t('panel.refused', 'refused'));
+    }
+    DATA.settings = payload.settings;
+    return payload;
+  });
+}
+
+// After an answer to a Save that sent `changes` from a page drawn with `before`: the choices it settled are no
+// longer unsaved - one made while it was out still is - and whether the page shows anything else than what
+// stands now, and so has to be drawn again.
+function settleDraft(changes, before, stored) {
+  Object.keys(DRAFT).forEach(function (name) {
+    var now = read(name);
+    if (now === (has(changes, name) ? changes[name] : before[name]) || now === stored[name]) delete DRAFT[name];
+  });
+  return Object.keys(stored).some(function (name) {
+    if (!has(changes, name)) return JSON.stringify(stored[name]) !== JSON.stringify(before[name]);
+    return !has(DRAFT, name) && read(name) !== stored[name];
   });
 }
 
@@ -1944,11 +1984,18 @@ function offHow(status) {
   return '';
 }
 
-function renderPending(rows) {
-  if (!rows || !rows.length) return null;
+// `unread`: why the list could not be read (the state's pending_error) - said, since no card at all
+// says that nothing waits.
+function renderPending(rows, unread) {
+  if (!unread && (!rows || !rows.length)) return null;
   var box = card(null, 'pending');
   var head = element('div', 'card-head');
   head.appendChild(element('h2', null, t('panel.pending_title', 'Waiting to resume')));
+  if (unread) {
+    box.appendChild(head);
+    box.appendChild(element('p', 'note', unread));
+    return box;
+  }
   head.appendChild(element('span', 'count', String(rows.length)));
   box.appendChild(head);
   var list = element('ul', 'prows');
@@ -1960,6 +2007,13 @@ function renderPending(rows) {
     box.appendChild(more);
   }
   return box;
+}
+
+// Why the state came without its list of what waits, in the page's language where it has the words; '' when it
+// came with it.
+function unreadPending() {
+  if (!DATA.pending_error) return '';
+  return refusal({message: String(DATA.pending_error), structuredContent: {error_code: DATA.pending_error_code}});
 }
 
 function pendingRow(row) {
@@ -2048,6 +2102,9 @@ function threadSwitch(row, shown) {
       // Turning it off cancels what this conversation has waiting, so it is asked first.
       CONFIRM_ROW = row.interruption_id;
       render();
+      // The keyboard on the question that was asked, where a screen reader says it; on Cancel, which
+      // changes nothing.
+      focusOn('car-row-' + row.interruption_id + '-cancel');
       return;
     }
     changeThread(row, shown, true, [input]);
@@ -2058,22 +2115,39 @@ function threadSwitch(row, shown) {
 
 function confirmOff(row, shown) {
   var box = element('div', 'prow-confirm');
-  box.appendChild(element('p', null, fill('confirm.thread_off',
-    'Turn automatic recovery off for "{name}"? Its waiting recoveries are cancelled.', {name: shown})));
+  var asks = element('p', null, fill('confirm.thread_off',
+    'Turn automatic recovery off for "{name}"? Its waiting recoveries are cancelled.', {name: shown}));
+  asks.setAttribute('id', 'car-row-' + row.interruption_id + '-question');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-labelledby', 'car-row-' + row.interruption_id + '-question');
+  box.appendChild(asks);
   var actions = element('div', 'actions');
   var off = element('button', 'danger', t('action.thread_off', 'Turn off for this conversation'));
   var keep = element('button', null, t('action.cancel', 'Cancel'));
   off.id = 'car-row-' + row.interruption_id + '-off';
   keep.id = 'car-row-' + row.interruption_id + '-cancel';
   off.onclick = function () { changeThread(row, shown, false, [off, keep]); };
-  keep.onclick = function () { CONFIRM_ROW = ''; render(); };
+  keep.onclick = function () {
+    var at = rowKeyboard(row);
+    CONFIRM_ROW = '';
+    redraw(at);
+  };
   actions.appendChild(off);
   actions.appendChild(keep);
   box.appendChild(actions);
   return box;
 }
 
+// Where the keyboard goes once a row's question is answered: to the row's switch or, where the row has gone, on
+// from there.
+function rowKeyboard(row) {
+  var own = 'car-row-' + row.interruption_id;
+  var at = keyboardAt();
+  return at && {id: own, order: at.order.filter(function (id) { return id !== own + '-off' && id !== own + '-cancel'; })};
+}
+
 function changeThread(row, shown, enable, controls) {
+  var keep = enable ? keyboardAt() : rowKeyboard(row);
   controls.forEach(function (control) { control.disabled = true; });
   setThreadRecovery(row.thread_id, enable).then(function (enabled) {
     NOTICE = shown + ': ' + (enabled ? t('event.thread_enabled', 'Conversation switched back on')
@@ -2083,6 +2157,7 @@ function changeThread(row, shown, enable, controls) {
     return callTool('list_pending', {}).then(function (payload) {
       if (!Array.isArray(payload.pending)) return;
       DATA.pending = payload.pending;
+      delete DATA.pending_error;
       READ_AT = Date.now() / 1000;
       if (DATA.status) DATA.status.pending = payload.pending.length;
     }, function () {});
@@ -2090,7 +2165,7 @@ function changeThread(row, shown, enable, controls) {
     NOTICE = refusal(error);
   }).then(function () {
     CONFIRM_ROW = '';
-    render();
+    redraw(keep);
   });
 }
 
@@ -2254,12 +2329,14 @@ function renderRecovery(status, schema, now) {
   node.appendChild(master);
   if (HOST) {
     pause.onclick = function () {
+      var keep = keyboardAt();
       pause.disabled = true;
       setRecoveryEnabled(!status.enabled).then(function () {
-        render();
+        redraw(keep);
       }, function (error) {
         note.textContent = refusal(error);
         pause.disabled = false;
+        regain(keep);
       });
     };
   }
@@ -2824,6 +2901,9 @@ function render() {
     }
     root.appendChild(element('p', 'note',
       t('panel.unavailable', 'Settings are not available in this view.')));
+    if (REFUSED && REFUSED !== GENERIC_REFUSAL && S['error.' + REFUSED]) {
+      root.appendChild(element('p', 'note', t('error.' + REFUSED, REFUSED)));
+    }
     watchClock();
     return;
   }
@@ -2843,7 +2923,7 @@ function render() {
   HERO = hero;
   page.appendChild(hero.node);
   if (DAY) placeDayScene();
-  [renderPending(DATA.pending), renderCompatibility(status), renderGeneral(byName), renderRecovery(status, schema, now),
+  [renderPending(DATA.pending, unreadPending()), renderCompatibility(status), renderGeneral(byName), renderRecovery(status, schema, now),
    renderNotifications(schema), renderContinuation(byName), renderPreviewCard(), renderStarters(),
    renderAppearance(byName)
   ].forEach(function (section) { if (section) page.appendChild(section); });
@@ -2881,23 +2961,21 @@ function render() {
     var before = DATA.settings || {};
     // Only what this panel may write, whatever else a control happens to hold.
     var changes = collectChanges(EDITORS, schema);
-    // Nor the language or theme this page merely shows: either may have changed elsewhere.
-    var kept = unedited(changes, before);
-    kept.forEach(function (name) { delete changes[name]; });
+    // Nor anything this page merely shows: it may have changed elsewhere since the page was drawn.
+    unedited(changes, before, DRAFT).forEach(function (name) { delete changes[name]; });
+    var keep = keyboardAt();
     save.disabled = true;
     footer.message.textContent = t('panel.saving', 'Saving...');
-    saveSettings(changes).then(function (payload) {
-      DRAFT = {};
+    (Object.keys(changes).length ? saveSettings(changes) : readSettings()).then(function (payload) {
+      var behind = settleDraft(changes, before, payload.settings);
       var switched = before.interface_language !== undefined
                      && payload.settings.interface_language !== before.interface_language;
-      // One of those did change elsewhere, and its control still shows the old value.
-      var behind = kept.some(function (name) { return payload.settings[name] !== before[name]; });
       // The confirmed settings, applied at once: the theme in place, and a new language - or a
       // control left behind by a change made elsewhere - by drawing the page again from them.
-      // Every draft was just saved, so a redraw loses nothing.
+      // A redraw keeps what is still unsaved.
       if (adopt(payload.settings) || behind) {
         SAVED = t('panel.saved', 'Saved.');
-        render();
+        redraw(keep);
         return;
       }
       // Only a language this page has no words for still waits for the next time it opens.
@@ -2906,17 +2984,20 @@ function render() {
         ? t('settings.language_changed', 'Language changed. Anything already open changes the next time it opens.')
         : t('panel.saved', 'Saved.');
       save.disabled = false;
+      regain(keep);
       if (HOOKS.dirty) HOOKS.dirty();
     }, function (error) {
       footer.message.textContent = fill('panel.not_saved', 'Not saved: {reason}',
         {reason: refusal(error)});
       save.disabled = false;
+      regain(keep);
     });
   };
 
   var start = hero.start;
   if (start) {
     start.onclick = function () {
+      var keep = keyboardAt();
       start.disabled = true;
       message.textContent = t('panel.starting', 'Starting...');
       callTool('start_watcher', {}).then(function (result) {
@@ -2954,11 +3035,12 @@ function render() {
         // and builds a fresh span: text written here first would be on a node that is
         // detached before the browser paints it, and the click would look like nothing
         // happened - on exactly the two states that most need explaining.
-        render();
+        redraw(keep);
       }, function (error) {
         message.textContent = fill('panel.start_failed', 'Could not start it: {reason}',
           {reason: refusal(error)});
         start.disabled = false;
+        regain(keep);
       });
     };
   }
@@ -3058,6 +3140,27 @@ function keyboardBack(keep) {
   }
 }
 
+// The page drawn anew because of something the person did, with the keyboard where it was when they did it
+// (`keep`, keyboardAt's answer then: the control has been disabled since, and a browser lets go of one that is) -
+// or on the control they have gone on to meanwhile.
+function redraw(keep) {
+  var now = keyboardAt();
+  var moved = !!now && !!keep && now.id !== keep.id && keep.order.indexOf(now.id) >= 0;
+  render();
+  keyboardBack(keep && !moved ? keep : now);
+}
+
+// The same where nothing was drawn anew: the control that was disabled while its tool was asked can be used again.
+function regain(keep) {
+  if (keep && !keyboardAt()) keyboardBack(keep);
+}
+
+function focusOn(id) {
+  eachNode(document.getElementById('root'), function (node) {
+    if (node.id === id && typeof node.focus === 'function') node.focus({preventScroll: true});
+  });
+}
+
 // What the keyboard can be on: a button, a box, a fold's title, or the drop-down that stands for a select (the
 // select itself is hidden behind it).
 function keyTarget(node) {
@@ -3087,8 +3190,10 @@ function hostChanged(event) {
   var output = parsedOutput(globals.toolOutput);
   if (!DATA) {
     output = output || parsedOutput((HOST || window.autoResumeHost || {}).toolOutput);
-    if (!output || typeof output !== 'object' || Array.isArray(output)) {
+    var refused = REFUSED;
+    if (!handed(output)) {
       applyTheme(document.documentElement, null, THEME_PINNED);
+      if (REFUSED !== refused) render();
       return;
     }
     // Just read, by the tab's own call: a return in the next moments need not ask again.

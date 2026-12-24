@@ -146,6 +146,9 @@ function stored(settings) {
       window.__STORED__ = Object.assign({}, window.__STORED__, args);
       return Promise.resolve({structuredContent: {settings: Object.assign({}, window.__STORED__)}});
     }
+    if (name === 'get_status') {
+      return Promise.resolve({structuredContent: {settings: Object.assign({}, window.__STORED__)}});
+    }
     if (name === 'preview_recovery_message') {
       return Promise.resolve({structuredContent: {preview: {text: 'preview', source: 'standard'}}});
     }
@@ -296,13 +299,7 @@ class ControlKindTests(unittest.TestCase):
           await settle();
           """ + say("{primary: primary, calls: CALLS.filter(function (c) { return c[0] === 'update_settings'; })}"))
         self.assertEqual(observed["primary"], "primary")
-        self.assertEqual(len(observed["calls"]), 1)
-        sent = observed["calls"][0][1]
-        # Everything the panel may write, except the language and the themes it did not change here
-        # (ChangedElsewhereTests says why).
-        self.assertEqual(set(sent), set(mcpserver.settings_schema()["properties"])
-                         - {"theme", "panel_theme", "interface_language"})
-        self.assertEqual(sent["recover_" + reasons.RECOVERABLE[0]], False)
+        self.assertEqual(observed["calls"], [["update_settings", {"recover_" + reasons.RECOVERABLE[0]: False}]])
 
     def test_without_a_host_every_box_is_disabled_and_still_drawn(self):
         observed = run_page("window.autoResumeHost = undefined; HOST = null; render();" + say(
@@ -789,15 +786,7 @@ class ChangedElsewhereTests(unittest.TestCase):
                     " stamp: document.documentElement.getAttribute('data-theme'),"
                     " theme: byId('car-theme').value, language: byId('car-interface_language').value,"
                     " primary: saveButton().className, note: footerNote().textContent}"))
-        self.assertEqual(len(observed["sent"]), 1)
-        sent = observed["sent"][0]
-        self.assertNotIn("theme", sent)
-        self.assertNotIn("panel_theme", sent)
-        self.assertNotIn("interface_language", sent)
-        self.assertEqual(sent["recover_" + reasons.RECOVERABLE[0]], False)
-        # Everything else is still sent whole, as it always was.
-        self.assertEqual(set(sent), set(mcpserver.settings_schema()["properties"])
-                         - {"theme", "panel_theme", "interface_language"})
+        self.assertEqual(observed["sent"], [{"recover_" + reasons.RECOVERABLE[0]: False}])
         self.assertEqual((observed["stored"]["theme"], observed["stored"]["interface_language"]), ("dark", "ko"))
         # The confirmed settings are drawn: the controls say what is stored, so nothing is left
         # looking unsaved and the next save cannot send the old values back either.
@@ -844,13 +833,62 @@ class ChangedElsewhereTests(unittest.TestCase):
         self.assertEqual((observed["stored"]["theme"], observed["stored"]["interface_language"], observed["locale"]),
                          ("light", "de", "de"))
 
+    def test_a_save_does_not_restore_an_untouched_recovery_setting(self):
+        observed = run_page("""
+          var boxes = ROOT_NODE.all(function (n) { return n.className === 'check'; });
+          var first = boxes[0].id.replace('car-', '');
+          var other = boxes[1].id.replace('car-', '');
+          window.__STORED__[other] = !window.__STORED__[other];
+          var kept = window.__STORED__[other];
+          boxes[0].checked = !boxes[0].checked;
+          boxes[0].fire('change');
+          saveButton().onclick();
+          await settle();
+          """ + say("{sent: CALLS.filter(function (c) { return c[0] === 'update_settings'; })[0][1],"
+                    " first: first, other: other, kept: kept, stored: window.__STORED__[other]}"))
+        self.assertEqual(set(observed["sent"]), {observed["first"]})
+        self.assertEqual(observed["kept"], observed["stored"])
+
+    def test_a_save_with_nothing_changed_reads_what_stands_now(self):
+        observed = run_page("""
+          window.__STORED__ = Object.assign({}, window.__STORED__, {observe_only: true});
+          saveButton().onclick();
+          await settle();
+          """ + say("{updates: CALLS.filter(function (c) { return c[0] === 'update_settings'; }),"
+                    " reads: CALLS.filter(function (c) { return c[0] === 'get_status'; }),"
+                    " observe: byId('car-observe_only').checked, note: footerNote().textContent}"))
+        self.assertEqual(observed, {"updates": [], "reads": [["get_status", {}]], "observe": True,
+                                    "note": ENGLISH["panel.saved"]})
+
+    def test_a_choice_made_while_a_save_is_out_stays_unsaved(self):
+        observed = run_page("""
+          var box = ROOT_NODE.all(function (n) { return n.className === 'check'; })[0];
+          var first = box.id.replace('car-', '');
+          box.checked = !box.checked;
+          box.fire('change');
+          saveButton().onclick();
+          var second = byId('car-notify_result');
+          second.checked = false;
+          second.fire('change');
+          await settle();
+          var between = {shows: byId('car-notify_result').checked, primary: saveButton().className};
+          saveButton().onclick();
+          await settle();
+          """ + say("{sent: CALLS.filter(function (c) { return c[0] === 'update_settings'; }).map(function (c) { return c[1]; }),"
+                    " first: first, between: between, draft: DRAFT, primary: saveButton().className}"))
+        self.assertEqual(observed["sent"], [{observed["first"]: False}, {"notify_result": False}])
+        self.assertEqual(observed["between"], {"shows": False, "primary": "primary"})
+        self.assertEqual((observed["draft"], observed["primary"]), ({}, ""))
+
     def test_only_the_language_and_theme_are_left_out_when_unchanged(self):
-        observed = run_javascript(["unedited"], say(
-            "[unedited({theme: 'system', interface_language: 'en', notifications: true, continuation_language: 'en'},"
-            " {theme: 'system', interface_language: 'en', notifications: true, continuation_language: 'en'}),"
-            " unedited({theme: 'dark', interface_language: 'en'}, {theme: 'system', interface_language: 'ko'}),"
-            " unedited({theme: 'system'}, {}), unedited({}, {theme: 'system'}), unedited({theme: 'dark'}, null)]"))
-        self.assertEqual(observed, [["interface_language", "theme"], [], [], [], []])
+        observed = run_javascript(["has", "unedited"], say(
+            "[unedited({theme: 'system', notifications: true, retry_wait_1: '30s'},"
+            " {theme: 'system', notifications: true, retry_wait_1: '30s'}, {}),"
+            " unedited({theme: 'dark', notifications: false}, {theme: 'system', notifications: true}, {theme: 'dark'}),"
+            " unedited({theme: 'system'}, {theme: 'system'}, {theme: 'system'}), unedited({theme: 'dark'}, {}, {theme: 'dark'}),"
+            " unedited({}, {theme: 'system'}, {}), unedited({theme: 'dark'}, null, {theme: 'dark'})]"))
+        self.assertEqual([sorted(names) for names in observed],
+                         [["notifications", "retry_wait_1", "theme"], ["notifications"], ["theme"], [], [], []])
 
 
 # ------------------------------------------------------------------------ pinned to the bottom-right

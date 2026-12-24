@@ -615,6 +615,8 @@ def cmd_setup(args) -> int:
 def cmd_enable(args) -> int:
     home = runtime_home()
     code = _cli_silent(home, ["--quiet", "enable"])
+    if code != EXIT_OK:
+        return code
     # `start_watcher` blocks (up to WATCHER_WAIT, and only while the watcher is alive and unseen) to learn the answer; throwing it away
     # and then printing "Auto resume is on." says the thing is on when nothing is
     # watching. `_cli_silent` also swallows the engine's own warning about this.
@@ -622,13 +624,14 @@ def cmd_enable(args) -> int:
     say("enabled")
     if started not in ("running", "already-running"):
         say("setup_unconfirmed")
-        return code or EXIT_UNCONFIRMED
-    return code
+        return EXIT_UNCONFIRMED
+    return EXIT_OK
 
 
 def cmd_disable(args) -> int:
     code = _cli_silent(runtime_home(), ["--quiet", "disable"])
-    say("disabled")
+    if code == EXIT_OK:
+        say("disabled")
     return code
 
 

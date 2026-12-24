@@ -456,7 +456,8 @@ What each tool returns:
 - from `turn_off_power_action`: whether the power action was on — one sentence and status fields;
 - from `list_pending`: the pending recoveries, with their full 64-character interruption ids,
   conversation UUIDs, states, public codes, reasons, overlays, categories, times and attempt counts
-  (and finished recoveries too when `include_finished` is true); `open_settings` returns those
+  (and up to 200 of the newest, finished ones included, when `include_finished` is true, without
+  those *Clear history* hid); `open_settings` returns those
   together with the status, settings and schema above;
 - from `get_recovery_timeline`: one recovery's whole chain as event codes, reasons, actor, turn
   references, counters, receipts and times, with the interruption ids of that chain and not the
