@@ -12,6 +12,7 @@ import sqlite3
 import stat
 import time
 from typing import Any, Iterator
+from ..domain.longpath import extended
 from .errors import StateFromNewerVersion, StoreError, UpgradePending
 from .columns import NOTICE_SELECT, RECORD_SELECT
 from .schema import MARKED, SCHEMA_VERSION, _TABLES_V4, marked, readable_from
@@ -59,11 +60,12 @@ class SessionMixin:
         # (READABLE_FROM), opened as that, this version's own columns by name, and what that version added passed over.
         self._record_sql = "SELECT * FROM interruptions"
         try:
-            if is_link(self.state_dir) or is_link(self.path):
+            state_text, path_text = extended(self.state_dir), extended(self.path)
+            if is_link(state_text) or is_link(path_text):
                 raise StoreError("State paths must not be symbolic links")
-            self.state_dir.mkdir(parents=True, exist_ok=True)
-            was_present = self.path.exists()
-            self._connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+            os.makedirs(state_text, exist_ok=True)
+            was_present = os.path.exists(path_text)
+            self._connection = sqlite3.connect(path_text, timeout=10, isolation_level=None)
             self._connection.row_factory = sqlite3.Row
             cap_page_cache(self._connection)
             self._connection.execute("PRAGMA trusted_schema=OFF")
@@ -207,10 +209,10 @@ class SessionMixin:
         that have since been cancelled or finished, so it is never a restore path.
         """
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        target = self.state_dir / ("state.v%d-backup-%s.sqlite" % (version, stamp))
-        if target.exists():
+        target = extended(self.state_dir / ("state.v%d-backup-%s.sqlite" % (version, stamp)))
+        if os.path.exists(target):
             return
         try:
-            self._connection.execute("VACUUM INTO ?", (str(target),))
+            self._connection.execute("VACUUM INTO ?", (target,))
         except sqlite3.Error as exc:
             raise StoreError("Cannot take a copy of the state before upgrading it") from exc

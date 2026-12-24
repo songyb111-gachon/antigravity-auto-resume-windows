@@ -129,6 +129,8 @@ ITEM = {_q(name): item for item, names in {
                "power",
                # and the watcher's memory guard, and the status file for other tools.
                "memguard", "statusfile",
+               # and one save of the settings at a time.
+               "savelock",
                # and Show me what happens: the made-up task both surfaces take the demo from.
                "demo",
                # and a value of a person's own beside a drop-down's choices, which the settings coerce with.
@@ -151,7 +153,9 @@ ITEM = {_q(name): item for item, names in {
                 "domain.reason_vocabulary",
                 # v0.6.16-beta.3: why a failed turn was not taken up, as codes (issue #27).
                 "domain.skips",
-                "domain.pools"),
+                "domain.pools",
+                # and a path Windows opens however long it is.
+                "domain.longpath"),
     "scheduler": ("engine.reconcile",),
     "store": ("store", "store.actions", "store.claims", "store.columns", "store.downgrade",
               "store.errors", "store.journal", "store.legacy", "store.migrations", "store.policy",

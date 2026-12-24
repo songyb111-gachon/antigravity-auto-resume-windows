@@ -90,7 +90,7 @@ ENGINE_TO_STORE = {
     "hold_changed",
     # v0.6.19 (issue #50): the usage reading a person's Retry now asked for - which are asked, one taken, and
     # what it read written (a lift only where the reading says available).
-    "usage_checks_asked", "usage_check_taken", "usage_checked",
+    "usage_checks_asked", "usage_check_asked_by", "usage_check_taken", "usage_checked",
     # and the advanced edition's Check now, which opens the next early look at once and is taken by it (EARLY).
     "early_check_asked", "early_check_taken",
     # and a request it could not serve said not checked, and the record a tick's sweep asks why for.

@@ -249,6 +249,8 @@ def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, st
         return "terminal_permission", "verification_required"
     if code in (_GRPC_UNAUTHENTICATED, 401):
         return "terminal_auth", "unauthenticated"
+    if code == _GRPC_PERMISSION_DENIED or (code == 403 and reason in _CAPACITY_REASONS):
+        return "terminal_permission", "permission_denied"
     if reason in _INVALID_REASONS:
         return "terminal_invalid", "not_found"
     if reason in _FAILURE_REASONS:
@@ -266,8 +268,6 @@ def _kind(code: int | None, reason: str | None, metadata: dict) -> tuple[str, st
         return failures.UNKNOWN, "missing_error_code"
     if code == _GRPC_CANCELED:
         return "terminal_user", "canceled"
-    if code == _GRPC_PERMISSION_DENIED:
-        return "terminal_permission", "permission_denied"
     if code in _NOT_FOUND_CODES:
         return "terminal_invalid", "not_found"
     if code in _INVALID_CODES:

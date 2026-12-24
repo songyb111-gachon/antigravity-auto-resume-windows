@@ -226,7 +226,8 @@ class App(WatchLoop, PlugNotices):
         setting edited by hand, or saved while an older watcher held the state, included. A write
         that fails changes nothing that is sent: the engine still refuses on the setting alone."""
         try:
-            engine.store.set_observe_only(bool(self.settings.get("observe_only")))
+            policy.observed(self.paths.settings_file, lambda values: managed.clamp(values, self.managed),
+                            self.settings, engine.store.set_observe_only)
         except Exception:
             self._record_failure("observe-only switch")
 

@@ -69,6 +69,16 @@ def _local(day, minute, *, mktime):
     return float(mktime((year, month, date, minute // 60, minute % 60, 0, 0, 0, -1)))
 
 
+def _reads_until(now, today, end, tomorrow, ends, *, localtime):
+    """The first moment after `now` the clock reads minute `end`, today or `tomorrow` - or `ends`,
+    what mktime makes of it, where the clock is changed before then (or never reads it)."""
+    read = today.tm_hour * 3600 + today.tm_min * 60 + today.tm_sec
+    ahead = end * 60 + (86400 if tomorrow else 0) - read
+    straight = math.floor(now) + ahead
+    then = localtime(straight)
+    return float(straight) if then.tm_hour * 60 + then.tm_min == end or ends <= now else ends
+
+
 def quiet_until(now, values, *, localtime=time.localtime, mktime=time.mktime):
     """The end of the quiet hours `now` falls in, or None when it falls in none (or they are off).
 
@@ -84,10 +94,15 @@ def quiet_until(now, values, *, localtime=time.localtime, mktime=time.mktime):
         # The weekday of that date, asked at noon, where no change of the clock ever falls.
         if localtime(_local(day, 12 * 60, mktime=mktime)).tm_wday not in weekdays:
             continue
+        past_midnight = end <= start
+        read = today.tm_hour * 60 + today.tm_min
+        reads = (start <= read and (past_midnight or read < end)) if back == 0 else (past_midnight and read < end)
         begins = _local(day, start, mktime=mktime)
-        ends = _local((day[0], day[1], day[2] + (0 if end > start else 1)), end, mktime=mktime)
+        ends = _local((day[0], day[1], day[2] + int(past_midnight)), end, mktime=mktime)
         if begins <= now < ends:
             return ends
+        if reads:
+            return _reads_until(now, today, end, past_midnight and back == 0, ends, localtime=localtime)
     return None
 
 

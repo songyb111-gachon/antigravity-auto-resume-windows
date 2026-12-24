@@ -12,7 +12,7 @@ from __future__ import annotations
 from .. import quiet
 from ..domain import ids
 from ..machine import IN_FLIGHT, OBSERVING, TERMINAL, WAITING, own_postponement
-from .validate import _timestamp, _uuid
+from .validate import _asked_at, _timestamp, _uuid
 
 
 # v0.6.19 (issue #50; A12 amended by the owner on 2026-10-24): a person's Retry now on a recovery that waits for a usage
@@ -197,26 +197,31 @@ class ScheduleMixin:
             if not ids.is_interruption_id(entry.name) or entry.is_symlink():
                 continue
             try:
-                found[entry.name] = float(entry.read_text(encoding="ascii").split()[0])
-            except (OSError, ValueError, IndexError):
+                found[entry.name] = _asked_at(entry.read_text(encoding="ascii"))
+            except (OSError, ValueError):
                 found[entry.name] = 0.0
         return found
 
     def usage_not_checked(self, interruption_id: str, now: float, why: str) -> None:
-        """A request the watcher could not serve at its look, taken and journalled as USAGE_CHECKED with flag 2 and why
-        (NOT_CHECKED, by its index) - and USAGE_RESCAN_FLAG where a Rescan asked it: nothing about the record changes."""
+        """A request the watcher could not serve at its look, journalled as USAGE_CHECKED with flag 2 and why (NOT_CHECKED,
+        by its index) - and USAGE_RESCAN_FLAG where a Rescan asked it - and then taken: nothing about the record changes."""
         _timestamp(now, "now")
-        source = self.usage_check_taken(interruption_id)
+        asked, source = self.usage_checks_asked(now).get(interruption_id), self.usage_check_asked_by(interruption_id)
         with self._transaction() as connection:
             row = self._row(connection, interruption_id)
             if row is not None:
                 self._event(connection, now, "usage_checked", record=row, from_state=row["state"], to_state=row["state"],
                             actor="engine", flags=2 | (USAGE_RESCAN_FLAG if source == USAGE_BY_RESCAN else 0),
                             value=NOT_CHECKED.index(why if why in NOT_CHECKED else "held"))
+        self.usage_check_taken(interruption_id, asked)
 
-    def usage_check_taken(self, interruption_id: str):
-        """The request for this record taken: whatever its reading says, it is asked once. Who asked it (USAGE_BY_RETRY
-        or USAGE_BY_RESCAN), or None where none stood."""
+    def usage_check_asked_by(self, interruption_id: str):
+        """Who made the request that stands (USAGE_BY_RETRY or USAGE_BY_RESCAN), or None. It stays."""
+        return self.usage_check_taken(interruption_id, take=False)
+
+    def usage_check_taken(self, interruption_id: str, asked=None, *, take=True):
+        """The request for this record taken, once its answer is written - only the one made at `asked`, where that is given:
+        a newer one, made while usage was read, stands for the next look. Who asked it, as usage_check_asked_by."""
         if not ids.is_interruption_id(interruption_id):
             return None
         try:
@@ -224,13 +229,14 @@ class ScheduleMixin:
             if not entry.is_file() or entry.is_symlink():
                 return None
             try:
-                words = entry.read_text(encoding="ascii").split()
+                said = entry.read_text(encoding="ascii")
             except (OSError, ValueError):
-                words = []
-            entry.unlink(missing_ok=True)
+                said = ""
+            if take and asked in (None, _asked_at(said)):
+                entry.unlink(missing_ok=True)
         except OSError:
             return None
-        return USAGE_BY_RESCAN if words[1:2] == [USAGE_BY_RESCAN] else USAGE_BY_RETRY
+        return USAGE_BY_RESCAN if said.split()[1:2] == [USAGE_BY_RESCAN] else USAGE_BY_RETRY
 
     def ask_early_check(self, now: float) -> bool:
         """The advanced edition's probe a person's Retry now or Rescan asks for (EARLY_CHECK): the next early look at the records that wait for a usage reset

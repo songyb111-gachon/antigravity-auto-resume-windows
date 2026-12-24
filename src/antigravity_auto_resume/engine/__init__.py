@@ -135,7 +135,8 @@ class Engine(OptionsMixin, AnnounceMixin, FreshnessMixin, LiveQuotaMixin, Detect
             # this thread, unless the plug answers 2 to 8. Every claim and look stays here; a worker only waits for
             # a receipt, and every one is joined and settled before the tick goes on (engine/launches.py).
             workers = self._workers(due)
-            with LaunchPool(workers, self.open_store, self._settle_launch) if workers > 1 else nullcontext() as pool:
+            with (LaunchPool(workers, self.open_store, self._settle_launch, guard=self._guarded_launch)
+                  if workers > 1 else nullcontext()) as pool:
                 self._pool = pool
                 try:
                     for row in due:

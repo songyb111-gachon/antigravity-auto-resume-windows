@@ -92,6 +92,7 @@ class WatcherMixin:
                  _bytes(memory_peak), WatcherEnd.RUNNING.value, _sign_in(sign_in), booted, homes_text(homes)))
             if reading is not None:
                 connection.execute("UPDATE watcher_status SET usage_at=?, usage=? WHERE singleton=1", reading)
+            self._prune(connection, now)                  # D4's 90 days, also while nothing happens
 
     def watcher_ended(self, now: float, end: str) -> bool:
         """A watcher that stops on purpose says how (v0.6.11): CLEAN, or MEMORY_GUARD. Written over the

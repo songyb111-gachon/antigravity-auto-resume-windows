@@ -260,7 +260,7 @@ class IdleUpdateCheck:
             if self._running:
                 return False
         last = self._scoped.stamped(OptionKey.LAST_CHECK)
-        if type(last) is int and 0 <= now - last < WEEK:
+        if type(last) is int and abs(now - last) < WEEK:
             return False
         if self._busy(view):
             return False

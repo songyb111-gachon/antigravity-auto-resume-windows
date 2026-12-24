@@ -146,6 +146,8 @@ def classify(error_info, message=None) -> str:
     if isinstance(tag, str):
         category = CODES.get(tag)
         if category is not None:
+            if category in TRANSIENT and status in (401, 403):
+                return "terminal_auth"
             return category
         # A variant that carries a status but is not in CODES is still classifiable
         # from the status itself; anything else stays unknown.

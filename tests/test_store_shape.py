@@ -61,7 +61,7 @@ METHODS = {
     "rescan_apply",
     # v0.6.19 (issue #50): the usage reading a person's Retry now asks for, asked, taken, written and shown -
     # store/schedule.py (asked as a file, beside the database, so no schema changes) and store/journal.py.
-    "_usage_checks", "ask_usage_check", "usage_checks_asked", "usage_check_taken", "usage_checked",
+    "_usage_checks", "ask_usage_check", "usage_checks_asked", "usage_check_asked_by", "usage_check_taken", "usage_checked",
     "usage_checks_shown",
     # and the advanced edition's Check now (early_reset), asked, standing and taken - store/schedule.py.
     "ask_early_check", "early_check_asked", "early_check_taken",

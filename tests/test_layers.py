@@ -73,7 +73,9 @@ LAYER = {_q(name): layer for layer, names in {
                # v0.6.16-beta.3: why a failed turn was not taken up, as codes (issue #27).
                "domain.skips",
                # Antigravity 2.0: independent Gemini vs Claude/GPT quota pools, pure.
-               "domain.pools"),
+               "domain.pools",
+               # and a path Windows opens however long it is.
+               "domain.longpath"),
     "policy": ("", "settings", "settings_schema", "continuation", "l10n", "messages", "interface", "config", "logbook",
                # v0.6.11: which edition this is, found by looking beside the package; and quiet
                # hours and a postponement's times, on the local clock.
@@ -89,6 +91,8 @@ LAYER = {_q(name): layer for layer, names in {
                "power",
                # and the watcher's memory guard, and the status file for other tools.
                "memguard", "statusfile",
+               # and one save of the settings at a time.
+               "savelock",
                # and Show me what happens: made-up rows and a made-up task, reading no state.
                "demo",
                # and a value of a person's own beside a drop-down's choices, Custom... and Unlimited.

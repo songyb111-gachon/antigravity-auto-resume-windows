@@ -150,12 +150,12 @@ class DispatchMixin:
         if self.store.recent_claim_count(row["thread_id"], now - 86400) >= per_day:
             # Defer until the oldest claim rolls out of the 24h window rather than
             # permanently abandoning a still-valid interruption. Bounded to N/day per thread.
-            vector["attempt_budget"] = machine.gate(machine.WAIT, "daily_submission_cap")
+            vector["attempt_budget"] = self._paced(row, now - 86400, per_day, "daily_submission_cap")
             self._wait(row, "waiting_retry", "daily_submission_cap",
                        max(60, min(recent) + 86400 - now + 5), vector)
             return
         if recent and now - max(recent) < cooldown and not forced:
-            vector["attempt_budget"] = machine.gate(machine.WAIT, "thread_submission_cooldown")
+            vector["attempt_budget"] = self._paced(row, now - cooldown, 1, "thread_submission_cooldown")
             self._wait(row, "waiting_retry", "thread_submission_cooldown", cooldown, vector)
             return
         if self._plugged("attempt_budget", row, vector) or self._offline(row, vector, now):  # v0.6.11
@@ -220,9 +220,11 @@ class DispatchMixin:
                     if not resend and not self._parked(current, vector):
                         self.transition(current, "waiting_for_loaded_thread", "loaded_recheck_failed", delay=60)
                     return
-                if self.usage_for(current, relaxed, forced).get("available") is not True:
+                usage = self.usage_for(current, relaxed, forced)
+                if usage.get("available") is not True:
                     if not resend and not self._parked(current, vector):
-                        self.transition(current, "waiting_for_usage", "usage_recheck_failed", delay=900)
+                        self.transition(current, "waiting_for_usage", "usage_recheck_failed", delay=900,
+                                        **self._later_reset(current, usage))
                     return
                 if route is not None and route not in _QUEUED and not route.words:
                     self._resume_unloaded(current, vector, limits, route, app, relaxed=relaxed, forced=forced)
@@ -317,14 +319,12 @@ class DispatchMixin:
                 # guard judged), not the plug's dict; with no marker (P15) its client id goes instead (delivery.py).
                 words, carrying = ((message, {"client_id": client}) if client is not None
                                    else (message + "\n\n" + claim["marker"], {}))
-                thread, launch_guard = claim["thread_id"], self.store.submission_guard(key)
+                thread, launch_guard = claim["thread_id"], self._guarded_launch(self.store.submission_guard(key))
                 if not self.primary_home:
                     carrying["recovery_claim"] = claim
-                    launch_guard = self.store.submission_guard(key, ledger=self.plug, carried={Point.SESSIONS},
-                                                               home_held=self.home_lock)
-                    carrying["start_guard"] = self.store.submission_guard(key, ledger=self.plug,
-                                                                         carried={Point.SESSIONS},
-                                                                         home_held=self.home_lock)
+                    extra = dict(ledger=self.plug, carried={Point.SESSIONS}, home_held=self.home_lock)
+                    launch_guard = self._guarded_launch(self.store.submission_guard(key, **extra))
+                    carrying["start_guard"] = self._guarded_launch(self.store.submission_guard(key, **extra))
             if sender is self.backend and getattr(sender, "binds_app_identity", False) is True:  # relay: checked app
                 carrying["app_identity"] = app
             if self._launched(current, sender.send, thread, words, current.get("interruption_id"), carrying):

@@ -172,7 +172,18 @@ def chain_span(record) -> float:
 # (a retry's wait, a usage reset) and the engine's floor for one conversation (A20).
 _PACING = frozenset({("schedule", "not_due"), ("schedule", "waiting_reset"),
                      ("attempt_budget", "daily_submission_cap"),
-                     ("attempt_budget", "thread_submission_cooldown")})
+                     ("attempt_budget", "thread_submission_cooldown"),
+                     ("attempt_budget", "not_due")})
+
+
+def paced(claimed, since: float, said: float, reason: str) -> str:
+    """The word for a wait of the conversation's day or spacing (`reason`), whose sentence says that
+    continuations went to it: only where as many as it says (`said`: one, or the day's number) did,
+    after `since`. A launch that did not start or was taken back still counts for the wait, and says
+    only that the next check has not come."""
+    went = sum(1 for row in claimed
+               if type(row.get("submitted_at")) in (int, float) and row["submitted_at"] > since)
+    return reason if went >= said else "not_due"
 
 
 def waited_aside(vector) -> bool:

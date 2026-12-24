@@ -34,7 +34,7 @@ from .domain.gates import (BLOCK, FORCEABLE, GATE_REASONS, GATE_RESULTS, GATES, 
                            SEND_NOW, SESSION, UNKNOWN, WAIT, birth_stop, counted_from, decode_gates,
                            encode_gates, first_refusal, gate, gate_budgets, gate_consent,
                            gate_schedule, gate_submission_safe, inherited, over_ceiling,
-                           own_budget_only, resend_candidate, waited_aside, was_resent,
+                           own_budget_only, paced, resend_candidate, waited_aside, was_resent,
                            would_send_at)
 from .domain.public import (ACTORS, EVENT_CODES, FLAG_AFTER_USER_WORK, FLAG_LEGACY,
                             FLAG_USER_JOINED, FLAG_WITHDRAW_DELETED, HOLDS, HOME_STATES, IMPORTANCE_TIERS,
@@ -67,6 +67,6 @@ __all__ = ["ACTORS", "BLOCK", "CLAIMED", "EPOCH_CODEX", "EPOCH_STORE", "EPOCH_US
            "gate_consent", "gate_schedule", "gate_submission_safe", "hold_for_tier", "inherited", "is_interruption_id",
            "is_uuid",
            "may_be_queued", "newest_usage",
-           "over_ceiling", "overlays", "own_budget_only", "own_postponement",
+           "over_ceiling", "overlays", "own_budget_only", "own_postponement", "paced",
            "plain_move_allowed", "public_code", "public_reason", "reason_code", "resend_candidate",
            "still_followed", "turn_status", "waited_aside", "waiting_state", "was_resent", "would_send_at"]

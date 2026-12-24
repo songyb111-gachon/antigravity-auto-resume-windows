@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import re
@@ -34,6 +35,29 @@ def format_local(timestamp) -> str:
     return moment.strftime("%Y-%m-%d %H:%M:%S") + " " + offset[:3] + ":" + offset[3:]
 
 
+class _PreservingRotatingHandler(RotatingFileHandler):
+    def doRollover(self):
+        if self.stream:
+            self.stream.close()
+            self.stream = None
+        if self.backupCount > 0:
+            try:
+                free = next((index for index in range(1, self.backupCount + 1)
+                             if not os.path.exists(self.baseFilename + "." + str(index))), None)
+                if free is None:
+                    free = self.backupCount
+                    os.remove(self.baseFilename + "." + str(free))
+                for index in range(free - 1, -1, -1):
+                    source = self.baseFilename + ("." + str(index) if index else "")
+                    if os.path.exists(source):
+                        os.rename(source, self.baseFilename + "." + str(index + 1))
+            except OSError:
+                # A held file stops the move; the next rollover fills the gap without losing another backup.
+                pass
+        if not self.delay:
+            self.stream = self._open()
+
+
 def setup_logging(log_file: Path, *, console: bool = False, level: int = logging.INFO, mark: str = "") -> logging.Logger:
     """The watcher's log. `mark` (v0.6.26) begins every line a process other than the watcher writes through it - a
     health check's engine lines are not the watcher looking for its engine again."""
@@ -46,7 +70,7 @@ def setup_logging(log_file: Path, *, console: bool = False, level: int = logging
     log_file = Path(log_file)
     log_file.parent.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter("[%(asctime)s] " + mark.replace("%", "%%") + "%(message)s", "%Y-%m-%d %H:%M:%S")
-    file_handler = RotatingFileHandler(log_file, maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT, encoding="utf-8")
+    file_handler = _PreservingRotatingHandler(log_file, maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT, encoding="utf-8")
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
     if console and sys.stderr is not None:

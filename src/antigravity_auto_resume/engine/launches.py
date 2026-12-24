@@ -60,9 +60,9 @@ class LaunchPool:
     `take` a slot before a claim, `launch` the send through it, and every launch is joined and settled - by
     `settle(context, response)`, in claim order - before the `with` ends."""
 
-    def __init__(self, workers, open_store, settle, *, clock=time.monotonic, sleep=time.sleep):
+    def __init__(self, workers, open_store, settle, *, clock=time.monotonic, sleep=time.sleep, guard=None):
         self.workers = workers
-        self._open_store, self._settle = open_store, settle
+        self._open_store, self._settle, self._guard = open_store, settle, guard
         self._clock, self._sleep = clock, sleep
         self._launches = []                  # in claim order, settled from the front
         self._last_start = None
@@ -120,7 +120,10 @@ class LaunchPool:
             return
         try:
             try:
-                response = call(thread, words, launch_guard=store.submission_guard(key), **carrying)
+                guard = store.submission_guard(key)
+                if self._guard is not None:
+                    guard = self._guard(guard)
+                response = call(thread, words, launch_guard=guard, **carrying)
             except Exception:
                 response = {"outcome": "unknown"}
             launch.response = response if isinstance(response, dict) else {"outcome": "unknown"}

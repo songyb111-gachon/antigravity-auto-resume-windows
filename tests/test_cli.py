@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import io
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 from pathlib import Path
 import shutil
@@ -271,8 +272,8 @@ class CliTests(unittest.TestCase):
         code, out, _ = self.cli("logs", "-n", "5")
         self.assertEqual(code, 0)
         self.assertIn("kill switch", out)
-        handler_types = {type(h).__name__ for h in logging.getLogger(logbook.LOGGER_NAME).handlers}
-        self.assertIn("RotatingFileHandler", handler_types)
+        self.assertTrue(any(isinstance(h, RotatingFileHandler)
+                            for h in logging.getLogger(logbook.LOGGER_NAME).handlers))
 
     def test_run_once_with_the_relay_off_fails_closed(self):
         from antigravity_auto_resume.antigravity import relay

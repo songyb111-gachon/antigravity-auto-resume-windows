@@ -240,6 +240,22 @@ class OnTests(CheckCase):
         self.assertEqual(len(self.checks), 2, "a week on, the next one")
         self.assertEqual(self.notices(), [])
 
+    def test_clock_set_back_blocks_within_a_week_and_runs_past_a_week(self):
+        self.on()
+        self.answer = CURRENT
+        self.look()
+        self.assertEqual(len(self.checks), 1)
+        stamped = self.rt.state.stamped(CAP, OptionKey.LAST_CHECK)
+        for delta, expected in ((-60, 1), (-(6 * 86400), 1), (6 * 86400, 1), (-updatecheck.WEEK, 2), (-(90 * 86400), 3)):
+            with self.subTest(delta=delta):
+                self.rt.state.stamp(CAP, OptionKey.LAST_CHECK, stamped)
+                self.now = stamped + delta
+                self.code._looked = None
+                answer = self.rt.tick(self.view)
+                if answer is not DEFER:
+                    answer.run(lambda: None)
+                self.assertEqual(len(self.checks), expected)
+
     def test_never_while_a_recovery_waits_or_runs(self):
         self.on()
         for state in ("waiting_reset", "waiting_retry", "submitting", "queued", "turn_started"):

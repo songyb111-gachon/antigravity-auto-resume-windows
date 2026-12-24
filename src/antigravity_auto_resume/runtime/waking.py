@@ -30,14 +30,27 @@ class Waking:
     def __init__(self, *, signal, log, port=windows, clock=time.time):
         self._port, self._signal, self._log, self._clock = port, signal, log, clock
         self._woke = threading.Event()
+        self._wake_lock = threading.Lock()
         self._listener = None
-        # (wall clock, time awake) at the last look, while listening; None otherwise.
+        # (wall clock, (elapsed, awake)) at the last look, while listening; None otherwise.
         self._reading = None
+        # (elapsed, awake) recorded by the first wake callback of the current sleep, if any.
+        self._woken_at = None
         # Since when this PC is asked to stay awake, while it is; when this stretch of waiting began;
         # and whether its hours are up.
         self.awake_since = None
         self._stretch = None
         self._spent = False
+
+    def _counts(self, wall=None):
+        """(elapsed, awake) seconds from the port: monotonic interrupt counters when offered, else (wall, awake)."""
+        read = getattr(self._port, "counts", None)
+        if callable(read):
+            return read()
+        awake = self._port.awake_seconds()
+        if awake is None:
+            return None
+        return (self._clock() if wall is None else wall), awake
 
     # ---------------------------------------------------------------- before a tick
     def before(self, engine, values) -> float:
@@ -50,16 +63,34 @@ class Waking:
         self._listen()
         if engine is None:
             return 0.0
-        awake = self._port.awake_seconds()
-        now = (self._clock(), awake) if awake is not None else None
-        woke = self._woke.is_set()
-        slept = power.asleep(self._reading, now) if self._reading is not None and now is not None else 0.0
+        # Consume any wake that arrived before we read the clocks, so one arriving during after_sleep stays pending.
+        with self._wake_lock:
+            woke = self._woke.is_set()
+            self._woke.clear()
+            woken, self._woken_at = self._woken_at, None
+        wall = self._clock()
+        counts = self._counts(wall)
+        now = (wall, counts) if counts is not None else None
+        slept = power.asleep(self._reading[1], now[1]) if self._reading is not None and now is not None else 0.0
         if slept or woke:
             if slept:
                 self._log("this PC slept for about %d minutes; looking again at everything that waits"
                           % int(slept // 60))
-            engine.after_sleep(self._reading[0] if self._reading is not None else self._clock(), slept)
-        self._woke.clear()
+            if (now is not None and woken is not None
+                    and abs((now[1][0] - now[1][1]) - (woken[0] - woken[1])) < 1.0):
+                woke_at = wall - max(0.0, now[1][1] - woken[1])
+            else:
+                woke_at = wall
+            since = self._reading[0] if self._reading is not None else wall
+            try:
+                engine.after_sleep(since, slept, woke_at)
+            except Exception:
+                with self._wake_lock:
+                    if woke:
+                        self._woke.set()
+                    if woken is not None and self._woken_at is None:
+                        self._woken_at = woken
+                raise
         self._reading = now
         return slept
 
@@ -71,7 +102,12 @@ class Waking:
 
     def _heard(self) -> None:
         """This PC woke: on a thread of Windows' own, so a flag and the wake event, and nothing else."""
-        self._woke.set()
+        counts = self._counts()
+        with self._wake_lock:
+            self._woke.set()
+            if counts is not None and (self._woken_at is None
+                                       or (counts[0] - counts[1]) - (self._woken_at[0] - self._woken_at[1]) >= 1.0):
+                self._woken_at = counts
         try:
             self._signal()
         except Exception:
@@ -82,7 +118,9 @@ class Waking:
         if listener is not None:
             listener.stop()
         self._reading = None
-        self._woke.clear()
+        with self._wake_lock:
+            self._woke.clear()
+            self._woken_at = None
 
     # ----------------------------------------------------------------- after a tick
     def after(self, store, values, *, ok: bool, paused: bool):

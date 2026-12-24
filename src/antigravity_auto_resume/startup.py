@@ -293,10 +293,22 @@ def protocol_value() -> str | None:
     return value if kind == winreg.REG_SZ and isinstance(value, str) else None
 
 
+def _protocol_marked() -> bool:
+    winreg = _winreg()
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, PROTOCOL_KEY, 0, winreg.KEY_READ) as key:
+            label, label_kind = winreg.QueryValueEx(key, "")
+            marker, marker_kind = winreg.QueryValueEx(key, "URL Protocol")
+    except OSError:
+        return False
+    return (label_kind == winreg.REG_SZ and label == "URL:Antigravity Auto Resume"
+            and marker_kind == winreg.REG_SZ and marker == "")
+
+
 def install_protocol(command: str) -> bool:
     """Register the per-user URL protocol. Idempotent; needs no administrator rights."""
     winreg = _winreg()
-    if protocol_value() == command:
+    if protocol_value() == command and _protocol_marked():
         return False
     try:
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, PROTOCOL_KEY, 0, winreg.KEY_SET_VALUE) as key:

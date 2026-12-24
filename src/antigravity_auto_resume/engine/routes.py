@@ -158,7 +158,7 @@ class RoutesMixin:
             # while the route's session started, resumed and listed - seconds each - stops it here, before anything
             # changes in Codex, as the guard stops a send or a channel's add.
             try:
-                with self.store.submission_guard(key) as permitted:
+                with self._guarded_launch(self.store.submission_guard(key)) as permitted:
                     if permitted is not True:
                         refused.append(True)
                         return False
@@ -177,7 +177,7 @@ class RoutesMixin:
                   {"words": "" if silent else message + "\n\n" + claim["marker"],
                    "client_id": ids.continuation_client_id(key)})
         try:
-            response = route.resume(thread_id, launch_guard=self.store.submission_guard(key),
+            response = route.resume(thread_id, launch_guard=self._guarded_launch(self.store.submission_guard(key)),
                                     still_unloaded=still_unloaded, **handed)
         except Exception:
             response = {"outcome": "unknown"}
