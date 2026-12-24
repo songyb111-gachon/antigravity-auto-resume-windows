@@ -213,15 +213,15 @@ class ShapeTests(ChannelCase):
             def read(inner, capability, name):
                 if name == "webhook_token":
                     inner.kept["webhook_url"] = "https://second.example/b"
-                    inner.kept["webhook_token"] = "second-token"
+                    inner.kept["webhook_token"] = "<second>"
                 return super().read(capability, name)
 
-        secrets = Racing(webhook_url="https://first.example/a", webhook_token="first-token")
+        secrets = Racing(webhook_url="https://first.example/a", webhook_token="<first>")
         opener = Opener()
         channels.send("webhook", self.row(), secrets, opener=opener)
         request, _ = opener.requests[0]
         self.assertEqual(request.full_url, "https://second.example/b")
-        self.assertEqual(request.get_header("Authorization"), "Bearer second-token")
+        self.assertEqual(request.get_header("Authorization"), "Bearer <second>")
 
 
 class DrainCase(ChannelCase):

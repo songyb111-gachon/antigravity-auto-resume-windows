@@ -291,6 +291,13 @@ KNOWN_DRIFT = {
     # have no running watcher.
     ("gui/DashboardData.cs", "ApplySnapshot", "watcher", "memory_now"):
         "carried only while a watcher runs and its process can be read; tests/test_memory_now.py pins the key and the row",
+    # The panel's own state, and why it came without its list of what waits (mcp/server.py `_snapshot`).
+    ("panel", "changeThread", "DATA", "pending_error"):
+        "carried only when the list of waiting recoveries cannot be read; tests/test_mcp.py pins the shape",
+    ("panel", "unreadPending", "DATA", "pending_error"):
+        "carried only when the list of waiting recoveries cannot be read; tests/test_mcp.py pins the shape",
+    ("panel", "unreadPending", "DATA", "pending_error_code"):
+        "carried only when the list of waiting recoveries cannot be read; tests/test_mcp.py pins the shape",
 }
 
 # The typed contracts (control/wire.py, v0.6.10-alpha), by the receiver they type. Every name a

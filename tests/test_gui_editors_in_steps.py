@@ -41,9 +41,12 @@ class SourceTests(unittest.TestCase):
         # By its declaration: member_body takes `else BuildEditorsLater();` for one.
         later = guiscan._block(page, page.index("private void BuildEditorsLater()"))
         self.assertIn("if (!IsDisposed && left && (IdleStepWaits() || BuildEditorsStep())) return;", later)
-        self.assertLess(later.index("BuildEditorsStep()"), later.index("Application.Idle -= idle;"))
-        self.assertLess(later.index("Application.Idle -= idle;"), later.index("buildQueued = false;"),
+        # The last step ends the turns, as a window that closes before it does (StopIdleTurns).
+        self.assertLess(later.index("BuildEditorsStep()"), later.index("stopBuildingEditors();"))
+        ending = guiscan._block(later, later.index("stopBuildingEditors = delegate"))
+        self.assertLess(ending.index("Application.Idle -= idle;"), ending.index("buildQueued = false;"),
                         "set until the last step, so what waits for the editors waits for all of them")
+        self.assertEqual(later.count("buildQueued = false;"), 1)
         self.assertIn("while (BuildEditorsStep()) { }", guiscan.member_body("SettingsForm", "BuildPendingEditors"))
         step = guiscan.member_body("SettingsForm", "BuildEditorsStep")
         self.assertIn("if (pendingSchema != null) editorSteps = EditorSteps(pendingSchema, pendingSettings);", step)
