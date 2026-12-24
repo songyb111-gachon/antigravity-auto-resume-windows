@@ -83,7 +83,7 @@ class HeldFileKeepsTheRetryTests(unittest.TestCase):
         source += ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome 'app'\n"
                    "$RunDir = Join-Path $OwnedHome 'runtime'\n$Python = Join-Path $RunDir 'python.exe'\n"
                    "$interpreter = $Python\n$verifier = Join-Path $AppDir mock.py\n$script:Failed = $false\n$Purge = $false\n"
-                   "$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n" % ps_literal(self.home))
+                   "$finishing = $false\n$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n" % ps_literal(self.home))
         branch = block("# ----------------------------------------------------------------------- uninstall",
                        "# -------------------------------------------------------------------------- install")
         source += "if ($true) {\n" + branch[branch.index("    Step 'Removing the Antigravity plugin'"):]
@@ -129,8 +129,9 @@ class RefusalWaitsForThePayloadTests(unittest.TestCase):
 
     def head(self) -> subprocess.CompletedProcess:
         start = "if ($Uninstall) {"
-        head = block(start, "    $verify = & $interpreter")
-        source = (STRICT + VOICE + "$Uninstall = $true\n$InstallHome = %s\n$AppDir = Join-Path $InstallHome 'app'\n"
+        head = block(start, "    if ($finishing) { $verify =")
+        source = (STRICT + VOICE + block("function Quote-Argument", "function Invoke-Setup") + "\n"
+                  "$Uninstall = $true\n$InstallHome = %s\n$AppDir = Join-Path $InstallHome 'app'\n"
                   "$RunDir = Join-Path $InstallHome 'runtime'\n$Python = Join-Path $RunDir 'python.exe'\n"
                   "$Payload = %s\n" % (ps_literal(self.home), ps_literal(self.payload)) +
                   head + "    Write-Host ('asks ' + $interpreter)\n    exit 0\n}\n")

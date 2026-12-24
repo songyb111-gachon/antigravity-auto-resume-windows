@@ -109,14 +109,32 @@ namespace AntigravityAutoResumeSetup
                                               string from)
         {
             string mode = InstallerFlow.Has(arguments, "-Uninstall") ? InstallerFlow.Uninstall : InstallerFlow.Install;
+            // Same record as Get-PendingInstall. An older installer replaces the tagged
+            // app tree, so its installation takes precedence over a stale record.
+            const string pending = ".antigravity-auto-resume-installing";
+            string app = Path.Combine(home ?? "", "app");
+            string record = string.IsNullOrEmpty(home) ? null : Read(Path.Combine(home, pending));
+            string[] fields = (record ?? "").TrimEnd('\r', '\n').Split(' ');
+            bool interrupted = mode == InstallerFlow.Install && fields.Length == 4 &&
+                (File.Exists(Path.Combine(app, pending)) ||
+                 !File.Exists(Path.Combine(app, @"plugin\plugin.json")));
+            if (interrupted)
+            {
+                installed = fields[0] == "first" || fields[0] == "first-advanced" ? null : fields[0];
+                from = fields[3];
+            }
             var flow = new InstallerFlow(mode, home, edition, installed, version);
             flow.StartAtSignIn = !InstallerFlow.Has(arguments, "-SkipStartup") && InstallerFlow.SignInLeftAt(home) != false;
+            if (interrupted && installed == null)
+            {
+                flow.StartAtSignIn = fields[2] == "on" && !InstallerFlow.Has(arguments, "-SkipStartup");
+            }
             flow.ChangeEdition = InstallerFlow.Has(arguments, "-AllowEditionChange");
             flow.Purge = InstallerFlow.Has(arguments, "-Purge");
             flow.From = from ?? "";
             // A setup program unpacks its archive first, whatever it then runs (v0.6.24-beta.3: the step list's first step).
             flow.Unpacks = true;
-            flow.Maintaining = mode == InstallerFlow.Install && flow.Upgrade && !flow.EditionChange &&
+            flow.Maintaining = !interrupted && mode == InstallerFlow.Install && flow.Upgrade && !flow.EditionChange &&
                                flow.From.Length > 0 && flow.From == flow.Version;
             return flow;
         }

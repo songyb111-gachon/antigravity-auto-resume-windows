@@ -88,7 +88,10 @@ class WatcherStartedAgainTests(unittest.TestCase):
         (payload / "runtime").mkdir(parents=True)
         return ("$Payload = %s\n$script:WatcherStoppedForUpdate = $%s\n"
                 "$script:DashboardsAskedAt = $null\n$script:DashboardsReopened = $false\n"
-                "$script:DashboardsFallback = @()\n"
+                "$script:DashboardsFallback = @()\n$script:PutBackWhole = $false\n$script:WatcherLeftStopped = $false\n"
+                "$upgrade = $true\n$pending = $null\n"
+                "$pendingPath = Join-Path $OwnedHome '.antigravity-auto-resume-installing'\n"
+                "$installTag = Join-Path $AppDir '.antigravity-auto-resume-installing'\n"
                 "try {\n$pairs = @(@{ src = 'app'; dst = $AppDir }, @{ src = 'runtime'; dst = $RunDir })\n"
                 % (ps_literal(payload), "true" if stopped else "false") +
                 block("    $stamp = Get-Date -Format 'yyyyMMddHHmmss'", "    # Both trees are in place") +

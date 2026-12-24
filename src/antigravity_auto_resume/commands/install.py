@@ -96,27 +96,35 @@ def make_desktop_shortcut(paths) -> None:
     shortcut.install_desktop(paths.home, **opens)
 
 
-def _edition_changed(app, previous: Edition) -> None:
-    """The installer has replaced an installation of edition `previous` with this one.
+def tell_edition_changed(paths, previous: Edition) -> tuple[Edition, bool]:
+    """Tell the new edition's plug that it replaces `previous`: returns `(edition, changed)`.
 
     Only the new edition knows what that means for it - entering the advanced edition turns
     every capability off, whatever an earlier advanced installation had left on - so its plug
     is told, once, here. The standard edition's plug has nothing to do. An advanced package
     that cannot be loaded cannot be told, and the change is refused rather than left half made:
     whatever it would have turned off would still be on the day it loads."""
-    plug = edition.plug(app.paths)
+    plug = edition.plug(paths)
     if isinstance(plug, DamagedPlug):
         raise CliError("the advanced package could not be loaded (%s); the edition change "
                        "was not completed" % plug.reason)
     if plug.edition == previous:
-        _print("edition               : %s (unchanged)" % plug.edition)
-        return
+        return plug.edition, False
     try:
         plug.edition_changed(previous)
     except Exception:
         raise CliError("the %s edition could not be set up after the change" % plug.edition) from None
-    app.logger.info("edition changed from %s to %s", previous, plug.edition)
-    _print("edition               : %s (was %s)" % (plug.edition, previous))
+    return plug.edition, True
+
+
+def _edition_changed(app, previous: Edition) -> None:
+    """The installer has replaced an installation of edition `previous` with this one."""
+    current, changed = tell_edition_changed(app.paths, previous)
+    if not changed:
+        _print("edition               : %s (unchanged)" % current)
+        return
+    app.logger.info("edition changed from %s to %s", previous, current)
+    _print("edition               : %s (was %s)" % (current, previous))
 
 
 def _note_edition_left(paths) -> None:
@@ -153,10 +161,29 @@ def _forget_edition_left(paths) -> None:
         pass
 
 
+def _note_sign_in_on(paths) -> None:
+    """Before the Run value goes: record that this installation started at sign-in.
+
+    install.ps1 writes the choice down from what uninstall prints once it ends, so a
+    restart between removing the Run value and that write lost it, and a retried
+    uninstall found no value and wrote `off`."""
+    target = paths.state_dir / "sign-in-left.txt"
+    if not paths.owns(paths.state_dir) or config.is_link(target) or not paths.confined(target.parent):
+        return
+    try:
+        with open(target, "wb") as handle:
+            handle.write(b"on\r\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError:
+        pass
+
+
 def cmd_uninstall(args) -> int:
     paths = config.Paths(args.home)
     removed = []
     foreign_autostart = None
+    keep_state = getattr(args, "keep_state", False)
 
     # Stop the watcher and refuse to go on unless it is *definitely* gone. This has to
     # be the first thing, before a single registration is touched: it used to sit after
@@ -183,6 +210,8 @@ def cmd_uninstall(args) -> int:
         if value is None:
             pass
         elif startup.belongs_to(value, paths.home):
+            if keep_state:
+                _note_sign_in_on(paths)
             if startup.uninstall():
                 removed.append("login autostart value")
         else:
@@ -242,7 +271,6 @@ def cmd_uninstall(args) -> int:
     # recoveries are the user's, not the program's: removing them by default made a plain
     # uninstall/reinstall silently lose everything that was waiting to resume, while the
     # installer said in the same breath that they had been kept.
-    keep_state = getattr(args, "keep_state", False)
     # The advanced edition's directory goes before config/, which holds it, so each is empty
     # when its turn comes. It is there only in an installation that has been advanced; a link
     # or a junction in its place is not considered at all (config.owned_advanced_files).

@@ -35,7 +35,9 @@ ENV_ENGLISH = "ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH"                   # "1": t
 RUNTIME_DIR_NAME = ".antigravity-auto-resume"
 # The directory names the installer creates under the root - and therefore the ones
 # it would destroy if it ever ran against a directory that merely contained them.
-OCCUPIED_NAMES = ("app", "runtime", "config", "logs")
+OCCUPIED_NAMES = ("app", "runtime", "config", "logs", "runtimes", "uninstall", "accounts",
+                  RUNTIME_CONFIG, LAUNCHER_NAME, ICON_NAME, "antigravityautoresumesettings.exe",
+                  ".antigravity-auto-resume-install-journal.json")
 MIN_PYTHON = (3, 13)
 CHECK = "✓"
 EXIT_OK = 0
@@ -542,6 +544,12 @@ def cmd_setup(args) -> int:
     if getattr(args, "edition_from", None):
         prepare += ["--edition-from", args.edition_from]
     incomplete = (_cli_silent(home, prepare) != EXIT_OK)
+    if incomplete and getattr(args, "edition_from", None) == edition.Edition.STANDARD:
+        # The advanced features kept from before may still be armed: nothing is registered, and no
+        # watcher started, to run them. The command has already said why.
+        say("setup_incomplete")
+        print("state: %s" % home)
+        return EXIT_ERROR
     progress("setup", 2, SETUP_STEPS)
     # A repair must not undo a decision the user made. Turning recovery back on, or
     # adding a sign-in entry they removed, would do exactly that under the name of fixing
@@ -739,6 +747,18 @@ def cmd_find_desktop(args) -> int:
     return EXIT_ERROR
 
 
+def _left_uninstaller(folder: Path) -> bool:
+    """Whether `folder` is the `uninstall` folder an uninstall of ours could not take with it:
+    the kept script and nothing else, or nothing. It must not refuse the next installation,
+    whose proof of ownership that uninstall already removed."""
+    if folder.name.rstrip(". ").casefold() != "uninstall" or config.is_link(folder) or not folder.is_dir():
+        return False
+    try:
+        return all(child.name.casefold() in ("install.ps1", "install.ps1.writing") for child in folder.iterdir())
+    except OSError:
+        return False
+
+
 def cmd_claim_home(args) -> int:
     """The same question as `verify-home`, asked before the first install rather than after.
 
@@ -768,25 +788,45 @@ def cmd_claim_home(args) -> int:
     """
     home = runtime_home()
     paths = config.Paths(home)
-    if paths.owns_home():
-        print("owned")
-        print(str(paths.home))
-        return EXIT_OK
+    owned = paths.owns_home()
+    if owned:
+        evidence = ("runtime.json", "config/settings.json", "config/state.sqlite",
+                    ".antigravity-auto-resume-install-journal.json", ".antigravity-auto-resume-installing",
+                    ".antigravity-auto-resume-removing", "AntigravityAutoResumeSettings.exe",
+                    "uninstall/install.ps1", "app/src/antigravity_auto_resume/__init__.py",
+                    "app/scripts/plugin_setup.py")
+        if (paths.owns(paths.state_dir) or not paths.owns(paths.home)
+                or any((home / name).is_file() for name in evidence)):
+            print("owned")
+            print(str(paths.home))
+            return EXIT_OK
     try:
-        occupied = sorted(entry.name for entry in home.iterdir()
-                          if entry.name in OCCUPIED_NAMES or ".old-" in entry.name)
-    except OSError:
-        # No directory here yet, or not a directory at all. The first is the ordinary
-        # first install; the second is caught by the claim below, which will not create a
-        # directory over a file.
         occupied = []
+        for entry in home.iterdir():
+            name = entry.name.rstrip(". ").casefold()
+            if name not in OCCUPIED_NAMES and ".old-" not in name:
+                continue
+            if _left_uninstaller(entry):
+                continue
+            # An early interrupted claim may leave empty program directories, but a marker alone
+            # does not prove that someone's files in them came from an installation.
+            if owned and entry.is_dir() and not config.is_link(entry) and not any(entry.iterdir()):
+                continue
+            occupied.append(entry.name)
+        occupied.sort()
+    except FileNotFoundError:
+        occupied = []
+    except OSError:
+        print("not-owned")
+        print(str(home))
+        return EXIT_ERROR
     if occupied or not paths.claim_home():
         print("not-owned")
         print(str(home))
         for name in occupied:
             print(name)
         return EXIT_ERROR
-    print("claimed")
+    print("owned" if owned else "claimed")
     print(str(paths.home))
     return EXIT_OK
 
@@ -852,6 +892,28 @@ def cmd_desktop_shortcut(args) -> int:
     return EXIT_OK
 
 
+def cmd_enter_edition(args) -> int:
+    """Tell the new edition's plug which edition it replaces, before any of its files are in place.
+
+    No registration is written, no watcher is started and no note is taken away: `setup` follows
+    and does those. Refused where the home is not provably ours."""
+    from antigravity_auto_resume.commands.base import CliError
+    from antigravity_auto_resume.commands.install import tell_edition_changed
+
+    home = runtime_home()
+    paths = config.Paths(home)
+    if not paths.owns_home():
+        print("error: %s is not this program's" % home, file=sys.stderr)
+        return EXIT_ERROR
+    try:
+        current, _changed = tell_edition_changed(paths, edition.Edition(args.previous))
+    except CliError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return EXIT_ERROR
+    print("entered: %s" % current)
+    return EXIT_OK
+
+
 def cmd_downgrade_state(args) -> int:
     """For Install another version... (the bootstrap's -Pick): the state converted for an older
     release, the watcher asked to stop and waited for first, and one line saying what was done
@@ -898,6 +960,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("find-desktop", help="exit 0 only if the Antigravity desktop app is found on this PC")
     sub.add_parser("claim-home",
                    help="exit 0 only if the install root is ours or holds nothing of ours")
+    p = sub.add_parser("enter-edition",
+                       help="tell the new edition's plug which edition it replaces before files are copied")
+    p.add_argument("previous", choices=edition.EDITIONS, metavar="EDITION")
     p = sub.add_parser("antigravity-plugin", help="manage the local Antigravity plugin folder")
     p.add_argument("action", choices=["check", "install", "remove"])
     p.add_argument("--force", action="store_true", help="allow replacing a newer plugin version")
@@ -922,7 +987,8 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "pending": cmd_pending, "enable": cmd_enable,
     "disable": cmd_disable, "cancel": cmd_cancel, "uninstall": cmd_uninstall,
     "verify-home": cmd_verify_home, "watcher-running": cmd_watcher_running,
-    "find-desktop": cmd_find_desktop, "claim-home": cmd_claim_home, "downgrade-state": cmd_downgrade_state, "remove-entry": cmd_remove_entry,
+    "find-desktop": cmd_find_desktop, "claim-home": cmd_claim_home, "enter-edition": cmd_enter_edition,
+    "downgrade-state": cmd_downgrade_state, "remove-entry": cmd_remove_entry,
     "antigravity-plugin": cmd_antigravity_plugin,
     "desktop-shortcut": cmd_desktop_shortcut,
     "stop": passthrough("stop"), "doctor": passthrough("doctor"), "logs": passthrough("logs"),

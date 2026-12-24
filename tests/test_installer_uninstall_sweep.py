@@ -26,7 +26,7 @@ def tail(home: Path, folder: Path, purge: bool):
     source += ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome 'app'\n"
                "$RunDir = Join-Path $OwnedHome 'runtime'\n$Python = Join-Path $RunDir 'python.exe'\n"
                "$interpreter = $Python\n$verifier = Join-Path $AppDir mock.py\n$script:Failed = $false\n$Purge = $%s\n"
-               "$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n"
+               "$finishing = $false\n$script:ProgressLines = $false\n$script:ProgressSaid = @{}\n"
                % (ps_literal(home), "true" if purge else "false"))
     branch = block("# ----------------------------------------------------------------------- uninstall",
                    "# -------------------------------------------------------------------------- install")

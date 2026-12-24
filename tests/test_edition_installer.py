@@ -32,6 +32,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)        # editions lives next to this file
 
 import editions  # noqa: E402
+import watcherfiles  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL_DIR = ROOT / "build" / "install"
@@ -60,6 +61,7 @@ foreach ($node in $ast.FindAll({ param($n)
 function Get-OwnedWatcherProcess { return ,@() }
 function Get-OwnedDashboardProcess { return ,@() }
 function Invoke-AntigravityPlugin { return 0 }
+function Invoke-EnterEdition { return 0 }
 function Invoke-Precompile {}
 $text = [IO.File]::ReadAllText($env:CAR_INSTALLER)
 function Get-Region {
@@ -130,6 +132,7 @@ class EditionChangeTests(unittest.TestCase):
         tree(self.payload / "app", payload, "payload")
         (self.payload / "runtime").mkdir(parents=True)
         (self.payload / "runtime" / "python.exe").write_bytes(b"the payload runtime")
+        watcherfiles.put(self.payload)
         for name in ("AntigravityAutoResumeSettings.exe", "antigravity-auto-resume.ico"):
             (self.payload / name).write_bytes(b"x")
 
@@ -174,7 +177,8 @@ class EditionChangeTests(unittest.TestCase):
         self.assertEqual((self.home / "app" / "marker.txt").read_text(encoding="utf-8"), "payload")
         self.assertEqual((self.home / "config" / "settings.json").read_text(encoding="utf-8"),
                          '{"enabled": false}')
-        self.assertEqual(sorted(path.name for path in self.home.iterdir()), ["app", "config", "runtime"],
+        self.assertEqual(sorted(path.name for path in self.home.iterdir()),
+                         [".antigravity-auto-resume-installing", "app", "config", "runtime"],
                          "a copy moved aside, or the journal, was left behind")
         self.assertEqual(setup, ["setup", "--keep-state", "--edition-from", "advanced", STOPPED])
 
@@ -209,6 +213,7 @@ class EditionChangeTests(unittest.TestCase):
                 if edition == "standard":
                     shutil.rmtree(self.payload / "app")
                     tree(self.payload / "app", "advanced", "next payload")
+                    watcherfiles.put(self.payload)
 
     def test_the_same_edition_is_an_ordinary_upgrade(self):
         for edition in ("standard", "advanced"):

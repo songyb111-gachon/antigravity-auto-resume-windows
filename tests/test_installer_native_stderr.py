@@ -40,7 +40,8 @@ def ps_literal(value) -> str:
 
 
 # The claim's lines, with the two names they share with the look for Antigravity above them.
-CLAIM = (block("$claimer = Join-Path $Payload", "function Test-AntigravityDesktop")
+CLAIM = ("function Get-MissingWatcherFile { param([string]$Root) }\n"
+         + block("$claimer = Join-Path $Payload", "function Test-AntigravityDesktop")
          + block("$ErrorActionPreference = 'Continue'\n$claim = ", "$OwnedHome = Resolve-Canonical (@($claim)[1])"))
 
 

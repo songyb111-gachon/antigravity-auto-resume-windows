@@ -1537,7 +1537,9 @@ Antigravity's plugins folder, and with it the send relay, the skill, the tools a
 nothing can be sent once it has run. Settings > Apps and
 `winget uninstall` (`-Silent` for no questions) run the same uninstaller, which also removes the installation's entry
 in Add or remove programs and the uninstaller kept for it - each only while it names this installation; an entry of
-that name that names another is left as it is.
+that name that names another is left as it is. An uninstall that a file in use or a restart stopped half way can be
+run again to its end, and so can an installation. Installing again with `Install.cmd` after an uninstall that kept
+your settings leaves **Run at Windows sign-in** off where you had turned it off.
 
 From a source checkout, the same command-line tool also deletes this tool's own state and logs
 (`--keep-logs` keeps the logs; `--keep-state` keeps settings and pending recoveries):
