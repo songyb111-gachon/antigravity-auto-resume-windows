@@ -21,6 +21,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 import test_edition_installer as editions_run  # noqa: E402
+import watcherfiles  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL_PS1 = (ROOT / "build" / "install" / "install.ps1").read_text(encoding="utf-8")
@@ -151,6 +152,7 @@ class N9InterruptedAdvancedUpdate(Scratch):
         editions_run.tree(payload / "app", "advanced", "payload")
         (payload / "runtime").mkdir(parents=True)
         (payload / "runtime" / "python.exe").write_bytes(b"the payload runtime")
+        watcherfiles.put(payload)
         for name in ("AntigravityAutoResumeSettings.exe", "antigravity-auto-resume.ico"):
             (payload / name).write_bytes(b"x")
         region = editions_run.REGION.replace(
