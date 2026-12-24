@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import watcherfiles
 from download_standin import BRIDGE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -452,14 +453,14 @@ class NeverGoesBackwardsTests(unittest.TestCase):
             json.dumps(manifest, indent=2), encoding="utf-8")
 
     def installation_at(self, version):
-        """The three things `Get-InstalledVersion` looks at, and nothing else."""
+        """The three things `Get-InstalledVersion` looks at, and the files `Get-IncompleteWatcherFile` asks for."""
         home = Path(self.folder.name) / ("home-" + version)
         (home / "runtime").mkdir(parents=True, exist_ok=True)
         (home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
         (home / "app" / "plugin").mkdir(parents=True, exist_ok=True)
         (home / "app" / "plugin" / "plugin.json").write_text(
             json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
-        (home / "app" / "scripts").mkdir(parents=True, exist_ok=True)
+        watcherfiles.put(home)
         return home
 
     def run_it(self, home, *arguments):

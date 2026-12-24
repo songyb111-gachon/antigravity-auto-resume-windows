@@ -601,15 +601,52 @@ def collect_launchers(stage: Path) -> int:
     return count
 
 
+def _required_archive_entries(stage: Path) -> tuple[str, ...]:
+    """Files that must be present and non-empty in every published archive."""
+    required = [
+        "payload/runtime/python.exe",
+        "payload/runtime/pythonw.exe",
+        "payload/runtime/python3.dll",
+        "payload/runtime/vcruntime140.dll",
+        "payload/runtime/vcruntime140_1.dll",
+        "payload/runtime/sqlite3.dll",
+        "payload/app/scripts/watcher_launcher.py",
+        "payload/app/scripts/plugin_setup.py",
+        "payload/" + GUI_EXE,
+        "payload/app/mcp/" + MCP_EXE,
+    ]
+    runtime = stage / "payload" / "runtime"
+    pths = sorted(p.name for p in runtime.glob("python3*._pth") if re.fullmatch(r"python3[0-9]+\._pth", p.name))
+    if pths:
+        stem = pths[0][:-len("._pth")]
+        required += ["payload/runtime/" + pths[0], "payload/runtime/" + stem + ".dll", "payload/runtime/" + stem + ".zip"]
+    else:
+        required.append("payload/runtime/python314._pth")
+    return tuple(required)
+
+
 def write_archive(stage: Path, target: Path) -> Path:
+    """Publish only a complete ZIP. A file may disappear or become empty after staging checked it."""
     target.parent.mkdir(parents=True, exist_ok=True)
+    required = _required_archive_entries(stage)
     files = sorted(p for p in stage.rglob("*") if p.is_file())
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
-        for path in files:
-            info = zipfile.ZipInfo(str(path.relative_to(stage)).replace("\\", "/"), ZIP_TIMESTAMP)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            bundle.writestr(info, path.read_bytes())
+    with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
+        candidate = Path(scratch) / target.name
+        with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
+            for path in files:
+                info = zipfile.ZipInfo(str(path.relative_to(stage)).replace("\\", "/"), ZIP_TIMESTAMP)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o644 << 16
+                bundle.writestr(info, path.read_bytes())
+        with zipfile.ZipFile(candidate) as archive:
+            names = set(archive.namelist())
+            for entry in required:
+                if entry not in names or not archive.getinfo(entry).file_size:
+                    raise SystemExit("Incomplete release archive: missing or empty %s" % entry)
+                staged = stage / entry
+                if not staged.is_file() or archive.read(entry) != staged.read_bytes():
+                    raise SystemExit("Release archive differs from the staged file: %s" % entry)
+        candidate.replace(target)
     return target
 
 

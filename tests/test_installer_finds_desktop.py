@@ -104,7 +104,8 @@ class InstallerTests(unittest.TestCase):
                               "sys.exit(%d if sys.argv[1] == 'find-desktop' else 0)\n" % (str(log), code), encoding="utf-8")
             done = self.run_script(
                 "$ErrorActionPreference = 'Stop'\n$Payload = '%s'\n$Python = '%s'\n"
-                "function Get-Edition { param([string]$Src) return 'standard' }\n" % (payload, sys.executable)
+                "function Get-Edition { param([string]$Src) return 'standard' }\n"
+                "function Get-MissingWatcherFile { param([string]$Root) }\n" % (payload, sys.executable)
                 + block(INSTALL.read_text(encoding="utf-8"), "$edition = Get-Edition -Src (Join-Path $Payload",
                         "if ($LASTEXITCODE -ne 0) {\n    Fail 'This directory holds")
                 + "Write-Host 'went on'\n")

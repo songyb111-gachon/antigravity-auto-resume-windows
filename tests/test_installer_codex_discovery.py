@@ -38,7 +38,7 @@ class RelayHolderTests(unittest.TestCase):
         if mode == "upgrade":
             source += block("if (Test-Path -LiteralPath (Join-Path $RunDir 'pythonw.exe')", "function Open-ClosedDashboard")
         else:
-            source += block("    $blockers = Get-UninstallBlocker", "    if (Test-Path -LiteralPath $Python)")
+            source += block("    $blockers = Get-UninstallBlocker", "    # The engine removes config")
             source += "Write-Host 'reached removal'\n"
         return run_probe(self.folder, source)
 

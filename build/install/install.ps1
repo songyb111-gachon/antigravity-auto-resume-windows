@@ -364,6 +364,11 @@ if ($null -ne $outsideCode) { exit $outsideCode }
 $script:ProgressLines = $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES -ceq '1'
 $script:ProgressSaid = @{}
 $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = $null
+# Whether a person has just answered "Run at Windows sign-in" in the setup window (build/setup/Setup.cs), which alone says
+# so: this run's -SkipStartup, or its absence, is then that answer. In every other run nobody was asked, and what is
+# known of an earlier choice counts (Get-SignInLeft). Read once, as the counts are.
+$script:SignInAnswered = $env:ANTIGRAVITY_AUTO_RESUME_SETUP_SIGN_IN_ANSWERED -ceq '1'
+$env:ANTIGRAVITY_AUTO_RESUME_SETUP_SIGN_IN_ANSWERED = $null
 
 # One installation at a time: the setup program, upgrades and the bootstrap repair
 # share the program files and the Antigravity plugin directory.
@@ -463,6 +468,9 @@ function Resolve-Canonical {
         $current = Join-Path $current $part
         try {
             $item = Get-Item -LiteralPath $current -Force -ErrorAction Stop
+            # Windows PowerShell can return no object for a missing literal
+            # component below a directory containing square brackets.
+            if ($null -eq $item) { continue }
         } catch {
             continue        # not on disk yet; the remaining components are literal
         }
@@ -1062,6 +1070,121 @@ function Invoke-Precompile {
     }
 }
 
+# The proof that a folder is ours (config.OWNER_MARKER), and the note that an uninstall got as far as its
+# program files: from then on nothing is left to ask the engine, which goes with them.
+$OwnerMarker = '.owned-by-antigravity-auto-resume'
+$RemovalNote = '.antigravity-auto-resume-removing'
+
+function Test-OrdinaryFile {
+    # A plain file, not a folder and not a link.
+    param([string]$Path)
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    return [bool]($item -and -not $item.PSIsContainer -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint))
+}
+
+function Write-RemovalFile {
+    # $Name at the root, unless it is there. Whether it is there afterwards.
+    param([string]$Name, [string]$Text)
+    $path = Join-Path $OwnedHome $Name
+    if (Test-OrdinaryFile $path) { return $true }
+    try {
+        $stream = [IO.File]::Open($path, 'CreateNew', 'Write', 'None')
+        try {
+            $bytes = [Text.Encoding]::ASCII.GetBytes($Text + "`r`n")
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush($true)
+        } finally { $stream.Dispose() }
+        return $true
+    } catch { return $false }
+}
+
+function Get-MissingWatcherFile {
+    # What our Python watcher needs to run: pythonw.exe, python.exe, the runtime DLLs, the standard library zip,
+    # its ._pth file, the watcher launcher and setup script. Returns the first missing, empty, folder or link path
+    # relative to $Root, or $null when every one is a whole ordinary file.
+    param([string]$Root)
+    $runtime = Join-Path $Root 'runtime'
+    $required = @('runtime\python.exe', 'runtime\pythonw.exe', 'runtime\python3.dll',
+                  'runtime\vcruntime140.dll', 'runtime\vcruntime140_1.dll', 'runtime\sqlite3.dll',
+                  'app\scripts\watcher_launcher.py', 'app\scripts\plugin_setup.py')
+    $pth = @(Get-ChildItem -LiteralPath $runtime -File -Filter 'python3*._pth' -Force -ErrorAction SilentlyContinue |
+             Where-Object { $_.Name -cmatch '^python3[0-9]+\._pth\z' } | Sort-Object -Property Name) | Select-Object -First 1
+    if ($pth) {
+        $stem = $pth.Name.Substring(0, $pth.Name.Length - '._pth'.Length)
+        $required += @(('runtime\' + $pth.Name), ('runtime\' + $stem + '.dll'), ('runtime\' + $stem + '.zip'))
+    } else {
+        $required += 'runtime\python314._pth'
+    }
+    foreach ($name in $required) {
+        $file = Get-Item -LiteralPath (Join-Path $Root $name) -Force -ErrorAction SilentlyContinue
+        if ($null -eq $file -or $file.PSIsContainer -or
+            ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $file.Length -eq 0) {
+            return $name
+        }
+    }
+    return $null
+}
+
+function Get-PendingInstall {
+    # A pre-record installer replaces app wholesale. Its complete tree without our tag
+    # supersedes a leftover record, even after a downgrade to the same edition.
+    param([string]$Root)
+    $name = '.antigravity-auto-resume-installing'
+    $path = Join-Path $Root $name
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $app = Join-Path $Root 'app'
+    if ((Test-Path -LiteralPath (Join-Path $app 'plugin\plugin.json') -PathType Leaf) -and
+        -not (Test-Path -LiteralPath (Join-Path $app $name) -PathType Leaf)) { return }
+    $line = [IO.File]::ReadAllText($path)
+    if ($line -cnotmatch '\A(first|first-advanced|standard|advanced) (running|stopped) (on|off) ([0-9A-Za-z.+-]*)\z') {
+        throw 'The unfinished installation record cannot be read. No program files were replaced. Uninstall, which keeps your settings, and install again.'
+    }
+    $returning = $Matches[1] -ceq 'first-advanced'
+    $from = if ($returning) { 'first' } else { $Matches[1] }
+    return @{ From = $from; Returning = $returning; Running = $Matches[2] -ceq 'running'
+              Skip = $Matches[3] -ceq 'off'; Version = $Matches[4] }
+}
+
+function Set-InstallTag {
+    param([string]$App = $AppDir)
+    $tag = Join-Path $App '.antigravity-auto-resume-installing'
+    if (-not (Test-Path -LiteralPath $tag -PathType Leaf)) {
+        [IO.File]::Open($tag, 'CreateNew').Dispose()
+    }
+}
+
+function Save-PendingInstall {
+    # The install mutex is held. Publish atomically before stopping a watcher or moving
+    # anything. The copy journal cannot do this job: it ends before setup even starts.
+    param([string]$From, [bool]$Running, [string]$Version)
+    if (-not $From) { $From = 'first' }
+    if ($Version -cnotmatch '\A[0-9A-Za-z.+-]*\z') { $Version = '' }
+    $watch = if ($Running) { 'running' } else { 'stopped' }
+    $signin = if ($SkipStartup) { 'off' } else { 'on' }
+    $temp = $pendingPath + '.writing'
+    if (Test-Path -LiteralPath $temp) { [IO.File]::Delete($temp) }
+    $stream = [IO.File]::Open($temp, 'CreateNew', 'Write', 'None')
+    try {
+        $bytes = [Text.Encoding]::ASCII.GetBytes("$From $watch $signin $Version")
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush($true)
+    } finally { $stream.Dispose() }
+    # The record first, its tag after: a complete tree without the tag makes a record void, so a run cut short between
+    # the two leaves a finished installation. The other way round the tag made a stale record true again.
+    if (Test-Path -LiteralPath $pendingPath) { [IO.File]::Replace($temp, $pendingPath, [System.Management.Automation.Language.NullString]::Value) }
+    else { [IO.File]::Move($temp, $pendingPath) }
+    if (Test-Path -LiteralPath $AppDir) { Set-InstallTag }
+}
+
+function Complete-InstallRecord {
+    # The root record is authoritative. Losing power before the second delete
+    # leaves only a harmless tag, which the next replacement takes away.
+    if (Test-Path -LiteralPath $pendingPath -PathType Leaf) { [IO.File]::Delete($pendingPath) }
+    if ((Test-Path -LiteralPath $installTag -PathType Leaf) -and -not (Remove-OwnedItem $installTag)) {
+        Warn 'A temporary installation tag could not be removed.'
+    }
+}
+
 # The record of the "Run at Windows sign-in" choice an uninstall that keeps the data leaves beside edition-left.txt
 # (gui/InstallerFlow.cs SignInLeftFile and SignInLeftAt read it).
 $SignInLeftName = 'sign-in-left.txt'
@@ -1083,9 +1206,27 @@ function Save-SignInLeft {
     $folder = Get-Item -LiteralPath $Config -Force -ErrorAction SilentlyContinue
     if (-not $folder -or -not $folder.PSIsContainer -or ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
     if ($OwnedHome -and -not (Test-PathInside $folder.FullName $OwnedHome)) { return }
+    # Nothing is known where the Run key could not be read, or where the value there starts another installation - this
+    # one's own choice went with it. An `off` that nobody chose would keep a later installation from starting.
+    if (@($lines | Where-Object { $_ -clike "warning: Cannot read the current user's Run key*" -or
+                                  $_ -clike 'kept the login autostart value*' }).Count -gt 0) { return }
     $on = @($removed | Where-Object { $_ -like '*login autostart value*' }).Count -gt 0
+    # A retry cannot remove the Run value a second time. Successful setup clears this note,
+    # so an existing choice belongs to this removal - the engine's own `on` too, written before it takes the value away.
+    if (Test-Path -LiteralPath (Join-Path $folder.FullName $SignInLeftName)) { return }
     $word = if ($on) { 'on' } else { 'off' }
     try { [IO.File]::WriteAllText((Join-Path $folder.FullName $SignInLeftName), ($word + "`r`n")) } catch { }
+}
+
+function Get-SignInLeft {
+    # What Save-SignInLeft wrote: 'on', 'off', or $null where there is no such record that can be read, as
+    # gui/InstallerFlow.cs SignInLeftAt reads it.
+    $path = Join-Path (Join-Path $InstallHome 'config') $SignInLeftName
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 64) { return $null }
+    try { $word = ([IO.File]::ReadAllText($item.FullName)).Trim() } catch { return $null }
+    if ($word -ceq 'on' -or $word -ceq 'off') { return $word }
+    return $null
 }
 
 function Remove-SignInLeft {
@@ -1101,8 +1242,9 @@ function Invoke-Setup {
     # The command's stdout must not leak into the return value: a bare call would make
     # the function return every printed line AND the exit code as an array, and any
     # comparison against 0 would then be true no matter how well setup went.
-    param([string[]]$Arguments)
-    $setup = Join-Path $AppDir 'scripts\plugin_setup.py'
+    param([string[]]$Arguments, [string]$Interpreter = '', [string]$SetupScript = '')
+    $python = if ($Interpreter) { $Interpreter } else { $Python }
+    $setup = if ($SetupScript) { $SetupScript } else { Join-Path $AppDir 'scripts\plugin_setup.py' }
     # The setup step and the health check count their own steps for the setup window's bar (Progress): the variable
     # is set for those two calls alone, as the other hints to setup are.
     $counted = $script:ProgressLines -and @($Arguments).Count -gt 0 -and
@@ -1123,12 +1265,18 @@ function Invoke-Setup {
     # relays into is English, whatever the stored or Windows language is (v0.6.26): setup's summary block too.
     $script:SetupLines = New-Object System.Collections.Generic.List[string]
     $env:ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH = '1'
-    try { & $Python -X disable-remote-debug $setup @Arguments | ForEach-Object { $script:SetupLines.Add([string]$_); Write-Host ('    ' + $_) } }
+    try { & $python -X disable-remote-debug $setup @Arguments | ForEach-Object { $script:SetupLines.Add([string]$_); Write-Host ('    ' + $_) } }
     finally {
         $env:ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH = $null
         if ($counted) { $env:ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES = $null }
     }
     return $LASTEXITCODE
+}
+
+function Invoke-EnterEdition {
+    # Tell the archive's advanced plug to turn off every feature an earlier advanced installation left on,
+    # before any file of the advanced edition is copied into the installation home.
+    return (Invoke-Setup @('enter-edition', 'standard') -Interpreter $claimPython -SetupScript $claimer)
 }
 
 function Set-DesktopShortcut {
@@ -1504,9 +1652,15 @@ if ($Uninstall) {
     if (-not (Test-Path -LiteralPath $verifier)) { $verifier = Join-Path $AppDir 'scripts\plugin_setup.py' }
     $interpreter = $Python
     if (-not (Test-Path -LiteralPath $interpreter)) { $interpreter = Join-Path $Payload 'runtime\python.exe' }
+    # Unless an uninstall here already did what the engine does, and a restart ended it among the program files, the
+    # runtime with them: its note and the proof beside it are enough to take the rest away.
+    $hasVerifier = (Test-Path -LiteralPath $interpreter -PathType Leaf) -and (Test-Path -LiteralPath $verifier -PathType Leaf)
+    $finishing = -not $hasVerifier -and
+                 (Test-OrdinaryFile (Join-Path $InstallHome $RemovalNote)) -and
+                 (Test-OrdinaryFile (Join-Path $InstallHome $OwnerMarker))
     # Refused only when neither interpreter is there: an uninstall run from the archive (Uninstall.cmd) over an
     # installation whose runtime\ an earlier run already removed still has the payload's to ask (v0.6.18 audit, R3).
-    if (-not (Test-Path -LiteralPath $interpreter)) {
+    if (-not $finishing -and -not (Test-Path -LiteralPath $interpreter)) {
         Warn 'No installed runtime found here, so nothing can be verified or removed.'
         Write-Host ('       Looked in ' + $InstallHome)
         exit 1
@@ -1514,7 +1668,8 @@ if ($Uninstall) {
     # 'Continue' for this call: under 'Stop', Windows PowerShell 5.1 makes a native stderr line a terminating error even
     # with 2>$null, and a traceback then replaced the refusal below with a raw error (v0.6.18 installer audit, M1).
     $ErrorActionPreference = 'Continue'
-    $verify = & $interpreter -X disable-remote-debug $verifier 'verify-home' 2>$null
+    if ($finishing) { $verify = @('owned', $InstallHome); $global:LASTEXITCODE = 0 }
+    else { $verify = & $interpreter -X disable-remote-debug $verifier 'verify-home' 2>$null }
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) {
         Fail 'This directory is not an Antigravity Auto Resume installation, so nothing was removed.'
@@ -1538,7 +1693,15 @@ if ($Uninstall) {
         Write-Host '       Close the program holding the files, then run this uninstaller again.'
         exit 1
     }
-    if (Test-Path -LiteralPath $Python) {
+    # The engine removes config\'s marker and runtime.json with a purge, and an installation from before the root had a
+    # marker is known by those alone: stopped by a held file after that, no uninstaller would have known it again.
+    # So the root says it first.
+    if (-not (Write-RemovalFile $OwnerMarker 'Created by antigravity-auto-resume. Deleting this file makes `uninstall` skip this directory.')) {
+        Warn 'The installation folder could not be marked as this program''s; if this uninstall stops half way, delete the folder yourself.'
+    }
+    if ($finishing) {
+        Step 'Finishing an uninstall that was interrupted'
+    } elseif ($hasVerifier) {
         Step 'Removing the watcher, autostart, notification identity and Start Menu entry'
         # Without -Purge this keeps settings and pending recoveries, which is what the
         # message at the end of this branch promises. It used to call plain `uninstall`,
@@ -1551,7 +1714,18 @@ if ($Uninstall) {
         # then printing "Removed." over the top of its refusal.
         # The engine is asked to leave the entry in Add or remove programs for the end of this branch.
         $env:ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY = '1'
-        try { $code = Invoke-Setup $setupArgs } finally { $env:ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY = $null }
+        try {
+            # A cut-off move can leave both installed trees under aside names.
+            # Run the archive's interpreter and verifier in that case, never an aside.
+            $installedSetup = Join-Path $AppDir 'scripts\plugin_setup.py'
+            if ((Test-Path -LiteralPath $Python -PathType Leaf) -and
+                (Test-Path -LiteralPath $installedSetup -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $AppDir 'src\antigravity_auto_resume\__init__.py') -PathType Leaf)) {
+                $code = Invoke-Setup $setupArgs
+            } else {
+                $code = Invoke-Setup $setupArgs -Interpreter $interpreter -SetupScript $verifier
+            }
+        } finally { $env:ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY = $null }
         if ($code -ne 0) {
             Fail 'The watcher could not be stopped, so nothing was removed.'
             Write-Host '       Close Antigravity, wait a moment, and run this again.'
@@ -1560,28 +1734,20 @@ if ($Uninstall) {
         # The data stays: so does the sign-in choice, for the reinstall's window (Save-SignInLeft).
         if (-not $Purge) { Save-SignInLeft -Said @($script:SetupLines) -Config (Join-Path $OwnedHome 'config') }
     } else {
-        Warn 'No installed runtime found; skipping watcher removal.'
-    }
-    Step 'Removing the Antigravity plugin'
-    if ((Invoke-AntigravityPlugin -Interpreter $interpreter -SetupScript $verifier -Action remove) -ne 0) {
-        Fail 'The Antigravity plugin could not be removed.'
-        Write-Host '       Close Antigravity and run this uninstaller again.'
-        Write-Host 'The installed runtime was kept so this uninstall can be retried.'
+        Fail 'The uninstaller could not start. Run the uninstaller from the archive.'
         exit 1
     }
-    # An open settings window locks its executable. Check these files while the
-    # runtime still exists, otherwise a sharing violation can leave only that locked
-    # window behind and destroy the interpreter the documented retry requires.
-    foreach ($file in @('AntigravityAutoResumeSettings.exe', 'antigravity-auto-resume.ico')) {
-        $path = Join-Path $OwnedHome $file
-        if ((Test-Path -LiteralPath $path) -and -not (Remove-OwnedItem $path)) {
-            Fail 'A program file is still in use and could not be removed.'
-            Write-Host '       Close Antigravity Auto Resume and run this uninstaller again.'
+    Step 'Removing the Antigravity plugin'
+    if (-not $finishing) {
+        if ((Invoke-AntigravityPlugin -Interpreter $interpreter -SetupScript $verifier -Action remove) -ne 0) {
+            Fail 'The Antigravity plugin could not be removed.'
+            Write-Host '       Close Antigravity and run this uninstaller again.'
             Write-Host 'The installed runtime was kept so this uninstall can be retried.'
             exit 1
         }
     }
     Step 'Removing program files'
+    $null = Write-RemovalFile $RemovalNote 'An uninstall of Antigravity Auto Resume is under way here.'
     # The legacy tool launcher can hold the bundled runtime's DLLs open. Release only the
     # launchers whose executable path belongs to this installation.
     $ours = Get-OwnedMcpProcess -Roots @($OwnedHome)
@@ -1590,11 +1756,12 @@ if ($Uninstall) {
         foreach ($process in $ours) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
         Start-Sleep -Milliseconds 800
     }
-    foreach ($stale in (Get-ChildItem -LiteralPath $OwnedHome -Filter '*.old-*' -ErrorAction SilentlyContinue)) {
-        # Its True or False is not a line for the log or the setup window.
-        $null = Remove-OwnedItem $stale.FullName
-    }
     $stuck = @()
+    foreach ($stale in (Get-ChildItem -LiteralPath $OwnedHome -Filter '*.old-*' -ErrorAction SilentlyContinue)) {
+        if ($stale.Name -notmatch '^(app|runtime|AntigravityAutoResumeSettings\.exe|antigravity-auto-resume\.ico)\.old-[0-9]+(-new)?\z') { continue }
+        # Its True or False is not a line for the log or the setup window.
+        if (-not (Remove-OwnedItem $stale.FullName)) { $stuck += $stale.FullName }
+    }
     # What is in the two program folders goes entry by entry, each proved inside the installation again
     # (Remove-OwnedItem), so the setup window's bar follows the removal (Progress); then each folder itself, as before.
     #
@@ -1617,8 +1784,29 @@ if ($Uninstall) {
         $programEntries[$dir] = $inside
         $removeTotal += $inside.Count
     }
+    # Settings > Apps needs the window, its kept script and the installed runtime.
+    # Ask for delete sharing before deleting any part of that chain so a retry from Settings > Apps still works.
+    $retryFiles = @('AntigravityAutoResumeSettings.exe', 'antigravity-auto-resume.ico', 'uninstall\install.ps1') |
+        ForEach-Object { Join-Path $OwnedHome $_ }
+    if (Test-Path -LiteralPath $RunDir -PathType Container) {
+        $retryFiles += @(Get-ChildItem -LiteralPath $RunDir -File -Force | ForEach-Object { $_.FullName })
+    }
+    foreach ($path in $retryFiles) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        if (-not (Test-PathInside $path $OwnedHome)) { $stuck += $path; continue }
+        # A running program shares deletion and is refused only at the delete itself: a window opened since the check at
+        # the start (Get-UninstallBlocker) would stop this after the runtime is gone.
+        if ($path.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase) -and -not (Test-FileFree $path)) { $stuck += $path; continue }
+        try {
+            $handle = [IO.FileStream]::new($path, [IO.FileMode]::Open,
+                [Security.AccessControl.FileSystemRights]'Read,Delete', [IO.FileShare]'ReadWrite,Delete',
+                4096, [IO.FileOptions]::None)
+            $handle.Dispose()
+        } catch { $stuck += $path }
+    }
     $removedCount = 0
     foreach ($dir in $programDirs) {
+        if ($stuck.Count -gt 0) { break }
         foreach ($programEntry in $programEntries[$dir]) {
             if ($stuck.Count -gt 0 -and $retryNeeds -contains $programEntry.Name) { continue }
             # -ErrorAction SilentlyContinue swallows a sharing violation, so Remove-OwnedItem asks afterwards. A
@@ -1642,7 +1830,7 @@ if ($Uninstall) {
         foreach ($dir in $stuck) { Write-Host ('       ' + $dir) }
         Write-Host '       Close Antigravity and run this again. The watcher is'
         Write-Host '       already stopped and unregistered, so nothing is running now.'
-        if (Test-Path -LiteralPath $Python) { Write-Host 'The installed runtime was kept so this uninstall can be retried.' }
+        if (Test-Path -LiteralPath (Join-Path $RunDir 'python.exe')) { Write-Host 'The installed runtime was kept so this uninstall can be retried.' }
         exit 1
     }
     # The last thing to go is the proof that any of this was ours.
@@ -1662,10 +1850,17 @@ if ($Uninstall) {
     $keptItem = Get-Item -LiteralPath $kept -Force -ErrorAction SilentlyContinue
     if ($keptItem -and $keptItem.PSIsContainer -and -not $keptItem.LinkType) { $null = Remove-OwnedItem $kept }
     foreach ($file in @('AntigravityAutoResumeSettings.exe', 'antigravity-auto-resume.ico', 'watcher-launcher.py',
+                        '.antigravity-auto-resume-install-journal.json.writing',
+                        '.antigravity-auto-resume-installing', '.antigravity-auto-resume-installing.writing',
+                        '.antigravity-auto-resume-pick.json', '.antigravity-auto-resume-pick.json.writing',
+                        '.antigravity-auto-resume-pick-uninstaller.ps1',
                         'runtime.json', '.owned-by-antigravity-auto-resume',
-                        '.antigravity-auto-resume-install-journal.json')) {
+                        '.antigravity-auto-resume-install-journal.json', $RemovalNote)) {
         $path = Join-Path $OwnedHome $file
-        if (Test-Path -LiteralPath $path) { $null = Remove-OwnedItem $path }
+        if ((Test-Path -LiteralPath $path -PathType Leaf) -and -not (Remove-OwnedItem $path)) {
+            Fail ('Could not remove ' + $path + '. Close what is using it and run the archive uninstaller again.')
+            exit 1
+        }
     }
     if ($Purge) {
         # Only on an explicit request: this is the user's recovery history.
@@ -1727,6 +1922,13 @@ Write-Host ('edition: ' + $edition)
 $claimer = Join-Path $Payload 'app\scripts\plugin_setup.py'
 $claimPython = Join-Path $Payload 'runtime\python.exe'
 if (-not (Test-Path -LiteralPath $claimPython)) { $claimPython = $Python }
+
+# Refuse an archive lacking any of the watcher's programs or libraries before claiming or changing anything.
+$missingWatcher = Get-MissingWatcherFile -Root $Payload
+if ($missingWatcher) {
+    Fail ('Incomplete watcher payload: ' + $missingWatcher)
+    exit 1
+}
 
 function Test-AntigravityDesktop {
     <# Whether the Antigravity desktop app is on this PC, asked of the product itself (plugin_setup.py find-desktop): a
@@ -1892,8 +2094,67 @@ function Start-StoppedWatcher {
             return
         }
     }
+    $script:WatcherLeftStopped = $true
     Warn 'The watcher that was stopped for this update is not running, so nothing is being recovered now.'
     Write-Host '       Open Start Menu > Antigravity Auto Resume and use Start watcher, or sign out and back in.'
+}
+
+$PickRecord = '.antigravity-auto-resume-pick.json'
+$PickUninstaller = '.antigravity-auto-resume-pick-uninstaller.ps1'
+
+function Get-StateForm {
+    # The schema a state file says it is on (SQLite's user_version, four bytes of its header), or $null.
+    param([string]$Path)
+    try {
+        $stream = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite, Delete')
+        try {
+            $head = New-Object byte[] 64
+            if ($stream.Read($head, 0, 64) -ne 64) { return $null }
+        } finally { $stream.Dispose() }
+        if ([Text.Encoding]::ASCII.GetString($head, 0, 15) -cne 'SQLite format 3') { return $null }
+        return [int](16777216 * [int64]$head[60] + 65536 * $head[61] + 256 * $head[62] + $head[63])
+    } catch { return $null }
+}
+
+function Restore-PickedState {
+    <#
+        Install another version... converted the state for an older version, and a restart ended it before that version's
+        installer ran (scripts/bootstrap.ps1, Save-PickRecord): the copy it took of the state goes back before this version
+        opens the converted one, which has lost what the older version cannot hold. Only while nothing has opened it since
+        - it is still on the older schema - and only for the installation that record is of. The entry in Settings > Apps,
+        its uninstaller and the watcher are this installation's own to make again.
+    #>
+    param([string]$Root, [string]$Installed)
+    $path = Join-Path $Root '.antigravity-auto-resume-pick.json'
+    if (-not $Installed -or -not (Test-OrdinaryFile $path)) { return }
+    $record = $null
+    try { $record = [IO.File]::ReadAllText($path) | ConvertFrom-Json | Select-Object -Property installed, before } catch { return }
+    if (-not $record -or [string]$record.installed -cne $Installed) { return }
+    $config = Join-Path $Root 'config'
+    $state = Join-Path $config 'state.sqlite'
+    $known = @($record.before | Where-Object { $_ })
+    $copy = @(Get-ChildItem -LiteralPath $config -File -Filter 'state.v*-backup-*.sqlite' -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -cmatch '^state\.v[0-9]+-backup-[0-9]{8}T[0-9]{6}Z\.sqlite\z' -and
+                             -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+                             $known -cnotcontains ($_.Name + '|' + $_.LastWriteTimeUtc.Ticks + '|' + $_.Length) } |
+              Sort-Object -Property Name -Descending) | Select-Object -First 1
+    $form = Get-StateForm $state
+    if (-not $copy -or $null -eq $form -or $form -ge (Get-StateForm $copy.FullName)) { return }
+    $log = New-Object IO.FileInfo ($state + '-wal')
+    if ($log.Exists -and $log.Length -gt 0) { return }
+    $writing = $state + '.restoring'
+    # More than once: a virus scan holds a file that was just written for a moment.
+    for ($try = 1; $try -le 5; $try++) {
+        try {
+            [IO.File]::Copy($copy.FullName, $writing, $true)
+            # [NullString]: a plain $null reaches .NET as an empty path, which Replace refuses.
+            [IO.File]::Replace($writing, $state, [System.Management.Automation.Language.NullString]::Value)
+            Ok 'The recovery history was put back as it was before "Install another version..." was interrupted'
+            return
+        } catch { Start-Sleep -Milliseconds 300 }
+    }
+    $null = Remove-OwnedItem $writing
+    Warn ('The recovery history stays as "Install another version..." left it; its copy is ' + $copy.FullName)
 }
 
 # From here on, the Dashboard windows an update asks to close (below) open again on every way out, through the
@@ -1903,8 +2164,26 @@ $script:WatcherStoppedForUpdate = $false
 $script:DashboardsAskedAt = $null
 $script:DashboardsReopened = $false
 $script:DashboardsFallback = @()
+# An update that failed and put the whole installation back leaves a finished one, unless its watcher stayed stopped.
+$script:PutBackWhole = $false
+$script:WatcherLeftStopped = $false
 try {
     $upgrade = Test-Path -LiteralPath $AppDir
+    $pendingPath = Join-Path $OwnedHome '.antigravity-auto-resume-installing'
+    $installTag = Join-Path $AppDir '.antigravity-auto-resume-installing'
+    $pending = Get-PendingInstall $OwnedHome
+    if ($pending) {
+        $upgrade = $pending.From -cne 'first'
+    }
+    # A first installation starts the program at sign-in - unless a person switched that off and was not asked again: with
+    # the run this one finishes, or before the uninstall that kept the data here (Save-SignInLeft).
+    if (-not $upgrade -and -not $SkipStartup -and -not $script:SignInAnswered) {
+        if ($pending) { $SkipStartup = [bool]$pending.Skip }
+        elseif ((Get-SignInLeft) -ceq 'off') {
+            $SkipStartup = $true
+            Step 'Run at Windows sign-in stays off, as it was before the uninstall that kept these settings; the Dashboard turns it on'
+        }
+    }
 
     # Which edition is installed, read while the old program files are still where they were.
     # The move-aside below takes the whole app tree away, which is why no advanced package can
@@ -1917,14 +2196,17 @@ try {
     # after -Edition and -Force.
     $EDITION_CHANGE_REFUSED = 14
     $previousEdition = $null
-    if ($upgrade) { $previousEdition = Get-Edition -Src (Join-Path $AppDir 'src') }
+    if ($upgrade -and $pending) { $previousEdition = $pending.From }
+    elseif ($upgrade) { $previousEdition = Get-Edition -Src (Join-Path $AppDir 'src') }
     $editionChange = $upgrade -and ($previousEdition -ne $edition)
     # A repair is this archive's version over the same version, in the same edition (the setup program's Repair, or
     # Install.cmd run again): the last word says it repaired, not that it updated (v0.6.17, the live acceptance).
     # Read now, while the installed program files are still where they were.
     $repair = $false
+    $installedVersion = ''
+    if ($pending) { $installedVersion = $pending.Version }
+    elseif ($upgrade) { $installedVersion = Get-AppVersion -Root $AppDir }
     if ($upgrade -and -not $editionChange) {
-        $installedVersion = Get-AppVersion -Root $AppDir
         if ($installedVersion -and ($installedVersion -ceq (Get-AppVersion -Root (Join-Path $Payload 'app')))) { $repair = $true }
     }
     if ($editionChange) {
@@ -1945,6 +2227,29 @@ try {
         exit 1
     }
 
+    $runningNow = (Get-OwnedWatcherProcess).Count -gt 0
+    $watcherWasRunning = $runningNow -or ($pending -and $pending.Running)
+    # Setup consumes edition-left.txt before registering startup. Preserve its
+    # answer across a later failure, including an advanced reinstall (K2).
+    $advancedLeft = Test-Path -LiteralPath (Join-Path (Join-Path $InstallHome 'config') 'advanced')
+    $leftFile = Join-Path (Join-Path $InstallHome 'config') 'edition-left.txt'
+    $leftBy = $null
+    $leftItem = Get-Item -LiteralPath $leftFile -Force -ErrorAction SilentlyContinue
+    if ($leftItem -and -not $leftItem.PSIsContainer -and -not ($leftItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        try { $leftBy = ([IO.File]::ReadAllText($leftItem.FullName)).Trim() } catch { $leftBy = $null }
+    }
+    if ($pending -and $pending.Returning) { $leftBy = 'advanced' }
+    $origin = $previousEdition
+    if (-not $upgrade -and $edition -eq 'advanced' -and $advancedLeft -and $leftBy -ceq 'advanced') {
+        $origin = 'first-advanced'
+    }
+    Save-PendingInstall -From $origin -Running $watcherWasRunning -Version $installedVersion
+    # Until the first program file moves, a run that stops leaves the finished installation it found.
+    $script:PutBackWhole = $upgrade -and -not $pending
+    # An uninstall that stopped half way is over: what is here is being installed again.
+    $removingNote = Join-Path $OwnedHome '.antigravity-auto-resume-removing'
+    if (Test-Path -LiteralPath $removingNote -PathType Leaf) { $null = Remove-OwnedItem $removingNote }
+
     if ($upgrade) { Step 'Updating program files' } else { Step 'Installing program files' }
 
     # Sweep up copies moved aside by an earlier upgrade. They are only removable once
@@ -1952,6 +2257,7 @@ try {
     # journal still accounts for, which are either the tree just put back or the one an
     # interrupted run was replacing and could not.
     foreach ($stale in (Get-ChildItem -LiteralPath $OwnedHome -Directory -Filter '*.old-*' -ErrorAction SilentlyContinue)) {
+        if ($stale.Name -notmatch '^(app|runtime)\.old-[0-9]+(-new)?\z') { continue }
         $canonical = Resolve-Canonical $stale.FullName
         if ($canonical -and ($claimedAside -contains $canonical)) {
             Step ('Keeping ' + $stale.Name + ' until this installation is complete')
@@ -1977,8 +2283,7 @@ try {
     $previousWatcherStillRunning = $false
     # Whether a watcher of this installation ran before the update: the setup below starts the new version's again only
     # then, or where it runs at sign-in anyway - never one the person had stopped (--watcher-was-stopped, v0.6.16).
-    $watcherWasRunning = (Get-OwnedWatcherProcess).Count -gt 0
-    if ($watcherWasRunning) {
+    if ($runningNow) {
         Step 'Stopping the running watcher so the new version takes over'
         if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath (Join-Path $AppDir 'scripts\plugin_setup.py'))) {
             $null = Invoke-Setup @('stop')
@@ -1993,9 +2298,11 @@ try {
         } else {
             Ok 'The previous watcher stopped'
             # Started again on every way out before the setup below (the `finally` at the end, Start-StoppedWatcher).
-            $script:WatcherStoppedForUpdate = $true
+            if ($upgrade) { $script:WatcherStoppedForUpdate = $true }
         }
     }
+
+    Restore-PickedState -Root $OwnedHome -Installed $installedVersion
 
     # The Dashboard, as the watcher (v0.6.16, the owner: after an update everything runs on the new version). An
     # open window of this installation is asked to close itself (Close-OwnedDashboard): a window of this version
@@ -2049,6 +2356,22 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $Payload $name))) { Fail ('Payload is incomplete: ' + $name); exit 1 }
     }
 
+    # Advanced settings an earlier advanced installation left here, entered again from the standard edition: every
+    # advanced feature goes off BEFORE any file of the advanced edition is in place, asked of the archive's own engine.
+    # Setup is told the same below, but the start at sign-in names watcher-launcher.py: a PC restarted between the copy
+    # and setup would start the advanced watcher with what was armed then. Where it cannot be done, nothing is installed.
+    $entersAdvanced = $edition -eq 'advanced' -and $advancedLeft -and
+                      ($editionChange -or (-not $upgrade -and $leftBy -cne 'advanced'))
+    if ($entersAdvanced) {
+        if ((Invoke-EnterEdition) -ne 0) {
+            Fail 'The advanced features left on by an earlier installation could not be turned off, so nothing was installed.'
+            Write-Host '       They would have run before you turned them on again. Close the Dashboard and run this again.'
+            Write-Host ('       If this is said again, delete ' + (Join-Path (Join-Path $OwnedHome 'config') 'advanced') + ':')
+            Write-Host '       it holds the advanced settings alone, not your other settings or pending recoveries.'
+            exit 1
+        }
+    }
+
     # Move everything aside first, copy second, and undo the whole thing on any failure -
     # including a failure during the copy. An upgrade that stops half way is worse than one
     # that does not happen: the first attempt at this rolled back a failed move but not a
@@ -2066,6 +2389,7 @@ try {
     }
     $moved = @()
     $created = @()
+    $script:PutBackWhole = $false
     # Its own line, so the installer window's step follows the copy rather than staying on what came before it.
     Step 'Copying the program files into place'
     try {
@@ -2081,6 +2405,7 @@ try {
         foreach ($pair in $pairs) {
             New-Item -ItemType Directory -Force -Path $pair.dst | Out-Null
             $created += $pair.dst
+            if ($pair.src -eq 'app') { Set-InstallTag }
             # Join-Path takes two paths in Windows PowerShell; a third argument is a
             # parameter-binding error, not a longer path.
             $copying += @(Get-PayloadTree -Source (Join-Path $Payload $pair.src) -Destination $pair.dst)
@@ -2104,6 +2429,9 @@ try {
         }
         Invoke-Precompile -Pythons $compilePythons -Source $compileSource -Sources $compileSources -Before $copied `
                           -Total $copyFiles
+        # Keep this inside the existing copy rollback, before marking either tree complete.
+        $missingWatcher = Get-MissingWatcherFile -Root $OwnedHome
+        if ($missingWatcher) { throw ('Incomplete watcher copy: ' + $missingWatcher) }
         # The plugin can start using these program files as soon as it is published.
         if ($plan.Count -gt 0) { Write-CopyJournal -Path $Journal -Root $OwnedHome -Entries $plan -Copied }
         Step 'Copying the Antigravity plugin'
@@ -2141,7 +2469,10 @@ try {
             Write-Host '       Close Antigravity and run this installer again.'
             exit 1
         }
-        Fail 'The existing installation was put back; nothing was changed.'
+        # What was put back is finished only where it was before this run: not the tree an earlier run left.
+        $script:PutBackWhole = $upgrade -and -not $pending
+        if ($upgrade) { Fail 'The existing installation was put back; nothing was changed.' }
+        else { Fail 'The first installation did not finish.' }
         Write-Host '       Close Antigravity and run this installer again.'
         exit 1
     }
@@ -2172,6 +2503,7 @@ try {
         }
     }
     foreach ($stale in (Get-ChildItem -LiteralPath $OwnedHome -File -Filter '*.old-*' -ErrorAction SilentlyContinue)) {
+        if ($stale.Name -notmatch '^(AntigravityAutoResumeSettings\.exe|antigravity-auto-resume\.ico)\.old-[0-9]{14}(-new)?\z') { continue }
         $null = Remove-OwnedItem $stale.FullName
     }
     if (-not (Test-Path -LiteralPath $Python)) { Fail 'The bundled Python runtime is missing from the payload.'; exit 1 }
@@ -2247,13 +2579,6 @@ try {
     # far as setup is told, so every advanced feature starts off rather than coming back on.
     # Unless the uninstall said it took the advanced edition away (config\edition-left.txt, v0.6.16): then this is the
     # same edition coming back, and its choices stay as an update keeps them (K2, amended by the owner on 2026-10-18).
-    $advancedLeft = Test-Path -LiteralPath (Join-Path (Join-Path $InstallHome 'config') 'advanced')
-    $leftFile = Join-Path (Join-Path $InstallHome 'config') 'edition-left.txt'
-    $leftBy = $null
-    $leftItem = Get-Item -LiteralPath $leftFile -Force -ErrorAction SilentlyContinue
-    if ($leftItem -and -not $leftItem.PSIsContainer -and -not ($leftItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        try { $leftBy = ([IO.File]::ReadAllText($leftItem.FullName)).Trim() } catch { $leftBy = $null }
-    }
     if ($editionChange) { $setupArgs += @('--edition-from', $previousEdition) }
     elseif (-not $upgrade -and $edition -eq 'advanced' -and $advancedLeft -and $leftBy -cne 'advanced') {
         $setupArgs += @('--edition-from', 'standard')
@@ -2287,6 +2612,9 @@ try {
         $env:ANTIGRAVITY_AUTO_RESUME_SETUP_WILL_LOOK_AGAIN = $null; $env:ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_LEFT_STOPPED = $null
         $env:ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_STARTED_AGAIN = $null
     }
+    # A missing watcher file cannot become ready by waiting longer. Use the existing setup failure path.
+    $missingWatcher = Get-MissingWatcherFile -Root $OwnedHome
+    if ($missingWatcher) { Fail ('Watcher file missing or invalid after setup: ' + $missingWatcher); $code = 1 }
     $watcherUnconfirmed = $code -eq $SETUP_UNCONFIRMED
     $watcherLeftStopped = $code -eq $SETUP_LEFT_STOPPED
     $watcherStartedAgain = $code -eq $SETUP_STARTED_AGAIN
@@ -2303,6 +2631,10 @@ try {
 
     # Set up again: the sign-in record a keep-data uninstall left has been read by the window that started this run.
     Remove-SignInLeft
+    foreach ($name in @($PickRecord, ($PickRecord + '.writing'), $PickUninstaller)) {
+        $left = Join-Path $OwnedHome $name
+        if (Test-OrdinaryFile $left) { $null = Remove-OwnedItem $left }
+    }
 
     Set-DesktopShortcut
 
@@ -2334,6 +2666,8 @@ try {
         finally { $env:ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH = $null }
     }
 
+    $missingWatcher = Get-MissingWatcherFile -Root $OwnedHome
+    if ($missingWatcher) { Fail ('Watcher file missing or invalid after the health check: ' + $missingWatcher) }
     # The Dashboard that closed for this update opens again on the new version, where it was (Open-ClosedDashboard).
     Open-ClosedDashboard -Updated
 
@@ -2382,10 +2716,12 @@ try {
     Write-Host ''
     Write-Host 'To change anything: ask in Antigravity "open auto resume settings",'
     Write-Host 'or use Start Menu > Antigravity Auto Resume.'
+    Complete-InstallRecord
     exit 0
 } finally {
     # Every way out before the setup step - a put-back installation, a stop, an error - starts the stopped watcher again.
-    try { Start-StoppedWatcher } catch { }
+    try { Start-StoppedWatcher } catch { $script:WatcherLeftStopped = $true }
+    if ($script:PutBackWhole -and -not $script:WatcherLeftStopped) { try { Complete-InstallRecord } catch { } }
     # Every way out once the Dashboard was asked to close - a stop, a put-back installation, an error - opens it again.
     try { Open-ClosedDashboard } catch { }
 }
