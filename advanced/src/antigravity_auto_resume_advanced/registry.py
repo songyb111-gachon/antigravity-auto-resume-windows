@@ -1325,7 +1325,8 @@ def _idle_update_check():
 # of each pool's windows and the projects' counts, and saves them as CSV (control/analytics.py). It departs from B6 (a
 # transcript is read beyond what a recovery needs), C4 and C9 (on a schedule, with no recovery due), D2 (token counts are
 # kept, under a digest of the project) and F3 (the CSV goes where the person chooses), and sends nothing. MTOK measured
-# the counts in agy's transcripts (2026-12-19); the desktop's, and where a subagent's calls stand, are still unmeasured.
+# the counts in agy's transcripts (2026-12-19) and the desktop's (2026-12-24, eight conversations: per call, the same
+# fields); where a subagent's calls stand is still unmeasured, as no conversation with one was there to read.
 @cache
 def _usage_analytics():
     from .engine.analytics import DAYS as ANALYTICS_DAYS

@@ -1705,8 +1705,8 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
   that interruption is deliberately left unresumed rather than risking a duplicate.
 - How a quota stop is recorded and that the relay's send lands in exactly that conversation were measured on this
   product's maintainer's PC with throwaway conversations. There the installed app recorded a real weekly stop with its
-  reset; its continuation after such a reset has not been watched yet. A 5-hour stop and a stop of the Claude and GPT
-  pool are recognised from the app's own records, and have not been seen.
+  reset, and continued that conversation once, 76 seconds after it (2026-12-21). A 5-hour stop and a stop of the Claude
+  and GPT pool are recognised from the app's own records, and have not been seen.
 - The settings panel, the tools and the skill were seen working in Antigravity Desktop 2.38.0. Antigravity asked before
   each of the four tools the model ran there, those that only read included; another version may ask differently. A
   panel that stays open reads again when you come back to it, not while you look at it.

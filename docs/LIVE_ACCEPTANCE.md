@@ -80,7 +80,8 @@ What has been measured so far (on Antigravity Desktop 2.38.0): a weekly quota st
 `conversations\<uuid>.db` (`steps.step_payload` field 24.3 `CortexErrorDetails`: HTTP 429,
 `RESOURCE_EXHAUSTED`, `ErrorInfo.reason` `QUOTA_EXHAUSTED`, and
 `metadata.quotaResetTimeStamp`), with no row in `transcript_full.jsonl`, and the plugin's
-passive `Stop` hook fires on it. A 5-hour quota stop and a `claude_gpt`-pool quota stop are
+passive `Stop` hook fires on it. After that stop's reset the installed 0.1.1 continued the
+conversation once (Desktop 2.42.0, 2026-12-21), read afterwards in its records. A 5-hour quota stop and a `claude_gpt`-pool quota stop are
 **not yet measured on a live Desktop**. If you hit one of those during
 acceptance, record the `pool` and note the window (5-hour vs weekly) and whether the hook
 fired in `interruption-detected`'s `note`.

@@ -39,8 +39,8 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
 - **Recover agy CLI conversations** (`other_sessions`). Detect the CLI store's usage-limit stops,
   wait for their reset and a positive live reading in the stopped model's pool, and continue the
   exact conversation through a hidden agy run from its working folder. An open terminal waits.
-  Approval requests cannot be answered in the hidden run. Automatic sending remains held until
-  post-reset delivery and the session credit-off setting are verified.
+  Approval requests cannot be answered in the hidden run. AI credits are switched off for that run,
+  and nothing is sent without a live reading that says quota is left.
 - **Wake this PC for a reset** (`wake_for_reset`). Set a process-owned wake timer for the earliest
   waiting usage-limit recovery, less the chosen lead, where Windows allows wake timers.
 - **Power after selected tasks** (`power_after_tasks`). Sleep, hibernate or shut down once the
@@ -53,8 +53,8 @@ anywhere else, and do not present one as active unless `list_advanced_capabiliti
   with recovery; if it is unavailable, there is no reading.
 - **Usage and token analytics** (`usage_analytics`). Adds up the token counts of the model calls by
   day for each project, and shows how fast each limit is being used. Only counts are kept, for 90 days,
-  never the text of a conversation; they can be saved as a CSV file. Whether the desktop app writes the
-  counts the way agy does is not measured yet. It needs the usage meter, which is turned on with it.
+  never the text of a conversation; they can be saved as a CSV file. Where the
+  calls of a subagent are counted is not measured yet. It needs the usage meter, which is turned on with it.
 - **Stop near a limit** (`usage_pause`). Once a window the user lets it act on reaches the chosen
   percentage, nothing of the product's own is sent into that quota pool until the window resets; the
   other pool goes on. It does not stop a turn already running. A recovery sent with Send now goes all

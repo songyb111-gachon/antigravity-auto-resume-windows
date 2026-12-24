@@ -19,9 +19,9 @@ from .cli_process import Child, StreamRun, START_SECONDS
 from .cli_sessions import CAPABILITY, home_key, safe_file
 from ..vocabulary import OptionKey, RunEnd
 
-# The first agy on which the one-run setting was seen to keep AI credits off whatever the person's own setting says
-# (plans/MEASUREMENTS.md, the CLI sitting's part B), or None until it has been: nothing is sent before that.
-CREDIT_OVERRIDE_FROM = None
+# The first agy that was seen to take the one-run setting that keeps AI credits off, and to answer one continuation out of
+# the quota with no credit drawn (2026-12-24, on 1.6.1; 1.6.4 takes the setting too). None would send nothing.
+CREDIT_OVERRIDE_FROM = (1, 6, 1)
 MIN_VERSION = (1, 6, 1)
 # Given back as if never tried: a guard said no, or what was looked at moved, before one byte was written.
 REFUSED = {"outcome": "not_started", "error_code": "queue_consent_refused"}

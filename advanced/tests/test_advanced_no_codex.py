@@ -104,7 +104,7 @@ def exercise(root, plant=False):
             statement = rt.arming.statement(definition)
             assert statement["engine_version"] is None, statement
             warnings = [str(word) for word in rt.arming.warnings(definition)]
-            assert warnings == (["unmeasured"] if definition.id in ("other_sessions", "usage_analytics") else []), warnings
+            assert warnings == (["unmeasured"] if definition.id == "usage_analytics" else []), warnings
             result = rt.arming.arm(definition.id, state="armed", revision=definition.revision,
                                    generation=rt.state.meta()["generation"], acknowledged_version=None,
                                    warnings=warnings, actor="dashboard", keep_on=True)

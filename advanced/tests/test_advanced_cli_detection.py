@@ -677,11 +677,13 @@ class CliDetectionTests(TestCase):
         from antigravity_auto_resume_advanced.engine import cli_backend
         backend = self.ready()
         backend._credit_verified = None
-        self.assertFalse(backend.credits_safe(), "not measured yet")
-        with patch.object(cli_backend, "CREDIT_OVERRIDE_FROM", (1, 6, 1)):
-            for version, safe in (((1, 6, 1), True), ((1, 7, 0), True), ((1, 6, 0), False), (None, False)):
-                backend._version_value = version
-                self.assertIs(backend.credits_safe(), safe, version)
+        self.assertEqual(cli_backend.CREDIT_OVERRIDE_FROM, (1, 6, 1), "measured 2026-12-24 (plans/MEASUREMENTS.md)")
+        for version, safe in (((1, 6, 1), True), ((1, 7, 0), True), ((1, 6, 0), False), (None, False)):
+            backend._version_value = version
+            self.assertIs(backend.credits_safe(), safe, version)
+        with patch.object(cli_backend, "CREDIT_OVERRIDE_FROM", None):
+            backend._version_value = (1, 7, 0)
+            self.assertFalse(backend.credits_safe(), "a setting nobody saw work is not trusted")
 
     def test_an_unreadable_cli_store_holds_no_desktop_conversation_s_message(self):
         from antigravity_auto_resume_advanced.engine import cli_sessions

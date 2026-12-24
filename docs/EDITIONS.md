@@ -451,10 +451,11 @@ The standard edition recovers desktop-app conversations only, and `agy` CLI conv
 edition's by the maintainer's decision.
 **What it costs.** The same quota, and at most the hours you choose for one run (1 by default, 12 at most).
 Nobody can answer an approval request in a hidden run, so a tool that asks for one is refused there.
-**Where it stands.** Offered; for now it finds and lists these stops and sends nothing by itself. Where
-`agy` records a conversation and its stop, and one message into one exact conversation, were measured on
-2026-12-19 with `agy` 1.6.1. A message that is answered, and the setting that keeps AI credits off for one
-run, are still to be watched, and it sends only once they have been.
+**Where it stands.** Offered. Where `agy` records a conversation and its stop, and one message into one exact
+conversation, were measured on 2026-12-19 with `agy` 1.6.1; a message that was answered, once, by the model
+asked for, on 2026-12-24. `agy` took the setting that keeps AI credits off for that run, and the turn came out
+of the quota. What that setting does at an empty quota with AI credit overages on was not tried: nothing is
+sent without a live reading that says quota is left.
 
 ### Continue a turn that ended with no reply
 
@@ -535,9 +536,9 @@ project - input, input read from the cache and output - and shows how fast each 
 keeps counts only, never the text of a conversation. A subagent's tokens count for the conversation that
 started it, and `agy` CLI conversations count while their recovery is on. The numbers can be saved as a
 CSV file.
-**Where it stands.** Offered. The counts were measured in `agy`'s conversations (2026-12-19). That the
-desktop app writes them the same way, and that a subagent's calls stand only in its own file, is still
-to be measured; the page says so.
+**Where it stands.** Offered. The counts were measured in `agy`'s conversations (2026-12-19) and in the
+desktop app's (2026-12-24): one count for each model call, in the same fields. That a subagent's calls stand
+only in its own file is still to be measured; the page says so.
 
 ### Sleep or shut down after tasks you pick
 
