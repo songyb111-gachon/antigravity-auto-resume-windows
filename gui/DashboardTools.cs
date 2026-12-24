@@ -85,7 +85,7 @@ namespace AntigravityAutoResume
             body.Padding = Pad(16, 16, 16, 0);
             body.BackColor = Canvas;
             var help = Value(S("conversation.help",
-                "Sent instead of the continuation message each time this conversation is continued, whatever the message style. It is written only here, and sent exactly as you write it."));
+                "Sent instead of the continuation message each time this conversation is continued, whatever the message style. It is written only here, and sent as you write it, with the placeholders filled in."));
             help.ForeColor = Secondary;
             help.MaximumSize = new Size(Px(560), 0);
             body.Controls.Add(help);
@@ -862,7 +862,7 @@ namespace AntigravityAutoResume
                 S("diag.state_access.shared", "other accounts on this PC can open it"),
                 S("diag.state_access.codex_sandbox", "your account; Codex's sandbox (CodexSandboxUsers) can read it - Codex added that"),
                 S("diag.state_access.unknown", "not checked"),
-                S("diag.state_shared_note", "Other accounts on this PC can open the folder that holds this product's settings, pending tasks and logs. They hold no prompts or replies, but they do hold your conversations' ids. To keep them to yourself, remove the other accounts' access in the folder's Properties > Security > Advanced."));
+                S("diag.state_shared_note", "Other accounts on this PC can open the folder that holds this product's settings and pending tasks. It holds your conversations' ids and any message you wrote here to be sent, but no reply and nothing you typed in Antigravity; the logs folder beside it holds ids too. To keep it to yourself, remove the other accounts' access in the folder's Properties > Security > Advanced."));
             diagStateAccess.Text = said[0];
             diagStateNote.Text = said[1];
         }

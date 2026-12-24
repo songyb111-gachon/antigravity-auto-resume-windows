@@ -226,7 +226,7 @@ class BoundTests(CheckupCase):
         result = self.run_check()
         self.assertEqual(len(self.rows(result)), checkup.NEWEST)
         self.assertEqual(result["left_out"], {"conversations": 50, "unchecked": 0})
-        self.assertIn("50 older conversations are not shown (only the newest %d)." % checkup.NEWEST,
+        self.assertIn("Older conversations not shown: 50 (only the newest %d are)." % checkup.NEWEST,
                       "\n".join(result["lines"]))
 
     def test_past_its_time_it_stops_and_says_how_many_it_did_not_check(self):
@@ -235,7 +235,7 @@ class BoundTests(CheckupCase):
             result = self.run_check()
         self.assertEqual(self.rows(result), [])
         self.assertEqual(result["left_out"]["unchecked"], 30)
-        self.assertIn("30 conversations could not be checked in time.", "\n".join(result["lines"]))
+        self.assertIn("Conversations not checked in time: 30.", "\n".join(result["lines"]))
 
 
 class SurfaceTests(CheckupCase):

@@ -53,7 +53,7 @@ namespace AntigravityAutoResume
             if (read == "available")
             {
                 if (Equals(Get(shown, "lifted"), true))
-                    return Word("page.early.lifted", "Early reset check at {time}: usage available twice. The waiting recoveries went on through every other check.", "time", time);
+                    return Word("page.early.lifted", "Early reset check at {time}: two readings in a row found usage available. The waiting recoveries went on through every other check.", "time", time);
                 string confirm = Get(shown, "confirm_at") is double ? ClockTime(Number(shown, "confirm_at")) : time;
                 return Word("page.early.available_first", "Early reset check at {time}: usage available. A second reading from {confirm} confirms it; nothing was continued yet.", "time", time)
                     .Replace("{confirm}", Mirror.Embed(confirm));

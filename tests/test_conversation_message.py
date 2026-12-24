@@ -111,32 +111,34 @@ class StyleTextTests(unittest.TestCase):
 
     The port (2026-12-15) rewrote three style help lines that named Codex (PORTED): they say what the style asks
     of Antigravity now and are held to that below. The digests cover every other style key, the messages
-    included, and those are still 9678fd68's: the 21-key digests of the base held at 36cdb57, whose other 18
-    keys are these."""
+    included, and those are still 9678fd68's: the 21-key digests of the base held at 36cdb57, whose other keys
+    are these (17 since Custom's help line was corrected, 2026-12-24; not one message changed)."""
 
     STYLES = ("minimal", "standard", "detailed", "custom")
     # The help lines the port rewrote, since they named the agent tool the message is sent to.
     PORTED = frozenset({"help.style.minimal", "help.style.standard", "help.style.detailed"})
-    # locale -> (how many keys, SHA-256 of them as sorted JSON), at 9678fd68, PORTED left out.
+    # The help line of Custom said "sent exactly as you type them"; its placeholders are filled in, and it says so now.
+    REVIEWED = frozenset({"help.style.custom"})
+    # locale -> (how many keys, SHA-256 of them as sorted JSON), at 9678fd68, PORTED and REVIEWED left out.
     PINNED = {
-        "en": (18, "9e465b04a67c50691511397976772729a9c2b5f519adf539c282183023fbe305"),
-        "ko": (18, "653d9fc13f44fd63f8b387be65cd2b411aedb29cabdc3bfe7cdbdaf25da3ac8e"),
-        "ja": (18, "a7f150446de3011953657e3106c46e479448013d4f88338465e13a63122f16ca"),
-        "zh-CN": (18, "ba16578814b946a970e6c1e511849df85315d6979ce09b53affa09cfc6d1252a"),
-        "zh-TW": (18, "d914c5dd901c577d809692ed20f312011e8f95762b338706716ea7d305f9ba24"),
-        "es": (18, "9c706e474c70a88c81a46debab2675479d418c054a2165f276a5d90646bb29ed"),
-        "de": (18, "bbf0b9f21fb8861ad116adb109b5c7d977fe06947d4b8d6d3787132022f1e892"),
-        "fr": (18, "ddb8039acd51788b12c98e89e019eda4063d8fd4e4bf97a116535197a5c3ea83"),
-        "pt-BR": (18, "af0eb5ae42150edf349ab5e2fabb38d697bdad9a83ad8081431d52af04ddac85"),
-        "ru": (18, "90aaf3c2a3f3047a4fbcf1836fb03bad735481786cd5f9fbbed36f5b2af152f8"),
-        "it": (18, "2f689bd6464f76b078b7faf4227b011b655c8560d0bfbe0d931be3fb5627c6f6"),
-        "tr": (18, "5240acdb1b64945ddefc07b110c3bd428d41fca0c570b0c2245e2cd40fdcb39c"),
-        "pl": (18, "74a009931f087a48f5721351d1a6e1559a898b97c289da70860fa1a3cba3e66b"),
-        "uk": (18, "a673616508f13a2cbae375c2ec8fe9da81bd416e80ca3206a13bffa321ac7b74"),
-        "vi": (18, "3947ad41db175abd972f36965ff7ff520af0b02eda67fa85f83522a1223690e8"),
-        "id": (18, "bd59075c1f87e2835d0dfd40af1a4fcc4da8c5460e16c7cc6343ff0502b132cd"),
-        "ar": (18, "e63b571eed752f97f5e0c20d22f71e0b93b60348e20ca46ed8680d2da38a5752"),
-        "he": (18, "915f6ade5f319d3245dec96b1a1979354e25ea43a2723158f04c706a5ec45ec4"),
+        "en": (17, "3d9767dca56da9b95bc245e31e09f5709a504a010313d753da49c25dfcc915a9"),
+        "ko": (17, "25508068262bfec23b8b8de77122eb31034701ab3ee16127e1ad6b4f8fc4ddd0"),
+        "ja": (17, "6281adb86c5a25012b037a4bd829f9f42b47cd2de0c55fe8229f7ef0472f9e6e"),
+        "zh-CN": (17, "ebdc034f77466181e84fd0585f9875a3b99c02f4529ab1d4e6fb49f98546b62e"),
+        "zh-TW": (17, "1c8df1a6723fe196090f523295ae5190e23bad07498816685c3bebabfc364dff"),
+        "es": (17, "b0d41af8d1f98f4bfc18c315173d9a113f37f9335e0194cfdd70b2ea661431dc"),
+        "de": (17, "99361c781c0e0f5f0d5b328bfdd6411f1b8d205dafd344e1a05f8e11042318a9"),
+        "fr": (17, "5832c949d639fa5b71b823b91c4adefecdc2962026adcf3fdf16d47096562fd5"),
+        "pt-BR": (17, "989bd36618ea6dee14acfc0f477f68b747fb6a38ee7ed0b792dbe22a0eb362b8"),
+        "ru": (17, "8d18921de944db56327e18da7b9dd1735268c685827f0a0fd9121b904a69f7f0"),
+        "it": (17, "cae2296afb123c8fe91c9db5b8cfbf51c5d49908fd727a415fb258d837cdc3be"),
+        "tr": (17, "a2ba1c53085cbc46f544e5bf53d5fc4271ac21043fb33066c3752fab479b408c"),
+        "pl": (17, "0dfb1c4eba04824e9f6598efacf20767e6a5ed0c9053fb1927517bc806f2bb9c"),
+        "uk": (17, "ce9b42140d835aed4bceacc238a45cfb3267b62a5be86393ac453eab460289ea"),
+        "vi": (17, "33a81714a80064d3f05cbd0ca87b957d9800127092dacce5af3418ba8c4f211c"),
+        "id": (17, "bd298e33a40282564de0bfdadf2b2692a683f2dfd3ac98cbee8667da21981a1b"),
+        "ar": (17, "9fbf58ab84e97293d23cb24920d4485d8a88a80b4f7b05e7825fcfb263d61974"),
+        "he": (17, "3f9fc78a36c8b6206dbc910db91579090fe9abe8873dada9aa3e61867fd2f7ed"),
     }
     # Every locale x recoverable category x style `build` makes, in that order, at 9678fd68.
     BUILT = (432, "6128c4b647ba0664c7310534da60142549738eddccef11a9d2960790680f003f")
@@ -147,7 +149,7 @@ class StyleTextTests(unittest.TestCase):
         named = {"%s.style.%s" % (kind, style) for kind in ("choice", "help") for style in cls.STYLES}
         return sorted(key for key in table if (key == "continuation.minimal" or key in named
                       or key.startswith(("continuation.standard.", "continuation.detailed.")))
-                      and key not in cls.PORTED)
+                      and key not in cls.PORTED | cls.REVIEWED)
 
     @classmethod
     def digest(cls, table):

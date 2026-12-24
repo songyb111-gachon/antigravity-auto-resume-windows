@@ -74,7 +74,7 @@ namespace AntigravityAutoResume
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             footer.Padding = Pad(12, 0, 12, 0);
             footer.BackColor = Canvas;
-            var note = Value(S("ownreport.note", "Read only, and sent nowhere. Written from this PC's own records: counts, states and times, with no conversation text, ids, paths or names. Export diagnostics puts a copy written for the file in the file."));
+            var note = Value(S("ownreport.note", "Read only, and sent nowhere. Written from this PC's own records: counts, states and times, with no conversation text, ids, paths or names. Export diagnostics writes a fresh copy of it into the file it saves."));
             note.ForeColor = Secondary;
             note.MaximumSize = new Size(Px(720), 0);
             footer.Controls.Add(note);

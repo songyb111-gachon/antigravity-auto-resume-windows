@@ -297,9 +297,9 @@ namespace AntigravityAutoResume
                     : check != null
                     ? NotCheckedText(check)
                     : eligible > Now() + 1 && Number(row, "reset_at") >= eligible
-                    ? S("retry.later", "The usage reset is later; the watcher checks then.")
+                    ? S("retry.later", "The usage reset is later; the watcher checks then. A task already waiting for you still needs Let it continue.")
                     : eligible > Now() + 1
-                    ? S("retry.postponed", "It waits until a later time you chose; Retry now does not shorten that and reads no usage.")
+                    ? S("retry.postponed", "It waits until a later time, one you chose or the end of the time you have to object; Retry now does not shorten that and reads no usage.")
                     : Equals(Get(result, "woke"), true)
                     ? S("retry.checking", "Checking now. Every safety check still applies; nothing is sent unless they all pass.")
                     : S("retry.next_poll", "The watcher looks at its next check. Every safety check still applies.");
@@ -523,7 +523,7 @@ namespace AntigravityAutoResume
         {
             string now = Str(row, "tier") ?? DefaultTier(), next = tier ?? DefaultTier();
             if (Array.IndexOf(TierOrder, next) < Array.IndexOf(TierOrder, now) &&
-                !Confirm(S("confirm.tier", "Change how \"{name}\" resumes to \"{tier}\"? It asks you less before a continuation is sent. Nothing is sent now.",
+                !Confirm(S("confirm.tier", "Change how \"{name}\" resumes to \"{tier}\"? It asks you less before a continuation is sent. Nothing is sent now. A task already waiting for you still needs Let it continue.",
                            "tier", TierLabel(next)).Replace("{name}", Mirror.Embed(Conversation(row))),
                          TierLabel(next)))
                 return;
@@ -572,7 +572,7 @@ namespace AntigravityAutoResume
             {
                 Report(reply);
                 string notice = BudgetResetNotice(reply,
-                    S("history.reset_done", "Attempts restored. Nothing was sent."),
+                    S("history.reset_done", "Attempts given back. Nothing was sent."),
                     S("history.reset_thread_off", "Automatic recovery is off for this conversation; switch it on before recovery can run."));
                 if (notice != null)
                     Tell(notice);
@@ -743,7 +743,7 @@ namespace AntigravityAutoResume
                 ? S("rescan.read_available", "Usage read at {time}: available. Each recovery it lifted goes on through every check.", "time", time)
                 : read == "still_limited"
                 ? S("rescan.read_limited", "Usage read at {time}: still limited. They wait for the reset Antigravity gave.", "time", time)
-                : S("rescan.read_unknown", "Usage read at {time}: it could not be told. Nothing changed.", "time", time);
+                : S("rescan.read_unknown", "Usage read at {time}: whether it is available could not be told. Nothing changed.", "time", time);
         }
 
         /// The rescan's result line: each of its four counts in its place, each read by its own name and written as Count writes it (DashboardCompat.cs). Pure.

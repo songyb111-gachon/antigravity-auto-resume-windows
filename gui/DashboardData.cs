@@ -261,7 +261,7 @@ namespace AntigravityAutoResume
             if (rule == "relay_refuses")
                 lines.Add(S("selfcheck.relay_refuses", "Antigravity's relay refused recovery requests in a way this version cannot handle, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
             else if (rule == "usage_protocol")
-                lines.Add(S("selfcheck.usage_protocol", "For half an hour Antigravity has answered usage reads in a way this version does not know, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
+                lines.Add(S("selfcheck.usage_protocol", "For half an hour Antigravity has not answered usage reads in a way this version knows, so recoveries wait. Nothing is sent. Export Diagnostics and report it."));
             else if (rule == "history_unreadable")
                 lines.Add(S("selfcheck.history_unreadable", "Antigravity's history can no longer be read, so new interruptions are not being detected. Export Diagnostics and report it."));
             else if (rule == "engine_missing")
@@ -1198,10 +1198,10 @@ namespace AntigravityAutoResume
                     ? S("retry.checked_available_waiting", "Usage checked at {time}: available, but the recovery was no longer waiting for its reset.", "time", time)
                     : Equals(Get(check, "continued"), true)
                     ? S("retry.checked_available", "Usage checked at {time}: available. The recovery went on through every check.", "time", time)
-                    : S("retry.checked_lifted_waiting", "Usage checked at {time}: available. The reset was lifted; the recovery waits for its other checks.", "time", time);
+                    : S("retry.checked_lifted_waiting", "Usage checked at {time}: available. The wait for the reset is over; the recovery waits for its other checks.", "time", time);
             if (read == "still_limited")
                 return S("retry.checked_limited", "Usage checked at {time}: still limited. It waits for the reset Antigravity gave.", "time", time);
-            return S("retry.checked_unknown", "Usage checked at {time}: it could not be told. Nothing changed; it waits for the reset Antigravity gave.", "time", time);
+            return S("retry.checked_unknown", "Usage checked at {time}: whether it is available could not be told. Nothing changed; it waits for the reset Antigravity gave.", "time", time);
         }
 
         /// Whether Retry now is worth offering for this record.

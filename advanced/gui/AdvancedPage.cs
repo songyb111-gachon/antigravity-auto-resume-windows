@@ -1347,7 +1347,7 @@ namespace AntigravityAutoResume
             TableLayoutPanel limits = NewGroup(Word("page.limits", "Limits"), advancedStack);
             if (IsReport(item))
                 limits.Controls.Add(HelpText(Word("page.action_limits",
-                    "It sends nothing to Codex. A report goes to GitHub only when you type send, and the project takes one report per GitHub login for each Codex version.")));
+                    "It sends nothing to Antigravity. A report goes to GitHub only when you type send, and the project takes one report per GitHub login for each Antigravity version.")));
             else if (IsAction(item))
             {
                 string bounds = ActionLimits(Str(item, "id"));

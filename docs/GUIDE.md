@@ -1465,7 +1465,8 @@ recognise the exact turn it started. **Continuation language** decides the langu
 | Detailed | Also asks the agent to check the work so far and not to repeat what is already done |
 | Custom | Your own words |
 
-A **Custom** message is sent exactly as you typed it and is never translated or reworded. You can
+A **Custom** message is sent as you typed it, with its placeholders filled in, and is never
+translated or reworded. You can
 write one message for every interruption, or one for each kind; an empty one falls back to the
 message for every interruption, then to Standard. It may use `{reason}`, `{category}`,
 `{attempt}`, `{max_attempts}` and `{reset_time}` and nothing else — a placeholder that would put

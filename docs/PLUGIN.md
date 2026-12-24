@@ -429,8 +429,8 @@ zone, a user name, a country or a keyboard layout.
 
 **The continuation message is localized too**, in its own setting, **Continuation language**, which
 by default follows the interface: the language you read and the language you want the agent
-addressed in are not always the same one. A Custom message is sent exactly as you typed it, in
-whatever language that was.
+addressed in are not always the same one. A Custom message is sent as you typed it, in
+whatever language that was, with its placeholders filled in.
 
 **What is not translated.** The output of the `auto_resume.py` command line, the relay's result
 codes, and the Dashboard's built-in English fallbacks, which appear only for a key a catalog does not

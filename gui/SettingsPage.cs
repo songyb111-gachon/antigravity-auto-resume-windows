@@ -1022,7 +1022,7 @@ namespace AntigravityAutoResume
             customCard.Controls.Add(customRefusal);
             customCard.Controls.Add(HelpText(S("custom.placeholders", "You can use {reason}, {category}, {attempt}, {max_attempts} and {reset_time}.")));
             customCard.Controls.Add(HelpText(S("custom.verbatim",
-                "Sent exactly as written. It is never translated or reworded, and changing either language leaves it as it is.")));
+                "Sent as written. It is never translated or reworded. Each placeholder is filled in, the reason in the continuation language, and one with no value for that interruption is left out.")));
             customCard.Controls.Add(HelpText(S("custom.fallback",
                 "An empty message falls back to the message for every interruption, and then to the Standard message.")));
 
@@ -1956,7 +1956,7 @@ namespace AntigravityAutoResume
 
         private void RestoreDefaults()
         {
-            if (!ConfirmCarefully(S("settings.confirm_restore", "Reset every setting to its recommended value?"),
+            if (!ConfirmCarefully(S("settings.confirm_restore", "Reset every setting to its recommended value? The messages you wrote and the projects you let resume or held are removed with it, and Observe only is turned off."),
                          S("action.restore", "Restore defaults"))) return;
             CallAsync("defaults", null, delegate(Dictionary<string, object> reply)
             {

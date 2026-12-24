@@ -529,10 +529,10 @@ namespace AntigravityAutoResume
                     ids.Add(Whole(Get(Map(row, RowSourceKey), "prompt_id")).ToString(CultureInfo.InvariantCulture));
             string question = recoveries > 0
                 ? Word("page.confirm.clear_both",
-                       "Hide {recoveries} finished recoveries from the history and delete {n} delivered messages? Messages that changed since, and waiting, held, cancelled and failed ones, are kept, and nothing in Codex changes.",
+                       "Hide finished recoveries from the history ({recoveries}) and delete delivered messages ({n})? Messages that changed since, and waiting, held, cancelled and failed ones, are kept, and nothing in Antigravity changes.",
                        "n", ids.Count).Replace("{recoveries}", Mirror.Embed(recoveries.ToString(CultureInfo.CurrentCulture)))
                 : Word("page.confirm.clear",
-                       "Delete {n} completed messages from this list? Waiting, held, cancelled and failed ones are kept, and nothing in Codex changes.",
+                       "Delete {n} completed messages from this list? Waiting, held, cancelled and failed ones are kept, and nothing in Antigravity changes.",
                        "n", ids.Count);
             if (!AskAdvanced(question, Affirm(S("action.clear_history", "Clear history")))) return;
             string generation = Get(advancedPrompts, "generation") is double
