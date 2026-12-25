@@ -97,6 +97,7 @@ def pending(layer) -> dict:
 def status_document(layer, now) -> dict:
     """The status file's document (core's statusfile.content: its closed keys) as it stands now."""
     from antigravity_auto_resume import config, managed, settings, statusfile
+    from antigravity_auto_resume.domain import usage
     values = managed.clamp(settings.load(layer.settings_path()), layer.managed())
     with layer._open(legacy_ok=True) as store:
         stored = store.settings()
@@ -106,7 +107,18 @@ def status_document(layer, now) -> dict:
         now=now, version=config.version(), running=layer.watcher_running() is True,
         enabled=bool(stored["enabled"]) and not layer.managed().disable_auto_resume,
         observe_only=bool(stored.get("observe_only") or values.get("observe_only")),
-        engine=heartbeat.get("engine_state") or "unknown", rows=rows, reading=heartbeat.get("usage"))
+        engine=heartbeat.get("engine_state") or "unknown", rows=rows,
+        reading=usage.newest(heartbeat.get("usage"), _metered(layer)))
+
+
+def _metered(layer) -> dict:
+    """What this edition adds to the status, the usage meter's last reading among it while it is on, or {}."""
+    from antigravity_auto_resume.domain.plug import Surface
+    try:
+        added = layer.plug.surface(Surface.STATUS, {})
+    except Exception:
+        return {}
+    return added if isinstance(added, dict) else {}
 
 
 METRICS = (("antigravity_auto_resume_watcher_running", "Whether the watcher runs (1) or not (0)."),

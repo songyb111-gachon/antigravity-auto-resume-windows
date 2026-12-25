@@ -833,7 +833,7 @@ reset times.
 
 **Queue messages for later.** Costs a turn for each message. In the throwaway conversation
 start a turn that takes about a minute, and while it runs queue a short message *after the turn
-now running*; queue a second one for a time five minutes on. *A pass:* nothing arrives while
+now running*; queue a second one for the next full hour. *A pass:* nothing arrives while
 the turn runs; each message arrives once, exactly as written, with the marker under it; the
 card says each was sent; a message taken back before its time never arrives.
 

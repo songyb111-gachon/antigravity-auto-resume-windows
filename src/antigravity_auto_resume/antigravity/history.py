@@ -25,6 +25,10 @@ RUN_STATUS_BUSY = 4
 # 23 `killed`, 25 `interrupted`, 28 `latest_executor_termination_reason`, 29 `background_task_count`,
 # and 30 `has_running_subagents` (Check 7, Check 8).
 _LAST_MODIFIED_TIME, _RUN_STATUS = 3, 5
+# What the app's own list leaves out (Check 12): its annotations' `archived`, a conversation it made for itself by type (22 a
+# side question, 23 a commit message), and one its source says to hide.
+_ANNOTATIONS, _ARCHIVED, _TRAJECTORY_TYPE, _OWN_TYPES = 15, 4, 22, frozenset({22, 23})
+_METADATA, _SOURCE_METADATA, _HIDDEN = 17, 12, 3
 _CUT_OFF_FIELDS = (23, 25)
 _NOT_FULLY_IDLE, _TERMINATION_REASON, _BACKGROUND_TASKS, _HAS_RUNNING_SUBAGENTS = 21, 28, 29, 30
 # ExecutorTerminationReason (Check 7): 1 ERROR, 2 USER_CANCELED, 4 NO_TOOL_CALL (normal end).
@@ -138,6 +142,38 @@ def _summary_facts(kind: object, blob: object) -> dict:
     except ValueError:
         return dict(_UNREADABLE_SUMMARY)
     return {"cut_off": any(flags), **facts}
+
+
+def kept_out_of_sight(home: Path) -> frozenset[str]:
+    """The conversations Antigravity's own list does not offer as the person's: archived ones, a side question's, a commit
+    message's and any it hides (CascadeTrajectorySummary fields 15.4, 22 and 17.12.3, Check 12). One whose summary cannot
+    be read says nothing of it."""
+    db_path = assert_safe_read_path(summaries_db(home))
+    if not _is_file(db_path):
+        return frozenset()
+    connection = _open_readonly(db_path)
+    try:
+        if "raw_summary" not in {row[1] for row in connection.execute("PRAGMA table_info(conversation_summaries)")}:
+            return frozenset()
+        rows = connection.execute("SELECT conversation_id, raw_summary FROM conversation_summaries WHERE "
+                                  "typeof(raw_summary) = 'blob' AND length(raw_summary) <= ?", (MAX_BYTES,)).fetchall()
+    finally:
+        connection.close()
+    found = set()
+    for conversation_id, blob in rows:
+        summary = decode(blob)
+        try:
+            if summary is None:
+                continue
+            noted, about = summary.one(_ANNOTATIONS, bytes), summary.one(_METADATA, bytes)
+            made_by = summary.child(about).one(_SOURCE_METADATA, bytes) if about is not None else None
+            if (summary.one(_TRAJECTORY_TYPE, int) in _OWN_TYPES
+                    or (noted is not None and summary.child(noted).one(_ARCHIVED, int))
+                    or (made_by is not None and summary.child(made_by).one(_HIDDEN, int))):
+                found.add(conversation_id)
+        except ValueError:
+            continue
+    return frozenset(found)
 
 
 def stop_refusal(summary: dict) -> str | None:

@@ -20,13 +20,13 @@ from pagecase import PageCase, sent, snapshot  # noqa: E402
 
 API = "local_api"
 TELEGRAM = "telegram_remote"
-ADDRESS = "http://127.0.0.1:47615/"
+ADDRESS = "http://127.0.0.1:47625/"
 COPIED = ADDRESS + "#made-up-token-for-the-test"
-LAN_ADDRESS = "http://192.168.1.20:47615/"
+LAN_ADDRESS = "http://192.168.1.20:47625/"
 
 
 def card(token=True, state="running", lan=False, **more):
-    return {"ok": True, "result": dict({"done": True, "refusal": None, "port": 47615, "url": ADDRESS, "token_saved": token,
+    return {"ok": True, "result": dict({"done": True, "refusal": None, "port": 47625, "url": ADDRESS, "token_saved": token,
                                         "state": state, "lan": lan, "actions": False}, **more)}
 
 
@@ -98,7 +98,7 @@ class PageTests(PageCase):
         """Running and open to the network: this PC's addresses listed, the first picked, Copy token beside Copy address."""
         cls.watched(bridge, API, state="armed")
         script = cls.opening(bridge, "en")
-        script["advanced-api"] = [card(lan=True, lan_urls=[LAN_ADDRESS, "http://10.0.0.5:47615/"])] * 8
+        script["advanced-api"] = [card(lan=True, lan_urls=[LAN_ADDRESS, "http://10.0.0.5:47625/"])] * 8
         steps = [{"do": "snapshot", "reply": snapshot()}, {"do": "show"}, {"do": "choose", "id": API}, {"do": "look"},
                  {"do": "reply", "key": "advanced-api", "with": [done(copy_url=LAN_ADDRESS + "#made-up")]},
                  {"do": "remote", "button": "copy api"},

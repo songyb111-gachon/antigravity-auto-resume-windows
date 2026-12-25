@@ -166,14 +166,14 @@ class TableTests(unittest.TestCase):
         self.assertEqual(api.bind_address(True), "0.0.0.0")
 
     def test_the_host_is_this_server_by_its_own_name_or_on_the_lan_an_address(self):
-        for header in ("127.0.0.1:47615", "localhost:47615", "LOCALHOST:47615"):
-            self.assertTrue(api.host_allowed(header, 47615, False), header)
-        for header in ("192.168.0.2:47615", "evil.example:47615", "127.0.0.1", "127.0.0.1:1", "localhost", "",
-                       "127.0.0.1:47615:47615", "127.0.0.1.evil.example:47615", "[::1]:47615", None, 5):
-            self.assertFalse(api.host_allowed(header, 47615, False), header)
-        self.assertTrue(api.host_allowed("192.168.0.2:47615", 47615, True))
-        for header in ("evil.example:47615", "my-pc:47615", "192.168.0.2:1", "[::1]:47615"):
-            self.assertFalse(api.host_allowed(header, 47615, True), header)
+        for header in ("127.0.0.1:47625", "localhost:47625", "LOCALHOST:47625"):
+            self.assertTrue(api.host_allowed(header, 47625, False), header)
+        for header in ("192.168.0.2:47625", "evil.example:47625", "127.0.0.1", "127.0.0.1:1", "localhost", "",
+                       "127.0.0.1:47625:47625", "127.0.0.1.evil.example:47625", "[::1]:47625", None, 5):
+            self.assertFalse(api.host_allowed(header, 47625, False), header)
+        self.assertTrue(api.host_allowed("192.168.0.2:47625", 47625, True))
+        for header in ("evil.example:47625", "my-pc:47625", "192.168.0.2:1", "[::1]:47625"):
+            self.assertFalse(api.host_allowed(header, 47625, True), header)
 
 
 class HostTests(ServerCase):
@@ -794,14 +794,14 @@ class CardTests(ac.AdvancedCase):
         self.assertTrue(self.arm(self.rt, "local_api")["done"])
         self.bound()
         made = remote.api_token_new(self.rt, secrets=self.secrets, running=lambda runtime: True)
-        self.assertEqual(made["copy_url"], "http://127.0.0.1:47615/#" + self.secrets.token)
+        self.assertEqual(made["copy_url"], "http://127.0.0.1:47625/#" + self.secrets.token)
         self.assertGreaterEqual(len(self.secrets.token), 43, "32 bytes, url-safe")
         view = remote.api_view(self.rt, secrets=self.secrets, running=lambda runtime: True)
         self.assertNotIn(self.secrets.token, json.dumps(view))
-        self.assertEqual(view["url"], "http://127.0.0.1:47615/")
+        self.assertEqual(view["url"], "http://127.0.0.1:47625/")
         self.assertTrue(view["token_saved"])
         copied = remote.api_view(self.rt, copy=True, secrets=self.secrets, running=lambda runtime: True)
-        self.assertEqual(copied["copy_url"], "http://127.0.0.1:47615/#" + self.secrets.token)
+        self.assertEqual(copied["copy_url"], "http://127.0.0.1:47625/#" + self.secrets.token)
         self.assertNotIn("?", copied["copy_url"], "never in a query string")
 
     def test_copy_carries_nothing_while_another_program_holds_the_port_or_it_stopped(self):
@@ -870,9 +870,9 @@ class OfferedRemoteTests(ac.AdvancedCase):
             shown = made.surface(Surface.BRIDGE, {"command": "advanced-api", "argument": {}})
         self.assertTrue(shown["token_saved"] and shown["lan"] and shown["actions"])
         roles = resident.Roles(rt, server=lambda runtime, port, lan: self.fail("LAN must not bind in a test"))
-        self.assertEqual(roles.wanted(), (47615, True, False))
+        self.assertEqual(roles.wanted(), (47625, True, False))
         rt.arming.disarm("local_api_lan", actor="dashboard")
-        self.assertEqual(roles.wanted(), (47615, False, False))
+        self.assertEqual(roles.wanted(), (47625, False, False))
         service = api.Service(rt, 0, False, layer=Layer(), secrets=secrets)
         running = api.start(rt, 0, False, service=service)
         self.addCleanup(running.close)

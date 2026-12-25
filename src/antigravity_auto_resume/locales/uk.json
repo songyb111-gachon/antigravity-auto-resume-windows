@@ -595,7 +595,7 @@
   "installer.done.installed_version": "Встановлено v{version}",
   "installer.done.left_stopped": "Монітор не працював до цього, тому його залишено зупиненим, і поки що нічого не відстежується. Запустіть його кнопкою «Запустити монітор» у Dashboard або відкрийте Antigravity Auto Resume з меню «Пуск» і запустіть його там.",
   "installer.done.started_again": "Монітор раніше неочікувано завершився, тому його знову запущено, і він працює.",
-  "installer.done.antigravity_open": "Antigravity відкрито, і він використовує файли цього продукту, тому нічого не змінено. Закрийте Antigravity, а потім натисніть «Повторити».",
+  "installer.done.antigravity_open": "Antigravity або його командний рядок agy використовує файли цього продукту, тому нічого не змінено. Закрийте Antigravity і всі запущені agy, а потім натисніть «Повторити».",
   "installer.try_again": "Повторити",
   "installer.done.not_started": "Не вдалося запустити інсталятор.",
   "installer.done.open": "Відкрити Dashboard",

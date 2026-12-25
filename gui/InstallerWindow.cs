@@ -965,7 +965,7 @@ namespace AntigravityAutoResume
             string more = code == 0 ? null : words.Explain(code);
             if (more != null) Row(Words(more, null, Palette.Ink), 8);
             if (Held)
-                Row(new SoftCallout(words.Say("installer.done.antigravity_open", "Antigravity is open and is using this product's files, so nothing was changed. Close Antigravity, then press Try again.")), 12);
+                Row(new SoftCallout(words.Say("installer.done.antigravity_open", "Antigravity, or its command line agy, is using this product's files, so nothing was changed. Close Antigravity and every agy that is running, then press Try again.")), 12);
             if (code == 0 && unconfirmed)
                 Row(new SoftCallout(words.Say("installer.done.unconfirmed", "The watcher could not be confirmed running, so nothing is being watched yet. Start it from the Dashboard.")), 12);
             if (code == 0 && leftStopped)

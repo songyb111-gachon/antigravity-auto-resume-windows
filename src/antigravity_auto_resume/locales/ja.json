@@ -595,7 +595,7 @@
   "installer.done.installed_version": "v{version} をインストールしました",
   "installer.done.left_stopped": "監視プロセスは以前から動いていなかったため、停止したままにしています。まだ何も監視していません。ダッシュボードの [監視プロセスを開始] で開始するか、スタート メニューから Antigravity Auto Resume を開いてそこで開始してください。",
   "installer.done.started_again": "監視プロセスは以前に予期せず終了していたため、もう一度開始しました。実行中です。",
-  "installer.done.antigravity_open": "Antigravity が開いていて、この製品のファイルを使用しているため、何も変更していません。Antigravity を閉じてから「再試行」を押してください。",
+  "installer.done.antigravity_open": "Antigravity、またはそのコマンドラインの agy がこの製品のファイルを使用しているため、何も変更していません。Antigravity と実行中の agy をすべて閉じてから「再試行」を押してください。",
   "installer.try_again": "再試行",
   "installer.done.not_started": "インストーラーを起動できませんでした。",
   "installer.done.open": "ダッシュボードを開く",

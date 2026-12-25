@@ -92,8 +92,9 @@ What leaves this PC names waiting recoveries as task 1, task 2 and so on, never 
   been done.
 - **Two settings changed at the same moment are both kept**, in the window and in the tray for example, and you are
   told when a change could not be saved. Settings, history and conversations open under a very long folder name too.
-- **The setup window says that Antigravity is open, and has a *Try again* button.** It said only "exit code 1" and
-  gave the reason in English in its log. Nothing is changed until Antigravity is closed, as before.
+- **The setup window says that Antigravity or its command line `agy` holds this app's files, and has a *Try again*
+  button.** It said only "exit code 1" and gave the reason in English in its log. Nothing is changed until they are
+  closed, as before.
 - **An installation, an update or a removal that was cut off can be run again to its end**, after a restart, a crash
   or a file in use. An update that was cut off starts the watcher it had stopped, and an uninstall checks every file
   it needs for a second try before it deletes the first one.

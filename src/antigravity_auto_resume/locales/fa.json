@@ -595,7 +595,7 @@
   "installer.done.installed_version": "نسخهٔ v{version} نصب شد",
   "installer.done.left_stopped": "ناظر پیش از این اجرا نمی‌شد، پس متوقف ماند و هنوز چیزی پایش نمی‌شود. با دکمهٔ شروع ناظر در داشبورد شروعش کنید، یا Antigravity Auto Resume را از منوی شروع باز کنید و از همان‌جا شروعش کنید.",
   "installer.done.started_again": "ناظر پیش از این به‌طور غیرمنتظره پایان یافته بود، پس دوباره شروع شد و اکنون اجرا می‌شود.",
-  "installer.done.antigravity_open": "Antigravity باز است و از فایل‌های این محصول استفاده می‌کند، پس چیزی تغییر نکرد. Antigravity را ببندید و سپس «تلاش دوباره» را بزنید.",
+  "installer.done.antigravity_open": "Antigravity یا ابزار خط فرمان آن، agy، از فایل‌های این محصول استفاده می‌کند، پس چیزی تغییر نکرد. Antigravity و هر agy در حال اجرا را ببندید و سپس «تلاش دوباره» را بزنید.",
   "installer.try_again": "تلاش دوباره",
   "installer.done.not_started": "شروع نصب‌کننده ممکن نشد.",
   "installer.done.open": "باز کردن داشبورد",

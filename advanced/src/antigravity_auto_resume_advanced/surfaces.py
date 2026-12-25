@@ -516,7 +516,7 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-models", "advanced-model-pick",
     "advanced-power-tasks-arm",
     "advanced-prompts", "advanced-prompt-add", "advanced-prompt-cancel", "advanced-prompt-go-on",
-    "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow",
+    "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow", "advanced-conversations",
     "advanced-resets", "advanced-reset-add", "advanced-reset-cancel", "advanced-reset-go-on",
 })
 

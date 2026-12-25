@@ -595,7 +595,7 @@
   "installer.done.installed_version": "Telepítve: v{version}",
   "installer.done.left_stopped": "A figyelő korábban nem futott, ezért leállítva maradt, és még semmi sincs figyelve. Indítsa el a Figyelő indítása gombbal az Irányítópulton, vagy nyissa meg az Antigravity Auto Resume alkalmazást a Start menüből, és ott indítsa el.",
   "installer.done.started_again": "A figyelő korábban váratlanul leállt, ezért újra elindult, és fut.",
-  "installer.done.antigravity_open": "Az Antigravity nyitva van, és használja a termék fájljait, ezért semmi sem változott. Zárja be az Antigravityt, majd nyomja meg az „Újrapróbálás” gombot.",
+  "installer.done.antigravity_open": "Az Antigravity vagy annak parancssori eszköze, az agy használja a termék fájljait, ezért semmi sem változott. Zárja be az Antigravityt és minden futó agy-t, majd nyomja meg az „Újrapróbálás” gombot.",
   "installer.try_again": "Újrapróbálás",
   "installer.done.not_started": "A telepítőt nem lehetett elindítani.",
   "installer.done.open": "Az Irányítópult megnyitása",

@@ -67,7 +67,7 @@ MANIFEST_NAMESPACE = re.compile(r"^http://schemas\.microsoft\.com/SMI/20(?:05|16
 # - the advanced page's example of the loopback web view (advanced/gui/AdvancedExamples.cs) shows the address the view is
 #   served at, as text in a drawn example: this PC's loopback and a private LAN address. Nothing connects to them.
 EXAMPLE_ADDRESSES_IN = "advanced/gui/AdvancedExamples.cs"
-EXAMPLE_ADDRESSES = re.compile(r"^http://(?:127\.0\.0\.1|192\.168\.0\.2):47615/$")
+EXAMPLE_ADDRESSES = re.compile(r"^http://(?:127\.0\.0\.1|192\.168\.0\.2):47625/$")
 # What listens, in any shipped language: a socket's own calls, the standard library's servers, .NET's listeners. Python's
 # `bind` and `listen` are looked for as calls on something, so a word in a sentence is not one.
 LISTENING = re.compile(r"\.listen\(|\.bind\(\(|\bsocket\.socket\(|\b(?:Threading)?HTTPServer\b|\bTCPServer\b|\bUDPServer\b"

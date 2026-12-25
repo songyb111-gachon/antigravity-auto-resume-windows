@@ -595,7 +595,7 @@
   "installer.done.installed_version": "Instalada la v{version}",
   "installer.done.left_stopped": "El monitor no estaba en marcha antes, así que se dejó detenido y todavía no se vigila nada. Inícialo con Iniciar monitor en el Panel, o abre Antigravity Auto Resume desde el menú Inicio e inícialo allí.",
   "installer.done.started_again": "El monitor había terminado de forma inesperada antes, así que se ha vuelto a iniciar y está en ejecución.",
-  "installer.done.antigravity_open": "Antigravity está abierto y usa los archivos de este producto, así que no se ha cambiado nada. Cierra Antigravity y luego pulsa «Reintentar».",
+  "installer.done.antigravity_open": "Antigravity, o su línea de comandos agy, usa los archivos de este producto, así que no se ha cambiado nada. Cierra Antigravity y cualquier agy en ejecución y luego pulsa «Reintentar».",
   "installer.try_again": "Reintentar",
   "installer.done.not_started": "No se pudo iniciar el instalador.",
   "installer.done.open": "Abrir el Panel",

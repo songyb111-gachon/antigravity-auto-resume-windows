@@ -56,6 +56,25 @@ class DesktopMeterTests(TestCase):
     def shown(self):
         return self.plug.surface(Surface.TRAY, {}).get("meter", {})
 
+    def test_its_reading_is_the_one_the_shared_file_and_the_status_server_say(self):
+        """Both said no usage at all with the meter on and read: the watcher itself reads only for a recovery that is due."""
+        from antigravity_auto_resume.control import Control
+        from antigravity_auto_resume_advanced.control import remote
+        from antigravity_auto_resume_advanced.engine import fleet
+        self.answer()
+        layer = Control(self.rt.paths, plug=self.plug)
+        self.rt.paths.ensure()
+        code = fleet.make(self.rt.paths)
+        code.bind(self.rt._code_of(self.rt.registry.get("usage_meter"))._scoped)
+        self.assertIsNone(remote.status_document(layer, self.now[0])["usage"])
+        self.assertIsNone(code._status(self.now[0])["usage"])
+        self.arm()
+        self.tick()
+        for document in (remote.status_document(layer, self.now[0]), code._status(self.now[0])):
+            self.assertEqual({(window["bucket"], window["window_minutes"], round(window["used_percent"]))
+                              for window in document["usage"]["windows"]},
+                             {("gemini", 300, 90), ("gemini", 10080, 90), ("claude_gpt", 300, 40), ("claude_gpt", 10080, 40)})
+
     def test_off_does_not_read_and_on_reuses_the_engines_reader(self):
         self.answer()
         self.tick()

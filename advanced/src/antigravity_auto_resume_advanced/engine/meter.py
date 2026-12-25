@@ -101,6 +101,14 @@ class _Look:
         self.meter.look(self.view)
 
 
+def last(rows) -> dict:
+    """The meter's last reading as domain/usage.newest takes it, of the rows it keeps; {} where it has read nothing."""
+    rows = [row for row in rows if row["bucket"] in KNOWN_POOLS and row["minutes"] in WINDOW_OPTIONS and row["read_at"] > 0]
+    return {"meter": {"read_at": max(row["read_at"] for row in rows), "windows": [
+        dict(bucket=row["bucket"], window_minutes=row["minutes"], used_percent=row["used_percent"], reset_at=row["reset_at"])
+        for row in rows]}} if rows else {}
+
+
 def view(runtime):
     if runtime.states().get(METER) != ArmingState.ARMED:
         return {}

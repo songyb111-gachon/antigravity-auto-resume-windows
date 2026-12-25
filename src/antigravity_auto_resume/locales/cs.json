@@ -595,7 +595,7 @@
   "installer.done.installed_version": "Nainstalováno v{version}",
   "installer.done.left_stopped": "Hlídač předtím neběžel, proto zůstal zastavený a zatím se nic nesleduje. Spusťte ho tlačítkem „Spustit hlídač“ v okně Dashboard, nebo otevřete Antigravity Auto Resume z nabídky Start a spusťte ho tam.",
   "installer.done.started_again": "Hlídač předtím nečekaně skončil, proto byl znovu spuštěn a běží.",
-  "installer.done.antigravity_open": "Antigravity je otevřené a používá soubory tohoto produktu, proto se nic nezměnilo. Zavřete Antigravity a potom stiskněte „Zkusit znovu“.",
+  "installer.done.antigravity_open": "Antigravity nebo jeho příkazový řádek agy používá soubory tohoto produktu, proto se nic nezměnilo. Zavřete Antigravity a každé spuštěné agy a potom stiskněte „Zkusit znovu“.",
   "installer.try_again": "Zkusit znovu",
   "installer.done.not_started": "Instalační program nebylo možné spustit.",
   "installer.done.open": "Otevřít Dashboard",

@@ -60,6 +60,28 @@ def texts(plan, role=None):
     return [item for item in plan["items"] if item["kind"] == "text" and (role is None or item["role"] == role)]
 
 
+class PoolLabelTests(unittest.TestCase):
+    def test_the_two_windows_of_a_pool_read_apart_in_every_language(self):
+        """Their names were cut to a third of the card: "Claude and GPT..." twice, five hours and the week alike."""
+        meter = {"windows": [{"bucket": pool, "window_minutes": minutes, "used_percent": 24} for pool in words.POOLS
+                             for minutes in (300, 10080)]}
+        for locale, strings in interface.STRINGS.items():
+            for scale in (1.0, 2.25):
+                with self.subTest(locale=locale, scale=scale):
+                    parts = words.tooltip_parts({"enabled": True, "advanced": {"meter": meter}}, strings, NOW, "advanced")
+
+                    def scaled(role, text, width, wrap):
+                        w, h = measure(role, text, width / scale, wrap)
+                        return int(w * scale), int(h * scale)
+                    plan = tipplan.tip_layout(parts, "monitoring", scale, scaled)
+                    labels = [item for item in plan["items"] if item["kind"] == "text"
+                              and item["text"] in {row["label"] for row in parts["meter"]}]
+                    self.assertEqual(len(labels), 4)
+                    # What stands in each row's place, its end left out where the widest card cannot hold it whole.
+                    seen = {item["text"][:int((item["rect"][2] - item["rect"][0]) / (7 * scale)) - 1] for item in labels}
+                    self.assertEqual(len(seen), 4, seen)
+
+
 class PartsTests(unittest.TestCase):
     def test_the_parts_joined_are_the_tooltip_in_every_language_and_edition(self):
         """Fails if the card said a fact the tooltip does not, or left one out."""

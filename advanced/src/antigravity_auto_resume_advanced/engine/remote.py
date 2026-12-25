@@ -38,7 +38,7 @@ API_LAN = "local_api_lan"
 TELEGRAM = "telegram_remote"
 TELEGRAM_CONTINUE = "telegram_continue"
 RESIDENT = (API, TELEGRAM)
-DEFAULT_PORT = 47615
+DEFAULT_PORT = 47625
 # The port a person may type: anything a user's program may listen on, the default among them.
 PORT_RANGE = (1024, 65535)
 RESTARTS = 3                       # starts after the first in one hour, at most

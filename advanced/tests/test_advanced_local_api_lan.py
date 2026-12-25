@@ -92,9 +92,9 @@ class WhatIsAskedTests(ac.AdvancedCase):
                 bound.append(address)
 
         with patch.object(api, "Server", Stand), patch.object(api, "Running", lambda server: server):
-            api.start(self.rt, 47615, False, service=object())
-            api.start(self.rt, 47615, True, service=object())
-        self.assertEqual(bound, [("127.0.0.1", 47615), ("0.0.0.0", 47615)])
+            api.start(self.rt, 47625, False, service=object())
+            api.start(self.rt, 47625, True, service=object())
+        self.assertEqual(bound, [("127.0.0.1", 47625), ("0.0.0.0", 47625)])
 
     def test_the_card_says_so(self):
         self.assertTrue(self.arm(self.rt, "local_api")["done"])
@@ -103,7 +103,7 @@ class WhatIsAskedTests(ac.AdvancedCase):
         self.assertTrue(self.arm(self.rt, "local_api_lan")["done"])
         view = card.api_view(self.rt, secrets=_NoToken(), running=lambda runtime: True)
         self.assertTrue(view["lan"])
-        self.assertEqual(view["url"], "http://127.0.0.1:47615/", "the address the card shows is this PC's own")
+        self.assertEqual(view["url"], "http://127.0.0.1:47625/", "the address the card shows is this PC's own")
 
 
 class _NoToken:

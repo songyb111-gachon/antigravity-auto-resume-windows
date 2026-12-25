@@ -595,7 +595,7 @@
   "installer.done.installed_version": "הותקנה v{version}",
   "installer.done.left_stopped": "תהליך הניטור לא פעל קודם, ולכן נשאר עצור ועדיין שום דבר לא מנוטר. יש להפעיל אותו באמצעות \"הפעלת תהליך הניטור\" בלוח המחוונים, או לפתוח את Antigravity Auto Resume מתפריט \"התחל\" ולהפעיל אותו משם.",
   "installer.done.started_again": "תהליך הניטור הסתיים באופן בלתי צפוי קודם, ולכן הופעל מחדש והוא פועל.",
-  "installer.done.antigravity_open": "Antigravity פתוח ומשתמש בקבצים של המוצר הזה, ולכן שום דבר לא השתנה. יש לסגור את Antigravity ואז ללחוץ על ״לנסות שוב״.",
+  "installer.done.antigravity_open": "Antigravity, או כלי שורת הפקודה שלו agy, משתמש בקבצים של המוצר הזה, ולכן שום דבר לא השתנה. יש לסגור את Antigravity ואת כל ה-agy הפועלים ואז ללחוץ על ״לנסות שוב״.",
   "installer.try_again": "לנסות שוב",
   "installer.done.not_started": "לא ניתן היה להפעיל את תוכנית ההתקנה.",
   "installer.done.open": "פתיחת לוח המחוונים",

@@ -1524,7 +1524,7 @@ def _fleet_view():
 # Read this PC's status from a browser or a script (v0.6.22, the owner's word of 2026-11-05, "넣되 단계별로";
 # plans/v0619-design/D-remote.md). While it stands on, the watcher keeps one resident courier beside it (courier/resident.py,
 # engine/remote.py: at most three restarts an hour, then its card says stopped), and that process - the one listening
-# socket of this product - serves on 127.0.0.1 alone (47615, or the port the person types): the status file's closed keys
+# socket of this product - serves on 127.0.0.1 alone (47625, or the port the person types): the status file's closed keys
 # as JSON and Prometheus' text, the waiting recoveries as `task N` and their public codes, and a small page (courier/api.py,
 # page.py). Host checked (421), a Bearer token kept in Credential Manager and compared in constant time (401), ten wrong
 # in a minute close it for five minutes, no CORS, no query string read, nothing logged. Nothing it serves sends, chats or
@@ -2102,7 +2102,7 @@ def _desktop_prompt_queue():
     return CapabilityDef(
         id="prompt_queue", points=frozenset({Point.RECORDS}), revision=4,
         departs_from=("A8", "A17", "A26", "C4", "D2", "H6"), compat=None, target_bound=False,
-        ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP), journal_prefix="queue", make=make,
+        ceilings=Ceilings(per_day=60, per_conversation=CORE_DAILY_CAP), sends=True, journal_prefix="queue", make=make,
         codes=("due", "sent", "delivered", "unknown", "expired", "missed", "held", "superseded"),
     )
 
@@ -2114,7 +2114,7 @@ def _desktop_reset_message():
     return CapabilityDef(
         id="reset_message", points=frozenset({Point.TICK, Point.RECORDS, Point.GATES}), revision=3,
         departs_from=("A8", "A17", "A26", "C4", "C9", "D2", "H6"), compat=None, target_bound=False,
-        ceilings=Ceilings(per_day=20, per_conversation=4), journal_prefix="resetmsg", make=make,
+        ceilings=Ceilings(per_day=20, per_conversation=4), sends=True, journal_prefix="resetmsg", make=make,
         codes=("due", "sent", "delivered", "unknown", "expired", "not_started", "gap", "gone"),
     )
 

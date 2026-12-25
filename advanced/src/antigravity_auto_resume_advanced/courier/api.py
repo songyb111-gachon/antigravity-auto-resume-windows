@@ -2,7 +2,7 @@
 """The loopback API and web view (local_api, v0.6.22, plans/v0619-design/D-remote.md): the one listening socket of this
 product, in the resident courier alone (resident.py) and only while local_api stands on.
 
-It binds to 127.0.0.1 and the port chosen (47615 by default) - to every network only while local_api_lan stands on too;
+It binds to 127.0.0.1 and the port chosen (47625 by default) - to every network only while local_api_lan stands on too;
 Windows asks about its firewall then, and nothing here touches a firewall rule. Every route is in ROUTES:
 
     GET  /             the web view (page.py): no data in it, so no token asked; its script asks the rest

@@ -42,6 +42,7 @@ import time
 
 from antigravity_auto_resume import config, machine, statusfile
 from antigravity_auto_resume.antigravity import paths as target_paths
+from antigravity_auto_resume.domain import usage as readings
 from antigravity_auto_resume.domain.plug import DEFER
 from antigravity_auto_resume.domain.states import EPOCH_HISTORY
 
@@ -458,8 +459,9 @@ def forget_seen(paths) -> None:
 
 
 # ------------------------------------------------------------------------------ at P8
-def _status_now(paths, now):
-    """statusfile's document as the watcher's own status file would say it now, from what core's store holds."""
+def _status_now(paths, now, metered=None):
+    """statusfile's document as the watcher's own status file would say it now, from what core's store holds - and the
+    usage meter's reading (`metered`, meter.view's shape) where it read later than the watcher, as every surface says it."""
     from antigravity_auto_resume.store import Store
     with Store(paths.state_dir) as store:
         stored = store.settings()
@@ -468,7 +470,8 @@ def _status_now(paths, now):
     values = config.load_settings(paths)
     return statusfile.content(now=now, version=config.version(), running=True, enabled=bool(stored["enabled"]),
                               observe_only=bool(stored.get("observe_only") or values.get("observe_only")),
-                              engine=heartbeat.get("engine_state"), rows=rows, reading=heartbeat.get("usage"))
+                              engine=heartbeat.get("engine_state"), rows=rows,
+                              reading=readings.newest(heartbeat.get("usage"), metered))
 
 
 class _Errand:
@@ -493,7 +496,7 @@ class FleetView:
     def __init__(self, paths, *, status=None, spawn=None, clock=None):
         self.paths = paths
         self._scoped = None
-        self._status = status or (lambda now: _status_now(paths, now))
+        self._status = status or (lambda now: _status_now(paths, now, self._metered()))
         self._spawn = spawn or _thread
         self._clock = clock or time.monotonic
         self._worker = None
@@ -504,6 +507,14 @@ class FleetView:
         self._word = None
         self._ignored = 0
         self._ignored_told = None
+
+    def _metered(self) -> dict:
+        """The usage meter's last reading while it is on, in the shape the status has it."""
+        from . import meter
+        try:
+            return meter.last(self._scoped.meter.rows().values()) if self._scoped.armed(meter.METER) else {}
+        except Exception:
+            return {}
 
     def bind(self, scoped):
         self._scoped = scoped

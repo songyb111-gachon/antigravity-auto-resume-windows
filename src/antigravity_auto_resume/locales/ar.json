@@ -595,7 +595,7 @@
   "installer.done.installed_version": "تم تثبيت v{version}",
   "installer.done.left_stopped": "لم يكن المراقِب يعمل من قبل، لذا تُرك متوقفًا ولا شيء قيد المراقبة بعد. شغّله بزر «بدء المراقِب» في لوحة المعلومات، أو افتح Antigravity Auto Resume من قائمة «ابدأ» وشغّله من هناك.",
   "installer.done.started_again": "كان المراقِب قد توقف على نحو غير متوقع من قبل، لذا شُغّل من جديد وهو يعمل الآن.",
-  "installer.done.antigravity_open": "Antigravity مفتوح ويستخدم ملفات هذا المنتج، لذلك لم يتغيّر شيء. أغلق Antigravity، ثم اضغط «إعادة المحاولة».",
+  "installer.done.antigravity_open": "يستخدم Antigravity أو أداة سطر الأوامر agy ملفات هذا المنتج، لذلك لم يتغيّر شيء. أغلق Antigravity وكل agy قيد التشغيل، ثم اضغط «إعادة المحاولة».",
   "installer.try_again": "إعادة المحاولة",
   "installer.done.not_started": "تعذّر تشغيل برنامج التثبيت.",
   "installer.done.open": "فتح لوحة المعلومات",

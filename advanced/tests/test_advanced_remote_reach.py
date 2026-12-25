@@ -83,7 +83,7 @@ class PortTakenTests(ApiCase):
         roles.follow()
         found = self.view(copy=True, copy_token=True)
         self.assertEqual(found["state"], "running")
-        self.assertEqual(found["copy_url"], "http://127.0.0.1:47615/#" + BEARER_INK)
+        self.assertEqual(found["copy_url"], "http://127.0.0.1:47625/#" + BEARER_INK)
         roles.close()
         self.assertEqual(self.view()["state"], "starting", "closed, it is bound no more")
 
@@ -152,10 +152,10 @@ class LanTests(ApiCase):
     def test_open_to_the_network_it_lists_this_pc_s_addresses(self):
         """M5: fails with only 127.0.0.1 shown and copied while the local network may reach it."""
         found = self.lan()
-        self.assertEqual(found["url"], "http://127.0.0.1:47615/")
-        self.assertEqual(found["lan_urls"], ["http://192.168.1.20:47615/", "http://10.0.0.5:47615/"])
-        self.assertEqual(self.lan(copy=True, host="10.0.0.5")["copy_url"], "http://10.0.0.5:47615/#" + BEARER_INK)
-        self.assertEqual(self.lan(copy=True)["copy_url"], "http://127.0.0.1:47615/#" + BEARER_INK)
+        self.assertEqual(found["url"], "http://127.0.0.1:47625/")
+        self.assertEqual(found["lan_urls"], ["http://192.168.1.20:47625/", "http://10.0.0.5:47625/"])
+        self.assertEqual(self.lan(copy=True, host="10.0.0.5")["copy_url"], "http://10.0.0.5:47625/#" + BEARER_INK)
+        self.assertEqual(self.lan(copy=True)["copy_url"], "http://127.0.0.1:47625/#" + BEARER_INK)
 
     def test_a_host_that_is_not_one_of_this_pc_s_addresses_is_never_carried(self):
         for host in ("evil.example", "192.168.1.21", "", ["192.168.1.20"]):
@@ -185,9 +185,9 @@ class LanTests(ApiCase):
         roles = resident.Roles(self.rt, server=lambda runtime, port, lan: Lan())
         self.assertTrue(roles.follow())
         found = self.view(copy=True, host="10.0.0.7")
-        self.assertEqual(found["lan_urls"], ["http://192.168.1.20:47615/", "http://10.0.0.5:47615/",
-                                             "http://10.0.0.6:47615/", "http://10.0.0.7:47615/"], "at most four")
-        self.assertEqual(found["copy_url"], "http://10.0.0.7:47615/#" + BEARER_INK)
+        self.assertEqual(found["lan_urls"], ["http://192.168.1.20:47625/", "http://10.0.0.5:47625/",
+                                             "http://10.0.0.6:47625/", "http://10.0.0.7:47625/"], "at most four")
+        self.assertEqual(found["copy_url"], "http://10.0.0.7:47625/#" + BEARER_INK)
         roles.close()
         self.assertEqual(remote.recorded_addresses(self.rt), [], "closed, none is answered on")
 

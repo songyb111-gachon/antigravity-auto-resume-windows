@@ -215,6 +215,10 @@ def exercise(root, plant=False):
         assert made.surface(Surface.BRIDGE, {"command": "measure", "argument": {}}) is DEFER
         assert made.codex(None, None) is None and made.served_elsewhere == frozenset()
         assert not Hands.live(paths).armed()
+        # What the pages read, each once: none of it is asked of Codex.
+        for command in ("advanced-conversations", "advanced-prompts", "advanced-resets", "advanced-power-tasks", "advanced-fleet",
+                        "advanced-watch-log"):
+            assert made.surface(Surface.BRIDGE, {"command": command, "argument": {}}) is not DEFER, command
         # The courier uses its actual production runtime constructor, not a test registry factory.
         with patch.object(runtime, "create_runtime", wraps=runtime.create_runtime) as make:
             assert courier.work(paths, {"mode": "drain", "channel": None},

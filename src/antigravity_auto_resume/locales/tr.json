@@ -595,7 +595,7 @@
   "installer.done.installed_version": "v{version} yüklendi",
   "installer.done.left_stopped": "İzleyici daha önce çalışmıyordu, bu yüzden durdurulmuş olarak bırakıldı ve henüz hiçbir şey izlenmiyor. Gösterge Paneli'ndeki “İzleyiciyi başlat” ile başlatın ya da Başlat menüsünden Antigravity Auto Resume uygulamasını açıp orada başlatın.",
   "installer.done.started_again": "İzleyici daha önce beklenmedik şekilde sona ermişti, bu yüzden yeniden başlatıldı ve çalışıyor.",
-  "installer.done.antigravity_open": "Antigravity açık ve bu ürünün dosyalarını kullanıyor, bu yüzden hiçbir şey değiştirilmedi. Antigravity'yi kapatın, sonra “Yeniden dene” düğmesine basın.",
+  "installer.done.antigravity_open": "Antigravity veya komut satırı aracı agy bu ürünün dosyalarını kullanıyor, bu yüzden hiçbir şey değiştirilmedi. Antigravity'yi ve çalışan tüm agy'leri kapatın, sonra “Yeniden dene” düğmesine basın.",
   "installer.try_again": "Yeniden dene",
   "installer.done.not_started": "Yükleyici başlatılamadı.",
   "installer.done.open": "Gösterge Paneli'ni aç",

@@ -24,6 +24,7 @@ ADVANCED_MODULES = (
     "control.asked",
     "control.courier",
     "control.codexstart",
+    "control.conversations",
     "control.earlycheck",
     "control.follow",
     "control.fleet",

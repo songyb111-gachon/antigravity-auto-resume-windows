@@ -180,7 +180,9 @@ def tip_layout(parts, light, scale, measure, metrics=None, day=None, ink=None) -
     if rows:
         y += px(space["s"])
         _, row_h = measure(roles["meter"], "Ag", wide, False)
-        label_col = min(label_w, inner // 3)
+        # The whole label wherever the bar keeps its least: "Claude and GPT: 5-hour" cut to a third of the card would read
+        # as the row for the week does.
+        label_col = min(label_w, max(inner // 3, inner - 2 * gap - px(TIP_BAR_LEAST) - share_w))
         bar_left, bar_right = left + label_col + gap, right - share_w - gap
         bar_h = max(2, px(TIP_BAR))
         for index, row in enumerate(rows):
