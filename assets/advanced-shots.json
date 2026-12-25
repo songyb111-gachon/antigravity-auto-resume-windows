@@ -110,15 +110,15 @@
       "passed": true,
       "worst": 0
     },
-    "window": "561a5c0f8edfd1718b3a5d8e67a6e2ed434ab3f5851368b2dd2ade2adc34044c"
+    "window": "f6dfcd3c1cdce0dea6f85d2044c0f6f4ac498f7f5a6f320ef1e50c024081794b"
   },
   "images": {
     "docs/images/advanced-page-after-ko.png": {
-      "sha256": "05239d2779ca94ef84370bf1357148dd281b3a4adb20a7cf443d854acf3da0a7",
+      "sha256": "5b899f660f4e7dda68e525940b039f7fd47370d56dc93718801c162f1225020b",
       "size": "1500x927"
     },
     "docs/images/advanced-page-after.png": {
-      "sha256": "cc374a4d1e1a5de504be3580e387b06ffd0daf525dc5f075b2a00cb42ae2fc47",
+      "sha256": "e1d37b981e3ffd4a071e90383becb18e8da97be6aec1e3ac5890a0a5f9e01898",
       "size": "1500x927"
     },
     "docs/images/advanced-page-before-ko.png": {
@@ -138,7 +138,7 @@
       "size": "1500x927"
     },
     "docs/images/advanced-pause-before-ko.png": {
-      "sha256": "d7390f0aaf3e697836f3f0c2e8f203f97726f2fe4be171a9b1f8b3d1f64f9fc0",
+      "sha256": "91360b8b887a86b74fbf8f303d3fa2afd17f209e0720b9b857829e1a1eec460e",
       "size": "1500x927"
     },
     "docs/images/advanced-pause-before.png": {
@@ -179,26 +179,26 @@
     }
   },
   "inputs": {
-    "<advanced shot:P1-after:en>": "877620f880187f4fd3d5d03e828c2d02c8892d4ef37433d132b7461e3f659ce1",
-    "<advanced shot:P1-after:ko>": "31a38723b0473a30cc88b5469446157f7c2a5462db183c591a6d5653af0740cd",
-    "<advanced shot:P1-before:en>": "68e360ea2c9fc7964924f8ea5eca7a7ecd4a1906ed7825259c1077e88d6f0517",
-    "<advanced shot:P1-before:ko>": "63c3cdf22ad218429fb6bf1e4585a10fe1c1b0c51373f310f2ba3ed3ed7f7e15",
-    "<advanced shot:P4-after:en>": "7e614317a20983e280fffb7e9bb55a421dba4d13b0ffe64c0a1b733e085053b5",
-    "<advanced shot:P4-after:ko>": "e608d10dc05e22b38327bd9f18f11fd0f5d21418533e3db5bf55b99906467017",
-    "<advanced shot:P4-before:en>": "7a0b5eb13a11978e2a3b0ca8bbba6a4b6399e8c01dcc199aeb458f92ea7be0d4",
-    "<advanced shot:P4-before:ko>": "ef189644d6c72e3216e29d0bf6e0829cdcbe378d51b17667af6bb2129c4c1a4f",
-    "<advanced shot:P5:en>": "f3113bdc598ad3ee10b5ed64fc3b5e4e2513375079ad087f88973f073bb744e2",
-    "<advanced shot:P5:ko>": "66d43e433ef6e9346334eddb8e0c023ee9f61d721ae7df0f4030533fedc3c44e",
-    "<advanced shot:P7-after:en>": "c7df3080c66eb6fb1b73cd35584384021a5cb7c3153579050da07c2f63239d02",
-    "<advanced shot:P7-after:ko>": "f3d254f48e845d106bb1e6f5858a35f3ff1effda2dd04e35ea1f0deca10a7b7e",
-    "<advanced shot:P7-before:en>": "322d52bad02e7a267a011da357d671fe1a58dde8782078fa010509ad823f8033",
-    "<advanced shot:P7-before:ko>": "ecc967da92150dcda3208342482170e39969f3c95100731eb39d04658dc8f170",
-    "<advanced shot:P8:en>": "0f9dbc36acd25a9c5869bdfe7c410e44c74b3f621d8b6783b20705febde3e33c",
-    "<advanced shot:P8:ko>": "baf85ec956895561af622bf001b4462edafbe41d8025fa10100dfc171bf330a5"
+    "<advanced shot:P1-after:en>": "201e93883a5342f0977096425d93fa512e603f407e187b4c919a84de3cedb4c8",
+    "<advanced shot:P1-after:ko>": "753ef29b6f109df0906ce05b45e67adc64688641fa0bee032ad9b213a77ffebe",
+    "<advanced shot:P1-before:en>": "0ae25c87da3c722a5c06dad12cef1dffc42d36bd177fd688e80c0454e3e9875f",
+    "<advanced shot:P1-before:ko>": "7e9f549c9531780a31ab1693efa2927ddd97ce150c8b5e3d0b1d70c3807b5da5",
+    "<advanced shot:P4-after:en>": "fddbab56b7003f495146171d0091f40455c99b00c61d8e57b9447d87d0cd5a15",
+    "<advanced shot:P4-after:ko>": "ff52d5279110f82e627dc1f82f48bad05780b25cdc116a65da7d784cee3e52e8",
+    "<advanced shot:P4-before:en>": "9be84df90b8ff2e9b79dcc5ae187a2749ee1c104278ca468a1fb69e4b49d4c81",
+    "<advanced shot:P4-before:ko>": "b1620929627d4b2cbb0e6ef60afa346d163f5ef4b570a891bb1a9508ce5d27da",
+    "<advanced shot:P5:en>": "53d861e727d06fd25379d5030a2808c7eeeed10e84ce04f76ce908f5b9781e8c",
+    "<advanced shot:P5:ko>": "df669db43bcbc0f31781b69a07796c1ffcef585bda33dd1b2f8943071e4b02b3",
+    "<advanced shot:P7-after:en>": "37a88f6ec162d7c96f2f051d18dd9687b6b8cd7b5be530012d360421ecbbeb33",
+    "<advanced shot:P7-after:ko>": "bef6be4b26cb375614f53d056454688e694302e2c46a47709b78b16485281338",
+    "<advanced shot:P7-before:en>": "cad54d7d3eeece1e6115bc451de80186b5c9e61927ae821c5b037eeddc9613ae",
+    "<advanced shot:P7-before:ko>": "73ae35438e0038f52db3c134ed7f7cfc304d9d90c0c1f9789fef478264081c19",
+    "<advanced shot:P8:en>": "6fbc9f7c5dd0faf73aa84cc662a7a1363246d9d567ac6df28fcdcc23ba8e0070",
+    "<advanced shot:P8:ko>": "86be6dae58b51e74c8591346026331ddaed4bcef7217279298157fd2cb5c0043"
   },
   "parts": {
     "<advanced shot:P1-after:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "481b178fc91ddcb1",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -211,7 +211,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "2ff79f4373bb1e4f",
       "12 advanced-words": "94fcceb31586fc70",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -255,7 +255,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "5e36b6ce517303fa",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "fef257defc537e59",
+      "57 advanced-statement": "32708f9e7c440c95",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "24c2a0bf8b71018e",
       "60 advanced-statement": "1d5ea75720101b75",
@@ -265,7 +265,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P1-after:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "34979cc93eba42ad",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -278,7 +278,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "f44e8192af186533",
       "12 advanced-words": "10a939a32a6ffa14",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -322,7 +322,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "c8640dc5d06b3dab",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "f57c361a8c4fceae",
+      "57 advanced-statement": "ad568aeffcf8e9e9",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "5c88f7b111012d30",
       "60 advanced-statement": "9feaa3b61bdf668a",
@@ -332,7 +332,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P1-before:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -346,7 +346,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P1-before:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -360,7 +360,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P4-after:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "481b178fc91ddcb1",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -373,7 +373,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "2ff79f4373bb1e4f",
       "12 advanced-words": "94fcceb31586fc70",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -417,7 +417,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "5e36b6ce517303fa",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "fef257defc537e59",
+      "57 advanced-statement": "32708f9e7c440c95",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "24c2a0bf8b71018e",
       "60 advanced-statement": "1d5ea75720101b75",
@@ -427,7 +427,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P4-after:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "34979cc93eba42ad",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -440,7 +440,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "f44e8192af186533",
       "12 advanced-words": "10a939a32a6ffa14",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -484,7 +484,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "c8640dc5d06b3dab",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "f57c361a8c4fceae",
+      "57 advanced-statement": "ad568aeffcf8e9e9",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "5c88f7b111012d30",
       "60 advanced-statement": "9feaa3b61bdf668a",
@@ -494,7 +494,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P4-before:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -508,7 +508,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P4-before:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -522,7 +522,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P5:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "481b178fc91ddcb1",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -535,7 +535,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "2ff79f4373bb1e4f",
       "12 advanced-words": "94fcceb31586fc70",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -579,7 +579,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "5e36b6ce517303fa",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "fef257defc537e59",
+      "57 advanced-statement": "32708f9e7c440c95",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "24c2a0bf8b71018e",
       "60 advanced-statement": "1d5ea75720101b75",
@@ -589,7 +589,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P5:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "34979cc93eba42ad",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "14214430708fdfc7",
@@ -602,7 +602,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "f44e8192af186533",
       "12 advanced-words": "10a939a32a6ffa14",
-      "13 advanced-list": "7d553abe96d026ce",
+      "13 advanced-list": "d9364c503f572307",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "7c740b0039a117c0",
@@ -646,7 +646,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "c8640dc5d06b3dab",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "f57c361a8c4fceae",
+      "57 advanced-statement": "ad568aeffcf8e9e9",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "5c88f7b111012d30",
       "60 advanced-statement": "9feaa3b61bdf668a",
@@ -656,7 +656,7 @@
       "64 advanced-report-job": "a06f25c971f26315"
     },
     "<advanced shot:P7-after:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "481b178fc91ddcb1",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "ffbf585bbcfbebef",
@@ -669,7 +669,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "2ff79f4373bb1e4f",
       "12 advanced-words": "94fcceb31586fc70",
-      "13 advanced-list": "fc18bd9518b7a010",
+      "13 advanced-list": "641430729938f404",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "6d5463a014c88be2",
@@ -713,13 +713,13 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "5e36b6ce517303fa",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "fef257defc537e59",
+      "57 advanced-statement": "32708f9e7c440c95",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "24c2a0bf8b71018e",
       "60 advanced-statement": "1d5ea75720101b75"
     },
     "<advanced shot:P7-after:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "34979cc93eba42ad",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "ffbf585bbcfbebef",
@@ -732,7 +732,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "f44e8192af186533",
       "12 advanced-words": "10a939a32a6ffa14",
-      "13 advanced-list": "fc18bd9518b7a010",
+      "13 advanced-list": "641430729938f404",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "6d5463a014c88be2",
@@ -776,13 +776,13 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "c8640dc5d06b3dab",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "f57c361a8c4fceae",
+      "57 advanced-statement": "ad568aeffcf8e9e9",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "5c88f7b111012d30",
       "60 advanced-statement": "9feaa3b61bdf668a"
     },
     "<advanced shot:P7-before:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -796,7 +796,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P7-before:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "9d078521e599e9fb",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "3500f603cf862a60",
@@ -810,7 +810,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P8:en>": {
-      "00 strings": "cf32235ed563a9a3",
+      "00 strings": "f9e2d430214b319f",
       "01 describe": "481b178fc91ddcb1",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "ffbf585bbcfbebef",
@@ -823,7 +823,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "2ff79f4373bb1e4f",
       "12 advanced-words": "94fcceb31586fc70",
-      "13 advanced-list": "fc18bd9518b7a010",
+      "13 advanced-list": "641430729938f404",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "6d5463a014c88be2",
@@ -867,13 +867,13 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "5e36b6ce517303fa",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "fef257defc537e59",
+      "57 advanced-statement": "32708f9e7c440c95",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "24c2a0bf8b71018e",
       "60 advanced-statement": "1d5ea75720101b75"
     },
     "<advanced shot:P8:ko>": {
-      "00 strings": "b72bcb40806858d3",
+      "00 strings": "c2dd2202e48405df",
       "01 describe": "34979cc93eba42ad",
       "02 settings": "73b6daf32c6f46ce",
       "03 status": "ffbf585bbcfbebef",
@@ -886,7 +886,7 @@
       "10 host-app": "904296de5b032684",
       "11 preview-continuation": "f44e8192af186533",
       "12 advanced-words": "10a939a32a6ffa14",
-      "13 advanced-list": "fc18bd9518b7a010",
+      "13 advanced-list": "641430729938f404",
       "14 advanced-rules": "79ce102747ce9af2",
       "15 advanced-samples": "0d1aaad034e9eefe",
       "16 advanced-resets": "6d5463a014c88be2",
@@ -930,7 +930,7 @@
       "54 advanced-watch-log": "bb5c5c5e1ebfd9bc",
       "55 advanced-statement": "c8640dc5d06b3dab",
       "56 advanced-watch-log": "587f903ed5c6200c",
-      "57 advanced-statement": "f57c361a8c4fceae",
+      "57 advanced-statement": "ad568aeffcf8e9e9",
       "58 advanced-watch-log": "822b1aaceded57a4",
       "59 advanced-statement": "5c88f7b111012d30",
       "60 advanced-statement": "9feaa3b61bdf668a"
