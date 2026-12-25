@@ -230,23 +230,18 @@ class BuildScriptTests(unittest.TestCase):
         self.assertLess(check, archive)
 
     def test_the_release_build_proves_the_published_editions_executables_twice(self):
-        """Each edition builds its own window, so each published edition's is built twice and compared,
-        known by folder as well as name, since the two windows share one. The first release carries the
-        standard edition alone (the maintainer, 2026-12-13): two executables, the standard window and the
-        launcher, and the advanced window's lines stay as comments - three executables when they come back."""
+        """Each edition builds its own window, so each published edition's is built twice and compared: three
+        executables, known by folder as well as name, since the two windows share one. v0.1.0 and v0.1.1
+        carried the standard edition alone, and two."""
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         start = workflow.index("- name: Build the standard edition's settings window and the MCP launcher")
         steps = workflow[start:workflow.index("- name: Build the release archive")]
         running = "\n".join(line for line in steps.splitlines() if not line.lstrip().startswith("#"))
-        self.assertNotIn("-Edition advanced", running)
+        self.assertEqual(running.count("./build/make_gui.ps1 -Edition advanced"), 2, "built once, then again")
         self.assertEqual(len(re.findall(r"\./build/make_gui\.ps1(?! -Edition)", running)), 2, "built once, then again")
-        self.assertNotIn("build/advanced", running)
-        self.assertIn("if ($first.Count -ne 2)", running)
+        self.assertIn("Get-ChildItem build/advanced -Filter *.exe", running)
+        self.assertIn("if ($first.Count -ne 3)", running)
         self.assertIn('"$($exe.Directory.Name)/$($exe.Name)"', running)
-        # Easy to put back: the advanced edition's lines, commented out in their places.
-        self.assertEqual(steps.count("# ./build/make_gui.ps1 -Edition advanced"), 2)
-        self.assertIn("# @(Get-ChildItem build -Filter *.exe) + @(Get-ChildItem build/advanced -Filter *.exe)", steps)
-        self.assertIn("# if ($first.Count -ne 3) {", steps)
 
 
 @unittest.skipUnless(CSC.is_file() and POWERSHELL.is_file(),

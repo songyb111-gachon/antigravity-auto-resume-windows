@@ -59,8 +59,7 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SOURCE = (ROOT / make_setup.SOURCE).read_text(encoding="utf-8")
 WINDOW = (ROOT / make_setup.WINDOW).read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-# What of it runs: the steps the release leaves out while it carries the standard edition alone (the
-# maintainer, 2026-12-13) stay in it as comments, and a comment is no step.
+# What of it runs: a comment is no step.
 RUNNING = "\n".join(line for line in WORKFLOW.splitlines() if not line.lstrip().startswith("#")) + "\n"
 
 # What the test archive's Install.cmd writes down, one line each, and the code it ends with - both through the
@@ -614,21 +613,18 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("return make_setup.build(archive, archive.parent, edition, release)", source)
 
     def test_the_workflow_checks_each_one_before_the_audit_and_keeps_and_publishes_it(self):
-        # The standard edition's alone: the first release carries no advanced setup program (the maintainer,
-        # 2026-12-13, "표준판만 먼저 (추천)"), and its lines stay in the workflow as comments, to be put back.
         order = [RUNNING.index(marker) for marker in (
-            "run: python build/make_release.py --edition standard",
+            "run: python build/make_release.py --edition advanced",
             "run: python build/make_setup.py --check --edition standard",
+            "run: python build/make_setup.py --check --edition advanced",
             "run: python build/edition_audit.py",
             "- name: Keep the archives even when nothing is published")]
         self.assertEqual(order, sorted(order))
         self.assertIn("            build/dist/*.exe\n", RUNNING)
-        name = make_setup.setup_name("standard", "${{ needs.build.outputs.version }}")
-        self.assertIn("      STANDARD_SETUP: dist/%s\n" % name, RUNNING)
-        advanced = make_setup.setup_name("advanced", "${{ needs.build.outputs.version }}")
-        self.assertNotIn(advanced, RUNNING)
-        self.assertNotIn("--check --edition advanced", RUNNING)
-        self.assertIn("      # ADVANCED_SETUP: dist/%s\n" % advanced, WORKFLOW)
+        for edition, variable in (("standard", "STANDARD_SETUP"), ("advanced", "ADVANCED_SETUP")):
+            with self.subTest(edition):
+                name = make_setup.setup_name(edition, "${{ needs.build.outputs.version }}")
+                self.assertIn("      %s: dist/%s\n" % (variable, name), RUNNING)
 
     def test_the_names_are_apart_from_every_archive_name(self):
         templates = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))

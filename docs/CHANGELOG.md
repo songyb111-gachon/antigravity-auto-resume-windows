@@ -1,5 +1,131 @@
 # Changelog
 
+## v0.1.2 — The advanced edition, and fixes to recoveries, the installer, the panel and every translation
+
+> **The advanced edition.** A second edition for those who want more: the standard edition plus capabilities that are each off until you turn them on. The standard edition gets fixes, and stays what it is.
+
+**Kind:** New features · Bug fixes · Languages
+
+Every release now carries both editions. If you have v0.1.1 or v0.1.0, *Check for updates* in the Dashboard brings you
+to this version of the standard edition, and what is waiting keeps waiting. To have the advanced edition, choose it in
+its own setup program, or on an installed copy with *Install another version...* on the Diagnostics page; going back
+works the same way and keeps your settings and what is waiting. [The two editions](EDITIONS.md) says what each
+capability does, what it departs from, and which ones wait for a measurement.
+
+### The advanced edition
+
+Each capability starts off, is turned on by a person on the *Advanced features* page alone, says there what the
+standard edition does instead, and works together with the others that are on.
+
+**Recovering**
+
+- **Continue with another model when a limit is reached.** Antigravity counts two quotas: Gemini's, and the one Claude
+  and GPT share. When a conversation stops because one is used up and the other still has enough left, it goes on at
+  once with the model you picked for the other quota, its effort included. You choose how much must be left, and
+  whether it goes back to the first model once that quota is there again.
+- **Recover `agy` CLI conversations.** A conversation you run with `agy`, in a terminal or with `agy -p`, that stops
+  at a usage limit is continued once after the reset, with the same model and in the same folder, through one hidden
+  `agy` that is told to use no AI credits. The conversation has to be closed in its terminal. It needs `agy` 1.6.1 or
+  newer; rate limits and server errors of these conversations are not recovered.
+- **Notice a usage limit that lifts early**, by looking every five minutes instead of waiting for the reset time;
+  **Send now**, for one waiting recovery you choose; and **Short retries when Antigravity is at capacity**.
+
+**Your own messages**
+
+- **Queue messages for later**, after the turn now running, at a time, or every day or week; and **Send your own
+  message when a limit resets**. Text only, each sent once, never into a running turn.
+
+**Usage**
+
+- **Usage meter** for both quotas, with a warning at the share you set; **Usage and token analytics**, which adds up
+  tokens by day and project, keeps the counts only and saves them as CSV; and **Stop near a limit**, which holds what
+  this product would send and stops no turn of yours.
+
+**This PC**
+
+- **Start with Antigravity**, **Restart the watcher if it stops unexpectedly**, **Wake this PC for a reset**, **Sleep
+  or shut down after tasks you pick**, **Run on another Python version** and **Check for updates once a week**, which
+  installs nothing by itself.
+
+**From elsewhere**
+
+- **Send notices to your phone or inbox**, through ntfy, a webhook, Telegram or e-mail.
+- **Read this PC's status from a browser or a script**, with a token; and, each turned on apart, **let whoever holds
+  the token pause and cancel**, and **open the status server to your local network**.
+- **Control recovery from Telegram**; and, turned on apart, **let Telegram continue a held recovery and lift a
+  pause**.
+- **See your other PCs** through a folder you keep in sync yourself.
+- **Compatibility report**, sent to this project as a pull request through `gh`, only after you type `send`.
+
+What leaves this PC names waiting recoveries as task 1, task 2 and so on, never by a conversation's title or words.
+
+### The standard edition: recoveries
+
+- **The first retry of a temporary error goes when it is due.** After a rate limit, a server error or a timeout, the
+  first look asked for a usage reading and then waited a quarter of an hour, though the reading came seconds later. A
+  reading that failed no longer delays the next one either.
+- **A temporary error is retried only on a usage reading taken after it.** The retry could go on a reading up to
+  twenty minutes old, when the quota might have run out since or the account have changed.
+- **After a limit that was lifted early, a later temporary error no longer waits for the old reset.** It is continued
+  as soon as the live usage shows quota left. A stop at a usage limit still waits for its own reset.
+- **A conversation that cannot be read for a moment keeps its recovery.** It was ended as if the conversation had gone
+  on. One conversation that cannot be read no longer hides the limits of the others.
+- **Conversations are read whatever your Windows account is called.** Where the user folder has "auth", "cred" or
+  "token" inside its name, the guard that keeps this product away from sign-in files took every conversation for one,
+  and nothing was recovered. It now looks at Antigravity's own folders and at the file's name.
+- **A continuation another program holds for a moment is still sent.** On a busy PC a virus scanner could have the
+  small file open that hands the continuation to Antigravity; the try was lost, or held as one that may have gone out.
+- **Your quiet hours hold to the minute.** A message whose quiet hours began just before it was sent could still go
+  out. They hold on the days the clocks change too.
+- **After a long sleep, what fell due waits for you, and nothing else does**, with *Ask me after a sleep longer than*.
+  Setting the PC's clock no longer counts as a sleep.
+- **A later reset that a usage reading names is kept**, and quiet hours no longer use up the day after which a limit
+  that does not lift is given up. A refused sign-in is never tried again, whatever else the error says.
+
+### The standard edition: Dashboard, panel and setup
+
+- **The panel's switch for one conversation works in Antigravity.** Antigravity kept the two tools with the longest
+  names off, so the switch was refused; they are shorter now. A panel in a conversation you open again shows what is
+  true now, not what was true when it was last drawn, and saving changes only what you changed on it.
+- **What you choose in the Dashboard is done once.** Where its helper was slow to answer, the window asked for the
+  same action again another way. It now waits, and where no answer comes it says that the action may or may not have
+  been done.
+- **Two settings changed at the same moment are both kept**, in the window and in the tray for example, and you are
+  told when a change could not be saved. Settings, history and conversations open under a very long folder name too.
+- **The setup window says that Antigravity is open, and has a *Try again* button.** It said only "exit code 1" and
+  gave the reason in English in its log. Nothing is changed until Antigravity is closed, as before.
+- **An installation, an update or a removal that was cut off can be run again to its end**, after a restart, a crash
+  or a file in use. An update that was cut off starts the watcher it had stopped, and an uninstall checks every file
+  it needs for a second try before it deletes the first one.
+- **"Delete my settings and history" also deletes the copies of the recovery history the app had made.**
+- **Installing again without the setup window keeps *Run at Windows sign-in* off** where you had turned it off.
+- **An update that waited for its download no longer replaces a newer version** you installed meanwhile, and *Install
+  another version...* that a restart cut off is put right by the next run.
+- **A folder that already holds somebody's files is refused before anything changes**, a folder with square brackets
+  in its name works on a first installation too, and a download with a missing or empty program file is refused with
+  the file named.
+- **The diagnostics file hides more**: paths with spaces, of WSL, of Linux and with variables, unusual e-mail
+  addresses, your Windows user name in other capitals, and names and passwords in web addresses. Read the file before
+  you share it all the same.
+- **A conversation without a project folder no longer shows "[]" as its project**, and `enable` and `disable` in the
+  skill say what happened, not that it worked.
+
+### Languages
+
+- **Every translation was corrected, in all 21 languages**, with the corrections made for Codex Auto Resume and a
+  reading of the sentences only this app has. Forty English sentences that said something else than the app does were
+  put right too.
+
+### Not tried in the real app yet
+
+- The advanced edition's sends rest on what was measured in throwaway conversations on Antigravity 2.42.0 and `agy` 1.6.1:
+  one message with a named model both ways, and one into an `agy` conversation. This product has not yet done
+  them by itself after a real stop: continuing with another model, recovering an `agy` conversation, a queued message, a
+  message at a reset, and the short retries at capacity. A stop of the quota Claude and GPT share has not been seen yet.
+- The status server has not been read from another device, nor Telegram's commands with the real service, nor *See your
+  other PCs* with a second PC, nor the report's pull request through `gh`. Some PCs that sleep the modern way may not
+  wake for a reset.
+
 ## v0.1.1 — Work started from a single message is continued, and the limits for one task count all of its continuations
 
 > **Fixes for the standard edition.** A conversation that stops on its very first message is now continued after the reset, and a task's limits and its one-time words work as the guide says.

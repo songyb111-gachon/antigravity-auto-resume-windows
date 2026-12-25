@@ -59,7 +59,7 @@
     "CI does not translate anything. A person decides what the Korean should say."
   ],
   "reviewed": {
-    "docs/CHANGELOG.md": "0740ea7dbe0c0cd20e38216e0167ac86e8dd3c43c01b10f177f385742cf376c1",
+    "docs/CHANGELOG.md": "c283a712b49aa443a544693ae3a4ad645f10c6b7f1c017e2ee3c552df6e07b26",
     "docs/CONTRIBUTING.md": "084ecf7f85721ed488b3c1913927da021314ed032d20b29f2f653089f988ca79",
     "docs/CONTRIBUTORS.md": "cc8685e7fa1f0c8b9b254c9792b6c980828ca5127d64421c2002d27b3e92725c",
     "docs/PRIVACY.md": "c7236bb3dd767b631299eff04fbbb436fba19c5ed842379fb89ad429cea72fb5",
@@ -71,9 +71,9 @@
     "docs/DEVELOPMENT.md": "caaa1bb76eeed94db23dc5ffe2a08121107bce26692760209f3155e18d8a0834",
     "docs/PLUGIN.md": "334fdc9cecf65feac7bf29ea1875ddef1c5eff71436319f16331ecd011444cfe",
     "docs/VERIFY.md": "163876e8b02d08d1d7b507467618cc5e13f08fe78f0ee2bf52df3000e619f03f",
-    "docs/FEATURE_MATRIX.md": "aa21049ffd54e54f7f7e091ba862df002e121e487f6ce059f39b0ef76cdf2f50",
-    "docs/LIVE_ACCEPTANCE.md": "d8c1d97b842efafc4a3b23c8e141a73b60afe86619eb2dc48730000203a7c259",
-    "docs/ROADMAP.md": "76f660c1bf97d5ae8c601686a0b4da5f3e54495ebfe28ea4de39d720ed04c430",
+    "docs/FEATURE_MATRIX.md": "5895888c9ca0c66e5622ac194bb8f20b59ef2656159955ffad0aca0cae0029a7",
+    "docs/LIVE_ACCEPTANCE.md": "4003375f8d472b84ee973fd20453ed8ea810bc3158447ae457b7bc7ef2fa3b38",
+    "docs/ROADMAP.md": "27583c1bc5681c3c1832490f4fd6eb400af66cb2c87cab8ee457cd773c39417e",
     "docs/GUIDE.md": "2b2373db134045a41064789cfbb53d04493b26bcf271ac28f2da718dd4d20bc7",
     "docs/STANDARDS.md": "7ac68f61affd0d4340258225db342737ebe09815c287219f96e6a3d27b022561",
     "docs/EDITIONS.md": "9f509fd208eee2f54ce77f787d15fbe97e277ab45062d29a1faf6fd4b1c9c4ff"

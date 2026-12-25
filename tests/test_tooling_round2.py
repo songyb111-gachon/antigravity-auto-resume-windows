@@ -293,15 +293,12 @@ class StampedBuildTests(unittest.TestCase):
 
     def test_the_release_workflow_builds_the_published_editions_before_packing(self):
         """CI makes the stamps itself: make_gui.ps1 for each edition it publishes in the build job, ahead of
-        the steps that run make_release, and a stamp is not an executable for the reproducibility step. The
-        standard edition alone for the first release (the maintainer, 2026-12-13); the advanced lines are
-        comments until it comes back."""
+        the steps that run make_release, and a stamp is not an executable for the reproducibility step."""
         release = _workflow_path("release.yml").read_text(encoding="utf-8")
         running = "\n".join(line for line in release.splitlines() if not line.lstrip().startswith("#"))
-        built = running.index("./build/make_gui.ps1\n")
-        self.assertLess(built, running.index("make_release.py --edition standard"))
-        self.assertNotIn("-Edition advanced", running)
-        self.assertNotIn("make_release.py --edition advanced", running)
+        for built in ("./build/make_gui.ps1\n", "./build/make_gui.ps1 -Edition advanced\n"):
+            for packing in ("make_release.py --edition standard", "make_release.py --edition advanced"):
+                self.assertLess(running.index(built), running.index(packing))
         self.assertIn("Get-ChildItem build -Filter *.exe", running)
 
     def test_the_stamps_are_not_committed(self):

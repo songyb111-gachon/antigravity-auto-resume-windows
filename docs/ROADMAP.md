@@ -31,9 +31,17 @@ Three faults of v0.1.0, found while the advanced edition was being built, and no
 
 ---
 
-## v0.1.2 — The advanced edition
+## v0.1.2 — The advanced edition 🚧
 
-The advanced edition for Antigravity: the standard edition plus capabilities that depart on purpose from one of its standards, each off until a person turns it on. Most of Codex Auto Resume's advanced capabilities are Codex-only, so each is judged again for Antigravity first, and only the ones that carry over are ported.
+The advanced edition for Antigravity: the standard edition plus capabilities that depart on purpose from one of its standards, each off until a person turns it on. Most of Codex Auto Resume's advanced capabilities were Codex-only, so each was judged again for Antigravity first, and only the ones with a route measured there are offered. A release now carries both editions.
+
+- **Recovering:** continue with another model when a limit is reached, and recover `agy` CLI conversations - both this app's own - notice a limit that lifts early, send now, and short retries when Antigravity is at capacity.
+- **Your own messages:** queue messages for later, and send one when a limit resets.
+- **Usage:** the usage meter, usage and token analytics, and stop near a limit.
+- **This PC:** start with Antigravity, restart a watcher that stopped unexpectedly, wake the PC for a reset, sleep or shut down after chosen tasks, another Python version, and a weekly check for updates.
+- **From elsewhere:** notices to a phone or inbox, the status server, the Telegram commands, your other PCs, and the compatibility report.
+
+The others wait for a measurement of Antigravity; [EDITIONS.md](EDITIONS.md) says for each one what has to be measured. They follow in later releases, only where the measurement passes. The standard edition gets fixes in this release: to its recoveries, its installer, the panel in Antigravity and every translation.
 
 ---
 

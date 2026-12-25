@@ -762,8 +762,8 @@ never written as a pass.
 
 Everything above still holds: a throwaway conversation only, AI credit overages OFF
 (`Never`), no usage limit manufactured, no state edited, every click a person's, and no id,
-path or text a conversation held written anywhere. Four of the checks send a message of
-yours into the throwaway conversation, and each costs one short turn; they say so. Between
+path or text a conversation held written anywhere. The checks that make a turn in a
+throwaway conversation, or need a real stop there, say so. Between
 step 13 and step 14, change the installation step 13 left to the advanced edition, make the
 checks, and change it back before step 14, so that steps 14 and 15 run on the standard
 edition as written.
@@ -787,12 +787,17 @@ state, with the reason.
 | Stop near a limit, with a recovery waiting | no | not run |
 | Two that meet: a queued message and a waiting recovery in one conversation | 1 more | not run |
 | Send now, on a recovery that waits for a reset | no | not run |
+| Continue with another model when a limit is reached | 1 or 2 | not run |
 | Notice a usage limit that lifts early | no | not run |
 | Short retries when Antigravity is at capacity | no | not run |
-| Recover `agy` CLI conversations: found, listed, and nothing sent | no | not run |
+| Recover `agy` CLI conversations: found, listed, and continued once | 1 | not run |
 | Wake this PC for a reset | no | not run |
 | Sleep or shut down after tasks you pick | 1 | not run |
 | Send notices to your phone or inbox | no | not run |
+| The status server, and Telegram's commands | no | not run |
+| See your other PCs | no | not run |
+| Usage and token analytics | no | not run |
+| Compatibility report: read whole, and not sent | no | not run |
 | Check for updates once a week, and another Python version | no | not run |
 
 **The edition change.** Run the advanced setup program over the standard installation. It says
@@ -850,6 +855,12 @@ each once, and both cards say so while they wait.
 Press **Send now...** on it. *A pass:* it says that it goes at the reset, and nothing is sent
 before that.
 
+**Continue with another model.** Needs a real stop at one quota's limit while the other has
+enough left; it is never brought about for this check. Before it, pick a model for the other
+quota on the card. *A pass:* the conversation goes on once, at once, with the model picked,
+its history kept and no AI credits used; a notice says so; and after the first quota's reset
+its next continuation is with the first model again, or stays where the card says *stay*.
+
 **A limit that lifts early, and short retries at capacity.** Neither can be summoned. Where a
 limit did lift early (a banked reset used by you counts), *a pass* is that the waiting
 continuation went once, after two readings five minutes apart. Where Antigravity said it was at
@@ -858,9 +869,9 @@ continuation. Otherwise write *not reached*.
 
 **Recover `agy` CLI conversations.** Needs a CLI conversation that really stopped at a usage
 limit. *A pass:* with the capability on and its terminal closed, the stop is listed on Pending
-under the conversation's name and, while the card says that sending waits for a measurement,
-nothing is sent when the reset passes. Once a release sends, *a pass* is one continuation in
-that conversation, with the same model, and no AI credits used.
+under the conversation's name, and after the reset there is one continuation in that
+conversation, with the same model, and no AI credits used. While the conversation is open in
+a terminal, it waits and says so.
 
 **Wake this PC.** With a recovery or a message of yours waiting for a reset, and **Allow wake
 timers** on in Windows' power options, put the PC to sleep. *A pass:* it wakes shortly before
@@ -875,6 +886,24 @@ sleep** comes after it ended; the PC sleeps when the time is up.
 **Notices.** Set up one service on **Send notices to your phone or inbox** and press **Send a
 test**. *A pass:* the test arrives; the next real notice you picked arrives with no
 conversation title or words in it; **Forget** removes what was saved.
+
+**The status server and Telegram's commands.** Turn the status server on and open the page from
+its card. With a Telegram bot paired for notices, turn its commands on and send `/status`
+and `/list`. *A pass:* the page and the bot name the waiting recoveries task 1, task 2 and so
+on, never by a title; without the token the server answers nothing but the empty page; a
+message from another chat gets no answer.
+
+**Your other PCs.** Choose an empty folder outside Antigravity's and this product's own. *A
+pass:* one small file appears in it within five minutes and holds no title, id, path or
+account; a second PC's file, where there is one, is listed on the Overview.
+
+**Usage and token analytics.** Turn it on and wait for its first numbers. *A pass:* the card
+lists the projects worked in lately with their tokens, and *Save as CSV...* writes the same
+numbers.
+
+**The compatibility report.** Open it from its card and read it. *A pass:* it is the report the
+Diagnostics page writes, with its SHA-256, and closing it without typing `send` sends
+nothing.
 
 **The weekly check and another Python.** Turn each on, press its button once, and go back to
 the Python this program came with. *A pass:* the check says what **Check for updates** says;

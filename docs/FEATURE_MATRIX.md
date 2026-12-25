@@ -58,14 +58,14 @@ establish a real recovery in Antigravity. Read each citation and its limits sepa
   watcher over synthetic Desktop homes and an in-process relay. Nothing in the suite has run against
   a live Antigravity installation yet. §1, §2, §9 and §17 hold the Antigravity rows; the rest is
   the engine and the surfaces kept from the base product.
-- **No release has passed live acceptance yet.** The first pre-release has been published, but
+- **No release has passed live acceptance yet.** Releases have been published, but
   installing, upgrading and uninstalling on a machine somebody uses is what
   `docs/LIVE_ACCEPTANCE.md` is for, and it has not been run for this product, so no row says
   PUBLISHED.
 - **No row claims that a person watched it work in Antigravity.** Nothing in this repository
   records a person watching a recovery happen there.
 - **Where a row still names Codex**, it names the simulation the tests drive, a test's own
-  name, or - in §18 - the advanced edition as it was built for Codex, which is not ported yet.
+  name, or - in §18 - the advanced code as it came from the base product, which no release offers.
   Rows that name *the panel* mean the settings panel the plugin serves inside Antigravity as an
   MCP App (§9).
 - **A REAL WINDOWS TESTED row usually means a test in the suite that needs a real Windows
@@ -760,13 +760,13 @@ gathered so they are not lost among the rows that are well covered.
 | The notification card on a real desktop | REAL WINDOWS TESTED, off any person's view, and as pictures rendered off-screen (`docs/images/notification-card.png` and its siblings) | A person watching cards arrive, stack and go, over a real wallpaper and beside a real taskbar, and the silent copies in the notification center, noted while running `docs/LIVE_ACCEPTANCE.md`. |
 | The compatibility refresh against GitHub | REAL WINDOWS TESTED, with the download stubbed | One press of Refresh compatibility data on a real installation, and one Check for updates, with their answers and the cache they wrote recorded. |
 | The icon's motion | UNIT TESTED, and pictured in the README by an animated PNG drawn from the icon's own frames | A recording of the notification-area icon itself breathing and turning on a real taskbar, and holding still under Reduce motion. |
-| The advanced edition's capabilities | INTEGRATION TESTED, against a fake app server, as built for Codex | A port to Antigravity first; then its checklist in `docs/LIVE_ACCEPTANCE.md`, run in the advanced edition. |
-| Turning an advanced capability on through a window | REAL WINDOWS TESTED, through the page's own hooks in a window never shown | A person turning one on in the Advanced features page of a real installation, noted while running the v0.6.11 checklist in `docs/LIVE_ACCEPTANCE.md`. |
-| Anything at all seen inside Antigravity | - | Nobody has watched this product work in Antigravity. Until somebody does and the repository records it, no row here can say that a person watched it. |
-| A quota stop recovered end to end in a real Antigravity conversation | UNVERIFIED | The classifier, the watcher's Antigravity route and the setup program's plugin copy are in place; what is missing is a recorded run under `docs/LIVE_ACCEPTANCE.md`. |
+| The advanced edition's offered capabilities | INTEGRATION TESTED, through the watcher's engine over synthetic homes and an in-process relay | Its checklist in `docs/LIVE_ACCEPTANCE.md`, run in the advanced edition. |
+| Turning an advanced capability on through a window | REAL WINDOWS TESTED, through the page's own hooks in a window never shown | A person turning one on in the Advanced features page of a real installation, noted while running the 0.1.2 advanced edition checklist in `docs/LIVE_ACCEPTANCE.md`. |
+| Anything at all seen inside Antigravity | - | What was seen there is told at the end of this page; none of it is a record under `docs/evidence/live/`. Until one is, no row here can say that a person watched it. |
+| A quota stop recovered end to end in a real Antigravity conversation | UNVERIFIED | It has happened once (0.1.1, 2026-12-21; the end of this page), read afterwards and watched by nobody; what is missing is a recorded run under `docs/LIVE_ACCEPTANCE.md`. |
 | The settings panel, the twenty tools and the skill inside Antigravity | UNIT TESTED, in Node and in Python | A look at the panel in the side panel and as a full page, a tool called from a conversation, and the panel following a change of Antigravity's theme, noted while running `docs/LIVE_ACCEPTANCE.md`. |
 | Whether Antigravity asks the person before the model runs a tool that changes something | UNVERIFIED | One model turn that calls such a tool, which spends quota, so it waits for the maintainer's word. |
-| A real 5-hour stop, and a real stop in the Claude/GPT pool | UNVERIFIED | Only a weekly stop has been met. One of each, recovered by the product. |
+| A real 5-hour stop, and a real stop in the Claude/GPT pool | UNVERIFIED | A weekly and a 5-hour stop of the Gemini pool have been recorded with their resets; a stop of the Claude and GPT pool has not been met. One of each, recovered by the product. |
 | The power action after a real recovery | UNIT TESTED, against Antigravity's measured records and a stand-in Windows | The Antigravity activity check read on a real Desktop, then each action made once, as `docs/LIVE_ACCEPTANCE.md` describes. |
 
 ## What a reader should take from this
