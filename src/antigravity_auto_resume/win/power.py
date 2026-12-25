@@ -68,6 +68,21 @@ def awake_seconds():
         return None
 
 
+def counts():
+    """(elapsed seconds including sleep, awake seconds excluding sleep) from Windows' two interrupt counters,
+    or None. Neither moves when the wall clock is set forward or back."""
+    if os.name != "nt":
+        return None
+    try:
+        elapsed, awake = C.c_ulonglong(0), C.c_ulonglong(0)
+        _call("kernelbase", "QueryInterruptTime", None, C.POINTER(C.c_ulonglong))(C.byref(elapsed))
+        if not _call("kernel32", "QueryUnbiasedInterruptTime", W.BOOL, C.POINTER(C.c_ulonglong))(C.byref(awake)):
+            return None
+        return elapsed.value / 10_000_000.0, awake.value / 10_000_000.0
+    except Exception:
+        return None
+
+
 def on_mains():
     """True on mains power, False on battery, None when Windows cannot say."""
     if os.name != "nt":

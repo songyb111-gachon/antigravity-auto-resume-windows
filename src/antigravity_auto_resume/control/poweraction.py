@@ -54,6 +54,7 @@ DISARM_ACTORS = ("dashboard", "mcp", "tray", "toast", "card", "watcher")
 STOP_ACTORS = ("toast", "card", "dashboard")
 STOPPED, IGNORED = "stopped", "ignored"
 BUSY = "the state is busy"
+UNREAD = "the power action could not be read, so it was not turned off; try again"
 FAILED = "the request could not be completed: %s"
 UNAVAILABLE = "that power action is not available on this PC"
 NO_TASKS = "nothing here answers for tasks a person picked"
@@ -240,34 +241,44 @@ class PowerActionMixin:
     def disarm_power_action(self, actor) -> dict:
         """Turn it off, from anywhere: the arming goes, what was shown with it, and how the last batch
         ended is kept. {"changed": whether there was an arming}. A file that cannot be believed is off
-        already, and is left as it is."""
+        already, and is left as it is; one that cannot be read just now is refused."""
         if actor not in DISARM_ACTORS:
             raise ControlError(FAILED % "an unknown actor", code="request_failed")
+        unread = [False]
 
         def change(why, document):
+            unread[0] = (why == poweraction.READ_UNREADABLE)
             if why != poweraction.READ_OK or document["armed"] is None:
                 return None
             return dict(document, armed=None, shown=None)
-        return {"changed": self._power_change(change, time.time()) is not None}
+        written = self._power_change(change, time.time())
+        if unread[0]:
+            raise ControlError(UNREAD, code="state_busy")
+        return {"changed": written is not None}
 
     def stop_power_countdown(self, nonce, actor="toast") -> str:
         """A notice's stop button: STOPPED, with the stop written for the watcher to end the batch
         skipped at its next look - in any phase - when `nonce` is the armed batch's; IGNORED for any
-        other, which is a notice of a batch that is over, or no nonce at all."""
+        other, which is a notice of a batch that is over, or no nonce at all; refused when unreadable."""
         if actor not in STOP_ACTORS:
             raise ControlError(FAILED % "an unknown actor", code="request_failed")
         if not ids.is_power_nonce(nonce):
             return IGNORED
         now = time.time()
+        unread = [False]
 
         def change(why, document):
+            unread[0] = (why == poweraction.READ_UNREADABLE)
             armed = document["armed"] if why == poweraction.READ_OK else None
             if armed is None or armed["nonce"] != nonce:
                 return None
             if armed["stop_at"] is not None:
                 return document
             return dict(document, armed=dict(armed, stop_at=now))
-        return STOPPED if self._power_change(change, now) is not None else IGNORED
+        written = self._power_change(change, now)
+        if unread[0]:
+            raise ControlError(UNREAD, code="state_busy")
+        return STOPPED if written is not None else IGNORED
 
     def power_batch_end(self, nonce, result, now=None) -> bool:
         """The watcher ends the batch `nonce` names as `result` (a PowerEnd): a Once is spent, and an

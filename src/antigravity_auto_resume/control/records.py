@@ -21,6 +21,7 @@ from .errors import ControlError, _identifier
 # v0.6.16 (issue #39): and what Rescan and reconcile left as it was - rechecked, unresolved, changed meanwhile.
 _REASON_UNCHANGED = frozenset({"retry_now", "cancel_requested", "would_send",
                                "rescan_rechecked", "rescan_unresolved", "rescan_changed"})
+HISTORY_ROWS = 200
 
 
 def receipts(rows) -> list:
@@ -174,11 +175,25 @@ class RecordsMixin:
             rows = store.all_records() if include_terminal else store.pending()
             return self._described(store, rows, source)
 
-    def history(self, limit: int = 200, include_hidden: bool = False, source=None) -> list:
+    def history(self, limit: int = HISTORY_ROWS, include_hidden: bool = False, source=None) -> list:
         """Recent recoveries, newest first, for the History view. Clear history hides
         rows here and nowhere else."""
         with self._open() as store:
             return self._described(store, store.history(include_hidden=include_hidden, limit=limit), source)
+
+    def history_and_waiting(self, source=None) -> tuple[list, bool]:
+        """The history's rows (excluding cleared ones, newest HISTORY_ROWS) and every waiting recovery,
+        oldest first, plus whether older finished recoveries may have been left out."""
+        with self._open() as store:
+            rows = list(store.history(include_hidden=False, limit=HISTORY_ROWS))
+            full = len(rows) >= HISTORY_ROWS
+            seen = {row["interruption_id"] for row in rows}
+            for row in store.pending():
+                if row["interruption_id"] not in seen:
+                    rows.append(row)
+                    seen.add(row["interruption_id"])
+            rows.sort(key=lambda row: (row.get("detected_at") or 0.0, row["interruption_id"]))
+            return self._described(store, rows, source), full
 
     def timeline(self, interruption_id: str) -> dict:
         """The content-free journal of one recovery's whole chain, oldest first."""

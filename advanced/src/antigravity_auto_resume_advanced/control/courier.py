@@ -115,21 +115,12 @@ def save(runtime, argument, *, secrets=None, start=None) -> dict:
             token = argument.get("token")
             url = checked_url(argument.get("url"))
             token = None if token in (None, "") else checked_token(token)
-            secrets.write(PUSH, "webhook_url", url)
-            if token is None:
-                secrets.delete(PUSH, "webhook_token")
-            else:
-                secrets.write(PUSH, "webhook_token", token)
+            keep.change_webhook(runtime.state, secrets, url, token)
         elif channel == "telegram" and argument.get("pair") is True:
             return _pair(runtime, secrets, start)
         elif channel == "telegram":
             token = checked_token(argument.get("token"), shape=TELEGRAM_TOKEN)
-            previous = keep.read(secrets, "telegram_token")
-            secrets.delete(PUSH, "telegram_chat")         # close remote access before replacing the token
-            if previous != token and not keep.reset_pairing(runtime.state):
-                return _refused(Refusal.STATE_UNAVAILABLE)
-            secrets.write(PUSH, "telegram_token", token)         # a new bot is paired afresh
-            secrets.delete(PUSH, "telegram_chat_name")
+            keep.change_bot(runtime.state, secrets, token)
         else:
             blob = checked_smtp({name: argument.get(name) for name in ("host", "port", "user", "password", "from",
                                                                         "to")})
@@ -138,6 +129,8 @@ def save(runtime, argument, *, secrets=None, start=None) -> dict:
         return _refused(Refusal.ADDRESS_REFUSED, why=exc.word)
     except SecretError:
         return _refused(Refusal.SECRET_UNAVAILABLE)
+    except Exception:                                   # a state that is busy or cannot be written, as _pair has it
+        return _refused(Refusal.STATE_UNAVAILABLE)
     return {"done": True, "refusal": None, "saved": keep.saved(secrets, channel)}
 
 
@@ -149,12 +142,17 @@ def _pair(runtime, secrets, start) -> dict:
     code = "%06d" % random.randbelow(10 ** 6)
     now = runtime.clock()
     try:
+        before = keep.pairing(runtime.state)
         keep.begin_pairing(runtime.state, code, now)
     except Exception:
         return _refused(Refusal.STATE_UNAVAILABLE)
     if start is None:
         from ..courier.launch import start
     if not start(runtime.paths, "--pair"):
+        try:
+            keep.undo_pairing(runtime.state, code, before)
+        except Exception:
+            pass
         return _refused(Refusal.COURIER_UNAVAILABLE)
     return {"done": True, "refusal": None, "code": code, "expires_at": now + keep.PAIR_SECONDS}
 
@@ -162,14 +160,13 @@ def _pair(runtime, secrets, start) -> dict:
 def forget(runtime, channel, *, secrets=None) -> dict:
     """advanced-courier-forget: one channel's address and secret taken out of Credential Manager."""
     from ..credentials import SecretError
-    from ..courier.keep import CHANNEL_SECRETS
+    from ..courier import keep
     channel = _channel(channel)
     if channel is None or runtime.registry.get(PUSH) is None:
         return _refused(Refusal.INVALID_REQUEST)
     secrets = _secrets(runtime, secrets)
     try:
-        for name in CHANNEL_SECRETS[channel]:
-            secrets.delete(PUSH, name)
+        keep.forget(runtime.state, secrets, channel)
     except SecretError:
         return _refused(Refusal.SECRET_UNAVAILABLE)
     return {"done": True, "refusal": None}

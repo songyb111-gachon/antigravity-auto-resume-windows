@@ -75,7 +75,7 @@ namespace AntigravityAutoResume
             if (Str(item, "id") == CrashId && Get(crashShown, "unsupervised") is string)
             {
                 Label unsupervised = HelpText(Word("page.crash.unsupervised",
-                    "This watcher started without crash restart, because what it stands at could not be read at that moment. The next start of the watcher takes it up again."));
+                    "This watcher started without crash restart, because whether that feature is on could not be read at that moment. It applies again from the watcher's next start."));
                 unsupervised.ForeColor = Accent;
                 unsupervised.Margin = Pad(0, Brand.SpaceS, 0, 0);
                 head.Controls.Add(unsupervised);

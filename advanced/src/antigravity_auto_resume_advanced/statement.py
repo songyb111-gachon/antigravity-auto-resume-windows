@@ -230,10 +230,10 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
 # usage_analytics (v0.6.20): how many days its card shows (OptionKey.ANALYTICS_DAYS).
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in ("option.analytics_days",))
 # Its cards (advanced/gui/AdvancedAnalytics.cs): the pace of each window (since v0.6.24 final what is left of it), the
-# tokens of each project and the total, the conversations under a project, the narrower route's note, and Save as CSV....
+# tokens of each project and the total, the conversations under a project, and Save as CSV....
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + "analytics." + name for name in (
-    "pace", "left", "change", "eta", "not_enough", "resets", "no_reading", "tokens", "lifetime_only", "behind",
-    "other", "hide", "show", "none", "total", "save", "numbers", "lifetime"))
+    "pace", "left", "change", "eta", "not_enough", "resets", "no_reading", "tokens", "behind",
+    "other", "hide", "show", "none", "total", "save", "numbers"))
 # v0.6.19 (wake_for_reset): its one choice's label, how many minutes before a reset the PC is woken.
 PAGE_KEYS = PAGE_KEYS + (PAGE_PREFIX + "option.wake_lead_minutes",)
 # v0.6.20 (window_anchor): its three times of day and its After a reset switch, a time switched off, and the line on its
@@ -286,7 +286,7 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
 # v0.1.2: what a card says while another capability that changes what it does is on too (pairs.py PAIR_CARD_KEYS).
 PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + "pair." + name for name in (
     "send_now_capacity", "send_now_pause", "cli_capacity_retry", "cli_prompt_queue", "cli_reset_message",
-    "cli_power_after_tasks"))
+    "cli_power_after_tasks", "cli_usage_analytics"))
 # v0.1.2 (other_sessions): a message written for a conversation of agy's, which only the desktop app's conversations take.
 PAGE_KEYS = PAGE_KEYS + (PAGE_PREFIX + "refused.cli_conversation",)
 # v0.6.20 (push_notices, status_feed - the courier): what a push says (its event in words and the edition, also the card's
@@ -440,6 +440,12 @@ PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
     "api.state.no_watcher", "api.copy_token", "done.api_token_copied", "refused.api_token_not_copied", "api.lan_address",
     "api.copy_which", "remote.state.no_watcher", "remote.state.no_token", "remote.state.no_chat", "remote.paired_chat",
     "remote.not_paired_token", "remote.open_notices", "fleet.folder_help", "fleet.state.last_heard"))
+# pool_switch: the models card (advanced/gui/AdvancedModels.cs), its choices, and the tripwire of an answer by another model.
+PAGE_KEYS = PAGE_KEYS + tuple(PAGE_PREFIX + name for name in (
+    "models", "models.to_claude_gpt", "models.to_gemini", "models.none", "models.gone", "models.asking",
+    "models.unread", "models.again", "models.nothing", "option.pool_min_percent", "option.pool_return_mode",
+    "option.pool_return_mode.1", "option.pool_return_mode.2", "watchlog.answer.model", "pair.pool_switch_pause",
+    "tripped.wrong_model_answered"))
 # The edition's own continuations' words (v0.6.15-beta): what empty_response, subagent_parent and keep_going send -
 # fixed, each passing core's continuation.validate_continuation in every language (nothing is filled in but, for a
 # subagent's line, its id and a closed kind word).

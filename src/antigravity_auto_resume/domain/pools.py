@@ -1,6 +1,9 @@
 """Two independent Antigravity 2.0 quota pools: Gemini vs Claude and GPT."""
 from __future__ import annotations
 
+import math
+import re
+
 POOL_GEMINI = "gemini"
 POOL_CLAUDE_GPT = "claude_gpt"
 POOL_UNKNOWN = "unknown"
@@ -14,8 +17,39 @@ LIVE_READING = "live_reading"
 READING_PENDING = "agy_reading_pending"
 READING_SECONDS = 300
 
+# Model ids passed to --model: letters, digits, '.', '-', at most 64 chars, never starting with '-'.
+MODEL_ID_SHAPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,63}")
+
 _GEMINI_MARKERS = ("gemini",)
 _CLAUDE_GPT_MARKERS = ("claude", "chatgpt", "gpt", "o1", "o3", "o4")
+_GEMINI_PREFIXES = ("gemini-",)
+_CLAUDE_GPT_PREFIXES = ("claude-", "gpt-")
+
+
+def valid_model_id(value: object) -> bool:
+    """Whether `value` is a syntactically valid Antigravity model id for --model."""
+    return isinstance(value, str) and MODEL_ID_SHAPE.fullmatch(value) is not None
+
+
+def model_prefix_pool(model_name: str | None) -> str:
+    """Map an Antigravity model id strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`)."""
+    if not valid_model_id(model_name):
+        return POOL_UNKNOWN
+    lowered = model_name.lower()
+    if lowered.startswith(_GEMINI_PREFIXES):
+        return POOL_GEMINI
+    if lowered.startswith(_CLAUDE_GPT_PREFIXES):
+        return POOL_CLAUDE_GPT
+    return POOL_UNKNOWN
+
+
+def other_pool(pool: str | None) -> str | None:
+    """The complementary quota pool for a known pool, or None."""
+    if pool == POOL_GEMINI:
+        return POOL_CLAUDE_GPT
+    if pool == POOL_CLAUDE_GPT:
+        return POOL_GEMINI
+    return None
 
 
 def pool_for_model(model_name: str | None) -> str:
@@ -30,6 +64,62 @@ def pool_for_model(model_name: str | None) -> str:
     if any(token in normalized for token in _CLAUDE_GPT_MARKERS):
         return POOL_CLAUDE_GPT
     return POOL_UNKNOWN
+
+
+def answer_model(parsed, marker) -> str | None:
+    """The model that answered the turn `marker`'s message began, as the conversation's own record - parsed, as
+    the source reads it - names it on that turn's last answer, or None while there is none."""
+    if not isinstance(parsed, dict) or not parsed.get("exists") or not isinstance(marker, str) or not marker:
+        return None
+    turns = [turn for turn in parsed.get("turns") or () if type(turn.get("step_index")) is int]
+    asked = [turn["step_index"] for turn in turns if turn.get("type") == "USER_INPUT"]
+    began = max((turn["step_index"] for turn in turns
+                 if turn.get("type") == "USER_INPUT" and marker in (turn.get("markers") or ())), default=None)
+    if began is None:
+        return None
+    ended = min((step for step in asked if step > began), default=None)
+    answers = [(turn["step_index"], turn["model"]) for turn in turns
+               if turn.get("type") == "PLANNER_RESPONSE" and turn.get("model")
+               and turn["step_index"] >= began and (ended is None or turn["step_index"] < ended)]
+    return max(answers, key=lambda answer: answer[0])[1] if answers else None
+
+
+def pool_room(reading, pool, min_percent: int = 10) -> bool:
+    """Whether `reading` shows at least `min_percent` percent left in both windows of `pool`.
+    A binding window with no `reset_at` and positive remaining is idle and full."""
+    if not isinstance(reading, dict) or pool not in KNOWN_POOLS:
+        return False
+    if type(min_percent) is not int or not 1 <= min_percent <= 100:
+        return False
+    entry = reading.get(pool)
+    if not isinstance(entry, dict) or entry.get("available") is not True:
+        return False
+    binding = [bucket for bucket in entry.get("buckets", ())
+               if isinstance(bucket, dict) and bucket.get("disabled") is False]
+    by_window = {}
+    for bucket in binding:
+        window = bucket.get("window")
+        if window not in KNOWN_WINDOWS:
+            continue
+        if window in by_window:
+            return False
+        by_window[window] = bucket
+    if set(by_window) != set(KNOWN_WINDOWS):
+        return False
+    threshold = min_percent / 100.0
+    for bucket in by_window.values():
+        if bucket.get("fraction") is not True:
+            return False
+        remaining = bucket.get("remaining")
+        if type(remaining) not in (int, float) or not math.isfinite(remaining) or not 0.0 <= remaining <= 1.0:
+            return False
+        if bucket.get("reset_at") is None:
+            if remaining <= 0:
+                return False
+            continue
+        if remaining + 1e-9 < threshold:
+            return False
+    return True
 
 
 def complete_pool(reading, pool) -> bool:

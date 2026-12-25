@@ -32,8 +32,9 @@ stands for this version too.
 **The final of 0.1.0, with a limit you should know.** The automated tests pass, and each piece the product relies on
 on Antigravity's side was measured on Antigravity Desktop 2.38.0 with throwaway conversations. The installed app was
 tried there on 2026-12-18: it recorded a real weekly quota stop with its reset, and the settings panel, the tools and
-the skill worked inside Antigravity. **Its continuation after such a stop's reset has not been watched yet** (the lists
-at the end say what else). It carries
+the skill worked inside Antigravity. **Its continuation after such a stop's reset had not been watched** when this was
+published (the lists at the end say what else); it came on 2026-12-21, with 0.1.1 installed: one continuation, 76 seconds
+after the reset. It carries
 the standard edition only; the advanced edition is planned for 0.1.1. It is an unofficial tool: it is not made or
 endorsed by Google.
 

@@ -362,6 +362,21 @@ class SendTests(ReportCase):
         self.assertEqual(json.loads(ghfake.uploaded(next(call for call in self.gh.calls if "PUT" in call["argv"])))
                          ["antigravity_version"], "2.38.0")
 
+    def test_checked_entries_are_pruned_with_evicted_builds(self):
+        self.turn("armed")
+        shas = []
+        for n in range(flow.MAX_BUILDS + 2):
+            login = "example-%d" % n
+            built = self.written(login=login)
+            self.gh = FakeGh(who=login)
+            checked = self.checked(built)
+            self.assertEqual(checked["status"], "checked")
+            shas.append(built["sha256"])
+        kept = self.flows[-1]
+        self.assertEqual(len(kept._builds), flow.MAX_BUILDS)
+        self.assertLessEqual(len(kept._checked), flow.MAX_BUILDS)
+        self.assertEqual(set(kept._checked), set(shas[-flow.MAX_BUILDS:]))
+
 
 class StoppedTests(ReportCase):
     """A send stopped part way: by a turn-off, a policy or a pause committed while it writes. It stops

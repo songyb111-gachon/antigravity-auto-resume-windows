@@ -407,6 +407,83 @@ class ToolBehaviourTests(McpTestCase):
         self.assertIs(self.control.get_status()["enabled"], False)
         self.assertEqual(len(self.control.list_pending()), 1)
 
+    def test_an_unreadable_power_action_is_refused(self):
+        from antigravity_auto_resume import poweraction
+        from antigravity_auto_resume.control import poweraction as power_control
+        with patch.object(power_control, "read_file", return_value=(poweraction.READ_UNREADABLE, None)):
+            result = self.call("turn_off_power_action")["result"]
+        self.assertTrue(result.get("isError"))
+        self.assertEqual(result["structuredContent"]["error_code"], "state_busy")
+
+    def test_the_panel_opens_when_pending_records_cannot_be_read(self):
+        with patch.object(control.Control, "list_pending",
+                          side_effect=control.ControlError("Upgrade pending", code="upgrade_pending")):
+            result = self.call("open_settings")["result"]
+        self.assertFalse(result.get("isError", False))
+        self.assertEqual(result["structuredContent"]["pending"], [])
+        self.assertEqual(result["structuredContent"]["pending_error_code"], "upgrade_pending")
+
+    def _seed_recoveries(self, count: int, waiting: int) -> list[str]:
+        keys = []
+        with Store(self.paths.state_dir) as store:
+            for index in range(1, count + 1):
+                key = "%064x" % index
+                at = 1_790_000_000.0 - 1_000_000.0 + 60.0 * index
+                store.register({
+                    "thread_id": "0a1b2c3d-0001-7000-8000-%012d" % index,
+                    "turn_id": "0a1b2c3d-0002-7000-8000-%012d" % index,
+                    "completed_at": at - 5.0,
+                    "started_at": at - 10.0,
+                    "ordinal": 2,
+                    "interruption_id": key,
+                    "reset_at": at + 50.0,
+                    "limit_type": "codex.primary",
+                    "uncertain": False,
+                    "category": "usage_limit",
+                }, at)
+                keys.append(key)
+            with store._transaction() as conn:
+                for index, key in enumerate(keys[waiting:], start=waiting + 1):
+                    at = 1_790_000_000.0 - 1_000_000.0 + 60.0 * index
+                    conn.execute(
+                        "UPDATE interruptions SET state = 'recovered', resumed_at = ?, outcome_at = ?, "
+                        "submitted_at = ?, recovery_turn_id = ? WHERE interruption_id = ?",
+                        (at + 1.0, at + 5.0, at, "0a1b2c3d-0004-7000-8000-%012d" % index, key),
+                    )
+        return keys
+
+    def test_list_pending_with_finished_excludes_cleared_and_caps_older(self):
+        keys = self._seed_recoveries(4, waiting=1)
+        result = self.call("list_pending", {"include_finished": True})["result"]
+        self.assertEqual([row["interruption_id"] for row in result["structuredContent"]["pending"]], keys)
+        self.assertEqual(result["content"][0]["text"], "4 recoveries listed.")
+        self.call("clear_recovery_history", {})
+        result = self.call("list_pending", {"include_finished": True})["result"]
+        self.assertEqual([row["interruption_id"] for row in result["structuredContent"]["pending"]], keys[:1])
+        self.assertEqual(result["content"][0]["text"], "1 recovery listed.")
+
+    def test_list_pending_with_finished_says_when_older_finished_are_left_out(self):
+        keys = self._seed_recoveries(203, waiting=1)
+        result = self.call("list_pending", {"include_finished": True})["result"]
+        listed = [row["interruption_id"] for row in result["structuredContent"]["pending"]]
+        self.assertEqual(len(listed), 201)
+        self.assertEqual(listed[0], keys[0])
+        self.assertEqual(listed[1:], keys[3:])
+        said = result["content"][0]["text"]
+        self.assertTrue(said.startswith("201 recoveries listed."), said)
+        self.assertIn("older than these are not in it", said)
+
+    def test_postpone_recovery_accepts_a_whole_float_minutes_value(self):
+        self.register()
+        refused = self.call("postpone_recovery",
+                            {"interruption_id": KEY, "thread_id": THREAD, "minutes": 30.5})["result"]
+        self.assertTrue(refused.get("isError"))
+        self.assertEqual(refused["structuredContent"]["error_code"], "invalid_time")
+        accepted = self.call("postpone_recovery",
+                             {"interruption_id": KEY, "thread_id": THREAD, "minutes": 30.0})["result"]
+        self.assertNotIn("isError", accepted)
+        self.assertIsNotNone(accepted["structuredContent"]["not_before"])
+
     def test_the_power_action_is_turned_off_from_codex_and_never_on(self):
         """v0.6.12 (H14): Antigravity may only turn the power action off. Its tool takes nothing, asks nothing
         - it only reduces automation, as pausing does - and no tool arms it."""

@@ -24,7 +24,7 @@ import re
 import tempfile
 
 from antigravity_auto_resume import failures, machine
-from antigravity_auto_resume.diagnostics import EMAIL_RE, KEY_RE, PATH_RE, UUID_RE
+from antigravity_auto_resume.domain import ids
 
 from .codex import authfile as _authfile
 from .vocabulary import AutoResult, CheckGrade, Measurement, NoteCode, ObservedWord, PlanWord, SpendOutcome, Verdict
@@ -37,6 +37,13 @@ AGY_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 # Where the records go, from the source tree: <repo>/docs/evidence/live/. This module sits at
 # advanced/src/antigravity_auto_resume_advanced/evidence.py, four parents below the repository root.
 DEFAULT_DIRECTORY = Path(__file__).resolve().parents[3] / "docs" / "evidence" / "live"
+
+# What refuses a text of a record outright: anything like an id, a path or an address. The diagnostics export hides such
+# parts and keeps the rest readable (diagnostics.Redactor); a record is refused whole, so its rule stays this blunt one.
+UUID_RE = re.compile(r"\b" + ids.uuid_pattern(any_case=True) + r"\b")
+KEY_RE = re.compile(r"\b[0-9a-f]{12,%d}\b" % ids.INTERRUPTION_ID_LENGTH)
+PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\\?\\|\\\\)[^\s'\"<>|]*")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 # An id is recorded only as the alias the diagnostics export writes: a prefix and eight hex.
 ALIAS_RE = re.compile(r"^(?:thread|record|chain)-[0-9a-f]{8}$")

@@ -1,59 +1,36 @@
 # ADVANCED-EDITION-CODE: in the advanced edition's archive, never the standard one's.
-"""The Dashboard's usage and token analytics (v0.6.20, usage_analytics): its card read, and its CSV saved.
-
-Each is the long-lived bridge's, the Dashboard's alone (surfaces.py); no MCP tool reaches either, and neither writes
-anything of the edition's state.
-
-* advanced-analytics {days}: the pace of each window the meter reads (engine/analytics.pace), and the tokens of each
-  project over the last `days` local days (7, 30 or 90 - the capability's own choice where none is given), each with
-  its conversations - aggregated here from token_days, the labels resolved now by core's own reader of each watched
-  Codex home (codex/history.identity: Codex's project name, else the folder's last part; a conversation's own name),
-  never stored (B8). A conversation the rollouts gave nothing for, of those that finished a turn in those days
-  (codex/turns.recent), is shown with its lifetime total alone (`threads.tokens_used`, core's task_facts) - and where
-  MTOK failed on the Codex in force that is all the card shows (route "lifetime", engine/analytics.route).
-* advanced-analytics-csv {days, path, replace}: the same numbers as a CSV file at `path`, which the person chose in the
-  Dashboard's save dialog - an absolute path, written only there (F3); never over a file unless the dialog itself asked
-  and the person said yes (`replace`, D5's rule). Its columns: day, project, input, cached, output, reasoning, turns,
-  lifetime - one row a day and project, then one a project of lifetime totals where there are any.
-"""
+"""Dashboard-only token counts and quota pace, with explicit CSV export."""
 from __future__ import annotations
 
 import csv
+from datetime import date, timedelta
 import io
+import os
 from pathlib import Path
+import tempfile
 import time
 
-from ..codex import tokens
-from ..engine.analytics import CAPABILITY, DAYS, DEFAULT_DAYS, pace, route
-from ..engine.usage import WINDOWS
-from ..vocabulary import ArmingState, Measurement, OptionKey, Refusal, ReportRefusal
+from antigravity_auto_resume.domain.pools import KNOWN_POOLS
+
+from ..engine import limits, tokens
+from ..engine.analytics import CAPABILITY, DAYS, DEFAULT_DAYS, pace
+from ..engine.limits import WINDOWS
+from ..vocabulary import ArmingState, OptionKey, Refusal, ReportRefusal
 from .resets import _refused
 
 # How many projects the card lists, and conversations under each, at most.
 PROJECTS_LIMIT = 50
 CONVERSATIONS_LIMIT = 50
 # The CSV's columns, in order.
-COLUMNS = ("day", "project", "input", "cached", "output", "reasoning", "turns", "lifetime")
+COLUMNS = ("day", "project", "input", "from cache", "output", "turns")
 # A label a spreadsheet would take for a formula gets a quote before it.
 FORMULA = ("=", "+", "-", "@", "\t", "\r")
-NUMBERS = ("input", "cached", "output", "reasoning", "turns")
+NUMBERS = ("input", "cached", "output", "turns")
 
 
 # ------------------------------------------------------------------------- seams (a test fills them)
 def _homes(runtime) -> list:
-    return tokens.watched_homes(runtime.paths)
-
-
-def _source(home):
-    """Core's read-only reader of one Codex home, for labels and lifetime totals."""
-    from antigravity_auto_resume_advanced.codex.legacy import LocalSource
-    return LocalSource(home)
-
-
-def _recent(home, since) -> list:
-    """The conversations of `home` that finished a turn since `since`, at most codex/turns.RECENT_LIMIT."""
-    from ..codex.turns import Turns
-    return Turns(home).recent(since)
+    return tokens.watched_homes(runtime.states(fresh=True).get("other_sessions") == ArmingState.ARMED)
 
 
 # ------------------------------------------------------------------------- reading
@@ -74,16 +51,15 @@ def _days(runtime, value):
     return value if type(value) is int and value in DAYS else None
 
 
-def _verdict(runtime):
-    try:
-        return runtime.arming.verdict(Measurement.MTOK)
-    except Exception:
-        return None
-
-
 def first_day(now, days, local=time.localtime) -> str:
     """The first local day of the last `days` days up to `now`'s, as token_days writes a day."""
-    return time.strftime("%Y-%m-%d", local(now - (days - 1) * 86400))
+    today = date(*local(now)[:3])
+    return (today - timedelta(days=days - 1)).isoformat()
+
+
+def _token_days(runtime, now, days):
+    today = first_day(now, 1)
+    return [row for row in runtime.state.token_days(first_day(now, days)) if row["day"] <= today]
 
 
 class _Labels:
@@ -98,7 +74,7 @@ class _Labels:
     def source(self, home):
         if home not in self._sources:
             try:
-                self._sources[home] = _source(home)
+                self._sources[home] = tokens.source_for(home, self.homes[0])
             except Exception:
                 self._sources[home] = None
         return self._sources[home]
@@ -123,64 +99,29 @@ class _Labels:
         return seen.get("project") or seen.get("cwd_basename")
 
 
-def _lifetime(runtime, homes, labels, now, days, known) -> list:
-    """(thread, project key, lifetime tokens) for each conversation that finished a turn in the last `days` and
-    is not one of `known` - its count from core's reader, its key core's own, cut to 16 hex digits."""
-    found, seen = [], set(known)
-    for home in homes:
-        try:
-            threads = _recent(home, now - days * 86400)
-        except Exception:
-            threads = []
-        source = labels.source(home)
-        for thread in threads:
-            if thread in seen or source is None:
-                continue
-            seen.add(thread)
-            try:
-                count = source.task_facts(thread, tokens=True).get("tokens")
-                key = source.project_key(thread)
-            except Exception:
-                continue
-            if count is None:
-                continue
-            found.append((thread, key[:16] if isinstance(key, str) and len(key) >= 16 else None, count))
-    return found
-
-
 def _numbers():
     return {name: 0 for name in NUMBERS}
 
 
 def aggregate(runtime, days, *, now=None) -> dict:
-    """The card's numbers: {"projects": [...], "total": {...}, "route": ...} - each project's key, label, five
-    numbers, lifetime total and conversations, the largest first. Raises what the state raises."""
+    """Token counts per day, grouped by project and root conversation."""
     now = runtime.clock() if now is None else now
-    verdict = _verdict(runtime)
-    way = route(verdict)
     homes = _homes(runtime)
     labels = _Labels(homes)
-    rows = runtime.state.token_days(first_day(now, days)) if way == "per_day" else []
-    projects, threads = {}, {}
+    rows = _token_days(runtime, now, days)
+    projects = {}
     for row in rows:
         key = row["project_digest"]
-        project = projects.setdefault(key, {"key": key, "label": None, **_numbers(), "lifetime": None,
-                                            "conversations": {}})
+        project = projects.setdefault(key, {"key": key, "label": None, **_numbers(), "conversations": {}})
         thread = project["conversations"].setdefault(row["thread_id"], {"thread_id": row["thread_id"], "label": None,
-                                                                        **_numbers(), "lifetime": None})
+                                                                        **_numbers()})
         for name in NUMBERS:
             project[name] += row[name]
             thread[name] += row[name]
-        threads[row["thread_id"]] = key
-    for thread, key, count in _lifetime(runtime, homes, labels, now, days, threads):
-        project = projects.setdefault(key, {"key": key, "label": None, **_numbers(), "lifetime": None,
-                                            "conversations": {}})
-        project["lifetime"] = (project["lifetime"] or 0) + count
-        project["conversations"][thread] = {"thread_id": thread, "label": None, **_numbers(), "lifetime": count}
     shown = []
     for project in projects.values():
         conversations = sorted(project["conversations"].values(),
-                               key=lambda item: (-(item["input"] + item["output"]), -(item["lifetime"] or 0)))
+                               key=lambda item: -(item["input"] + item["cached"] + item["output"]))
         for item in conversations[:CONVERSATIONS_LIMIT]:
             item["label"] = labels.identity(item["thread_id"]).get("name")
         for item in conversations:
@@ -189,16 +130,12 @@ def aggregate(runtime, days, *, now=None) -> dict:
         project["conversations"] = conversations[:CONVERSATIONS_LIMIT]
         project["more"] = max(0, len(conversations) - CONVERSATIONS_LIMIT)
         shown.append(project)
-    shown.sort(key=lambda item: (-(item["input"] + item["output"]), -(item["lifetime"] or 0), item["key"] or "~"))
+    shown.sort(key=lambda item: (-(item["input"] + item["cached"] + item["output"]), item["key"] or "~"))
     total = _numbers()
-    lifetime = None
     for project in shown:
         for name in NUMBERS:
             total[name] += project[name]
-        if project["lifetime"] is not None:
-            lifetime = (lifetime or 0) + project["lifetime"]
-    total["lifetime"] = lifetime
-    return {"route": way, "measured": verdict, "projects": shown[:PROJECTS_LIMIT],
+    return {"projects": shown[:PROJECTS_LIMIT],
             "more": max(0, len(shown) - PROJECTS_LIMIT), "total": total, "homes": homes}
 
 
@@ -206,10 +143,15 @@ def _paces(runtime, now) -> list:
     """Each five-hour and weekly window the meter last read, with its pace."""
     try:
         rows = runtime.state.meter()
+        changed = limits.changed_at(runtime.paths, runtime.state.stamped, profiles=False)
         samples = runtime.state.usage_samples(now - 3600)
+        if changed is not None:
+            samples = [sample for sample in samples if sample["at"] > changed]
+        rows = limits.of_account(rows, runtime.paths, runtime.state.stamped, profiles=False)
     except Exception:
         return []
-    found = [pace(samples, row, now) for row in rows.values() if row.get("minutes") in WINDOWS]
+    found = [pace(samples, row, now) for row in rows
+             if row.get("read_at") and row.get("minutes") in WINDOWS and row.get("bucket") in KNOWN_POOLS]
     return sorted(found, key=lambda item: (item["minutes"], item["bucket"] or ""))
 
 
@@ -218,9 +160,9 @@ def _behind(runtime, homes, now) -> bool:
     try:
         known = runtime.state.token_files()
         left = 0
-        for rollout in tokens.rollouts(homes, now):
-            row = known.get(rollout.key)
-            left += rollout.size - (row["offset"] if row is not None and row.get("thread_id") else 0)
+        for transcript in tokens.transcripts(homes, now):
+            row = known.get(transcript.key)
+            left += max(0, transcript.size - (row["offset"] if row is not None and row["size"] <= transcript.size else 0))
             if left > tokens.PASS_BYTES:
                 return True
     except Exception:
@@ -230,7 +172,7 @@ def _behind(runtime, homes, now) -> bool:
 
 def view(runtime, days=None) -> dict:
     """advanced-analytics: the card's numbers - the pace of each window, the tokens of each project and its
-    conversations over the last `days`, the route, when the last pass ran and whether older conversations are still
+    conversations over the last `days`, when the last pass ran and whether older conversations are still
     being read."""
     days = _days(runtime, days)
     if days is None:
@@ -245,7 +187,7 @@ def view(runtime, days=None) -> dict:
         return _refused(Refusal.STATE_UNAVAILABLE)
     homes = found.pop("homes")
     return dict(found, done=True, refusal=None, days=days, choices=list(DAYS), paces=_paces(runtime, now),
-                last_ingest=last, behind=found["route"] == "per_day" and _behind(runtime, homes, now))
+                last_ingest=last, behind=_behind(runtime, homes, now))
 
 
 # ------------------------------------------------------------------------- the CSV
@@ -255,22 +197,20 @@ def _cell(label) -> str:
 
 
 def rows_of(runtime, days, *, now=None) -> list:
-    """The CSV's rows after its header: one a local day and project, oldest first, then one a project of lifetime
-    totals. Labels as the card shows them; a project with none is left blank."""
+    """CSV rows by day and project, oldest first, with formula-safe labels."""
     now = runtime.clock() if now is None else now
-    found = aggregate(runtime, days, now=now)
-    label = {project["key"]: project["label"] for project in found["projects"]}
+    labels = _Labels(_homes(runtime))
     per_day = {}
-    if found["route"] == "per_day":
-        for row in runtime.state.token_days(first_day(now, days)):
-            numbers = per_day.setdefault((row["day"], row["project_digest"]), _numbers())
-            for name in NUMBERS:
-                numbers[name] += row[name]
-    lines = [[day, _cell(label.get(key))] + [numbers[name] for name in NUMBERS] + [""]
+    names = {}
+    for row in _token_days(runtime, now, days):
+        key = row["project_digest"]
+        numbers = per_day.setdefault((row["day"], key), _numbers())
+        if not names.get(key):
+            names[key] = labels.project(row["thread_id"])
+        for name in NUMBERS:
+            numbers[name] += row[name]
+    lines = [[day, _cell(names.get(key))] + [numbers[name] for name in NUMBERS]
              for (day, key), numbers in sorted(per_day.items(), key=lambda item: (item[0][0], item[0][1] or "~"))]
-    for project in found["projects"]:
-        if project["lifetime"] is not None:
-            lines.append(["", _cell(project["label"])] + [""] * len(NUMBERS) + [project["lifetime"]])
     return lines
 
 
@@ -292,11 +232,28 @@ def save_csv(runtime, argument) -> dict:
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(COLUMNS)
     writer.writerows(lines)
+    temporary = None
     try:
-        with open(path, "w" if replace else "x", encoding="utf-8-sig", newline="") as handle:
+        target = Path(path).resolve() if replace else Path(path)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="", dir=target.parent,
+                                         prefix="aar-", suffix=".tmp", delete=False) as handle:
+            temporary = handle.name
             handle.write(buffer.getvalue())
+            handle.flush()
+            os.fsync(handle.fileno())
+        if replace:
+            os.replace(temporary, target)
+        else:
+            os.rename(temporary, target)  # Windows: refuses an existing destination.
+        temporary = None
     except FileExistsError:
         return {"done": False, "refusal": ReportRefusal.FILE_EXISTS}
     except OSError:
         return {"done": False, "refusal": ReportRefusal.SAVE_FAILED}
+    finally:
+        if temporary is not None:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
     return {"done": True, "refusal": None, "rows": len(lines)}

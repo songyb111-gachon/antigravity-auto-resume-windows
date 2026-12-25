@@ -18,7 +18,7 @@ from enum import StrEnum
 import json
 
 from . import ids
-from .pools import KNOWN_POOLS
+from .pools import KNOWN_POOLS, model_prefix_pool, valid_model_id
 from .states import EPOCH_STORE, epoch
 
 # How many records of the plug's own core takes in one tick (P2), at most: more is a plug's mistake.
@@ -325,3 +325,51 @@ def fields(answer, refused=None):
         return json.loads(json.dumps(answer, allow_nan=False))
     except Exception:
         return refused
+
+
+class ModelChoice:
+    """What a plug named at P23: a model id and its quota pool for a continuation, the minimum percent
+    left required in both windows of that pool, whether the send may run before the record's own reset,
+    and an optional re-check called inside the launch guard right before the first byte leaves."""
+    __slots__ = ("model", "pool", "min_percent", "early", "_check")
+
+    def __init__(self, model: str, pool: str, *, min_percent: int = 10, early: bool = True, check=None):
+        if not valid_model_id(model) or pool not in KNOWN_POOLS or model_prefix_pool(model) != pool:
+            raise ValueError("invalid model choice")
+        if type(min_percent) is not int or not 1 <= min_percent <= 100:
+            raise ValueError("invalid min_percent")
+        if type(early) is not bool:
+            raise ValueError("invalid early")
+        if check is not None and not callable(check):
+            raise ValueError("invalid check")
+        object.__setattr__(self, "model", model)
+        object.__setattr__(self, "pool", pool)
+        object.__setattr__(self, "min_percent", min_percent)
+        object.__setattr__(self, "early", early)
+        object.__setattr__(self, "_check", check)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("ModelChoice is frozen")
+
+    def __delattr__(self, name):
+        raise AttributeError("ModelChoice is frozen")
+
+    def verify(self) -> bool:
+        """Re-check inside the launch guard right before the first byte leaves."""
+        if self._check is None:
+            return True
+        try:
+            return self._check() is True
+        except Exception:
+            return False
+
+
+def model_choice(answer, refused=None):
+    """Core's checked ModelChoice from P23's answer, or `refused`."""
+    try:
+        if type(answer) is ModelChoice:
+            return ModelChoice(answer.model, answer.pool, min_percent=answer.min_percent,
+                               early=answer.early, check=answer._check)
+    except Exception:
+        return refused
+    return refused

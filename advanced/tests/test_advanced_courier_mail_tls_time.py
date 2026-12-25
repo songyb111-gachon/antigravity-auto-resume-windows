@@ -15,7 +15,6 @@ network.
 from __future__ import annotations
 
 from pathlib import Path
-import smtplib
 import socket
 import sys
 import threading
@@ -38,6 +37,7 @@ class SlowReplyServer:
 
     def __init__(self, slow):
         self.slow = slow
+        self.greeted = []                        # what the client said it is called
         self.stopped = threading.Event()
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port = self.server.getsockname()[1]
@@ -69,6 +69,7 @@ class SlowReplyServer:
                     return
                 verb = line.split(b" ", 1)[0].strip().upper()
                 if verb in (b"EHLO", b"HELO"):
+                    self.greeted.append(line.split()[1])
                     if tls and self.slow == "ehlo_after_tls":
                         self._trickle(client, 250)
                     client.sendall(b"250-hello\r\n250 AUTH PLAIN\r\n" if tls else b"250-hello\r\n250 STARTTLS\r\n")
@@ -115,11 +116,8 @@ class MailTlsTimeTests(unittest.TestCase):
     def serve(self, slow):
         self.mail = SlowReplyServer(slow)
         self.addCleanup(self.mail.stop)
-        real, port = socket.create_connection, self.mail.port
-
-        def to_loopback(address, timeout=None, source_address=None, **keywords):
-            return real(("127.0.0.1", port), timeout)
-        for patched in (patch.object(smtplib.socket, "create_connection", to_loopback),
+        here = (socket.AF_INET, socket.SOCK_STREAM, 0, "", ("127.0.0.1", self.mail.port))
+        for patched in (patch.object(channels, "_addresses", lambda host, port: [here]),
                         patch.object(http, "context", lambda: _Context()),
                         patch.object(channels, "MAIL_SECONDS", 1.0)):
             patched.start()
@@ -140,6 +138,13 @@ class MailTlsTimeTests(unittest.TestCase):
         started = time.monotonic()
         self.assertEqual(channels.mail(SETTINGS, "test", "words"), "2xx")
         self.assertLess(time.monotonic() - started, 3.0)
+
+    def test_this_pcs_own_name_is_neither_looked_up_nor_told(self):
+        """Fails with smtplib's own greeting: it asks DNS for the PC's name, outside the time in all, and sends it."""
+        self.serve("nothing")
+        with patch.object(socket, "getfqdn", side_effect=AssertionError("this PC's name was looked up")):
+            self.assertEqual(channels.mail(SETTINGS, "test", "words"), "2xx")
+        self.assertEqual(set(self.mail.greeted), {b"[127.0.0.1]"})
 
 
 if __name__ == "__main__":

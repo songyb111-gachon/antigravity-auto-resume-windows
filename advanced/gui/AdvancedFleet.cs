@@ -204,7 +204,7 @@ namespace AntigravityAutoResume
                 said.Add(Word("page.fleet.stand.none", "No other PC has written here yet."));
             int ignored = Whole(Get(advancedFleet, "ignored"));
             if (ignored > 0)
-                said.Add(Word("page.fleet.ignored", "{n} files here were ignored: too large, a link, or not what this program writes.",
+                said.Add(Word("page.fleet.ignored", "Files ignored here: {n}. Too large, a link, or not what this program writes.",
                               "n", Mirror.Embed(ignored.ToString(CultureInfo.CurrentCulture))));
             return string.Join(" ", said.ToArray());
         }

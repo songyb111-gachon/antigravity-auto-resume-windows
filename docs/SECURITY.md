@@ -290,7 +290,7 @@ edition](#the-advanced-edition).
   own: it waits for a request from the watcher and sends that one message into that one
   conversation, then answers. It refuses a request that is too old, too long, not bound to its own
   identity and to Antigravity's data folder, for a conversation that is still running a turn, or
-  whose text could be read as an option of the send command. It never names a model, so the turn
+  whose text could be read as an option of the send command. In the standard edition it never names a model, so the turn
   runs on the conversation's own model and quota pool. The relay's answer that the app accepted
   the message is not delivery: only the marker found in a new user turn of that exact conversation
   is. If the plugin is switched off in Antigravity, no relay runs, the product sends nothing, and
@@ -664,9 +664,18 @@ hours, an administrator's limit or the usage check - and only on a reading of `a
 conversation's own pool. A message of your own (*Queue messages for later*, *Send your own message when a limit resets*)
 goes the same way under a claim of the edition's own, into a conversation that is idle by its own record, never into one
 whose last error cannot be told; a relay from before this edition is never asked to send one. It is sent once: a message
-that cannot be proven to have arrived within a day turns its capability off, and is not sent again. The other pool being
-free never lets anything go (`advanced/tests/test_advanced_desktop_claims.py`, `test_advanced_desktop_messages.py`,
+that cannot be proven to have arrived within a day turns its capability off, and is not sent again. For all of these the
+other pool being free never lets anything go (`advanced/tests/test_advanced_desktop_claims.py`, `test_advanced_desktop_messages.py`,
 `test_advanced_desktop_resets.py`, `test_advanced_desktop_early.py`).
+
+**What names a model.** *Continue with another model when a limit is reached* is the only one that does. The model is one a
+person picked on its card; it is letters, digits, `.` and `-`, at most 64, belongs by its name to the other pool, and goes
+to the relay as one argument of its own (`--model=<id>`), checked again there, never through a shell. It goes only while
+`agy models` listed it within ten minutes and a reading taken after the stop shows enough left in both windows of that pool,
+and all of it is looked at once more inside the launch guard, right before the send. The claim, the marker and every other
+gate are the ones a recovery always passes. A relay from before this edition is never handed one. What answered is read
+from the conversation's own record: another model than the one asked for turns the capability off, kept on or not, and
+nothing is sent again (`advanced/tests/test_advanced_pool_switch.py`).
 
 **What continues a conversation of `agy`.** *Recover agy CLI conversations* is the one that starts Antigravity's own
 command line for a turn. It runs `agy` by its full path, with an argument list and no shell, windowless, in a job object

@@ -583,7 +583,8 @@ class UninstallWithTheDashboardOpenTests(unittest.TestCase):
             "$f = @($global:Fakes | Where-Object { $_.ProcessId -eq $ProcessId })[0]; if ($f.Kind -eq 'old') { $f.Alive = $false }; "
             "return $true }" % installer.ps_literal(log),
             "function Get-InstallationHolder { return ,@(%s) }" % held,
-            "function Invoke-Setup { param([string[]]$Arguments) Add-Content -LiteralPath %s -Value ('setup ' + ($Arguments -join ' ')); "
+            "function Invoke-Setup { param([string[]]$Arguments, [string]$Interpreter, [string]$SetupScript) "
+            "Add-Content -LiteralPath %s -Value ('setup ' + ($Arguments -join ' ')); "
             "return 0 }" % installer.ps_literal(log),
             "function Invoke-AntigravityPlugin { return 0 }",
             "function Get-OwnedMcpProcess { return ,@() }",
@@ -592,7 +593,8 @@ class UninstallWithTheDashboardOpenTests(unittest.TestCase):
         ]
         script = ("$OwnedHome = %s\n$InstallHome = $OwnedHome\n$AppDir = Join-Path $OwnedHome app\n"
                   "$RunDir = Join-Path $OwnedHome runtime\n$Python = Join-Path $RunDir python.exe\n"
-                  ""
+                  "$interpreter = $Python\n$verifier = Join-Path $AppDir scripts\\plugin_setup.py\n"
+                  "$hasVerifier = $true\n$finishing = $false\n"
                   "$script:Failed = $false\n$Purge = $false\n"
                   "$script:DashboardsAskedAt = $null\n$script:DashboardsFallback = @()\n" % installer.ps_literal(home))
         script += "\n".join(stub) + "\n"

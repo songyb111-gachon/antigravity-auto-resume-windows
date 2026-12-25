@@ -16,7 +16,7 @@ from antigravity_auto_resume.domain.plug import DEFER, Edition, Plug, Point, Sur
 
 # Written out rather than read from core. The check is whether this package was written for the
 # core beside it, and a number taken from that core would agree with any core at all.
-PLUG_API = 8
+PLUG_API = 9
 
 
 class AdvancedPlug(Plug):
@@ -69,6 +69,10 @@ class AdvancedPlug(Plug):
     def resident(self, view):
         """P22 (v0.6.22): while recovery is paused, the residents that declare they send nothing (runtime.py)."""
         return self.runtime.resident(view)
+
+    def model(self, record):
+        """P23: explicit model choice for a continuation (pool_switch), or DEFER."""
+        return self.runtime.ask(Point.MODEL, record)
 
     def start_route(self, request):
         return self.runtime.start_route(request)
@@ -203,7 +207,9 @@ NOTICE_KINDS = (("near_limit", ("near_limit",), "msg.toast_near_limit"),
                 # v0.6.22: every saved account at its limit, and recoveries waiting for the reset (account_auto_switch).
                 ("accounts_exhausted", ("accounts_exhausted",), "msg.toast_accounts_exhausted"),
                 # v0.6.23: the watcher went back to the bundled Python by itself (python_choice).
-                ("python_returned", ("python_returned",), "msg.toast_python_returned"))
+                ("python_returned", ("python_returned",), "msg.toast_python_returned"),
+                # pool_switch: on another model, or answered by one not asked for. Named by this edition's own words.
+                ("model_switched", ("model_switched", "model_mismatch"), "notice.pool_switched.title"))
 
 
 def register_notice_kinds(registry=None):
@@ -211,18 +217,20 @@ def register_notice_kinds(registry=None):
     person chose to. Registering again replaces, so a second plug in one process changes nothing."""
     from antigravity_auto_resume import l10n, notice_kinds
     from .registry import REGISTRY
+    from .statement import CATALOGS
     registry = REGISTRY if registry is None else registry
     owners = {"near_limit": "usage_meter", "near_limit_not_stopped": "usage_pause",
               "near_limit_press_resume": "usage_pause", "near_limit_not_continued": "usage_pause",
               "restart_gave_up": "crash_restart", "python_returned": "python_choice",
               "update_offered": "idle_update_check", "account_changed": "account_switch",
-              "accounts_exhausted": "account_auto_switch"}
+              "accounts_exhausted": "account_auto_switch", "model_switched": "pool_switch"}
     for kind_id, notices, key in NOTICE_KINDS:
         owner = registry.get(owners[kind_id])
         # A pause that stops no turn has nothing to say of one (engine/pause.py).
         if owner is None or (owner.id == "usage_pause" and "stopped" not in owner.codes):
             continue
-        notice_kinds.register(kind_id, notices, {locale: l10n.text(key, locale) for locale in l10n.LOCALES})
+        said = CATALOGS.text if key.startswith("notice.") else l10n.text
+        notice_kinds.register(kind_id, notices, {locale: said(key, locale) for locale in l10n.LOCALES})
 
 
 def create(paths) -> AdvancedPlug:

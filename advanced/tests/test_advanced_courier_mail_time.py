@@ -12,7 +12,6 @@ connection is pointed at it. Nothing reaches the network.
 from __future__ import annotations
 
 from pathlib import Path
-import smtplib
 import socket
 import sys
 import threading
@@ -68,12 +67,8 @@ class MailTimeTests(unittest.TestCase):
     def setUp(self):
         self.mail = EndlessBanner()
         self.addCleanup(self.mail.stop)
-        real = socket.create_connection
-        port = self.mail.port
-
-        def to_loopback(address, timeout=None, source_address=None, **keywords):
-            return real(("127.0.0.1", port), timeout)
-        patched = patch.object(smtplib.socket, "create_connection", to_loopback)
+        here = (socket.AF_INET, socket.SOCK_STREAM, 0, "", ("127.0.0.1", self.mail.port))
+        patched = patch.object(channels, "_addresses", lambda host, port: [here])
         patched.start()
         self.addCleanup(patched.stop)
 
@@ -88,6 +83,40 @@ class MailTimeTests(unittest.TestCase):
 
     def test_the_time_in_all_is_four_timeouts(self):
         self.assertEqual(channels.MAIL_SECONDS, 4 * http.TIMEOUT)
+
+    def test_dns_resolution_and_multi_address_connect_obey_mail_deadline(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def slow_dns(*args, **kwargs):
+            release.wait(5.0)
+            return []
+
+        started = time.monotonic()
+        with patch.object(channels, "_addresses", slow_dns), \
+                patch.object(channels, "MAIL_SECONDS", 0.5), self.assertRaises(http.Failed) as raised:
+            channels.mail(SETTINGS, "test", "words")
+        self.assertEqual(raised.exception.word, "timeout")
+        self.assertLess(time.monotonic() - started, 2.0)
+
+        seen_timeouts = []
+        infos = [(socket.AF_INET, socket.SOCK_STREAM, 0, "", ("127.0.0.1", 587)),
+                 (socket.AF_INET, socket.SOCK_STREAM, 0, "", ("127.0.0.2", 587))]
+
+        def refusing(address, timeout):
+            seen_timeouts.append(timeout)
+            time.sleep(0.25)
+            raise OSError("refused")
+
+        started = time.monotonic()
+        with patch.object(channels, "_addresses", lambda *a, **k: infos), \
+                patch.object(socket, "create_connection", refusing), \
+                patch.object(channels, "MAIL_SECONDS", 1.0), self.assertRaises(http.Failed) as raised:
+            channels.mail(SETTINGS, "test", "words")
+        self.assertEqual(raised.exception.word, "timeout")
+        self.assertLess(time.monotonic() - started, 3.0)
+        self.assertEqual(len(seen_timeouts), 2)
+        self.assertLess(seen_timeouts[1], seen_timeouts[0])
 
 
 if __name__ == "__main__":

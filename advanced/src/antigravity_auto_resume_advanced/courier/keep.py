@@ -88,6 +88,136 @@ def keep_chat_name(secrets, chat) -> bool:
         return False
 
 
+class Before:
+    """What a channel's entries held before a change, to put back where it cannot be finished."""
+
+    def __init__(self, main, own):
+        self.main = main
+        self.own = own
+
+    def put_back(self, secrets) -> None:
+        """The entries as they were - the main one out first and in last: where one of its own cannot be put back
+        the channel reads as not saved, never mixed."""
+        try:
+            secrets.delete(CAPABILITY, self.main[0])
+        except Exception:
+            return
+        for name, value in [*self.own, self.main]:
+            try:
+                if value is not None:
+                    secrets.write(CAPABILITY, name, value)
+                else:
+                    secrets.delete(CAPABILITY, name)
+            except Exception:
+                if name != CHAT_NAME:
+                    return
+
+
+def _secret_kept(secrets, name, value) -> None:
+    if value is not None:
+        secrets.write(CAPABILITY, name, value)
+
+
+def _taken_out(secrets, main, own) -> Before:
+    """A channel's main entry and its own entries taken out, the main one first; pre-writes existing entries so an
+    unwritable Credential Manager fails before anything is removed."""
+    def kept(name):
+        try:
+            return read(secrets, name)
+        except Exception:
+            return None
+    before = Before((main, kept(main)), [(name, kept(name)) for name in own])
+    for name, value in [*before.own, before.main]:
+        if name != CHAT_NAME:
+            _secret_kept(secrets, name, value)
+    try:
+        for name, _ in [before.main, *before.own]:
+            secrets.delete(CAPABILITY, name)
+    except Exception:
+        before.put_back(secrets)
+        raise
+    return before
+
+
+def change(secrets, main, own) -> Before:
+    """Change `main` = (name, value) with `own` = [(name, value_or_None), ...] atomically: main out first, in last."""
+    before = _taken_out(secrets, main[0], [name for name, _ in own])
+    for name, value in [*own, main]:
+        if value is not None:
+            try:
+                secrets.write(CAPABILITY, name, value)
+            except Exception:
+                before.put_back(secrets)
+                raise
+    return before
+
+
+def _alone(state, make):
+    """Run `make()` under the state's single-writer lock so two saves never interleave Credential Manager writes."""
+    with state._transaction():
+        return make()
+
+
+def change_webhook(state, secrets, url, token) -> None:
+    """Save the webhook address and optional bearer token together, or neither."""
+    _alone(state, lambda: change(secrets, ("webhook_url", url), [("webhook_token", token)]))
+
+
+def _row_back(connection, row, only="1", also=()) -> None:
+    values = [row.get(name) for name in ("paired_at", "bad_codes", "update_offset", "code_digest", "code_expires_at")]
+    if only == "1":
+        connection.execute(
+            "INSERT OR REPLACE INTO remote (channel, paired_at, bad_codes, update_offset, code_digest, "
+            "code_expires_at) VALUES ('telegram', ?, ?, ?, ?, ?)", tuple(values))
+        return
+    connection.execute(
+        "UPDATE remote SET paired_at = ?, bad_codes = ?, update_offset = ?, code_digest = ?, code_expires_at = ? "
+        "WHERE channel = 'telegram' AND %s" % only, tuple(values) + tuple(also))
+
+
+def change_bot(state, secrets, token) -> None:
+    """Replace the Telegram bot token together with its chat, chat name, offset and any pairing under way."""
+    before = None
+    row = None
+    with state._transaction() as connection:
+        found = connection.execute("SELECT * FROM remote WHERE channel = 'telegram'").fetchone()
+        row = dict(found) if found is not None else None
+        connection.execute("DELETE FROM remote WHERE channel = 'telegram'")
+        before = _taken_out(secrets, "telegram_token", ("telegram_chat", CHAT_NAME))
+    try:
+        _alone(state, lambda: secrets.write(CAPABILITY, "telegram_token", token))
+    except Exception:
+        if row is not None:
+            try:
+                with state._transaction() as connection:
+                    _row_back(connection, row)
+            except Exception:
+                pass
+        if before is not None:
+            before.put_back(secrets)
+        raise
+
+
+def unreadable():
+    """What a secret that Credential Manager will not give raises (credentials.SecretError)."""
+    from ..credentials import SecretError
+    return SecretError
+
+
+def forget(state, secrets, channel) -> None:
+    """Delete a channel's secrets serialized against concurrent saves, falling back if the state is unavailable."""
+    def out():
+        for name in CHANNEL_SECRETS[channel]:
+            secrets.delete(CAPABILITY, name)
+    try:
+        _alone(state, out)
+    except Exception as exc:
+        from ..credentials import SecretError
+        if isinstance(exc, SecretError):
+            raise
+        out()
+
+
 def digest(code) -> str:
     return hashlib.sha256(str(code).encode("ascii")).hexdigest()
 
@@ -103,6 +233,21 @@ def begin_pairing(state, code, now) -> None:
                            "code_expires_at = excluded.code_expires_at", (digest(code), float(now + PAIR_SECONDS)))
 
 
+def undo_pairing(state, code, before=None) -> None:
+    """Revert a pairing whose courier could not start, keeping any newer update_offset or replacement code."""
+    code_digest = digest(code)
+    with state._transaction() as connection:
+        if before is not None:
+            now_row = connection.execute("SELECT update_offset FROM remote WHERE channel = 'telegram'").fetchone()
+            restored = dict(before)
+            if now_row is not None:
+                restored["update_offset"] = now_row["update_offset"]
+            _row_back(connection, restored, "code_digest = ?", (code_digest,))
+        else:
+            connection.execute("UPDATE remote SET code_digest = NULL, code_expires_at = NULL "
+                               "WHERE channel = 'telegram' AND code_digest = ?", (code_digest,))
+
+
 def reset_pairing(state) -> bool:
     """A different bot has its own update sequence; discard the previous bot's unfinished pairing and offset."""
     try:
@@ -111,6 +256,16 @@ def reset_pairing(state) -> bool:
     except Exception:
         return False
     return True
+
+
+def pairing_now(state, now) -> bool:
+    """Whether a one-time pairing code is live at `now`."""
+    try:
+        row = pairing(state) or {}
+    except Exception:
+        return False
+    expires = row.get("code_expires_at")
+    return bool(row.get("code_digest") and isinstance(expires, (int, float)) and expires > now)
 
 
 def pairing(state):

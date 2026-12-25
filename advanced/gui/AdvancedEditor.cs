@@ -390,7 +390,7 @@ namespace AntigravityAutoResume
                     ? Word("page.queue.unproven_failed",
                         "\"After this turn\" may not work on this Codex: its measurement failed.")
                     : Word("page.queue.unproven",
-                        "After this turn is unproven on this Codex until it has been measured.")));
+                        "\"After this turn\" is unproven on this Codex until it has been measured.")));
 
             // Where a refusal is said, above the buttons.
             editorSaid = HelpText("");

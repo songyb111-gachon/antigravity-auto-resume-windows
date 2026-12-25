@@ -217,6 +217,7 @@ class Scoped:
             # v0.6.16-beta.4: its own wordings (the wrap-up's Custom text), and another capability's choices read -
             # the wrap-up's Continue after the reset, which the stop follows.
             "wordings": lambda: state.wordings(capability),
+            "wordings_of": lambda other: state.wordings(other),
             "options_of": lambda other: state.options(other),
             "rules": lambda: state.rules() if rules_editor else [],
             "admission": admission,
@@ -251,6 +252,7 @@ class Scoped:
             # and whether its own stored state is on now, read afresh - not the runtime's view, refreshed at a tick (the
             # wake timer's watch takes the timer back within its quarter of a minute of a turn-off: seatA:B-M5).
             "stored_on": lambda: (state.arming().get(capability) or {}).get("state") == "armed",
+            "stored_on_of": lambda other: (state.arming().get(other) or {}).get("state") == "armed",
             # v0.6.22 (the resident courier, engine/remote.py): when a capability journalled one of its own words - read,
             # never written - so a cap on starts outlives the watcher that made them.
             "journal_times": lambda other, word, since: state.journal_times(other, word, since),
@@ -264,6 +266,7 @@ class Scoped:
         from .runs import RunsHandle
         from .chat import ChatHandle
         from .opens import OpensHandle
+        from .poolswitch import PoolSwitchHandle
         from .prompts import PromptsHandle
         from .resets import ResetsHandle
         from .restarts import RestartsHandle
@@ -289,6 +292,8 @@ class Scoped:
             "opens": OpensHandle(state, capability, on),
             # v0.6.20 (#50): steer_send's steers (state/steers.py).
             "steers": SteersHandle(state, capability, on),
+            # pool_switch's switched conversation rows (state/poolswitch.py).
+            "pool_switches": PoolSwitchHandle(state, capability, on),
             "passed": lambda measurement: verdict is not None and verdict(measurement) == "pass",
             "failed": lambda measurement: verdict is not None and verdict(measurement) == "fail",
             "armed": lambda other: armed is not None and armed(other) is True,

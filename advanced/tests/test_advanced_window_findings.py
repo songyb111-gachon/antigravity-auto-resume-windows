@@ -41,6 +41,8 @@ NO_CONTINUATION = {
     "idle_update_check", "keep_going", "local_api", "open_to_send", "parallel_dispatch", "power_after_tasks", "push_notices",
     "reset_message", "start_with_codex", "status_feed", "steer_send", "stop_hook_continuation", "telegram_remote",
     "usage_analytics", "usage_meter", "usage_pause", "usage_wrap_up", "wake_for_reset", "window_anchor",
+    # A continuation on another model that cannot be proven to have arrived is never sent again.
+    "pool_switch",
     # An action, and the one that is itself a resend.
     "python_choice", "compat_report", "local_api_actions", "local_api_lan", "long_reset_message", "open_codex_button", "telegram_continue",
     "once_more_when_unsure"}

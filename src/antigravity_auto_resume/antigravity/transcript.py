@@ -162,6 +162,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "created_at": created_at,
                     "created_at_epoch": created_at_epoch,
                     "status": row.get("status"),
+                    "model": model.strip() if isinstance(model, str) and model.strip() else None,
                     "markers": [],
                 })
             if step_type == "ERROR_MESSAGE" or row.get("status") == "ERROR":

@@ -143,6 +143,8 @@ ARGUMENTS[BridgeCommand.ADVANCED_FLEET_SAVE] = frozenset({"alias", "folder", "ge
 # usage_analytics (v0.6.20, control/analytics.py): its card read, and its CSV saved where the person chose.
 ARGUMENTS.update({BridgeCommand.ADVANCED_ANALYTICS: frozenset({"days"}),
                   BridgeCommand.ADVANCED_ANALYTICS_CSV: frozenset({"days", "path", "replace"})})
+ARGUMENTS.update({BridgeCommand.ADVANCED_MODELS: frozenset({"list"}),
+                  BridgeCommand.ADVANCED_MODEL_PICK: frozenset({"pool", "model", "generation"})})
 # #50 (v0.6.19): the completed prompts the Dashboard showed, deleted from the list (control/prompts.clear_done).
 ARGUMENTS[BridgeCommand.ADVANCED_PROMPTS_CLEAR_DONE] = frozenset({"prompts", "generation"})
 # and one waiting edited (control/prompts.edit): its id, and what advanced-prompt-add takes but the conversation.
@@ -237,6 +239,8 @@ def answer(runtime, name, facts):
             shown.update(resets.counts(runtime))
         if name == Surface.TRAY and runtime.registry.get("idle_update_check") is not None:
             shown.update(update_view(runtime))
+        if name == Surface.TRAY and runtime.registry.get("pool_switch") is not None:
+            shown.update(model_view(runtime))
         if name == Surface.DIAGNOSTICS:
             from . import watchlog
             watch = watchlog.exported(runtime)
@@ -249,7 +253,7 @@ def answer(runtime, name, facts):
         return status(runtime)
     if name == Surface.TRAY:
         return dict(badge(runtime), **meter_view(runtime), **notice_view(runtime), **update_view(runtime),
-                    **account_view(runtime), **autoswitch_view(runtime))
+                    **account_view(runtime), **autoswitch_view(runtime), **model_view(runtime))
     if name in BADGE_SURFACES:
         return badge(runtime)
     if not isinstance(facts, dict):
@@ -448,6 +452,19 @@ def account_view(runtime) -> dict:
     return {"account": {"notices": [dict(found)]}} if found else {}
 
 
+def model_view(runtime) -> dict:
+    """What pool_switch asks the watcher to show once: model_switched or model_mismatch notices, {} if none."""
+    from .engine import poolswitch
+    try:
+        definition = runtime.registry.get(poolswitch.CAPABILITY)
+        if definition is None or definition.id not in runtime._code:
+            return {}
+        found = runtime._code_of(definition).notices()
+    except Exception:
+        return {}
+    return {"model": {"notices": found}} if found else {}
+
+
 def diagnostics(runtime) -> dict:
     """The badge, and - only where there are any - the samples of the last 30 days of failures nothing
     classified, aggregated: Codex's code, a status number, the error's form, how many times and the last
@@ -495,6 +512,8 @@ DESKTOP_COMMANDS = frozenset({
     "advanced-fleet", "advanced-fleet-save",
     "advanced-report-build", "advanced-report-save", "advanced-report-check", "advanced-report-send", "advanced-report-job",
     "advanced-power-tasks",
+    "advanced-analytics", "advanced-analytics-csv",
+    "advanced-models", "advanced-model-pick",
     "advanced-power-tasks-arm",
     "advanced-prompts", "advanced-prompt-add", "advanced-prompt-cancel", "advanced-prompt-go-on",
     "advanced-prompts-clear-done", "advanced-prompt-edit", "advanced-prompt-follow",
@@ -606,7 +625,14 @@ def bridge(runtime, command, argument):
         return prompts.go_on(runtime, argument.get("prompt"), argument.get("generation"))
     if command in COURIER_COMMANDS:
         return courier(runtime, command, argument)
+    if command in (BridgeCommand.ADVANCED_MODELS, BridgeCommand.ADVANCED_MODEL_PICK):
+        from .control import models
+        if command == BridgeCommand.ADVANCED_MODELS:
+            return models.view(runtime, argument.get("list", False))
+        return models.pick(runtime, argument.get("pool"), argument.get("model"), argument.get("generation"))
     if command in (BridgeCommand.ADVANCED_ANALYTICS, BridgeCommand.ADVANCED_ANALYTICS_CSV):
+        if runtime.registry.get("usage_analytics") is None:
+            return {"done": False, "refusal": Refusal.UNKNOWN_CAPABILITY}
         from .control import analytics
         if command == BridgeCommand.ADVANCED_ANALYTICS:
             return analytics.view(runtime, argument.get("days"))

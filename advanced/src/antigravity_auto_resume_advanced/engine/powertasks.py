@@ -366,9 +366,15 @@ class PowerAfterTasks:
         document = read(self.paths)
         if document is None or not ids.is_power_nonce(nonce) or document["nonce"] != nonce:
             return {"tasks": PowerTasks.UNKNOWN.value, "threads": []}
-        ends = [end for _task, end in self.stand(document)]
-        return {"tasks": judge(ends, document["failed"], document["interrupted"]),
-                "threads": [task["thread_id"] for task in document["tasks"]]}
+        word = judge([end for _task, end in self.stand(document)], document["failed"], document["interrupted"])
+        threads = [task["thread_id"] for task in document["tasks"]]
+        if word == PowerTasks.MET.value:
+            # "Nothing else waits": the person's message that is due in another conversation is waited for too.
+            try:
+                word = PowerTasks.RUNNING.value if self.queued() else word
+            except Exception:
+                word = PowerTasks.UNKNOWN.value
+        return {"tasks": word, "threads": threads}
 
 
 def make(paths) -> PowerAfterTasks:

@@ -314,9 +314,11 @@ class ExtraHomes:
             primary.backend.extra_usage_sources = sources
             primary._usage_cache = None
 
-    def tick(self):
+    def tick(self, before=None):
         for run in self.runs.values():
             try:
+                if callable(before):
+                    before()
                 tend = getattr(run.backend, "tend", None)
                 if callable(tend):
                     tend()

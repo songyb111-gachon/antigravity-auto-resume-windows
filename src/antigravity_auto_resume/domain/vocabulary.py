@@ -643,3 +643,7 @@ class NoticeKind(StrEnum):
     # v0.6.23: the advanced edition's chosen Python did not bring the watcher up, or is on a line this version no longer
     # allows, and the watcher is back on the bundled runtime - raised by its plug in the launcher, as Windows' toast.
     PYTHON_RETURNED = "python_returned"
+    # The advanced edition went on with a model of the other quota pool, or another model answered than the one asked for -
+    # shown only from its plug's surface.
+    MODEL_SWITCHED = "model_switched"
+    MODEL_MISMATCH = "model_mismatch"

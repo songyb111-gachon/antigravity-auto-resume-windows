@@ -312,7 +312,8 @@ Do not restate the reset time the Antigravity usage-limit notice already shows.
 - `get_recovery_timeline` — one interruption and everything that continued it, as codes and
   times. No prompt, no reply and no error text is kept there, so there is nothing to quote
   back from it.
-- `list_pending` with `include_finished: true` — finished recoveries as well as waiting ones.
+- `list_pending` with `include_finished: true` — finished recoveries as well as waiting ones: the
+  newest 200, without those the user cleared. When the answer says that older ones are not in it, say so.
 - `clear_recovery_history` — hides finished recoveries from the history view. It deletes
   nothing and cancels nothing, a recovery that may still change stays visible, and hidden
   rows still count for every cap and duplicate check. Nothing brings a hidden row back, and

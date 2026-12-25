@@ -249,6 +249,10 @@ namespace AntigravityAutoResume
                 Ex("early_reset",
                    Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Reset + 1))),
                    Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, -290)))),
+                // Before: the conversation waits for its own quota's reset; after: it goes on at once with the other quota's model.
+                Ex("pool_switch",
+                   Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Reset + 1))),
+                   Scene(OnHistory(Rec(ExampleProject, "recovered", "usage_limit", Detected, Detected + 1)))),
                 // v0.6.22: hidden on the page until MPROFILE and MSWAP are measured - its example waits with it. Before: the
                 // recovery waits for the reset; after: another saved account with room takes it up minutes after the limit.
                 Ex("account_auto_switch",
@@ -495,7 +499,7 @@ namespace AntigravityAutoResume
         /// last hour, used up around `minutes` from now - said as what is left (v0.6.24 final), as the card says it.
         private string ExamplePace(int percent, int change, int minutes)
         {
-            return Word("page.analytics.left", "{window}: {percent}% left", "window", WindowName(300.0))
+            return Word("page.analytics.left", "{window}: {percent}% left", "window", WindowWord(300, "gemini"))
                        .Replace("{percent}", Mirror.Embed(AnalyticsShare(AnalyticsLeft(percent)))) + " · " +
                    Word("page.analytics.change", "{change}% used in the last hour", "change", change.ToString(CultureInfo.CurrentCulture)) +
                    " · " + Word("page.analytics.eta", "At this pace, none left around {time}.", "time", ClockTime(Now() + minutes * 60.0));
@@ -505,10 +509,10 @@ namespace AntigravityAutoResume
         private string ExampleTokens()
         {
             return ExampleProject + " · " +
-                   Word("page.analytics.numbers", "input {input} · cached {cached} · output {output} · reasoning {reasoning} · {turns} turns",
+                   Word("page.analytics.numbers", "input {input} · from cache {cached} · output {output} · {turns} turns",
                         "input", ExampleNumber(1204000))
                        .Replace("{cached}", ExampleNumber(880000)).Replace("{output}", ExampleNumber(41000))
-                       .Replace("{reasoning}", ExampleNumber(12000)).Replace("{turns}", ExampleNumber(38));
+                       .Replace("{turns}", ExampleNumber(38));
         }
 
         /// The line a parent is told of a subagent that stopped on a temporary error (continue.subagent.line).

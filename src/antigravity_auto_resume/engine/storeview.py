@@ -12,7 +12,7 @@ from __future__ import annotations
 VIEW_READS = frozenset({"get", "records_in", "settings", "thread_enabled", "others_in_flight",
                         "recent_claims", "recent_claim_count", "claimed_on_thread",
                         # v0.6.14: the engine's own last usage reading - what core read, nothing new.
-                        "last_usage", "live_quota"})
+                        "last_usage", "live_quota", "read_conversation"})
 
 
 class StoreView:
@@ -38,7 +38,8 @@ class StoreView:
     """
     __slots__ = ("now", "_reads")
 
-    def __init__(self, store, now, last_usage=None, home_key=None, live_quota=None, extra_keys=()):
+    def __init__(self, store, now, last_usage=None, home_key=None, live_quota=None, extra_keys=(),
+                 read_conversation=None):
         self.now = now
         # v0.6.15-beta: the engine's own Codex home, so a plug is shown the records of that home alone - the
         # default home's, for the one engine a plug is given (runtime/homes.py) - however it asks.
@@ -60,6 +61,7 @@ class StoreView:
             "claimed_on_thread": lambda *a, **k: mine(store.claimed_on_thread(*a, **k)),
             "last_usage": lambda: last_usage() if last_usage is not None else None,
             "live_quota": lambda **k: live_quota(**k) if live_quota is not None else None,
+            "read_conversation": lambda thread_id: read_conversation(thread_id) if read_conversation is not None else None,
         }
         for name, call in reads.items():
             call.__name__ = call.__qualname__ = name

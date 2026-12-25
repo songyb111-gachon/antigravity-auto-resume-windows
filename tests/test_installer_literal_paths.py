@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 
+import watcherfiles
 from test_installer_watcher_restart import (INSTALL_PS1, NO_WINDOW, POWERSHELL, STAND_IN, VOICE, block,
                                             function_text, ps_literal)
 
@@ -49,6 +50,7 @@ class BracketHomeTests(unittest.TestCase):
             path = self.payload / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+        watcherfiles.put(self.payload)
 
     def test_an_update_over_a_home_with_brackets_moves_aside_and_copies(self):
         source = (VOICE + block("function Quote-Argument", "function Invoke-Setup") + "\n" +
@@ -57,7 +59,9 @@ class BracketHomeTests(unittest.TestCase):
                   "$script:ProgressLines = $false\n$InstallHome = %s\n$OwnedHome = $InstallHome\n$Payload = %s\n"
                   "$AppDir = Join-Path $InstallHome 'app'\n$RunDir = Join-Path $InstallHome 'runtime'\n"
                   "$Journal = Join-Path $InstallHome '.antigravity-auto-resume-install-journal.json'\n"
-                  "$Python = Join-Path $RunDir 'python.exe'\n"
+                  "$Python = Join-Path $RunDir 'python.exe'\n$pending = $null\n"
+                  "$pendingPath = Join-Path $OwnedHome '.antigravity-auto-resume-installing'\n"
+                  "$installTag = Join-Path $AppDir '.antigravity-auto-resume-installing'\n"
                   % (ps_literal(self.home), ps_literal(self.payload)) +
                   block("    $upgrade = Test-Path", "\n") + "\nWrite-Host ('upgrade ' + $upgrade)\n"
                   "$pairs = @(@{ src = 'app'; dst = $AppDir }, @{ src = 'runtime'; dst = $RunDir })\n"

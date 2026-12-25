@@ -35,6 +35,7 @@ if _BUILD not in sys.path:
 
 import guiscan  # noqa: E402
 import make_setup  # noqa: E402
+import watcherfiles  # noqa: E402
 from test_installer import VOICE, block, run_probe  # noqa: E402
 
 CSC = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
@@ -691,6 +692,7 @@ class BootstrapRepairTests(unittest.TestCase):
                                capture_output=True, text=True, encoding="mbcs", errors="replace", timeout=300,
                                creationflags=NO_WINDOW)
         cls.built = built.returncode == 0
+        watcherfiles.put(cls.home)
         cls.temp = cls.work / "temp"
         cls.temp.mkdir()
 

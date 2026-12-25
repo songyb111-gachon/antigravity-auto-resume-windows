@@ -94,7 +94,7 @@ import time
 from antigravity_auto_resume import continuation, failures, machine
 from antigravity_auto_resume.domain.plug import (ALTERNATIVES, ANSWERS, DEFER, HOOKS, NULL, QUEUED, RECORD_MOVES,
                                            RESTRICTIONS, TAKE_UP, Alternative, Point, RecordMove)
-from antigravity_auto_resume.domain.plughands import RECORDS_LIMIT, kinds_of, widening_of, workers
+from antigravity_auto_resume.domain.plughands import RECORDS_LIMIT, kinds_of, model_choice, widening_of, workers
 
 from .arming import Arming
 from .registry import REGISTRY
@@ -115,7 +115,7 @@ REFRESH_SECONDS = 5.0
 # P17 is one of them for the look before the claim alone: a failure is taken up only while the
 # capability has a unit left, and no claim carries P17, so it is never paid for there.
 SENDING = {Point.GATES: 1, Point.TEXT: 0, Point.SENDER: 0, Point.SCHEDULE: 0, Point.OUTCOME: 0,
-           Point.DELIVERY: 0, Point.UNLOADED: 0, Point.ADMISSION: 0}
+           Point.DELIVERY: 0, Point.UNLOADED: 0, Point.ADMISSION: 0, Point.MODEL: 0}
 # The gate a record taken up at P17 is put to the plug again at (core's engine/relaxed.py).
 KNOWN_FAILURE = "known_failure"
 # v0.6.22 (issue #59): the points whose answer carries the send a VERIFIED_RESET at known_failure was answered for - a
@@ -196,6 +196,8 @@ def _taken(point, answer) -> bool:
             return True
         if point == Point.SENDER:
             return callable(getattr(answer, "send", None))
+        if point == Point.MODEL:
+            return model_choice(answer, DEFER) is not DEFER
         if point == Point.UNLOADED:
             # A route core resumes the conversation with, or (v0.6.15-beta) QUEUE_FOR_OPEN: core's own send left in
             # Codex's queue for when the conversation is opened - or (v0.6.16-beta.4) TO_SESSION, for another Codex
@@ -339,7 +341,8 @@ class Runtime:
         self.clock = clock
         self.state = AdvancedState(paths, registry=registry, clock=clock)
         self.arming = Arming(self.state, clock=clock, desktop=desktop, **arming)
-        if not desktop or registry.at(Point.RECORDS) or registry.at(Point.SCHEDULE) or registry.at(Point.ADMISSION):
+        if (not desktop or registry.at(Point.RECORDS) or registry.at(Point.SCHEDULE)
+                or registry.at(Point.ADMISSION) or registry.at(Point.MODEL)):
             from .ledger import ClaimLedger
             self.ledger = ClaimLedger(self.state)
         self._states, self._at = {}, None
@@ -449,8 +452,9 @@ class Runtime:
         if not definitions:
             return False
         states = self.states()
-        return any(states.get(definition.id, ArmingState.OFF) != ArmingState.OFF
-                   for definition in definitions)
+        standing = [definition for definition in definitions if states.get(definition.id, ArmingState.OFF) != ArmingState.OFF]
+        # P23 costs a reading of the quota and of the transcript, so its capability says itself whether it has a question.
+        return any(self._code_of(definition).wanted() for definition in standing) if point == Point.MODEL else bool(standing)
 
     def start_route(self, request):
         """P9, asked where Codex has just started this plugin's MCP server (core's control/codexstart.py).
@@ -526,9 +530,16 @@ class Runtime:
         The first capability to answer is the one taken, in registry order, with one exception (`_preferred`):
         a person's Send now is preferred to an early look at P7 where core would carry it out (v0.6.17)."""
         definitions = self.registry.at(point)
-        if self._desktop and point == Point.SCHEDULE:
+        if self._desktop and point in (Point.SCHEDULE, Point.MODEL):
             from .pairs import schedule_order
-            definitions = schedule_order(definitions)
+            from .vocabulary import OptionKey
+            stored = None
+            if self.registry.get("pool_switch") is not None:
+                try:
+                    stored = self.state.options("pool_switch").get(OptionKey.LIMIT_STEP_ORDER)
+                except StateError:
+                    stored = None
+            definitions = schedule_order(definitions, stored=stored)
         if not self._desktop and point in OWN_RECORD_POINTS and _own_record(arguments[0]):
             return self._own_record_answer(point, arguments)
         if not definitions:
@@ -1154,7 +1165,9 @@ class Runtime:
         if not len(self.registry):
             return DEFER
         if self._desktop and not _own_record(record):
-            if self.registry.at(Point.SCHEDULE) or self.registry.at(Point.ADMISSION):
+            if self.registry.at(Point.MODEL):
+                self._model_moved(record, state)
+            if self.registry.at(Point.SCHEDULE) or self.registry.at(Point.ADMISSION) or self.registry.at(Point.MODEL):
                 if self.arming.moved(record, state):
                     self.states(fresh=True)
             return DEFER
@@ -1171,6 +1184,24 @@ class Runtime:
         if self.arming.moved(record, state):
             self.states(fresh=True)
         return DEFER
+
+    def _model_moved(self, record, state) -> None:
+        """Notify P23 capabilities of core record transitions and trip on answer-model mismatch."""
+        for definition in self.registry.at(Point.MODEL):
+            if definition.id not in self._code and state != SUBMITTING:
+                continue
+            try:
+                code = self._code_of(definition)
+                handler = _own(code, "moved")
+                if handler is None:
+                    continue
+                trip = handler(record, state)
+            except Exception:
+                self._tripped(definition, record)
+                continue
+            if trip in TRIPWIRES:
+                self.arming.trip(definition.id, trip)
+                self.states(fresh=True)
 
     def _words_sent(self, record) -> None:
         """v0.6.18: a claim that carried a capability's words (P4) committed - core moved it to submitting - so the
@@ -1391,9 +1422,13 @@ class Runtime:
                 # Core's transaction still holds the attached advanced state against a disarm.
                 if not self.state.attach(connection):
                     return Alternative.HOLD
-                row = connection.execute("SELECT state FROM advanced.arming WHERE capability=?",
-                                         ("other_sessions",)).fetchone()
-                return DEFER if row and row[0] == ArmingState.ARMED else Alternative.HOLD
+                needed = ("other_sessions", "pool_switch") if Point.MODEL in carried else ("other_sessions",)
+                for cap in needed:
+                    row = connection.execute("SELECT state FROM advanced.arming WHERE capability=?",
+                                             (cap,)).fetchone()
+                    if not row or row[0] != ArmingState.ARMED:
+                        return Alternative.HOLD
+                return DEFER
         if _own_record(record) and isinstance(record, dict) and "phase" in record:
             try:
                 return self.ledger.record(connection, record, now)

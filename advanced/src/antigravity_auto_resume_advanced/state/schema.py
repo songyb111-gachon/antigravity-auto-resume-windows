@@ -237,8 +237,11 @@ TABLES = {
     # Version 9 (v0.6.20, issue #50): the steers.
     "steers": ("steer_id", "thread_id", "words", "client_id", "state", "reason", "created_at", "finished_at"),
     "relay_claims": ("record_id", "binding", "relay_at"),
+    "pool_switches": ("interruption_id", "thread_id", "home", "from_model", "from_pool",
+                      "to_model", "to_pool", "is_return", "switched_at", "state",
+                      "answer_model", "verified_at", "returned_at"),
 }
-TABLES_V9 = {name: columns for name, columns in TABLES.items() if name != "relay_claims"}
+TABLES_V9 = {name: columns for name, columns in TABLES.items() if name not in ("relay_claims", "pool_switches")}
 # Version 9's (v0.6.20).
 V020_TABLES = ("steers",)
 # Version 8's tables, as v0.6.19 left them: what a version-9 file holds for a version-8 reader, and the shape the step to
@@ -754,7 +757,7 @@ _STATEMENTS_V019 = (
         used_percent REAL NOT NULL CHECK (typeof(used_percent) IN ('real', 'integer') AND used_percent >= 0),
         reset_at INTEGER %s,
         PRIMARY KEY (bucket, minutes, at)
-    )""" % (_one_of("bucket", BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at")),
+    )""" % (_one_of("bucket", METER_BUCKETS), _int("minutes", low=1, high=100800, null=False), _int("reset_at")),
     "CREATE INDEX usage_samples_at ON usage_samples(at)",
     """CREATE TABLE token_days (
         day TEXT NOT NULL CHECK (length(day) = 10 AND day GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]'),
@@ -863,6 +866,22 @@ _STATEMENTS_RELAY = (
         binding TEXT NOT NULL CHECK (length(binding) = 64),
         relay_at REAL
     )""",
+    """CREATE TABLE pool_switches (
+        interruption_id TEXT PRIMARY KEY %s,
+        thread_id TEXT NOT NULL %s,
+        home TEXT NOT NULL DEFAULT '',
+        from_model TEXT CHECK (from_model IS NULL OR (typeof(from_model) = 'text' AND length(from_model) BETWEEN 1 AND 64)),
+        from_pool TEXT NOT NULL CHECK (from_pool IN ('gemini', 'claude_gpt')),
+        to_model TEXT NOT NULL CHECK (typeof(to_model) = 'text' AND length(to_model) BETWEEN 1 AND 64),
+        to_pool TEXT NOT NULL CHECK (to_pool IN ('gemini', 'claude_gpt')),
+        is_return INTEGER NOT NULL DEFAULT 0 %s,
+        switched_at REAL NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('submitting', 'sent', 'verified', 'mismatched', 'cancelled')),
+        answer_model TEXT CHECK (answer_model IS NULL OR (typeof(answer_model) = 'text' AND length(answer_model) BETWEEN 1 AND 64)),
+        verified_at REAL,
+        returned_at REAL
+    )""" % (_HEX64 % ("interruption_id", "interruption_id"), _UUID, _flag("is_return")),
+    "CREATE INDEX pool_switches_thread ON pool_switches(thread_id, switched_at)",
 )
 UPGRADE_TO_RELAY = _STATEMENTS_RELAY + ("PRAGMA user_version=%d" % SCHEMA_VERSION,)
 _STATEMENTS_V7 = _STATEMENTS_V2 + _STATEMENTS_V3 + _STATEMENTS_V4 + _STATEMENTS_V5 + _STATEMENTS_V6 + _STATEMENTS_STAGE4
@@ -1022,7 +1041,7 @@ def widen_words(connection) -> None:
 
 
 # v0.1.2: the tables that keep a window take Antigravity's two pools beside Codex's buckets, made again the same way.
-POOL_TABLES = ("meter", "windows", "reset_rules")
+POOL_TABLES = ("meter", "windows", "reset_rules", "usage_samples")
 
 
 def widen_pools(connection) -> None:

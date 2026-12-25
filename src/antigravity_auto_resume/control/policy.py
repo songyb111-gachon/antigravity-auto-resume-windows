@@ -60,16 +60,20 @@ class SettingsMixin:
     def update_settings(self, changes: dict) -> dict:
         held = self.managed()
         try:
-            if held.active:
-                # Checked as ever first, so a wrong value is refused in the validator's own words;
-                # then a setting a key decides keeps what the key says (managed.admit).
-                settings.validate_update(changes)
-                effective = managed.clamp(settings.kept(self.settings_path()), held)
-                changes, refused = managed.admit(changes, effective, held)
-                if refused is not None:
-                    raise ControlError("%s is set by your administrator" % refused, code="managed_by_policy")
-            changes = self._keep_unlisted_kinds(changes)
-            saved = settings.update(self.settings_path(), changes)
+            with settings.hold(self.settings_path()):
+                if held.active:
+                    # Checked as ever first, so a wrong value is refused in the validator's own words;
+                    # then a setting a key decides keeps what the key says (managed.admit).
+                    settings.validate_update(changes)
+                    effective = managed.clamp(settings.kept(self.settings_path()), held)
+                    changes, refused = managed.admit(changes, effective, held)
+                    if refused is not None:
+                        raise ControlError("%s is set by your administrator" % refused, code="managed_by_policy")
+                changes = self._keep_unlisted_kinds(changes)
+                saved = settings.update(self.settings_path(), changes)
+                saved = managed.clamp(saved, held)
+                if isinstance(changes, dict) and "observe_only" in changes or held.force_observe_only:
+                    self._observe_only(saved)
         except settings.SettingsError as exc:
             # The sentence is the validator's own and names the setting it refused. The
             # closed set has no code for "this value is out of range", because a code is
@@ -77,9 +81,6 @@ class SettingsMixin:
             # already frame this one in their own language - "Not saved: {reason}" - around
             # the English detail. So this carries the generic code deliberately.
             raise ControlError(str(exc), code="request_failed") from None
-        saved = managed.clamp(saved, held)
-        if isinstance(changes, dict) and "observe_only" in changes or held.force_observe_only:
-            self._observe_only(saved)
         return saved
 
     def check_setting(self, name, value) -> dict:
@@ -105,17 +106,21 @@ class SettingsMixin:
         person's behalf, when nobody is watching (A27). Nothing is sent now."""
         thread = _thread_id(thread_id)
         field = settings.CONVERSATION_MESSAGES
-        held = dict(self.stored_settings().get(field) or {})
-        if text is None or (isinstance(text, str) and not text.strip()):
-            held.pop(thread, None)
-        else:
-            # Refused, if it is, in the Custom message's validator's own words.
-            self.validated_text(text)
-            held[thread] = text
-            if len(held) > settings.MAX_CONVERSATION_MESSAGES:
-                raise ControlError("at most %d conversations can have a message of their own"
-                                   % settings.MAX_CONVERSATION_MESSAGES, code="too_many_messages")
-        saved = self.update_settings({field: held or None})
+        try:
+            with settings.hold(self.settings_path()):
+                held = dict(self.stored_settings().get(field) or {})
+                if text is None or (isinstance(text, str) and not text.strip()):
+                    held.pop(thread, None)
+                else:
+                    # Refused, if it is, in the Custom message's validator's own words.
+                    self.validated_text(text)
+                    held[thread] = text
+                    if len(held) > settings.MAX_CONVERSATION_MESSAGES:
+                        raise ControlError("at most %d conversations can have a message of their own"
+                                           % settings.MAX_CONVERSATION_MESSAGES, code="too_many_messages")
+                saved = self.update_settings({field: held or None})
+        except settings.SettingsError as exc:
+            raise ControlError(str(exc), code="request_failed") from None
         own = (saved.get(field) or {}).get(thread)
         return {"thread_id": thread, "set": own is not None, "count": len(saved.get(field) or {})}
 
@@ -143,22 +148,23 @@ class SettingsMixin:
 
     def restore_defaults(self) -> dict:
         try:
-            # Check that an existing settings file is readable before overwriting it; a transient lock is refused,
-            # while a corrupt or over-sized file is set aside first so Restore defaults can still recover from it.
-            try:
-                settings.kept(self.settings_path())
-            except settings.Unreadable as exc:
-                if exc.transient:
-                    raise
-                # v0.6.23: a file it cannot read at all (no JSON, too large) is the one way out of a save it refuses -
-                # kept beside it first (settings.set_aside), never written over; the defaults are what was asked for.
-                set_aside(self.settings_path())
-            saved = settings.save(self.settings_path(), settings.defaults())
+            with settings.hold(self.settings_path()):
+                # Check that an existing settings file is readable before overwriting it; a transient lock is refused,
+                # while a corrupt or over-sized file is set aside first so Restore defaults can still recover from it.
+                try:
+                    settings.kept(self.settings_path())
+                except settings.Unreadable as exc:
+                    if exc.transient:
+                        raise
+                    # v0.6.23: a file it cannot read at all (no JSON, too large) is the one way out of a save it refuses -
+                    # kept beside it first (settings.set_aside), never written over; the defaults are what was asked for.
+                    set_aside(self.settings_path())
+                saved = settings.save(self.settings_path(), settings.defaults())
+                saved = managed.clamp(saved, self.managed())
+                self._observe_only(saved)
         except settings.SettingsError as exc:
             # Generic for the same reason as `update_settings` above.
             raise ControlError(str(exc), code="request_failed") from None
-        saved = managed.clamp(saved, self.managed())
-        self._observe_only(saved)
         return saved
 
     def _observe_only(self, values: dict) -> None:

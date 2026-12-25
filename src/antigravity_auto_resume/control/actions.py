@@ -479,11 +479,15 @@ class ActionsMixin:
             raise ControlError("the project of that conversation cannot be read",
                                code="project_unreadable")
         try:
-            changes = projects.rule(self.stored_settings(), project, always)
-        except ValueError:
-            raise ControlError("at most %d projects can be listed" % projects.MAX_KEYS,
-                               code="too_many_projects") from None
-        saved = self.update_settings(changes)
+            with settings.hold(self.settings_path()):
+                try:
+                    changes = projects.rule(self.stored_settings(), project, always)
+                except ValueError:
+                    raise ControlError("at most %d projects can be listed" % projects.MAX_KEYS,
+                                       code="too_many_projects") from None
+                saved = self.update_settings(changes)
+        except settings.SettingsError as exc:
+            raise ControlError(str(exc), code="request_failed") from None
         allowed, held = projects.allows(saved, project), 0
         if not allowed:
             with self._open() as store:

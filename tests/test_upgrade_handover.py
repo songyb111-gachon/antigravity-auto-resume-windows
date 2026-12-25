@@ -126,9 +126,11 @@ class RestartAfterUpdateTests(unittest.TestCase):
         self.text = INSTALL.read_text(encoding="utf-8")
 
     def test_whether_a_watcher_ran_is_read_before_it_is_stopped(self):
-        read = self.text.index("$watcherWasRunning = (Get-OwnedWatcherProcess).Count -gt 0")
+        read = self.text.index("$runningNow = (Get-OwnedWatcherProcess).Count -gt 0")
+        # One that an update before this one stopped, and that update was cut off, counts as running too.
+        self.assertIn("$watcherWasRunning = $runningNow -or ($pending -and $pending.Running)", self.text[read:])
         self.assertLess(read, self.text.index("Stopping the running watcher so the new version takes over"))
-        self.assertLess(read, self.text.index("if ($watcherWasRunning) {"))
+        self.assertLess(read, self.text.index("if ($runningNow) {"))
 
     def test_the_update_tells_setup_when_no_watcher_ran(self):
         told = self.text.index("if ($upgrade -and -not $watcherWasRunning) { $setupArgs += '--watcher-was-stopped' }")

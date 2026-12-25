@@ -183,7 +183,6 @@ class ShippedTests(unittest.TestCase):
         self.assertEqual(warned, {"headless_run", "model_fallback", "reset_credit", "reset_message", "usage_meter",
                                   "marker_free_continuation", "goal_continuation", "compact_continue",
                                   "silent_continuation", "codex_chat", "account_switch", "window_anchor", "usage_pause",
-                                  "usage_analytics",
                                   # 2026-11-06: offered since MPROFILE and MSWAP passed; its rows read account/read.
                                   "account_auto_switch"})
 

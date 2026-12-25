@@ -396,7 +396,7 @@ class WatchLoop:
                             self._record_failure("extra home discovery")
                     engine.tick()
                     if extra is not None:
-                        extra.tick()
+                        extra.tick(before=(lambda: waking.before(engine, self.settings)) if waking is not None else None)
                     ok = True
                 except (StateFromNewerVersion, RecordSchemaMismatch):
                     # A newer version's state, or its rows met mid-tick: never a corruption,

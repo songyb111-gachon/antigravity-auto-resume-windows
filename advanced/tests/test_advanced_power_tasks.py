@@ -369,6 +369,16 @@ class ArmTests(ac.AdvancedCase):
         self.run_.arming.disarm("power_after_tasks", actor="dashboard")
         self.assertIsNotNone(self.stored()["armed"], "only an arming for tasks follows the capability")
 
+    def test_unreadable_power_action_is_refused_not_off(self):
+        self.arm(self.run_, "power_after_tasks", acknowledged_version=None)
+        self.assertTrue(self.arm_tasks()["done"])
+        self.paths.power_action_file.unlink()
+        self.paths.power_action_file.mkdir()
+        answer = card.view(self.run_)
+        self.assertEqual((answer["done"], answer["refusal"]), (False, "state_unavailable"))
+        card.follow(self.paths, False)
+        self.assertIsNotNone(powertasks.read(self.paths))
+
 
 class NothingSentTests(unittest.TestCase):
     def test_no_send_path(self):

@@ -53,8 +53,8 @@ from .plugwords import Alternative, Edition, FailureForm, PlugFailure, Point, Su
 
 # RecordMove and RecordPurpose (P2's) and what a surface takes (`fields`) are beside the hands core holds, and
 # named here as before.
-from .plughands import (Channel, Errand, RecordMove, RecordPurpose, Route, SessionKind, Widening, fields,  # noqa: F401
-                        kinds_of, records_of, widening_of, workers)
+from .plughands import (Channel, Errand, ModelChoice, RecordMove, RecordPurpose, Route, SessionKind, Widening,  # noqa: F401
+                        fields, kinds_of, model_choice, records_of, widening_of, workers)
 
 # The interface's version. The advanced package writes out the number it was written for, and
 # edition.py takes its plug only when the two agree: otherwise a hook renamed, or given another
@@ -63,7 +63,8 @@ from .plughands import (Channel, Errand, RecordMove, RecordPurpose, Route, Sessi
 # 5 (v0.6.16-beta.4): P16 asked with the app closed, and a route that takes core's words. 6 (v0.6.19): P13 asked at the
 # watcher's start and once it ended, with SUPERVISE and RESTART; P20, a notice told. 7 (v0.6.20): P21, how the tasks a
 # person armed the power action for stand. 8 (v0.6.22): P22, the residents asked while recovery is paused.
-PLUG_API = 8
+# 9: P23, model choice for a continuation.
+PLUG_API = 9
 
 
 POINTS = tuple(Point)
@@ -262,6 +263,11 @@ class Plug:
         to Codex - held as P8's is (Guarded.resident) - or DEFER. NULL keeps none: the standard edition has no resident."""
         return DEFER
 
+    def model(self, record):                          # P23
+        """An explicit model for a continuation (`ModelChoice`), or DEFER. Asked only while `wants(MODEL)` says so.
+        NULL always defers."""
+        return DEFER
+
     def power(self, facts):                           # P21
         """How the tasks a person armed the power action for stand (v0.6.20, Discussion #57): asked by the watcher's
         power action only for an arming made for them (`tasks`), with `{"nonce", "armed_at", "now"}` - the arming's
@@ -319,7 +325,7 @@ HOOKS = {
     Point.CLAIM_LEDGER: "claim_ledger", Point.CONCURRENCY: "partition",
     Point.SUPERVISION: "supervise", Point.MOVED: "moved", Point.DELIVERY: "delivery",
     Point.UNLOADED: "unloaded", Point.ADMISSION: "admission", Point.ELIGIBILITY: "eligibility", Point.SESSIONS: "sessions",
-    Point.NOTICE: "notice", Point.POWER: "power", Point.RESIDENT: "resident",
+    Point.NOTICE: "notice", Point.POWER: "power", Point.RESIDENT: "resident", Point.MODEL: "model",
 }
 
 # A hook may always restrict. HOLD keeps a record waiting, exactly as a gate that says WAIT
@@ -547,6 +553,12 @@ class Guarded:
         except Exception:
             return DEFER
         return Errand(run) if callable(run) else DEFER
+
+    def model(self, record):
+        """P23: a validated `ModelChoice` for this continuation, or DEFER. Asked only while the plug wants it."""
+        if not self.wants(Point.MODEL):
+            return DEFER
+        return model_choice(self._ask(Point.MODEL, record), DEFER)
 
     def start_route(self, request):
         """A route to start the watcher outside Codex's job, or DEFER.

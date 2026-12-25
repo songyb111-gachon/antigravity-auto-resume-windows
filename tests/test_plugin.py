@@ -711,6 +711,33 @@ class BridgeTests(unittest.TestCase):
         install.assert_called_once_with(self.bridge.watcher_command(self.home))
         self.assertIn(l10n.message("setup_autostart"), text)
 
+    def test_a_refused_enable_or_disable_is_not_said_to_have_succeeded(self):
+        """Item 4 (7e7a908df): refused enable/disable prints neither success line, starts no watcher,
+        and returns the refusal's exit code."""
+        self.pretend_installed()
+        (self.home / "config" / "state.sqlite").mkdir(parents=True)
+        for name, word in (("disable", l10n.message("disabled")), ("enable", l10n.message("enabled"))):
+            args = self.bridge.build_parser().parse_args([name])
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(name=name), \
+                    patch.object(self.bridge, "runtime_home", return_value=self.home), \
+                    patch.object(self.bridge, "start_watcher", return_value="running") as start, \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = self.bridge.COMMANDS[name](args)
+            self.assertEqual(code, self.bridge.EXIT_ERROR)
+            self.assertNotIn(word, out.getvalue())
+            self.assertTrue(err.getvalue().startswith("error: "), err.getvalue())
+            start.assert_not_called()
+        # Where the state can be opened, disable says so and returns 0.
+        other = self.home.parent / "opened"
+        args = self.bridge.build_parser().parse_args(["disable"])
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(self.bridge, "runtime_home", return_value=other), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = self.bridge.cmd_disable(args)
+        self.assertEqual(code, self.bridge.EXIT_OK, err.getvalue())
+        self.assertIn(l10n.message("disabled"), out.getvalue())
+
     def test_an_edition_change_is_carried_to_install_and_nowhere_else(self):
         """The installer names the edition it replaced; setup hands that to the product's own
         `install`, where the new edition acts on it (tests/test_edition.py), and to nothing

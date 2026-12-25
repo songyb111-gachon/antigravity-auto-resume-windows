@@ -53,7 +53,7 @@ class ReconcileMixin:
         slow delete cannot keep the others waiting pass after pass.
         """
         now = self.clock()
-        rows = self._records(WATCHED)
+        rows = self._watched_now()
         if rows:
             start = self._watch_offset % len(rows)
             rows = rows[start:] + rows[:start]

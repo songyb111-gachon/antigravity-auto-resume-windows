@@ -297,11 +297,11 @@ def _summary_stamp(summary: dict) -> tuple:
     )
 
 
-def _file_stamp(path: Path) -> tuple[int, int] | None:
+def _file_stamp(path: Path) -> tuple[int, int, int, int] | None:
     safe = paths.assert_safe_read_path(path)
     try:
         st = safe.stat()
-        return st.st_size, st.st_mtime_ns
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
     except OSError:
         return None
 

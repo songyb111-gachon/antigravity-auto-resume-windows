@@ -403,6 +403,21 @@ class JobTests(unittest.TestCase):
                 holder.kill()
                 holder.wait()
 
+    def test_descendant_holding_pipes_does_not_outlast_timeout(self):
+        pid_file = self.root / "grandchild.pid"
+        short_sleeper = "import os, sys, time; open(sys.argv[1], 'w', encoding='utf-8').write(str(os.getpid())); time.sleep(25)"
+        spawner = ("import subprocess, sys, time; "
+                   "subprocess.Popen([sys.executable, '-c', sys.argv[1], sys.argv[2]], "
+                   "creationflags=0x08000000); time.sleep(25)")
+        started = time.monotonic()
+        with self.assertRaises(github.GhTimeout):
+            github.run_process([sys.executable, "-c", spawner, short_sleeper, str(pid_file)], env=dict(os.environ),
+                               cwd=str(self.root), stdin=b"x" * 1_000_000, timeout=5.0, creationflags=github.FLAGS)
+        self.assertLess(time.monotonic() - started, 15.0)
+        pid = _pid(pid_file, seconds=2.0)
+        self.assertIsNotNone(pid)
+        self.assertTrue(_gone(pid), "a descendant holding gh's pipes outlived its timeout")
+
 
 if __name__ == "__main__":
     unittest.main()

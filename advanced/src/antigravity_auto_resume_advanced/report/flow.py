@@ -246,6 +246,7 @@ class Flow:
             self._builds.move_to_end(sha)
             while len(self._builds) > MAX_BUILDS:
                 self._builds.popitem(last=False)
+            self._forget_unkept()
         target, branch = github.destination(made["antigravity_version"], login)
         self._note(runtime, definition, "built")
         return {"status": str(ReportStatus.BUILT), "sha256": sha, "bytes": len(raw), "text": raw.decode("ascii"),
@@ -274,6 +275,10 @@ class Flow:
         with self._lock:
             return self._builds.get(sha) if isinstance(sha, str) else None
 
+    def _forget_unkept(self) -> None:
+        for sha in [sha for sha in self._checked if sha not in self._builds]:
+            self._checked.pop(sha, None)
+
     # ------------------------------------------------------------------ checking and sending
     def _gh(self):
         if self._find is not None:
@@ -300,6 +305,7 @@ class Flow:
         writes = found.writes()
         with self._lock:
             self._checked[build.sha256] = writes
+            self._forget_unkept()
         self._note(runtime, definition, "checked")
         # The report's branch on the fork, with no pull request of it open (inspect read both), is the
         # trace of a send that ended part way; a fork alone is not - the person may have had it anyway.

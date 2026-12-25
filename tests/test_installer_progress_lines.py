@@ -392,6 +392,8 @@ class ScriptTests(unittest.TestCase):
         copy = _lift("        $copying = @()", "    } catch {")
         return (functions + "\n$Payload = '%s'\n" % payload +
                 "function Invoke-AntigravityPlugin { return 0 }\n$plan = @()\n$Force = $false\n"
+                "function Get-MissingWatcherFile { param([string]$Root) }\nfunction Set-InstallTag {}\n"
+                "$OwnedHome = '%s'\n" % home +
                 "$AppDir = '%s'\n$Python = '%s'\n" % (home / "app", home / "runtime" / "python.exe") +
                 "$pairs = @(@{ src = 'app'; dst = '%s' }, @{ src = 'runtime'; dst = '%s' })\n"
                 % (home / "app", home / "runtime") + "try {\n" + copy + "} catch { Write-Host ('failed: ' + $_); exit 3 }\n")
@@ -426,8 +428,9 @@ class ScriptTests(unittest.TestCase):
 
     def test_the_removal_counts_each_entry_and_each_folder(self):
         functions = (_lift("function Resolve-Canonical", "function Get-Edition") +
+                     _lift("function Test-FileFree", "function Test-AntigravityRelayHolder") +
                      _lift("function Remove-OwnedItem", "function Get-PayloadTree"))
-        removal = _lift("    $stuck = @()", "    if ($stuck.Count -gt 0)")
+        removal = _lift("    $stuck = @()", "    if ($stuck.Count -gt 0) {\n        Write-Host ''")
         for asked in (False, True):
             home = self.temp / ("installed-%s" % asked)
             for relative in ("app/src/a.py", "app/scripts/b.py", "app/README.txt", "runtime/python.exe"):

@@ -203,7 +203,8 @@ running watcher to stop and waits up to a minute so the new version takes over; 
 it, and if the old one is still finishing it leaves it running and says so. It replaces the plugin's
 folder in Antigravity's plugins folder with the new version's; while Antigravity runs the plugin's
 relay or its tools' server from the installed files, setup stops before replacing them and asks you
-to close Antigravity first. `Uninstall.cmd` removes it; see
+to close Antigravity first. The setup window says so and has a **Try again** button, which runs the same
+installation, update, repair or uninstall once more with your answers. `Uninstall.cmd` removes it; see
 [Uninstall](#uninstall) for what it leaves behind.
 
 It runs beside an installed Codex Auto Resume and never touches it: its own folder, registry entries,
@@ -262,7 +263,7 @@ never stored or logged; no private interface of the app is called. The plugin al
 
 - a passive `Stop` hook that only notes, in one small file, that a turn ended; it reads nothing of
   the conversation, and nothing in this version acts on the note;
-- a local stdio MCP server (`mcp_config.json`, key `auto-resume`) offering twenty tools over the
+- a local stdio MCP server (`mcp_config.json`, key `resume`) offering twenty tools over the
   same validated control layer the Dashboard uses, and a settings panel (an MCP App that opens in
   the side panel beside a conversation or as a full page from the left sidebar, without starting a
   model turn);
@@ -1463,7 +1464,8 @@ recognise the exact turn it started. **Continuation language** decides the langu
 | Detailed | Also asks the agent to check the work so far and not to repeat what is already done |
 | Custom | Your own words |
 
-A **Custom** message is sent exactly as you typed it and is never translated or reworded. You can
+A **Custom** message is sent as you typed it, with its placeholders filled in, and is never
+translated or reworded. You can
 write one message for every interruption, or one for each kind; an empty one falls back to the
 message for every interruption, then to Standard. It may use `{reason}`, `{category}`,
 `{attempt}`, `{max_attempts}` and `{reset_time}` and nothing else — a placeholder that would put
@@ -1534,7 +1536,9 @@ Antigravity's plugins folder, and with it the send relay, the skill, the tools a
 nothing can be sent once it has run. Settings > Apps and
 `winget uninstall` (`-Silent` for no questions) run the same uninstaller, which also removes the installation's entry
 in Add or remove programs and the uninstaller kept for it - each only while it names this installation; an entry of
-that name that names another is left as it is.
+that name that names another is left as it is. An uninstall that a file in use or a restart stopped half way can be
+run again to its end, and so can an installation. Installing again with `Install.cmd` after an uninstall that kept
+your settings leaves **Run at Windows sign-in** off where you had turned it off.
 
 From a source checkout, the same command-line tool also deletes this tool's own state and logs
 (`--keep-logs` keeps the logs; `--keep-state` keeps settings and pending recoveries):
@@ -1703,11 +1707,13 @@ changing a language makes no network request. [PRIVACY.md](PRIVACY.md) has the d
   that interruption is deliberately left unresumed rather than risking a duplicate.
 - How a quota stop is recorded and that the relay's send lands in exactly that conversation were measured on this
   product's maintainer's PC with throwaway conversations. There the installed app recorded a real weekly stop with its
-  reset; its continuation after such a reset has not been watched yet. A 5-hour stop and a stop of the Claude and GPT
-  pool are recognised from the app's own records, and have not been seen.
+  reset, and continued that conversation once, 76 seconds after it (2026-12-21). A 5-hour stop of
+  the Gemini pool was recorded with its reset too (2026-12-25). A stop of the Claude and GPT pool is recognised from the
+  app's own records, and has not been seen.
 - The settings panel, the tools and the skill were seen working in Antigravity Desktop 2.38.0. Antigravity asked before
   each of the four tools the model ran there, those that only read included; another version may ask differently. A
-  panel that stays open reads again when you come back to it, not while you look at it.
+  panel that stays open reads again when you come back to it, and one in a conversation you open again reads at once; none
+  changes while you look at it.
 - A message handed to Antigravity cannot be taken back, so **Don't resume**, **Cancel** and **Pause** stop only what has
   not been handed over yet: a request the relay has not taken is withdrawn, and one it has taken is left to arrive.
 - The notification-area popup has not been exercised with a real click on its icon in Explorer.

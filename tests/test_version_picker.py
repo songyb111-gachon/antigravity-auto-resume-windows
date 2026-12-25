@@ -752,7 +752,7 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         pick = self.text[self.text.index("if ($Pick) {\n    if ($CheckOnly"):]
         self.assertIn("Get-ReleasePages -Release $release", pick[:pick.index("\n}\n")])
-        listing = self.text[self.text.index("if ($Versions) {"):]
+        listing = self.text[self.text.index("\nif ($Versions) {\n"):]
         listing = listing[:listing.index("\n}\n")]
         self.assertIn("Get-ReleasePages -Release $release", listing)
         self.assertNotIn("Update-CompatibilityData", listing)

@@ -78,13 +78,13 @@ class FreshnessMixin:
             asked = self.store.usage_checks_asked(now).get(key)
         except Exception:
             asked = None
-        if asked is None:
+        if asked is None or self._usage_answered.get(key) == asked:     # or answered, and its file would not go
             return row
         why = self._not_served(row, now, quiet_until, vector, asked)
         if why is not None:
-            self.store.usage_not_checked(key, now, why)
+            self._usage_told(key, asked, lambda: self.store.usage_not_checked(key, now, why))
             return row
-        source = self.store.usage_check_taken(key)
+        source = self.store.usage_check_asked_by(key)
         try:
             # A reading of the last 30 seconds answers it (C9): a Rescan's requests, one per recovery, are one reading.
             available = self.usage_for(row).get("available")
@@ -92,7 +92,22 @@ class FreshnessMixin:
             available = None
         read = ("usage_available" if available is True else "usage_unavailable" if available is False
                 else "usage_unknown")
-        return self.store.usage_checked(key, now, read, source=source)
+        told, found = self._usage_told(key, asked, lambda: self.store.usage_checked(key, now, read, source=source))
+        if not told:
+            return row
+        self.store.usage_check_taken(key, asked)
+        return found
+
+    def _usage_told(self, key, asked, write):
+        """The answer to a request, written (`write`) before the request is taken: (whether it was, what it gave). Where the
+        state is busy the request stands, and the next look answers it - it is not lost without a word."""
+        try:
+            found = write()
+        except Exception:
+            self._usage_untold.add(key)
+            return False, None
+        self._usage_answered[key] = asked
+        return True, found
 
     def _not_served(self, row, now, quiet_until, vector=None, asked=None):
         """Why a person's request to read usage for `row` cannot be served at this look (store/schedule.NOT_CHECKED),
@@ -117,13 +132,18 @@ class FreshnessMixin:
 
     def _usage_checks_left(self, before) -> None:
         """At the end of a tick: each request already standing when it began that its looks did not serve, taken and
-        said not checked, with why - never served at a later look (`before`, store.usage_checks_asked then)."""
+        said not checked, with why - never served at a later look (`before`, store.usage_checks_asked then). One whose
+        answer could not be written, and one made anew meanwhile, stand for the next look."""
+        untold, self._usage_untold = self._usage_untold, set()
         if not before:
+            self._usage_answered.clear()
             return
         try:
             now = self.clock()
             standing = self.store.usage_checks_asked(now)
             for key in set(before) & set(standing):
+                if key in untold or standing[key] in (self._usage_answered.get(key), None) or before[key] != standing[key]:
+                    continue
                 row = self.store.get(key)
                 if row is None:
                     self.store.usage_check_taken(key)
@@ -192,10 +212,13 @@ class FreshnessMixin:
         if found.get("fresh") is True:
             self._stale_since.pop(thread_id, None)
             return True
-        if len(self._stale_since) > 512:
-            self._stale_since.clear()
-            self._stale_seen.clear()
-            self._stale_cleared_at = now         # a lag seen before is no longer known (engine/resend.py)
+        if len(self._stale_seen) >= 512 and thread_id not in self._stale_seen:
+            # The one seen behind longest ago goes, one that still is only where all are; what was seen up to then is no
+            # longer known (fresh_throughout, engine/resend.py).
+            passed = [key for key in self._stale_seen if key not in self._stale_since] or list(self._stale_seen)
+            oldest = min(passed, key=self._stale_seen.get)
+            self._stale_cleared_at = max(self._stale_cleared_at, self._stale_seen.pop(oldest))
+            self._stale_since.pop(oldest, None)
         self._stale_since.setdefault(thread_id, now)
         self._stale_seen[thread_id] = now
         return False
@@ -221,7 +244,7 @@ class FreshnessMixin:
         present can be checked, which is still the strict half of the rule."""
         if self._projection_now(thread_id) is not True:
             return False
-        return self._stale_seen.get(thread_id, float("-inf")) < since
+        return max(self._stale_cleared_at, self._stale_seen.get(thread_id, float("-inf"))) < since
 
     def activity(self, threads=()) -> dict:
         """Ask the source for boot-scoped activity, including the batch's conversations.
@@ -286,12 +309,12 @@ class FreshnessMixin:
                             delay=self.options["state_poll_seconds"], usage_probe_at=None)
         return True
 
-    def after_sleep(self, since, slept) -> int:
+    def after_sleep(self, since, slept, woke=None) -> int:
         """This PC has woken (v0.6.11): the watcher heard it, or its clocks say it slept `slept`
         seconds since its look at `since`. What was read of the app and of usage before is forgotten,
         so nothing from before the sleep decides after it. With Ask after a long sleep on and a sleep
         at least that long, each waiting recovery that fell due while it slept - after `since`, and by
-        now - waits for a person (power.HOLD): only one that still waits unsent, with no hold and no
+        `woke`, when it woke (or now), in every home the watcher looks at - waits for a person (power.HOLD): only one that still waits unsent, with no hold and no
         cancel, in one transaction (store.hold_waiting), and one notice says how long it slept and how
         many wait. Nothing is sent or made sooner. Asked only while the watcher listens, which it never
         does at the defaults. Returns how many were held."""
@@ -303,8 +326,8 @@ class FreshnessMixin:
         if threshold is None or not slept or slept < threshold:
             return 0
         now = self.clock()
-        due = [row["interruption_id"] for engine in engines for row in engine._records(WAITING)
-               if power.fell_due(row, since, now)]
+        due = [row["interruption_id"] for row in self.store.records_in(WAITING)
+               if power.fell_due(row, since, now if woke is None else woke)]
         held = self.store.hold_waiting(due, power.HOLD, now, actor="engine") if due else 0
         if held:
             self.log(None, "held_after_sleep", held)

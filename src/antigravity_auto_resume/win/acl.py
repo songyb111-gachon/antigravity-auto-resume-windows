@@ -25,6 +25,7 @@ import ctypes as C
 from ctypes import wintypes as W
 import os
 
+from ..domain.longpath import extended
 from ..domain.vocabulary import StateAccess
 from .dll import library
 
@@ -136,7 +137,7 @@ def allowed_entries(path) -> list | None:
     descriptor, dacl = C.c_void_p(), C.c_void_p()
     asked = _call("advapi32", "GetNamedSecurityInfoW", W.DWORD, W.LPCWSTR, C.c_int, W.DWORD, C.c_void_p,
                   C.c_void_p, C.POINTER(C.c_void_p), C.c_void_p, C.POINTER(C.c_void_p))
-    if asked(str(path), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, None, None, C.byref(dacl), None,
+    if asked(extended(path), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, None, None, C.byref(dacl), None,
              C.byref(descriptor)) != 0:
         return None
     try:

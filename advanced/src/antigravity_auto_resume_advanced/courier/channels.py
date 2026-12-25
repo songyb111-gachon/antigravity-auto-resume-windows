@@ -29,17 +29,19 @@ A 409 is the resident's long poll still open on the same bot, which ends within 
 from __future__ import annotations
 
 import json
+import queue
 import smtplib
 import socket
 import ssl
+import threading
 import time
 from email.message import EmailMessage
 
 from . import http, outbox
 from .address import (AddressRefused, TELEGRAM_CHAT, TELEGRAM_TOKEN, checked_smtp, checked_token,
                       checked_url)
-from .keep import (BAD_CODES, CAPABILITY, CODE, PAIR_SECONDS, NotSaved, digest, keep_chat_name, pairing,  # noqa: F401
-                   read as _read, saved, secrets_of)
+from .keep import (BAD_CODES, CAPABILITY, CHAT_NAME, CODE, PAIR_SECONDS, NotSaved, change as _change_secret,  # noqa: F401
+                   digest, keep_chat_name, pairing, read as _read, saved, secrets_of, unreadable)
 
 TELEGRAM_API = "https://api.telegram.org/bot"
 PRODUCT = "Antigravity Auto Resume"
@@ -76,6 +78,20 @@ def webhook_body(event, category=None, task=None, at=None) -> dict:
             "at": int(at) if isinstance(at, (int, float)) and not isinstance(at, bool) else None, "edition": EDITION}
 
 
+def _webhook_saved(secrets):
+    """Read webhook_url and webhook_token coherently across a concurrent save: re-read URL after token."""
+    url = _read(secrets, "webhook_url")
+    for _ in range(3):
+        token = _read(secrets, "webhook_token")
+        again = _read(secrets, "webhook_url")
+        if again == url:
+            if url is None:
+                raise NotSaved()
+            return url, token
+        url = again
+    raise http.Failed("timeout")
+
+
 # ------------------------------------------------------------------------------ sending
 def send(channel, row, secrets, *, opener=None, smtp=None, locale=None) -> str:
     """Push the outbox `row` (or a test's) on `channel`: "2xx", or http.Failed, NotSaved or AddressRefused."""
@@ -89,9 +105,7 @@ def send(channel, row, secrets, *, opener=None, smtp=None, locale=None) -> str:
                          {"Title": PRODUCT, "Tags": str(event), "Content-Type": "text/plain; charset=utf-8"},
                          opener=opener)
     if channel == "webhook":
-        url, token = _read(secrets, "webhook_url"), _read(secrets, "webhook_token")
-        if url is None:
-            raise NotSaved()
+        url, token = _webhook_saved(secrets)
         headers = {"Content-Type": "application/json"}
         if token is not None:
             headers["Authorization"] = "Bearer " + checked_token(token)
@@ -126,17 +140,88 @@ def send(channel, row, secrets, *, opener=None, smtp=None, locale=None) -> str:
 MAIL_SECONDS = 4 * http.TIMEOUT
 
 
-class _Clocked:
-    """smtplib's SMTP and SMTP_SSL, each connection's socket held by `whole`, which closes it when the time is up - so a
-    read waiting on it returns at once and the send ends as "timeout". STARTTLS wraps the socket in a new one and detaches
-    the first (audit4 J2): the wrapped one is held from then on, or the time in all bound nothing after STARTTLS."""
+# What the mail server is told this PC is called. smtplib asks DNS for the PC's own name instead, which no time limit of ours
+# covers (a second on one PC, longer where the name server does not answer), and hands that name to the server. This is the
+# form it falls back to itself where the PC has none; a server that is signed in to does not use it.
+OWN_NAME = "[127.0.0.1]"
 
-    def __init__(self, whole):
+
+def _left_until(deadline) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("the time in all is up")
+    return left
+
+
+def _addresses(host, port) -> list:
+    """Every address the mail server's name has (a test's own server stands in here)."""
+    return socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+
+
+def _resolved(deadline, ask):
+    """Resolve host addresses on a daemon thread so a slow DNS lookup still ends at `deadline`."""
+    answered = queue.Queue(maxsize=1)
+
+    def run():
+        try:
+            answered.put((True, ask()))
+        except BaseException as exc:
+            answered.put((False, exc))
+
+    threading.Thread(target=run, daemon=True).start()
+    try:
+        ok, value = answered.get(timeout=_left_until(deadline))
+    except queue.Empty:
+        raise TimeoutError("the time in all is up") from None
+    if ok:
+        return value
+    raise value
+
+
+def _first_connected(addresses, limit, deadline, connect):
+    """Connect to the first responsive address, keeping all attempts together inside `deadline`."""
+    last = OSError("no address")
+    for address in addresses:
+        try:
+            return connect(address, min(limit, _left_until(deadline)))
+        except TimeoutError:
+            last = TimeoutError("the time in all is up")
+            if deadline - time.monotonic() <= 0:
+                raise last from None
+        except OSError as exc:
+            last = exc
+    raise last
+
+
+class _Clocked:
+    """smtplib's SMTP and SMTP_SSL, each connection's socket held by `whole` from DNS resolution and connect through
+    STARTTLS and QUIT, so the whole exchange ends at `deadline`."""
+
+    def __init__(self, whole, deadline=None):
+        deadline = (time.monotonic() + MAIL_SECONDS) if deadline is None else deadline
+
         def held(base):
             class Held(base):
+                def __init__(self, host, port, **keywords):
+                    super().__init__(host, port, local_hostname=OWN_NAME, **keywords)
+
                 def _get_socket(self, host, port, timeout):
-                    sock = super()._get_socket(host, port, timeout)
+                    limit = max(0.001, float(timeout)) if isinstance(timeout, (int, float)) and timeout > 0 else float(http.TIMEOUT)
+                    addresses = _resolved(deadline, lambda: _addresses(host, port))
+                    # Each address as a number, so nothing is looked up again, and each try within what is left.
+                    sock = _first_connected(addresses, limit, deadline,
+                                            lambda info, cap: socket.create_connection(info[4][:2], cap))
                     whole.hold(sock)
+                    if isinstance(self, smtplib.SMTP_SSL):
+                        try:
+                            sock.settimeout(min(limit, _left_until(deadline)))
+                            sock = self.context.wrap_socket(sock, server_hostname=self._host,
+                                                            do_handshake_on_connect=False)
+                            whole.hold(sock)
+                            sock.do_handshake()
+                        except BaseException:
+                            sock.close()
+                            raise
                     return sock
 
                 def starttls(self, *arguments, **keywords):
@@ -158,8 +243,9 @@ def mail(settings, event, text, *, smtp=None) -> str:
     message["From"] = settings["from"]
     message["To"] = settings["to"]
     message.set_content(text)
+    deadline = time.monotonic() + MAIL_SECONDS
     whole = http._Whole(MAIL_SECONDS)
-    factory = smtp or _Clocked(whole)
+    factory = smtp or _Clocked(whole, deadline)
     context = http.context()
     server = None
     try:
@@ -207,65 +293,103 @@ def test(runtime, channel, secrets, *, opener=None, smtp=None) -> int:
     return EXIT_TEST.get(word, EXIT_REFUSED)
 
 
-def drain(runtime, secrets, *, opener=None, smtp=None, now=None) -> int:
+def _switch_off(state, channel) -> bool:
+    from ..vocabulary import Actor, OptionKey
+    try:
+        state.set_option(CAPABILITY, OptionKey(channel), OFF, generation=state.meta()["generation"],
+                         actor=Actor.TRIPWIRE)
+        state.counted(CAPABILITY, "off_%s" % channel)
+        return True
+    except Exception:
+        return False
+
+
+def drain(runtime, secrets, *, opener=None, smtp=None, now=None, go_on=lambda: True) -> int:
     """One pass over the outbox: rows too old, or raised before push_notices was last turned on, dropped; each row due sent on its channel - dropped where its channel is
     switched off or not saved; on a failure, tried again later or dropped at its last try; and a channel whose refusals
     today reach outbox.TRIPWIRE switched off. How many went."""
-    from ..vocabulary import Actor, OptionKey
+    from ..vocabulary import ArmingState, OptionKey
     state = runtime.state
     now = runtime.clock() if now is None else now
+    moment = lambda: max(float(now), float(runtime.clock()))
     for channel in outbox.expire(state, now):
         state.counted(CAPABILITY, "dropped_%s" % channel)
-    try:
-        since = (state.arming().get(CAPABILITY) or {}).get("since")
-    except Exception:
-        since = None                                     # unread: the rows wait for a pass that reads it
+
+    def turned_on():
+        try:
+            return (state.arming().get(CAPABILITY) or {}).get("since")
+        except Exception:
+            return None
+
+    since = turned_on()
     for channel in outbox.stale(state, since, now):
         state.counted(CAPABILITY, "dropped_%s" % channel)
+    for channel in outbox.spent(state, now):
+        state.counted(CAPABILITY, "dropped_%s" % channel)
     sent = 0
+    already = outbox.sent_lately(state, now)
+    refusing = set()
     for row in outbox.due(state, now):
+        if (runtime.states(fresh=True).get(CAPABILITY) != ArmingState.ARMED or turned_on() != since
+                or not go_on() or already + sent >= outbox.HOURLY):
+            break
         channel = row["channel"]
         options = state.options(CAPABILITY)
         if options.get(OptionKey(channel)) != ON:
-            _drop(state, row["item_id"], channel, now)
+            _drop(state, row, channel, now)
+            continue
+        if channel in refusing:
+            continue
+        tries = outbox.try_now(state, row["item_id"])
+        if tries is None:
             continue
         try:
             send(channel, row, secrets, opener=opener, smtp=smtp)
         except (NotSaved, AddressRefused, ValueError):
-            _drop(state, row["item_id"], channel, now)
+            _drop(state, row, channel, moment())
             continue
         except http.Failed as exc:
+            at = moment()
             word = exc.word if exc.word in outbox.FAILED else "timeout"
-            state.counted(CAPABILITY, "refused_%s_%s" % (channel, word))
-            if outbox.settle(state, row["item_id"], False, now) == "dropped":
+            state.counted(CAPABILITY, "refused_%s_%s" % (channel, word), at=at)
+            if outbox.tried(state, row["item_id"], tries, False, at) == "dropped":
                 state.counted(CAPABILITY, "dropped_%s" % channel)
-            if word in outbox.REFUSING and outbox.refusals_today(state, channel, now) >= outbox.TRIPWIRE:
-                try:
-                    state.set_option(CAPABILITY, OptionKey(channel), OFF, generation=state.meta()["generation"],
-                                     actor=Actor.TRIPWIRE)
-                    state.counted(CAPABILITY, "off_%s" % channel)
-                except Exception:
-                    pass
+            if word in outbox.REFUSING and outbox.refusals_today(state, channel, at) >= outbox.TRIPWIRE:
+                for _ in range(3):
+                    if _switch_off(state, channel):
+                        break
+                refusing.add(channel)
             continue
-        outbox.settle(state, row["item_id"], True, now)
+        except unreadable():
+            outbox.untried(state, row["item_id"], row["tries"])
+            raise
+        outbox.tried(state, row["item_id"], tries, True, moment())
         state.counted(CAPABILITY, "sent_%s" % channel)
         sent += 1
     return sent
 
 
-def _drop(state, item_id, channel, now) -> None:
+def _drop(state, row, channel, now) -> None:
+    item_id = row["item_id"] if isinstance(row, dict) else row
+    tries = row["tries"] if isinstance(row, dict) else None
     with state._transaction() as connection:
-        connection.execute("UPDATE outbox SET state = 'dropped', finished_at = ? WHERE item_id = ? "
-                           "AND state = 'waiting'", (float(now), item_id))
+        if tries is None:
+            connection.execute("UPDATE outbox SET state = 'dropped', finished_at = ? WHERE item_id = ? "
+                               "AND state = 'waiting'", (float(now), item_id))
+        else:
+            connection.execute("UPDATE outbox SET state = 'dropped', tries = ?, finished_at = ? WHERE item_id = ? "
+                               "AND state = 'waiting'", (tries, float(now), item_id))
     state.counted(CAPABILITY, "dropped_%s" % channel)
 
 
 # ------------------------------------------------------------------------------ Telegram's pairing
-def _end_pairing(state, *, offset=None, paired_at=None, bad=None) -> None:
+def _end_pairing(state, code_digest, *, offset=None, bad=None) -> bool:
     with state._transaction() as connection:
-        connection.execute("UPDATE remote SET code_digest = NULL, code_expires_at = NULL, paired_at = ?, "
-                           "update_offset = coalesce(?, update_offset), bad_codes = coalesce(?, bad_codes) "
-                           "WHERE channel = 'telegram'", (paired_at, offset, bad))
+        changed = connection.execute(
+            "UPDATE remote SET code_digest = NULL, code_expires_at = NULL, paired_at = NULL, "
+            "update_offset = ?, bad_codes = ? WHERE channel = 'telegram' AND code_digest = ?",
+            (offset, bad, code_digest)).rowcount
+    return changed != 0
 
 
 def _updates(reply) -> list:
@@ -289,12 +413,61 @@ def _trip_remote(runtime) -> None:
         pass
 
 
-def pair(runtime, secrets, *, opener=None, clock=None, sleep=None) -> int:
-    """Read the bot's messages until the one-time code arrives, it expires, PAIR_SECONDS pass or BAD_CODES other codes
-    came: the chat that sent it kept as push_notices' telegram_chat. The courier's exit code."""
+def _read_codes(state, secrets, token, code_digest, updates, read_at, live):
+    """Apply one getUpdates batch against `code_digest` and `token` atomically under the state's transaction."""
+    chat_kept = None
+    try:
+        with state._transaction() as connection:
+            found = connection.execute("SELECT * FROM remote WHERE channel = 'telegram'").fetchone()
+            row = dict(found) if found is not None else {}
+            try:
+                current_token = _read(secrets, "telegram_token")
+            except Exception:
+                current_token = None
+            if row.get("code_digest") != code_digest or current_token != token:
+                return ("not_ours", None)
+            offset = row.get("update_offset") or 0
+            bad = row.get("bad_codes") or 0
+            outcome = None
+            for update in updates:
+                number = update.get("update_id")
+                if type(number) is not int or number < offset:
+                    continue
+                offset = number + 1
+                message = update.get("message") if isinstance(update.get("message"), dict) else {}
+                text = message.get("text").strip() if isinstance(message.get("text"), str) else ""
+                chat = (message.get("chat") or {}).get("id") if isinstance(message.get("chat"), dict) else None
+                if not live or not CODE.match(text) or type(chat) is not int:
+                    continue
+                if digest(text) == code_digest:
+                    chat_kept = _change_secret(secrets, ("telegram_chat", str(chat)), [(CHAT_NAME, None)])
+                    keep_chat_name(secrets, message.get("chat"))
+                    outcome = "paired"
+                    break
+                bad += 1
+                if bad >= BAD_CODES:
+                    bad = BAD_CODES
+                    outcome = "too_many"
+                    break
+            if outcome is None:
+                connection.execute("UPDATE remote SET update_offset = ?, bad_codes = ? WHERE channel = 'telegram'",
+                                   (offset, bad))
+                return ("on", offset)
+            paired_at = float(read_at) if outcome == "paired" and read_at is not None else None
+            connection.execute("UPDATE remote SET code_digest = NULL, code_expires_at = NULL, paired_at = ?, "
+                               "update_offset = ?, bad_codes = ? WHERE channel = 'telegram'",
+                               (paired_at, offset, 0 if outcome == "paired" else bad))
+            return (outcome, offset)
+    except BaseException:
+        if chat_kept is not None:
+            chat_kept.put_back(secrets)
+        raise
+
+
+def _pair_one(runtime, secrets, opener, clock, sleep):
+    """Pair for the current bot and code; returns an exit code, or None when replaced under way."""
     from .__main__ import EXIT_DONE, EXIT_NOT_PAIRED, EXIT_REFUSED
-    clock = clock or time.time
-    sleep = sleep or time.sleep
+    from ..vocabulary import ArmingState
     state = runtime.state
     try:
         token = _read(secrets, "telegram_token")
@@ -306,41 +479,62 @@ def pair(runtime, secrets, *, opener=None, clock=None, sleep=None) -> int:
     if row is None or row["code_digest"] is None or not isinstance(row["code_expires_at"], float) \
             or row["code_expires_at"] <= start:
         return EXIT_REFUSED
+    code_digest = row["code_digest"]
     deadline = min(row["code_expires_at"], start + PAIR_SECONDS)
-    offset, bad = row["update_offset"] or 0, row["bad_codes"] or 0
-    while clock() < deadline:
+    began = time.monotonic()
+    span = deadline - start
+    over = lambda: time.monotonic() - began >= span
+    offset = row["update_offset"] or 0
+
+    def ended(exit_code):
+        current = pairing(state) or {}
+        bad = current.get("bad_codes") or 0
+        return exit_code if _end_pairing(state, code_digest, offset=offset, bad=bad) else None
+
+    def is_off():
+        try:
+            return runtime.states(fresh=True).get(CAPABILITY) == ArmingState.OFF
+        except Exception:
+            return False
+
+    was_off = is_off()
+    while clock() < deadline and not over():
         wait = int(max(1, min(PAIR_POLL, deadline - clock())))
         url = "%s%s/getUpdates?timeout=%d&offset=%d" % (TELEGRAM_API, token, wait, offset)
         try:
             reply = http.get(url, timeout=wait + http.TIMEOUT, opener=opener)
         except http.Failed as exc:
             if exc.word in outbox.REFUSING and exc.status != CONFLICT:
-                _end_pairing(state, offset=offset, bad=bad)
-                return EXIT_REFUSED
+                return ended(EXIT_REFUSED)
+            current = pairing(state) or {}
+            if current.get("code_digest") != code_digest:
+                return None
             sleep(2)
             continue
-        for update in _updates(reply):
-            number = update.get("update_id")
-            if type(number) is not int or number < offset:
-                continue
-            offset = number + 1
-            message = update.get("message") if isinstance(update.get("message"), dict) else {}
-            text = message.get("text").strip() if isinstance(message.get("text"), str) else ""
-            chat = (message.get("chat") or {}).get("id") if isinstance(message.get("chat"), dict) else None
-            if not CODE.match(text) or type(chat) is not int:
-                continue
-            if digest(text) == row["code_digest"]:
-                secrets.write(CAPABILITY, "telegram_chat", str(chat))
-                keep_chat_name(secrets, message.get("chat"))
-                _end_pairing(state, offset=offset, paired_at=float(clock()), bad=0)
-                return EXIT_DONE
-            bad += 1
-            if bad >= BAD_CODES:
-                _end_pairing(state, offset=offset, bad=BAD_CODES)
-                _trip_remote(runtime)
-                return EXIT_NOT_PAIRED
-        with state._transaction() as connection:
-            connection.execute("UPDATE remote SET update_offset = ?, bad_codes = ? WHERE channel = 'telegram'",
-                               (offset, bad))
-    _end_pairing(state, offset=offset, bad=bad)
-    return EXIT_NOT_PAIRED
+        if not was_off and is_off():
+            return ended(EXIT_REFUSED)
+        updates = _updates(reply)
+        read_at = clock() if updates else None
+        live = read_at is not None and read_at < deadline and not over()
+        status, new_offset = _read_codes(state, secrets, token, code_digest, updates, read_at, live)
+        if status == "on":
+            offset = new_offset
+        elif status == "paired":
+            return EXIT_DONE
+        elif status == "too_many":
+            _trip_remote(runtime)
+            return EXIT_NOT_PAIRED
+        else:
+            return None
+    return ended(EXIT_NOT_PAIRED)
+
+
+def pair(runtime, secrets, *, opener=None, clock=None, sleep=None) -> int:
+    """Read the bot's messages until the one-time code arrives, it expires, PAIR_SECONDS pass or BAD_CODES other codes
+    came: the chat that sent it kept as push_notices' telegram_chat. The courier's exit code."""
+    clock = clock or time.time
+    sleep = sleep or time.sleep
+    while True:
+        code = _pair_one(runtime, secrets, opener, clock, sleep)
+        if code is not None:
+            return code

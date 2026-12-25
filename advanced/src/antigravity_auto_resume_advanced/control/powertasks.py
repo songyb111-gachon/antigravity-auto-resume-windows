@@ -68,6 +68,8 @@ def _armed(runtime):
     """Core's arming when it is one for tasks, with its nonce, else None."""
     from antigravity_auto_resume import poweraction
     why, document = _control(runtime).read_power_action()
+    if why == poweraction.READ_UNREADABLE:
+        raise OSError("power action unreadable")
     armed = (document or {}).get("armed") if why == poweraction.READ_OK else None
     return armed if poweraction.for_tasks(armed) else None
 
@@ -174,6 +176,8 @@ def follow(paths, armed) -> None:
         from antigravity_auto_resume.control import Control
         layer = Control(paths)
         why, document = layer.read_power_action()
+        if why == poweraction.READ_UNREADABLE:
+            return
         if why == poweraction.READ_OK and poweraction.for_tasks((document or {}).get("armed")):
             layer.disarm_power_action("dashboard")
         powertasks.remove(paths)

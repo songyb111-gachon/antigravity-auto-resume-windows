@@ -20,28 +20,279 @@ edition adds nothing, and its bundle is what it always was.
 """
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+from string import ascii_lowercase, ascii_uppercase
 import sys
 import time
+import unicodedata
 
 from . import config, interface, logbook, machine, oncewords, startup
 from .domain import ids
 from .domain.plug import DEFER, EXTRA, Surface
 from .settings import is_custom_text
 
+LOG_LINES = 300
+
+# What the file hides. The synthetic cases in tests/data/redaction_table.json
+# cover the boundaries between private text and the error details a reader needs.
+_BLANK = r"\x00-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+_MARKS = r"\u00ab\u00bb\u2018-\u201f\u2026\u3001\u3008-\u3011\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f"
+_DOTS = r"\u3002\uff0e\uff61"
+_ROOT = "(?:home|mnt|Users|root|tmp|var|etc|opt|usr|srv|media|private|Volumes|run)"
+# A character of one folder's name, and the same where no path is known to have begun.
+_PART = _BLANK + r"/\\\"'<>|:"
+_NAME = "[^" + _PART + r"*?=,;()\[\]{}`]"
+_START = r"(?<![0-9A-Za-z_.\-~$%/\\<])"
+_CODED = r"(?ai:(?<![0-9A-Z])(?:[A-Z]%3A(?:%5C|%2F|[\\/])|%5C%5C|%2F" + _ROOT + "%2F))"
+# The address of a page on the web stays, except what it says of this PC.
+_WEB = "(?ai:(?:https?|wss?|ftp)://)(?=[^" + _BLANK + r"/\\\"'<>])"
+_LEAD = "|".join((
+    # Not the line break of "Error:\n" written out, nor the @ of an address in JSON inside JSON.
+    r"[A-Za-z]:(?:/(?!/)|\\(?![nrt])|(?<![A-Za-z]..)\\)", r"\\\\(?!\\{0,16}u0040)", "//(?=[^" + _BLANK + "])", _START + "/" + _ROOT + "/",
+    _START + r"(?<![\x80-\U0010ffff])/(?:[^" + _PART + "]{1,255}/(?=[^" + _BLANK + "])|[^" + _PART
+    + r".]{0,255}\.[0-9A-Za-z])",
+    _START + r"(?:\.{1,2}[\\/]){1,64}(?=[^" + _BLANK + "\"'])",
+    _START + "~(?:(?![0-9])[^" + _PART + r"~]{1,64})?[\\/](?=[^" + _BLANK + "])",
+    "%[A-Za-z_][^" + _PART + r"%]{0,63}%[\\/]", r"\$(?:[Ee][Nn][Vv]:)?[A-Za-z_][0-9A-Za-z_]{0,63}[\\/]",
+    r"\$\{[^" + _BLANK + r"}/\\\"']{1,64}\}[\\/]", r"\$\([^()\"']{1,64}\)[\\/]"))
+# Folders joined by a backslash with nothing before them: Clients\Acme.
+_BARE = "(?<!" + _NAME + r")(?<!\\)(?:" + _NAME + r"{1,255})?(?:\\" + _NAME + "{1,255})+"
+PATH_RE = re.compile("(?P<web>%s)|(?P<coded>%s)|(?P<lead>%s)|(?P<bare>%s)" % (_WEB, _CODED, _LEAD, _BARE))
+_LEADS_RE = re.compile(_LEAD + "|" + _WEB)
+_WEB_STOP_RE = re.compile("[" + _BLANK + r"\"'<>|\\`]|(?<![0-9A-Za-z])[A-Za-z]:[\\/]|" + _CODED + "|(?<=[=,;])/" + _ROOT + "/|" + _WEB)
+_CODED_STOP_RE = re.compile("[" + _BLANK + r"\"'<>|&\\`]")
+_BARE_STOP_RE = re.compile("[" + _BLANK + r"\"'<>|,;)\]}]|:(?=[" + _BLANK + "]|$)")
+_WRITTEN_OUT_RE = re.compile(r"[^\\]*(?:\\(?:[nrtbf0]|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})[^\\]*)+")
+_REGISTRY_RE = re.compile(r"HK(?:CU|LM|CR|EY_CURRENT_USER|EY_LOCAL_MACHINE|EY_CLASSES_ROOT)\\", re.I | re.A)
+_NAME_RE = re.compile(_NAME)
+_NOT_SLASH_RE = re.compile(r"[^\\]")
+_BLANK_RE = re.compile("[" + _BLANK + "]")
+# An e-mail address: whatever stands before the @, and a domain that ends in a word.
+_AT_RE = re.compile(r"@|%40|(?<!\\)\\+u0040")
+_BOX_RE = re.compile("[^" + _BLANK + _MARKS + _DOTS + r"\"(),:;<>@\[\]\\]")
+_WORD = r"[^\x00-\x40\x5b-\x60\x7b-\x7f" + _BLANK[9:] + _MARKS + _DOTS + "]"
+_DOMAIN_RE = re.compile(r"[^\x00-\x2c\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f" + _BLANK[9:] + _MARKS + "]+[." + _DOTS
+                        + r"](?:[Xx][Nn]--[0-9A-Za-z\-]+|" + _WORD
+                        + r"{2,})|\[(?:[Ii][Pp][Vv]6:)?[0-9A-Fa-f.:]{2,64}\]")
+_FIELD_RE = re.compile(r"[0-9A-Za-z_.\-]")
 # A conversation id wherever a line holds one, in either case.
-UUID_RE = re.compile(r"\b" + ids.uuid_pattern(any_case=True) + r"\b")
+UUID_RE = re.compile(ids.uuid_pattern(any_case=True) + "(?![0-9A-Fa-f])")
 # Record ids are 64 hex characters; the log prints their first 12. Any run of 12 to 64
 # hex characters is aliased: over-redacting a hash is harmless, missing an id is not.
-KEY_RE = re.compile(r"\b[0-9a-f]{12,%d}\b" % ids.INTERRUPTION_ID_LENGTH)
-PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\\?\\|\\\\)[^\s'\"<>|]*")
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-LOG_LINES = 300
+KEY_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{12,%d}(?![0-9A-Za-z])" % ids.INTERRUPTION_ID_LENGTH)
+_PLAIN_RE = re.compile(r'[^"\\\r\n]*')
+_ESCAPE_RE = re.compile(r'\\(?:(["\\/bfnrt])|u([0-9A-Fa-f]{4}))')
+_ESCAPES = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
+
+
+def _slashes(value: str, end: int, floor: int = 0) -> int:
+    """How many backslashes stand right before `end`."""
+    at = end
+    while at > floor and value[at - 1] == "\\":
+        at -= 1
+    return end - at
+
+
+def _blank(value: str, at: int) -> bool:
+    return bool(_BLANK_RE.match(value, at))
+
+
+def _ends_quote(value: str, at: int, most: int) -> bool:
+    """Whether what follows the apostrophe at `at` can follow a closing quote."""
+    return at + 1 >= most or value[at + 1] in ":,;.)]}|" or _blank(value, at + 1)
+
+
+def _closes(value: str, at: int, separator: str, most: int) -> bool:
+    """Whether the apostrophe at `at` closes a path. One within a component is legal: O'Neil, but also
+    Users' Files, which only what comes after it tells from a closing quote. No name holds a colon."""
+    if not _ends_quote(value, at, most):
+        return False
+    if value[at + 1:min(at + 2, most)] == ":":
+        return True
+    for later in range(at + 1, most):
+        char = value[later]
+        opens = value[later - 1] in "'\"([{=,:;" or _blank(value, later - 1)
+        if char in "\r\n\"" or (opens and (char == "'" or _LEADS_RE.match(value, later, most))):
+            return True
+        if char == "\\" or char == separator or (char == "'" and _ends_quote(value, later, most)):
+            return False
+    return True
+
+
+def _path_end(value: str, start: int, end: int, most: int) -> int:
+    """Keep spaces through the closing quote or the next unambiguous boundary, `most` at the latest. In an
+    unquoted path prefer losing extra prose to exposing a suffix; a colon and a space introduce an error
+    message."""
+    separator = value[end - 1]
+    quote = value[start - 1] if start and value[start - 1] in "\"'" else None
+    while end < most and value[end] not in "\r\n":
+        char = value[end]
+        if quote == "'":
+            if char == "'" and _closes(value, end, separator, most):
+                break
+        elif char == '"':
+            # The backslash of a quote written inside another string is the quote's.
+            escape = _slashes(value, end, start)
+            return end - escape if escape % 2 else end
+        elif not quote and (char in "<>|\t" or (char == ":" and end + 1 < most and _blank(value, end + 1))
+                            or (char == " " and _LEADS_RE.match(value, end + 1, most))):
+            break
+        end += 1
+    return end
+
+
+def _redaction_stop(pattern, value: str, at: int) -> int:
+    found = pattern.search(value, at)
+    return found.start() if found else len(value)
+
+
+def _paths(value: str, known, begins):
+    """Every path, whole, and whom a web address signs in as. One inside a JSON string ends with it."""
+    at = floor = 0
+    while found := PATH_RE.search(value, at):
+        start, end = found.span()
+        if found.lastgroup == "web":
+            at = floor = _redaction_stop(_WEB_STOP_RE, value, end)
+            host = min(spot if spot >= 0 else at for spot in (value.find(mark, end, at) for mark in "/?#"))
+            if (sign := value.rfind("@", end, host)) >= 0:
+                yield end, sign, "<user>"
+            continue
+        if found.lastgroup == "bare":
+            if _REGISTRY_RE.match(value, start):
+                at = end
+                continue
+            if _WRITTEN_OUT_RE.fullmatch(value, start, end):
+                at = start + 1          # line breaks and tabs, not folders
+                continue
+            end = _redaction_stop(_BARE_STOP_RE, value, end)
+        elif found.lastgroup == "coded":
+            end = _redaction_stop(_CODED_STOP_RE, value, end)
+        else:
+            first = start
+            if value.startswith("\\\\", start):
+                while start > floor and _NAME_RE.match(value, start - 1):
+                    start -= 1
+            holds = _holding(known, begins, first)
+            end = _path_end(value, start, end, holds[1] if holds else len(value))
+            if end <= first:            # only the backslashes of an escaped quote
+                at = _redaction_stop(_NOT_SLASH_RE, value, first)
+                continue
+        yield start, end, "<path>"
+        at = floor = end
+
+
+def _box_start(value: str, at: int, floor: int) -> int:
+    """Where the mailbox before the @ at `at` begins; `at` when there is none."""
+    if at > floor and value[at - 1] == '"':
+        floor = max(floor, at - 258)
+        depth, spot = _slashes(value, at - 1, floor), at - 1
+        while (spot := value.rfind('"', floor, spot)) >= 0:
+            before = spot - _slashes(value, spot, floor)
+            if spot - before <= depth:
+                # A quote that opens; the one before the @ of {"to":"@example" closes nothing.
+                return spot if not before or value[before - 1] in "<>(,:;=[{'" or _blank(value, before - 1) else at
+        return at
+    start = at
+    while start > floor and _BOX_RE.match(value, start - 1):
+        start -= 1
+    if value.startswith("//", start, at):
+        start = value.rfind("/", start, at) + 1
+    # A bracket, a quote or a field's name before it is not the mailbox's: mail=, {'
+    for _ in range(2):
+        while start < at and value[start] in "'`{|/=?&":
+            start += 1
+        mark = field = value.rfind("=", start, at)
+        if mark < 0 or mark == at - 1:
+            break
+        while field > start and _FIELD_RE.match(value, field - 1):
+            field -= 1
+        if value[field] in "=.-0123456789" or (field > start and value[field - 1] not in "?&{|,#"):
+            break
+        start = mark + 1
+    return start
+
+
+def _mail(value: str):
+    floor = 0
+    for found in _AT_RE.finditer(value):
+        domain = _DOMAIN_RE.match(value, found.end()) if found.start() >= floor else None
+        if domain:
+            start = _box_start(value, found.start(), floor)
+            floor = domain.end()
+            if start < found.start():
+                yield start, floor, "<email>"
+
+
+def _numeral(value: str, at: int) -> bool:
+    """A digit of another script goes on with an id as 0 to 9 do."""
+    return 0 <= at < len(value) and not value[at].isascii() and unicodedata.category(value[at])[0] == "N"
+
+
+def _each(pattern, value: str, accept):
+    at = 0
+    while found := pattern.search(value, at):
+        if accept(found.start(), found.end()):
+            yield found
+            at = found.end()
+        else:
+            at = found.start() + 1
+
+
+def _literals(value: str):
+    """Every JSON string: where it begins and ends, and, with an escape in it, what it says and where each
+    character of that stands."""
+    at = value.find('"')
+    while at >= 0:
+        if _slashes(value, at) % 2:
+            at = value.find('"', at + 1)
+            continue
+        begin = at = at + 1
+        text, places = [], []
+        while True:
+            plain = _PLAIN_RE.match(value, at)
+            text.append(plain.group())
+            places.extend(range(at, plain.end()))
+            at = plain.end()
+            escape = _ESCAPE_RE.match(value, at)
+            if not escape:
+                break
+            places.append(at)
+            at = escape.end()
+            code = int(escape[2], 16) if escape[2] else 0
+            if 0xD800 <= code < 0xDC00 and (low := _ESCAPE_RE.match(value, at)) and low[2] \
+                    and 0xDC00 <= int(low[2], 16) < 0xE000:
+                code = 0x10000 + ((code - 0xD800) << 10) + int(low[2], 16) - 0xDC00
+                at = low.end()
+            text.append(_ESCAPES.get(escape[1], escape[1]) if escape[1]
+                        else chr(0xFFFD if 0xD800 <= code < 0xE000 else code))
+        if value[at:at + 1] == '"':
+            yield (begin, at, "".join(text), places + [at]) if at - begin > len(places) else (begin, at, "", [])
+        elif at < len(value) and value[at] == "\\":
+            # A path between quotes, not JSON: go on after the quote that closes it.
+            while at < len(value) and value[at] not in "\"\r\n":
+                at += 1
+        at = value.find('"', at + 1)
+
+
+def _holding(known, begins, at: int):
+    """The JSON string that holds the character at `at`."""
+    before = bisect_right(begins, at) - 1
+    return known[before] if before >= 0 and at < known[before][1] else None
+
+
+def _aligned(known, begins, start: int, end: int):
+    """The same stretch, never ending inside an escape of a JSON string."""
+    if (holds := _holding(known, begins, start)) and holds[3]:
+        start = holds[3][bisect_right(holds[3], start) - 1]
+    if (holds := _holding(known, begins, end)) and holds[3]:
+        end = holds[3][bisect_left(holds[3], end)]
+    return start, end
 
 
 class Redactor:
@@ -49,21 +300,53 @@ class Redactor:
 
     def __init__(self):
         self._key = secrets.token_bytes(16)
-        user = os.environ.get("USERNAME") or ""
-        self._user = user if len(user) >= 3 else None
+        self._user = (os.environ.get("USERNAME") or "").strip() or None
 
     def alias(self, value: str, prefix: str) -> str:
         digest = hashlib.sha256(self._key + str(value).lower().encode("utf-8")).hexdigest()
         return "%s-%s" % (prefix, digest[:8])
 
-    def text(self, value: str) -> str:
-        value = UUID_RE.sub(lambda m: self.alias(m.group(0), "thread"), value)
-        value = KEY_RE.sub(lambda m: self.alias(m.group(0), "record"), value)
-        value = EMAIL_RE.sub("<email>", value)
-        value = PATH_RE.sub("<path>", value)
+    def _stands(self, value: str, start: int, end: int) -> bool:
+        """A short name is also a part of other words - Tim of timeout, Li of failing - so it counts
+        only as a word of its own, or as one of those run together: TimPC."""
+        if len(self._user) >= (5 if self._user.isascii() else 2):
+            return True
+        before, after, small, large = value[start - 1:start], value[end:end + 1], ascii_lowercase, ascii_uppercase
+        return (not before.isalnum() or (before in small and value[start] in large)) and (
+            not after.isalnum() or (after in large and value[end - 1] in small))
+
+    def _spans(self, value: str):
+        """Match on the original line: a name, mailbox or id can also be part of a path. A JSON string
+        is read as what it says too, however deep it stands, because an escape can hide an address."""
+        known = list(_literals(value))
+        begins = [literal[0] for literal in known]
+        whole = list(_paths(value, known, begins))
         if self._user:
-            value = re.sub(re.escape(self._user), "<user>", value, flags=re.IGNORECASE)
-        return value
+            whole = [(m.start(), m.end(), "<user>") for m in
+                     _each(re.compile(re.escape(self._user), re.IGNORECASE), value,
+                           lambda start, end: self._stands(value, start, end))] + whole
+        spans = [(*_aligned(known, begins, start, end), kind) for start, end, kind in whole]
+        found = list(_mail(value))
+        for pattern, prefix in ((UUID_RE, "thread"), (KEY_RE, "record")):
+            found.extend((m.start(), m.end(), self.alias(m.group(), prefix)) for m in _each(
+                pattern, value, lambda start, end: not _numeral(value, start - 1) and not _numeral(value, end)))
+        for span in found:
+            holds = _holding(known, begins, span[0])
+            if not holds or not holds[3]:       # one with escapes is read below, as what it says
+                spans.append(span)
+        for _begin, _end, text, places in known:
+            spans.extend((places[start], places[end], kind) for start, end, kind in self._spans(text))
+        return spans
+
+    def text(self, value: str) -> str:
+        out = []
+        cursor = 0
+        for start, end, replacement in sorted(self._spans(value), key=lambda span: (span[0], -span[1])):
+            if start >= cursor:
+                out.extend((value[cursor:start], replacement))
+            cursor = max(cursor, end)
+        out.append(value[cursor:])
+        return "".join(out)
 
     def unexpected(self, value) -> str:
         """What the bundle writes for a value that is not JSON - there should be none: its
@@ -184,7 +467,14 @@ def _redacted(value, redact: Redactor):
     if isinstance(value, list):
         return [_redacted(item, redact) for item in value]
     if isinstance(value, dict):
-        return {redact.text(key): _redacted(item, redact) for key, item in value.items()}
+        out, taken = {}, {}
+        for key, item in value.items():
+            named = said = redact.text(key)
+            while named in out:
+                taken[said] = taken.get(said, 1) + 1
+                named = "%s (%d)" % (said, taken[said])
+            out[named] = _redacted(item, redact)
+        return out
     return value
 
 

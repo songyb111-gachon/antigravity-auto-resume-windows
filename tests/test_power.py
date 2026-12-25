@@ -359,7 +359,7 @@ class FakeEngine:
     def __init__(self):
         self.told, self.fail = [], False
 
-    def after_sleep(self, since, slept):
+    def after_sleep(self, since, slept, woke=None):
         if self.fail:
             raise RuntimeError("store busy")
         self.told.append((since, slept))

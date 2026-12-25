@@ -35,6 +35,7 @@ from .choices import ChoicesMixin, Refused, Scoped  # noqa: F401
 from .continuations import ContinuationsMixin
 from .meter import MeterMixin
 from .opens import OpensMixin
+from .poolswitch import PoolSwitchMixin
 from .journal import EVENT_LIMIT, EVENT_MAX_AGE, WATCH_LIMIT, JournalMixin  # noqa: F401
 from .prompts import PromptMovesMixin, PromptsMixin
 from .records import RecordsMixin
@@ -50,7 +51,8 @@ from .steers import SteersMixin
 
 class AdvancedState(SessionMixin, ArmingMixin, SpendMixin, RecordsMixin, JournalMixin, ChoicesMixin,
                     ResetsMixin, ContinuationsMixin, PromptsMixin, PromptMovesMixin, MeterMixin, RunsMixin,
-                    ChatMixin, RestartsMixin, OpensMixin, AnalyticsMixin, AccountMixin, SteersMixin):
+                    ChatMixin, RestartsMixin, OpensMixin, AnalyticsMixin, AccountMixin, SteersMixin,
+                    PoolSwitchMixin):
     """One installation's advanced state, for one process: opened when first needed."""
 
     def __init__(self, paths, *, registry=REGISTRY, **options):

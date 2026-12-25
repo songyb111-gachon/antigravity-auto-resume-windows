@@ -396,20 +396,28 @@ namespace AntigravityAutoResume
         /// v0.6.23 (F2): and no step while a glide is on its way or the window has just had a key or the mouse
         /// (IdleStepWaits, the clock the pages made ready ahead wait on too): the steps ran on every idle turn, between a
         /// hover's frames and ahead of a click, for the first seconds after the window opened.
+        // Ends building the Settings editors on idle turns before they are done; null while none is queued.
+        private Action stopBuildingEditors;
+
         private void BuildEditorsLater()
         {
-            if (pendingSchema == null || !shown || buildQueued || auditing) return;
+            if (pendingSchema == null || !shown || buildQueued || auditing || IsDisposed) return;
             buildQueued = true;
             HearInput(true);
             EventHandler idle = null;
+            stopBuildingEditors = delegate
+            {
+                Application.Idle -= idle;
+                HearInput(false);
+                buildQueued = false;
+                stopBuildingEditors = null;
+            };
             idle = delegate
             {
                 // Nothing left (a switch to Settings built it): done, whatever moves.
                 bool left = editorSteps != null || pendingSchema != null;
                 if (!IsDisposed && left && (IdleStepWaits() || BuildEditorsStep())) return;
-                Application.Idle -= idle;
-                HearInput(false);
-                buildQueued = false;
+                stopBuildingEditors();
             };
             Application.Idle += idle;
         }
@@ -1014,7 +1022,7 @@ namespace AntigravityAutoResume
             customCard.Controls.Add(customRefusal);
             customCard.Controls.Add(HelpText(S("custom.placeholders", "You can use {reason}, {category}, {attempt}, {max_attempts} and {reset_time}.")));
             customCard.Controls.Add(HelpText(S("custom.verbatim",
-                "Sent exactly as written. It is never translated or reworded, and changing either language leaves it as it is.")));
+                "Sent as written. It is never translated or reworded. Each placeholder is filled in, the reason in the continuation language, and one with no value for that interruption is left out.")));
             customCard.Controls.Add(HelpText(S("custom.fallback",
                 "An empty message falls back to the message for every interruption, and then to the Standard message.")));
 
@@ -1948,7 +1956,7 @@ namespace AntigravityAutoResume
 
         private void RestoreDefaults()
         {
-            if (!ConfirmCarefully(S("settings.confirm_restore", "Reset every setting to its recommended value?"),
+            if (!ConfirmCarefully(S("settings.confirm_restore", "Reset every setting to its recommended value? The messages you wrote and the projects you let resume or held are removed with it, and Observe only is turned off."),
                          S("action.restore", "Restore defaults"))) return;
             CallAsync("defaults", null, delegate(Dictionary<string, object> reply)
             {

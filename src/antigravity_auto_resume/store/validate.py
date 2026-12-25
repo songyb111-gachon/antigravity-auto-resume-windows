@@ -221,3 +221,12 @@ def reset_refused(row, now, vector, relaxed, ledger, carried):
         return None
     vector["submission_safe"] = machine.gate(machine.WAIT, machine.HELD)
     return "submission_safe", machine.HELD
+
+
+def _asked_at(said: str) -> float:
+    """When a request that stands as a file was made, as the file says it; 0.0 where that cannot be told."""
+    try:
+        at = float(said.split()[0])
+    except (ValueError, IndexError):
+        return 0.0
+    return at if math.isfinite(at) else 0.0

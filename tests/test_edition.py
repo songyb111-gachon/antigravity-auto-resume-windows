@@ -110,7 +110,8 @@ class NullPlugTests(unittest.TestCase):
         # (v0.6.15-beta): P12's whole number of workers carried out, P2's purposes and moves. 6 (v0.6.19): P13 asked at
         # the watcher's start and end with SUPERVISE and RESTART, and P20, a notice told. 7 (v0.6.20): P21, how the tasks
         # a person armed the power action for stand.
-        self.assertEqual(plug.PLUG_API, 8)
+        # 9: P23, model choice for a continuation.
+        self.assertEqual(plug.PLUG_API, 9)
 
 
 class RecordingPlug(Plug):

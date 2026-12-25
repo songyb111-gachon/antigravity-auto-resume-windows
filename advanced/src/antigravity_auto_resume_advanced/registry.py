@@ -95,7 +95,7 @@ CAPABILITY_POINTS = frozenset(Point) - {Point.CLAIM_LEDGER, Point.SURFACES, Poin
 # The points whose answer leads to a send to Codex, as runtime.SENDING lists them (a test holds the two equal: the
 # runtime imports this module, so it cannot be read from there while the registry is made).
 SENDING_POINTS = frozenset({Point.GATES, Point.TEXT, Point.SENDER, Point.SCHEDULE, Point.OUTCOME, Point.DELIVERY,
-                            Point.UNLOADED, Point.ADMISSION})
+                            Point.UNLOADED, Point.ADMISSION, Point.MODEL})
 
 ID_SHAPE = re.compile(r"[a-z][a-z0-9_]{2,47}")
 PREFIX_SHAPE = re.compile(r"[a-z]{2,8}")
@@ -150,8 +150,8 @@ class CapabilityDef:
     # v0.6.16-beta.4: the WordingKeys of a person's own text it keeps (state `wordings`): the wrap-up's Custom text.
     wordings: tuple = ()
     # v0.6.20: the measurements only a part of it rests on - a narrower route taken until it passes (keep_going's three
-    # continuations until MK, parallel_dispatch's two workers until MQ, subagent_parent's 5a alone until MS,
-    # usage_analytics' lifetime totals where MTOK failed). Each still shows in its statement as `measurements` do - a
+    # continuations until MK, parallel_dispatch's two workers until MQ, subagent_parent's 5a alone until MS).
+    # Each still shows in its statement as `measurements` do - a
     # fail as MEASUREMENT_FAILED, no pass for the Codex in force as UNMEASURED (arming.warnings_for) - and its code reads
     # it where the part is decided (arming.Arming.verdict, Scoped.passed/failed); but a fail of one is never a tripwire
     # (arming.standing): it narrows the part and never turns the capability off (2026-11-01: MAL's fail, listed among
@@ -1318,20 +1318,15 @@ def _idle_update_check():
         codes=("checked", "offered", "unanswered"),
     )
 
-# Usage and token analytics (v0.6.20, plans/v0619-design/D-analytics.md). At P8, at most every ten minutes and only as
-# the tick's errand, it reads what the watched Codex homes' rollouts added since its last pass - the four numbers of each
-# token_count event and the turns begun, nothing else of a line, at most 2 MiB of a file and 8 MiB a pass
-# (codex/tokens.py) - and keeps them by local day under each conversation's project key (state/analytics.py, token_days
-# and token_files, 90 days); while it stands on, the usage meter keeps each of its readings as a sample too, for the
-# pace (engine/usage.py). The card on the Advanced features page shows each window's pace and each project's tokens over
-# the days a person picks, and saves them as CSV where the person chooses (control/analytics.py). Where MTOK failed on
-# the Codex in force, no rollout is read: the card shows each conversation's lifetime total alone (threads.tokens_used,
-# core's reader) - the narrower route, never a reason to withhold it. It departs from B6 (rollouts read beyond the
-# first line and the usage-limit scan), C4 (it reads on its own, on a schedule), C9 (usage readings kept when no
-# recovery is due), D2 (per-project digests and token counts kept 90 days) and F3 (the CSV written where the person
-# chooses); stands on usage_probe, as the meter it requires, and rests on MU; MTOK only narrows it (`narrowed_by`,
-# v0.6.20) - failed, the lifetime totals alone, and it stays on. No gate reads any of it, and it
-# sends nothing: its ceilings are the schema's floor and never bind.
+# Usage and token analytics. At P8, at most every ten minutes and a bounded piece at a time, it reads what was added to
+# the full transcripts of Antigravity's conversations - and of agy's while their recovery is on - and adds up the token
+# counts of each model call (engine/tokens.py) by local day under its conversation's project key; the usage meter, which
+# it requires, keeps its readings as samples while it is on (state/analytics.py; both 90 days). The card shows the pace
+# of each pool's windows and the projects' counts, and saves them as CSV (control/analytics.py). It departs from B6 (a
+# transcript is read beyond what a recovery needs), C4 and C9 (on a schedule, with no recovery due), D2 (token counts are
+# kept, under a digest of the project) and F3 (the CSV goes where the person chooses), and sends nothing. MTOK measured
+# the counts in agy's transcripts (2026-12-19) and the desktop's (2026-12-24, eight conversations: per call, the same
+# fields); where a subagent's calls stand is still unmeasured, as no conversation with one was there to read.
 @cache
 def _usage_analytics():
     from .engine.analytics import DAYS as ANALYTICS_DAYS
@@ -1340,15 +1335,13 @@ def _usage_analytics():
     return CapabilityDef(
         id="usage_analytics",
         points=frozenset({Point.TICK}),
-        revision=1,
+        revision=2,
         departs_from=("B6", "C4", "C9", "D2", "F3"),
-        compat="usage_probe",
+        compat=None, target_bound=False, unmeasured=True,
         ceilings=Ceilings(per_day=1, per_conversation=1),
         journal_prefix="analytic",
         make=make_usage_analytics,
         codes=("ingested", "capped", "unreadable"),
-        measurements=(Measurement.MU,),
-        narrowed_by=(Measurement.MTOK,),
         options=(Option(OptionKey.ANALYTICS_DAYS, ANALYTICS_DAYS, ANALYTICS_DEFAULT_DAYS),),
         requires=("usage_meter",),
     )
@@ -2054,6 +2047,8 @@ _DEFINITION_BUILDERS = {
     'STOP_HOOK': _stop_hook,
     'ACCOUNT_AUTO_SWITCH': _account_auto_switch,
     'PYTHON_CHOICE': _python_choice,
+    # Not the original's: Antigravity alone has two quotas.
+    'POOL_SWITCH': lambda: _desktop_pool_switch(),
     'DEFINITIONS': _definitions,
     'WAITING': _waiting,
     'INSTALLED_ONLY': _installed_only,
@@ -2130,6 +2125,31 @@ def _desktop_early_reset():
     return replace(_early_reset(), revision=2, make=make_patient)
 
 
+def _desktop_pool_switch():
+    """Continue with another model from the other quota pool when a limit is reached (pool_switch)."""
+    from .engine.poolswitch import (CODES, DEFAULT_LIMIT_ORDER, DEFAULT_MIN_PERCENT, LIMIT_ORDER_CHOICES,
+                                    MIN_PERCENT_CHOICES, MIN_PERCENT_RANGE, RETURN_BACK, RETURN_CHOICES, make)
+    return CapabilityDef(
+        id="pool_switch",
+        points=frozenset({Point.MODEL, Point.TICK}),
+        revision=1,
+        departs_from=("A12", "A32", "A33", "C9"),
+        compat=None,
+        target_bound=False,
+        sends=True,
+        ceilings=Ceilings(per_day=24, per_conversation=CORE_DAILY_CAP),
+        journal_prefix="pswitch",
+        make=make,
+        codes=CODES,
+        wordings=(WordingKey.POOL_SWITCH_TO_CLAUDE, WordingKey.POOL_SWITCH_TO_GEMINI),
+        options=(
+            Option(OptionKey.POOL_MIN_PERCENT, MIN_PERCENT_CHOICES, DEFAULT_MIN_PERCENT, custom=MIN_PERCENT_RANGE),
+            Option(OptionKey.POOL_RETURN_MODE, RETURN_CHOICES, RETURN_BACK),
+            Option(OptionKey.LIMIT_STEP_ORDER, LIMIT_ORDER_CHOICES, DEFAULT_LIMIT_ORDER),
+        ),
+    )
+
+
 def _cli_sessions():
     from .engine.cli_sessions import make
     from .engine.cli_backend import CREDIT_OVERRIDE_FROM
@@ -2146,8 +2166,8 @@ def _cli_sessions():
 # The only capabilities available in the product.
 def offered_registry(root=None):
     definitions = (
-        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _send_now(),
-        _desktop_reset_message(), _desktop_prompt_queue(),
+        _crash_restart(), _idle_update_check(), _push_notices(), _desktop_meter(), _desktop_pause(), _desktop_early_reset(), _desktop_pool_switch(), _send_now(),
+        _desktop_reset_message(), _desktop_prompt_queue(), _usage_analytics(),
         replace(_capacity_retry(), revision=3), _cli_sessions(),
         replace(_start_with_codex(), measurements=()),
         _power_after_tasks(),
@@ -2174,7 +2194,7 @@ SHOWN_ORDER = (
     # 2026-10-31, group 1: what gets work going again after a usage limit with no hands (what keeps the watcher
     # going, what starts the recovering, which conversations, and the continuations that need no marker).
     "start_with_codex", "crash_restart", "wake_for_reset", "every_conversation", "queue_for_open", "headless_run",
-    "other_sessions", "marker_free_continuation", "reset_credit", "early_reset",
+    "other_sessions", "marker_free_continuation", "reset_credit", "early_reset", "pool_switch",
     # 2026-11-04 (v0.6.22): the automatic account switch, shown here since MPROFILE and MSWAP passed (2026-11-06).
     "account_auto_switch", "window_anchor", "parallel_dispatch",
     # 2026-10-31, group 2: what saves the person work (messages, the usage meter and what serves it, what a person

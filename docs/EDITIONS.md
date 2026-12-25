@@ -302,6 +302,21 @@ usage window or keep one open.
 needs both the five-hour and the weekly window to say yes; a conversation never goes on because the
 other pool is free. The recoveries of the same pool that were not looked at early go on with it.
 
+### Continue with another model when a limit is reached
+
+**What it does.** Antigravity counts two quotas apart: Gemini's, and the one Claude and GPT share. When a
+conversation stops because one is used up and the other still has enough left, continues that conversation at
+once, one time, with the model you picked for the other quota (it departs from A12, A32, A33 and C9). You pick a
+model for each way round, with its effort, from the ones Antigravity offers, and how much must be left in the
+other quota's two windows (10% by default). Once the first quota is back, its next continuation of that
+conversation goes back to the first model, or stays if you chose that; a model you picked in Antigravity since
+then is left alone. With both quotas used up it waits for the one that resets first.
+**Where it stands.** Offered. Measured on Antigravity 2.42.0 on 2026-12-25: the conversation kept its history both
+ways, and Antigravity's own model picker follows the switch, so what you type there goes to that model too.
+Antigravity does not refuse a model it does not know, it answers with another one: so a model is sent only while
+`agy models` lists it, and if another one answers all the same, the capability turns itself off. A stop of the
+Claude and GPT quota has not been seen yet.
+
 ### Once more when unsure
 
 **What it does.** When it cannot be proven that a continuation arrived, sends it once more, with the same
@@ -442,15 +457,17 @@ not known.
 **What it does.** Also finds the usage-limit stops of conversations you run with Antigravity's `agy` CLI, in
 a terminal or with `agy -p`. After the reset, once a live reading says the stopped model has quota again,
 one hidden `agy` continues that same conversation once, with the same model and in the same folder. A
-conversation still open in a terminal waits until you close it there. The standard edition recovers
-desktop-app conversations only, and `agy` CLI conversations are the advanced edition's by the maintainer's
-decision.
+conversation still open in a terminal waits until you close it there. One you opened in the desktop app as
+well is continued by neither route until you write in it there; from then on it is a desktop conversation.
+The standard edition recovers desktop-app conversations only, and `agy` CLI conversations are the advanced
+edition's by the maintainer's decision.
 **What it costs.** The same quota, and at most the hours you choose for one run (1 by default, 12 at most).
 Nobody can answer an approval request in a hidden run, so a tool that asks for one is refused there.
-**Where it stands.** Offered; for now it finds and lists these stops and sends nothing by itself. Where
-`agy` records a conversation and its stop, and one message into one exact conversation, were measured on
-2026-12-19 with `agy` 1.6.1. A message that is answered, and the setting that keeps AI credits off for one
-run, are still to be watched, and it sends only once they have been.
+**Where it stands.** Offered. Where `agy` records a conversation and its stop, and one message into one exact
+conversation, were measured on 2026-12-19 with `agy` 1.6.1; a message that was answered, once, by the model
+asked for, on 2026-12-24. `agy` took the setting that keeps AI credits off for that run, and the turn came out
+of the quota. What that setting does at an empty quota with AI credit overages on was not tried: nothing is
+sent without a live reading that says quota is left.
 
 ### Continue a turn that ended with no reply
 
@@ -526,10 +543,14 @@ that is already running, which waits for a measurement of a way to do that in An
 
 ### Usage and token analytics
 
-**What it does.** Needs the usage meter. Adds up each model call's token counts by day for each project -
-counts only, nothing else of a conversation - and shows how much of each window is left.
-**Where it stands.** Waits for a measurement: what Antigravity's records say of a model call's token
-counts is not measured.
+**What it does.** Needs the usage meter. Adds up the token counts of each model call by day for each
+project - input, input read from the cache and output - and shows how fast each limit is being used. It
+keeps counts only, never the text of a conversation. A subagent's tokens count for the conversation that
+started it, and `agy` CLI conversations count while their recovery is on. The numbers can be saved as a
+CSV file.
+**Where it stands.** Offered. The counts were measured in `agy`'s conversations (2026-12-19) and in the
+desktop app's (2026-12-24): one count for each model call, in the same fields. That a subagent's calls stand
+only in its own file is still to be measured; the page says so.
 
 ### Sleep or shut down after tasks you pick
 

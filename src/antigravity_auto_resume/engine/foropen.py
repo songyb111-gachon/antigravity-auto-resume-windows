@@ -78,3 +78,13 @@ class ForOpenMixin:
         settings = self.store.settings()
         return bool(settings["enabled"] and not self.observing(settings) and not row.get("cancel_requested")
                     and self.store.thread_enabled(row["thread_id"]))
+
+    def _watched_now(self) -> list:
+        """The records to watch; what was kept in memory of one that no longer is (since when its conversation was seen
+        open) goes with it, so a watcher that runs for months keeps none of it."""
+        rows = self._records(machine.WATCHED)
+        live = {row["interruption_id"] for row in rows}
+        for kept in (self.__dict__.get("_loaded_since"), self.__dict__.get("_for_open_seen")):
+            for key in [key for key in kept or () if key not in live]:
+                del kept[key]
+        return rows

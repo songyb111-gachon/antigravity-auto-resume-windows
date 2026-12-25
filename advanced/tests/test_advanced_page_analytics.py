@@ -3,10 +3,9 @@
 While usage_analytics is on, its column has a Pace card - each window the meter reads, how much is left of it (v0.6.24
 final; how full it was before), the share used over the last hour and, where the bridge gives one, around when none
 would be left beside its reset - and a Tokens card: one
-flat line a project with its five numbers, its conversations under it on demand, a total line, and Save as CSV...,
-which sends the path the save dialog answered (never a file there already unless the dialog asked). Where MTOK failed,
-the list says it shows lifetime totals. Off, there is no card. The window is driven as the other page modules drive it
-(pagecase.py); the analytics' answers are scripted, so nothing here reads a Codex home.
+flat line a project with its four numbers, its conversations under it on demand, a total line, and Save as CSV...,
+which sends the path the save dialog answered (never a file there already unless the dialog asked). Off, there is no card. The window is driven as the other page modules drive it
+(pagecase.py); the analytics' answers are scripted, so nothing here reads an Antigravity home.
 
 GUI test module: compiles real executables, so it runs on its own (gui_lock.sh).
 
@@ -67,18 +66,6 @@ class PageTests(PageCase):
         return "en", {"script": script, "steps": steps}, {"words": script["advanced-words"][0]["result"]["words"]}
 
     @classmethod
-    def scenario_analytics_lifetime(cls, bridge):
-        """On, where MTOK failed: the list says it shows lifetime totals, and a pace with too few readings says so."""
-        cls.armed(bridge)
-        script = cls.opening(bridge, "en")
-        lifetime = fullest_analytics()
-        script["advanced-analytics"] = [answer({"route": "lifetime", "measured": "fail", "behind": False,
-                                                "projects": lifetime["projects"][1:], "paces": lifetime["paces"][1:]})]
-        steps = [{"do": "snapshot", "reply": snapshot()}, {"do": "show"}, {"do": "choose", "id": ANALYTICS},
-                 {"do": "look"}]
-        return "en", {"script": script, "steps": steps}, {"words": script["advanced-words"][0]["result"]["words"]}
-
-    @classmethod
     def scenario_analytics_off(cls, bridge):
         """Off: no card, whatever the bridge would answer."""
         script = cls.opening(bridge, "en")
@@ -117,7 +104,9 @@ class PageTests(PageCase):
         project = [line for line in tokens if line.startswith("P" * 71)]
         self.assertEqual(len(project), 1, tokens)
         self.assertIn("9,876,543,210", project[0])
-        self.assertIn(words["page.analytics.lifetime"].replace("{n}", "123,456,789"), project[0])
+        self.assertIn("8,765,432,109", project[0])
+        self.assertIn("Gemini", text)
+        self.assertIn("Claude and GPT", text)
         self.assertTrue(any(line.startswith(words["page.analytics.other"] + " · ") for line in tokens), "no label: Other")
         self.assertTrue(any(line.startswith(words["page.analytics.total"] + " · ") for line in tokens))
         self.assertFalse(any(line.startswith("L" * 71) for line in tokens), "conversations only on demand")
@@ -136,15 +125,6 @@ class PageTests(PageCase):
         (shown,) = result["looks"]
         tokens = self.card(shown, self.tokens_title(expected["words"]))
         self.assertIn(expected["words"]["page.report.refused.file_exists"], tokens)
-
-    def test_where_mtok_failed_the_list_says_it_shows_lifetime_totals(self):
-        result, expected = self.of("scenario_analytics_lifetime")
-        words = expected["words"]
-        (shown,) = result["looks"]
-        tokens = self.card(shown, self.tokens_title(words))
-        self.assertIn(words["page.analytics.lifetime_only"], tokens)
-        self.assertNotIn(words["page.analytics.behind"], tokens)
-        self.assertTrue(any(words["page.analytics.lifetime"].replace("{n}", "987,654,321") in line for line in tokens))
 
     def test_turned_off_there_is_no_card(self):
         result, expected = self.of("scenario_analytics_off")

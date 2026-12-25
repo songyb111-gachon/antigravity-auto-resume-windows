@@ -115,6 +115,14 @@ class WakeForReset:
         with self._lock:
             self._stale = stale
 
+    def _acting(self, capability) -> bool:
+        """Whether `capability` stands armed now, both in the runtime's view and in stored state."""
+        scoped = self._scoped
+        if scoped.armed(capability) is not True:
+            return False
+        stored = getattr(scoped, "stored_on_of", None)
+        return True if stored is None else stored(capability) is True
+
     def earliest(self, view):
         """The earliest time something waits for that is still to come, in Unix seconds, or None."""
         now = self._scoped.now()
@@ -122,13 +130,19 @@ class WakeForReset:
         rules = self._scoped.resets.reset_rules()
         rows = self._scoped.resets.windows() if rules else {}
         for rule in rules:
+            if not self._acting(rule["capability"]):
+                continue
             # A message that counts for the reset open now waits for that reset (v0.1.2), as a recovery does.
             found += [_number(rule.get("due_at")), next_due(rule, rows.get((rule["bucket"], rule["minutes"])))]
-        for row in self._scoped.meter.rows().values():
+        meter = self._scoped.meter.rows() if self._acting("usage_pause") else {}
+        for row in meter.values():
             held = row.get("paused_reset_at")
             if held is not None and held == row.get("reset_at"):
                 found.append(_number(held))
         found.append(_number(self._anchor_due(now)))
+        if self._acting("pool_switch"):
+            from .poolswitch import earlier_reset_for
+            found.append(_number(earlier_reset_for(view, now, self._scoped.wordings_of("pool_switch"))))
         return min((at for at in found if at is not None and at > now), default=None)
 
     def _anchor_due(self, now):
@@ -137,7 +151,7 @@ class WakeForReset:
         done alone do not show (ANCHOR_NEXT_LOOK): the earlier of the two still ahead."""
         scoped = self._scoped
         try:
-            if scoped.armed(ANCHOR) is not True:
+            if not self._acting(ANCHOR):
                 return None
             from .anchor import next_due
             found = [next_due(scoped.options_of(ANCHOR), now, scoped.stamped_of(ANCHOR, OptionKey.ANCHOR_SLOT_DONE),

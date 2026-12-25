@@ -14,6 +14,8 @@ import ctypes as C
 from ctypes import wintypes as W
 import os
 
+from ..domain.longpath import extended
+
 FILE_READ_ATTRIBUTES = 0x0080
 FILE_SHARE_ALL = 0x1 | 0x2 | 0x4
 OPEN_EXISTING = 3
@@ -45,12 +47,13 @@ def identity(path) -> str | None:
     if os.name != "nt":
         return None
     try:
-        if not os.path.isdir(path):
+        target = extended(path)
+        if not os.path.isdir(target):
             return None
         k = _api()
     except (OSError, TypeError, ValueError):
         return None
-    handle = k.CreateFileW(str(path), FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, None, OPEN_EXISTING,
+    handle = k.CreateFileW(target, FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, None, OPEN_EXISTING,
                            FILE_FLAG_BACKUP_SEMANTICS, None)
     if not handle or handle == INVALID_HANDLE:
         return None

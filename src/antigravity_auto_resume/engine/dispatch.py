@@ -21,11 +21,11 @@ class DispatchMixin:
     def attempt(self, row):
         """Look at one record: every gate, and the send if all pass. A record looked at early (EARLY)
         is that only for this look, and every wait it meets leaves it as it was (engine/relaxed.py)."""
-        self._early_look = self._schedule_said = None
+        self._early_look = self._schedule_said = self._model_choice = None
         try:
             self._attempt(row)
         finally:
-            self._early_look = self._schedule_said = None
+            self._early_look = self._schedule_said = self._model_choice = None
             self._free_slot()               # a worker taken for a send that did not go to it (engine/delivery.py)
 
     def _attempt(self, row):
@@ -47,6 +47,7 @@ class DispatchMixin:
         early = vector["schedule"][0] != machine.PASS and self._early(row, vector, now, quiet_until)
         # SEND_NOW (v0.6.14): a person's request passes the retry's wait and a postponement only.
         forced = vector["schedule"][0] != machine.PASS and self._send_now(row, vector, now, quiet_until)
+        switched = vector["schedule"][0] != machine.PASS and self._model_switch(row, vector, now, quiet_until)
         if vector["schedule"][0] != machine.PASS:
             if vector["schedule"][1] == "waiting_reset" and (row.get("next_retry_at") or 0) <= now:
                 # A usage reset still ahead is a wait with a reason, never a record that is
@@ -60,7 +61,7 @@ class DispatchMixin:
             return
         # P7: due by core's schedule, and the plug may say not yet - asked already if it looked early,
         # or if a person's Send now passed it; SEND_NOW here passes the spacing and the attempt budget.
-        if not (early or forced) and vector["consent"][0] == machine.PASS:
+        if not (early or forced or switched) and vector["consent"][0] == machine.PASS:
             said = self.plug.schedule(row, machine.eligible_at(row))
             forced = said is Alternative.SEND_NOW
             if self._held("schedule", row, vector, said):
@@ -150,27 +151,26 @@ class DispatchMixin:
         if self.store.recent_claim_count(row["thread_id"], now - 86400) >= per_day:
             # Defer until the oldest claim rolls out of the 24h window rather than
             # permanently abandoning a still-valid interruption. Bounded to N/day per thread.
-            vector["attempt_budget"] = machine.gate(machine.WAIT, "daily_submission_cap")
+            vector["attempt_budget"] = self._paced(row, now - 86400, per_day, "daily_submission_cap")
             self._wait(row, "waiting_retry", "daily_submission_cap",
                        max(60, min(recent) + 86400 - now + 5), vector)
             return
         if recent and now - max(recent) < cooldown and not forced:
-            vector["attempt_budget"] = machine.gate(machine.WAIT, "thread_submission_cooldown")
+            vector["attempt_budget"] = self._paced(row, now - cooldown, 1, "thread_submission_cooldown")
             self._wait(row, "waiting_retry", "thread_submission_cooldown", cooldown, vector)
             return
         if self._plugged("attempt_budget", row, vector) or self._offline(row, vector, now):  # v0.6.11
             return
-        relaxed = relaxed or ("early" if early else None)
-        usage = self.usage_for(row, relaxed, forced)
+        relaxed, early, usage = self._usage_step(row, vector, now, quiet_until, relaxed, early, forced)
         if usage.get("available") is not True:
             vector["usage"] = (machine.gate(machine.WAIT, "usage_unavailable") if usage.get("available") is False
                                else machine.gate(machine.UNKNOWN, "usage_unknown"))
             self.store.record_gates(row["interruption_id"], vector, now)
-            if not early:                                   # a look early that finds none changes nothing
+            if not early and self._early_look != row["interruption_id"]:  # a look early that finds none changes nothing
                 self._usage_wait(row, usage, now)
             return
         vector["usage"] = machine.gate(machine.PASS)
-        if self._plugged("usage", row, vector):
+        if self._plugged("usage", self._model_usage_row(row), vector):
             return
         if vector["consent"][0] != machine.PASS:
             return self._would_send(row, vector, now)       # observe only: every other gate passed
@@ -220,9 +220,11 @@ class DispatchMixin:
                     if not resend and not self._parked(current, vector):
                         self.transition(current, "waiting_for_loaded_thread", "loaded_recheck_failed", delay=60)
                     return
-                if self.usage_for(current, relaxed, forced).get("available") is not True:
+                usage = self.usage_for(current, relaxed, forced)
+                if usage.get("available") is not True:
                     if not resend and not self._parked(current, vector):
-                        self.transition(current, "waiting_for_usage", "usage_recheck_failed", delay=900)
+                        self.transition(current, "waiting_for_usage", "usage_recheck_failed", delay=900,
+                                        **self._later_reset(current, usage))
                     return
                 if route is not None and route not in _QUEUED and not route.words:
                     self._resume_unloaded(current, vector, limits, route, app, relaxed=relaxed, forced=forced)
@@ -278,7 +280,7 @@ class DispatchMixin:
                                                                (Point.DELIVERY, client is not None))
                                     if taken) | self.relaxed_points("resend" if resend else relaxed)
                 carried |= (self.relaxed_points("forced" if forced else None) | self._pooled(sender, client)
-                            | ({Point.UNLOADED} if route in _QUEUED else frozenset()))
+                            | ({Point.UNLOADED} if route in _QUEUED else frozenset()) | self._model_carried())
                 if not self.primary_home:
                     carried |= {Point.SESSIONS}
                 at = self.clock()
@@ -317,14 +319,13 @@ class DispatchMixin:
                 # guard judged), not the plug's dict; with no marker (P15) its client id goes instead (delivery.py).
                 words, carrying = ((message, {"client_id": client}) if client is not None
                                    else (message + "\n\n" + claim["marker"], {}))
-                thread, launch_guard = claim["thread_id"], self.store.submission_guard(key)
+                thread, launch_guard = claim["thread_id"], self._guarded_launch(self.store.submission_guard(key))
                 if not self.primary_home:
                     carrying["recovery_claim"] = claim
-                    launch_guard = self.store.submission_guard(key, ledger=self.plug, carried={Point.SESSIONS},
-                                                               home_held=self.home_lock)
-                    carrying["start_guard"] = self.store.submission_guard(key, ledger=self.plug,
-                                                                         carried={Point.SESSIONS},
-                                                                         home_held=self.home_lock)
+                    extra = dict(ledger=self.plug, carried={Point.SESSIONS} | self._model_carried(), home_held=self.home_lock)
+                    launch_guard = self._guarded_launch(self.store.submission_guard(key, **extra))
+                    carrying["start_guard"] = self._guarded_launch(self.store.submission_guard(key, **extra))
+                launch_guard = self._attach_model(claim, launch_guard, carrying)
             if sender is self.backend and getattr(sender, "binds_app_identity", False) is True:  # relay: checked app
                 carrying["app_identity"] = app
             if self._launched(current, sender.send, thread, words, current.get("interruption_id"), carrying):

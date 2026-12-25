@@ -1356,6 +1356,43 @@ class EnvelopeTests(unittest.TestCase):
                 again = self.generator.bridge_envelope("en")
         self.assertEqual(again, self.envelope)
 
+    def test_an_agy_on_this_pc_s_path_is_never_found(self):
+        """agy puts its folder on PATH when it is installed. The generator set the product's own variable to a file
+        that does not exist and then unset it, so on such a PC every answer said "agy_found": true and the
+        pictures' inputs were not the ones CI computes (CI 51691508307, 2026-12-25)."""
+        from antigravity_auto_resume import config
+        from antigravity_auto_resume.antigravity import quota
+        import motion_window
+        with tempfile.TemporaryDirectory() as scratch:
+            installed = Path(scratch) / "agy" / "bin"
+            installed.mkdir(parents=True)
+            (installed / "agy.exe").write_bytes(b"")
+            path = str(installed) + os.pathsep + os.environ.get("PATH", "")
+            with patch.dict(os.environ, {"PATH": path}):
+                os.environ.pop(config.ENV_AGY_EXE, None)
+                self.assertEqual(quota.agy_path(), installed / "agy.exe", "the PC this test makes up has an agy")
+                again = self.generator.bridge_envelope("en")
+                panel = self.generator.fixture()["status"]["desktop"]
+                handed = {}
+
+                def started(_command, env=None, **_kwargs):
+                    handed.update(env)
+                    raise OSError("not started")
+                with patch.object(motion_window.subprocess, "run", side_effect=started), self.assertRaises(OSError):
+                    motion_window.render(Path(scratch) / "window.exe", {"out": scratch}, Path(scratch) / "job")
+        self.assertEqual(again, self.envelope)
+        self.assertIs(self.reply("status")["status"]["desktop"]["agy_found"], False)
+        self.assertIs(panel["agy_found"], False)
+        self.assertIsNone(quota.agy_path(handed), "the render mode's window is handed no agy either")
+        # The photographed window's environment is made inside render_window: nothing in the generator unsets the
+        # variable again, there or anywhere.
+        for name in ("make_screenshots.py", "motion_window.py", "advanced_shots.py"):
+            source = (ROOT / "build" / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertEqual(source.count("ENV_AGY_EXE"), 1 if name == "make_screenshots.py" else 0)
+        self.assertEqual((ROOT / "build" / "make_screenshots.py").read_text(encoding="utf-8")
+                         .count("no_agy_of_this_pc(environment, workspace)"), 1)
+
     def test_the_envelope_names_no_path_of_this_machine(self):
         spellings = set()
         for directory in (ROOT, Path(tempfile.gettempdir()), Path.home()):

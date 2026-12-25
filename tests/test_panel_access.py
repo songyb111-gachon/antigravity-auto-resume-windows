@@ -118,18 +118,15 @@ class NeedsYouFollowsItsSwitchTests(unittest.TestCase):
         for name in PARTS:
             self.assertTrue(drawn[name]["disabled"])
 
-    def test_what_they_store_is_sent_as_it_stands(self):
-        """Only whether they can be changed follows the switch: a save sends their values untouched."""
-        observed = run_page(flip("notify_needs_you", True) + flip("notify_needs_you", False) + """
+    def test_what_they_store_is_left_as_it_stands(self):
+        """Only whether they can be changed follows the switch: a save sends the switch, and nothing of theirs, which
+        nobody changed here."""
+        observed = run_page(flip("notify_needs_you", True) + """
           saveButton().onclick();
           await settle();
           """ + say("CALLS.filter(function (c) { return c[0] === 'update_settings'; })"))
         self.assertEqual(len(observed), 1)
-        sent = observed[0][1]
-        defaults = snapshot()["settings"]
-        for name in PARTS:
-            with self.subTest(name):
-                self.assertEqual(sent[name], defaults[name])
+        self.assertEqual(observed[0][1], {"notify_needs_you": True})
 
     def test_the_parts_start_where_the_notices_words_do(self):
         rule = re.search(r"\.toggles\.needs-you \{([^}]*)\}", mcpui._STYLE)

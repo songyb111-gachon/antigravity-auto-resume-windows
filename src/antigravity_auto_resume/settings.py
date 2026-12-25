@@ -15,6 +15,7 @@ Two rules shape what may live here:
 """
 from __future__ import annotations
 
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,8 @@ import tempfile
 
 from . import (continuation, failures, guards, l10n, ladder, memguard, needsyou, notice_kinds,
                ownvalues, power, projects, quiet, reasons, settings_schema, statusfile)
+from . import savelock
+from .domain.longpath import extended
 from .domain.vocabulary import (Design, ImportanceTier, NewConversationPolicy, NotifyEvent,
                                 ProjectPolicy, Theme)
 
@@ -590,10 +593,37 @@ def _migrate(raw) -> dict:
     return _fold_style(_fold_design(raw))
 
 
+@contextmanager
+def hold(path: Path):
+    """This process alone changes the settings file at `path` until the block ends (savelock.py): what is read in it is
+    still so when it is written, so two settings changed at the same moment are both kept. A save that could not be had
+    in savelock.WAIT is refused as every failed save is, and the person is told."""
+    with savelock.held(path) as had:
+        if not had:
+            raise SettingsError("cannot save settings")
+        yield
+
+
+def observed(path: Path, clamp, known: dict, write):
+    """Observe only written into the state (`write`) as `path` says it now, `clamp`ed by what an administrator decides,
+    while no save can come between the reading and the writing. Where the file cannot be read, as `known` says it; and
+    where another save stands longer than savelock.WAIT, without the lock: the next look writes it again."""
+    with ExitStack() as held:
+        try:
+            held.enter_context(hold(path))
+        except SettingsError:
+            pass
+        try:
+            values = clamp(read(path))
+        except Unreadable:
+            values = known
+        return write(bool(values.get("observe_only")))
+
+
 def read(path: Path) -> dict:
     """Read settings as `load` does, but raise Unreadable for a file that is there and cannot be read now or holds no
     JSON (v0.6.18), or is too large (v0.6.23): the watcher keeps its settings, a save the file. None: the defaults."""
-    target = Path(path)
+    target = Path(extended(Path(path)))
     try:
         if not target.is_file() or target.is_symlink():
             return defaults()
@@ -630,33 +660,36 @@ def save(path: Path, values: dict) -> dict:
     target = Path(path)
     complete = coerce(values)
     payload = dict(complete, config_version=CONFIG_VERSION)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    parent = extended(target.parent)
+    os.makedirs(parent, exist_ok=True)
     # mkstemp + replace: a reader never observes a half-written file, and a pre-planted
     # symlink at a predictable temp name cannot be followed.
     # v0.6.23: as UTF-8, which every reader takes (read, gui/*.cs), and never a file the next read refuses (K1).
     data = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False).encode("utf-8")
     if len(data) > MAX_SETTINGS_BYTES:
         raise SettingsError("the settings would be %d bytes, past the %d allowed" % (len(data), MAX_SETTINGS_BYTES))
-    descriptor, temporary = tempfile.mkstemp(dir=str(target.parent), prefix="settings.", suffix=".json.tmp")
-    try:
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, target)
-    except OSError as exc:
+    with hold(target):
+        descriptor, temporary = tempfile.mkstemp(dir=parent, prefix="settings.", suffix=".json.tmp")
         try:
-            os.unlink(temporary)
-        except OSError:
-            pass
-        raise SettingsError("cannot save settings") from exc
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(extended(temporary), extended(target))
+        except OSError as exc:
+            try:
+                os.unlink(extended(temporary))
+            except OSError:
+                pass
+            raise SettingsError("cannot save settings") from exc
     return complete
 
 
 def update(path: Path, changes: dict) -> dict:
     """Validate and merge an edit into the stored settings."""
     clean = validate_update(changes)
-    return save(path, dict(kept(path), **clean))
+    with hold(path):
+        return save(path, dict(kept(path), **clean))
 
 
 # Fields that exist - stored, validated, defaulted - but that no surface offers yet, because

@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 import json
 import logging
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -186,6 +187,21 @@ class PassedOverReasonTests(unittest.TestCase):
         self.source = AntigravitySource(self.sim.home)
         self.since = USER_EPOCH - 60
         self.before = USER_EPOCH - 7 * 86400
+
+    def test_file_stamp_distinguishes_a_replaced_file_with_identical_size_and_mtime(self):
+        from antigravity_auto_resume.antigravity import passed
+
+        first = self.sim.home / "brain" / _cid(70) / ".system_generated" / "logs" / "transcript_full.jsonl"
+        first.parent.mkdir(parents=True, exist_ok=True)
+        first.write_bytes(b"{\"a\":1}\n")
+        mtime_ns = first.stat().st_mtime_ns
+        stamp_before = passed._file_stamp(first)
+        other = first.with_name("other.jsonl")
+        other.write_bytes(b"{\"b\":2}\n")
+        os.utime(other, ns=(mtime_ns, mtime_ns))
+        os.replace(other, first)
+        os.utime(first, ns=(mtime_ns, mtime_ns))
+        self.assertNotEqual(passed._file_stamp(first), stamp_before)
 
     def test_one_case_per_reason_and_agreement_with_latest_failures(self):
         cases = (

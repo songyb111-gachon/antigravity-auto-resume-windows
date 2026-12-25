@@ -374,6 +374,40 @@ class ReadAgainTests(unittest.TestCase):
     """Beside the chat, the panel reads its state again when the person comes back to it: at most once
     every 15 seconds of its own asking, only beside the chat, and never drawn under their hands."""
 
+    def test_pausing_keeps_focus_on_the_replacement_button(self):
+        seen = beside_page(CONTROLS + """
+            HOST.callTool = function () { return Promise.resolve({structuredContent: {enabled: false}}); };
+            byId('car-pause').focus();
+            byId('car-pause').onclick();
+            await settle();
+            """ + say("{on: document.activeElement.id, attached: attached(document.activeElement)}"))
+        self.assertEqual(seen, {"on": "car-pause", "attached": True})
+
+    def test_row_confirmation_and_unread_pending_and_refused_state(self):
+        row_id = "car-row-" + "a" * 64
+        seen = beside_page(CONTROLS + """
+            var sw = byId('%s');
+            sw.focus();
+            sw.checked = false;
+            sw.fire('change');
+            var asked = {on: document.activeElement.id,
+                         role: byId('%s-off').parentNode.parentNode.getAttribute('role')};
+            byId('%s-cancel').onclick();
+            var back = document.activeElement.id;
+            """ % (row_id, row_id, row_id) + say("{asked: asked, back: back}"))
+        self.assertEqual(seen, {"asked": {"on": row_id + "-cancel", "role": "group"}, "back": row_id})
+        data = panelpage.snapshot()
+        data["status"].update(upgrade_pending=True, pending=2)
+        data.update(pending=[], pending_error="Upgrade pending: ...", pending_error_code="upgrade_pending")
+        seen = panelpage.run_page(say("ROOT_NODE.all(function (n) { return n.className === 'card pending'; })"
+                                      ".map(function (n) { return n.textContent; })"), data=data)
+        self.assertEqual(seen, [ENGLISH["panel.pending_title"] + ENGLISH["error.upgrade_pending"]])
+        refused = page(SAVEBAR + say("{said: ROOT_NODE.textContent, buttons: ROOT_NODE.all(function (n) {"
+                                     " return n.tagName === 'button'; }).length}"),
+                       extra="window.__ANTIGRAVITY_AUTO_RESUME__ = {error_code: 'store_unavailable'};")
+        self.assertEqual(refused, {"said": ENGLISH["panel.unavailable"] + ENGLISH["error.store_unavailable"],
+                                   "buttons": 0})
+
     def test_a_return_after_15_seconds_reads_once_with_nothing_and_draws_what_it_read(self):
         seen = beside_page("""var before = rows(); await back(16);"""
                            + say("{before: before, reads: READS, after: rows(), modes: MODES}"))

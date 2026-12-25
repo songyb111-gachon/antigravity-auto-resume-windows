@@ -159,7 +159,9 @@ ENGINE_POINTS = frozenset({Point.RECORDS, Point.GATES, Point.TEXT, Point.SENDER,
                            # v0.6.16-beta.4: and which besides the app's are watched (P18), once a tick too.
                            Point.SESSIONS,
                            # v0.6.22: the residents that send nothing, asked only while paused (P22).
-                           Point.RESIDENT})
+                           Point.RESIDENT,
+                           # The model a continuation goes on with, asked while a usage limit waits and when one is due (P23).
+                           Point.MODEL})
 # What a moment read off the wall clock while a pair ran is written as, in rows and calls alike.
 WALL_CLOCK = "<wall clock>"
 # What a scenario is asked of Codex: every call the engine can make of a backend.
@@ -279,6 +281,10 @@ class DeferringPlug(Plug):
     def sessions(self):
         self.asked.add(Point.SESSIONS)
         return super().sessions()
+
+    def model(self, record):
+        self.asked.add(Point.MODEL)
+        return super().model(record)
 
     def resident(self, view):
         self.asked.add(Point.RESIDENT)

@@ -137,13 +137,13 @@ class _LedgerConnection:
 class LedgerMixin:
     @staticmethod
     def _early_claim(row, relaxed, ledger, carried) -> bool:
-        """Whether the claim skips a record's next look and its reset time (EARLY, v0.6.14): only for
+        """Whether the claim skips a record's next look and its reset time (EARLY, v0.6.14; MODEL, P23): only for
         one that waits for a usage limit to reset, or for usage a read found unavailable - the engine's
         own early states (ladder.EARLY_STATES) - and only as a relaxation the plug's ledger pays for.
         A postponement, quiet hours and every other gate hold as ever (domain/gates.py)."""
-        return (relaxed == "early" and row["category"] == failures.USAGE_LIMIT
-                and row["state"] in ladder.EARLY_STATES and not ledger.null
-                and Point.SCHEDULE in carried)
+        return (row["category"] == failures.USAGE_LIMIT and row["state"] in ladder.EARLY_STATES
+                and not ledger.null and ((relaxed == "early" and Point.SCHEDULE in carried)
+                                         or (relaxed == "model" and Point.MODEL in carried)))
 
     @staticmethod
     def _caps_refusal(connection, row, now, vector, caps, forced):

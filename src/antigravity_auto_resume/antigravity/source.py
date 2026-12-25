@@ -56,19 +56,16 @@ def _clamp_label(value: object, limit: int = MAX_LABEL_CHARS) -> str | None:
 
 def _first_workspace_path(workspace_uris: object) -> str | None:
     raw_items: list[str] = []
+    if isinstance(workspace_uris, str) and workspace_uris.strip().startswith("["):
+        try:
+            loaded = json.loads(workspace_uris)
+        except (ValueError, RecursionError):
+            loaded = None
+        workspace_uris = loaded if isinstance(loaded, list) else workspace_uris      # an empty list names no folder
     if isinstance(workspace_uris, list):
         raw_items = [str(item) for item in workspace_uris if isinstance(item, str)]
-    elif isinstance(workspace_uris, str) and workspace_uris.strip():
-        stripped = workspace_uris.strip()
-        if stripped.startswith("["):
-            try:
-                loaded = json.loads(stripped)
-            except ValueError:
-                loaded = None
-            if isinstance(loaded, list):
-                raw_items = [str(item) for item in loaded if isinstance(item, str)]
-        if not raw_items:
-            raw_items = [part.strip() for part in stripped.replace(",", "\n").splitlines() if part.strip()]
+    elif isinstance(workspace_uris, str):
+        raw_items = [part.strip() for part in workspace_uris.replace(",", "\n").splitlines() if part.strip()]
     for item in raw_items:
         if item.lower().startswith("file://"):
             parsed = urlparse(item)

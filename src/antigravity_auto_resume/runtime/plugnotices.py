@@ -19,7 +19,7 @@ class PlugNotices:
         self._open_codex = isinstance(notice, dict) and notice.get("open_codex") is True
         self._chat = isinstance(notice, dict) and notice.get("chat") is True
         if added is not DEFER:
-            for shown in (self._near_limit, self._update_offered, self._account_changed):
+            for shown in (self._near_limit, self._update_offered, self._account_changed, self._model_notices):
                 shown(added)
 
     def _update_offered(self, added):
@@ -37,6 +37,14 @@ class PlugNotices:
             self._watcher_notice("account_changed", {"count": notice.get("count")})
         for notice in _unshown(self, added, "autoswitch"):
             self._watcher_notice("accounts_exhausted", {"why": notice.get("why")})
+
+    def _model_notices(self, added):
+        """Model-change notices added to the icon's snapshot, each shown once per key."""
+        for notice in _unshown(self, added, "model"):
+            kind = notice.get("kind")
+            content = notice.get("content")
+            if kind in ("model_switched", "model_mismatch") and isinstance(content, dict):
+                self._watcher_notice(kind, {"content": content})
 
     def _near_limit(self, added):
         """The advanced edition's usage meter at a warning (v0.6.16-beta.3, issue #29): each notice shown once in this

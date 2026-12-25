@@ -208,6 +208,8 @@ class MessageAtPoolReset(MessageAtReset):
             return reset
         if tuple((facts or {}).get("schedule") or ()) != LOOKED_EARLY:
             return 0
+        if record.get("sending_pool") and record.get("sending_pool") != record.get("blocked_pool"):
+            return 0
         thread, pool = record["thread_id"], record.get("blocked_pool")
         stopped = record.get("completed_at")
         known = self._lifted.get(thread)
@@ -221,8 +223,9 @@ class MessageAtPoolReset(MessageAtReset):
         """Whether a counting message falls due at the very reset this usage-limit recovery waits for, or waited for
         until it lifted."""
         due, reset = windowcount.next_due(rule, row), record.get("reset_at")
+        pool = record.get("sending_pool") or record.get("blocked_pool")
         return (due is not None and record.get("category") == failures.USAGE_LIMIT and _number(reset)
-                and rule["bucket"] == record.get("blocked_pool") and abs(reset - row["open_reset_at"]) <= TOL
+                and rule["bucket"] == pool and abs(reset - row["open_reset_at"]) <= TOL
                 and now < row["open_reset_at"] + HOLD_FOR)
 
 

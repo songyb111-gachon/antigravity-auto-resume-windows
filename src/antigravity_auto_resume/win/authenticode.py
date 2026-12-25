@@ -14,6 +14,7 @@ import ctypes as C
 from ctypes import wintypes as W
 
 from ..domain.errors import AdapterError
+from ..domain.longpath import extended
 from .dll import GUID
 
 WTD_UI_NONE = 2
@@ -110,7 +111,7 @@ def signer(path) -> str:
     `signature_unreadable` (the file, the API or the certificate could not be read)."""
     try:
         trust, crypt = _api()
-        info = _FileInfo(C.sizeof(_FileInfo), str(path), None, None)
+        info = _FileInfo(C.sizeof(_FileInfo), extended(path), None, None)
         data = _TrustData(cbStruct=C.sizeof(_TrustData), dwUIChoice=WTD_UI_NONE,
                           fdwRevocationChecks=WTD_REVOKE_NONE, dwUnionChoice=WTD_CHOICE_FILE,
                           pFile=C.pointer(info), dwStateAction=WTD_STATEACTION_VERIFY,

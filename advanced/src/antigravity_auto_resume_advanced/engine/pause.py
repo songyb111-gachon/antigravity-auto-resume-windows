@@ -95,7 +95,7 @@ class HoldNearLimit:
         """P3: HOLD a recovery of core's at its usage gate while its own pool is held, but for a person's Send now."""
         if name != USAGE or not isinstance(record, dict) or "interruption_id" not in record:
             return DEFER
-        if not self._held(record.get("blocked_pool")):
+        if not self._held(record.get("sending_pool") or record.get("blocked_pool")):
             return DEFER
         try:
             if self._ordered(record):

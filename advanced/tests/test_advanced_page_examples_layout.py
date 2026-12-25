@@ -32,7 +32,7 @@ VIEWS = ((1.75,) + SMALL, (2.0,) + SMALL, (1.0, 1920, 1040))
 # A working area no dialog of the window's fits at 200 %.
 CANARY = (2.0, 400, 300)
 # Every capability's example, the waiting ones' among them.
-EXAMPLES = len(registry.DEFINITIONS) + len(registry.WAITING)
+EXAMPLES = len(registry.DEFINITIONS) + len(registry.WAITING) + 1        # and this port's own, pool_switch
 
 
 @unittest.skipUnless(CSC.is_file() and POWERSHELL.is_file(), "needs the in-box compiler and PowerShell")

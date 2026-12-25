@@ -242,7 +242,8 @@ class Paths:
         names = ["state.sqlite", "state.sqlite-journal", "state.sqlite-wal", "state.sqlite-shm", "settings.json",
                  "compatibility.json", "compat-cache.json", "failure-seen.json", "status.json",
                  "power-action.json", "split-chains.json", "once-words.json", "edition-left.txt", "relay-seen.json",
-                 "selfcheck.json", "desktop-compat.json"]
+                 "selfcheck.json", "desktop-compat.json", "state.sqlite.restoring", "sign-in-left.txt",
+                 "strings-cache.json"]
         files = [self.state_dir / name for name in names]
         for pattern in ("settings.*.tmp", "compatibility.*.tmp", "compat-cache.*.tmp", "failure-seen.*.tmp",
                         "status.*.tmp", "power-action.*.tmp", "split-chains.*.tmp", "once-words.*.tmp",
@@ -250,6 +251,15 @@ class Paths:
                         "settings.unreadable-*.json"):
             files += [p for p in sorted(self.state_dir.glob(pattern))
                       if not is_link(p) and self.confined(p)]
+        for pattern, regex in (
+            ("state.v*-backup-*.sqlite", r"state\.v[0-9]+-backup-[0-9]{8}T[0-9]{6}Z\.sqlite"),
+            ("reopen-after-update-*.txt", r"reopen-after-update-[0-9]{1,10}\.txt"),
+            ("update-unsaved-*.txt", r"update-unsaved-[0-9]{1,10}\.txt"),
+            ("strings-cache.*.tmp", r"strings-cache\.[0-9]{1,10}\.tmp"),
+        ):
+            files += [p for p in sorted(self.state_dir.glob(pattern))
+                      if re.fullmatch(regex, p.name)
+                      and p.is_file() and not is_link(p) and self.confined(p)]
         return files + self.owned_advanced_files() + [self.state_dir / OWNER_MARKER]
 
     def owned_advanced_files(self) -> list[Path]:

@@ -5,7 +5,9 @@ limit met again is a wait rather than a failure.
 """
 from __future__ import annotations
 
-from .. import failures, machine
+from math import floor
+
+from .. import failures, machine, quiet
 from ..machine import OBSERVING, TERMINAL, WAITING, WATCHED
 from ..domain.states import BOOT_MARGIN, ended_by_boot
 from .impossible import usage_reason
@@ -122,6 +124,52 @@ class OutcomeMixin:
         state = "no_progress_exhausted" if gate == "no_progress_budget" else "retry_budget_exhausted"
         self.transition(row, state, reason)
 
+    def _paced(self, row, since, said, reason):
+        """The gate of a conversation held back by its day or its spacing, with the word that is true of it (gates.paced)."""
+        return machine.gate(machine.WAIT, machine.paced(self.store.claimed_on_thread(row["thread_id"]), since, said, reason))
+
+    def _open_seconds(self, start, now, cap):
+        """How many seconds of `start` to `now` lay outside quiet hours, `cap` at most, a minute at a time: the time in which
+        a recovery could have gone, had there been usage. With no quiet hours it is the time that passed."""
+        if start >= now or cap <= 0:
+            return 0.0
+        if quiet.window(self.policy_values) is None and not any(quiet.window(src) for src in self._more_quiet):
+            return min(cap, float(now - start))
+        open_seconds = 0.0
+        while start < now and open_seconds < cap:
+            end = self.quiet_until(start)
+            if end is not None and end > start:
+                start = end
+            else:
+                next_minute = min(now, (floor(start / 60) + 1) * 60)
+                open_seconds += next_minute - start
+                start = next_minute
+        return min(cap, open_seconds)
+
+    @staticmethod
+    def _later_reset(row, limits):
+        """{"reset_at": it} where a reading says the limit `row` waits for lifts later than its record knows - the pool's own
+        reset, or that of one of its windows that is used up - and {} otherwise. Kept, so the wait is shown and held by it."""
+        known = row.get("reset_at")
+        if row.get("category") != failures.USAGE_LIMIT or known is None or limits.get("available") is not False:
+            return {}
+        candidates = []
+        reported = limits.get("reset_at")
+        if type(reported) in (int, float) and reported > known:
+            candidates.append(reported)
+        if not candidates:
+            for item in limits.get("windows") or ():
+                if isinstance(item, dict) and (item.get("used_percent") or 0) >= 100:
+                    at = item.get("reset_at")
+                    if type(at) in (int, float) and at > known:
+                        candidates.append(at)
+            for item in limits.get("buckets") or ():
+                if isinstance(item, dict) and item.get("disabled") is False and (item.get("remaining") or 0) <= 0:
+                    at = item.get("reset_at")
+                    if type(at) in (int, float) and at > known:
+                        candidates.append(at)
+        return {"reset_at": max(candidates)} if candidates else {}
+
     def _usage_wait(self, row, limits, now):
         """Wait for usage, and give up on a limit that is never going to lift.
 
@@ -131,13 +179,14 @@ class OutcomeMixin:
         """
         available = limits.get("available")
         probe_reset = limits.get("reset_at")
-        reset = max([value for value in (row.get("reset_at"), probe_reset) if value], default=None)
+        later = self._later_reset(row, limits)
+        reset = max([value for value in (row.get("reset_at"), probe_reset, later.get("reset_at")) if value],
+                    default=None)
         extra = {}
         if available is False and reset is None:
             gap = 0.0
             if row.get("usage_probe_at"):
-                gap = min(max(0.0, now - row["usage_probe_at"]),
-                          1.5 * self.options["conservative_poll_seconds"])
+                gap = self._open_seconds(row["usage_probe_at"], now, 1.5 * self.options["conservative_poll_seconds"])
             total = row["usage_unavailable_seconds"] + gap
             if total >= self.options["usage_never_available_seconds"]:
                 self.transition(row, "terminal_failure", "usage_never_available",
@@ -147,7 +196,9 @@ class OutcomeMixin:
         else:
             extra = {"usage_probe_at": None} if row.get("usage_probe_at") else {}
             if (available is False and reset is not None
-                    and now >= reset + self.options["usage_after_reset_seconds"]):
+                    and now >= reset + self.options["usage_after_reset_seconds"]
+                    and self._open_seconds(reset, now, self.options["usage_after_reset_seconds"])
+                    >= self.options["usage_after_reset_seconds"]):
                 self.transition(row, "terminal_failure", "usage_not_restored_after_reset", **extra)
                 return
         wait = (max(60, probe_reset + self.options["reset_grace_seconds"] - now) if probe_reset
@@ -156,4 +207,4 @@ class OutcomeMixin:
         self.transition(row, "waiting_for_usage",
                         "usage_unavailable" if available is False
                         else usage_reason(limits),
-                        delay=wait, **extra)
+                        delay=wait, **extra, **later)

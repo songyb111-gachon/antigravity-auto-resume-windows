@@ -174,10 +174,10 @@ class UpgradeTests(V8Case):
         dropped = [s for s in schema_module.UPGRADE_TO_V019 if s.startswith("DROP TABLE")]
         self.assertEqual(dropped, ["DROP TABLE prompts"])
         self.assertEqual((schema_module.V019_VERSION, schema_module.READABLE_FROM), (8, 7))
-        # Version 9 added steers. Version 10 adds only the relay's durable own-record authorizations.
+        # Version 9 added steers. Version 10 adds the relay's durable own-record authorizations and the model switches.
         self.assertEqual(schema_module.V020_VERSION, 9)
         self.assertEqual(schema_module.SCHEMA_VERSION, 10)
-        self.assertEqual(set(schema_module.TABLES) - set(schema_module.TABLES_V9), {"relay_claims"})
+        self.assertEqual(set(schema_module.TABLES) - set(schema_module.TABLES_V9), {"relay_claims", "pool_switches"})
         self.assertEqual(schema_module.TABLES_V9, {k: schema_module.TABLES[k] for k in schema_module.TABLES_V9})
 
     def test_version_nine_keeps_its_rows_when_the_relay_table_is_added(self):
@@ -186,11 +186,12 @@ class UpgradeTests(V8Case):
         state.close()
         with contextlib.closing(sqlite3.connect(state.path)) as connection, connection:
             connection.execute("DROP TABLE relay_claims")
+            connection.execute("DROP TABLE pool_switches")
             connection.execute("PRAGMA user_version=9")
         before = dump(state.path)
         self.opened()
         after = dump(state.path)
-        self.assertEqual(after.pop("relay_claims"), [])
+        self.assertEqual((after.pop("relay_claims"), after.pop("pool_switches")), ([], []))
         self.assertEqual(after, before)
         self.assertEqual(header(state.path), (10, MARKED_7))
 

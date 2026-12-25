@@ -76,7 +76,14 @@ def stand_in(builder, work: Path, root: Path = ROOT) -> None:
     runtime = io.BytesIO()
     with zipfile.ZipFile(runtime, "w") as bundle:
         bundle.writestr("python.exe", b"MZ a stand-in interpreter")
+        bundle.writestr("pythonw.exe", b"MZ a stand-in windowless interpreter")
+        bundle.writestr("python3.dll", b"MZ stand-in")
         bundle.writestr("python313._pth", "python313.zip\n.\n")
+        bundle.writestr("python313.dll", b"MZ stand-in")
+        bundle.writestr("python313.zip", b"PK stand-in")
+        bundle.writestr("vcruntime140.dll", b"MZ stand-in")
+        bundle.writestr("vcruntime140_1.dll", b"MZ stand-in")
+        bundle.writestr("sqlite3.dll", b"MZ stand-in")
     cache = work / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     (cache / builder.PYTHON_ZIP).write_bytes(runtime.getvalue())

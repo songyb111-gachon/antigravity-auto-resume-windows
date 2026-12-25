@@ -172,6 +172,8 @@ class EarlyReset:
                 or record.get("interruption_id") not in self.released
                 or tuple(facts.get("schedule") or ()) != LOOKED_EARLY):
             return DEFER
+        if record.get("sending_pool") and record.get("sending_pool") != record.get("blocked_pool"):
+            return DEFER
         if self.read_at is None:
             self.read_at = self._now()
             self._stamp(OptionKey.FOUND_AT, self.probe_at)   # this probe's reading found usage (the line on Pending)

@@ -251,21 +251,26 @@ def _well(reply) -> None:
         raise Failed(_class(status), status)
 
 
-def request(url, body=None, headers=None, *, method="POST", timeout=TIMEOUT, opener=None, most=MAX_REPLY) -> bytes:
+def request(url, body=None, headers=None, *, method="POST", timeout=TIMEOUT, opener=None, most=MAX_REPLY,
+            ignore_body_failure=False) -> bytes:
     """One request to `url`; what the service answered, at most `most` bytes, for a 2xx. Failed otherwise, and
     address.AddressRefused for an address no push may go to - before anything is sent."""
     reply = _opened(url, body, headers, method, timeout, opener)
+    accepted = False
     try:
         _well(reply)
+        accepted = True
         read = reply.read(most)
     except (socket.timeout, TimeoutError, OSError, http.client.HTTPException):
         _stop(reply)
+        if accepted and ignore_body_failure:
+            return b""
         raise Failed("timeout") from None
     except BaseException:
         _stop(reply)
         raise
     else:
-        if _stop(reply):                                # the time in all ran out: what was read is cut
+        if _stop(reply) and not ignore_body_failure:     # the time in all ran out: what was read is cut
             raise Failed("timeout")
         return read
     finally:
@@ -279,7 +284,7 @@ def request(url, body=None, headers=None, *, method="POST", timeout=TIMEOUT, ope
 
 def post(url, body, headers, *, timeout=TIMEOUT, opener=None) -> str:
     """POST `body` to `url`: "2xx", or Failed. What the service answered is read (to MAX_REPLY) and dropped."""
-    request(url, body, headers, method="POST", timeout=timeout, opener=opener)
+    request(url, body, headers, method="POST", timeout=timeout, opener=opener, ignore_body_failure=True)
     return "2xx"
 
 

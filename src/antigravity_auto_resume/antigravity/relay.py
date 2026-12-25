@@ -15,6 +15,7 @@ from uuid import uuid4
 from .. import chosen_runtime, config
 from ..domain import public
 from ..domain.ids import is_digest, is_interruption_id, is_uuid
+from ..domain.pools import valid_model_id
 from ..jsonfile import write_json_atomic
 from . import paths
 from .history import conversation_is_idle
@@ -26,13 +27,14 @@ BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v2"
 # What this version's relay takes beside a recovery, as its heartbeat says. One started before an update goes on running
 # until Antigravity is restarted, says nothing of it, and refuses what it does not know.
 TAKES_RECORDS = "record_claim"
-TAKES = (TAKES_RECORDS,)
+TAKES_MODEL = "model"
+TAKES = (TAKES_RECORDS, TAKES_MODEL)
 ENV_RELAY_EDITION = "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"
 ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
 REQUEST_ID = re.compile(r"[0-9a-f]{32}")
 _PRELAUNCH_REFUSALS = frozenset({
     "agentapi_unavailable", "app_exited", "consent", "conversation_id", "conversation_unavailable",
-    "disabled", "drop_folder", "format", "launch", "relay_changed", "request_id", "stopping",
+    "disabled", "drop_folder", "format", "launch", "model", "relay_changed", "request_id", "stopping",
     "text", "timestamp", "unbound",
 })
 NOT_STARTED = frozenset({"expired", "withdrawn"}) | frozenset("refused:" + word for word in _PRELAUNCH_REFUSALS)
@@ -147,6 +149,9 @@ def request_problem(row: dict, request_id: str, now: float, *, home=None) -> str
     problem = _payload_problem(row.get("conversation_id"), row.get("text"))
     if problem:
         return problem
+    model = row.get("model")
+    if model is not None and not valid_model_id(model):
+        return "refused:model"
     # A replacement sidecar must never claim a request addressed to its predecessor.
     product_home = home or os.environ.get(config.ENV_HOME) or os.environ.get(ENV_RELAY_HOME)
     _, identity = relay_status(home=product_home)
@@ -203,7 +208,8 @@ def relay_state(*, home: Path | str | None = None) -> str:
 
 
 def request_send(conversation_id: str, text: str, *, timeout: float, home: Path | str | None = None,
-                 launch_guard=None, app_identity=None, target_home: Path | None = None, record_claim=None) -> str:
+                 launch_guard=None, app_identity=None, target_home: Path | None = None, record_claim=None,
+                 model: str | None = None) -> str:
     """Return the relay's outcome, or withdraw an unclaimed request when the wait ends."""
     if type(timeout) not in (int, float) or not 0 <= timeout < math.inf:
         raise ValueError("Relay timeout must be finite and nonnegative")
@@ -212,11 +218,15 @@ def request_send(conversation_id: str, text: str, *, timeout: float, home: Path 
     problem = _payload_problem(conversation_id, text)
     if problem:
         return problem
+    if model is not None and not valid_model_id(model):
+        return "refused:model"
 
     request_id = uuid4().hex
     row = {"format": REQUEST_FORMAT, "request_id": request_id, "conversation_id": conversation_id, "text": text}
     if record_claim is not None:
         row["record_claim"] = record_claim
+    if model is not None:
+        row["model"] = model
     try:
         row.update(relay_identity=app_identity, target_home_key=_home_key(target_home))
         root = relay_directory(relay_root(home), create=True)

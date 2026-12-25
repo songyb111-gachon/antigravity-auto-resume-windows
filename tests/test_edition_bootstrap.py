@@ -34,6 +34,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)        # editions lives next to this file
 
 import editions  # noqa: E402
+import watcherfiles  # noqa: E402
 from download_standin import BRIDGE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -362,13 +363,11 @@ class WholeScriptTests(unittest.TestCase):
             (self.plugin / "src" / PACKAGE / "__init__.py").write_text("", encoding="utf-8")
 
     def installation(self, version, edition):
-        """What Get-InstalledVersion and Get-InstalledEdition read, and nothing else."""
-        (self.home / "runtime").mkdir(parents=True)
-        (self.home / "runtime" / "python.exe").write_bytes(b"not a real interpreter")
+        """What Get-InstalledVersion, Get-InstalledEdition and Get-IncompleteWatcherFile read."""
+        watcherfiles.put(self.home)
         (self.home / "app" / "plugin").mkdir(parents=True)
         (self.home / "app" / "plugin" / "plugin.json").write_text(
             json.dumps({"name": "antigravity-auto-resume", "version": version}), encoding="utf-8")
-        (self.home / "app" / "scripts").mkdir()
         (self.home / "app" / "src" / "antigravity_auto_resume").mkdir(parents=True)
         if edition == "advanced":
             (self.home / "app" / "src" / PACKAGE).mkdir()

@@ -100,13 +100,11 @@ def agentapi_bat(home: Path) -> Path:
     return Path(home) / "bin" / "agentapi.bat"
 
 
-def _named_parts(parts: list[str], above: bool) -> list[str]:
-    """The parts of a path whose words can name a secret: those inside Antigravity's data folder, or the path's own last
-    name where it shows no such folder. The folders above are the person's: an account called Gauthier or a folder
-    called "tokens" says nothing about a file below it (until v0.1.2 such a PC's conversations were never read)."""
-    if ".gemini" in parts:
-        return parts[len(parts) - parts[::-1].index(".gemini"):]
-    return [] if above else parts[-1:]
+def _inside(parts: list[str]) -> list[str] | None:
+    """The parts of a path inside Antigravity's data folder, or None where it shows no such folder. The folders above are
+    the person's: an account called Gauthier or a folder called "tokens" or "Network" says nothing about a file below it
+    (until v0.1.2 such a PC's conversations were never read)."""
+    return parts[len(parts) - parts[::-1].index(".gemini"):] if ".gemini" in parts else None
 
 
 def is_forbidden_secret_path(path: Path, *, above: bool = False) -> bool:
@@ -115,14 +113,14 @@ def is_forbidden_secret_path(path: Path, *, above: bool = False) -> bool:
     parts = [part.lower() for part in Path(path).parts]
     if not parts:
         return False
-    name = parts[-1]
-    if name in _FORBIDDEN_EXACT_NAMES:
+    name, inside = parts[-1], _inside(parts)
+    if any(part in LEGACY_PROFILE_DIRS for part in parts):
         return True
-    if any(part in _FORBIDDEN_EXACT_NAMES or part in LEGACY_PROFILE_DIRS for part in parts):
+    if any(part in _FORBIDDEN_EXACT_NAMES for part in (parts if inside is None else inside)):
         return True
     if len(parts) >= 2 and parts[-2] == "daemon" and name.startswith("hub_") and name.endswith(".json"):
         return True
-    for part in _named_parts(parts, above):
+    for part in inside if inside is not None else [] if above else parts[-1:]:
         if any(word in part for word in _FORBIDDEN_COMPONENT_WORDS):
             return True
         if any(word in part for word in _SECRET_SUBSTRINGS):

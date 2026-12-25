@@ -155,7 +155,7 @@ namespace AntigravityAutoResume
             if (refusal == "cli_conversation")
                 return Word("page.refused.cli_conversation", "That is an agy CLI conversation. A message can wait only for a conversation of the desktop app.");
             if (refusal == "prompt_refused")
-                return Word("page.refused.prompt_refused", "That message cannot be queued: it is empty or too long, holds a marker of this product's, or is one of its own continuations.");
+                return Word("page.refused.prompt_refused", "That message cannot be queued: it is empty or too long, holds a control character or a marker of this product's, or is one of its own continuations.");
             if (refusal == "queue_full")
                 return Word("page.refused.queue_full", "As many messages are queued as may: twenty for a conversation, " +
                     "fifty in all. Five of one conversation's are sent in a day. Cancel one to queue another.");

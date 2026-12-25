@@ -42,7 +42,7 @@ import sys
 import time
 
 from .. import brand, config, controlcli, l10n, reasons as _reasons
-from ..control import Control, ControlError
+from ..control import Control, ControlError, FALLBACK_CODE
 from ..control.codexstart import CONFIRM_SECONDS
 from ..domain.plug import DEFER, Surface
 from ..settings import DASHBOARD_ONLY
@@ -54,6 +54,14 @@ from .tools import APP_MIME, RESOURCES, SETTINGS_UI, TOOLS, plugged_tools, setti
 PATH_SETTINGS = frozenset({"codex_exe"})
 # Keys kept out of every MCP reply: Dashboard-only settings and the legacy `codex_homes` status entry.
 _STRIPPED = DASHBOARD_ONLY | {"codex_homes"}
+_OLDER_LEFT_OUT = " That is as many as one list holds: finished recoveries older than these are not in it."
+
+
+def _whole_minutes(value):
+    """A whole number a client wrote as `30.0`, which JSON Schema's `integer` accepts too; anything else as given."""
+    if type(value) is float and math.isfinite(value) and value.is_integer() and abs(value) < 1e15:
+        return int(value)
+    return value
 
 
 def _no_homes(value):
@@ -324,13 +332,25 @@ class Server:
         """Everything the settings panel needs, in one read."""
         settings = self.control.get_settings()
         l10n.set_preference(settings.get("interface_language"))
-        return {"status": self._status(),
-                "schema": self.control.describe_settings(),
-                "settings": settings,
-                "pending": self.control.list_pending(),
-                "reasons": list(_reasons.OFFERED),
-                "endonyms": l10n.offered_endonyms(),
-                "system_language": l10n.from_system()}
+        status = self._status()
+        schema = self.control.describe_settings()
+        unread = None
+        try:
+            pending = self.control.list_pending()
+        except ControlError as exc:
+            pending, unread = [], (str(exc), exc.code)
+        except Exception:
+            pending, unread = [], (controlcli.GENERIC_ERROR, FALLBACK_CODE)
+        snapshot = {"status": status,
+                    "schema": schema,
+                    "settings": settings,
+                    "pending": pending,
+                    "reasons": list(_reasons.OFFERED),
+                    "endonyms": l10n.offered_endonyms(),
+                    "system_language": l10n.from_system()}
+        if unread is not None:
+            snapshot["pending_error"], snapshot["pending_error_code"] = unread
+        return snapshot
 
     def _tool_open_settings(self, _arguments) -> dict:
         data = self._snapshot()
@@ -352,9 +372,14 @@ class Server:
 
     def _tool_list_pending(self, arguments) -> dict:
         include = bool(arguments.get("include_finished"))
-        rows = self.control.list_pending(include_terminal=include)
-        return self._reply("%d recover%s listed." % (len(rows), "y" if len(rows) == 1 else "ies"),
-                           {"pending": rows})
+        if include:
+            rows, left = self.control.history_and_waiting()
+        else:
+            rows, left = self.control.list_pending(include_terminal=False), False
+        summary = "%d recover%s listed." % (len(rows), "y" if len(rows) == 1 else "ies")
+        if left:
+            summary += _OLDER_LEFT_OUT
+        return self._reply(summary, {"pending": rows})
 
     def _tool_update_settings(self, arguments) -> dict:
         if not arguments:
@@ -415,7 +440,8 @@ class Server:
 
     def _tool_postpone_recovery(self, arguments) -> dict:
         result = self.control.postpone(arguments.get("interruption_id"), arguments.get("thread_id"),
-                                       preset=arguments.get("preset"), minutes=arguments.get("minutes"),
+                                       preset=arguments.get("preset"),
+                                       minutes=_whole_minutes(arguments.get("minutes")),
                                        actor="mcp")
         return self._reply("Postponed: nothing is sent for it before not_before. Nothing was sent; "
                            "every check still applies.", result)

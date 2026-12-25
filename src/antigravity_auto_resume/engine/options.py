@@ -6,7 +6,7 @@ style or a language changed while a recovery waits applies to that recovery.
 """
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import random
 import time
 from .. import ladder, machine, managed as admin, projects, quiet, settings as policy
@@ -140,7 +140,7 @@ class OptionsMixin:
         # v0.6.14: when each failure the edition's plug did not take up was last put to it (P17), the
         # record looked at early now and when the last early window opened (EARLY, engine/relaxed.py).
         self._unadmitted = {}
-        self._early_look = self._early_at = None
+        self._early_look = self._early_at = self._model_choice = None
         # A reading taken in the background (Antigravity's) comes a look or two after the window that asked for it:
         # since when one counts, and whether the open window still waits for its own. And each pool a look before its
         # stop's reset continued in, with when (engine/freshness.py).
@@ -160,6 +160,7 @@ class OptionsMixin:
         self._resent_looked_at = None
         self._loaded_cache = {}
         self._watch_offset = 0
+        self._usage_answered, self._usage_untold = {}, set()    # a person's requests to read usage (engine/freshness.py)
 
     # ------------------------------------------------------------------ policy
     def apply_policy(self, values, managed=None) -> None:
@@ -261,6 +262,19 @@ class OptionsMixin:
         an administrator's DisableAutoResume, Observe only as the settings say it, and quiet hours now."""
         return bool(self.managed.disable_auto_resume or self.policy_values.get("observe_only")
                     or self.quiet_until(self.clock()) is not None)
+
+    def _launch_now(self, permitted) -> bool:
+        """Whether a launch the store's guard allowed may start now: not once quiet hours have begun (they may have since the
+        schedule was looked at). It is given back unsent, and waits for their end."""
+        return permitted is True and self.quiet_until(self.clock()) is None
+
+    def _guarded_launch(self, guard_cm):
+        """A launch guard of the store's, which quiet hours that began meanwhile close too (`_launch_now`)."""
+        @contextmanager
+        def _guard():
+            with guard_cm as permitted:
+                yield self._launch_now(permitted)
+        return _guard()
 
     def tier(self, thread_id) -> str:
         """The tier a conversation has: its own, or the default's (settings.tier_of)."""

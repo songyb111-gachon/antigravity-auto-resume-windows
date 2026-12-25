@@ -73,7 +73,8 @@ def everything() -> dict:
 
 
 def capabilities() -> list:
-    return [definition.id for definition in registry.DEFINITIONS] + [definition.id for definition, _m in registry.WAITING]
+    return [definition.id for definition in registry.DEFINITIONS] + [definition.id for definition, _m in registry.WAITING] + [
+        registry.POOL_SWITCH.id]
 
 
 class TableTests(unittest.TestCase):

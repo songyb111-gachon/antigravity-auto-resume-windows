@@ -7,8 +7,10 @@ import os
 from pathlib import Path
 import sqlite3
 import stat
+from urllib.parse import quote
 
 from ..domain import errors as domain_errors, ids, states
+from ..domain.longpath import extended
 from . import paths
 from .paths import assert_safe_read_path, conversation_db, summaries_db
 from .wire import MAX_BYTES, Message, decode
@@ -92,8 +94,17 @@ def _timestamp_epoch(message: Message, field_number: int) -> float | None:
     return value if domain_errors.epoch(value) else None
 
 
+def _is_file(path: Path) -> bool:
+    return os.path.isfile(extended(path))
+
+
 def _open_readonly(db_path: Path) -> sqlite3.Connection:
-    uri = assert_safe_read_path(db_path.resolve(strict=True)).as_uri() + "?mode=ro"
+    resolved = assert_safe_read_path(Path(extended(db_path)).resolve(strict=True))
+    text = extended(resolved)
+    if text.startswith("\\\\?\\"):
+        uri = "file:///" + quote(text, safe="") + "?mode=ro"
+    else:
+        uri = resolved.as_uri() + "?mode=ro"
     connection = sqlite3.connect(uri, uri=True)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA query_only = ON")
@@ -167,7 +178,7 @@ def list_conversations(home: Path, *, include_subagents: bool = False, ownership
     and a canonical lowercase UUID identifier are returned.
     """
     db_path = assert_safe_read_path(summaries_db(home))
-    if not db_path.is_file():
+    if not _is_file(db_path):
         return []
     connection = _open_readonly(db_path)
     try:
@@ -229,7 +240,7 @@ def read_conversation_steps(home: Path, conversation_id: str) -> list[dict]:
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
     db_path = assert_safe_read_path(conversation_db(home, conversation_id))
-    if not db_path.is_file():
+    if not _is_file(db_path):
         return []
     connection = _open_readonly(db_path)
     try:
@@ -278,9 +289,9 @@ def read_error_steps(home: Path, conversation_id: str, *, latest_only: bool = Fa
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
     path = assert_safe_read_path(conversation_db(home, conversation_id))
-    if not path.is_file():
+    if not _is_file(path):
         return []
-    path = assert_safe_read_path(path.resolve(strict=True))
+    path = assert_safe_read_path(Path(extended(path)).resolve(strict=True))
     query = (
         "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ?1 "
         "THEN step_payload END AS step_payload, %s AS metadata, "
@@ -301,9 +312,9 @@ def read_error_steps_with_latest(home: Path, conversation_id: str, *,
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
     path = assert_safe_read_path(conversation_db(home, conversation_id))
-    if not path.is_file():
+    if not _is_file(path):
         return [], None
-    path = assert_safe_read_path(path.resolve(strict=True))
+    path = assert_safe_read_path(Path(extended(path)).resolve(strict=True))
     query = (
         "SELECT idx, status, CASE WHEN typeof(step_payload) = 'blob' AND length(step_payload) <= ?1 "
         "THEN step_payload END AS step_payload, %s AS metadata, "
@@ -377,7 +388,7 @@ def read_latest_step(home: Path, conversation_id: str) -> dict | None:
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
     db_path = assert_safe_read_path(conversation_db(home, conversation_id))
-    if not db_path.is_file():
+    if not _is_file(db_path):
         return None
     with closing(_open_readonly(db_path)) as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='steps'").fetchone():
@@ -423,7 +434,7 @@ def count_queued_steps(
     if not ids.is_uuid(conversation_id):
         raise ValueError("conversation_id must be a canonical lowercase UUID")
     db_path = assert_safe_read_path(conversation_db(home, conversation_id))
-    if not db_path.is_file():
+    if not _is_file(db_path):
         return 0
     with closing(_open_readonly(db_path)) as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='steps'").fetchone():

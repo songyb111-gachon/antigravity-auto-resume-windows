@@ -42,7 +42,8 @@ class HiddenTests(unittest.TestCase):
         self.assertEqual(registry.problems(ACCOUNT_AUTO_SWITCH), [])
         self.assertEqual(ACCOUNT_AUTO_SWITCH.requires, ("account_switch",))
         self.assertIn("B11", ACCOUNT_AUTO_SWITCH.departs_from)
-        self.assertEqual(registry.SHOWN_ORDER.index("account_auto_switch"), registry.SHOWN_ORDER.index("early_reset") + 1)
+        self.assertEqual(registry.SHOWN_ORDER.index("account_auto_switch"), registry.SHOWN_ORDER.index("pool_switch") + 1)
+        self.assertEqual(registry.SHOWN_ORDER.index("pool_switch"), registry.SHOWN_ORDER.index("early_reset") + 1)
 
 
 class Scoped:

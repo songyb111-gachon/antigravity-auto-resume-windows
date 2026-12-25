@@ -17,6 +17,8 @@ from uuid import uuid4
 RESULT_RETENTION = 24 * 60 * 60
 CLAIM_RETENTION = 60 * 60
 CLEANUP_INTERVAL = 30
+# A request just taken can be held for a moment by a scanner, or by the other relay whose rename came second.
+HELD_LOOKS, HELD_WAIT = 20, 0.05
 
 
 def _remove_older(paths, cutoff: float) -> None:
@@ -254,9 +256,16 @@ class Relay:
                     return "refused:app_exited"
                 if not self._plugin_enabled():
                     return "refused:disabled"
+                model = request.get("model")
+                if model is not None and not self.protocol.valid_model_id(model):
+                    return "refused:model"
+                argv = [*self.command, "send-message", "--as-user"]
+                if model is not None:
+                    argv.append(f"--model={model}")
+                argv.extend([request["conversation_id"], request["text"]])
                 try:
                     child = subprocess.Popen(
-                        [*self.command, "send-message", "--as-user", request["conversation_id"], request["text"]],
+                        argv,
                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                         shell=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     )
@@ -274,6 +283,26 @@ class Relay:
             return "timeout"
         return "unanswered" if guard_failed else ("sent" if code == 0 else f"failed:{code}")
 
+    def _out_of_drop(self, working: Path) -> dict:
+        """The request of a file just taken out of the drop, and the file gone. One that something holds for a moment is
+        looked at again: it is not a request of the wrong form, nor one to leave without an answer. A file that stays
+        held after it was read is the clean-up's."""
+        for _look in range(HELD_LOOKS):
+            try:
+                with working.open("rb"):
+                    pass
+                break
+            except PermissionError:
+                time.sleep(HELD_WAIT)
+        request = self.protocol.read_json(working)
+        for _look in range(HELD_LOOKS):
+            try:
+                working.unlink()
+                break
+            except PermissionError:
+                time.sleep(HELD_WAIT)
+        return request
+
     def handle(self, path: Path) -> None:
         request_id = path.stem
         if not self.protocol.REQUEST_ID.fullmatch(request_id) or not path.is_file():
@@ -288,8 +317,7 @@ class Relay:
             # else holds for a moment is still in the drop, and the next look takes it.
             return
         try:
-            request = self.protocol.read_json(working)
-            working.unlink()
+            request = self._out_of_drop(working)
         except FileNotFoundError:
             return
         try:

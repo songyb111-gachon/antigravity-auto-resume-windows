@@ -61,7 +61,7 @@ METHODS = {
     # the pause it and core's own start both stop for (control/codexstart.py).
     "_start_through_route", "_paused",
     "cancel_interruption", "cancel_thread", "clear_history", "describe_settings",
-    "failure_seen_at", "failure_unseen", "get_settings", "get_status", "history",
+    "failure_seen_at", "failure_unseen", "get_settings", "get_status", "history", "history_and_waiting",
     # v0.6.20 (standard J14): whether a sending nobody can confirm is still unseen - amber, not red (control/seen.py).
     "unconfirmed_unseen",
     "launch_ends_with_job",

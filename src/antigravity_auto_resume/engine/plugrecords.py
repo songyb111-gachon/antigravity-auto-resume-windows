@@ -261,7 +261,7 @@ class PlugRecordsMixin:
             return None
         self.log(record["thread_id"], "plug_record_send_started", None)
         return (record["thread_id"], self._record_words(record),
-                self.store.record_guard(record, self.plug, self.clock()))
+                self._guarded_launch(self.store.record_guard(record, self.plug, self.clock())))
 
     def _record_problem(self, record, app):
         """The last look before the one send of a record of the plug's: (move, gate, reason) to tell, or
