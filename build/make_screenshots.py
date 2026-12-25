@@ -280,12 +280,11 @@ def _read_fixture() -> dict:
         with patch.object(control_module.Control, "watcher_running", return_value=True), \
                 patch.object(time, "time", return_value=POPUP_NOW), \
                 patch.dict(os.environ, {"LOCALAPPDATA": str(local.resolve()),
-                                        "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                         "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
                                         "ANTIGRAVITY_AR_STILL_RELAY": "on",
-                                        config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}), \
+                                        "ANTIGRAVITY_HOME": str(workspace / "desktop")}), \
                 _registry_stand_in():
-            os.environ.pop(config.ENV_AGY_EXE, None)
+            no_agy_of_this_pc(os.environ, workspace)
             pending = surface.list_pending(source=AntigravitySource(workspace / "desktop"))
             status = mcpserver.Server(surface, io.StringIO(), io.StringIO())._status()
     return {"pending": pending, "status": status}
@@ -3002,7 +3001,7 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
         # CODEX_HOME - pointed here at the synthetic one, so a capture can never show,
         # or even open, the user's. It finds the Codex engine the compatibility report is
         # bound to under LOCALAPPDATA, pointed at the scratch installation's own for the
-        # same reason; and the product's own overrides are unset, as for the envelope.
+        # same reason; and the product's own overrides are pinned, as for the envelope.
         # The window is told the moment these records were seeded at, and reads it instead of its
         # own clock (Soft.StillNow). Every page is then photographed at one moment rather than at
         # whatever second its capture began, so a countdown reads the same on the Overview and on
@@ -3022,8 +3021,8 @@ def render_window(targets: dict, theme: str | None = None, design: str | None = 
                            ANTIGRAVITY_AR_STILL_NOW=repr(now), ANTIGRAVITY_AR_STILL_CLOCK=repr(WINDOW_CLOCK),
                            ANTIGRAVITY_AR_STILL_DESKTOP=STILL_DESKTOP, ANTIGRAVITY_AR_STILL_RELAY="on",
                            ANTIGRAVITY_AR_STILL_HOST="outside")
-        for override in (config.ENV_HOME, config.ENV_AGY_EXE):
-            environment.pop(override, None)
+        environment.pop(config.ENV_HOME, None)
+        no_agy_of_this_pc(environment, workspace)
         holder = subprocess.Popen(
             [str(home / "runtime" / "python.exe"), "-c", HOLD_MUTEX,
              str(home / "app" / "src"), str(home), word],
@@ -3282,8 +3281,9 @@ def shown_path(path) -> str:
 #   for any scratch installation, "nothing registered", from a stand-in that refuses every
 #   write; CODEX_HOME points at the synthetic home and LOCALAPPDATA at the scratch
 #   installation's own, where the stand-in Codex engine is, so the engine the report
-#   describes is found - and no other; the product's own overrides (ANTIGRAVITY_AUTO_RESUME_HOME,
-#   ANTIGRAVITY_AUTO_RESUME_AGY_EXE) are unset. The report itself reaches the window as the
+#   describes is found - and no other; the product's own ANTIGRAVITY_AUTO_RESUME_HOME is unset, and
+#   its ANTIGRAVITY_AUTO_RESUME_AGY_EXE names a file that is not there (`no_agy_of_this_pc`), so an
+#   agy on this PC's PATH is never found. The report itself reaches the window as the
 #   reader's view, which carries no path: the digest of the engine's path and the engine's
 #   size and time bind the report on disk and are never part of an answer.
 #
@@ -3302,6 +3302,15 @@ STILL_DESKTOP = "2.38.0"
 # page's Preview - which is built from the first two answers, see `preview_request`.
 WINDOW_READS = (("strings", None), ("describe", None), ("settings", None), ("status", None),
                 ("dashboard", None), ("statistics", {"days": 7}), ("compatibility", None), ("plugin-copy", None))
+
+
+def no_agy_of_this_pc(environment, workspace: Path) -> None:
+    """Points the product's agy at a file that is not in `workspace`, which is looked at alone (quota.agy_path).
+
+    Unset, the product looks along PATH, and `agy` puts itself there when it is installed: pictures made on a PC
+    that has it said "agy: found" where CI's inputs said "not found" (2026-12-25), and a window being photographed
+    could have run the person's own agy."""
+    environment[config.ENV_AGY_EXE] = str(Path(workspace) / "absent-agy.exe")
 
 
 def preview_request(schema: list, stored: dict):
@@ -3517,10 +3526,9 @@ def pinned_installation(workspace: Path, *, watching: bool = True, engine: bool 
                                                     "ANTIGRAVITY_HOME": str(workspace / "desktop"),
                                                     "ANTIGRAVITY_AR_STILL_DESKTOP": STILL_DESKTOP,
                                                     "ANTIGRAVITY_AR_STILL_RELAY": "on",
-                                                    "LOCALAPPDATA": str(local.resolve()),
-                                                    config.ENV_AGY_EXE: str(workspace / "absent-agy.exe")}))
-        for override in (config.ENV_HOME, config.ENV_AGY_EXE):
-            os.environ.pop(override, None)
+                                                    "LOCALAPPDATA": str(local.resolve())}))
+        os.environ.pop(config.ENV_HOME, None)
+        no_agy_of_this_pc(os.environ, workspace)
         stack.enter_context(_registry_stand_in())
         # v0.6.17: where the watcher and the bridge run (win/kernel.host_app) is read from the live process table - inside
         # Claude desktop or the Codex app where the pictures are drawn from one: pinned as an installation started from
