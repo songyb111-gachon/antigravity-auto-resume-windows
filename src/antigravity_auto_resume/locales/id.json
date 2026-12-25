@@ -739,7 +739,7 @@
   "msg.needs_you_auth": "Masuk lagi ke Antigravity, lalu minta percakapan untuk melanjutkan.",
   "msg.needs_you_failure": "Antigravity berhenti mencoba. Periksa dan minta lagi saat siap.",
   "msg.needs_you_invalid": "Percakapan terlalu panjang? Mulai yang baru di Antigravity.",
-  "msg.needs_you_policy": "Periksa kredit atau batas pengeluaran; tidak ada yang dicoba lagi.",
+  "msg.needs_you_policy": "Periksa kredit atau batas pengeluaran; tidak dicoba lagi.",
   "msg.needs_you_stalled": "Tidak ada yang baru di giliran ini selama {minutes} menit. Periksa di Antigravity.",
   "msg.needs_you_stalled_label": "Tidak bergerak",
   "msg.no_pending": "Tidak ada tugas yang menunggu untuk dilanjutkan.",

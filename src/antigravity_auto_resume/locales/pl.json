@@ -737,7 +737,7 @@
   "msg.near_limit_not_stopped_body": "Antigravity Auto Resume wstrzymuje swoje kontynuacje do odnowienia okna. Zatrzymaj turę w Antigravity, jeśli ma się zatrzymać teraz.",
   "msg.near_limit_press_resume_body": "Tura w Antigravity została zatrzymana blisko limitu. Otwórz rozmowę w Antigravity i naciśnij „Wznów”, aby kontynuować.",
   "msg.needs_you_auth": "Zaloguj się ponownie do Antigravity i poproś rozmowę o kontynuację.",
-  "msg.needs_you_failure": "Antigravity przestał próbować. Zajrzyj tam i poproś ponownie, gdy wszystko będzie gotowe.",
+  "msg.needs_you_failure": "Antigravity przestał próbować. Zajrzyj tam i poproś ponownie, gdy zechcesz.",
   "msg.needs_you_invalid": "Rozmowa za długa? Zacznij nową w Antigravity.",
   "msg.needs_you_policy": "Sprawdź kredyty lub limit wydatków; nic nie jest ponawiane.",
   "msg.needs_you_stalled": "W tej turze nic nowego od {minutes} min. Zajrzyj do Antigravity.",

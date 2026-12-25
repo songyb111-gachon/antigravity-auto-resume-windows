@@ -739,7 +739,7 @@
   "msg.needs_you_auth": "Antigravity'de yeniden oturum açın, sonra devam etmesini isteyin.",
   "msg.needs_you_failure": "Antigravity vazgeçti. Göz atın ve hazır olduğunuzda yeniden isteyin.",
   "msg.needs_you_invalid": "Sohbet çok mu uzun? Antigravity'de yenisini başlatın.",
-  "msg.needs_you_policy": "Kredilerinizi veya harcama sınırınızı kontrol edin; hiçbir şey yeniden denenmez.",
+  "msg.needs_you_policy": "Kredileri veya harcama sınırını kontrol edin; yeniden denenmez.",
   "msg.needs_you_stalled": "Bu turda {minutes} dakikadır yeni bir şey yok. Antigravity'de göz atın.",
   "msg.needs_you_stalled_label": "İlerlemiyor",
   "msg.no_pending": "Sürdürülmeyi bekleyen görev yok.",

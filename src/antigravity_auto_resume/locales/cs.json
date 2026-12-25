@@ -737,7 +737,7 @@
   "msg.near_limit_not_stopped_body": "Antigravity Auto Resume zadrží svá vlastní pokračování, dokud se okno neobnoví. Pokud chcete, aby se kolo zastavilo hned, zastavte ho v Antigravity.",
   "msg.near_limit_press_resume_body": "Kolo v Antigravity bylo zastaveno poblíž limitu. Otevřete konverzaci v Antigravity a pokračujte stisknutím „Resume“.",
   "msg.needs_you_auth": "Přihlaste se znovu do Antigravity a vyzvěte konverzaci k pokračování.",
-  "msg.needs_you_failure": "Antigravity přestalo zkoušet. Podívejte se na to a až budete připraveni, požádejte znovu.",
+  "msg.needs_you_failure": "Antigravity přestalo zkoušet. Podívejte se na to a až budete chtít, požádejte znovu.",
   "msg.needs_you_invalid": "Konverzace je příliš dlouhá? Začněte novou v Antigravity.",
   "msg.needs_you_policy": "Zkontrolujte kredity nebo limit útraty; nic se neopakuje.",
   "msg.needs_you_stalled": "V tomto kole nic nového už {minutes} min. Podívejte se na to v Antigravity.",

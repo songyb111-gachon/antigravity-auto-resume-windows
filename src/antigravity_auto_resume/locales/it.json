@@ -739,7 +739,7 @@
   "msg.needs_you_auth": "Accedi di nuovo a Antigravity, poi chiedi di continuare.",
   "msg.needs_you_failure": "Antigravity ha smesso di provare. Controlla e chiedi di nuovo quando vuoi.",
   "msg.needs_you_invalid": "Conversazione troppo lunga? Avviane una nuova in Antigravity.",
-  "msg.needs_you_policy": "Controlla i crediti o il limite di spesa; non viene ritentato nulla.",
+  "msg.needs_you_policy": "Controlla i crediti o il limite di spesa; nulla viene ritentato.",
   "msg.needs_you_stalled": "Niente di nuovo in questo turno da {minutes} minuti. Controlla in Antigravity.",
   "msg.needs_you_stalled_label": "Fermo",
   "msg.no_pending": "Nessuna attività è in attesa di essere ripresa.",
