@@ -34,35 +34,35 @@
     "gui/app.manifest": "9e87b03771d5dc24716058c6e96ca44604561f90ef635f0383c5d7d16a46a72f",
     "assets/antigravity-auto-resume.ico": "7475ca49981411a8ceb211f1c11bde14ec3b6856dda72922922b6fd8fcae6fd0",
     "build/capture_window.ps1": "d1bf330f2fa0b12d482c68bb195459c2ff73cbd2c8de2da5ad88bacf37174ee3",
-    "build/motion_window.py": "a4e58a1b249b6f4521fb400256b607a8651c3dc61640abf59e26fee3971eaeeb",
+    "build/motion_window.py": "53408c4c0282bfdeb98141180e3a30235153b857b5db7d575cbb721e0a907cf5",
     "build/make_gui.ps1": "881ece36ee1b04f3db722a2e5fd2329c92754f6694929a7bf3b5b422ab67afdf",
-    "build/make_screenshots.py": "a7ca9b6dc20763a458b868d8a573c4dcab5b005c31db5e8b7a94b7f3957e4748",
-    "<bridge envelope:en>": "e4cf85664ab612a2b201800f63dac45b402707c2fd0c5509aa0959f0c473ea8c",
-    "<panel render:en>": "a2eb7acc0d090b379156701358066307ad70b47c2807b68b24fdae869635c92d",
+    "build/make_screenshots.py": "bedc16a82c1bfdb288221adb3889fe7b199059db1d4ea423f8c1539ef1eef6e4",
+    "<bridge envelope:en>": "ce68e460f9162ae8929749396ef0db0a089c99d0b242b7ff8ddf75c71991c420",
+    "<panel render:en>": "a967c21f69bbbe3d8d0d7b862d1420b21950342ace5d386d138ced125443d4bc",
     "<popup render:en>": "d439d28b810dfd21bd4665d07bf491a7915ce27917bf2e6d5de717516c8109ff",
     "<card render:en>": "c7b593af8b3d449669b1df0e235477bd05448ce4e1c5d7f583a7606e7af0432e",
-    "<bridge envelope:ko>": "fa476a745b717c96ab3fb8d354ce00aa38e2f4a1e383b9e5788ad500e2792220",
-    "<panel render:ko>": "337a4827bdd19a2611a1d3efa672475582851d009f8f59655fed08b3d40b5425",
+    "<bridge envelope:ko>": "d1dc5440a2a3cca83d1397caa6b5c90ada85bc0c662127d25da15a4becb880dc",
+    "<panel render:ko>": "910fd830632f80c6d8fa4696f74f41fa9f68becbace5a26989985499105d5afb",
     "<popup render:ko>": "ae865e1858953f03be0589011a9ad61e5928e81316688299ca43881947757f1c",
     "<card render:ko>": "83fece915b212827c17fa3f8ae1f2a09be014fb41c7538e16e4ed8fe250202ae",
-    "<bridge envelope:ja>": "c736cff49a2f6e6b5bc0295835e05d83d6b0ddb203b81a48be838a2f4fc19c66",
-    "<panel render:ja>": "af658a5eecf52bb555b56886ce42376ad5d1068064fcfa9dc91e1a23473a896f",
+    "<bridge envelope:ja>": "71adcce03009a047ea8b084bb716cc386170a28f942389f6cf95d87884d48578",
+    "<panel render:ja>": "d2b8b861bc2e180e841211f38a2ed109ce240182c7a6bc2271c4d2ca1747dc4d",
     "<popup render:ja>": "d7519eed3427752886d31da14fa75fdcbbc5d4bce81420115719e10a0dc8cca0",
     "<card render:ja>": "75567efccc15e476f110c0ca9dce0228e815714dd6cbd54b125bba71502b0fde",
-    "<bridge envelope:zh-CN>": "c064307e9039b034100719f8fc9485cf1da2fb26d0e9b232821018faa4b1392d",
-    "<panel render:zh-CN>": "2c776a69275493e01d7e95d3944cde45ae3cb04be2b088cce5803693c12952ac",
+    "<bridge envelope:zh-CN>": "95099f4446c073287f51897bee32f2ed9431fcd11a77dd2d6c36f0b5f2ef2042",
+    "<panel render:zh-CN>": "c2493e98435fdeca00c1ab9d9dadd89f85e890bf96022cfece63b4f74a58ad58",
     "<popup render:zh-CN>": "0fbcf451129e4b70ae6669c0cf5778e80b067afa20ed558702334b5c270cb6e6",
     "<card render:zh-CN>": "17b69f199ddde4cee4198767ecf36b02e6087dabfe22157ac3cb0b36480ebb1e",
-    "<bridge envelope:de>": "d2b410fd94d8f7794290d4f7d18587adf798995fe49cdcc213eece93c621418a",
-    "<panel render:de>": "877ea8b47aeadf0d0dfc141b5f130c781b0524bef0440133bf3e6bab027fb4b8",
+    "<bridge envelope:de>": "8d4c360aea5a988289b900370d478d7d914b5ebaf895ec7bc0c7de5cd9fc0d8e",
+    "<panel render:de>": "b8fac84540cf2cc23d1d43acc5f743544d0911fa31e118bcdb01b423b74e9750",
     "<popup render:de>": "3096a5631457c25968ad47f5c6af0479e5363df10d23f6f340f55e4ef53a36e6",
     "<card render:de>": "06bca960ace2df6337996d549161c83cc56f2b49d3a1688e0054ffc93209b71c",
-    "<bridge envelope:en:classic>": "4413f07c5766485f4d63082d917c8c3d5c376f01e66472170b360a27363b2b1c",
-    "<panel render:en:classic>": "ed58ccc6ec8f261221f807a1d263865a1781dab069d20a0bfd0753669ae6e7d9",
+    "<bridge envelope:en:classic>": "7391ab00d473b357df21aadcee97d3fbb1f1a1a98cc1f62bf3e8b8ba9403eff3",
+    "<panel render:en:classic>": "c26ce91a83e39b5a98801177e08c305ac1bd06683cbb2bf4309c9a614ee39089",
     "<popup render:en:classic>": "428e17f98591edb3a7f275db53fdc2523336375a6b86e0cb7de01973238ce17c",
     "<card render:en:classic>": "f6ca439a49b1427b1f21919432720508eb2c8f8265f90279e36cdcb39db5b2f7",
-    "<bridge envelope:en:plain>": "237192fac407ba85a31d8b440cd4e377e2bffb8038a7c33bf2766ffbc2114cbb",
-    "<panel render:en:plain>": "f71392cf959d6a29b6966a0916dd4670310e4279a97238b7256bfbabce91452a",
+    "<bridge envelope:en:plain>": "3c4491d1a541ccaf414dd09e8955dbb3028363fb6e6f0fb7cfe29ff54f7e934e",
+    "<panel render:en:plain>": "1bc9b92ce19eb1f24802c6b20396ccfd734ccf8179e2249370768fafdafc5eb2",
     "<popup render:en:plain>": "1b658e39010b202a5d5354e69e8900d6f160bd8487574d00747eb3109884d84c",
     "<card render:en:plain>": "21bd31c65de81c63ead3d507ce1cf88fdc12b3ea266ee3e18a641443327b7681",
     "<icon motion>": "2d231f520300c21ab0f5a681d821f4116d16e03a7766f9c58431448e8598cb71",
@@ -90,7 +90,7 @@
       "size": "1500x927"
     },
     "assets/screenshot-diagnostics.png": {
-      "sha256": "f9c58fc7e8f0ec4e23d53c353a2720301ad6bdca8bdc4db2a2b277046820f6bc",
+      "sha256": "adc547228035656cb0ae760ebdf405b057139d09cc55cb9d15ad2566a1754e8a",
       "size": "1500x927"
     },
     "assets/screenshot-settings.png": {
@@ -118,7 +118,7 @@
       "size": "1500x927"
     },
     "assets/screenshot-diagnostics-ko.png": {
-      "sha256": "43ad06aa7eaa75023543fa8cfe416221cb377adce481bea25d3b6d2de6ee0878",
+      "sha256": "6985396ddd6ee39476a61f50f8e7e9deca7e1dbd2da3a51c3537d7ab25df44fc",
       "size": "1500x927"
     },
     "assets/screenshot-settings-ko.png": {
@@ -154,7 +154,7 @@
       "size": "1500x927"
     },
     "docs/images/dashboard-diagnostics.png": {
-      "sha256": "f9c58fc7e8f0ec4e23d53c353a2720301ad6bdca8bdc4db2a2b277046820f6bc",
+      "sha256": "adc547228035656cb0ae760ebdf405b057139d09cc55cb9d15ad2566a1754e8a",
       "size": "1500x927"
     },
     "docs/images/settings-window.png": {
@@ -182,7 +182,7 @@
       "size": "1500x927"
     },
     "docs/images/dashboard-diagnostics-ko.png": {
-      "sha256": "43ad06aa7eaa75023543fa8cfe416221cb377adce481bea25d3b6d2de6ee0878",
+      "sha256": "6985396ddd6ee39476a61f50f8e7e9deca7e1dbd2da3a51c3537d7ab25df44fc",
       "size": "1500x927"
     },
     "docs/images/settings-window-ko.png": {
