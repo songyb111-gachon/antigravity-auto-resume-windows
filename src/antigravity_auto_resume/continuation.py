@@ -184,6 +184,13 @@ def fits_command_line(text) -> bool:
 _PROMPT_CONTROLS = frozenset("\t\r\n")
 
 
+def carried(text, marker) -> str:
+    """What the one send carries: the words as they are, a blank line and the marker under them. The relay hands it to
+    Antigravity's helper as an argument, where a dash at the very front would begin an option, so it takes no such text
+    (antigravity/relay.py): words that begin with one, as a list does, get a space before it, and nothing else."""
+    return (" " if text.startswith("-") else "") + text + "\n\n" + marker
+
+
 class PromptError(ValueError):
     """A message of a person's own core will not send (validate_prompt). `code` says why, as a machine
     value: not_text, empty, too_long, control, marker, product_text."""

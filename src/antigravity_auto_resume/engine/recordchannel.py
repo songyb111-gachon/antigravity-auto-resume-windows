@@ -17,6 +17,7 @@ and unproven a day on - never sent again (A6).
 """
 from __future__ import annotations
 
+from ..continuation import carried
 from ..domain import ids
 from ..domain.plug import Alternative, RecordMove
 from ..domain.plughands import RecordPurpose
@@ -115,7 +116,7 @@ class RecordChannelMixin:
         """What the one send carries: the words alone marker-free, else the words, a blank line and the marker."""
         if self._record_client(record) is not None:
             return record["words"]
-        return record["words"] + "\n\n" + record["marker"]
+        return carried(record["words"], record["marker"])
 
     def _record_carrying(self, record) -> dict:
         """What the one send is handed beside the words: the derived client id marker-free, else nothing."""

@@ -75,6 +75,8 @@ What leaves this PC names waiting recoveries as task 1, task 2 and so on, never 
   and nothing was recovered. It now looks at Antigravity's own folders and at the file's name.
 - **A continuation another program holds for a moment is still sent.** On a busy PC a virus scanner could have the
   small file open that hands the continuation to Antigravity; the try was lost, or held as one that may have gone out.
+- **A message that begins with "-" is sent.** A Custom message whose first line was a list item never went: it was
+  refused before it was sent, and tried again each time.
 - **Your quiet hours hold to the minute.** A message whose quiet hours began just before it was sent could still go
   out. They hold on the days the clocks change too.
 - **After a long sleep, what fell due waits for you, and nothing else does**, with *Ask me after a sleep longer than*.

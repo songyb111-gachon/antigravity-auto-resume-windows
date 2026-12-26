@@ -318,7 +318,7 @@ class DispatchMixin:
                 # marker are the claimed row's as read back after the claim (what the pre-send look and the launch
                 # guard judged), not the plug's dict; with no marker (P15) its client id goes instead (delivery.py).
                 words, carrying = ((message, {"client_id": client}) if client is not None
-                                   else (message + "\n\n" + claim["marker"], {}))
+                                   else (_message.carried(message, claim["marker"]), {}))
                 thread, launch_guard = claim["thread_id"], self._guarded_launch(self.store.submission_guard(key))
                 if not self.primary_home:
                     carrying["recovery_claim"] = claim

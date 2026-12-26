@@ -686,6 +686,25 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertEqual(len(backend.sent), 1)
         return sim, store, source, engine, now, parent
 
+    def test_a_custom_message_that_begins_with_a_dash_is_one_the_relay_takes(self):
+        """A list's first line. The relay refuses text an argument's reader could take for an option: the recovery never went."""
+        from antigravity_auto_resume.antigravity import relay
+        sim, store, _src, backend, engine, now, _ = self._make_harness(classifier=_server_classifier, sim_backend=True)
+        engine.policy_values.update(continuation_style="custom", custom_message="- Run the tests\n- Fix what fails")
+        backend.usage_snapshot = {"ai_credits_safe": True, "pools": {
+            pool: {"available": True, "reset_at": None} for pool in (POOL_GEMINI, POOL_CLAUDE_GPT)}}
+        sim.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "model": "gemini-2.5-pro",
+             "content": "work"},
+            {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": _iso(BASE_TIME), "error": "busy"}])
+        engine.tick()
+        now[0] = max(store.all_records()[0]["next_retry_at"], BASE_TIME + 400)
+        engine.tick()
+        (thread, text), = backend.sent
+        self.assertIsNone(relay._payload_problem(thread, text))
+        self.assertEqual(text, " - Run the tests\n- Fix what fails\n\n" + store.all_records()[0]["marker"])
+        self.assertEqual(relay._payload_problem(thread, text[1:]), "refused:text", "what it was before")
+
     def _fail_continuation(self, sim, now, *, progress=True, foreign=False):
         if foreign:
             sim.append_step(CONV_GEMINI, {"type": "USER_INPUT", "created_at": _iso(now[0]),

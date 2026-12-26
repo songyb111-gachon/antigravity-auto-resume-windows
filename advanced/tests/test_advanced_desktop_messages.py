@@ -117,6 +117,16 @@ class QueueAloneTests(MessageCase):
         self.assertEqual((self.prompt(prompt)["state"], self.prompt(prompt)["reason"]), ("done", "delivered"))
         self.assertIsNone(self.prompt(prompt)["words"], "the words go with it")
 
+    def test_one_that_begins_with_a_dash_is_one_the_relay_takes(self):
+        from antigravity_auto_resume.antigravity import relay
+        self.build(CAP, gemini=1.0, claude=1.0)
+        self.idle()
+        self.queue("- Run the tests\n- Fix what fails")
+        self.pass_time(120)
+        (thread, text), = self.backend.sent
+        self.assertIsNone(relay._payload_problem(thread, text))
+        self.assertTrue(text.startswith(" - Run the tests\n- Fix what fails\n\n["), "a space, and nothing else")
+
     def test_after_this_turn_waits_for_the_turns_end_and_then_goes(self):
         self.build(CAP, gemini=1.0, claude=1.0)
         self.idle()
