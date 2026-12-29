@@ -5,7 +5,9 @@ use crate::files::Fault;
 use app_antigravity::errors::{Category, ErrorRow, Pool, classify_error};
 use app_antigravity::listing::LatestStep;
 use app_antigravity::steps::{LatestError, Step, StepTimes, latest_error, step_times};
+use app_antigravity::task::{StepSummary, is_step_queued};
 use app_contract::ids::ConversationId;
+use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
 
@@ -15,6 +17,7 @@ pub const MAX_STEPS: usize = 1_000_000;
 pub const MAX_ERRORS: usize = 1_000;
 const USER: u64 = 14;
 const ERROR: u64 = 17;
+const STEP_QUEUED: u64 = 11;
 
 /// The newest error step.
 #[derive(Debug)]
@@ -149,6 +152,134 @@ impl Conversation {
                 return Err(Fault::TooLarge);
             }
             Ok(out)
+        })
+    }
+
+    /// Count steps with status 11 (QUEUED) not ended by `booted` (`history.count_queued_steps`).
+    pub fn queued_steps(&self, booted: f64, summary_modified: Option<f64>) -> Result<u32, Fault> {
+        self.db.at_once(|connection| {
+            let shape = Shape::of(connection)?;
+            let query = format!(
+                "SELECT {}, {} FROM steps WHERE status = {STEP_QUEUED} LIMIT {}",
+                shape.metadata,
+                shape.payload,
+                MAX_STEPS + 1
+            );
+            let read = || {
+                let mut stmt = connection.prepare(&query)?;
+                let rows = stmt.query_map([], |row| {
+                    let metadata: Option<Vec<u8>> = row.get(0)?;
+                    let payload: Option<Vec<u8>> = row.get(1)?;
+                    Ok((metadata, payload))
+                })?;
+                rows.collect::<Result<Vec<_>, _>>()
+            };
+            let rows = read().map_err(|error: rusqlite::Error| fault(&error))?;
+            if rows.len() > MAX_STEPS {
+                return Err(Fault::TooLarge);
+            }
+            let mut total = 0u32;
+            for (metadata, payload) in rows {
+                let times = step_times(metadata.as_deref(), payload.as_deref());
+                if is_step_queued(&times, summary_modified, booted) {
+                    total = total.checked_add(1).ok_or(Fault::TooLarge)?;
+                }
+            }
+            Ok(total)
+        })
+    }
+
+    /// Read `steps` metadata rows ordered by `idx` for `message_claim_binding` (`history.read_conversation_steps`).
+    pub fn step_summaries(&self) -> Result<Vec<StepSummary>, Fault> {
+        self.db.at_once(|connection| {
+            let there = columns(connection, "steps")?;
+            let has = |name: &str| there.iter().any(|one| one == name);
+            if ![
+                "idx",
+                "step_type",
+                "status",
+                "has_subtrajectory",
+                "error_details",
+            ]
+            .into_iter()
+            .all(has)
+            {
+                return Err(Fault::OtherShape);
+            }
+            let query = format!(
+                "SELECT {}, {}, {}, has_subtrajectory, length(error_details) \
+                 FROM steps ORDER BY idx ASC LIMIT {}",
+                bounded("idx"),
+                bounded("step_type"),
+                bounded("status"),
+                MAX_STEPS + 1
+            );
+            let read = || {
+                let mut stmt = connection.prepare(&query)?;
+                let rows = stmt.query_map([], |row| {
+                    let has_sub = match row.get_ref(3)? {
+                        ValueRef::Null => false,
+                        ValueRef::Integer(n) => n != 0,
+                        ValueRef::Real(n) => n != 0.0,
+                        ValueRef::Text(s) => !s.is_empty(),
+                        ValueRef::Blob(b) => !b.is_empty(),
+                    };
+                    let err_bytes = match row.get_ref(4)? {
+                        ValueRef::Null => Some(0u64),
+                        ValueRef::Integer(n) => u64::try_from(n).ok(),
+                        _ => None,
+                    };
+                    Ok((
+                        value(row, 0)?,
+                        value(row, 1)?,
+                        value(row, 2)?,
+                        has_sub,
+                        err_bytes,
+                    ))
+                })?;
+                rows.collect::<Result<Vec<_>, _>>()
+            };
+            let rows = read().map_err(|error: rusqlite::Error| fault(&error))?;
+            if rows.len() > MAX_STEPS {
+                return Err(Fault::TooLarge);
+            }
+            rows.into_iter()
+                .map(|(idx, step_type, status, has_subtrajectory, error_details_bytes)| {
+                    Some(StepSummary {
+                        idx: idx.as_i64()?,
+                        step_type: step_type.as_i64()?,
+                        status,
+                        has_subtrajectory,
+                        error_details_bytes: error_details_bytes?,
+                    })
+                })
+                .collect::<Option<Vec<_>>>()
+                .ok_or(Fault::Malformed)
+        })
+    }
+
+    /// Newest type-17 error step whose preceding user step is `user_index` (`CliSource.turn_observation`).
+    /// Returns `Ok(None)` when no error step matches; `Ok(Some(stop_epoch))` when one matches.
+    pub fn error_stop_for_user(&self, user_index: u64) -> Result<Option<Option<f64>>, Fault> {
+        let user_i64 = i64::try_from(user_index).map_err(|_| Fault::Malformed)?;
+        self.db.at_once(|connection| {
+            let shape = Shape::of(connection)?;
+            let query = format!(
+                "SELECT {}, {} FROM steps AS err \
+                 WHERE step_type = {ERROR} \
+                 AND (SELECT MAX(idx) FROM steps WHERE step_type = {USER} AND idx < err.idx) = ?1 \
+                 ORDER BY idx DESC LIMIT 1",
+                shape.metadata, shape.payload
+            );
+            let found = connection
+                .query_row(&query, [user_i64], |row| {
+                    let metadata: Option<Vec<u8>> = row.get(0)?;
+                    let payload: Option<Vec<u8>> = row.get(1)?;
+                    Ok(step_times(metadata.as_deref(), payload.as_deref()).stop_epoch())
+                })
+                .optional()
+                .map_err(|error| fault(&error))?;
+            Ok(found)
         })
     }
 }

@@ -172,8 +172,8 @@ fn usage() {
     let p = fake(root);
     let mut at = NOW;
     for mode in [
-        "normal", "child", "login", "credits", "exit", "bom", "cp949", "both", "endless", "errors",
-        "slow", "empty",
+        "normal", "notice", "child", "login", "credits", "exit", "bom", "cp949", "both", "endless",
+        "errors", "slow", "empty",
     ] {
         fs::write(root.join("mode"), mode).unwrap();
         // An answer may take long on a busy PC; only the ones that never end are cut short.
@@ -183,7 +183,7 @@ fn usage() {
         };
         let r = p.ask(time(at), limit);
         let expected = match mode {
-            "normal" | "child" => Some(true),
+            "normal" | "notice" | "child" => Some(true),
             "empty" => Some(false),
             _ => None,
         };
@@ -196,6 +196,9 @@ fn usage() {
         if mode == "slow" {
             assert_eq!(r.pools().gemini.reason, QuotaReason::AgyTimeout)
         }
+        if mode == "credits" {
+            assert_eq!(r.pools().gemini.reason, QuotaReason::AgyFailed)
+        }
         if mode == "exit" {
             assert_eq!(
                 p.ask(time(at + 299.), Duration::from_secs(1))
@@ -207,7 +210,7 @@ fn usage() {
         }
         at += 300.;
     }
-    assert_eq!(fs::read(root.join("calls")).unwrap().len(), 12);
+    assert_eq!(fs::read(root.join("calls")).unwrap().len(), 13);
     assert!(!root.join("survived").exists())
 }
 #[test]
@@ -314,6 +317,62 @@ fn kit() {
     };
     let faults = app_contract::kit::run(&world);
     assert!(faults.is_empty(), "{faults:?}")
+}
+
+#[test]
+fn failed_turn_ended_at_uses_error_step_time() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let cli_home = root.join(".gemini/antigravity-cli");
+    let mut talk = Talk::stopped(2);
+    talk.over = json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
+    let ours = format!("Go on. {MARK}");
+    talk.turn(
+        EVENING + 60.0,
+        &ours,
+        Some(app::Error::Limit(app::GEMINI, EVENING + 7200.0)),
+    );
+    // Write talk directly into the CLI store.
+    let summaries = App::writer(cli_home.join("conversation_summaries.db"));
+    let steps_db = App::writer(cli_home.join(format!("conversations/{}.db", talk.id)));
+    steps_db
+        .execute_batch(
+            "CREATE TABLE IF NOT EXISTS steps (idx INTEGER PRIMARY KEY, step_type INTEGER, status INTEGER, has_subtrajectory INTEGER, error_details BLOB, step_payload BLOB, metadata BLOB)",
+        )
+        .unwrap();
+    a.put_steps(&steps_db, &talk.steps);
+    let logs = cli_home
+        .join("brain")
+        .join(talk.id.as_str())
+        .join(".system_generated/logs");
+    fs::create_dir_all(&logs).unwrap();
+    let lines: String = talk
+        .steps
+        .iter()
+        .filter_map(app::Entry::line)
+        .map(|l| format!("{l}\n"))
+        .collect();
+    fs::write(logs.join("transcript_full.jsonl"), lines).unwrap();
+    a.put_summary(&summaries, &talk);
+    fs::write(cli_home.join(format!("presence/{}.lock", talk.id)), []).unwrap();
+
+    let p = fake(root);
+    let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+    let conv = Conversation::new(cli.scope().clone(), talk.id.clone()).unwrap();
+    let turn = TurnId::read(P, app::event(&talk.id, talk.steps[4].index).as_str());
+    let hist = cli
+        .history(&HistoryRequest {
+            proof: None,
+            conversation: conv,
+            after: app::anchor(&talk.id, 3),
+            outcome_of: turn,
+        })
+        .unwrap();
+    // Error step 5 was written at EVENING + 62.0 (user step 4 was at EVENING + 60.0).
+    assert!(hist.outcome.holds(|end| {
+        end.outcome == TurnOutcome::Failed
+            && end.ended_at.holds(|at| *at == time(EVENING + 62.0))
+    }));
 }
 
 #[path = "cases/crash.rs"]

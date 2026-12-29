@@ -85,6 +85,7 @@ pub(crate) fn failure(
     occurrence: Occurrence,
     said: &Classification,
     started_at: Option<f64>,
+    progress: Option<bool>,
 ) -> Option<Failure> {
     Some(Failure {
         occurrence,
@@ -96,7 +97,7 @@ pub(crate) fn failure(
         window: Answer::of(None, "window_not_said"),
         blocked_pool: pool(said.blocked_pool),
         conversation_pool: pool(said.conversation_pool),
-        progress: Answer::of(None, "not_in_the_part"),
+        progress: Answer::of(progress, "progress_unknown"),
         uncertain: said.uncertain == Some(true),
         started_at: Answer::of(time(started_at), "not_said"),
         usage_then: Answer::of(None, "not_written_by_the_app"),

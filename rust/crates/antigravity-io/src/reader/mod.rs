@@ -7,23 +7,30 @@ use crate::clock::Clock;
 use crate::data::Home;
 use crate::data::picture::{Need, Picture};
 use crate::data::summaries::{Summaries, Summary};
-use crate::files::Fault;
+use crate::data::transcript;
+use crate::files::{self, Fault, Sharing};
 use crate::home;
 use crate::relay::Folders;
 use crate::relay::worker::{Asked, Standing};
 use app_antigravity::listing::{self, labels};
-use app_antigravity::relay::document::{Identity, RelayStatus};
+use app_antigravity::relay::MAX_RECORD;
+use app_antigravity::relay::document::{BeatFile, Identity, RelayStatus, relay_status};
 use app_antigravity::relay::name::HomeKind;
+use app_antigravity::task::row_project_key;
 use app_contract::error::{Answer, FaultKind, Found, Read, ReadFault};
 use app_contract::evidence::{
     Check, Conversation, History, Instance, Listing, Look, Probe, Scope, Seen,
 };
-use app_contract::ids::{ConversationId, EvidenceId, KindId, RouteId, SafeLabel, Time};
+use app_contract::ids::{ConversationId, EvidenceId, KindId, ProjectKey, RouteId, SafeLabel, Time};
 use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
+use std::path::PathBuf;
 
+mod activity;
+mod binding;
 mod check;
 mod history;
 mod stop;
+pub use binding::MessageClaimBinding;
 pub use stop::look;
 pub mod words;
 use words::{PERSONS, PRODUCT, SUBAGENTS, told, word};
@@ -37,6 +44,10 @@ pub struct Desktop<'a> {
     home: Home,
     /// The relay's folders. Without them nobody can say who holds a conversation.
     relay: Option<Folders>,
+    /// Read-only path to the relay folder for activity counts and read-only status checks.
+    relay_root: Option<PathBuf>,
+    /// Optional process creation times (Windows 100ns ticks since 1601) for Desktop process detection.
+    desktop_processes: Option<&'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync)>,
     /// Whether this edition also answers for `agy`'s conversations. The desktop lists each of them, without a history.
     cli_engine: bool,
     clock: &'a dyn Clock,
@@ -47,12 +58,27 @@ impl<'a> Desktop<'a> {
             scope,
             home,
             relay: None,
+            relay_root: None,
+            desktop_processes: None,
             cli_engine: false,
             clock,
         }
     }
     pub fn with_relay(mut self, relay: Folders) -> Self {
         self.relay = Some(relay);
+        self
+    }
+    /// Supply the relay root path read-only (creates no folders), for `ActivityReader::activity`.
+    pub fn with_relay_root(mut self, root: impl Into<PathBuf>) -> Self {
+        self.relay_root = Some(root.into());
+        self
+    }
+    /// Supply Desktop process creation times (100ns since 1601) for `ActivityReader::activity`.
+    pub fn with_desktop_processes(
+        mut self,
+        processes: &'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync),
+    ) -> Self {
+        self.desktop_processes = Some(processes);
         self
     }
     pub fn beside_cli_engine(mut self) -> Self {
@@ -68,8 +94,22 @@ impl<'a> Desktop<'a> {
         self.relay_status().and_then(|status| status.identity())
     }
     pub fn relay_status(&self) -> Option<RelayStatus> {
-        let relay = self.relay.as_ref()?;
-        Some(relay.status(|| self.clock.wall()))
+        if let Some(relay) = self.relay.as_ref() {
+            return Some(relay.status(|| self.clock.wall()));
+        }
+        let root = self.relay_root.as_deref()?;
+        let read = match std::fs::symlink_metadata(root) {
+            Err(error) if Fault::of(&error) == Fault::NotFound => Err(Fault::NotFound),
+            Err(error) => Err(Fault::of(&error)),
+            Ok(meta) if files::is_link(&meta) || !meta.is_dir() => Err(Fault::NotPlain),
+            Ok(_) => files::read(&root.join("heartbeat.json"), MAX_RECORD, Sharing::Everyone),
+        };
+        let file = match &read {
+            Ok(raw) => BeatFile::Read(raw),
+            Err(Fault::NotFound) => BeatFile::Missing,
+            Err(_) => BeatFile::Unreadable,
+        };
+        Some(relay_status(file, self.clock.wall()))
     }
     fn now(&self) -> Read<Time> {
         Time::new(self.clock.wall()).ok_or(ReadFault::new(FaultKind::Undetermined, "clock_not_set"))
@@ -171,8 +211,7 @@ impl Reader for Desktop<'_> {
             let killed = row.and_then(|row| row.killed);
             items.push(Listing {
                 conversation: self.conversation(&one.id)?,
-                // The key of a project is made by the core from a folder. The part gives the folder's name alone.
-                project: None,
+                project: row_project_key(row).as_deref().and_then(ProjectKey::read),
                 label: labels(row).name.as_deref().and_then(SafeLabel::read),
                 kind: kind(one),
                 eligible: Answer::every([
@@ -200,14 +239,14 @@ impl Reader for Desktop<'_> {
         let (all, whole) = summaries.all().map_err(told)?;
         let mut items = Vec::new();
         for one in &all {
-            let picture = self.look(&summaries, &one.id, Need::ForAStop);
             let elsewhere = one.row.as_ref().is_some_and(|row| {
-                let there = !matches!(picture.steps, Ok(None));
+                let there = transcript::is_present(&self.home, &one.id);
                 listing::is_counted_elsewhere(row, self.cli_engine, there)
             });
             if elsewhere {
                 continue;
             }
+            let picture = self.look(&summaries, &one.id, Need::ForAStop);
             let conversation = self.conversation(&one.id)?;
             let look = match &one.row {
                 Some(_) => stop::look(&conversation, &picture, since, now),
