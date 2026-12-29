@@ -111,6 +111,11 @@ fn play() -> Option<()> {
         return Some(());
     }
     if args == ["--version"] {
+        let _ = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(root.join("version-calls"))
+            .and_then(|mut f| f.write_all(b"v"));
         println!(
             "{}",
             if mode == "old" {

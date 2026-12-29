@@ -44,14 +44,16 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+pub use usage::LiveQuota;
 use words::*;
 
 fn no(why: &'static str) -> ReadFault {
     ReadFault::new(FaultKind::Undetermined, why)
 }
 
-/// Whether anybody holds a lock file open; `None` where that cannot be told.
-pub type LockProbe<'a> = dyn Fn(&Path) -> Option<bool> + 'a;
+/// Test-only lock-holder probe hook; production code always uses Restart Manager (`rm::is_held`).
+#[doc(hidden)]
+pub type TestLockProbe<'a> = dyn Fn(&Path) -> Option<bool> + 'a;
 
 pub struct Cli<'a> {
     program: &'a Program,
@@ -59,13 +61,12 @@ pub struct Cli<'a> {
     home: Home,
     desktop: Home,
     scope: Scope,
-    version: Option<gate::Version>,
     /// Run ceiling in hours (1..=12, default 1). Passed to `--print-timeout` and the follower.
     hours: u8,
     /// Caller checks the signed-in account, reservation and consent again on every guard.
     guard: &'a dyn Fn(&Occurrence) -> bool,
-    /// Optional lock-holder probe (`CliBackend(..., inventory=resource_users)`). `None` uses Restart Manager.
-    inventory: Option<&'a LockProbe<'a>>,
+    /// Test-only lock-holder override (`None` always uses Restart Manager).
+    inventory: Option<&'a TestLockProbe<'a>>,
     pending: RefCell<Option<send::Pending>>,
     outcomes: RefCell<BTreeMap<u64, app_antigravity::cli::run::RunAnswer>>,
     runs: Arc<run::Tracker>,
@@ -109,7 +110,7 @@ fn present(path: &Path) -> store::HistoryFile {
 pub(crate) fn lock_with(
     home: &Home,
     id: &ConversationId,
-    inventory: Option<&LockProbe<'_>>,
+    inventory: Option<&TestLockProbe<'_>>,
 ) -> store::LockFile {
     use store::LockFile::*;
     let path = home.root().join(format!("presence/{id}.lock"));
@@ -161,13 +162,13 @@ impl<'a> Cli<'a> {
             surface: SurfaceId::lit("cli"),
             root: names.root(&key).ok_or(no("bad_root"))?,
         };
+        let _ = program.version();
         Ok(Self {
             program,
             clock,
             home,
             desktop,
             scope,
-            version: program.version(),
             hours: 1,
             guard,
             inventory: None,
@@ -176,11 +177,18 @@ impl<'a> Cli<'a> {
             runs: run::Tracker::new(),
         })
     }
-    /// Override the presence-lock holder query (`CliBackend(..., inventory=resource_users)`).
-    /// By default Restart Manager (`rm::is_held`) is queried without opening the file.
-    pub fn with_inventory(mut self, probe: &'a LockProbe<'a>) -> Self {
+    /// Test-only seam to replace Restart Manager when running at Low integrity in a sandbox.
+    #[doc(hidden)]
+    pub fn with_test_inventory(mut self, probe: &'a TestLockProbe<'a>) -> Self {
         self.inventory = Some(probe);
         self
+    }
+    /// Cached live quota reading kept for 300 seconds (`CliBackend.live_quota`).
+    /// Passing `refresh = false` never starts `agy`; a clock that went backwards makes it old.
+    pub fn live_quota(&self, longest: Option<f64>, refresh: bool) -> Option<LiveQuota> {
+        let at = self.now().ok()?;
+        self.program
+            .live_quota(at, longest, refresh, std::time::Duration::from_secs(30))
     }
     pub(crate) fn lock(&self, id: &ConversationId) -> store::LockFile {
         lock_with(&self.home, id, self.inventory)
@@ -305,7 +313,7 @@ impl Reader for Cli<'_> {
         p.evidence = vec![(
             EvidenceId::lit("agy"),
             Answer::of(
-                self.version.map(|v| v >= gate::MIN_VERSION),
+                self.program.version().map(|v| v >= gate::MIN_VERSION),
                 "version_unknown",
             ),
         )];

@@ -11,7 +11,6 @@ use attempt::{Attempt, Empty};
 use serde_json::json;
 use std::{
     fs::File,
-    io::{Read as _, Write as _},
     sync::atomic::{AtomicBool, Ordering},
     thread,
     time::{Duration, Instant},
@@ -26,6 +25,7 @@ pub(super) struct Pending {
     stop: Occurrence,
     target: gate::Target,
     claim: gate::Claim,
+    identity: process::Identity,
     chosen: Option<Chosen>,
     hours: u8,
     reading: Reading,
@@ -72,7 +72,8 @@ impl Cli<'_> {
         stop: &Occurrence,
         marker: &str,
         chosen: Option<&Chosen>,
-    ) -> Option<(gate::Target, Pool, Check)> {
+        expected: Option<process::Identity>,
+    ) -> Option<(gate::Target, Pool, Check, process::Identity)> {
         let c = stop.conversation();
         let id = c.id();
         let req = CheckRequest {
@@ -134,21 +135,27 @@ impl Cli<'_> {
         }
         let folder = home::resolved(&folder).ok()?;
         let target = gate::Target::new(true, Some(&model), folder.to_str())?;
+        let current_id = self.program.checked_identity();
+        let same = match (current_id, expected) {
+            (Some(cur), Some(exp)) => Some(cur == exp),
+            (Some(_), None) => Some(true),
+            (None, _) => Some(false),
+        };
         let facts = gate::Facts {
             conversation: id.as_str(),
             live_run: self.has_live_run(),
-            same_engine: Some(gate::engine_state(true, self.version) == gate::EngineState::Checked),
+            same_engine: same,
             desktop_history: Some(self.collision(id)),
             listed: Some(true),
             holder: store::holder(id.as_str(), self.lock(id)),
             idle: Some(summary.is_idle()),
-            credits_safe: gate::credits_safe(None, self.version),
+            credits_safe: gate::credits_safe(None, current_id.map(|id| id.version)),
             target: Some(&target),
         };
         if gate::hold(&facts).is_some() {
             return None;
         }
-        Some((target, pool, check))
+        Some((target, pool, check, current_id?))
     }
     fn in_time(&self, until: Instant, steady_until: Duration) -> bool {
         Instant::now() < until && self.clock.steady() < steady_until
@@ -195,15 +202,18 @@ impl Cli<'_> {
         }
         let lock = process::exclusive(&self.program.state.join("run.guard"))?;
         let marker = marker.as_str();
-        let (target, pool, _) = self.target(stop, marker, chosen.as_ref())?;
+        let (target, pool, _, identity) = self.target(stop, marker, chosen.as_ref(), None)?;
         let at = self.now().ok()?;
         if chosen.is_some() && (stop.stopped_at().holds(|s| at < *s) || at < stop.identity_at()) {
             return None;
         }
-        // Take the live usage reading BEFORE starting the 45-second launch clock.
+        // Always ask `agy` anew on the send path, BEFORE starting the 45-second launch clock.
         let (reading_seq, reading) = self.program.ask_tracked(at, Duration::from_secs(30));
         if !self.allows_choice(chosen.as_ref(), pool, &reading, at)
-            || self.target(stop, marker, chosen.as_ref())?.0 != target
+            || self
+                .target(stop, marker, chosen.as_ref(), Some(identity))?
+                .0
+                != target
         {
             return None;
         }
@@ -237,26 +247,8 @@ impl Cli<'_> {
         let hours = self.hours;
         let planned = build_plan(stop, marker, &claim, &target, hours, chosen.as_ref())?;
         let settings = self.program.state.join(format!("{id:x}.json"));
-        let document = gate::settings_document().to_string();
-        let mut file = File::create_new(&settings).ok()?;
-        file.write_all(document.as_bytes()).ok()?;
-        file.sync_all().ok()?;
-        drop(file);
-        let mut file = OpenOptions::new()
-            .read(true)
-            .share_mode(1)
-            .open(&settings)
-            .ok()?;
-        let mut saved = String::new();
-        std::io::Read::by_ref(&mut file)
-            .take(1024)
-            .read_to_string(&mut saved)
-            .ok()?;
-        if !plain(&settings)
-            || saved != document
-            || !self.in_time(until, steady_until)
-            || !(self.guard)(stop)
-        {
+        let file = attempt::write_settings(&settings)?;
+        if !self.in_time(until, steady_until) || !(self.guard)(stop) {
             return None;
         }
         let attempt = Attempt::begin(self.program, stop, marker)?;
@@ -271,6 +263,7 @@ impl Cli<'_> {
             let (tree, line) = self
                 .program
                 .launch(
+                    identity,
                     &planned,
                     settings.to_str().ok_or(Empty::Start)?,
                     until,
@@ -286,8 +279,8 @@ impl Cli<'_> {
                 .map_err(|_| Empty::Start)?
                 .matches(Some(&init))
                 .map_err(|_| Empty::Init)?;
-            let (again, _, _) = self
-                .target(stop, marker, chosen.as_ref())
+            let (again, _, _, _) = self
+                .target(stop, marker, chosen.as_ref(), Some(identity))
                 .ok_or(Empty::Recheck)?;
             let (read_at, latest) = self.current_reading(at, reading_seq, &reading);
             matched
@@ -313,6 +306,7 @@ impl Cli<'_> {
                 stop: stop.clone(),
                 target,
                 claim,
+                identity,
                 chosen,
                 hours,
                 reading,
@@ -376,7 +370,12 @@ impl Cli<'_> {
             let (read_at, reading) = self.current_reading(p.at, p.reading_seq, &p.reading);
             let quota =
                 self.allows_choice(p.chosen.as_ref(), p.claim.blocked_pool, &reading, read_at);
-            let (target, _, check) = self.target(&p.stop, &p.claim.marker, p.chosen.as_ref())?;
+            let (target, _, check, _) = self.target(
+                &p.stop,
+                &p.claim.marker,
+                p.chosen.as_ref(),
+                Some(p.identity),
+            )?;
             let started_at = self.now().ok()?;
             if prepared.timing(&check, started_at) != Timing::Act {
                 return None;
