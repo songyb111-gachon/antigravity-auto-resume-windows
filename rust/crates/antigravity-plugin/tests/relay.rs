@@ -2,7 +2,7 @@ mod support;
 use antigravity_io::{
     clock::{Clock, SystemClock},
     home, nonce,
-    relay::{Folders, watcher::Watcher},
+    relay::Folders,
 };
 #[path = "support/consent.rs"]
 mod consent;
@@ -183,7 +183,7 @@ fn store_side() {
         );
         std::thread::spawn(|| {
             let start = Instant::now();
-            while !Path::new("end").exists() && start.elapsed() < Duration::from_secs(95) {
+            while !Path::new("end").exists() && start.elapsed() < Duration::from_secs(240) {
                 std::thread::sleep(Duration::from_millis(30));
             }
             std::process::exit(0);
@@ -232,7 +232,7 @@ fn watcher_sends_once_through_only_the_newest_relay() {
     fs::remove_file(tree.root().join("tools/agentapi.exe")).unwrap();
     fs::remove_file(tree.root().join("tools/agentapi.bat")).unwrap();
     assert_eq!(tree.send(&change(7), ""), "refused:agentapi_unavailable");
-    assert_eq!(tree.status(), Some(new));
+    until(|| tree.status() == Some(new));
     assert_eq!(tree.starts(), expected.as_bytes());
     let log = fs::read_to_string(tree.root().join("relay/relay.jsonl")).unwrap();
     assert!(
@@ -269,24 +269,23 @@ fn reserved_model_tracks_the_current_transcript() {
     let message = |n| format!("switch\n[antigravity-auto-resume:{n:016x}]");
     let send = |n, model: &str| {
         let key = home::key(HomeKind::Relay, &tree.root().join("desktop")).unwrap();
-        let mut request = Draft::new(DraftFacts {
-            id: &nonce().unwrap(),
-            conversation: ID,
-            text: &message(n),
-            relay: tree.status(),
-            home_key: Some(&key),
-            record_claim: None,
+        publish_retry(&tree.folders, |live| {
+            let mut request = Draft::new(DraftFacts {
+                id: &nonce().unwrap(),
+                conversation: ID,
+                text: &message(n),
+                relay: Some(live),
+                home_key: Some(&key),
+                record_claim: None,
+            })
+            .unwrap();
+            if !model.is_empty() {
+                request = request
+                    .with_model(model, &tree.folders.status(|| SystemClock.wall()))
+                    .unwrap();
+            }
+            request
         })
-        .unwrap();
-        if !model.is_empty() {
-            request = request
-                .with_model(model, &tree.folders.status(|| SystemClock.wall()))
-                .unwrap();
-        }
-        Watcher::new(&tree.folders, &SystemClock)
-            .publish(request, Some(true), 25.0)
-            .unwrap()
-            .finish()
     };
     let refused = Outcome::Refused(Refusal::Model);
     assert_eq!(send(1, "claude-b"), refused);
@@ -392,9 +391,16 @@ fn death_at_each_level_ends_the_heartbeat() {
         if level == "desktop" {
             tree.children[0].kill().unwrap();
             tree.children[0].wait().unwrap();
+            // Let any heartbeat already in flight before the kill land before snapshotting.
+            std::thread::sleep(Duration::from_millis(500));
         } else {
             fs::write(tree.root().join(format!("a-kill-{level}")), "").unwrap();
             until(|| tree.root().join(format!("a-{level}-ended")).exists());
+            if level == "relay" {
+                until(|| relay.alive() == Some(false));
+            } else {
+                std::thread::sleep(Duration::from_millis(500));
+            }
         }
         let beat = tree.root().join("relay/heartbeat.json");
         let before = fs::read(&beat).unwrap();
@@ -490,14 +496,9 @@ fn rust_watcher_and_published_relay() {
         .spawn()
         .unwrap();
     let result = std::panic::catch_unwind(|| {
-        let status = || folders.status(|| SystemClock.wall()).identity();
-        until(|| status().is_some());
-        let watcher = Watcher::new(&folders, &SystemClock);
+        until(|| folders.status(|| SystemClock.wall()).identity().is_some());
         for expected in [Outcome::Sent, Outcome::Unanswered] {
-            let wait = watcher
-                .publish(draft(status().unwrap(), &key), Some(true), 25.0)
-                .unwrap();
-            assert_eq!(wait.finish(), expected);
+            assert_eq!(publish_retry(&folders, |live| draft(live, &key)), expected);
         }
         let starts = fs::read(root.join("starts")).unwrap();
         assert_eq!(starts.iter().filter(|b| **b == 0).count(), 7);

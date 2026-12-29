@@ -33,10 +33,20 @@ impl Kept {
             unseen_after_update: row["unseen_after_update"].as_bool().unwrap_or(false),
         })
     }
-    /// The document to keep.
+    /// The document to keep, with keys in Python's sorted order.
     pub fn document(&self) -> Value {
-        json!({"format": SEEN_FORMAT, "code_version": self.code_version, "last_seen_version": self.last_seen_version,
-               "updated_from": self.updated_from, "unseen_after_update": self.unseen_after_update})
+        json!({
+            "code_version": self.code_version,
+            "format": SEEN_FORMAT,
+            "last_seen_version": self.last_seen_version,
+            "unseen_after_update": self.unseen_after_update,
+            "updated_from": self.updated_from,
+        })
+    }
+    /// Exact bytes written by Python's `write_json_atomic` (`sort_keys=True`, compact separators).
+    pub fn encode(&self) -> Option<Vec<u8>> {
+        let bytes = serde_json::to_vec(&self.document()).ok()?;
+        (bytes.len() <= SEEN_MAX_BYTES).then_some(bytes)
     }
 }
 
@@ -57,6 +67,8 @@ pub struct Look {
     pub restart_after: Option<String>,
     /// What to keep now, where it changed.
     pub keep: Option<Kept>,
+    /// Whether this look transitioned from seen/hidden to telling the user to restart.
+    pub newly_unseen: bool,
 }
 impl RelaySeen {
     /// `kept` is what the last run left, `None` for nothing readable (`RelaySeen.__init__`).
@@ -88,6 +100,7 @@ impl RelaySeen {
             return Look {
                 restart_after: None,
                 keep: None,
+                newly_unseen: false,
             };
         }
         let mut last_seen_version = self.kept.last_seen_version.clone();
@@ -101,6 +114,7 @@ impl RelaySeen {
             .clone()
             .filter(|_| desktop_open == Some(true) && !self.seen_current)
             .filter(|_| last_seen_version.is_some());
+        let newly_unseen = restart_after.is_some() && !self.kept.unseen_after_update;
         let state = Kept {
             code_version: self.version.clone(),
             last_seen_version,
@@ -112,6 +126,7 @@ impl RelaySeen {
         Look {
             restart_after,
             keep,
+            newly_unseen,
         }
     }
 }

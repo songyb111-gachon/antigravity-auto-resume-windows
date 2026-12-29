@@ -14,6 +14,8 @@ use app_antigravity::relay::{
 use std::path::{Path, PathBuf};
 
 pub mod child;
+pub mod plugin;
+pub mod seen;
 pub mod traces;
 pub mod watcher;
 pub mod worker;

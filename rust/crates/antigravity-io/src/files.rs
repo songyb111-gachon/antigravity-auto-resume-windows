@@ -78,6 +78,73 @@ pub(crate) fn is_link(found: &Metadata) -> bool {
     found.file_attributes() & REPARSE_POINT != 0
 }
 
+/// Hold every folder above `path` against renames, and refuse one that is a link. A local folder may have moved behind a
+/// junction: ignoring what it holds could lose a verdict that blocks sending. The final file is the caller's to check.
+pub(crate) fn parents(path: &Path, create: bool) -> Result<Vec<File>, Fault> {
+    const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    let absolute = std::path::absolute(path)?;
+    let mut held = Vec::new();
+    let folders: Vec<_> = absolute.ancestors().skip(1).collect();
+    for folder in folders.into_iter().rev().skip(1) {
+        if create
+            && let Err(error) = fs::create_dir(folder)
+            && error.kind() != io::ErrorKind::AlreadyExists
+        {
+            return Err(error.into());
+        }
+        let handle = OpenOptions::new()
+            .access_mode(0x80)
+            .share_mode(3)
+            .custom_flags(OPEN_LINK_ITSELF | BACKUP_SEMANTICS)
+            .open(folder)?;
+        if !is_local_folder(folder, &handle.metadata()?) {
+            return Err(Fault::NotPlain);
+        }
+        held.push(handle);
+    }
+    Ok(held)
+}
+
+/// Write a setting or a memory that outlives a power cut: a unique file beside the target, flushed before the single
+/// rename (`write_json_atomic`). [`write_whole`] is for the relay's short-lived files.
+pub(crate) fn keep_json(path: &Path, document: &[u8]) -> Result<(), Fault> {
+    let _held = parents(path, true)?;
+    let folder = path.parent().ok_or(Fault::NotPlain)?;
+    let name = path.file_stem().and_then(|name| name.to_str());
+    let temporary = folder.join(format!(
+        "{}.{}.json.tmp",
+        name.ok_or(Fault::NotPlain)?,
+        win::nonce().ok_or(Fault::Other)?
+    ));
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .share_mode(0)
+        .open(&temporary)?;
+    let result = file.write_all(document).and_then(|()| file.sync_all());
+    drop(file);
+    let done = result.and_then(|()| fs::rename(&temporary, path));
+    if done.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    Ok(done?)
+}
+
+/// Whether two paths resolve to the same existing file or directory on Windows (`Path.samefile`).
+pub(crate) fn same_file(first: &Path, second: &Path) -> bool {
+    const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    let id = |path: &Path| {
+        OpenOptions::new()
+            .access_mode(0x80)
+            .share_mode(SHARE_ALL)
+            .custom_flags(BACKUP_SEMANTICS)
+            .open(path)
+            .ok()
+            .and_then(|file| win::file_id(&file).ok())
+    };
+    id(first).zip(id(second)).is_some_and(|(a, b)| a == b)
+}
+
 /// Whether this is a folder on this PC: a plain one, or a junction, which leads to a folder of this PC only. A symbolic link
 /// to a folder may lead anywhere and is none (`os.lstat` in the reference tells the two apart as well).
 pub(crate) fn is_local_folder(path: &Path, found: &Metadata) -> bool {

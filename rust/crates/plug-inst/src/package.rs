@@ -85,6 +85,32 @@ impl Manifest {
             .and_then(|v| v.as_str())
             .ok_or_else(|| bad("version"))?;
         version(v)?;
+        if matches!(site.product, Product::Antigravity) {
+            const ADVANCED_SKILL: &str = "skills/antigravity-auto-resume-advanced/SKILL.md";
+            if let Some(edition) = settings::object(get("sidecars/relay/sidecar.json")?)
+                .ok()
+                .and_then(|sidecar| {
+                    sidecar
+                        .get("env")?
+                        .get("ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION")?
+                        .as_str()
+                        .map(str::to_owned)
+                })
+            {
+                match edition.as_str() {
+                    "advanced" => {
+                        get(ADVANCED_SKILL)?;
+                    }
+                    "standard" => {
+                        require(
+                            !files.contains_key(ADVANCED_SKILL),
+                            "standard plugin holds advanced skill",
+                        )?;
+                    }
+                    _ => return Err(bad("unknown plugin edition")),
+                }
+            }
+        }
         if let Some((file, market)) = spec.market {
             let m = settings::object(get(file)?)?;
             let entries = m

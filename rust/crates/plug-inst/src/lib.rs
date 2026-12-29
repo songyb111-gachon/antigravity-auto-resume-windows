@@ -16,6 +16,37 @@ use std::{
 };
 pub use windows::creation_time;
 
+/// Remove `target` only when it is an empty plain directory and none of `parents` or `target`
+/// is a reparse point. Returns `Ok(true)` if removed, `Ok(false)` if any path was missing.
+pub fn remove_empty_dir(parents: &[&Path], target: &Path) -> Result<bool> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    let mut pinned = Vec::with_capacity(parents.len());
+    for parent in parents {
+        match disk::directory(parent) {
+            Ok(dir) => pinned.push(dir),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(err) => return Err(err),
+        }
+    }
+    let file = match File::options()
+        .access_mode(0x10080) // DELETE | FILE_READ_ATTRIBUTES
+        .share_mode(3)
+        .custom_flags(0x02200000) // OPEN_REPARSE_POINT | BACKUP_SEMANTICS
+        .open(target)
+    {
+        Ok(file) => file,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err),
+    };
+    require(
+        file.metadata()?.file_attributes() & 0x410 == 0x10,
+        "unsafe directory",
+    )?;
+    windows::discard(file)?;
+    drop(pinned);
+    Ok(true)
+}
+
 #[derive(Clone, Copy, Debug)]
 pub enum Product {
     Antigravity,

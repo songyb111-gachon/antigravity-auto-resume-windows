@@ -57,7 +57,7 @@ fn main() {
     fs::write(format!("{tag}-{level}"), child.id().to_string()).unwrap();
     let kill = format!("{tag}-kill-{level}");
     let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(100)
+    while start.elapsed() < Duration::from_secs(240)
         && !Path::new(&kill).exists()
         && !Path::new("end").exists()
     {

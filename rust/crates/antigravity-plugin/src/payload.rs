@@ -11,10 +11,43 @@ macro_rules! template {
     };
 }
 const MANIFEST: &[u8] = template!("plugin.json");
-const SKILL: &str = "skills/antigravity-auto-resume/SKILL.md";
-const EXTRA: &str = "skills/antigravity-auto-resume-advanced/SKILL.md";
+pub const PLUGIN_NAME: &str = "antigravity-auto-resume";
+pub const PLUGIN_SKILL: &str = "skills/antigravity-auto-resume/SKILL.md";
+pub const ADVANCED_PLUGIN_SKILL: &str = "skills/antigravity-auto-resume-advanced/SKILL.md";
 const RELAY: &str = "sidecars/relay/relay.exe";
 const STOP: &str = "scripts/on_stop.exe";
+
+const STANDARD_FILES: [&str; 8] = [
+    "plugin.json",
+    "hooks.json",
+    "scripts/on_stop.py",
+    "sidecars/relay/sidecar.json",
+    "sidecars/relay/run_relay.py",
+    "mcp_config.json",
+    "mcp/run_mcp.py",
+    PLUGIN_SKILL,
+];
+
+const ADVANCED_FILES: [&str; 9] = [
+    "plugin.json",
+    "hooks.json",
+    "scripts/on_stop.py",
+    "sidecars/relay/sidecar.json",
+    "sidecars/relay/run_relay.py",
+    "mcp_config.json",
+    "mcp/run_mcp.py",
+    PLUGIN_SKILL,
+    ADVANCED_PLUGIN_SKILL,
+];
+
+/// Relative file paths published for one edition (`scripts/plugin_setup.py:plugin_files`).
+/// The advanced skill ships only with `Edition::Advanced` and never with `Edition::Standard`.
+pub fn plugin_files(edition: Edition) -> &'static [&'static str] {
+    match edition {
+        Edition::Standard => &STANDARD_FILES,
+        Edition::Advanced => &ADVANCED_FILES,
+    }
+}
 
 pub(crate) fn version() -> &'static str {
     static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -26,7 +59,7 @@ pub(crate) fn version() -> &'static str {
     })
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edition {
     Standard,
     Advanced,
@@ -77,7 +110,7 @@ fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<
         ),
         ("mcp/run_mcp.py", template!("mcp/run_mcp.py")),
         (
-            SKILL,
+            PLUGIN_SKILL,
             include_bytes!("../../../../skills/antigravity-auto-resume/SKILL.md"),
         ),
     ] {
@@ -87,7 +120,7 @@ fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<
         Edition::Standard => "standard",
         Edition::Advanced => {
             files.insert(
-                EXTRA.into(),
+                ADVANCED_PLUGIN_SKILL.into(),
                 include_bytes!(
                     "../../../../advanced/skills/antigravity-auto-resume-advanced/SKILL.md"
                 )
