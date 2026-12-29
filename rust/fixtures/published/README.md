@@ -7,7 +7,7 @@ a live SQLite file can create sidecars even when the reader changes no rows.
 | --- | ---: | --- | ---: | --- |
 | v0.1.0 | 35 | 6 / 6 | 2 | none in this sample |
 | v0.1.1 | 35 | 6 / 6 | 2 | none in this sample |
-| v0.1.2 | 36 | 6 / 6 | 2 | config/advanced/advanced.sqlite, user_version 10 |
+| v0.1.2 | 36 | 6 / 6 | 2 | home-config/advanced/advanced.sql, user_version 10 |
 
 ## Reproduce
 
@@ -27,16 +27,25 @@ Only the last sample puts the advanced package beside the standard package, as
 edition detection requires. Time, UUIDs, token generation and relay PID are fixed.
 The worker opens no conversations and runs no setup, watcher, plugin update or CLI.
 
-Compare two fresh directories by relative name and bytes. Both runs here matched
-for all 70 files. For SQLite compare the adjacent `.sql` files if header counters
-differ. They include the two identifying pragmas as comments and Python's
-`Connection.iterdump()` after closing the writers. Git keeps every fixture byte
-for byte (`.gitattributes` here), so a checkout can be compared as it is. The generator rejects sidecars, host paths in
-UTF-8 or either UTF-16 byte order, and trees of 1,000,000 bytes or more.
+The repository tracks no database and no folder named `config` or `logs`
+(`tests/test_repo_hygiene.py`: such files would be somebody's own state). So
+each store is kept as its dump: two identifying pragmas as comments, then
+Python's `Connection.iterdump()` after closing the writers. The generator
+restores every dump and refuses one that does not give the same dump again.
+`config` is kept as `home-config`, `logs` as `home-logs`. A home as the release
+left it, with its databases:
+
+```powershell
+python -B fixtures/published/make_published.py --home --tag v0.1.2 --out target/scratch/home
+```
+
+Compare two fresh directories by relative name and bytes. Git keeps every
+fixture byte for byte (`.gitattributes` here). The generator rejects sidecars,
+host paths in UTF-8 or either UTF-16 byte order, and trees of 1,000,000 bytes or more.
 
 ## What to preserve
 
-* `config/state.sqlite` comes from `Store(migrate=True)`. The generator uses
+* `state.sql` is the store that comes from `Store(migrate=True)`. The generator uses
   `set_enabled`, `set_thread_enabled`, `set_thread_tier` and `enrol_conversation`
   for consent and exceptions. It calls `register` with `ids.interruption_id`,
   then `reserve_detailed`, `correlate`, `update`, `release_claim` and the
@@ -96,7 +105,7 @@ columns have no explicit default. Loading settings from empty homes also gave
 the same 71 values, including four recovery attempts, automatic tier, normal
 retry timing, standard wording and system theme.
 
-For each direction below, copy only state.sqlite to a fresh directory, dump it,
+For each direction below, restore only state.sqlite to a fresh directory, dump it,
 import the reader tag in isolation and use `Store(directory, migrate=True,
 check=True)`. Read all records, close, and compare both pragmas and all dump
 lines. These measurements cover the core database only.

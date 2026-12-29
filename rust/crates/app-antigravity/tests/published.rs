@@ -78,21 +78,19 @@ fn published_fixtures_have_no_wal_and_stay_under_one_megabyte() {
         );
         for required in [
             "facts.json",
-            "logs/.owned-by-antigravity-auto-resume",
-            "config/once-words.json",
+            "home-logs/.owned-by-antigravity-auto-resume",
+            "home-config/once-words.json",
             ".owned-by-antigravity-auto-resume",
-            "config/state.sqlite",
-            "config/state.sql",
-            "config/settings.json",
-            "config/.owned-by-antigravity-auto-resume",
+            "home-config/state.sql",
+            "home-config/settings.json",
+            "home-config/.owned-by-antigravity-auto-resume",
         ] {
             assert!(root.join(required).is_file(), "{tag} missing {required}");
         }
         if tag == "v0.1.2" {
             for required in [
-                "config/advanced/advanced.sqlite",
-                "config/advanced/advanced.sql",
-                "config/advanced/.owned-by-antigravity-auto-resume",
+                "home-config/advanced/advanced.sql",
+                "home-config/advanced/.owned-by-antigravity-auto-resume",
             ] {
                 assert!(root.join(required).is_file(), "{tag} missing {required}");
             }
@@ -317,8 +315,8 @@ fn published_relay_documents_parse_and_agree_with_facts() {
             );
         }
 
-        // config/relay-seen.json
-        let seen_raw = read_bytes(&root.join("config/relay-seen.json"));
+        // home-config/relay-seen.json
+        let seen_raw = read_bytes(&root.join("home-config/relay-seen.json"));
         let kept = Kept::read(&seen_raw).expect("relay-seen");
         assert_eq!(kept.code_version.as_deref(), Some(version));
         assert_eq!(kept.last_seen_version.as_deref(), Some(version));

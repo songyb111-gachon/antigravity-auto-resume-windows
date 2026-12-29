@@ -23,6 +23,7 @@ TAGS = ("v0.1.0", "v0.1.1", "v0.1.2")
 NOW = 1767000000.0  # 2025-12-29T09:20:00Z, fixed for reproducible fixtures.
 PID = 4242
 RELAY_STARTED = NOW - 100.0
+KEPT_FOLDERS = {"config": "home-config", "logs": "home-logs"}
 
 EXAMPLE_USER = r"C:\Users\Example User"
 EXAMPLE_HOME = EXAMPLE_USER + r"\.antigravity-auto-resume"
@@ -42,6 +43,43 @@ def _dump_sqlite(db_path: Path, sql_path: Path) -> dict:
         lines = [f"-- PRAGMA user_version = {uv};", f"-- PRAGMA application_id = {aid};", *conn.iterdump()]
     sql_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return {"user_version": uv, "application_id": aid}
+
+def _restore_sqlite(sql_path: Path, db_path: Path) -> None:
+    """The database a dump of `_dump_sqlite` came from, with its two identifying pragmas."""
+    text = sql_path.read_text(encoding="utf-8")
+    first, second, _body = text.split("\n", 2)
+    with contextlib.closing(sqlite3.connect(db_path)) as conn:
+        conn.executescript(text)
+        for line in (first, second):
+            name, value = line.removeprefix("-- PRAGMA ").rstrip(";").split(" = ")
+            assert name in ("user_version", "application_id")
+            conn.execute(f"PRAGMA {name} = {int(value)}")
+        conn.commit()
+
+def _as_kept(stage: Path, work: Path) -> None:
+    """What the repository keeps of a home: text only, in folders that are not named as a real home's are.
+
+    tests/test_repo_hygiene.py refuses every tracked database, `config/` and `logs/`, since those would be somebody's own
+    state. So each database stays as its dump, once the dump has given the same database again.
+    """
+    for database in sorted(stage.rglob("*.sqlite")):
+        dump, again = database.with_suffix(".sql"), work / "again.sqlite"
+        again.unlink(missing_ok=True)
+        _restore_sqlite(dump, again)
+        _dump_sqlite(again, work / "again.sql")
+        if (work / "again.sql").read_bytes() != dump.read_bytes():
+            raise ValueError(f"{dump.name} does not give the same database again")
+        database.unlink()
+    for name, kept in KEPT_FOLDERS.items():
+        (stage / name).rename(stage / kept)
+
+def _home_from(fixture: Path, out: Path) -> None:
+    """A home as the published version left it, from what the repository keeps."""
+    shutil.copytree(fixture, out)
+    for name, kept in KEPT_FOLDERS.items():
+        (out / kept).rename(out / name)
+    for dump in sorted(out.rglob("*.sql")):
+        _restore_sqlite(dump, dump.with_suffix(".sqlite"))
 
 def _write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -460,7 +498,11 @@ def main():
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--tag", choices=TAGS, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--home", action="store_true", help="build a home from the kept fixture instead")
     args = parser.parse_args()
+    if args.home:
+        _home_from(Path(__file__).resolve().parent / args.tag, args.out)
+        return
     script = Path(__file__).resolve()
     repo = script.parents[3]
     scratch = repo / "rust/target/scratch"
@@ -488,6 +530,8 @@ def main():
         subprocess.run([args.python, "-B", "-S", str(script), "--_worker", str(spec)], cwd=work, env=env,
                        check=True, creationflags=subprocess.CREATE_NO_WINDOW)
         forbidden = [str(repo), str(work), *(os.getenv(k) for k in folders[:4]), os.getenv("USERNAME")]
+        _check_fixture(stage, forbidden)
+        _as_kept(stage, work)
         total = _check_fixture(stage, forbidden)
         shutil.copytree(stage, args.out)
         print(f"{args.tag}: {total} bytes")
