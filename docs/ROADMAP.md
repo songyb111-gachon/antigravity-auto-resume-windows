@@ -1,4 +1,4 @@
-# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.3
+# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.4
 
 This is the current development direction for Antigravity Auto Resume from v0.1.0.
 
@@ -45,7 +45,13 @@ The others wait for a measurement of Antigravity; [EDITIONS.md](EDITIONS.md) say
 
 ---
 
-## v0.1.3 — The move to Rust
+## v0.1.3 — Recovery after an edited message 🚧
+
+One fault of every version so far, and nothing new: once an earlier message of a conversation had been edited or retried, none of its later stops was taken up. Found and fixed by a user of the app.
+
+---
+
+## v0.1.4 — The move to Rust
 
 The core moves to Rust, as Codex Auto Resume's own Rust line does. It starts only after that line has been ported and optimized in its own project; this project then follows that work.
 

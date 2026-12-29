@@ -164,6 +164,7 @@ class KindsTests(unittest.TestCase):
         self.assertEqual(notes.kinds(english, "0.1.0"), ["New features", "Feature changes", "Bug fixes", "Languages"])
         self.assertEqual(notes.kinds(english, "0.1.1"), ["Bug fixes"])
         self.assertEqual(notes.kinds(english, "0.1.2"), ["New features", "Bug fixes", "Languages"])
+        self.assertEqual(notes.kinds(english, "0.1.3"), ["Bug fixes"])
 
 
 class KindsCommandTests(unittest.TestCase):

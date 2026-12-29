@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.1.3 — A conversation goes on being recovered after you edit or retry a message in it
+
+> **Recovery after an edited message.** A conversation in which you edited or retried an earlier message is continued after a usage limit again, like any other.
+
+**Kind:** Bug fixes
+
+One fault of every version so far, in both editions. Nothing else changed. *Check for updates* in the Dashboard brings
+v0.1.0, v0.1.1 and v0.1.2 to this version, and what is waiting keeps waiting.
+
+- **A conversation with an edited or retried message is taken up again.** When you edit or retry an earlier message,
+  Antigravity goes on writing at that message's step number, below the turns it replaces. The app read that as a damaged
+  record and trusted nothing in the conversation from then on: every later usage limit in it was passed over, with
+  nothing but a line in the log and in Diagnostics to say so. It now follows the turns that count, and a stop after an
+  edit is recovered like any other, once. Found, traced and fixed by [@WatchKitty](https://github.com/WatchKitty)
+  ([#1](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/1)).
+- **What was replaced stays replaced.** A continuation that you edited away is still known to have been sent, so it is
+  not sent again, and it proves nothing about a later one. A stop left over from replaced turns is not taken for a new
+  one. *Tokens a conversation has used* goes on counting what the replaced turns used.
+
 ## v0.1.2 — The advanced edition, and fixes to recoveries, the installer, the panel and every translation
 
 > **The advanced edition.** A second edition for those who want more: the standard edition plus capabilities that are each off until you turn them on. The standard edition gets fixes, and stays what it is.
