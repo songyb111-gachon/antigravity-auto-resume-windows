@@ -29,6 +29,11 @@ pub fn plugin_copy(home: Option<&Path>, product: &Path, installed: Edition) -> P
     let Some(root) = plugins_root(home) else {
         return PluginCopy::Unreadable;
     };
+    plugin_copy_in(&root, Some(product), installed)
+}
+
+/// The same for a plugin store named directly. Without a product folder the binding stays unknown.
+pub fn plugin_copy_in(root: &Path, product: Option<&Path>, installed: Edition) -> PluginCopy {
     let Some(config_dir) = root.parent() else {
         return PluginCopy::Unreadable;
     };
@@ -45,7 +50,7 @@ pub fn plugin_copy(home: Option<&Path>, product: &Path, installed: Edition) -> P
     for path in [
         gemini_dir,
         config_dir,
-        root.as_path(),
+        root,
         folder.as_path(),
         sidecars.as_path(),
         relay_dir.as_path(),
@@ -76,7 +81,8 @@ pub fn plugin_copy(home: Option<&Path>, product: &Path, installed: Edition) -> P
     let same_home = sidecar_json
         .as_deref()
         .and_then(plugin::bound_home)
-        .map(|bound| files::same_file(product, Path::new(&bound)));
+        .zip(product)
+        .map(|(bound, product)| files::same_file(product, Path::new(&bound)));
 
     plugin::plugin_copy(
         PluginFolder::There {

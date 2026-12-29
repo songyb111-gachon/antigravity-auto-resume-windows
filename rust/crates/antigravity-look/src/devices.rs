@@ -1,10 +1,7 @@
-use antigravity_io::{
-    files::{self, Sharing},
-    relay::status_in,
-};
+use antigravity_io::relay::{plugin::plugin_copy_in, status_in};
 use app_antigravity::{
     forbidden::is_forbidden,
-    readiness::{compat, plugin::*},
+    readiness::{compat, plugin::Edition},
 };
 use serde_json::{Value, json};
 use std::{
@@ -49,30 +46,7 @@ pub fn plugin(root: &Path, home: Option<&Path>) -> Value {
     if !plain(&side) || !plain(&file) {
         return json!("unreadable");
     }
-    if matches!(dir.try_exists(), Ok(false)) {
-        return json!("missing");
-    }
-    let plugin = files::read(&file, 65536, Sharing::Everyone).ok();
-    let sidecar = files::read(&side, 65536, Sharing::Everyone).ok();
-    let same_home = sidecar.as_deref().and_then(bound_home).and_then(|bound| {
-        home.map(|home| {
-            std::path::absolute(home)
-                .ok()
-                .and_then(|p| p.to_str().map(|s| s.eq_ignore_ascii_case(&bound)))
-                .unwrap_or(false)
-        })
-    });
-    json!(
-        plugin_copy(
-            PluginFolder::There {
-                plugin_json: plugin.as_deref(),
-                sidecar_json: sidecar.as_deref(),
-                same_home
-            },
-            Edition::Standard
-        )
-        .as_str()
-    )
+    json!(plugin_copy_in(root, home, Edition::Standard).as_str())
 }
 
 pub fn program(root: &Path, product: Option<&Path>) -> Value {
