@@ -34,7 +34,8 @@ impl Scene {
                     .ancestors()
                     .nth(2)
                     .unwrap()
-                    .join("target/scratch")
+                    .join("target")
+                    .join("scratch")
             },
             PathBuf::from,
         );

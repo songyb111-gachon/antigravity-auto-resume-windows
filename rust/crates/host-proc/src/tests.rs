@@ -46,7 +46,8 @@ impl Home {
             .ancestors()
             .nth(2)
             .unwrap()
-            .join("target/scratch")
+            .join("target")
+            .join("scratch")
             .join(format!(
                 "proc test {} {}",
                 std::process::id(),
