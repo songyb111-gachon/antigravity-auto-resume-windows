@@ -24,6 +24,7 @@ pub mod transcript;
 #[derive(Clone, Debug)]
 pub struct Home {
     root: PathBuf,
+    inspecting: bool,
 }
 impl Home {
     /// A folder that is there, on a drive of this PC: a database with a write-ahead log cannot be shared over a network.
@@ -33,7 +34,16 @@ impl Home {
             return Err(Fault::Refused);
         }
         crate::files::plain_folder(&root, false)?;
-        Ok(Self { root })
+        Ok(Self { root, inspecting:false })
+    }
+    /// A measurement may leave no SQLite side files, even on a closed WAL database.
+    pub fn inspection(folder:&Path)->Result<Self,Fault>{
+        let mut home=Self::open(folder)?;
+        home.inspecting=true;
+        Ok(home)
+    }
+    fn database(&self,path:&Path)->Result<db::Db,Fault>{
+        if self.inspecting {db::Db::inspect(path)} else {db::Db::open(path)}
     }
     pub fn root(&self) -> &Path {
         &self.root

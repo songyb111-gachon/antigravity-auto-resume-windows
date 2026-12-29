@@ -24,6 +24,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "antigravity-look"
+version = "0.0.0"
+dependencies = [
+ "antigravity-io",
+ "app-antigravity",
+ "host-proc",
+ "serde_json",
+]
+
+[[package]]
 name = "antigravity-plugin"
 version = "0.0.0"
 dependencies = [

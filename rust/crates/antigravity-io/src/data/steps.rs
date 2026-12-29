@@ -63,11 +63,19 @@ pub struct Conversation {
 impl Conversation {
     pub fn open(home: &Home, id: &ConversationId) -> Result<Self, Fault> {
         Ok(Self {
-            db: Db::open(&home.steps(id))?,
+            db: home.database(&home.steps(id))?,
         })
     }
     pub fn version(&self) -> Result<i64, Fault> {
         self.db.version()
+    }
+    /// The passed-over list also needs earlier errors, which the normal scan skips.
+    pub fn errors(&self)->Result<Vec<ErrorStep>,Fault>{
+        self.db.at_once(|connection|{
+            let errors=Shape::of(connection)?.errors(connection,None,MAX_ERRORS + 1)?;
+            if errors.len()>MAX_ERRORS {return Err(Fault::TooLarge)}
+            Ok(errors)
+        })
     }
     pub fn steps(&self) -> Result<Steps, Fault> {
         self.db.at_once(|connection| {
