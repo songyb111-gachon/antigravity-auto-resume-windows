@@ -15,8 +15,6 @@ product! {
     // default_home
     app_home APP_HOME = ".gemini\\antigravity";
     app_exe APP_EXE = "agy.exe";
-    // The published notification reader still recognises Codex thread links.
-    chat_prefix CHAT_PREFIX = "codex://threads/";
     chat_link CHAT_LINK = "antigravity-auto-resume:chat?thread=";
     scheme_label SCHEME_LABEL = "URL:Antigravity Auto Resume";
     protocol_key PROTOCOL_KEY = "Software\\Classes\\antigravity-auto-resume";
@@ -52,8 +50,6 @@ product! {
     close_event CLOSE_EVENT = "Local\\AntigravityAutoResume.CloseForUpdate.";
     // _create
     tray_class TRAY_CLASS = "AntigravityAutoResumeTray-%d-%d";
-    // Advanced IPC names the external Codex endpoint.
-    pipe PIPE = "\\\\.\\pipe\\codex-ipc";
     // Programs and plugin
     icon ICON = "antigravity-auto-resume.ico";
     settings SETTINGS = "AntigravityAutoResumeSettings.exe";
@@ -196,7 +192,6 @@ product! {
     // Advanced edition and application
     credential_prefix CREDENTIAL_PREFIX = "AntigravityAutoResume/advanced/";
     // The retained Advanced status feed polls this address.
-    status_api STATUS_API = "https://status.openai.com/api/v2/summary.json";
     autocheck_agent AUTOCHECK_AGENT = "antigravity-auto-resume-autocheck";
     usage_metric USAGE_METRIC = "antigravity_auto_resume_recovery_on";
     running_metric RUNNING_METRIC = "antigravity_auto_resume_watcher_running";
@@ -274,8 +269,6 @@ product! {
     panel_locale PANEL_LOCALE = "<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__=%s;window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__=%s;window.__ANTIGRAVITY_AUTO_RESUME_RTL__=%s;window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__=%s;</script>";
     panel_day PANEL_DAY = "<script>window.__ANTIGRAVITY_AUTO_RESUME_DAY__=%s;</script>";
     panel_data PANEL_DATA = "<script>window.__ANTIGRAVITY_AUTO_RESUME__=%s;</script>";
-    // The Advanced IPC initialization message uses this client id.
-    client_type CLIENT_TYPE = "codex-auto-resume";
     retries RETRIES = "antigravity_auto_resume_retries";
     mcp_exe MCP_EXE = "antigravity-auto-resume-mcp.exe";
     // PE assembly identities, legacy exports and registry value names

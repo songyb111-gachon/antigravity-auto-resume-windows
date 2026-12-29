@@ -11,7 +11,6 @@ app	"Antigravity"	src/antigravity_auto_resume/antigravity/binary.py	install_dir 
 vendor	"Google"	src/antigravity_auto_resume/antigravity/binary.py	EXPECTED_SIGNER = "Google LLC"
 app_home	".gemini\\antigravity"	src/antigravity_auto_resume/cli.py	"%%%%USERPROFILE%%%%\\.gemini\\antigravity)" % ENV_ANTIGRAVITY_HOME)
 app_exe	"agy.exe"	src/antigravity_auto_resume/antigravity/quota.py	candidates.append(Path(folder) / "agy.exe")
-chat_prefix	"codex://threads/"	src/antigravity_auto_resume/codex_link.py	CODEX_THREAD_LINK = "codex://threads/"
 chat_link	"antigravity-auto-resume:chat?thread="	src/antigravity_auto_resume/codex_link.py	CHAT_LINK = "antigravity-auto-resume:chat?thread="
 scheme_label	"URL:Antigravity Auto Resume"	src/antigravity_auto_resume/startup.py	winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Antigravity Auto Resume")
 protocol_key	"Software\\Classes\\antigravity-auto-resume"	build/smoke_archive.py	PROTOCOL_KEY = r"Software\Classes\antigravity-auto-resume"
@@ -162,7 +161,6 @@ tool_get_recovery_timeline	"get_recovery_timeline"	src/antigravity_auto_resume/m
 tool_clear_recovery_history	"clear_recovery_history"	src/antigravity_auto_resume/mcp/tools.py	"name": "clear_recovery_history",
 tool_preview_recovery_message	"preview_recovery_message"	src/antigravity_auto_resume/mcp/tools.py	"name": "preview_recovery_message",
 credential_prefix	"AntigravityAutoResume/advanced/"	advanced/src/antigravity_auto_resume_advanced/credentials.py	TARGET_PREFIX = "AntigravityAutoResume/advanced/"
-status_api	"https://status.openai.com/api/v2/summary.json"	advanced/src/antigravity_auto_resume_advanced/courier/feed.py	SUMMARY_URL = "https://status.openai.com/api/v2/summary.json"
 autocheck_agent	"antigravity-auto-resume-autocheck"	advanced/src/antigravity_auto_resume_advanced/autocheck.py	name="antigravity-auto-resume-autocheck", daemon=True)
 usage_metric	"antigravity_auto_resume_recovery_on"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_recovery_on", "Whether recovery is on (1), or paused or only watching (0)."),
 running_metric	"antigravity_auto_resume_watcher_running"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	METRICS = (("antigravity_auto_resume_watcher_running", "Whether the watcher runs (1) or not (0)."),
@@ -458,8 +456,6 @@ exe_python	"python.exe"	build/install/install.ps1	$exe = Join-Path $folder 'pyth
 exe_pythonw	"pythonw.exe"	src/antigravity_auto_resume/startup.py	BUNDLED_PYTHONW = ("runtime", "pythonw.exe")
 hook_stop	"Stop"	antigravity-plugin/hooks.json	"Stop": [
 sidecar_restart	"on-failure"	antigravity-plugin/sidecars/relay/sidecar.json	"restart_policy": "on-failure",
-pipe	"\\\\.\\pipe\\codex-ipc"	advanced/src/antigravity_auto_resume_advanced/codex/ipc.py	PIPE = r"\\.\pipe\codex-ipc"
-client_type	"codex-auto-resume"	advanced/src/antigravity_auto_resume_advanced/codex/ipc.py	CLIENT_TYPE = "codex-auto-resume"
 setup_prefix	"antigravity-auto-resume-"	scripts/bootstrap.ps1	$work = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-' + [Guid]::NewGuid().ToString('N'))
 settings_title_prefix	"Antigravity Auto Resume settings ("	build/make_gui.ps1	-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)') `
 command_suffix	"\\shell\\open\\command"	src/antigravity_auto_resume/startup.py	PROTOCOL_COMMAND_KEY = PROTOCOL_KEY + r"\shell\open\command"
