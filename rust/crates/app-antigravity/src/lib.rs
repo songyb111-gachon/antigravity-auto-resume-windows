@@ -1,6 +1,9 @@
 //! What Antigravity Auto Resume needs to know about Antigravity. Pure: no file, no process, no clock, no Windows call.
 
+pub mod admission;
+pub mod anchor;
 mod casefold;
+pub mod chat;
 pub mod cli;
 pub mod delivery;
 mod delivery_budget;
@@ -11,6 +14,7 @@ pub mod errors;
 pub mod folder;
 pub mod forbidden;
 mod json_input;
+pub mod limits;
 pub mod listing;
 pub mod models;
 pub mod passed;
@@ -24,5 +28,7 @@ pub mod steps;
 pub mod task;
 pub mod text;
 mod time;
+pub mod tokens;
+pub mod turns;
 mod version_word;
 pub mod wire;
