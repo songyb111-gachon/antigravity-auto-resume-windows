@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use std::{
     env, fs,
     io::{self, Read, Write},
-    os::windows::process::CommandExt,
+    os::windows::{fs::OpenOptionsExt, process::CommandExt},
     path::PathBuf,
     process::Command,
     thread::sleep,
@@ -24,17 +24,87 @@ impl std::process::Termination for OptionExit {
     }
 }
 fn play() -> Option<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("hold-lock") {
+        let lock_path = args.get(1)?;
+        let ready_path = args.get(2)?;
+        let release_path = args.get(3)?;
+        let exclusive = args.get(4).map(String::as_str) == Some("exclusive");
+        let mut opts = fs::OpenOptions::new();
+        opts.read(true);
+        if exclusive {
+            opts.share_mode(0);
+        }
+        let _file = opts.open(lock_path).ok()?;
+        fs::write(ready_path, "held").ok()?;
+        for _ in 0..3000 {
+            if PathBuf::from(release_path).exists() {
+                break;
+            }
+            sleep(Duration::from_millis(20));
+        }
+        return Some(());
+    }
     let root = PathBuf::from(env::var_os("USERPROFILE")?);
     let mode = fs::read_to_string(root.join("mode")).ok()?;
-    let args: Vec<_> = env::args().skip(1).collect();
     if args == ["descendant"] {
         fs::write(root.join("descendant-started"), "yes").ok()?;
         sleep(Duration::from_millis(900));
         fs::write(root.join("survived"), "bad").ok()?;
         return Some(());
     }
+    if args == ["descendant-hold"] {
+        fs::write(root.join("descendant-started"), "yes").ok()?;
+        for _ in 0..3000 {
+            if root.join("run-release").exists() {
+                break;
+            }
+            sleep(Duration::from_millis(20));
+        }
+        fs::write(root.join("survived"), "bad").ok()?;
+        return Some(());
+    }
     if env::var_os("PATH").is_some() || env::var_os("LEAK").is_some() {
         return None;
+    }
+    if args == ["models"] {
+        if env::current_dir().ok()? != root.join("product") {
+            return None;
+        }
+        fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(root.join("model-calls"))
+            .ok()?
+            .write_all(b"m")
+            .ok()?;
+        match mode.as_str() {
+            "models-pause" => {
+                while !root.join("models-resume").exists() {
+                    sleep(Duration::from_millis(20));
+                }
+            }
+            "models-fail" => return None,
+            "models-bad" => {
+                println!("other-model\tIgnored");
+                return Some(());
+            }
+            "models-slow" => {
+                sleep(Duration::from_secs(12));
+                return Some(());
+            }
+            "models-updated" => {
+                println!("gemini-4-hydrogen-low\tGemini 4 Low");
+                println!("claude-next\tClaude Next");
+                return Some(());
+            }
+            _ => {}
+        }
+        println!("gemini-4-hydrogen-low\tGemini 4 Low");
+        println!("claude-sample\tClaude Sample");
+        println!("gpt-5\tGPT 5");
+        println!("other-model\tIgnored");
+        return Some(());
     }
     if args == ["--version"] {
         println!(
@@ -101,10 +171,42 @@ fn play() -> Option<()> {
             }
             _ => (),
         }
-        let left = if mode == "empty" { 0.0 } else { 0.8 };
+        let buckets = match mode.as_str() {
+            "claude-ready" | "claude-ready-wrong-init" => json!([
+                {"id":"gemini-5h","window":"5h","remaining_fraction":0.0},
+                {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5},
+                {"id":"3p-5h","window":"5h","remaining_fraction":0.6},
+                {"id":"3p-weekly","window":"weekly","remaining_fraction":0.7}
+            ]),
+            "claude-low" => json!([
+                {"id":"gemini-5h","window":"5h","remaining_fraction":0.0},
+                {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5},
+                {"id":"3p-5h","window":"5h","remaining_fraction":0.05},
+                {"id":"3p-weekly","window":"weekly","remaining_fraction":0.7}
+            ]),
+            "claude-spent" => json!([
+                {"id":"gemini-5h","window":"5h","remaining_fraction":0.0},
+                {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5},
+                {"id":"3p-5h","window":"5h","remaining_fraction":0.0},
+                {"id":"3p-weekly","window":"weekly","remaining_fraction":0.7}
+            ]),
+            "both-ready" => json!([
+                {"id":"gemini-5h","window":"5h","remaining_fraction":0.8},
+                {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5},
+                {"id":"3p-5h","window":"5h","remaining_fraction":0.6},
+                {"id":"3p-weekly","window":"weekly","remaining_fraction":0.7}
+            ]),
+            _ => {
+                let left = if mode == "empty" { 0.0 } else { 0.8 };
+                json!([
+                    {"id":"gemini-5h","window":"5h","remaining_fraction":left},
+                    {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5}
+                ])
+            }
+        };
         println!(
             "{}",
-            json!({"command":{"data":{"groups":[{"buckets":[{"id":"gemini-5h","window":"5h","remaining_fraction":left},{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5}]}]}}})
+            json!({"command":{"data":{"groups":[{"buckets":buckets}]}}})
         );
         return Some(());
     }
@@ -115,15 +217,22 @@ fn play() -> Option<()> {
     };
     let id = arg("--conversation")?;
     let settings = fs::read_to_string(arg("--settings")?).ok()?;
+    let timeout_arg = arg("--print-timeout")?;
+    let timeout_hours = timeout_arg
+        .strip_suffix('h')
+        .and_then(|s| s.parse::<u8>().ok())
+        .filter(|h| (1..=12).contains(h));
     if serde_json::from_str::<Value>(&settings).ok()?
         != json!({"useG1Credits":false,"toolPermission":"request-review"})
         || arg("--input-format")? != "stream-json"
         || arg("--output-format")? != "stream-json"
-        || arg("--print-timeout")? != "1h"
+        || timeout_hours.is_none()
         || env::current_dir().ok()? != root.join("work 한글")
     {
         return None;
     }
+    let _ = fs::write(root.join("print-timeout"), timeout_arg);
+    let _ = fs::write(root.join("sent-model"), arg("--model")?);
     fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -151,10 +260,17 @@ fn play() -> Option<()> {
     } else {
         None
     };
+    let init_model = if mode == "model" {
+        "other"
+    } else if mode == "claude-ready-wrong-init" {
+        "gemini-4-hydrogen-low"
+    } else {
+        arg("--model")?
+    };
     println!(
         "{}",
         json!({"event":"init","conversation_id":if mode=="wrong"{"other"}else{id},"init":{
-        "model":if mode=="model"{"other"}else{arg("--model")?},
+        "model":init_model,
         "permission_mode":if mode=="auto"{"auto"}else{"request-review"},
         "cwd":if mode=="cwd"{root.clone()}else{env::current_dir().ok()?}}})
     );
@@ -194,5 +310,25 @@ fn play() -> Option<()> {
         fs::OpenOptions::new().append(true).open(path).ok()?,
         "{row}"
     )
-    .ok()
+    .ok()?;
+    if mode == "fail-exit" {
+        std::process::exit(7);
+    }
+    if mode == "hold-run" || mode == "hold-run-tree" {
+        if mode == "hold-run-tree" {
+            Command::new(env::current_exe().ok()?)
+                .arg("descendant-hold")
+                .creation_flags(0x08000000)
+                .spawn()
+                .ok()?;
+        }
+        fs::write(root.join("run-live"), "yes").ok()?;
+        for _ in 0..3000 {
+            if root.join("run-release").exists() {
+                break;
+            }
+            sleep(Duration::from_millis(20));
+        }
+    }
+    Some(())
 }

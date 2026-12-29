@@ -1,8 +1,12 @@
 //! Windows adapter for agy. No ambient store or executable search.
+mod activity;
 mod attempt;
 mod job;
 mod meter;
+pub mod models;
 mod process;
+mod rm;
+pub mod run;
 mod send;
 mod usage;
 use antigravity_io::{
@@ -26,12 +30,14 @@ use app_contract::{
     ids::*,
     traits::*,
 };
+pub use models::{CACHE_SECONDS, ListingProblem, ModelList, ModelLister, RETRY_SECONDS};
 pub use process::Program;
 use process::plain;
+pub use run::{RunFacts, RunWatch};
 use std::{
     cell::RefCell,
-    fs::OpenOptions,
-    os::windows::fs::OpenOptionsExt,
+    fs::{self, OpenOptions},
+    os::windows::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
 use words::*;
@@ -47,9 +53,14 @@ pub struct Cli<'a> {
     desktop: Home,
     scope: Scope,
     version: Option<gate::Version>,
+    /// Run ceiling in hours (1..=12, default 1). Passed to `--print-timeout` and the follower.
+    hours: u8,
     /// Caller checks the signed-in account, reservation and consent again on every guard.
     guard: &'a dyn Fn(&Occurrence) -> bool,
+    /// Optional lock-holder probe (`CliBackend(..., inventory=resource_users)`). `None` uses Restart Manager.
+    inventory: Option<&'a dyn Fn(&Path) -> Option<bool>>,
     pending: RefCell<Option<send::Pending>>,
+    runs: run::Tracker,
 }
 fn db_safe(path: &Path) -> bool {
     plain(path)
@@ -79,19 +90,26 @@ fn present(path: &Path) -> store::HistoryFile {
         Err(_) => Unknown,
     }
 }
-fn lock(home: &Home, id: &ConversationId) -> store::LockFile {
+pub(crate) fn lock_with(
+    home: &Home,
+    id: &ConversationId,
+    inventory: Option<&dyn Fn(&Path) -> Option<bool>>,
+) -> store::LockFile {
     use store::LockFile::*;
     let path = home.root().join(format!("presence/{id}.lock"));
     if !plain(&path) {
         return Unsafe;
     }
-    match OpenOptions::new().read(true).share_mode(0).open(path) {
-        Ok(file) if file.metadata().is_ok_and(|m| m.is_file() && m.len() == 0) => {
-            There { held: Some(false) }
-        }
-        Err(e) if e.raw_os_error() == Some(32) => There { held: Some(true) },
+    match fs::symlink_metadata(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Missing,
-        _ => Unsafe,
+        Err(_) => There { held: None },
+        Ok(meta) if meta.file_attributes() & 0x400 != 0 || !meta.is_file() => Unsafe,
+        Ok(_) => There {
+            held: match inventory {
+                Some(probe) => probe(&path),
+                None => rm::is_held(&path),
+            },
+        },
     }
 }
 fn summaries(home: &Home) -> Read<Summaries> {
@@ -134,12 +152,58 @@ impl<'a> Cli<'a> {
             desktop,
             scope,
             version: program.version(),
+            hours: 1,
             guard,
+            inventory: None,
             pending: RefCell::new(None),
+            runs: run::Tracker::new(),
         })
+    }
+    /// Override the presence-lock holder query (`CliBackend(..., inventory=resource_users)`).
+    /// By default Restart Manager (`rm::is_held`) is queried without opening the file.
+    pub fn with_inventory(mut self, probe: &'a dyn Fn(&Path) -> Option<bool>) -> Self {
+        self.inventory = Some(probe);
+        self
+    }
+    pub(crate) fn lock(&self, id: &ConversationId) -> store::LockFile {
+        lock_with(&self.home, id, self.inventory)
+    }
+    /// Set the run ceiling in hours (1 to 12; anything else is refused).
+    pub fn with_hours(mut self, hours: i64) -> Read<Self> {
+        let valid = u8::try_from(hours)
+            .ok()
+            .filter(|h| (1..=12).contains(h))
+            .ok_or(no("bad_hours"))?;
+        self.hours = valid;
+        Ok(self)
+    }
+    pub fn hours(&self) -> u8 {
+        self.hours
     }
     pub fn scope(&self) -> &Scope {
         &self.scope
+    }
+    pub fn has_live_run(&self) -> bool {
+        self.runs.live_count() > 0
+    }
+    pub(crate) fn live_count(&self) -> usize {
+        self.runs.live_count()
+    }
+    /// Read the current or most recent run's facts, ending a live run whose ceiling has passed (`CliBackend.tend`).
+    pub fn tend(&self) -> Option<RunFacts> {
+        self.runs.tend(self.clock.wall(), false)
+    }
+    /// Current or most recent run facts (`Cli::tend`).
+    pub fn run(&self) -> Option<RunFacts> {
+        self.tend()
+    }
+    /// Stop any live run at a person's word and mark it `RunEnd::Interrupted`.
+    pub fn stop(&self) -> Option<RunFacts> {
+        self.runs.stop(self.clock.wall())
+    }
+    /// Read-only observer of run facts that stays readable after `Cli` is dropped.
+    pub fn run_watch(&self) -> RunWatch {
+        self.runs.watch()
     }
     fn now(&self) -> Read<Time> {
         Time::new(self.clock.wall()).ok_or(no("no_time"))
@@ -198,7 +262,7 @@ impl<'a> Cli<'a> {
         check.owner = if self.collision(c.id()) {
             Answer::Known(Ownership::Elsewhere)
         } else {
-            match store::holder(c.id().as_str(), lock(&self.home, c.id())) {
+            match store::holder(c.id().as_str(), self.lock(c.id())) {
                 store::Holder::Session => Answer::Known(Ownership::Elsewhere),
                 store::Holder::Nobody => Answer::Known(Ownership::Exact),
                 _ => Answer::of(None, "lock_unknown"),

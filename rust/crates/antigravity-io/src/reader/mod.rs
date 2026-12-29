@@ -24,7 +24,7 @@ use app_contract::ids::{ConversationId, EvidenceId, KindId, ProjectKey, RouteId,
 use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
 use std::path::PathBuf;
 
-mod activity;
+pub mod activity;
 mod binding;
 mod check;
 mod history;

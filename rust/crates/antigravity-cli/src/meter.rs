@@ -60,6 +60,46 @@ impl Cli<'_> {
                 None,
             )
     }
+
+    /// Quota check for an explicit sending pool (`CliBackend._quota_now(claim, pool=target_pool)`).
+    /// Unlike the blocked pool, the sending pool may have no prior stops; if it has any, all must
+    /// be readable and the newest stop must be no later than the live reading.
+    pub(crate) fn allows_sending(
+        &self,
+        pool: Pool,
+        minimum: u8,
+        reading: &Reading,
+        at: Time,
+    ) -> bool {
+        let (limits, whole) = self.limits(pool);
+        if !whole {
+            return false;
+        }
+        let stopped = if limits.is_empty() {
+            None
+        } else {
+            let times: Vec<_> = limits.iter().map(|l| l.ended_at).collect();
+            let Some(newest) = quota::newest_stop(&times) else {
+                return false;
+            };
+            Some(newest)
+        };
+        let now = self.clock.wall();
+        stopped.is_none_or(|s| at.seconds() >= s)
+            && quota::complete_pool(reading.pools(), pool)
+            && reading
+                .pools()
+                .get(pool)
+                .is_some_and(|r| app_antigravity::models::pool_room(r, minimum) == Some(true))
+            && gate::quota_allows(
+                now,
+                Some(now - at.seconds()),
+                Some(reading.pools()),
+                pool,
+                Some(gate::credits_safe(None, self.version)),
+                stopped,
+            )
+    }
 }
 impl Meter for Cli<'_> {
     fn usage(&self, scope: &Scope, key: &QuotaKey) -> Read<Usage> {

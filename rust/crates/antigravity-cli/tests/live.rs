@@ -379,3 +379,9 @@ mod crash;
 
 #[path = "cases/retry.rs"]
 mod retry;
+
+#[path = "cases/locks_and_activity.rs"]
+mod locks_and_activity;
+
+#[path = "cases/model_and_hours.rs"]
+mod model_and_hours;
