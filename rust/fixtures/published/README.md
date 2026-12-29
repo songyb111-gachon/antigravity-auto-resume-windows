@@ -30,8 +30,8 @@ The worker opens no conversations and runs no setup, watcher, plugin update or C
 Compare two fresh directories by relative name and bytes. Both runs here matched
 for all 70 files. For SQLite compare the adjacent `.sql` files if header counters
 differ. They include the two identifying pragmas as comments and Python's
-`Connection.iterdump()` after closing the writers. Compare text across Git
-checkouts with CRLF normalized. The generator rejects sidecars, host paths in
+`Connection.iterdump()` after closing the writers. Git keeps every fixture byte
+for byte (`.gitattributes` here), so a checkout can be compared as it is. The generator rejects sidecars, host paths in
 UTF-8 or either UTF-16 byte order, and trees of 1,000,000 bytes or more.
 
 ## What to preserve
