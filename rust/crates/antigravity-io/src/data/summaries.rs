@@ -59,7 +59,7 @@ pub struct Summaries {
 impl Summaries {
     pub fn open(home: &Home) -> Result<Self, Fault> {
         Ok(Self {
-            db: Db::open(&home.summaries())?,
+            db: home.database(&home.summaries())?,
         })
     }
     /// Every conversation, subagents included, from one moment. The flag says whether these are all. A row whose ID is none

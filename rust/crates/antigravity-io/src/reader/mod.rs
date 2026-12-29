@@ -33,6 +33,7 @@ mod stop;
 pub mod tokens;
 mod turns;
 pub use binding::MessageClaimBinding;
+pub use check::app_continues;
 pub use stop::look;
 pub mod words;
 use words::{PERSONS, PRODUCT, SUBAGENTS, told, word};

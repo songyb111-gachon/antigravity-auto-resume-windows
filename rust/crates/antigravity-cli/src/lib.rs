@@ -1,8 +1,10 @@
 //! Windows adapter for agy. No ambient store or executable search.
 mod activity;
+pub use activity::inspect_activity;
 mod attempt;
 mod job;
 mod meter;
+pub use meter::inspect_limits;
 pub mod models;
 mod process;
 mod rm;
@@ -84,6 +86,14 @@ fn paths(home: &Home, id: &ConversationId) -> (PathBuf, PathBuf) {
             "brain/{id}/.system_generated/logs/transcript_full.jsonl"
         )),
     )
+}
+/// Ask about a collision without constructing a program or a sender.
+pub fn history_present(root: &Path, id: &ConversationId) -> bool {
+    let db = root.join(format!("conversations/{id}.db"));
+    let text = root.join(format!(
+        "brain/{id}/.system_generated/logs/transcript_full.jsonl"
+    ));
+    store::history_exists(present(&db), present(&text))
 }
 fn present(path: &Path) -> store::HistoryFile {
     use store::HistoryFile::*;
@@ -229,8 +239,7 @@ impl<'a> Cli<'a> {
         Desktop::new(self.scope.clone(), self.home.clone(), self.clock)
     }
     fn collision(&self, id: &ConversationId) -> bool {
-        let (db, text) = paths(&self.desktop, id);
-        store::history_exists(present(&db), present(&text))
+        history_present(self.desktop.root(), id)
     }
     fn files(&self, id: &ConversationId) -> Read<()> {
         let (db, text) = paths(&self.home, id);
