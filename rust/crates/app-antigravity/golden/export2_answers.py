@@ -45,8 +45,8 @@ def project_key_cases():
                 key=projects.key_for(project_id=pid, cwd=cwd),
             ))
     uri_rows = [
-        dict(project_id=None, workspace_uris='["file:///C:/Users/Example%20User/Repo"]'),
-        dict(project_id=" explicit ", workspace_uris='["file:///C:/Users/Example%20User/Repo"]'),
+        dict(project_id=None, workspace_uris='["file:///C:/Example%20User/Repo"]'),
+        dict(project_id=" explicit ", workspace_uris='["file:///C:/Example%20User/Repo"]'),
         dict(project_id=None, workspace_uris="file:///d%3A/Work/Sample,file:///d%3A/Other"),
         dict(project_id=None, workspace_uris="[]"),
         dict(project_id=None, workspace_uris=None),
