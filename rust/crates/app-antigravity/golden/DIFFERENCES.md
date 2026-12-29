@@ -33,6 +33,9 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - A listed conversation with a damaged row, or more than 20,000 of them, leaves what runs and what waits unknown.
 - The binding of a message needs a picture that did not change while it was read.
 - A folder name with a capital letter newer than Unicode 16 (48 letters) can get another project key.
+- A subagent whose named parent row is missing leaves whether an `agy` holds it open unknown (after probing the named parent's lock) instead of closed. Python returns false when the parent row is absent.
+- An unreadable desktop history still refuses a CLI send on a live reading alone, because that unread desktop database could hold a quota stop newer than the reading. Python only blocks `ai_credits_safe` on `extra_unread` (`agy`'s own store).
+- A chosen-model send also verifies `pool_room(minimum)` against the fresh live reading and checks non-finite timestamps fail-closed.
 
 ## Advanced readings (adv013)
 

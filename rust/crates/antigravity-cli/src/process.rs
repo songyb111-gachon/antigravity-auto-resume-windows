@@ -1,13 +1,18 @@
 use crate::job::{self, Tree};
-use antigravity_io::home::resolved;
+use antigravity_io::{home::resolved, meter::Reading};
 use app_antigravity::cli::{MAX_LINE, gate};
 use app_antigravity::quota::QuotaReason::{self, *};
+use app_contract::ids::Time;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::{
+    Mutex,
+    atomic::AtomicU64,
+    mpsc::{self, Receiver},
+};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -55,6 +60,8 @@ pub struct Program {
     pub(crate) exe: PathBuf,
     pub(crate) state: PathBuf,
     pub(crate) profile: PathBuf,
+    pub(crate) latest_reading: Mutex<Option<(u64, Time, Reading)>>,
+    pub(crate) next_reading_seq: AtomicU64,
     _pin: File,
 }
 impl Program {
@@ -102,6 +109,8 @@ impl Program {
                 exe,
                 state: resolved(state).ok()?,
                 profile: resolved(profile).ok()?,
+                latest_reading: Mutex::new(None),
+                next_reading_seq: AtomicU64::new(0),
                 _pin: pin,
             });
         }
@@ -169,12 +178,14 @@ impl Program {
         plan: &app_antigravity::cli::run::Planned,
         settings: &str,
         until: Instant,
+        on_start: impl FnOnce(std::sync::Arc<job::Stopper>),
     ) -> Option<(Tree, Vec<u8>)> {
         let mut cmd = self.command(Path::new(plan.folder()))?;
         for arg in plan.arguments(settings) {
             cmd.arg(arg.as_ref());
         }
         let mut tree = job::start(cmd.stdin(Stdio::piped()), false)?;
+        on_start(tree.stopper());
         let mut stdout = BufReader::new(tree.child.stdout.take()?);
         let mut stderr = tree.child.stderr.take()?;
         let (tx, rx) = mpsc::sync_channel(1);

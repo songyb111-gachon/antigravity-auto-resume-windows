@@ -3,6 +3,7 @@
 //! Every folder is read only, and anything that cannot be read stays unknown, never zero.
 use super::Desktop;
 use super::words::{PRODUCT, word};
+use crate::data::Home;
 use crate::data::steps::Conversation as StepsDb;
 use crate::data::summaries::MAX_CONVERSATIONS;
 use crate::data::transcript;
@@ -17,40 +18,66 @@ use app_antigravity::task::{
     is_recent_summary, request_created_at,
 };
 use app_contract::error::{Answer, Read};
-use app_contract::evidence::Activity;
+use app_contract::evidence::{Activity, Scope};
 use app_contract::ids::ConversationId;
 use app_contract::traits::{ActivityReader, ActivityRequest};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-enum Agreement {
+pub enum Agreement {
     Agrees,
     Behind,
     Unreadable(&'static str),
 }
 
-impl Desktop<'_> {
-    fn history_agrees(
-        &self,
-        summaries: &[(&ConversationId, &Row)],
-        request: &ActivityRequest,
-        now: f64,
-    ) -> Agreement {
-        let by_id: BTreeMap<&ConversationId, &Row> = summaries.iter().copied().collect();
-        let mut wanted = BTreeSet::new();
-        for conv in &request.own {
-            if conv.scope() != &self.scope {
-                return Agreement::Behind;
+/// Whether summaries and transcripts agree for `request.own` and every recent conversation (`source._history_agrees`).
+pub fn history_agrees(
+    home: &Home,
+    scope: &Scope,
+    summaries: &[(&ConversationId, &Row)],
+    request: &ActivityRequest,
+    now: f64,
+) -> Agreement {
+    let by_id: BTreeMap<&ConversationId, &Row> = summaries.iter().copied().collect();
+    let mut wanted = BTreeSet::new();
+    for conv in &request.own {
+        if conv.scope() != scope {
+            return Agreement::Behind;
+        }
+        let id = conv.id();
+        if !wanted.insert(id) {
+            continue;
+        }
+        let Some(&row) = by_id.get(id) else {
+            return Agreement::Behind;
+        };
+        match transcript::read(home, id) {
+            Err(fault) => return Agreement::Unreadable(word(fault)),
+            Ok(None) => return Agreement::Behind,
+            Ok(Some(text)) => {
+                if !projection_agrees(Some(row), Some(&text.parsed)) {
+                    return Agreement::Behind;
+                }
             }
-            let id = conv.id();
-            if !wanted.insert(id) {
-                continue;
-            }
-            let Some(&row) = by_id.get(id) else {
-                return Agreement::Behind;
-            };
-            match transcript::read(&self.home, id) {
+        }
+    }
+    for &(id, row) in summaries {
+        if wanted.contains(id) {
+            continue;
+        }
+        let file_mtime = match transcript::mtime(home, id) {
+            Ok(mtime) => mtime,
+            Err(fault) => return Agreement::Unreadable(word(fault)),
+        };
+        if row.is_subagent() && file_mtime.is_none() {
+            continue;
+        }
+        let summary_recent = is_recent_summary(row.modified_at(), now, ACTIVITY_RECENT_SECONDS);
+        let file_recent =
+            file_mtime.is_some_and(|at| is_recent_file(at, now, ACTIVITY_RECENT_SECONDS));
+        if summary_recent || file_recent {
+            match transcript::read(home, id) {
                 Err(fault) => return Agreement::Unreadable(word(fault)),
                 Ok(None) => return Agreement::Behind,
                 Ok(Some(text)) => {
@@ -60,66 +87,56 @@ impl Desktop<'_> {
                 }
             }
         }
-        for &(id, row) in summaries {
-            if wanted.contains(id) {
-                continue;
-            }
-            let file_mtime = match transcript::mtime(&self.home, id) {
-                Ok(mtime) => mtime,
-                Err(fault) => return Agreement::Unreadable(word(fault)),
-            };
-            if row.is_subagent() && file_mtime.is_none() {
-                continue;
-            }
-            let summary_recent = is_recent_summary(row.modified_at(), now, ACTIVITY_RECENT_SECONDS);
-            let file_recent =
-                file_mtime.is_some_and(|at| is_recent_file(at, now, ACTIVITY_RECENT_SECONDS));
-            if summary_recent || file_recent {
-                match transcript::read(&self.home, id) {
-                    Err(fault) => return Agreement::Unreadable(word(fault)),
-                    Ok(None) => return Agreement::Behind,
-                    Ok(Some(text)) => {
-                        if !projection_agrees(Some(row), Some(&text.parsed)) {
-                            return Agreement::Behind;
-                        }
-                    }
-                }
-            }
-        }
-        let brain = self.home.brain();
-        match fs::symlink_metadata(&brain) {
-            Ok(meta) if meta.is_dir() && !files::is_link(&meta) => {}
-            // One that was moved and left a link behind is not walked: the listed conversations were read through it.
-            Ok(_) => return Agreement::Agrees,
-            Err(error) if Fault::of(&error) == Fault::NotFound => return Agreement::Agrees,
-            Err(error) => return Agreement::Unreadable(word(Fault::of(&error))),
-        }
-        let (entries, whole) = match files::list(&brain, MAX_CONVERSATIONS) {
-            Ok(found) => found,
-            Err(fault) => return Agreement::Unreadable(word(fault)),
-        };
-        if !whole {
-            return Agreement::Unreadable("more_conversations");
-        }
-        for entry in entries {
-            let Some(cid) = ConversationId::read(PRODUCT, &entry.name) else {
-                continue;
-            };
-            if by_id.contains_key(&cid) {
-                continue;
-            }
-            match transcript::mtime(&self.home, &cid) {
-                Ok(None) => {}
-                Ok(Some(at)) if is_recent_file(at, now, ACTIVITY_RECENT_SECONDS) => {
-                    return Agreement::Behind;
-                }
-                Ok(Some(_)) => {}
-                Err(fault) => return Agreement::Unreadable(word(fault)),
-            }
-        }
-        Agreement::Agrees
     }
+    let brain = home.brain();
+    match fs::symlink_metadata(&brain) {
+        Ok(meta) if meta.is_dir() && !files::is_link(&meta) => {}
+        // One that was moved and left a link behind is not walked: the listed conversations were read through it.
+        Ok(_) => return Agreement::Agrees,
+        Err(error) if Fault::of(&error) == Fault::NotFound => return Agreement::Agrees,
+        Err(error) => return Agreement::Unreadable(word(Fault::of(&error))),
+    }
+    let (entries, whole) = match files::list(&brain, MAX_CONVERSATIONS) {
+        Ok(found) => found,
+        Err(fault) => return Agreement::Unreadable(word(fault)),
+    };
+    if !whole {
+        return Agreement::Unreadable("more_conversations");
+    }
+    for entry in entries {
+        let Some(cid) = ConversationId::read(PRODUCT, &entry.name) else {
+            continue;
+        };
+        if by_id.contains_key(&cid) {
+            continue;
+        }
+        match transcript::mtime(home, &cid) {
+            Ok(None) => {}
+            Ok(Some(at)) if is_recent_file(at, now, ACTIVITY_RECENT_SECONDS) => {
+                return Agreement::Behind;
+            }
+            Ok(Some(_)) => {}
+            Err(fault) => return Agreement::Unreadable(word(fault)),
+        }
+    }
+    Agreement::Agrees
+}
 
+/// Count steps with status 11 (QUEUED) since `booted` for one conversation (`history.count_queued_steps`).
+pub fn queued_steps_of(
+    home: &Home,
+    id: &ConversationId,
+    row: &Row,
+    booted: f64,
+) -> Result<u32, &'static str> {
+    match StepsDb::open(home, id) {
+        Err(Fault::NotFound) => Ok(0),
+        Err(fault) => Err(word(fault)),
+        Ok(open) => open.queued_steps(booted, row.modified_at()).map_err(word),
+    }
+}
+
+impl Desktop<'_> {
     /// Count unfinished relay requests and taken claims created since `booted`, strictly read-only.
     fn pending_relay_requests(&self, booted: f64) -> Result<u32, &'static str> {
         let Some(root) = self.relay_root.as_deref() else {
@@ -141,14 +158,8 @@ impl Desktop<'_> {
     ) -> Result<u32, &'static str> {
         let mut total = 0u32;
         for &(id, row) in summaries {
-            match StepsDb::open(&self.home, id) {
-                Err(Fault::NotFound) => {}
-                Err(fault) => return Err(word(fault)),
-                Ok(open) => {
-                    let waits = open.queued_steps(booted, row.modified_at()).map_err(word)?;
-                    total = total.checked_add(waits).ok_or("too_many_queued")?;
-                }
-            }
+            let waits = queued_steps_of(&self.home, id, row, booted)?;
+            total = total.checked_add(waits).ok_or("too_many_queued")?;
         }
         Ok(total)
     }
@@ -200,7 +211,7 @@ fn count_claims_dir(dir: &Path, booted: f64) -> Result<u32, &'static str> {
     Ok(count)
 }
 
-fn unknown_activity(reason: &'static str) -> Activity {
+pub fn unknown_activity(reason: &'static str) -> Activity {
     Activity {
         running: Answer::of(None, reason),
         pending: Answer::of(None, reason),
@@ -230,7 +241,7 @@ impl ActivityReader for Desktop<'_> {
                     .then_some((&one.id, row))
             })
             .collect();
-        match self.history_agrees(&summaries, request, now) {
+        match history_agrees(&self.home, &self.scope, &summaries, request, now) {
             Agreement::Agrees => {}
             Agreement::Behind => return Ok(unknown_activity("history_behind")),
             Agreement::Unreadable(reason) => return Ok(unknown_activity(reason)),
