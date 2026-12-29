@@ -1,26 +1,22 @@
-//! Only the presence probe, the system's path lookup, console signals and
-//! the hash of a published file need Windows calls here.
-use std::{path::PathBuf, ptr, sync::atomic::Ordering};
+//! Only the presence probe, console signals and the hash of a published file need Windows calls here.
+use std::{ptr, sync::atomic::Ordering};
 use windows_sys::Win32::{
     Foundation::{ERROR_ENVVAR_NOT_FOUND, GetLastError, SetLastError},
     Security::Cryptography::CryptHashCertificate2,
     System::{Console::*, Environment::GetEnvironmentVariableW},
 };
 
+/// Whether the app told its address. The value is a way into the app: it is never read.
 pub fn has_address() -> Option<bool> {
-    present(windows_sys::w!("ANTIGRAVITY_LS_ADDRESS"))
-}
-
-pub fn has_extension_list() -> Option<bool> {
-    present(windows_sys::w!("PATHEXT"))
-}
-
-fn present(name: *const u16) -> Option<bool> {
-    // SAFETY: both callers supply terminated literals. There is no output
-    // buffer. Even an explicitly empty value counts as present.
+    // SAFETY: a terminated literal and no output buffer. Even an explicitly empty value counts as present.
     unsafe {
         SetLastError(0);
-        if GetEnvironmentVariableW(name, ptr::null_mut(), 0) != 0 {
+        if GetEnvironmentVariableW(
+            windows_sys::w!("ANTIGRAVITY_LS_ADDRESS"),
+            ptr::null_mut(),
+            0,
+        ) != 0
+        {
             return Some(true);
         }
         match GetLastError() {
@@ -28,34 +24,6 @@ fn present(name: *const u16) -> Option<bool> {
             0 => Some(true),
             _ => None,
         }
-    }
-}
-
-unsafe extern "C" {
-    fn _wsearchenv_s(name: *const u16, variable: *const u16, result: *mut u16, size: usize) -> i32;
-}
-
-/// Let the runtime search PATH. Never enumerate the environment.
-pub fn search(name: &str) -> Option<Option<PathBuf>> {
-    let mut result = vec![0u16; 32768];
-    let name: Vec<_> = name.encode_utf16().chain([0]).collect();
-    // SAFETY: terminated input strings and the exact capacity in wide characters.
-    let code = unsafe {
-        _wsearchenv_s(
-            name.as_ptr(),
-            windows_sys::w!("PATH"),
-            result.as_mut_ptr(),
-            result.len(),
-        )
-    };
-    match code {
-        2 => Some(None), // ENOENT
-        0 => {
-            let end = result.iter().position(|&unit| unit == 0)?;
-            let path = String::from_utf16(result.get(..end)?).ok()?;
-            Some(Some(PathBuf::from(path)))
-        }
-        _ => None,
     }
 }
 

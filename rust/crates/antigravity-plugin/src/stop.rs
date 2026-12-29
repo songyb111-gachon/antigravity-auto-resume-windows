@@ -57,7 +57,7 @@ pub fn stop_hook() {
             let _ = record();
             let _ = done.send(());
         });
-        let _ = wait.recv_timeout(Duration::from_millis(250));
+        let _ = wait.recv_timeout(Duration::from_secs(1));
     });
     let mut output = io::stdout().lock();
     let _ = output.write_all(br#"{"decision":"stop"}"#);

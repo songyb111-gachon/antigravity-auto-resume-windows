@@ -120,8 +120,6 @@ dependencies = [
 name = "host-proc"
 version = "0.0.0"
 dependencies = [
- "antigravity-io",
- "app-antigravity",
  "windows",
 ]
 

@@ -7,8 +7,6 @@ publish = false
 description = "Which running program is Antigravity, and which process is the relay it started: asked of Windows."
 
 [dependencies]
-app-antigravity = { workspace = true }
-antigravity-io = { workspace = true }
 windows = { version = "0.62", features = [
     "Win32_Foundation", "Win32_System_Threading", "Win32_System_RemoteDesktop",
     "Win32_Security", "Win32_Security_Cryptography", "Win32_Security_WinTrust",

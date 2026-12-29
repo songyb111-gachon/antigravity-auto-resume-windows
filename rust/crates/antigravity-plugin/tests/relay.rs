@@ -102,7 +102,11 @@ impl Tree {
             .arg(relay)
             .arg(mode)
             .env("PATH", root.join("tools"))
-            .env_remove("PATHEXT");
+            // As on every PC. The app hands its own on to what it starts.
+            .env(
+                "PATHEXT",
+                ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+            );
         if tag == "extensions" {
             cmd.env("PATHEXT", ".EXE;.CMD");
         }
@@ -335,11 +339,31 @@ fn adding_a_wrapper_after_start_does_not_grant_a_launcher() {
 }
 
 #[test]
-fn private_extension_order_cannot_prove_the_wrapper() {
+fn a_pc_that_does_not_run_batch_files_has_no_wrapper() {
     let mut tree = Tree::new();
     tree.start("extensions", "test", true);
     assert_eq!(tree.send(TEXT, ""), "refused:agentapi_unavailable");
     assert!(tree.starts().is_empty());
+}
+
+/// The app updates itself under a running relay. The relay holds none of its files back, and sends through no other
+/// language server than the one that started it.
+#[test]
+fn an_update_goes_through_and_ends_the_sends() {
+    let mut tree = Tree::new();
+    tree.start("update", "test", true);
+    let app = tree.root().join(BIN);
+    let server = app.join("resources/bin/language_server.exe");
+    for file in [&app.join("Antigravity.exe"), &server] {
+        fs::rename(file, file.with_extension("old")).unwrap();
+        fs::write(file, helper()).unwrap();
+    }
+    assert_eq!(tree.send(TEXT, ""), "refused:agentapi_unavailable");
+    assert!(tree.starts().is_empty());
+    fs::remove_file(&server).unwrap();
+    fs::rename(server.with_extension("old"), &server).unwrap();
+    let next = TEXT.replace("abababababababab", "0000000000000001");
+    assert_eq!(tree.send(&next, ""), "sent");
 }
 
 #[test]

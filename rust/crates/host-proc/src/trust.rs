@@ -60,8 +60,23 @@ fn parents(path: &Path) -> Option<Vec<File>> {
         .collect()
 }
 
+/// Which file a checked program was, to be asked again later without keeping it open. When a file was last changed is not
+/// part of it: Windows moves that time under a running program too (seen 2026-12-29 on one of 91, hours after its start).
+#[derive(Clone, PartialEq, Eq)]
+pub struct Print(u64, [u8; 16], u64, i64);
+
+impl Print {
+    /// `None` where the file cannot be read just now.
+    pub fn still(&self, path: &Path) -> Option<bool> {
+        Some(Held::read(path)?.print() == *self)
+    }
+}
+
 impl Held {
-    /// Keep this exact local image and its ancestors in place through launch.
+    pub fn print(&self) -> Print {
+        Print(self.stamp.0, self.stamp.1, self.stamp.2, self.stamp.3)
+    }
+    /// This exact local image, held in place with its ancestors for as long as the answer is kept.
     pub fn running(path: &Path, id: super::Id) -> Option<Self> {
         let held = Self::read(path)?;
         held.predates(id).then_some(held)

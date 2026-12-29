@@ -1,9 +1,11 @@
 //! Follow just this relay's parents. A live handle still denotes that
-//! process after exit, even if a later launch has the same name.
+//! process after exit, even if a later launch has the same name. The two
+//! programs' files are only looked at: held open, they would keep the app
+//! from being updated for as long as this relay runs.
 use super::{folder, local};
 use host_proc::{
     Pin,
-    trust::{Held, Trust, same},
+    trust::{Held, Print, Trust, same},
 };
 use std::path::PathBuf;
 
@@ -21,8 +23,7 @@ pub struct Tree {
     desktop: Pin,
     server: Pin,
     pub program: PathBuf,
-    _desktop_image: Held,
-    _server_image: Held,
+    print: Print,
 }
 
 impl Tree {
@@ -47,7 +48,7 @@ impl Tree {
         let usual = folder("LOCALAPPDATA")
             .or_else(|| Some(profile()?.join("AppData").join("Local")))
             .map(|p| p.join("Programs").join("Antigravity").join(name));
-        let image = if usual.is_some_and(|path| same(&app, &path)) {
+        let _app = if usual.is_some_and(|path| same(&app, &path)) {
             Held::running(&app, desktop.id())?
         } else {
             Trust::default().running(&app, name, "Google LLC", desktop.id())?
@@ -57,13 +58,17 @@ impl Tree {
             desktop,
             server,
             program,
-            _desktop_image: image,
-            _server_image: language,
+            print: language.print(),
         };
         tree.alive()?.then_some(tree)
     }
 
     pub fn alive(&self) -> Option<bool> {
         Some(self.desktop.alive()? && self.server.alive()?)
+    }
+
+    /// Whether the language server's file is still the one that runs. An update can replace it under a running app.
+    pub fn unchanged(&self) -> Option<bool> {
+        self.print.still(&self.program)
     }
 }
