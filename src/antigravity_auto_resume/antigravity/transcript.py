@@ -87,9 +87,9 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     turns = []
     errors = []
     markers = []
+    active_steps: list[tuple[int, int, bool, str | None]] = []
+    abandoned_markers: set[str] = set()
     last_step_index: int | None = None
-    token_sum = 0
-    saw_tokens = False
     complete = True
     latest_model: str | None = None
     path = assert_safe_read_path(path.resolve(strict=True))
@@ -117,27 +117,60 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                 complete = False
                 continue
             step_index = row.get("step_index")
-            if type(step_index) is not int or step_index < 0 or (
-                    last_step_index is not None and step_index <= last_step_index):
+            step_type = row.get("type")
+            rewound_step = False
+            if type(step_index) is not int or step_index < 0:
                 complete = False
+            elif last_step_index is not None and step_index <= last_step_index:
+                # Antigravity Desktop appends the new branch when a person edits, retries, or rewinds an earlier user
+                # turn, starting at that active USER_INPUT step_index while overwriting SQLite steps from there onward.
+                if (
+                    complete
+                    and step_type == "USER_INPUT"
+                    and row.get("source") == "USER_EXPLICIT"
+                    and any(item["step_index"] == step_index for item in user_inputs)
+                ):
+                    for item in user_inputs:
+                        if item["step_index"] >= step_index:
+                            abandoned_markers.update(item["markers"])
+                    active_steps = [entry for entry in active_steps if entry[0] < step_index]
+                    user_inputs = [item for item in user_inputs if item["step_index"] < step_index]
+                    turns = [item for item in turns if item["step_index"] < step_index]
+                    errors = [item for item in errors if item["step_index"] < step_index]
+                    latest_model = next(
+                        (entry[3] for entry in reversed(active_steps) if entry[3] is not None),
+                        None,
+                    )
+                    last_step_index = step_index
+                    rewound_step = True
+                else:
+                    complete = False
             else:
                 last_step_index = step_index
+            row_tokens = 0
+            row_saw_tokens = False
             for token_field in ("input_tokens", "output_tokens", "cache_read_tokens"):
                 tok = row.get(token_field)
                 if isinstance(tok, int) and not isinstance(tok, bool) and tok >= 0:
-                    token_sum += tok
-                    saw_tokens = True
+                    row_tokens += tok
+                    row_saw_tokens = True
             model = row.get("model")
-            if isinstance(model, str) and model.strip():
-                latest_model = model.strip()
-            step_type = row.get("type")
+            clean_model = model.strip() if isinstance(model, str) and model.strip() else None
+            if clean_model is not None:
+                latest_model = clean_model
+            active_steps.append((step_index if type(step_index) is int else -1, row_tokens, row_saw_tokens, clean_model))
             created_at = row.get("created_at")
             created_at_epoch = _parse_iso_epoch(created_at)
             if step_type == "USER_INPUT":
                 trusted = can_trust_compact_row(row)
-                row_markers = _user_markers(row)
+                body_markers = _user_markers(row)
                 if trusted:
                     markers.extend(ids.find_markers(row.get("content")))
+                if rewound_step:
+                    abandoned_markers.update(body_markers)
+                    row_markers = []
+                else:
+                    row_markers = [m for m in body_markers if m not in abandoned_markers]
                 user_inputs.append({
                     "step_index": step_index,
                     "created_at": created_at,
@@ -162,12 +195,12 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "created_at": created_at,
                     "created_at_epoch": created_at_epoch,
                     "status": row.get("status"),
-                    "model": model.strip() if isinstance(model, str) and model.strip() else None,
+                    "model": clean_model,
                     "markers": [],
                 })
             if step_type == "ERROR_MESSAGE" or row.get("status") == "ERROR":
                 error_value = row.get("error")
-                row_model = model.strip() if isinstance(model, str) and model.strip() else latest_model
+                row_model = clean_model if clean_model is not None else latest_model
                 errors.append({
                     "type": step_type,
                     "status": row.get("status"),
@@ -177,6 +210,15 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     "model": row_model,
                     "error": error_value if isinstance(error_value, str) else str(error_value or ""),
                 })
+        if abandoned_markers:
+            for item in user_inputs:
+                if item["markers"]:
+                    item["markers"] = [m for m in item["markers"] if m not in abandoned_markers]
+            for item in turns:
+                if item["markers"]:
+                    item["markers"] = [m for m in item["markers"] if m not in abandoned_markers]
+        saw_tokens = any(entry[2] for entry in active_steps)
+        token_sum = sum(entry[1] for entry in active_steps)
         after = path.stat()
         # There is no read lock. A file that grew or was replaced during the read may hide a later turn.
         complete = complete and taken == before.st_size and os.path.samestat(before, after) and (
