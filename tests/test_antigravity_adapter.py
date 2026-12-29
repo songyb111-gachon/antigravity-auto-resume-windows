@@ -378,8 +378,8 @@ class TranscriptCapAndDeliveryTests(unittest.TestCase):
             self.assertEqual(parsed["conversation_pool"], POOL_GEMINI)
             self.assertEqual(AntigravitySource(home).projection(UUID_TOP_A), {"table": True, "fresh": True})
 
-            # In-place retry mid-conversation (209 -> 209) plus multi-step rewind discarding turns, errors, tokens,
-            # and model pool.
+            # In-place retry mid-conversation (209 -> 209) plus multi-step rewind discarding turns, errors and model
+            # pool.
             rows = [
                 {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT",
                  "created_at": "2026-12-08T00:00:00Z", "model": "gemini-2.5-pro",
@@ -413,7 +413,8 @@ class TranscriptCapAndDeliveryTests(unittest.TestCase):
             self.assertEqual([t["step_index"] for t in parsed["turns"]], [0, 1, 209])
             self.assertEqual(parsed["errors"], [])
             self.assertEqual(parsed["last_step_index"], 209)
-            self.assertEqual(parsed["token_total"], 35)
+            # What the replaced turns used stays counted: the edit gives none of it back.
+            self.assertEqual(parsed["token_total"], 905)
             # Rewind dropped claude-4-sonnet and restored the surviving model from step 1.
             self.assertEqual(parsed["conversation_model"], "gemini-2.5-pro")
             self.assertEqual(parsed["conversation_pool"], POOL_GEMINI)

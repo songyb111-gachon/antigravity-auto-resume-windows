@@ -74,6 +74,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
         return {
             "exists": False,
             "complete": False,
+            "rewound": False,
             "user_inputs": [],
             "turns": [],
             "errors": [],
@@ -87,8 +88,11 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     turns = []
     errors = []
     markers = []
-    active_steps: list[tuple[int, int, bool, str | None]] = []
+    active_models: list[tuple[int, str]] = []
     abandoned_markers: set[str] = set()
+    rewound = False
+    token_sum = 0
+    saw_tokens = False
     last_step_index: int | None = None
     complete = True
     latest_model: str | None = None
@@ -133,32 +137,29 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
                     for item in user_inputs:
                         if item["step_index"] >= step_index:
                             abandoned_markers.update(item["markers"])
-                    active_steps = [entry for entry in active_steps if entry[0] < step_index]
+                    active_models = [entry for entry in active_models if entry[0] < step_index]
                     user_inputs = [item for item in user_inputs if item["step_index"] < step_index]
                     turns = [item for item in turns if item["step_index"] < step_index]
                     errors = [item for item in errors if item["step_index"] < step_index]
-                    latest_model = next(
-                        (entry[3] for entry in reversed(active_steps) if entry[3] is not None),
-                        None,
-                    )
+                    latest_model = active_models[-1][1] if active_models else None
                     last_step_index = step_index
-                    rewound_step = True
+                    rewound = rewound_step = True
                 else:
                     complete = False
             else:
                 last_step_index = step_index
-            row_tokens = 0
-            row_saw_tokens = False
+            # Counted over every row, the replaced ones too: a conversation has used what it used, and an edit gives
+            # none of it back (guards.tokens: the count only grows).
             for token_field in ("input_tokens", "output_tokens", "cache_read_tokens"):
                 tok = row.get(token_field)
                 if isinstance(tok, int) and not isinstance(tok, bool) and tok >= 0:
-                    row_tokens += tok
-                    row_saw_tokens = True
+                    token_sum += tok
+                    saw_tokens = True
             model = row.get("model")
             clean_model = model.strip() if isinstance(model, str) and model.strip() else None
             if clean_model is not None:
                 latest_model = clean_model
-            active_steps.append((step_index if type(step_index) is int else -1, row_tokens, row_saw_tokens, clean_model))
+                active_models.append((step_index if type(step_index) is int else -1, clean_model))
             created_at = row.get("created_at")
             created_at_epoch = _parse_iso_epoch(created_at)
             if step_type == "USER_INPUT":
@@ -217,8 +218,6 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
             for item in turns:
                 if item["markers"]:
                     item["markers"] = [m for m in item["markers"] if m not in abandoned_markers]
-        saw_tokens = any(entry[2] for entry in active_steps)
-        token_sum = sum(entry[1] for entry in active_steps)
         after = path.stat()
         # There is no read lock. A file that grew or was replaced during the read may hide a later turn.
         complete = complete and taken == before.st_size and os.path.samestat(before, after) and (
@@ -226,6 +225,7 @@ def read_transcript_full(home: Path, conversation_id: str) -> dict:
     return {
         "exists": True,
         "complete": complete,
+        "rewound": rewound,
         "user_inputs": user_inputs,
         "turns": turns,
         "errors": errors,
