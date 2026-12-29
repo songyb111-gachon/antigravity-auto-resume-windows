@@ -96,6 +96,7 @@ def plugin_cases():
 
 class Engine(livequota.LiveQuotaMixin):
     def __init__(self, facts, snapshot):
+        self._model_choice = None
         self.facts, self.snapshot = facts, snapshot
         self.clock = lambda: facts["now"]
         self._usage_cache, self._lifted = None, {}

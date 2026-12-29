@@ -168,20 +168,14 @@ impl FileKind {
     /// never removed by age: the relay takes it and says it has expired.
     pub fn kept_for(self) -> Option<f64> {
         match self {
-            Self::Request => None,
+            // A relay can wake with an old copy in hand. Its exclusive claim must still fail then.
+            Self::Request | Self::Marker => None,
             Self::Taken => Some(MAX_REQUEST_AGE),
-            Self::Marker => Some(60.0 * 60.0),
             Self::Result => Some(24.0 * 60.0 * 60.0),
         }
     }
     /// Whether the clean-up may remove a file of this kind and age. An age nobody can say keeps it.
     pub fn may_remove(self, age: f64) -> bool {
         self.kept_for().is_some_and(|kept| age > kept)
-    }
-
-    /// A wall clock jump cannot establish that a reservation is closed.
-    /// The published times above still matter for reading legacy traces.
-    pub fn may_sweep(self, wall_age: f64) -> bool {
-        self != Self::Marker && self.may_remove(wall_age)
     }
 }

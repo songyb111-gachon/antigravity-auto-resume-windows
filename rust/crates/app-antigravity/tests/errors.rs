@@ -7,15 +7,7 @@ fn golden_errors() {
         serde_json::from_str(include_str!("golden/errors.json")).expect("fixtures");
     let mut private_number_differences = 0;
     let mut oversized_model_differences = 0;
-    let delta: Value = serde_json::from_str(include_str!("golden/delta.json")).unwrap();
-    let mut changed = 0;
-    for (i, mut c) in cases.into_iter().enumerate() {
-        if let Some(today) = delta["errors"].get(i.to_string()) {
-            assert_ne!(c["expected"], *today);
-            assert_eq!(today["reason"], "permission_denied");
-            c["expected"] = today.clone();
-            changed += 1;
-        }
+    for c in cases {
         let payload: Vec<u8> = serde_json::from_value(c["data"].clone()).expect("payload");
         let row = ErrorRow {
             payload: Some(&payload),
@@ -68,7 +60,6 @@ fn golden_errors() {
             assert_eq!(result, c["shape"], "{c}");
         }
     }
-    assert_eq!(changed, 14);
     println!("private_number: {private_number_differences}");
     assert_eq!(private_number_differences, 2);
     println!("oversized_model: {oversized_model_differences}");

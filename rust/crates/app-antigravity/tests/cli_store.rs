@@ -1,4 +1,5 @@
 //! Whose a conversation is, against the published Python (`golden/export2_cli.py`).
+mod fixtures;
 use app_antigravity::{
     cli::{
         run::{RunEnd, Waited, tend},
@@ -66,7 +67,8 @@ fn transcript(side: &Value) -> Transcript {
 
 #[test]
 fn golden_store() {
-    let all: Value = serde_json::from_str(include_str!("golden/cli_store.json")).expect("fixtures");
+    let all: Value = serde_json::from_value(fixtures::read(include_str!("golden/cli_store.json")))
+        .expect("fixtures");
     let list = |name: &str| all[name].as_array().expect("cases");
     let mut open = 0;
     for c in list("open") {

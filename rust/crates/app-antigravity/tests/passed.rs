@@ -1,4 +1,5 @@
 //! Stops taken up and passed over against the published Python (`golden/export2_listing.py`).
+mod fixtures;
 mod listed;
 use app_antigravity::{
     errors::{Category, Pool},
@@ -67,10 +68,7 @@ fn doubt(world: &Value) -> Option<&'static str> {
 
 #[test]
 fn golden_judged_stops() {
-    let all = updated(
-        include_str!("golden/passed_judge.json"),
-        include_str!("golden/passed_judge_delta.json"),
-    );
+    let all = cases(include_str!("golden/passed_judge.json"));
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let mut differ: BTreeMap<&str, usize> = BTreeMap::new();
     let (mut told_of, mut still) = (0, 0);
@@ -230,10 +228,7 @@ fn over(found: &Passed, more: usize) -> Value {
 
 #[test]
 fn golden_passed_over() {
-    let all = updated(
-        include_str!("golden/passed_over.json"),
-        include_str!("golden/passed_over_delta.json"),
-    );
+    let all = cases(include_str!("golden/passed_over.json"));
     let (mut lines, mut codes, mut differ, mut again) = (0, 0, 0, 0);
     for c in &all {
         let number = |name: &str| c[name].as_f64().expect("a number");
@@ -310,8 +305,9 @@ fn golden_passed_over() {
             .map(|(_, one)| one)
             .collect();
         let found = passed_over(&inspected, &window);
-        if ancient {
-            differ += usize::from(over(&found, more) != c["over"]);
+        if ancient && over(&found, more) != c["over"] {
+            assert_eq!(json!(unknown), c["unknown"]);
+            differ += 1;
             continue;
         }
         let ours = over(&found, more);
@@ -339,23 +335,20 @@ fn golden_passed_over() {
         "passed over: {} cases, {lines} lines, {codes} codes, {differ} differ by a message before 2000, {again} by a doubt",
         all.len()
     );
-    assert!(lines >= 300 && codes >= 3 && differ <= 60 && again <= 120);
+    assert!(lines >= 300 && codes >= 3 && differ == 8 && again == 13);
 }
 
 /// A step without a time of its own keeps the message's in `completed_at`, as the reference has it, and says apart
 /// that the stop's own time is not known.
 #[test]
 fn differs_a_stop_without_a_time_says_so() {
-    let c = updated(
-        include_str!("golden/passed_judge.json"),
-        include_str!("golden/passed_judge_delta.json"),
-    )
-    .into_iter()
-    .find(|c| {
-        c["record"]["completed_at"].is_number()
-            && c["record"]["completed_at"] == c["record"]["identity_at"]
-    })
-    .expect("a stop with no time of its own");
+    let c = cases(include_str!("golden/passed_judge.json"))
+        .into_iter()
+        .find(|c| {
+            c["record"]["completed_at"].is_number()
+                && c["record"]["completed_at"] == c["record"]["identity_at"]
+        })
+        .expect("a stop with no time of its own");
     let w = &c["world"];
     let (step, lines, summary) = (Step::read(&w["steps"][0]), transcript(&w["lines"]), row(w));
     let ours = judge(
@@ -394,18 +387,4 @@ fn kinds_and_windows() {
     assert_eq!(choose(&[], f64::NAN, 1.76e9, None), None);
     assert_eq!(choose(&[], 1.76e9, 5.0, None), None);
     assert_eq!(choose(&[], 1.76e9, 1.7e9, Some(3)), Some((vec![], 0)));
-}
-
-// Preserve all original inputs and change only the answers that 0.1.2 changed.
-fn updated(original: &str, changes: &str) -> Vec<Value> {
-    let mut all = cases(original);
-    let patch: Value = serde_json::from_str(changes).unwrap();
-    for (i, fields) in patch.as_object().unwrap() {
-        let case = &mut all[i.parse::<usize>().unwrap()];
-        for (k, v) in fields.as_object().unwrap() {
-            assert_ne!(case[k], *v);
-            case[k] = v.clone();
-        }
-    }
-    all
 }

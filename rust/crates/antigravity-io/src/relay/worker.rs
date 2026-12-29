@@ -328,7 +328,7 @@ impl<'a> Relay<'a> {
                 };
                 let kind = folder.and_then(|folder| file_kind(folder, &one.name));
                 let old = match kind {
-                    Some(kind) => kind.may_sweep(age),
+                    Some(kind) => kind.may_remove(age),
                     None => files::is_unfinished(&one.name) && age > UNFINISHED_KEPT,
                 };
                 if old {

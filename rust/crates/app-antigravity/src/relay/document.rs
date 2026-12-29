@@ -1,8 +1,5 @@
 //! The protocol's documents: heartbeat, request and answer, and what makes each believable (`antigravity/relay.py`).
-use super::{
-    MAX_RECORD, MAX_REQUEST_AGE, MAX_TEXT, Meaning, Outcome, PROOF_LASTS, Refusal, STALE_AFTER,
-    name,
-};
+use super::{MAX_RECORD, MAX_REQUEST_AGE, MAX_TEXT, Outcome, Refusal, STALE_AFTER, name};
 use crate::{digest::is_digest, json_input, step_id::is_uuid, version_word};
 use serde_json::{Map, Value, json};
 
@@ -353,25 +350,15 @@ impl Request {
 
     /// Read an answer to exactly this request (`relay.request_send`). `None` for one that is missing, damaged, of
     /// another relay run, folder or time: the watcher goes on waiting, and its end stays unclear.
-    ///
-    /// An answer that no child was started is `Unanswered` once it was given later than `PROOF_LASTS` after the request:
-    /// a relay that takes a second copy after an hour finds no marker, says `expired`, and writes that over the answer
-    /// to the first. The reference believes it.
     pub fn read_answer(&self, raw: &[u8]) -> Option<Outcome> {
         let row = read_object(raw)?;
         let finished_at = timestamp(&row["finished_at"])?;
-        let outcome = (row["format"].as_str() == Some(RESULT_FORMAT)
+        (row["format"].as_str() == Some(RESULT_FORMAT)
             && row["request_id"].as_str() == Some(&self.id)
             && Identity::read(&row["relay_identity"]) == Some(self.relay)
             && row["target_home_key"].as_str() == Some(&self.home_key)
             && finished_at >= self.created_at)
-            .then(|| row["outcome"].as_str().and_then(Outcome::from_receipt))??;
-        let too_late = finished_at - self.created_at > PROOF_LASTS;
-        Some(if too_late && outcome.meaning() == Meaning::NotStarted {
-            Outcome::Unanswered
-        } else {
-            outcome
-        })
+            .then(|| row["outcome"].as_str().and_then(Outcome::from_receipt))?
     }
 }
 

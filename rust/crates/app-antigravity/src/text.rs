@@ -40,3 +40,10 @@ pub fn label(value: &Value) -> Option<String> {
     let head: String = text.chars().take(MAX_LABEL_CHARS - 1).collect();
     Some(format!("{}\u{2026}", head.trim_end_matches(is_space)))
 }
+
+/// Time of a file request (store.validate._asked_at). Keep an unreadable
+/// time distinct from a request made at the epoch.
+pub fn asked_at(said: &str) -> Option<f64> {
+    let at = strip(said).split(is_space).next()?.parse::<f64>().ok()?;
+    at.is_finite().then_some(at)
+}

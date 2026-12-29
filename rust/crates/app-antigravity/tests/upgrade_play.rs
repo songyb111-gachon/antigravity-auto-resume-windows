@@ -5,7 +5,11 @@
 //! `run_relay.py` reads and removes the taken file and makes the marker afterwards; the crate's relay makes it first.
 //! Deleting a file is two steps: open it for deletion, then delete what was opened, wherever it is by then. A reader
 //! that does not share deletion (Python's `open`) waits meanwhile; Rust's `File::open` shares it and reads on.
-use app_antigravity::relay::{Meaning, Outcome, watcher::withdraw, worker::Created};
+use app_antigravity::relay::{
+    Meaning, Outcome,
+    watcher::{confirmed, withdraw},
+    worker::Created,
+};
 use std::collections::{BTreeMap, VecDeque};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -51,8 +55,8 @@ struct S {
     marked: bool,
     attempted: bool,
     children: u8,
-    /// What the newest answer proves, and whether it was given an hour late.
-    answer: Option<(Meaning, bool)>,
+    /// What the newest answer proves, even after a long sleep.
+    answer: Option<Meaning>,
     late: bool,
     /// The watcher waits 50 s and a request lives for 30, so at the end of its wait the request is dead - unless the
     /// clock was put back meanwhile: the wait is counted by another clock.
@@ -70,15 +74,18 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
         f(&mut n);
         all.push((name, n));
     };
+    // This search permits either relay to take the same file. A published
+    // participant therefore means the legacy drop, even if Rust gets there first.
+    let durable = !side.contains(&Side::Published);
     match s.w {
         W::Waiting => {
-            if let Some((meaning, late)) = s.answer {
-                let told = if late && meaning == Meaning::NotStarted && watch != Watch::Published {
-                    Meaning::Unclear
+            if let Some(meaning) = s.answer {
+                let meaning = if watch == Watch::Crate && meaning == Meaning::NotStarted {
+                    confirmed(Outcome::Expired, durable).meaning()
                 } else {
                     meaning
                 };
-                go("watcher reads the answer", &|n| n.w = W::Ended(told));
+                go("watcher reads the answer", &|n| n.w = W::Ended(meaning));
             }
             match s.files.iter().position(|f| *f == Place::Drop) {
                 Some(f) => go("watcher opens the request for deletion", &|n| {
@@ -105,7 +112,7 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
             let end = match watch {
                 Watch::Published if removed => Outcome::Withdrawn,
                 Watch::Published => Outcome::Unanswered,
-                Watch::Crate => withdraw(removed, made, 1000.0, marked_at),
+                Watch::Crate => confirmed(withdraw(removed, made, 1000.0, marked_at), durable),
             };
             n.marked |= watch != Watch::Published;
             assert!(matches!(end, Outcome::Withdrawn | Outcome::Unanswered));
@@ -176,9 +183,7 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
                     );
                 }
             }
-            (R::Answer(meaning), _) => set("relay answers", R::Idle, &|n| {
-                n.answer = Some((meaning, n.late))
-            }),
+            (R::Answer(meaning), _) => set("relay answers", R::Idle, &|n| n.answer = Some(meaning)),
             (R::Dead, _) => {}
         }
         if s.mishaps > 0 && !matches!(s.r[i], R::Idle | R::Dead) {
@@ -200,7 +205,11 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
         }
         if !s.late {
             go("an hour passes, with its clean-up", &|n| {
-                (n.late, n.marked, n.attempted) = (true, false, false);
+                n.late = true;
+                if side.contains(&Side::Published) {
+                    n.marked = false;
+                    n.attempted = false;
+                }
                 n.files = n
                     .files
                     .map(|f| if f == Place::Part { Place::Gone } else { f });

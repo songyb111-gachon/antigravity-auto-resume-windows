@@ -20,7 +20,7 @@ pub mod worker;
 
 const HEARTBEAT: &str = "heartbeat.json";
 const LOG: &str = "relay.jsonl";
-/// The most names read from one of the folders. A drop holds one request and the others an hour's or a day's.
+/// The most names read from one of the folders. A partial listing cannot prove absence.
 pub const MAX_NAMES: usize = 20_000;
 
 /// Each step that leaves something behind or ends something, told right after it was done: for a log, and for the tests that

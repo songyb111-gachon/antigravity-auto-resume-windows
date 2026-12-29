@@ -291,8 +291,10 @@ impl World {
                 self.hour = true;
                 self.now = 5000.0;
                 self.parts = [Vec::new(), Vec::new()];
-                self.marked = [false; 2];
-                self.attempts.clear();
+                if app_antigravity::relay::name::FileKind::Marker.may_remove(4000.0) {
+                    self.marked = [false; 2];
+                    self.attempts.clear();
+                }
             }
             Move::Release => {
                 self.released = true;

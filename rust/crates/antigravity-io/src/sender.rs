@@ -151,7 +151,10 @@ impl Sender for Desktop<'_> {
             let row: Value = serde_json::from_str(&raw).ok()?;
             let id = prepared.request()?.as_str();
             let made = Request::read(Some(raw.as_bytes()), id, row["created_at"].as_f64()?).ok()?;
+            let folder = publish.file.split_once('\\')?.0;
+            let durable = folder == app_antigravity::relay::document::ROUTED;
             made.read_answer(reply.bytes)
+                .map(|end| app_antigravity::relay::watcher::confirmed(end, durable))
         };
         Answer::of(read(), "no_answer_to_this").and_then(receipt)
     }

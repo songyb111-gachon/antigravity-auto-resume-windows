@@ -1,3 +1,4 @@
+mod fixtures;
 use app_antigravity::delivery::{
     TurnStatus, check_marker_in_transcript, marker_rows, parse_rows, user_input_after,
 };
@@ -15,7 +16,8 @@ fn time_value(time: &Option<app_antigravity::delivery::RecordedTime>) -> Value {
 #[test]
 fn golden_delivery() {
     let cases: Vec<Value> =
-        serde_json::from_str(include_str!("golden/delivery.json")).expect("fixtures");
+        serde_json::from_value(fixtures::read(include_str!("golden/delivery.json")))
+            .expect("fixtures");
     let mut incomplete = 0;
     let mut unknown_status = 0;
     for c in cases {

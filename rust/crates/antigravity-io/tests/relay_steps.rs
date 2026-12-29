@@ -228,12 +228,12 @@ fn a_request_a_scanner_holds_is_taken_when_it_lets_go() {
     assert_eq!(pair.scene.starts(&marker(1)).len(), 1);
 }
 
-/// The clock is put back during the wait while more than half an hour passes on the steady one: a relay's marker can be gone.
+/// A long sleep does not invalidate a marker or a bound refusal.
 #[test]
-fn a_clock_put_back_during_the_wait_proves_nothing() {
+fn a_long_wait_keeps_the_proof() {
     let pair = Pair::new("put-back");
     let relay = pair.relay();
-    for (steady, wanted) in [(1740, Outcome::Withdrawn), (1801, Outcome::Unanswered)] {
+    for (steady, wanted) in [(1740, Outcome::Withdrawn), (432000, Outcome::Withdrawn)] {
         let clock = Moved::new(1);
         let one = draft(
             &pair.folders,
@@ -259,7 +259,12 @@ fn a_clock_put_back_during_the_wait_proves_nothing() {
             0,
             Outcome::Refused(Refusal::ConversationUnavailable),
         ),
-        (3, false, 1801, Outcome::Unanswered),
+        (
+            3,
+            false,
+            432000,
+            Outcome::Refused(Refusal::ConversationUnavailable),
+        ),
         (4, true, 1801, Outcome::Sent),
     ] {
         let clock = Moved::new(1);

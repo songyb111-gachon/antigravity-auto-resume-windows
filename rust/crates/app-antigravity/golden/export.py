@@ -1,17 +1,11 @@
 """Synthetic fixtures from the published Python implementation. Run with python -B."""
 import json
 import random
-from pathlib import Path
 
 from antigravity_auto_resume.antigravity import wire, errors, history, quota, usage, transcript, delivery, source
 from antigravity_auto_resume.domain import ids, pools
 
-OUT = Path(__file__).resolve().parents[1] / "tests" / "golden"
-
-
-def save(name, cases):
-    OUT.mkdir(exist_ok=True)
-    (OUT / (name + ".json")).write_text(json.dumps(cases, ensure_ascii=False) + "\n", encoding="utf-8")
+from compact import save
 
 
 def varint(n):
@@ -144,7 +138,8 @@ def step_cases():
         last=rng.randrange(-1,6);user=rng.randrange(6)
         status=rng.choice(["IDLE","CASCADE_RUN_STATUS_IDLE","RUNNING","BUSY","CANCELING",1,2,3,4])
         cases.append(dict(blob=list(blob),kind=kind,summary=summary,idle=idle,refusal=refusal,meta=None if meta is None else list(meta),payload=list(payload),times=times,last=last,user=user,names=history.names_user_step(last,user),status=status,is_idle=history.is_idle_status(status)))
-    save("steps",cases)
+    from examples import visibility, times as ends
+    save("steps", dict(rows=cases, visibility=visibility, times=ends))
 
 
 def quota_cases():
@@ -231,3 +226,8 @@ if __name__ == "__main__":
     step_cases()
     quota_cases()
     delivery_cases()
+    from examples import data
+    save("models", data)
+    from export2 import GROUPS
+    for group in GROUPS.values():
+        group()

@@ -1,4 +1,5 @@
 //! The conversation list against the published Python (`golden/export2_listing.py`).
+mod fixtures;
 mod listed;
 use app_antigravity::{
     listing::{
@@ -116,7 +117,8 @@ fn what_is_not_listed_has_no_labels_and_agrees_with_nothing() {
 #[test]
 fn golden_desktop_and_stalled_turns() {
     let all: Value =
-        serde_json::from_str(include_str!("golden/listing_desktop.json")).expect("fixtures");
+        serde_json::from_value(fixtures::read(include_str!("golden/listing_desktop.json")))
+            .expect("fixtures");
     let list = |name: &str| all[name].as_array().expect("cases");
     for c in list("desktop") {
         let processes: Option<Vec<Option<u64>>> = c["processes"]

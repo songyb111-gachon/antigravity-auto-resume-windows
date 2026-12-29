@@ -12,10 +12,6 @@ use app_antigravity::relay::{
 /// as not begun. `request` is the one that was published: `Draft::publish` makes it again from the kept facts and its
 /// `created_at`. `reservation` is `None` where the core cannot name it, and `only_request` is the core's word
 /// (`Traces::only_request`).
-///
-/// An answer that nothing was started is given as it stands. A process that started later has no steady clock that reaches
-/// back to the request, so a wall clock put back by half an hour since then is not noticed here; where it still waits, the
-/// watcher notices (`watcher`).
 pub fn read(
     folders: &Folders,
     request: &Request,
@@ -41,12 +37,17 @@ pub fn read(
             });
             (found || whole).then_some(found)
         });
-    let marked = files::is_there(&folders.claims.join(request.id()));
+    let claim = folders.claims.join(request.id());
+    let marked = files::is_there(&claim);
+    let durable = std::fs::symlink_metadata(&claim).is_ok_and(|meta| {
+        meta.is_file() && !files::is_link(&meta) && meta.permissions().readonly()
+    });
     let attempted = reservation
         .and_then(|reservation| files::is_there(&folders.claims.join(reservation.marker_file())));
     let answer = files::read(&folders.results.join(&file), MAX_RECORD, Sharing::Everyone)
         .ok()
-        .and_then(|raw| request.read_answer(&raw));
+        .and_then(|raw| request.read_answer(&raw))
+        .map(|end| app_antigravity::relay::watcher::confirmed(end, durable));
     Traces {
         pending,
         taken,

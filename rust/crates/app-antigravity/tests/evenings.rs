@@ -202,9 +202,9 @@ fn evening_a_temporary_error_needs_a_reading_from_after_it() {
 
 // ---- where the readers once disagreed
 
-/// Every reset any of the stops gave has passed, so whichever stop was the newest, its own reset has passed too.
+/// An elapsed lower bound leaves competing resets unresolved.
 #[test]
-fn stops_that_cannot_be_ordered_open_once_every_reset_has_passed() {
+fn conflicting_resets_still_need_a_live_reading() {
     // An old conversation holds a stop whose delay was not read ("626.8ms", a missing key): it has no time of its own.
     let old = World::new(&[(
         EVENING - 200.0 * HOUR,
@@ -221,7 +221,10 @@ fn stops_that_cannot_be_ordered_open_once_every_reset_has_passed() {
     let alone = offered(&[&w, &old], now, None, EVENING);
     assert_eq!(
         (live, alone),
-        (Readiness::Offered(Basis::LiveReading), OPEN)
+        (
+            Readiness::Offered(Basis::LiveReading),
+            Readiness::Held(Reason::UsageUnknown)
+        )
     );
     // A pool that a live reading calls spent stays shut, whatever has passed.
     let spent = reading(0.0, 0.9);
@@ -231,15 +234,15 @@ fn stops_that_cannot_be_ordered_open_once_every_reset_has_passed() {
     ));
 }
 
-/// Unreadable is unreadable: after the reset no live reading is needed (2026-12-13).
+/// An impossible fraction can mask a spent bucket.
 #[test]
-fn a_fraction_nobody_knows_is_like_any_other_unreadable_reading() {
+fn an_impossible_fraction_cannot_open_a_pool() {
     let reset = EVENING + 3.0 * HOUR;
     let w = World::new(&[(EVENING, Some(Error::Limit(GEMINI, reset, true)))]);
     let odd = reading(-0.0001, 1.0);
     assert_eq!(
         offered(&[&w], reset + 60.0, Some((5.0, &odd)), EVENING),
-        OPEN
+        Readiness::Held(Reason::UsageUnknown)
     );
     // Not before the reset, and not after a temporary error, which needs a reading that says something.
     assert_eq!(
@@ -359,7 +362,7 @@ fn a_withdrawal_stays_unclear_where_it_must() {
         }
         assert_eq!(
             withdraw(removed, Created::Made, 1000.0, 1000.0 + 3601.0),
-            Outcome::Unanswered
+            Outcome::Withdrawn
         );
     }
 }
@@ -378,7 +381,7 @@ fn a_heartbeat_from_the_future_does_not_silence_every_later_relay() {
     );
 }
 
-/// Reservation markers are removed after an hour. That one is not there proves nothing later.
+/// Legacy cleanup may have removed a reservation marker. Absence alone proves nothing.
 #[test]
 fn an_attempt_that_was_cleaned_up_is_not_an_attempt_that_never_was() {
     let refused = Outcome::from_receipt("refused:conversation_unavailable");

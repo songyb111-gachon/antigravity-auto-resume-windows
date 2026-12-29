@@ -146,7 +146,7 @@ def run_cases():
     cases = []
     folders = [FOLDER.lower(), FOLDER + "\\", FOLDER.replace("\\", "/"), "C:\\Work\\x\\..\\Sample Project", "C:\\Work\\.\\Sample Project", "D:\\Work\\Sample Project",
                "Work\\Sample Project", "", None, 4, FOLDER + " ", "c:/WORK//sample project", "\\\\server\\share\\x", "C:\\Work\\Sample Projec\u212a"]
-    for _ in range(1100):
+    for index in range(1102):
         odd = lambda good, *bad: good if rng.randrange(14) else rng.choice(bad)
         event = json.loads(json.dumps(INIT))
         if rng.randrange(3) == 0:
@@ -160,6 +160,11 @@ def run_cases():
                      text=odd("Go on. " + MARK, "none", MARK + MARK, "Go \"on\" \\ \n\t\x01\u007f \ud55c\uae00 \U0001f600 \u2028" + MARK, MARK.replace("c3", "d4")),
                      bound=[odd(True, False, None) for _ in range(3)], quota=[odd(True, False) for _ in range(3)], hours=odd(1, 0, 12, 13, 3, "2"),
                      start=odd(True, False, None), launch=odd(True, False, None), child=odd(True, False), written=odd(True, False), late=odd(None, 0, 2, 3))
+        if index >= 1100:
+            facts.update(credits=True, claim=True, thread=UUID, home="h", text="Go on. " + MARK,
+                         bound=[True]*3, quota=[True]*3, hours=1, start=True, launch=True,
+                         child=True, written=True, late=None, model=MODELS[1] if index == 1100 else "-bad")
+            line = json.dumps(dict(INIT, init=dict(INIT["init"], model=MODELS[1]))) + "\n"
         moments, launched, lines, ends = [0], [], [], []
 
         def monotonic():
@@ -184,7 +189,8 @@ def run_cases():
                     raise OSError
                 return (MODELS[0], Path(FOLDER)) if found else None
 
-            def _quota_now(self, _claim):
+            def _quota_now(self, _claim, *, pool=None):
+                assert pool == ("claude_gpt" if facts.get("model") else None)
                 return next(self._quota)
 
             def _settings(self):
@@ -224,7 +230,7 @@ def run_cases():
         with (mock.patch.object(cli_backend, "home_key", lambda _h: facts["home"]), mock.patch.object(cli_backend, "StreamRun", Stream),
               mock.patch.object(cli_backend, "time", fake_time)):
             answer = backend.send(facts["thread"], facts["text"], launch_guard=contextlib.nullcontext(facts["launch"]),
-                                  start_guard=contextlib.nullcontext(facts["start"]), app_identity=("agy",), recovery_claim=claim)
+                                  start_guard=contextlib.nullcontext(facts["start"]), app_identity=("agy",), recovery_claim=claim, model=facts.get("model"))
         cases.append(dict(facts=facts, line=line, outcome=answer["outcome"], code=answer.get("error_code"), launched=launched, written=lines, ends=ends))
     save("cli_run", cases)
 

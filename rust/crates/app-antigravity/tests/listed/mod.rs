@@ -9,7 +9,7 @@ use app_antigravity::{
 use serde_json::Value;
 
 pub fn cases(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).expect("fixtures")
+    serde_json::from_value(crate::fixtures::read(text)).expect("fixtures")
 }
 pub fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()

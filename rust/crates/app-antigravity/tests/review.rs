@@ -13,9 +13,9 @@ fn positive() -> Pools {
 }
 
 #[test]
-fn differs_conflicting_resets_open_once_the_latest_has_passed() {
+fn conflicting_resets_need_a_live_reading_after_the_latest() {
     // Python collapses conflicting resets into an absent stop: a live reading then opens a pool before its reset, and
-    // without one it stays shut after the last of them. The latest reset counts here, as one that all agree on does.
+    // without one it stays shut after the last of them. The latest reset is a lower bound only.
     let reset = newest_reset(&[(Some(5.0), 20.0), (Some(5.0), 30.0)]);
     let live = positive();
     assert_eq!(reset, ResetEvidence::Conflicting { latest_reset: 30.0 });
@@ -42,12 +42,7 @@ fn differs_conflicting_resets_open_once_the_latest_has_passed() {
     let mut spent = live.gemini.clone();
     spent.available = Some(false);
     assert_eq!(after(Some(&spent), false).available, Some(false));
-    // Without one the passed reset opens it, unless a conversation was not read: that one may hold a newer stop.
-    let alone = after(None, false);
-    assert_eq!(
-        (alone.available, alone.reset_at, alone.reason),
-        (Some(true), Some(30.0), QuotaReason::QuotaStopReset)
-    );
+    assert_eq!(after(None, false).available, None);
     assert_eq!(after(None, true).available, None);
     assert_eq!(newest_reset(&[]), ResetEvidence::NoStop);
     let elapsed = combined(Pool::Gemini, ResetEvidence::Agreed(10.0), None, 10.0, false);
@@ -65,8 +60,6 @@ fn differs_impossible_fraction_is_unreadable() {
     assert_eq!(pools.gemini.available, None);
     assert!(!complete_pool(&pools, Pool::Gemini));
     assert_eq!(pool_ready(Some(&pools), Pool::Gemini, Some(true)).0, None);
-    // It never counts as available by itself, and is no worse than any other reading that failed: a passed reset
-    // still opens the pool, and one that has not passed keeps it shut.
     let odd = |reset, unread| {
         let found = combined(Pool::Gemini, reset, Some(&pools.gemini), 10.0, unread);
         (found.available, found.reason)
@@ -75,10 +68,7 @@ fn differs_impossible_fraction_is_unreadable() {
     assert_eq!(odd(ResetEvidence::NoStop, false), (None, unreadable));
     assert_eq!(odd(ResetEvidence::Agreed(9.0), true), (None, unreadable));
     assert_eq!(odd(ResetEvidence::Agreed(11.0), false).0, Some(false));
-    assert_eq!(
-        odd(ResetEvidence::Agreed(9.0), false),
-        (Some(true), QuotaReason::QuotaStopReset)
-    );
+    assert_eq!(odd(ResetEvidence::Agreed(9.0), false), (None, unreadable));
 }
 
 #[test]

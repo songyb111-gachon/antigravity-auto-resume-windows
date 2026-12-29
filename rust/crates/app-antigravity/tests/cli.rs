@@ -1,4 +1,5 @@
 //! Conversations and runs of `agy` against the published Python (`golden/export2_cli.py`).
+mod fixtures;
 use app_antigravity::{
     cli::{
         gate::{
@@ -21,7 +22,7 @@ const UUID: &str = "12345678-1234-4234-8234-123456789abc";
 const FOLDER: &str = "C:\\Work\\Sample Project";
 const MARK: &str = "[antigravity-auto-resume:c3c3c3c3c3c3c3c3]";
 fn cases(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).expect("fixtures")
+    serde_json::from_value(crate::fixtures::read(text)).expect("fixtures")
 }
 fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
@@ -218,6 +219,10 @@ fn golden_runs() {
             target: at(0).filter(|_| quota(0)),
             hours: f["hours"].as_i64().unwrap_or_default(),
         })
+        .and_then(|planned| match f["model"].as_str() {
+            Some(model) => planned.with_model(model),
+            None => Ok(planned),
+        })
         .and_then(|planned| {
             let mut line: Vec<String> = planned
                 .arguments("settings.json")
@@ -268,6 +273,7 @@ fn golden_runs() {
         "runs: {} cases, {seen:?}, {words} differ in the word alone",
         all.len()
     );
+    assert_eq!(words, 39);
     assert!(seen["Accepted"] >= 100 && seen["Unknown"] >= 5 && seen["NoRun"] >= 50);
 }
 
@@ -322,7 +328,7 @@ fn golden_folder_comparison() {
         "folders: {} cases, {same} the same, {refused} the same only for Windows",
         all.len()
     );
-    assert!(same >= 400);
+    assert_eq!(refused, 455);
 }
 
 /// The fold leaves a letter alone where two capitals share a small one. Folders in Korean and in any common script

@@ -75,6 +75,28 @@ impl Scene {
 impl Drop for Scene {
     fn drop(&mut self) {
         if !std::thread::panicking() {
+            // Only test teardown may release the read-only claims. Never follow
+            // a junction substituted for a folder by a link test.
+            let claims = self.at("claims");
+            if files::plain_folder(&self.root.join("relay"), false).is_ok()
+                && files::plain_folder(&claims, false).is_ok()
+                && let Ok((entries, _)) = files::list(&claims, 20_000)
+            {
+                for entry in entries {
+                    if entry.plain_file
+                        && app_antigravity::relay::name::is_request_id(&entry.name)
+                        && let Ok(meta) = fs::symlink_metadata(claims.join(&entry.name))
+                        && meta.permissions().readonly()
+                    {
+                        let mut permissions = meta.permissions();
+                        // Windows has a read-only attribute, no Unix write bits.
+                        #[cfg(windows)]
+                        #[allow(clippy::permissions_set_readonly_false)]
+                        permissions.set_readonly(false);
+                        let _ = fs::set_permissions(claims.join(entry.name), permissions);
+                    }
+                }
+            }
             let _ = fs::remove_dir_all(&self.root);
         }
     }

@@ -291,13 +291,15 @@ fn what_is_never_opened_is_refused_by_its_name_and_by_where_it_leads() {
     app.write(&talk);
     let brain = app.home().join("brain").join(talk.id.as_str());
     fs::rename(&brain, secret.join("real")).unwrap();
+    use std::os::windows::process::CommandExt;
     let link = std::process::Command::new("cmd")
+        .creation_flags(0x0800_0000)
         .args(["/c", "mklink", "/J"])
         .arg(&brain)
         .arg(secret.join("real"))
         .output()
         .unwrap();
-    assert!(link.status.success());
+    assert!(link.status.success(), "junction failed: {link:?}");
     assert_eq!(unread(&app, &talk), "never_opened");
     fs::remove_dir(&brain).unwrap();
     // A plain one is opened, also by its short or other-case name.

@@ -179,9 +179,13 @@ pub fn patiently<T>(
 
 /// Make an empty marker, which fails where the file exists. Nothing is written into it, and it is closed at once.
 pub fn make_marker(path: &Path) -> Created {
+    // An older sidecar can still sweep this shared folder. Make the claim
+    // read-only at creation so its ordinary unlink cannot erase the proof.
+    const FILE_ATTRIBUTE_READONLY: u32 = 1;
     let made = OpenOptions::new()
         .write(true)
         .create_new(true)
+        .attributes(FILE_ATTRIBUTE_READONLY)
         .share_mode(SHARE_ALL)
         .open(path);
     match made {

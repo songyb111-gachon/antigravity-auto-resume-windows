@@ -1,0 +1,29 @@
+# Differences from Python 0.1.2
+
+Counts refer to the exported cases. Some checks count fields or projections, so their totals overlap.
+
+- Error payloads with a private number key (2) are damaged because the key can be mistaken for a JSON number.
+- An oversized error model (1) cannot select the pool for a send.
+- File request times (4) remain unknown when blank, malformed or nonfinite because zero is a possible timestamp.
+- Incomplete delivery history (46) cannot establish that no matching input or later turn exists.
+- Unknown planner status (2) cannot prove completion.
+- An impossible quota fraction (44 differences) can hide a spent bucket, so an elapsed reset cannot turn it into an available reading.
+- Conflicting resets (208 evidence checks, 2 combinations) supply a lower bound only. A live reading must confirm availability after it passes.
+- Unknown readiness (593 checks) stays unknown where Python returns a negative readiness flag without establishing exhaustion.
+- Unreadable version numbers (1) cannot prove compatibility outside the supported integer range.
+- A NUL in a workspace (7) cannot be passed as a Windows path.
+- Ambiguous Windows case folds (455) cannot establish that two directories are the same.
+- CLI run failure words (39) distinguish a moved stop from an exception or a late guard. Neither implementation writes a prompt.
+- A noninteger nesting depth (42 projections) cannot establish which conversation owns a stop.
+- Missing idle or killed flags (149 fields) remain unknown. This keeps 19 possibly running conversations busy and excludes 2 possible stalls.
+- Judging a stop needs the newest step (14), a known flag (48) and at least as many steps as turns (22) to pass the final check.
+- A time before 2000 (33 judgments) cannot identify a current turn. This changes 8 passed-over results.
+- Uncertain summaries (13 passed-over results) require another look before classifying a stop.
+- Invalid JSON requests (19) fail at the document boundary even if Python can read a nonfinite number.
+- A receipt with a 30-digit exit code (1) cannot describe a child process.
+- The watcher checks the conversation and short marker before publishing (286 preflight refusals). The Python fixture calls the inner send function directly.
+- A fault releasing the guard (10 cases) preserves the specific earlier reason. In one case an existing attempt makes the outcome unclear.
+- Rust retains request and attempt markers because a relay can wake holding a copy. Read-only creation protects them from the Python sidecar's age sweep.
+- A legacy relay can erase its own claim. A timeout or negative reply on that route cannot rule out an earlier send. A routed refusal or withdrawal has no age limit.
+- A backward or invalid clock during withdrawal cannot establish the order of the claim and the request.
+- Model switches require a matching relay capability, a recognized pool and the reserved choice. An unsupported or changed choice must never spend the default pool.

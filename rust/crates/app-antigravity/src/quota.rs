@@ -196,10 +196,8 @@ pub fn newest_reset(stops: &[(Option<f64>, f64)]) -> ResetEvidence {
 }
 
 /// Combine one pool's stop with that same pool's live observations (`usage._combined`).
-/// The maintainer's 2026-12-13 rule preserves availability after an agreed elapsed reset even without
-/// a live reading, with `QuotaStopReset` and `unread` distinguishing historical evidence. Of conflicting
-/// resets the latest counts: once it has elapsed, so has the newest stop's own, whichever stop that is. A live
-/// reading that could not be read, an impossible fraction among them, is no reading, whatever made it so.
+/// A conflicting reset can hold a pool shut, but cannot open one without a live reading.
+/// An impossible fraction can hide an exhausted bucket, even after an agreed reset.
 pub fn combined(
     pool: Pool,
     reset: ResetEvidence,
@@ -218,7 +216,7 @@ pub fn combined(
             if now < latest_reset {
                 return Reading::new(pool, Some(false), None, QuotaReason::QuotaStopUnknown);
             }
-            Some(latest_reset)
+            None
         }
         _ => return unknown(),
     };
@@ -240,7 +238,7 @@ pub fn combined(
         );
     }
     let reason = live.map_or(QuotaReason::QuotaStopUnknown, |r| r.reason);
-    if reset.is_some() && !unread {
+    if reset.is_some() && !unread && reason != QuotaReason::InvalidFraction {
         let mut r = Reading::new(pool, Some(true), reset, QuotaReason::QuotaStopReset);
         r.unread = Some(reason);
         return r;
