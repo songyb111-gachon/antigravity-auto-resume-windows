@@ -1,0 +1,162 @@
+use super::*;
+use std::process::Child;
+
+fn worker(root: &Path, phase: &str) -> Child {
+    Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "crash::worker_entry"])
+        .env("FIXTURE_ROOT", root)
+        .env("PHASE", phase)
+        .env("LEAK", "forbidden")
+        .creation_flags(0x08000000)
+        .spawn()
+        .unwrap()
+}
+fn exit(child: &mut Child) -> i32 {
+    wait_for(|| child.try_wait().unwrap().is_some());
+    child.wait().unwrap().code().unwrap()
+}
+#[test]
+fn worker_entry() {
+    let Some(root) = std::env::var_os("FIXTURE_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    assert!(
+        root.starts_with(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .unwrap()
+                .join("target/scratch")
+        )
+    );
+    let phase = std::env::var("PHASE").unwrap();
+    let p = fake(&root);
+    if phase == "ask" {
+        let reading = p.ask(time(NOW), Duration::from_secs(25));
+        std::process::exit(if reading.pools().gemini.available == Some(true) {
+            41
+        } else if reading.pools().gemini.reason == QuotaReason::AgyReadingPending {
+            42
+        } else {
+            43
+        });
+    }
+    let guard = |stop: &Occurrence| {
+        if phase == "claimed"
+            && root
+                .join("product")
+                .join(format!("{}.claim", stop.failed()))
+                .exists()
+        {
+            std::process::exit(44)
+        }
+        true
+    };
+    let cli = Cli::open(&p, &CLOCK, &guard).unwrap();
+    let (stop, prepared) = prepare(&cli).unwrap();
+    if phase == "prepared" {
+        std::process::exit(44)
+    }
+    let (wire, _) = body(&prepared);
+    assert_eq!(
+        cli.write_once(&prepared, wire.as_bytes()),
+        RunAnswer::Accepted
+    );
+    if phase == "proof" {
+        wait_for(|| cli.proven(&stop, &marker()).holds(|v| *v))
+    }
+    std::process::exit(44)
+}
+#[test]
+fn concurrent() {
+    let a = setup("pause", false);
+    let root = &a.scene.root;
+    let mut first = worker(root, "ask");
+    wait_for(|| root.join("calls").exists());
+    let err = fs::File::open(root.join("product/usage.guard")).unwrap_err();
+    assert_eq!(err.raw_os_error(), Some(32));
+    let mut second = worker(root, "ask");
+    assert_eq!(exit(&mut second), 42);
+    assert_eq!(exit(&mut first), 41);
+    assert_eq!(fs::read(root.join("calls")).unwrap(), b"x")
+}
+#[test]
+fn restart() {
+    for phase in [
+        "claimed",
+        "during-init",
+        "prepared",
+        "during-write",
+        "lost",
+        "proof",
+    ] {
+        let a = setup(phase, false);
+        let root = &a.scene.root;
+        let mut w = worker(root, phase);
+        if phase.starts_with("during") {
+            let path = root.join(if phase == "during-init" {
+                "starts"
+            } else {
+                "partial"
+            });
+            wait_for(|| path.exists());
+            w.kill().unwrap();
+            w.wait().unwrap();
+        } else {
+            assert_eq!(exit(&mut w), 44, "{phase}")
+        }
+        fs::write(root.join("mode"), "normal").unwrap();
+        let p = fake(root);
+        let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+        assert!(prepare(&cli).is_none(), "{phase}");
+        if phase == "claimed" {
+            assert!(!root.join("starts").exists())
+        } else {
+            assert_eq!(fs::read(root.join("starts")).unwrap(), b"x", "{phase}")
+        }
+    }
+}
+#[test]
+fn changed() {
+    for mode in ["collision", "cancel", "bad-body", "later", "tree", "middle"] {
+        let a = setup(mode, false);
+        let root = &a.scene.root;
+        let p = fake(root);
+        let allowed = std::cell::Cell::new(true);
+        let guard = |_: &Occurrence| allowed.get();
+        let cli = Cli::open(&p, &CLOCK, &guard).unwrap();
+        let (stop, prepared) = prepare(&cli).unwrap();
+        let (mut wire, _) = body(&prepared);
+        match mode {
+            "collision" => fs::write(a.database(&app::id(1)), []).unwrap(),
+            "cancel" => allowed.set(false),
+            "bad-body" => wire = wire.replace(MARK, ""),
+            "later" => {
+                let path = a
+                    .home()
+                    .with_file_name("antigravity-cli")
+                    .join(format!("conversations/{}.db", app::id(1)));
+                let db = rusqlite::Connection::open(path).unwrap();
+                db.execute_batch("insert into steps(idx,step_type,status) values(4,14,3)")
+                    .unwrap();
+            }
+            "tree" => {
+                wait_for(|| root.join("descendant-started").exists());
+                cli.drop_prepared(prepared);
+                thread::sleep(Duration::from_millis(1300));
+                assert!(!root.join("survived").exists());
+                continue;
+            }
+            _ => (),
+        }
+        let result = cli.write_once(&prepared, wire.as_bytes());
+        if mode == "middle" {
+            assert!(matches!(result, RunAnswer::Unknown | RunAnswer::Accepted))
+        } else {
+            assert_eq!(result, RunAnswer::Refused, "{mode}")
+        }
+        assert!(cli.proven(&stop, &marker()).why_unknown().is_some());
+        assert!(!root.join("received").exists())
+    }
+}

@@ -1,0 +1,66 @@
+//! Start suspended so even the first instruction is subject to the job.
+use std::mem::size_of;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
+use std::os::windows::process::CommandExt;
+use std::process::{Child, Command};
+use std::ptr::null_mut;
+
+#[repr(C)]
+#[derive(Default)]
+struct Limits {
+    process_time: i64,
+    job_time: i64,
+    flags: u32,
+    minimum: usize,
+    maximum: usize,
+    active: u32,
+    affinity: usize,
+    priority: u32,
+    scheduling: u32,
+    counters: [u64; 6],
+    memory: [usize; 4],
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateJobObjectW(attributes: RawHandle, name: *const u16) -> RawHandle;
+    fn SetInformationJobObject(job: RawHandle, class: u32, data: *const Limits, size: u32) -> i32;
+    fn AssignProcessToJobObject(job: RawHandle, child: RawHandle) -> i32;
+}
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtResumeProcess(child: RawHandle) -> i32;
+}
+
+pub(crate) struct Tree {
+    pub child: Child,
+    _job: OwnedHandle,
+}
+pub(crate) fn start(cmd: &mut Command, single: bool) -> Option<Tree> {
+    let limits = Limits {
+        flags: 0x2000 | if single { 8 } else { 0 },
+        active: 1,
+        ..Limits::default()
+    };
+    // SAFETY: unnamed job with default attributes. The returned handle has one owner.
+    let raw = unsafe { CreateJobObjectW(null_mut(), std::ptr::null()) };
+    if raw.is_null() {
+        return None;
+    }
+    // SAFETY: fresh non-null job, never inherited.
+    let job = unsafe { OwnedHandle::from_raw_handle(raw) };
+    let size = u32::try_from(size_of::<Limits>()).ok()?;
+    // SAFETY: class 9 takes a JOBOBJECT_EXTENDED_LIMIT_INFORMATION with this C layout.
+    if unsafe { SetInformationJobObject(raw, 9, &limits, size) } == 0 {
+        return None;
+    }
+    let mut child = cmd.creation_flags(0x0800_0004).spawn().ok()?;
+    // SAFETY: both handles stay owned here. Resume only after successful assignment.
+    if unsafe {
+        AssignProcessToJobObject(raw, child.as_raw_handle()) == 0
+            || NtResumeProcess(child.as_raw_handle()) != 0
+    } {
+        let _ = child.kill();
+        return None;
+    }
+    Some(Tree { child, _job: job })
+}

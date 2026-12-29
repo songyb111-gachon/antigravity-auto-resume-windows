@@ -1,0 +1,278 @@
+//! `conversations/<id>.db`: every step of one conversation, from one moment.
+use super::Home;
+use super::db::{Db, blob, bounded, columns, fault, value};
+use crate::files::Fault;
+use app_antigravity::errors::{Category, ErrorRow, Pool, classify_error};
+use app_antigravity::listing::LatestStep;
+use app_antigravity::steps::{LatestError, Step, StepTimes, latest_error, step_times};
+use app_contract::ids::ConversationId;
+use rusqlite::{Connection, OptionalExtension};
+use serde_json::Value;
+
+/// The most steps the part puts in an order.
+pub const MAX_STEPS: usize = 1_000_000;
+/// The most error steps looked at for a limit's reset, newest first.
+pub const MAX_ERRORS: usize = 1_000;
+const USER: u64 = 14;
+const ERROR: u64 = 17;
+
+/// The newest error step.
+#[derive(Debug)]
+pub struct ErrorStep {
+    pub index: u64,
+    pub status: Value,
+    pub payload: Option<Vec<u8>>,
+    pub times: StepTimes,
+}
+/// A conversation's steps as they stood at one moment.
+#[derive(Debug)]
+pub struct Steps {
+    pub all: Vec<Step>,
+    pub latest: LatestError,
+    pub error: Option<ErrorStep>,
+    pub newest: Option<LatestStep>,
+}
+impl Steps {
+    /// The newest message, answer or error; `None` where there is none, or the order cannot be told.
+    pub fn latest_turn(&self) -> Option<u64> {
+        if self.latest == LatestError::Unknown {
+            return None;
+        }
+        let turns = self
+            .all
+            .iter()
+            .filter(|step| matches!(step.step_type, 14 | 15 | 17));
+        turns.map(|step| step.index).max()
+    }
+    /// The messages after a step, in their order.
+    pub fn users_after(&self, after: i64) -> Vec<u64> {
+        let all = self.all.iter().filter(|step| step.step_type == USER);
+        all.map(|step| step.index)
+            .filter(|index| i64::try_from(*index).is_ok_and(|index| index > after))
+            .collect()
+    }
+}
+
+/// A connection to one conversation.
+pub struct Conversation {
+    db: Db,
+}
+impl Conversation {
+    pub fn open(home: &Home, id: &ConversationId) -> Result<Self, Fault> {
+        Ok(Self {
+            db: Db::open(&home.steps(id))?,
+        })
+    }
+    pub fn version(&self) -> Result<i64, Fault> {
+        self.db.version()
+    }
+    pub fn steps(&self) -> Result<Steps, Fault> {
+        self.db.at_once(|connection| {
+            let shape = Shape::of(connection)?;
+            let all = every(connection)?;
+            let latest = latest_error(&all);
+            let error = match &latest {
+                LatestError::Found(found) => {
+                    shape.errors(connection, Some(found.error_index), 1)?.pop()
+                }
+                _ => None,
+            };
+            let newest = all.iter().map(|step| step.index).max();
+            let newest = match newest {
+                Some(index) => shape
+                    .step(connection, index)?
+                    .map(|(status, times)| LatestStep {
+                        index: Some(index),
+                        status: status.as_u64(),
+                        times,
+                        user_index: all
+                            .iter()
+                            .filter(|step| step.step_type == USER && step.index <= index)
+                            .map(|step| step.index)
+                            .max(),
+                    }),
+                None => None,
+            };
+            Ok(Steps {
+                all,
+                latest,
+                error,
+                newest,
+            })
+        })
+    }
+
+    /// The newest used-up limit of each pool in this conversation (`usage._conversation_stops`).
+    pub fn limits(&self) -> Result<Vec<Limit>, Fault> {
+        self.db.at_once(|connection| {
+            let shape = Shape::of(connection)?;
+            let errors = shape.errors(connection, None, MAX_ERRORS + 1)?;
+            let mut out: Vec<Limit> = Vec::new();
+            for step in errors.iter().take(MAX_ERRORS) {
+                // The SQL bound substitutes NULL for an unreadable payload.
+                // This row could supersede any older reset in this conversation.
+                if step.payload.is_none() {
+                    return Err(Fault::Malformed);
+                }
+                let index = Value::from(step.index);
+                let said = classify_error(
+                    Some(&ErrorRow {
+                        payload: step.payload.as_deref(),
+                        step_index: &index,
+                        step_status: &step.status,
+                        summary_cut_off: false,
+                        summary_refusal: None,
+                    }),
+                    None,
+                    false,
+                );
+                let pool = said.blocked_pool;
+                let first = pool != Pool::Unknown && !out.iter().any(|one| one.pool == pool);
+                if let (true, true, Some(reset_at)) = (
+                    first && said.category == Some(Category::UsageLimit),
+                    said.recoverable,
+                    said.reset_at,
+                ) {
+                    out.push(Limit {
+                        pool,
+                        stopped_at: said.stopped_at,
+                        reset_at,
+                        ended_at: said.stopped_at.or(step.times.stop_epoch()),
+                    });
+                }
+                if out.len() == 2 {
+                    return Ok(out);
+                }
+            }
+            // Older ones were not looked at, and one of them may be the pool's newest.
+            if errors.len() > MAX_ERRORS {
+                return Err(Fault::TooLarge);
+            }
+            Ok(out)
+        })
+    }
+}
+/// A used-up limit, as its own error step tells it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Limit {
+    pub pool: Pool,
+    /// By the limit's own words. It alone puts stops of several conversations in an order.
+    pub stopped_at: Option<f64>,
+    pub reset_at: f64,
+    /// The same, or the step's own time where the words give none.
+    pub ended_at: Option<f64>,
+}
+
+fn every(connection: &Connection) -> Result<Vec<Step>, Fault> {
+    let query = format!(
+        "SELECT {}, {} FROM steps ORDER BY idx LIMIT {}",
+        bounded("idx"),
+        bounded("step_type"),
+        MAX_STEPS + 1
+    );
+    let read = || {
+        let mut query = connection.prepare(&query)?;
+        let rows = query.query_map([], |row| Ok((value(row, 0)?, value(row, 1)?)))?;
+        rows.collect::<Result<Vec<_>, _>>()
+    };
+    let rows = read().map_err(|error: rusqlite::Error| fault(&error))?;
+    if rows.len() > MAX_STEPS {
+        return Err(Fault::TooLarge);
+    }
+    rows.iter()
+        .map(|(index, step_type)| {
+            Some(Step {
+                index: index.as_u64()?,
+                step_type: step_type.as_u64()?,
+            })
+        })
+        // A step without a number stands somewhere, and nobody can say where.
+        .collect::<Option<_>>()
+        .ok_or(Fault::Malformed)
+}
+
+/// Which of the columns that not every version has are there.
+struct Shape {
+    metadata: String,
+    payload: String,
+}
+impl Shape {
+    fn of(connection: &Connection) -> Result<Self, Fault> {
+        let there = columns(connection, "steps")?;
+        let has = |name: &str| there.iter().any(|one| one == name);
+        if !["idx", "step_type", "status", "step_payload"]
+            .into_iter()
+            .all(has)
+        {
+            return Err(Fault::OtherShape);
+        }
+        let metadata = if has("metadata") {
+            blob("metadata")
+        } else {
+            "NULL".to_owned()
+        };
+        Ok(Self {
+            metadata,
+            payload: blob("step_payload"),
+        })
+    }
+    /// Error steps newest first, or the one of this index.
+    fn errors(
+        &self,
+        connection: &Connection,
+        only: Option<u64>,
+        limit: usize,
+    ) -> Result<Vec<ErrorStep>, Fault> {
+        let only = only.map_or(String::new(), |index| format!("AND idx = {index}"));
+        let query = format!(
+            "SELECT idx, {}, {}, {} FROM steps WHERE step_type = {ERROR} {only} ORDER BY idx DESC LIMIT {limit}",
+            bounded("status"),
+            self.payload,
+            self.metadata
+        );
+        let read = || {
+            let mut query = connection.prepare(&query)?;
+            let rows = query.query_map([], |row| {
+                let payload: Option<Vec<u8>> = row.get(2)?;
+                let metadata: Option<Vec<u8>> = row.get(3)?;
+                Ok((value(row, 0)?, value(row, 1)?, payload, metadata))
+            })?;
+            rows.collect::<Result<Vec<_>, _>>()
+        };
+        let rows = read().map_err(|error: rusqlite::Error| fault(&error))?;
+        rows.into_iter()
+            .map(|(index, status, payload, metadata)| {
+                Some(ErrorStep {
+                    index: index.as_u64()?,
+                    status,
+                    times: step_times(metadata.as_deref(), payload.as_deref()),
+                    payload,
+                })
+            })
+            .collect::<Option<_>>()
+            .ok_or(Fault::Malformed)
+    }
+    fn step(
+        &self,
+        connection: &Connection,
+        index: u64,
+    ) -> Result<Option<(Value, StepTimes)>, Fault> {
+        let query = format!(
+            "SELECT {}, {}, {} FROM steps WHERE idx = {index} LIMIT 1",
+            bounded("status"),
+            self.payload,
+            self.metadata
+        );
+        connection
+            .query_row(&query, [], |row| {
+                let payload: Option<Vec<u8>> = row.get(1)?;
+                let metadata: Option<Vec<u8>> = row.get(2)?;
+                Ok((
+                    value(row, 0)?,
+                    step_times(metadata.as_deref(), payload.as_deref()),
+                ))
+            })
+            .optional()
+            .map_err(|error| fault(&error))
+    }
+}

@@ -1,0 +1,16 @@
+[package]
+name = "antigravity-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The conversations of the agy command: found, read, asked for the usage left, and continued once."
+
+[dependencies]
+serde_json = { workspace = true }
+app-contract = { workspace = true }
+app-antigravity = { workspace = true }
+antigravity-io = { workspace = true }
+
+[dev-dependencies]
+rusqlite = { workspace = true }

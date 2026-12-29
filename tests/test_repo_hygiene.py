@@ -68,6 +68,11 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".json", ".ps1", ".cmd", ".cs", ".css", "
                  ".gitignore"}
 
 
+# Answers recorded from the Python program over cases a script makes up (rust/crates/*/golden/*.py). A step's id there is
+# worked out from a conversation's made-up id (uuid5), so it cannot look made up itself; the conversation's own ids do.
+RECORDED_ANSWERS = re.compile(r"rust/crates/[a-z-]+/tests/golden/[a-z0-9_]+\.json")
+
+
 def tracked_text_files():
     listing = subprocess.run(["git", "-C", str(ROOT), "ls-files"],
                              capture_output=True, text=True, encoding="utf-8").stdout
@@ -113,7 +118,7 @@ class RepositoryHygieneTests(unittest.TestCase):
     def test_every_uuid_is_obviously_synthetic(self):
         offenders = []
         for name, path in self.files:
-            if name in GUID_ALLOWLIST:
+            if name in GUID_ALLOWLIST or RECORDED_ANSWERS.fullmatch(name):
                 continue
             for line_number, line in enumerate(self.read(path).splitlines(), 1):
                 for value in UUID.findall(line):

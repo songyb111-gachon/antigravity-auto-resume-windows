@@ -1,0 +1,317 @@
+#[rustfmt::skip]
+#[path="../../antigravity-io/tests/app/mod.rs"] mod app;
+#[rustfmt::skip]
+#[path="../../antigravity-io/tests/tables/mod.rs"] mod tables;
+use antigravity_cli::{Cli, Program};
+use app::{App, EVENING, MARK, P, Still, Talk};
+use app_antigravity::{cli::run::RunAnswer, quota::QuotaReason};
+use app_contract::{
+    error::Answer,
+    evidence::*,
+    ids::*,
+    kit::{KnownReply, World},
+    spec::*,
+    traits::*,
+};
+use serde_json::json;
+use std::{
+    fs,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+    thread,
+    time::{Duration, Instant},
+};
+mod world {
+    use super::*;
+    pub struct Scene {
+        pub root: PathBuf,
+    }
+    impl Scene {
+        pub fn new(_: &str) -> Self {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .unwrap()
+                .join("target/scratch")
+                .join(antigravity_io::nonce().unwrap());
+            fs::create_dir_all(&root).unwrap();
+            Self { root }
+        }
+        pub fn folders(&self) -> antigravity_io::relay::Folders {
+            antigravity_io::relay::Folders::open(&self.root.join("relay")).unwrap()
+        }
+        pub fn at(&self, s: &str) -> PathBuf {
+            self.root.join("relay").join(s)
+        }
+    }
+    impl Drop for Scene {
+        fn drop(&mut self) {
+            for _ in 0..80 {
+                if fs::remove_dir_all(&self.root).is_ok() || !self.root.exists() {
+                    return;
+                }
+                thread::sleep(Duration::from_millis(25))
+            }
+            assert!(!self.root.exists());
+        }
+    }
+}
+const NOW: f64 = EVENING + 7200.;
+static CLOCK: Still = Still(NOW);
+fn time(n: f64) -> Time {
+    Time::new(n).unwrap()
+}
+fn fake(root: &Path) -> Program {
+    Program::locate(root, "", root, &root.join("product"), |path, _| {
+        path == root.join("agy/bin/agy.exe")
+    })
+    .unwrap()
+}
+fn setup(mode: &str, kit: bool) -> App {
+    let a = App::new("cli");
+    let root = &a.scene.root;
+    for dir in ["agy/bin", "product", "work 한글"] {
+        fs::create_dir_all(root.join(dir)).unwrap()
+    }
+    fs::copy(env!("CARGO_BIN_EXE_standin"), root.join("agy/bin/agy.exe")).unwrap();
+    fs::write(root.join("mode"), mode).unwrap();
+    a.summaries()
+        .execute_batch("ALTER TABLE conversation_summaries ADD COLUMN app_data_dir TEXT")
+        .unwrap();
+    fs::create_dir_all(a.home().join("presence")).unwrap();
+    for n in 1..=if kit { 6 } else { 1 } {
+        let mut talk = Talk::stopped(n);
+        talk.over =
+            json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
+        if n == 4 {
+            talk.over["status"] = json!("UNKNOWN")
+        }
+        if n == 5 {
+            talk.turn(EVENING + 90., "more", None)
+        }
+        a.write(&talk);
+        if n == 3 {
+            a.append(&talk.id, b"{\"type\":")
+        }
+        if n == 6 {
+            fs::write(a.transcript(&talk.id), b"broken\n").unwrap()
+        }
+        fs::write(a.home().join(format!("presence/{}.lock", talk.id)), []).unwrap()
+    }
+    fs::rename(a.home(), a.home().with_file_name("antigravity-cli")).unwrap();
+    fs::create_dir_all(a.home().join("conversations")).unwrap();
+    a.summaries().execute_batch("CREATE TABLE conversation_summaries(conversation_id TEXT PRIMARY KEY,parent_conversation_id,nesting_depth,status,step_count,last_user_input_step_index,not_fully_idle,killed)").unwrap();
+    a
+}
+const EVIDENCE: &[EvidenceId] = &[EvidenceId::lit("agy")];
+fn route() -> RouteSpec {
+    RouteSpec {
+        id: RouteId::lit("cli"),
+        surface: SurfaceId::lit("cli"),
+        action: ActionKind::WriteRequest,
+        lifetime: Lifetime::AtTheStop,
+        as_argument: false,
+        max_chars: 30100,
+        time_left: None,
+        evidence: EVIDENCE,
+        ..tables::timed_spec().routes[0].clone()
+    }
+}
+fn request(cli: &Cli, n: u32) -> CheckRequest {
+    let id = app::id(n);
+    CheckRequest {
+        conversation: Conversation::new(cli.scope().clone(), id.clone()).unwrap(),
+        stop: app::anchor(&id, 3),
+        not_older_than: time(NOW),
+    }
+}
+fn marker() -> Marker {
+    Marker::read(P, MARK).unwrap()
+}
+fn prepare(cli: &Cli) -> Option<(Occurrence, Prepared)> {
+    let check = cli.check(&[request(cli, 1)]).pop().unwrap().unwrap();
+    let seen = cli.scan(cli.scope(), time(0.)).unwrap();
+    let occ = seen.items.into_iter().find_map(|s| match s.look {
+        Look::Failure(f) => Some(f.occurrence),
+        _ => None,
+    })?;
+    let now = time(NOW);
+    let p = cli
+        .prepare(&PrepareRequest {
+            check: &check,
+            cause: Cause::Stop(&occ),
+            route: &route(),
+            proof: &Proof::Marker(marker()),
+            reserved_at: now,
+            not_before: now,
+            now,
+        })
+        .ok()?;
+    Some((occ, p))
+}
+fn body(p: &Prepared) -> (String, String) {
+    let Act::Write(write) = p.act() else { panic!() };
+    let msg = format!("-\"계속\"\n{}\r\n{MARK}", "한".repeat(30000));
+    (tables::filled(&write.body, &msg), msg)
+}
+fn wait_for(mut yes: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !yes() {
+        assert!(start.elapsed() < Duration::from_secs(60));
+        thread::sleep(Duration::from_millis(20))
+    }
+}
+#[test]
+fn usage() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let p = fake(root);
+    let mut at = NOW;
+    for mode in [
+        "normal", "child", "login", "credits", "exit", "bom", "cp949", "both", "endless", "errors",
+        "slow", "empty",
+    ] {
+        fs::write(root.join("mode"), mode).unwrap();
+        // An answer may take long on a busy PC; only the ones that never end are cut short.
+        let limit = match mode {
+            "endless" | "errors" | "slow" => Duration::from_millis(1500),
+            _ => Duration::from_secs(25),
+        };
+        let r = p.ask(time(at), limit);
+        let expected = match mode {
+            "normal" | "child" => Some(true),
+            "empty" => Some(false),
+            _ => None,
+        };
+        assert_eq!(
+            r.pools().gemini.available,
+            expected,
+            "{mode} {:?}",
+            r.pools()
+        );
+        if mode == "slow" {
+            assert_eq!(r.pools().gemini.reason, QuotaReason::AgyTimeout)
+        }
+        if mode == "exit" {
+            assert_eq!(
+                p.ask(time(at + 299.), Duration::from_secs(1))
+                    .pools()
+                    .gemini
+                    .reason,
+                QuotaReason::AgyReadingPending
+            )
+        }
+        at += 300.;
+    }
+    assert_eq!(fs::read(root.join("calls")).unwrap().len(), 12);
+    assert!(!root.join("survived").exists())
+}
+#[test]
+fn search() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let bin = root.join("agy/bin");
+    let fallback = root.join("fallback");
+    fs::create_dir(&fallback).unwrap();
+    let find = |local: &Path| {
+        Program::locate(
+            local,
+            fallback.to_str().unwrap(),
+            root,
+            &root.join("product"),
+            |_, _| true,
+        )
+    };
+    for file in ["agy.cmd", "agy.bat", "other.exe"] {
+        fs::write(fallback.join(file), []).unwrap()
+    }
+    assert!(find(&fallback).is_none());
+    fs::write(fallback.join("agy.exe"), []).unwrap();
+    assert_eq!(find(root).unwrap().path(), bin.join("agy.exe"));
+    assert_eq!(find(&fallback).unwrap().path(), fallback.join("agy.exe"));
+    assert!(Program::locate(root, "", root, &root.join("product"), |_, _| false).is_none())
+}
+#[test]
+fn ordinary() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let p = fake(root);
+    let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+    let (stop, prepared) = prepare(&cli).unwrap();
+    let (wire, msg) = body(&prepared);
+    assert_eq!(
+        cli.write_once(&prepared, wire.as_bytes()),
+        RunAnswer::Accepted
+    );
+    assert_eq!(
+        cli.write_once(&prepared, wire.as_bytes()),
+        RunAnswer::Refused
+    );
+    wait_for(|| cli.proven(&stop, &marker()).holds(|yes| *yes));
+    assert_eq!(fs::read_to_string(root.join("received")).unwrap(), msg);
+    assert!(prepare(&cli).is_none())
+}
+#[test]
+fn refusals() {
+    for mode in [
+        "auto", "wrong", "model", "cwd", "held", "early", "old", "empty", "credits",
+    ] {
+        let a = setup(mode, false);
+        let p = fake(&a.scene.root);
+        let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+        assert!(prepare(&cli).is_none(), "{mode}");
+        assert!(!a.scene.root.join("received").exists());
+    }
+}
+#[test]
+fn kit() {
+    let a = setup("normal", true);
+    let p = fake(&a.scene.root);
+    let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+    let spec = Spec {
+        routes: Box::leak(Box::new([route()])),
+        evidence: EVIDENCE,
+        ..tables::SPEC
+    };
+    let q = |name| QuotaKey {
+        pool: PoolId::lit(name),
+        owner: Answer::of(None, "not_said"),
+    };
+    let reply = |bytes, receipt| KnownReply {
+        route: route().id,
+        reply: WireReply { bytes, exit: None },
+        receipt,
+    };
+    let req = |n| request(&cli, n);
+    let world = World {
+        spec: &spec,
+        edition: Edition::Standard,
+        application: Application {
+            reader: Some(&cli),
+            meter: Some(&cli),
+            sender: Some(&cli),
+            ..Default::default()
+        },
+        scope: cli.scope().clone(),
+        nowhere: app::scope(),
+        since: time(0.),
+        now: time(NOW),
+        stopped: vec![req(1), req(2)],
+        gaps: vec![req(3)],
+        unclear: vec![req(4)],
+        over: vec![req(5)],
+        unreadable: vec![req(6).conversation],
+        quotas: vec![q("gemini")],
+        unread_quotas: vec![q("claude_gpt")],
+        replies: vec![
+            reply(b"accepted", Some(Receipt::Accepted(None))),
+            reply(b"lost", None),
+        ],
+    };
+    let faults = app_contract::kit::run(&world);
+    assert!(faults.is_empty(), "{faults:?}")
+}
+
+#[path = "cases/crash.rs"]
+mod crash;

@@ -1,0 +1,120 @@
+//! The Windows calls the standard library has no safe word for. Each is one call with buffers of this module's own,
+//! and nothing of it leaves the module but plain values.
+use std::time::Duration;
+
+const LOWER: u32 = 0x0000_0100; // LCMAP_LOWERCASE
+const SYSTEM_RANDOM: u32 = 0x0000_0002; // BCRYPT_USE_SYSTEM_PREFERRED_RNG
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetTickCount64() -> u64;
+    fn LCMapStringEx(
+        locale: *const u16,
+        flags: u32,
+        source: *const u16,
+        source_length: i32,
+        target: *mut u16,
+        target_length: i32,
+        version: *const core::ffi::c_void,
+        reserved: *const core::ffi::c_void,
+        sort: isize,
+    ) -> i32;
+}
+#[link(name = "bcrypt")]
+unsafe extern "system" {
+    fn BCryptGenRandom(
+        algorithm: *const core::ffi::c_void,
+        buffer: *mut u8,
+        length: u32,
+        flags: u32,
+    ) -> i32;
+}
+
+/// Time since Windows started. It never goes back, nobody can set it, and Windows documents that it counts the time the PC
+/// sleeps, which the standard library does not promise of `Instant`.
+pub fn since_boot() -> Duration {
+    // SAFETY: no argument, no failure.
+    Duration::from_millis(unsafe { GetTickCount64() })
+}
+
+/// 32 fresh lowercase hex digits (`uuid4().hex` in the reference). `None` where Windows gives no random bytes.
+pub fn nonce() -> Option<String> {
+    let mut bytes = [0u8; 16];
+    // SAFETY: the buffer is this function's and as long as it says; no algorithm handle is needed with this flag.
+    let status = unsafe {
+        BCryptGenRandom(
+            std::ptr::null(),
+            bytes.as_mut_ptr(),
+            bytes.len() as u32,
+            SYSTEM_RANDOM,
+        )
+    };
+    (status == 0).then(|| bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// Lower case as Windows itself makes it for no language in particular, which is what Python's `os.path.normcase` asks for.
+/// Rust's own lower case differs for a few letters, and the key of a folder has to be the published one.
+pub fn lower(text: &[u16]) -> Option<Vec<u16>> {
+    if text.is_empty() {
+        return Some(Vec::new());
+    }
+    let length = i32::try_from(text.len()).ok()?;
+    let mut out = vec![0u16; text.len()];
+    let invariant = [0u16];
+    // SAFETY: both buffers live through the call and are as long as they say. This mapping keeps the length, and Windows
+    // fails the call where the target is too short.
+    let made = unsafe {
+        LCMapStringEx(
+            invariant.as_ptr(),
+            LOWER,
+            text.as_ptr(),
+            length,
+            out.as_mut_ptr(),
+            length,
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+        )
+    };
+    (made == length).then_some(out)
+}
+
+// FILE_ID_INFO is a volume serial number followed by a 128-bit file identifier.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FileId {
+    volume: u64,
+    index: [u8; 16],
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetFileInformationByHandleEx(
+        handle: *mut core::ffi::c_void,
+        class: i32,
+        data: *mut FileId,
+        length: u32,
+    ) -> i32;
+}
+
+pub(crate) fn file_id(file: &std::fs::File) -> std::io::Result<FileId> {
+    use std::os::windows::io::AsRawHandle;
+    let mut id = FileId {
+        volume: 0,
+        index: [0; 16],
+    };
+    // SAFETY: the borrowed file remains open and FileIdInfo (18) writes this exact C layout.
+    let ok = unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle(),
+            18,
+            &mut id,
+            std::mem::size_of::<FileId>() as u32,
+        )
+    };
+    if ok == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(id)
+    }
+}

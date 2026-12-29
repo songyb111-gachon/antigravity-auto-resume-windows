@@ -43,3 +43,6 @@ build/advanced/
 # `ko` branch the workflow force-adds it; anywhere else it is the residue of a local
 # run, and committing it would tell the test suite that main is a generated branch.
 .github/GENERATED-BRANCH.md
+
+# Cargo's build folder. The tests keep their own files under it too.
+rust/target/

@@ -1,0 +1,22 @@
+[package]
+name = "app-contract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The boundary between the shared core and one application: typed facts, answers and tables, before it moves into car-machine::app."
+
+# The boundary itself needs nothing. The parts are here for `tests/fit_*.rs` alone, which answer through this boundary with
+# each part's public functions: `cargo test -p app-contract --features fit`. They are behind a feature so that a part that
+# does not build this minute does not stop this crate.
+[features]
+fit = ["dep:app-antigravity"]
+
+[dependencies]
+app-antigravity = { path = "../app-antigravity", optional = true }
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dev-dependencies]
+serde_json = { workspace = true }

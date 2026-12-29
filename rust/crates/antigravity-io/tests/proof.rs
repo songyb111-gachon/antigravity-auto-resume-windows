@@ -1,0 +1,109 @@
+mod app;
+mod world;
+use app::*;
+use app_contract::error::Coverage;
+use app_contract::evidence::{Copies, FirstMessage, TurnOutcome};
+use app_contract::ids::Marker;
+use app_contract::traits::{HistoryRequest, Proof, Reader};
+
+#[test]
+fn ordered_turns_and_global_copies() {
+    let app = App::new("proof");
+    let mut talk = Talk::stopped(1);
+    let after = anchor(&talk.id, talk.stop());
+    talk.turn(EVENING + 60.0, "hello", None);
+    talk.turn(EVENING + 90.0, &MARK.repeat(2), None);
+    app.write(&talk);
+    let desktop = app.desktop();
+    let proof = Proof::Marker(Marker::read(P, MARK).unwrap());
+    let counts = || desktop.proof_counts(&talk.conversation(), &proof).unwrap();
+    let history = |proof| {
+        desktop
+            .history(&HistoryRequest {
+                proof,
+                conversation: talk.conversation(),
+                after: after.clone(),
+                outcome_of: None,
+            })
+            .unwrap()
+    };
+    let seen = counts();
+    assert!(seen.raw_history.holds(|v| *v == 1));
+    assert!(seen.copies.holds(|v| *v == Copies::Multiple));
+    assert!(seen.raw_pending.holds(|n| *n == 0));
+    let instance = desktop.discover().unwrap().items.remove(0);
+    assert!(instance.companion.why_unknown().is_some());
+    assert!(instance.process.why_unknown().is_some());
+    let key = antigravity_io::home::key(app_antigravity::relay::name::HomeKind::Relay, &app.home())
+        .unwrap();
+    let id = "a".repeat(32);
+    let path = app.scene.at("requests_bound").join(format!("{id}.json"));
+    let doc = serde_json::json!({
+        "format": app_antigravity::relay::document::REQUEST_FORMAT, "request_id": id,
+        "conversation_id": talk.id.as_str(), "text": format!("go {MARK}"),
+        "target_home_key": key, "relay_identity": [7, EVENING],
+        "created_at": NOW, "expires_at": NOW + 1.0,
+    });
+    std::fs::write(&path, doc.to_string()).unwrap();
+    let ours = counts();
+    assert!(ours.raw_pending.holds(|n| *n == 1));
+    assert_eq!(
+        ours.foreign_pending.why_unknown().map(|r| r.as_str()),
+        Some("app_queue_unread")
+    );
+    let other =
+        Proof::Marker(Marker::read(P, "[antigravity-auto-resume:ffffffffffffffff]").unwrap());
+    let foreign = desktop.proof_counts(&talk.conversation(), &other).unwrap();
+    assert!(foreign.foreign_pending.holds(|n| *n == 1));
+    std::fs::write(&path, "{").unwrap();
+    assert!(counts().raw_pending.why_unknown().is_some());
+    assert!(counts().foreign_pending.why_unknown().is_some());
+    let turns = history(Some(proof.clone())).later.needed().unwrap();
+    assert_eq!(turns.coverage, Coverage::Whole);
+    assert_eq!(turns.items.len(), 2);
+    assert!(turns.items[0].first.holds(|v| *v == FirstMessage::Other));
+    let second = &turns.items[1];
+    assert!(second.position.holds(|v| v.index.get() == 6));
+    assert!(
+        second
+            .turn
+            .holds(|v| v.as_str() == event(&talk.id, 6).as_str())
+    );
+    assert!(second.outcome.holds(|v| *v == TurnOutcome::Completed));
+    assert!(second.first.holds(|v| *v == FirstMessage::MatchesProof));
+    let plain = history(None);
+    assert_eq!(plain.messages.items[1].markers.len(), 2);
+    assert!(
+        plain
+            .later
+            .holds(|v| v.items[1].first.why_unknown().is_some())
+    );
+    app.append(&talk.id, b"{");
+    assert!(history(Some(proof.clone())).later.why_unknown().is_some());
+    assert!(counts().copies.why_unknown().is_some());
+    assert!(counts().raw_history.why_unknown().is_some());
+}
+
+#[test]
+fn a_turn_before_its_first_line_is_not_absent() {
+    let app = App::new("turn-gap");
+    let mut talk = Talk::stopped(2);
+    app.write(&talk);
+    let after = anchor(&talk.id, talk.stop());
+    talk.push(14, EVENING + 60.0, MARK, None);
+    app.put_steps(&app.steps(&talk.id), &talk.steps[4..]);
+    let result = app
+        .desktop()
+        .history(&HistoryRequest {
+            proof: Some(Proof::Marker(Marker::read(P, MARK).unwrap())),
+            conversation: talk.conversation(),
+            after,
+            outcome_of: None,
+        })
+        .unwrap();
+    let turns = result.later.needed().unwrap();
+    assert_ne!(turns.coverage, Coverage::Whole);
+    assert_eq!(turns.items.len(), 1);
+    assert!(turns.items[0].first.why_unknown().is_some());
+    assert!(turns.items[0].outcome.why_unknown().is_some());
+}

@@ -1,0 +1,10 @@
+[package]
+name = "app-antigravity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "What Antigravity Auto Resume needs to know about Antigravity: pure functions over recorded bytes and rows."
+
+[dependencies]
+serde_json = { workspace = true }

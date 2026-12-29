@@ -1,0 +1,28 @@
+# The Rust workspace of Antigravity Auto Resume. The parts here know Antigravity: what it writes, how it is asked and how a
+# message reaches it. The shared core joins them when the boundary (crates/app-contract) runs in Codex Auto Resume itself.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+serde_json = { version = "1", default-features = false, features = ["std", "preserve_order", "arbitrary_precision"] }
+rusqlite = { version = "0.43", features = ["bundled", "hooks", "limits"] }
+app-contract = { path = "crates/app-contract" }
+app-antigravity = { path = "crates/app-antigravity" }
+antigravity-io = { path = "crates/antigravity-io" }
+
+[profile.dev]
+panic = "unwind"
+debug = "line-tables-only"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

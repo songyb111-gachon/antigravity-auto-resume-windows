@@ -1,0 +1,154 @@
+//! Windows plugin publication. Supply local, existing, non-overlapping roots.
+//! The caller supplies the complete, rendered and trusted release and any consent.
+//! Keep the same private state directory across versions. No app is launched.
+mod disk;
+mod package;
+mod settings;
+mod transaction;
+mod windows;
+
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::{
+    collections::BTreeMap,
+    fs::{self, File},
+    io::{self, Result},
+    path::{Path, PathBuf},
+};
+pub use windows::creation_time;
+
+#[derive(Clone, Copy, Debug)]
+pub enum Product {
+    Antigravity,
+    Claude,
+    Codex,
+}
+
+struct Spec {
+    folder: &'static str,
+    id: &'static str,
+    descriptor: &'static str,
+    required: &'static [&'static str],
+    market: Option<(&'static str, &'static str)>,
+    setting: Option<&'static str>,
+    helper: &'static str,
+}
+
+impl Product {
+    fn spec(self) -> Spec {
+        match self {
+            Self::Antigravity => Spec {
+                folder: "antigravity-auto-resume",
+                id: "antigravity-auto-resume",
+                descriptor: "plugin.json",
+                market: None,
+                setting: None,
+                required: &[
+                    "hooks.json",
+                    "scripts/on_stop.py",
+                    "sidecars/relay/sidecar.json",
+                    "sidecars/relay/run_relay.py",
+                    "mcp_config.json",
+                    "mcp/run_mcp.py",
+                    "skills/antigravity-auto-resume/SKILL.md",
+                ],
+                helper: "antigravity-auto-resume.exe",
+            },
+            Self::Claude => Spec {
+                folder: "claude-plugin",
+                id: "auto-resume-relay",
+                descriptor: "plugins/auto-resume-relay/.claude-plugin/plugin.json",
+                market: Some((".claude-plugin/marketplace.json", "auto-resume")),
+                required: &[
+                    "plugins/auto-resume-relay/hooks/hooks.json",
+                    "plugins/auto-resume-relay/hooks/register.js",
+                ],
+                setting: Some("auto-resume-relay@auto-resume"),
+                helper: "claude-auto-resume.exe",
+            },
+            Self::Codex => Spec {
+                folder: "codex-auto-resume",
+                id: "codex-auto-resume",
+                descriptor: ".codex-plugin/plugin.json",
+                market: Some((
+                    ".agents/plugins/marketplace.json",
+                    "codex-auto-resume-windows",
+                )),
+                required: &["scripts/bootstrap.ps1"],
+                setting: None,
+                helper: "codex-auto-resume.exe",
+            },
+        }
+    }
+}
+
+pub type Payload = BTreeMap<String, Vec<u8>>;
+
+pub enum Action<'a> {
+    Install { files: &'a Payload, force: bool },
+    Uninstall,
+}
+
+/// An identity from a trusted launch record. Only the product's own unchanged
+/// helper inside its published tree is eligible.
+#[derive(Clone, Copy)]
+pub struct Helper {
+    pub pid: u32,
+    pub created: u64,
+}
+
+pub struct Site {
+    pub product: Product,
+    /// Antigravity config\plugins, Claude product app, or local Codex marketplace parent.
+    pub parent: PathBuf,
+    /// Dedicated same-volume directory outside the published folder.
+    pub state: PathBuf,
+    /// Explicit user settings.json for Claude only.
+    pub settings: Option<PathBuf>,
+}
+
+#[derive(Debug, Default)]
+pub struct Outcome {
+    pub recovered: Option<PathBuf>,
+    pub archive: Option<PathBuf>,
+    pub changed: Vec<String>,
+    pub settings_copy: Option<PathBuf>,
+}
+
+impl Site {
+    pub fn target(&self) -> PathBuf {
+        self.parent.join(self.product.spec().folder)
+    }
+
+    pub fn apply(&self, action: Action<'_>, helper: Option<Helper>) -> Result<Outcome> {
+        self.observe(action, helper, |_| {})
+    }
+
+    /// Notifications follow persisted steps. The callback must not mutate the site.
+    pub fn observe(
+        &self,
+        action: Action<'_>,
+        helper: Option<Helper>,
+        event: impl Fn(&str),
+    ) -> Result<Outcome> {
+        transaction::run(self, action, helper, event)
+    }
+}
+
+fn text(p: &Path) -> Result<&str> {
+    p.to_str().ok_or_else(|| bad("non-Unicode path"))
+}
+fn bad(s: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, s.to_owned())
+}
+fn require(ok: bool, s: &str) -> Result<()> {
+    if ok { Ok(()) } else { Err(bad(s)) }
+}
+fn decode<T: DeserializeOwned>(data: &[u8]) -> Result<T> {
+    serde_json::from_slice(data).map_err(io::Error::other)
+}
+fn encode<T: Serialize>(value: &T) -> Result<Vec<u8>> {
+    serde_json::to_vec(value).map_err(io::Error::other)
+}
+
+#[cfg(test)]
+mod tests;

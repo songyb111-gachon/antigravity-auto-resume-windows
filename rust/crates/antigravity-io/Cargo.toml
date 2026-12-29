@@ -1,0 +1,11 @@
+[package]
+name = "antigravity-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+app-contract = { workspace = true }
+app-antigravity = { workspace = true }
+rusqlite = { workspace = true }
