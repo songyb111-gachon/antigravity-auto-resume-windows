@@ -33,12 +33,14 @@ use app_contract::{
 pub use models::{CACHE_SECONDS, ListingProblem, ModelList, ModelLister, RETRY_SECONDS};
 pub use process::Program;
 use process::plain;
-pub use run::{RunFacts, RunWatch};
+pub use run::{RunFacts, RunWatch, StopHandle};
 use std::{
     cell::RefCell,
+    collections::BTreeMap,
     fs::{self, OpenOptions},
     os::windows::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
+    sync::Arc,
 };
 use words::*;
 
@@ -60,7 +62,8 @@ pub struct Cli<'a> {
     /// Optional lock-holder probe (`CliBackend(..., inventory=resource_users)`). `None` uses Restart Manager.
     inventory: Option<&'a dyn Fn(&Path) -> Option<bool>>,
     pending: RefCell<Option<send::Pending>>,
-    runs: run::Tracker,
+    outcomes: RefCell<BTreeMap<u64, app_antigravity::cli::run::RunAnswer>>,
+    runs: Arc<run::Tracker>,
 }
 fn db_safe(path: &Path) -> bool {
     plain(path)
@@ -156,6 +159,7 @@ impl<'a> Cli<'a> {
             guard,
             inventory: None,
             pending: RefCell::new(None),
+            outcomes: RefCell::new(BTreeMap::new()),
             runs: run::Tracker::new(),
         })
     }
@@ -197,9 +201,13 @@ impl<'a> Cli<'a> {
     pub fn run(&self) -> Option<RunFacts> {
         self.tend()
     }
-    /// Stop any live run at a person's word and mark it `RunEnd::Interrupted`.
+    /// Stop any prepared, submitting, or live run at a person's word and mark a live run `RunEnd::Interrupted`.
     pub fn stop(&self) -> Option<RunFacts> {
         self.runs.stop(self.clock.wall())
+    }
+    /// Thread-safe handle that invokes the same stop path while `write_once` may be in flight.
+    pub fn stop_handle(&self) -> StopHandle {
+        self.runs.stop_handle()
     }
     /// Read-only observer of run facts that stays readable after `Cli` is dropped.
     pub fn run_watch(&self) -> RunWatch {

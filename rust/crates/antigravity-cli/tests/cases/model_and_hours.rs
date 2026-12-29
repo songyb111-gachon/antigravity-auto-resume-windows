@@ -4,7 +4,50 @@ use antigravity_io::clock::Clock;
 use app_antigravity::cli::run::RunEnd;
 use app_contract::error::Found;
 use app_contract::model::{Choice, Look as ModelLook, Return, Selected, Target, When};
+use std::os::windows::io::RawHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
+
+const SYNCHRONIZE: u32 = 0x0010_0000;
+const WAIT_OBJECT_0: u32 = 0;
+const WAIT_TIMEOUT: u32 = 258;
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> RawHandle;
+    fn WaitForSingleObject(handle: RawHandle, ms: u32) -> u32;
+    fn CloseHandle(handle: RawHandle) -> i32;
+}
+
+pub(super) struct ProcHandle(RawHandle);
+impl ProcHandle {
+    pub(super) fn from_pid_file(path: &Path) -> Self {
+        let pid: u32 = fs::read_to_string(path).unwrap().trim().parse().unwrap();
+        let raw = unsafe { OpenProcess(SYNCHRONIZE, 0, pid) };
+        assert!(!raw.is_null(), "OpenProcess failed for pid {pid}");
+        Self(raw)
+    }
+    pub(super) fn assert_alive(&self) {
+        assert_eq!(unsafe { WaitForSingleObject(self.0, 0) }, WAIT_TIMEOUT);
+    }
+    pub(super) fn assert_exited(&self) {
+        assert_eq!(unsafe { WaitForSingleObject(self.0, 15_000) }, WAIT_OBJECT_0);
+    }
+}
+impl Drop for ProcHandle {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.0);
+        }
+    }
+}
+
+pub(super) fn assert_no_byte_written(root: &Path, label: &str) {
+    assert!(!root.join("received").exists(), "{label}: received exists");
+    assert!(
+        !root.join("received-byte").exists(),
+        "{label}: received-byte exists"
+    );
+}
 
 struct StepClock(AtomicU64);
 impl StepClock {
@@ -210,13 +253,13 @@ fn send_with_chosen_model_switches_pool_and_keeps_stop_bound() {
     check.account = Answer::Known(owner.clone());
     let due_sel = select_claude(&cli, &check, &owner, When::DueReturn, 15, NOW);
     assert!(prep(&check, &due_sel).is_err());
-    assert!(!root.join("received").exists());
+    assert_no_byte_written(root, "due_return_before_reset");
 
     // Valid Limit switch succeeds, launches with --model claude-sample, and delivers once.
     let prepared = prep(&check, &selected).unwrap();
     let (wire, msg) = body(&prepared);
     assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
+        cli.write_once(prepared, wire.as_bytes()),
         RunAnswer::Accepted
     );
     wait_for(|| cli.proven(&occ, &marker()).holds(|yes| *yes));
@@ -246,7 +289,7 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         assert!(cli.prepare_model(&req, &selected).is_err(), "{mode}");
         // Only the wrong-init mode gets past quota and launches agy before refusing its init line.
         assert_eq!(root.join("starts").exists(), mode == "claude-ready-wrong-init", "{mode}");
-        assert!(!root.join("received").exists(), "{mode}");
+        assert_no_byte_written(root, mode);
     }
 
     // 2. Sending pool with a newer stop than the reading is refused at prepare and at last look;
@@ -277,7 +320,7 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         cli.prepare_model(&prep_req(&check, &occ, &cli_route, &proof, NOW), &selected)
             .is_err()
     );
-    assert!(!root.join("received").exists());
+    assert_no_byte_written(root, "newer_claude_stop_prepare");
 
     // Advance clock past the Claude stop so reading is AFTER that stop -> prepare_model succeeds!
     let later = NOW + 60.0;
@@ -312,8 +355,8 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
     write_cli_talk(&a, &cli_home, &newer_claude);
     let (wire, _) = body(&prepared);
-    assert_eq!(cli.write_once(&prepared, wire.as_bytes()), RunAnswer::Refused);
-    assert!(!root.join("received").exists());
+    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Refused);
+    assert_no_byte_written(root, "newer_claude_stop_last_look");
 
     // Also test stale reading (> 300 s) at write_once -> last look refuses, 0 bytes written.
     let a2 = setup("claude-ready", false);
@@ -330,8 +373,8 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         .unwrap();
     clock2.set(NOW + 301.0);
     let (wire2, _) = body(&prep2);
-    assert_eq!(cli2.write_once(&prep2, wire2.as_bytes()), RunAnswer::Refused);
-    assert!(!root2.join("received").exists());
+    assert_eq!(cli2.write_once(prep2, wire2.as_bytes()), RunAnswer::Refused);
+    assert_no_byte_written(root2, "stale_reading_last_look");
 
     // Stop model changed between prepare_model and write_once -> last look refuses, 0 bytes written.
     let a3 = setup("claude-ready", false);
@@ -365,8 +408,20 @@ fn send_with_chosen_model_refusals_write_no_byte() {
     )
     .unwrap();
     let (wire3, _) = body(&prep3);
-    assert_eq!(cli3.write_once(&prep3, wire3.as_bytes()), RunAnswer::Refused);
-    assert!(!root3.join("received").exists());
+    assert_eq!(cli3.write_once(prep3, wire3.as_bytes()), RunAnswer::Refused);
+    assert_no_byte_written(root3, "moved_stop_model_last_look");
+}
+
+fn start_tree(root: &Path, cli: &Cli) -> (Occurrence, ProcHandle, ProcHandle) {
+    let (occ, prep) = prepare(cli).unwrap();
+    let wire = body(&prep).0;
+    assert_eq!(cli.write_once(prep, wire.as_bytes()), RunAnswer::Accepted);
+    wait_for(|| root.join("run-live").exists() && root.join("descendant-started").exists());
+    let child = ProcHandle::from_pid_file(&root.join("run-live"));
+    let grand = ProcHandle::from_pid_file(&root.join("descendant-started"));
+    child.assert_alive();
+    grand.assert_alive();
+    (occ, child, grand)
 }
 
 #[test]
@@ -382,11 +437,8 @@ fn hours_ceiling_run_facts_stop_and_drop() {
     assert_eq!(cli.hours(), 4);
     assert!(cli.run().is_none());
     let (occ, prepared) = prepare(&cli).unwrap();
-    let (wire, _) = body(&prepared);
-    assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
-        RunAnswer::Accepted
-    );
+    let wire = body(&prepared).0;
+    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Accepted);
     wait_for(|| cli.run().is_some_and(|f| f.end.is_some()));
     let facts = cli.run().unwrap();
     assert_eq!(facts.run, *occ.failed());
@@ -400,67 +452,46 @@ fn hours_ceiling_run_facts_stop_and_drop() {
     let p_fail = fake(&a_fail.scene.root);
     let cli_fail = open_cli(&p_fail, &CLOCK, &|_| true);
     let (_, prep_fail) = prepare(&cli_fail).unwrap();
-    assert_eq!(
-        cli_fail.write_once(&prep_fail, body(&prep_fail).0.as_bytes()),
-        RunAnswer::Accepted
-    );
+    let wire_fail = body(&prep_fail).0;
+    assert_eq!(cli_fail.write_once(prep_fail, wire_fail.as_bytes()), RunAnswer::Accepted);
     wait_for(|| cli_fail.run().is_some_and(|f| f.end.is_some()));
     assert_eq!(cli_fail.run().unwrap().end, Some(RunEnd::Failed));
 
-    // 3. Ceiling reached via clock + tend() -> stops process tree and reports RunEnd::Capped.
+    // 3. Ceiling reached via clock + tend() -> kills child & grandchild (OS handles) -> Capped.
     let a_cap = setup("hold-run-tree", false);
-    let root_cap = &a_cap.scene.root;
-    let p_cap = fake(root_cap);
+    let p_cap = fake(&a_cap.scene.root);
     let clock_cap = StepClock::new(NOW);
-    let cli_cap = open_cli(&p_cap, &clock_cap, &|_| true)
-        .with_hours(2)
-        .unwrap();
-    let (occ_cap, prep_cap) = prepare(&cli_cap).unwrap();
-    assert_eq!(
-        cli_cap.write_once(&prep_cap, body(&prep_cap).0.as_bytes()),
-        RunAnswer::Accepted
-    );
-    wait_for(|| root_cap.join("run-live").exists() && root_cap.join("descendant-started").exists());
+    let cli_cap = open_cli(&p_cap, &clock_cap, &|_| true).with_hours(2).unwrap();
+    let (occ_cap, child_cap, grand_cap) = start_tree(&a_cap.scene.root, &cli_cap);
     assert!(cli_cap.has_live_run());
     let live_facts = cli_cap.run().unwrap();
     assert_eq!(live_facts.run, *occ_cap.failed());
     assert_eq!(live_facts.ends_by, time(NOW + 2.0 * 3600.0));
     assert_eq!(live_facts.end, None);
     clock_cap.set(NOW + 2.0 * 3600.0);
-    let capped = cli_cap.tend().unwrap();
-    assert_eq!(capped.end, Some(RunEnd::Capped));
+    assert_eq!(cli_cap.tend().unwrap().end, Some(RunEnd::Capped));
     assert!(!cli_cap.has_live_run());
-    assert!(!root_cap.join("survived").exists());
+    child_cap.assert_exited();
+    grand_cap.assert_exited();
 
-    // 4. Person's stop() ends live run and calls it Interrupted.
+    // 4. Person's stop() kills child & grandchild (OS handles) -> Interrupted.
     let a_stop = setup("hold-run-tree", false);
-    let root_stop = &a_stop.scene.root;
-    let p_stop = fake(root_stop);
+    let p_stop = fake(&a_stop.scene.root);
     let cli_stop = open_cli(&p_stop, &CLOCK, &|_| true);
-    let (_, prep_stop) = prepare(&cli_stop).unwrap();
-    assert_eq!(
-        cli_stop.write_once(&prep_stop, body(&prep_stop).0.as_bytes()),
-        RunAnswer::Accepted
-    );
-    wait_for(|| root_stop.join("run-live").exists() && root_stop.join("descendant-started").exists());
-    let stopped = cli_stop.stop().unwrap();
-    assert_eq!(stopped.end, Some(RunEnd::Interrupted));
+    let (_, child_stop, grand_stop) = start_tree(&a_stop.scene.root, &cli_stop);
+    assert_eq!(cli_stop.stop().unwrap().end, Some(RunEnd::Interrupted));
     assert!(!cli_stop.has_live_run());
-    assert!(!root_stop.join("survived").exists());
+    child_stop.assert_exited();
+    grand_stop.assert_exited();
 
-    // 5. Dropping Cli while a run is live kills the process tree and records Interrupted.
+    // 5. Dropping Cli while a run is live kills child & grandchild (OS handles) -> Interrupted.
     let a_drop = setup("hold-run-tree", false);
-    let root_drop = &a_drop.scene.root;
-    let p_drop = fake(root_drop);
+    let p_drop = fake(&a_drop.scene.root);
     let cli_drop = open_cli(&p_drop, &CLOCK, &|_| true);
     let watch = cli_drop.run_watch();
-    let (_, prep_drop) = prepare(&cli_drop).unwrap();
-    assert_eq!(
-        cli_drop.write_once(&prep_drop, body(&prep_drop).0.as_bytes()),
-        RunAnswer::Accepted
-    );
-    wait_for(|| root_drop.join("run-live").exists() && root_drop.join("descendant-started").exists());
+    let (_, child_drop, grand_drop) = start_tree(&a_drop.scene.root, &cli_drop);
     drop(cli_drop);
     assert_eq!(watch.current().unwrap().end, Some(RunEnd::Interrupted));
-    assert!(!root_drop.join("survived").exists());
+    child_drop.assert_exited();
+    grand_drop.assert_exited();
 }

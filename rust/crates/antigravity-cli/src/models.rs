@@ -3,15 +3,82 @@
 //! `fresh(now)` never starts a subprocess. Concurrent `list_models` callers serialize so
 //! at most one `agy models` process runs at a time.
 use crate::process::Program;
-use antigravity_io::clock::Clock;
-use app_antigravity::{errors::Pool, models::parse_models};
+use antigravity_io::{clock::Clock, data::picture::Picture};
+use app_antigravity::{
+    cli::{gate, run, store},
+    errors::{self, Category, Pool},
+    models::parse_models,
+};
 use app_contract::{
     error::{FaultKind, Read, ReadFault},
-    traits::{Cause, PrepareRequest},
+    evidence::{Anchor, Occurrence},
+    traits::{Act, Cause, Place, PrepareRequest, Prepared, Write},
 };
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::Duration;
+
+/// Extract and confirm the stop's model and pool from the conversation picture.
+pub(crate) fn stop_model(pic: &Picture, anchor: &Anchor) -> Option<(String, Pool)> {
+    let steps = pic.steps.as_ref().ok()?.as_ref()?;
+    let err = steps.error.as_ref()?;
+    let newest = steps.newest.as_ref()?.index;
+    let index = u64::try_from(anchor.index.get()).ok()?;
+    let again = errors::classify_error(
+        Some(&errors::ErrorRow {
+            payload: err.payload.as_deref(),
+            step_index: &json!(err.index),
+            step_status: &err.status,
+            summary_cut_off: false,
+            summary_refusal: None,
+        }),
+        None,
+        true,
+    );
+    let stop = store::Stop {
+        step_index: index,
+        category: Category::UsageLimit,
+        blocked_pool: again.blocked_pool,
+        reset_at: again.reset_at,
+    };
+    let name = store::confirm_stop(&stop, newest, Some(err.index), &again)??;
+    Some((name, again.blocked_pool))
+}
+
+pub(crate) fn build_plan(
+    stop: &Occurrence,
+    text: &str,
+    claim: &gate::Claim,
+    target: &gate::Target,
+    hours: u8,
+    chosen: Option<&Chosen>,
+) -> Option<run::Planned> {
+    let planned = run::Planned::new(run::Plan {
+        conversation: stop.conversation().id().as_str(),
+        text,
+        claim: Some(claim),
+        home_key: stop.conversation().scope().root.as_str(),
+        credits_safe: true,
+        target: Some(target),
+        hours: i64::from(hours),
+    })
+    .ok()?;
+    match chosen {
+        Some(c) => planned.with_model(&c.model).ok(),
+        None => Some(planned),
+    }
+}
+
+pub(crate) fn helper_id(prepared: &Prepared) -> Option<u64> {
+    match prepared.act() {
+        Act::Write(Write {
+            to: Place::Helper(id),
+            ..
+        }) => Some(*id),
+        _ => None,
+    }
+}
 
 /// Validated explicit model choice from `prepare_model`, bound to its original stop model.
 #[derive(Clone, Debug, PartialEq, Eq)]

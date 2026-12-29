@@ -297,7 +297,7 @@ fn cli_activity_counts_open_running_queued_live_and_unbegun() {
     let (_, prepared) = prepare(&cli_live).unwrap();
     let (wire, _) = body(&prepared);
     assert_eq!(
-        cli_live.write_once(&prepared, wire.as_bytes()),
+        cli_live.write_once(prepared, wire.as_bytes()),
         RunAnswer::Accepted
     );
     wait_for(|| root_live.join("run-live").exists());
@@ -308,6 +308,58 @@ fn cli_activity_counts_open_running_queued_live_and_unbegun() {
     wait_for(|| !cli_live.has_live_run());
     let act = cli_live.activity(&req_live).unwrap();
     assert!(act.running.holds(|n| *n == 0), "{act:?}");
+
+    // Mend 5: a running subagent whose parent's row is missing probes the named parent's lock,
+    // and leaves activity unknown (never zero) when ancestry cannot be followed.
+    let a_orphan = setup("normal", false);
+    let root_o = &a_orphan.scene.root;
+    let cli_o_home = root_o.join(".gemini/antigravity-cli");
+    let sums_o = App::writer(cli_o_home.join("conversation_summaries.db"));
+    let missing_parent = app::id(42);
+    let mut orphan = Talk::new(43, &[(EVENING - 40.0, None)]);
+    orphan.over = json!({
+        "app_data_dir":"antigravity-cli",
+        "parent_conversation_id": missing_parent.as_str(),
+        "nesting_depth": 1,
+        "status":"CASCADE_RUN_STATUS_RUNNING"
+    });
+    a_orphan.put_summary(&sums_o, &orphan);
+    let parent_lock = cli_o_home.join(format!("presence/{missing_parent}.lock"));
+    fs::write(&parent_lock, []).unwrap();
+
+    let p_o = fake(root_o);
+    let cli_o = open_cli(&p_o, &CLOCK, &|_| true);
+    let req_o = ActivityRequest {
+        scope: cli_o.scope().clone(),
+        since_boot: time(booted),
+        own: vec![],
+    };
+    // While the named missing parent's lock IS held, the orphan subagent counts as running (1).
+    let o_ready = root_o.join("orphan-ready");
+    let o_release = root_o.join("orphan-release");
+    let mut o_holder = Command::new(env!("CARGO_BIN_EXE_standin"))
+        .args([
+            "hold-lock",
+            parent_lock.to_str().unwrap(),
+            o_ready.to_str().unwrap(),
+            o_release.to_str().unwrap(),
+        ])
+        .creation_flags(0x08000000)
+        .spawn()
+        .unwrap();
+    wait_for(|| o_ready.exists());
+    let act = cli_o.activity(&req_o).unwrap();
+    assert!(act.running.holds(|n| *n == 1), "{act:?}");
+
+    // Once the parent lock is free, missing parent row means ancestry cannot be followed -> unknown, never 0.
+    fs::write(&o_release, "go").unwrap();
+    wait_for(|| o_holder.try_wait().unwrap().is_some());
+    let act = cli_o.activity(&req_o).unwrap();
+    assert_eq!(
+        act.running.why_unknown().map(|r| r.as_str()),
+        Some("lock_unknown"),
+        "{act:?}"
+    );
 }
 
 #[test]

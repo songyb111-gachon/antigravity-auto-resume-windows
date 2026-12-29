@@ -10,11 +10,13 @@ use std::collections::{BTreeMap, BTreeSet};
 impl Cli<'_> {
     /// Whether an `agy` process holds `start` or an ancestor conversation open (`CliSource._open`).
     /// Lazily inspects presence locks along the parent chain using `store::is_open`.
+    /// When a named parent's row is absent, probes that parent's lock directly and otherwise leaves
+    /// the ancestry unknown (`None`) rather than closed.
     fn is_open<'b>(
         &self,
         start: &'b ConversationId,
         by_id: &BTreeMap<&'b str, (&'b ConversationId, &'b Row)>,
-        locks: &mut BTreeMap<&'b str, store::LockFile>,
+        locks: &mut BTreeMap<String, store::LockFile>,
     ) -> Option<bool> {
         let mut chain = Vec::new();
         let mut seen = BTreeSet::new();
@@ -24,12 +26,31 @@ impl Cli<'_> {
                 break;
             }
             let Some(&(cid, row)) = by_id.get(key) else {
+                if let Some(parent_cid) = ConversationId::read(PRODUCT, key) {
+                    let state = *locks
+                        .entry(key.to_owned())
+                        .or_insert_with(|| self.lock(&parent_cid));
+                    // Even if this parent's lock is not held, its row is missing so its own parent is unknown.
+                    chain.push(store::Member {
+                        conversation: key,
+                        parent: Some(""),
+                        lock: state,
+                    });
+                }
                 break;
             };
-            let state = *locks.entry(key).or_insert_with(|| self.lock(cid));
+            let state = *locks
+                .entry(key.to_owned())
+                .or_insert_with(|| self.lock(cid));
+            // A subagent (nesting_depth != 0) with no named parent has an unfollowable ancestry.
+            let parent = match row.parent.as_deref() {
+                Some(p) => Some(p),
+                None if row.nesting_depth != 0 => Some(""),
+                None => None,
+            };
             chain.push(store::Member {
                 conversation: key,
-                parent: row.parent.as_deref(),
+                parent,
                 lock: state,
             });
             if matches!(
@@ -40,7 +61,7 @@ impl Cli<'_> {
             ) {
                 break;
             }
-            current = row.parent.as_deref();
+            current = parent;
         }
         store::is_open(start.as_str(), &chain)
     }
@@ -103,7 +124,7 @@ impl ActivityReader for Cli<'_> {
             .iter()
             .map(|&(id, row)| (id.as_str(), (id, row)))
             .collect();
-        let mut locks: BTreeMap<&str, store::LockFile> = BTreeMap::new();
+        let mut locks: BTreeMap<String, store::LockFile> = BTreeMap::new();
         let mut working: u32 = 0;
         let mut running_unknown = None;
         for &(id, row) in &rows {

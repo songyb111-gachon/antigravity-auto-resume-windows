@@ -65,7 +65,8 @@ fn only_proven_empty_attempts_can_retry() {
                     thread::sleep(Duration::from_millis(500));
                 }
                 allowed.set(mode != "cancel");
-                let answer = cli.write_once(&prepared, body(&prepared).0.as_bytes());
+                let wire = body(&prepared).0;
+                let answer = cli.write_once(prepared, wire.as_bytes());
                 assert_eq!(
                     answer,
                     if mode == "zero" {
@@ -91,7 +92,7 @@ fn only_proven_empty_attempts_can_retry() {
     let (stop, prepared) = prepare(&cli).unwrap();
     let (wire, msg) = body(&prepared);
     assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
+        cli.write_once(prepared, wire.as_bytes()),
         RunAnswer::Accepted
     );
     wait_for(|| cli.proven(&stop, &marker()).holds(|yes| *yes));

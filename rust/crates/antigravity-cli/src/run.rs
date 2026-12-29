@@ -30,6 +30,15 @@ impl RunWatch {
     }
 }
 
+/// Thread-safe handle that stops a prepared, submitting, or running child of this [`crate::Cli`].
+#[derive(Clone)]
+pub struct StopHandle(Arc<Tracker>);
+impl StopHandle {
+    pub fn stop(&self) {
+        let _ = self.0.stop(0.0);
+    }
+}
+
 /// Holds one live-run slot in the shared atomic counter until released or dropped.
 pub(crate) struct LiveSlot {
     counter: Arc<AtomicUsize>,
@@ -72,18 +81,74 @@ struct Active {
     follower: Option<JoinHandle<()>>,
 }
 
+struct PreparedStop {
+    id: u64,
+    stopper: Option<Arc<Stopper>>,
+    stopped: Arc<AtomicBool>,
+    submitting: bool,
+}
+
 pub(crate) struct Tracker {
     live: Arc<AtomicUsize>,
     facts: Arc<Mutex<Option<RunFacts>>>,
+    prepared: Mutex<Option<PreparedStop>>,
     active: Mutex<Option<Active>>,
 }
 
 impl Tracker {
-    pub(crate) fn new() -> Self {
-        Self {
+    pub(crate) fn new() -> Arc<Self> {
+        Arc::new(Self {
             live: Arc::new(AtomicUsize::new(0)),
             facts: Arc::new(Mutex::new(None)),
+            prepared: Mutex::new(None),
             active: Mutex::new(None),
+        })
+    }
+
+    pub(crate) fn stop_handle(self: &Arc<Self>) -> StopHandle {
+        StopHandle(Arc::clone(self))
+    }
+
+    /// Reserve a stop slot before `job::start` so `stop()` reaches the child as soon as it starts.
+    pub(crate) fn arm_prepared(&self, id: u64) -> Arc<AtomicBool> {
+        let stopped = Arc::new(AtomicBool::new(false));
+        *self.prepared.lock().unwrap_or_else(|e| e.into_inner()) = Some(PreparedStop {
+            id,
+            stopper: None,
+            stopped: Arc::clone(&stopped),
+            submitting: false,
+        });
+        stopped
+    }
+
+    /// Attach the started child's job stopper; if `stop()` already fired, terminates it immediately.
+    pub(crate) fn attach_stopper(&self, id: u64, stopper: Arc<Stopper>) {
+        let mut slot = self.prepared.lock().unwrap_or_else(|e| e.into_inner());
+        match slot.as_mut().filter(|p| p.id == id) {
+            Some(prep) if !prep.stopped.load(Ordering::Acquire) => {
+                prep.stopper = Some(stopper);
+            }
+            _ => stopper.stop(),
+        }
+    }
+
+    /// Transition a registered prepared child into submission if `stop()` has not fired.
+    pub(crate) fn begin_submit(&self, id: u64) -> bool {
+        let mut slot = self.prepared.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(prep) = slot.as_mut().filter(|p| p.id == id) else {
+            return false;
+        };
+        if prep.stopped.load(Ordering::Acquire) {
+            return false;
+        }
+        prep.submitting = true;
+        true
+    }
+
+    pub(crate) fn clear_prepared(&self, id: u64) {
+        let mut slot = self.prepared.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.as_ref().is_some_and(|p| p.id == id) {
+            *slot = None;
         }
     }
 
@@ -239,6 +304,15 @@ impl Tracker {
     }
 
     pub(crate) fn stop(&self, now: f64) -> Option<RunFacts> {
+        {
+            let slot = self.prepared.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(prep) = slot.as_ref() {
+                prep.stopped.store(true, Ordering::Release);
+                if let Some(stopper) = prep.stopper.as_ref() {
+                    stopper.stop();
+                }
+            }
+        }
         self.tend(now, true)
     }
 }

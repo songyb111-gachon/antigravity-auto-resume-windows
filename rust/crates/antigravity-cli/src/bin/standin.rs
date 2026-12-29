@@ -54,7 +54,7 @@ fn play() -> Option<()> {
         return Some(());
     }
     if args == ["descendant-hold"] {
-        fs::write(root.join("descendant-started"), "yes").ok()?;
+        fs::write(root.join("descendant-started"), std::process::id().to_string()).ok()?;
         for _ in 0..3000 {
             if root.join("run-release").exists() {
                 break;
@@ -129,7 +129,13 @@ fn play() -> Option<()> {
             .write_all(b"x")
             .ok()?;
         match mode.as_str() {
-            "slow" => sleep(Duration::from_secs(12)),
+            "slow" => sleep(Duration::from_secs(60)),
+            "usage-pause" => {
+                fs::write(root.join("usage-started"), "yes").ok()?;
+                while !root.join("usage-resume").exists() {
+                    sleep(Duration::from_millis(20));
+                }
+            }
             "pause" => {
                 // The parent releases the first reader once the second has answered.
                 while !root.join("resume").exists() {
@@ -240,6 +246,12 @@ fn play() -> Option<()> {
         .ok()?
         .write_all(b"x")
         .ok()?;
+    if mode == "usage-pause" {
+        fs::write(root.join("init-started"), "yes").ok()?;
+        while !root.join("init-resume").exists() {
+            sleep(Duration::from_millis(20));
+        }
+    }
     if mode == "during-init" {
         sleep(Duration::from_secs(10));
         return None;
@@ -254,6 +266,7 @@ fn play() -> Option<()> {
             .spawn()
             .ok()?;
     }
+    let _ = fs::write(root.join("prepared-pid"), std::process::id().to_string());
     let cli = root.join(".gemini/antigravity-cli");
     let _held = if mode == "held" {
         Some(fs::File::open(cli.join(format!("presence/{id}.lock"))).ok()?)
@@ -279,17 +292,28 @@ fn play() -> Option<()> {
         return None;
     }
     if mode == "during-write" {
-        io::stdin().read_exact(&mut [0; 16]).ok()?;
+        let mut buf = [0u8; 16];
+        io::stdin().read_exact(&mut buf).ok()?;
+        fs::write(root.join("received-byte"), &buf[..1]).ok()?;
         fs::write(root.join("partial"), "seen").ok()?;
         sleep(Duration::from_secs(10));
         return None;
     }
     if mode == "middle" {
-        io::stdin().read_exact(&mut [0; 16]).ok()?;
+        let mut buf = [0u8; 16];
+        io::stdin().read_exact(&mut buf).ok()?;
+        fs::write(root.join("received-byte"), &buf[..1]).ok()?;
         return None;
     }
-    let mut line = String::new();
-    io::stdin().read_to_string(&mut line).ok()?;
+    let mut first = [0u8; 1];
+    if io::stdin().read(&mut first).ok()? == 0 {
+        return None;
+    }
+    // Mark the very first byte received on stdin before waiting for a full JSON line.
+    fs::write(root.join("received-byte"), &first).ok()?;
+    let mut raw = vec![first[0]];
+    io::stdin().read_to_end(&mut raw).ok()?;
+    let line = String::from_utf8(raw).ok()?;
     let msg: Value = serde_json::from_str(&line).ok()?;
     let text = msg.get("message")?.get("content")?.as_str()?;
     fs::OpenOptions::new()
@@ -322,7 +346,7 @@ fn play() -> Option<()> {
                 .spawn()
                 .ok()?;
         }
-        fs::write(root.join("run-live"), "yes").ok()?;
+        fs::write(root.join("run-live"), std::process::id().to_string()).ok()?;
         for _ in 0..3000 {
             if root.join("run-release").exists() {
                 break;
