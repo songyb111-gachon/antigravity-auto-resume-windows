@@ -3,7 +3,7 @@
 use super::*;
 use antigravity_io::files::{self, Sharing};
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Write};
 
 pub(super) struct Attempt(File);
 
@@ -102,4 +102,24 @@ impl Attempt {
         self.0.write_all(why.line().as_bytes())?;
         self.0.sync_all()
     }
+}
+
+/// Write a fresh per-run settings document and read it back under a shared-read handle.
+pub(super) fn write_settings(path: &Path) -> Option<File> {
+    let document = gate::settings_document().to_string();
+    let mut file = File::create_new(path).ok()?;
+    file.write_all(document.as_bytes()).ok()?;
+    file.sync_all().ok()?;
+    drop(file);
+    let mut file = OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(path)
+        .ok()?;
+    let mut saved = String::new();
+    std::io::Read::by_ref(&mut file)
+        .take(1024)
+        .read_to_string(&mut saved)
+        .ok()?;
+    (plain(path) && saved == document).then_some(file)
 }

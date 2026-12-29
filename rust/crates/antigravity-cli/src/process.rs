@@ -54,6 +54,43 @@ pub(crate) fn exclusive(path: &Path) -> Option<File> {
         .ok()
 }
 
+/// File identity of `agy.exe` (`CliBackend.app_identity`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Stamp {
+    pub(crate) size: u64,
+    pub(crate) modified: u64,
+}
+
+/// Verified executable identity paired with a supported version (`>= MIN_VERSION`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Identity {
+    pub(crate) stamp: Stamp,
+    pub(crate) version: gate::Version,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Verified {
+    stamp: Stamp,
+    version: Option<gate::Version>,
+    version_checked: bool,
+}
+
+type ApproveFn = Box<dyn Fn(&Path, &File) -> bool + Send + Sync>;
+
+fn stat_plain(path: &Path) -> Option<Stamp> {
+    if !plain(path) {
+        return None;
+    }
+    let meta = fs::symlink_metadata(path).ok()?;
+    if meta.file_attributes() & 0x400 != 0 || !meta.is_file() {
+        return None;
+    }
+    Some(Stamp {
+        size: meta.file_size(),
+        modified: meta.last_write_time(),
+    })
+}
+
 /// The composition supplies trusted install evidence and the user's profile.
 /// A PATH entry or a version string alone cannot authenticate an executable.
 pub struct Program {
@@ -62,7 +99,9 @@ pub struct Program {
     pub(crate) profile: PathBuf,
     pub(crate) latest_reading: Mutex<Option<(u64, Time, Reading)>>,
     pub(crate) next_reading_seq: AtomicU64,
-    _pin: File,
+    approve: ApproveFn,
+    identity: Mutex<Option<Verified>>,
+    verify_lock: Mutex<()>,
 }
 impl Program {
     pub fn locate(
@@ -70,7 +109,7 @@ impl Program {
         path: &str,
         profile: &Path,
         state: &Path,
-        approve: impl FnOnce(&Path, &File) -> bool,
+        approve: impl Fn(&Path, &File) -> bool + Send + Sync + 'static,
     ) -> Option<Self> {
         if !plain(state)
             || !state.is_dir()
@@ -94,24 +133,39 @@ impl Program {
                 continue;
             }
             let exe = dir.join("agy.exe");
-            if !plain(&exe) || !exe.is_file() {
+            if stat_plain(&exe).is_none() {
                 continue;
             }
-            let pin = OpenOptions::new()
+            let file = OpenOptions::new()
                 .read(true)
                 .share_mode(1)
                 .open(&exe)
                 .ok()?;
-            if !approve(&exe, &pin) {
+            let meta = file.metadata().ok()?;
+            if meta.file_attributes() & 0x400 != 0 || !meta.is_file() {
                 return None;
             }
+            let stamp = Stamp {
+                size: meta.file_size(),
+                modified: meta.last_write_time(),
+            };
+            if !approve(&exe, &file) {
+                return None;
+            }
+            drop(file);
             return Some(Self {
                 exe,
                 state: resolved(state).ok()?,
                 profile: resolved(profile).ok()?,
                 latest_reading: Mutex::new(None),
                 next_reading_seq: AtomicU64::new(0),
-                _pin: pin,
+                approve: Box::new(approve),
+                identity: Mutex::new(Some(Verified {
+                    stamp,
+                    version: None,
+                    version_checked: false,
+                })),
+                verify_lock: Mutex::new(()),
             });
         }
         None
@@ -138,10 +192,82 @@ impl Program {
             .stderr(Stdio::piped());
         Some(cmd)
     }
+    /// Re-check `agy.exe`'s path, size and write time before each use (`CliBackend.app_identity`).
+    /// When the file changed, both signature approval and `--version` are read anew.
+    fn verify(&self, need_version: bool) -> Option<(Stamp, Option<gate::Version>)> {
+        let _guard = self.verify_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(now_stamp) = stat_plain(&self.exe) else {
+            *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            return None;
+        };
+        let cached = *self.identity.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(v) = cached
+            && v.stamp == now_stamp
+        {
+            if !need_version || v.version_checked {
+                return Some((v.stamp, v.version));
+            }
+            let version = self
+                .capture_raw(&["--version"], Duration::from_secs(10))
+                .ok()
+                .and_then(|out| gate::parse_version(&out));
+            if stat_plain(&self.exe) != Some(now_stamp) {
+                *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                return None;
+            }
+            *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = Some(Verified {
+                stamp: now_stamp,
+                version,
+                version_checked: version.is_some(),
+            });
+            return Some((now_stamp, version));
+        }
+        *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let file = OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&self.exe)
+            .ok()?;
+        let meta = file.metadata().ok()?;
+        if meta.file_attributes() & 0x400 != 0 || !meta.is_file() {
+            return None;
+        }
+        let open_stamp = Stamp {
+            size: meta.file_size(),
+            modified: meta.last_write_time(),
+        };
+        if open_stamp != now_stamp || !(self.approve)(&self.exe, &file) {
+            return None;
+        }
+        drop(file);
+        let version = self
+            .capture_raw(&["--version"], Duration::from_secs(10))
+            .ok()
+            .and_then(|out| gate::parse_version(&out));
+        if stat_plain(&self.exe) != Some(open_stamp) {
+            return None;
+        }
+        let version = version?;
+        *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = Some(Verified {
+            stamp: open_stamp,
+            version: Some(version),
+            version_checked: true,
+        });
+        Some((open_stamp, Some(version)))
+    }
+    pub(crate) fn checked_identity(&self) -> Option<Identity> {
+        let (stamp, version) = self.verify(true)?;
+        let version = version?;
+        (version >= gate::MIN_VERSION).then_some(Identity { stamp, version })
+    }
     pub(crate) fn version(&self) -> Option<gate::Version> {
-        gate::parse_version(&self.capture(&["--version"], Duration::from_secs(10)).ok()?)
+        self.verify(true).and_then(|(_, v)| v)
     }
     pub(crate) fn capture(&self, args: &[&str], limit: Duration) -> Result<Vec<u8>, QuotaReason> {
+        self.verify(false).ok_or(AgyFailed)?;
+        self.capture_raw(args, limit)
+    }
+    fn capture_raw(&self, args: &[&str], limit: Duration) -> Result<Vec<u8>, QuotaReason> {
         let start = Instant::now();
         let mut cmd = self.command(&self.state).ok_or(AgyFailed)?;
         let mut tree = job::start(cmd.args(args).stdin(Stdio::null()), true).ok_or(AgyFailed)?;
@@ -175,11 +301,15 @@ impl Program {
 
     pub(crate) fn launch(
         &self,
+        expected: Identity,
         plan: &app_antigravity::cli::run::Planned,
         settings: &str,
         until: Instant,
         on_start: impl FnOnce(std::sync::Arc<job::Stopper>),
     ) -> Option<(Tree, Vec<u8>)> {
+        if self.checked_identity() != Some(expected) {
+            return None;
+        }
         let mut cmd = self.command(Path::new(plan.folder()))?;
         for arg in plan.arguments(settings) {
             cmd.arg(arg.as_ref());

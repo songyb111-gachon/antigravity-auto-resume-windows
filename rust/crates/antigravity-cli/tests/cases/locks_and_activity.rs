@@ -46,7 +46,7 @@ pub(super) fn open_cli<'a>(
     let cli = Cli::open(p, clock, guard).unwrap();
     let probe_check = cli.check(&[request(&cli, 1)]).pop().unwrap().unwrap();
     if probe_check.owner.why_unknown().map(|r| r.as_str()) == Some("lock_unknown") {
-        cli.with_inventory(&sandbox_lock_probe)
+        cli.with_test_inventory(&sandbox_lock_probe)
     } else {
         cli
     }

@@ -6,6 +6,15 @@ use std::io::{Read, Seek, Write};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+/// Cached or freshly fetched live quota reading and its age (`CliBackend.live_quota`).
+#[derive(Clone, Debug)]
+pub struct LiveQuota {
+    /// Seconds since the reading was taken (`None` when the refresh failed or is pending).
+    pub age: Option<f64>,
+    pub read_at: Time,
+    pub reading: Reading,
+}
+
 fn is_successful(reading: &Reading) -> bool {
     let pools = reading.pools();
     pools.gemini.available.is_some() || pools.claude_gpt.available.is_some()
@@ -40,6 +49,58 @@ impl Program {
             .unwrap_or_else(|e| e.into_inner());
         let (seq, at, reading) = slot.as_ref()?;
         (*seq > after_seq && *at >= min_at).then(|| (*at, reading.clone()))
+    }
+
+    fn record_fresh(&self, at: Time, reading: Reading) -> u64 {
+        let seq = self.next_reading_seq.fetch_add(1, Ordering::AcqRel) + 1;
+        let mut slot = self
+            .latest_reading
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *slot = Some((seq, at, reading));
+        seq
+    }
+
+    /// Return the cached live reading kept for up to 300 seconds (`READING_SECONDS`), or refresh it.
+    ///
+    /// When `refresh` is `false`, `agy` is never started. A reading older than `longest` (clamped
+    /// to 300 s) or ahead of `at` (clock moved backwards) is treated as old.
+    pub fn live_quota(
+        &self,
+        at: Time,
+        longest: Option<f64>,
+        refresh: bool,
+        timeout: Duration,
+    ) -> Option<LiveQuota> {
+        let cap = match longest {
+            Some(limit) if limit.is_finite() && limit >= 0.0 => limit.min(READING_SECONDS),
+            Some(_) => return None,
+            None => READING_SECONDS,
+        };
+        let cached = {
+            let slot = self
+                .latest_reading
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            slot.as_ref().and_then(|(_, read_at, reading)| {
+                let age = at.seconds() - read_at.seconds();
+                (age.is_finite() && (0.0..=cap).contains(&age)).then(|| LiveQuota {
+                    age: Some(age),
+                    read_at: *read_at,
+                    reading: reading.clone(),
+                })
+            })
+        };
+        if cached.is_some() || !refresh {
+            return cached;
+        }
+        let (_, reading) = self.ask_tracked(at, timeout);
+        let age = is_successful(&reading).then_some(0.0);
+        Some(LiveQuota {
+            age,
+            read_at: at,
+            reading,
+        })
     }
 
     /// Blocking worker entry point. All instances share one private product folder.
@@ -87,7 +148,7 @@ impl Program {
                     if lock.set_len(0).and_then(|_| lock.sync_all()).is_err() {
                         return failed();
                     }
-                    let recorded = self.observe_reading(at, reading.clone());
+                    let recorded = self.record_fresh(at, reading.clone());
                     return (recorded, reading);
                 }
                 (seq(), reading)

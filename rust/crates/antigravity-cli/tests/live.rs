@@ -63,8 +63,9 @@ fn time(n: f64) -> Time {
     Time::new(n).unwrap()
 }
 fn fake(root: &Path) -> Program {
-    Program::locate(root, "", root, &root.join("product"), |path, _| {
-        path == root.join("agy/bin/agy.exe")
+    let expected = root.join("agy/bin/agy.exe");
+    Program::locate(root, "", root, &root.join("product"), move |path, _| {
+        path == expected
     })
     .unwrap()
 }
@@ -399,3 +400,6 @@ mod model_and_hours;
 
 #[path = "cases/mends.rs"]
 mod mends;
+
+#[path = "cases/replace_and_quota.rs"]
+mod replace_and_quota;

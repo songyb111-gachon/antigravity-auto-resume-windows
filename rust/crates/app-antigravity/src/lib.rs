@@ -25,6 +25,7 @@ pub mod readiness;
 pub mod relay;
 mod step_id;
 pub mod steps;
+pub mod switching;
 pub mod task;
 pub mod text;
 mod time;

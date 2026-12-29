@@ -93,7 +93,7 @@ impl Cli<'_> {
                 Some(now - at.seconds()),
                 Some(reading.pools()),
                 pool,
-                Some(gate::credits_safe(None, self.version)),
+                Some(gate::credits_safe(None, self.program.version())),
                 None,
             )
     }
@@ -133,7 +133,7 @@ impl Cli<'_> {
                 Some(now - at.seconds()),
                 Some(reading.pools()),
                 pool,
-                Some(gate::credits_safe(None, self.version)),
+                Some(gate::credits_safe(None, self.program.version())),
                 stopped,
             )
     }
