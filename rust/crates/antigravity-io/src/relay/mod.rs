@@ -111,19 +111,30 @@ impl Folders {
     /// Whether a relay runs, and which (`relay.relay_status`). `now` is asked after the file was read: a heartbeat renewed
     /// between the two would be from the future.
     pub fn status(&self, now: impl FnOnce() -> f64) -> RelayStatus {
-        let read = self.heartbeat();
-        let file = match &read {
-            Ok(raw) => BeatFile::Read(raw),
-            Err(Fault::NotFound) => BeatFile::Missing,
-            Err(_) => BeatFile::Unreadable,
-        };
-        relay_status(file, now())
+        status_in(&self.root, now)
     }
-
     fn heartbeat(&self) -> Result<Vec<u8>, Fault> {
-        // Shared with everybody, or the relay could not renew it meanwhile.
-        files::read(&self.root.join(HEARTBEAT), MAX_RECORD, Sharing::Everyone)
+        heartbeat(&self.root)
     }
+    pub(crate) fn root(&self) -> &Path {
+        &self.root
+    }
+}
+
+fn heartbeat(root: &Path) -> Result<Vec<u8>, Fault> {
+    // Shared with everybody, or the relay could not renew it meanwhile.
+    files::read(&root.join(HEARTBEAT), MAX_RECORD, Sharing::Everyone)
+}
+
+/// `Folders::status` for one who only looks: nothing is made where nothing is.
+pub fn status_in(root: &Path, now: impl FnOnce() -> f64) -> RelayStatus {
+    let read = files::plain_folder(root, false).and_then(|()| heartbeat(root));
+    let file = match &read {
+        Ok(raw) => BeatFile::Read(raw),
+        Err(Fault::NotFound) => BeatFile::Missing,
+        Err(_) => BeatFile::Unreadable,
+    };
+    relay_status(file, now())
 }
 
 impl Folders {

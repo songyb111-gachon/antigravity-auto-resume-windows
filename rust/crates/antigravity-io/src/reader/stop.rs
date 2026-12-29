@@ -84,7 +84,14 @@ pub fn look(
         }
         Ok(record) => {
             let user = found.user_index.filter(|_| record.user_turn_id.is_some());
-            match stopped(conversation, &judged, record, user) {
+            let progress = transcript.and_then(|parsed| {
+                app_antigravity::task::failed_turn_progress(
+                    parsed,
+                    record.step_index,
+                    found.user_index,
+                )
+            });
+            match stopped(conversation, &judged, record, user, progress) {
                 Some(failure) => Some(Look::Failure(Box::new(failure))),
                 // It is a stop, and one of its names or times is none the boundary takes.
                 None => unread(FaultKind::Undetermined, "stop_not_named"),
@@ -105,6 +112,7 @@ fn stopped(
     judged: &Judged,
     record: &Record,
     user: Option<u64>,
+    progress: Option<bool>,
 ) -> Option<Failure> {
     let id = conversation.id();
     let occurrence = Occurrence::new(
@@ -115,7 +123,12 @@ fn stopped(
         time(Some(record.identity_at))?,
         Answer::of(time(judged.stopped_at), "not_said"),
     )?;
-    failure(occurrence, &record.classified, Some(record.started_at))
+    failure(
+        occurrence,
+        &record.classified,
+        Some(record.started_at),
+        progress,
+    )
 }
 
 fn passed(id: &ConversationId, judged: &Judged, why: &'static str) -> Option<Look> {

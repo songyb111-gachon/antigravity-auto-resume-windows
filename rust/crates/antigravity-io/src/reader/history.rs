@@ -251,24 +251,27 @@ fn outcome(
             .is_some_and(|step| step > begun && within(step))
     });
     let answered = answers.any(|turn| turn.status.as_deref() == Some("DONE"));
+    let newest_epoch = parsed
+        .turns
+        .iter()
+        .filter(|turn| turn.step_index.is_some_and(within))
+        .filter_map(|turn| turn.created_at_epoch)
+        .chain(
+            parsed
+                .errors
+                .iter()
+                .filter(|err| err.step_index.is_some_and(within))
+                .filter_map(|err| err.created_at_epoch),
+        )
+        .filter(|at| at.is_finite())
+        .reduce(f64::max);
     Answer::Known(TurnEnd {
         outcome,
         position: Answer::of(position(id, begun), "no_place"),
         // An answer is something. Without one a tool may still have worked, and nothing read here says so.
         progress: Answer::of(answered.then_some(true), "no_answer_seen"),
         joined: Answer::of(None, "not_in_the_part"),
-        ended_at: Answer::of(
-            time(
-                parsed
-                    .turns
-                    .iter()
-                    .filter(|turn| turn.step_index.is_some_and(within))
-                    .filter_map(|turn| turn.created_at_epoch)
-                    .reduce(f64::max),
-            )
-            .filter(|_| outcome == TurnOutcome::Completed),
-            "not_said",
-        ),
+        ended_at: Answer::of(time(newest_epoch), "not_said"),
         only_compacted: Answer::of(None, "not_in_the_part"),
     })
 }

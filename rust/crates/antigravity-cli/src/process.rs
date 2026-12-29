@@ -138,7 +138,7 @@ impl Program {
         let mut tree = job::start(cmd.args(args).stdin(Stdio::null()), true).ok_or(AgyFailed)?;
         let child = &mut tree.child;
         let out = drain(child.stdout.take().ok_or(AgyFailed)?).ok_or(AgyFailed)?;
-        let err = drain(child.stderr.take().ok_or(AgyFailed)?).ok_or(AgyFailed)?;
+        let err = drain_discard(child.stderr.take().ok_or(AgyFailed)?).ok_or(AgyFailed)?;
         loop {
             if start.elapsed() >= limit {
                 return Err(AgyTimeout);
@@ -151,16 +151,17 @@ impl Program {
             }
             thread::sleep(Duration::from_millis(10))
         }
-        let get = |rx: Receiver<Option<Vec<u8>>>| {
-            rx.recv_timeout(limit.saturating_sub(start.elapsed()))
-                .ok()
-                .flatten()
-                .ok_or(AgyOutputUnreadable)
-        };
-        if !get(err)?.is_empty() {
-            return Err(AgyFailed);
+        // `agy` writes progress lines to stderr with exit 0; drain with a bound and judge by exit code and stdout only.
+        if !matches!(
+            err.recv_timeout(limit.saturating_sub(start.elapsed())),
+            Ok(true)
+        ) {
+            return Err(AgyOutputUnreadable);
         }
-        get(out)
+        out.recv_timeout(limit.saturating_sub(start.elapsed()))
+            .ok()
+            .flatten()
+            .ok_or(AgyOutputUnreadable)
     }
 
     pub(crate) fn launch(
@@ -207,6 +208,18 @@ fn drain(pipe: impl Read + Send + 'static) -> Option<Receiver<Option<Vec<u8>>>> 
             let mut data = Vec::new();
             let valid = pipe.take(262145).read_to_end(&mut data).is_ok() && data.len() <= MAX_LINE;
             let _ = tx.send(valid.then_some(data));
+        })
+        .ok()?;
+    Some(rx)
+}
+
+fn drain_discard(pipe: impl Read + Send + 'static) -> Option<Receiver<bool>> {
+    let (tx, rx) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .spawn(move || {
+            let valid = std::io::copy(&mut pipe.take(262145), &mut std::io::sink())
+                .is_ok_and(|n| n <= MAX_LINE as u64);
+            let _ = tx.send(valid);
         })
         .ok()?;
     Some(rx)

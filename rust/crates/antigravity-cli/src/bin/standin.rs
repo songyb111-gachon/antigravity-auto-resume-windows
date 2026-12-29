@@ -81,8 +81,12 @@ fn play() -> Option<()> {
                 println!("Please login");
                 return Some(());
             }
+            "notice" => {
+                eprintln!("Fetching available models...");
+            }
             "credits" => {
                 eprintln!("AI credits required");
+                return None;
             }
             "bom" => print!("\u{feff}"),
             "cp949" => io::stdout().write_all(&[0xc7, 0xd1]).ok()?,
