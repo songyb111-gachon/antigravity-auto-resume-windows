@@ -7,6 +7,7 @@
 //! credits cannot be read, and holds nothing back: safety is that nothing is sent before that reset.
 pub mod compat;
 pub mod plugin;
+pub mod reported;
 
 use crate::{
     cli::{Loaded, gate},

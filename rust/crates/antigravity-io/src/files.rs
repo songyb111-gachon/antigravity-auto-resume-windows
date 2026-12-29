@@ -102,6 +102,19 @@ pub fn read(path: &Path, limit: usize, sharing: Sharing) -> Result<Vec<u8>, Faul
     Ok(out)
 }
 
+/// Compatibility documents over the download cap must cost only a metadata read.
+/// Keep the read bound too, in case the file grows while it is open.
+pub(crate) fn read_capped(path: &Path, limit: usize) -> Result<Vec<u8>, Fault> {
+    let file = open_growing(path)?;
+    if file.metadata()?.len() > limit as u64 {
+        return Err(Fault::TooLarge);
+    }
+    let mut out = Vec::new();
+    file.take((limit as u64).saturating_add(1)).read_to_end(&mut out)?;
+    if out.len() > limit {return Err(Fault::TooLarge);}
+    Ok(out)
+}
+
 /// Why Windows will not open this file for reading, where it will not. It is closed again at once.
 pub fn why_not(path: &Path) -> Option<Fault> {
     let open = OpenOptions::new()

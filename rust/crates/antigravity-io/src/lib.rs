@@ -5,6 +5,7 @@
 //! Every path is an argument. Nothing here looks for a folder, and no default is a real one.
 
 pub mod clock;
+pub mod compat;
 pub mod data;
 pub mod files;
 pub mod home;

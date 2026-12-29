@@ -1,7 +1,7 @@
 //! Which desktop is there, for its version and its compatibility. A relay's own two parents are the plugin's to follow.
 use super::{
     Snapshot,
-    trust::{Trust, Verdict, same},
+    trust::{Held, Trust, same},
 };
 use std::path::{Path, PathBuf};
 
@@ -18,11 +18,35 @@ pub enum Installation {
 
 /// Only a complete scan can promote the installer's location to the answer.
 pub fn discover(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -> Installation {
-    let mut found: Option<PathBuf> = None;
+    discover_held(snapshot, trust, local_appdata).installation
+}
+
+/// The handles stay with the choice until the caller has read its version.
+/// The path alone could refer to a replacement by the time a reader reopens it.
+pub struct Choice {
+    installation: Installation,
+    held: Option<Held>,
+}
+impl Choice {
+    fn missing(installation: Installation) -> Self {
+        Self {installation, held: None}
+    }
+    pub fn installation(&self) -> &Installation {&self.installation}
+    pub fn file_version(&self) -> Option<String> {
+        let _held = self.held.as_ref()?;
+        match &self.installation {
+            Installation::Default(path) | Installation::Running(path) => super::win::file_version(path),
+            _ => None,
+        }
+    }
+}
+
+pub fn discover_held(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -> Choice {
+    let mut found: Option<(PathBuf,Held)> = None;
     let mut unknown = false;
     for (i, row) in snapshot.0.values().filter(|row| row.desktop).enumerate() {
         if i >= 128 {
-            return Installation::Unknown;
+            return Choice::missing(Installation::Unknown);
         }
         let Some(process) = super::win::Process::open(*row) else {
             unknown = true;
@@ -34,27 +58,27 @@ pub fn discover(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -> Ins
         };
         match trust.verify(&path, DESKTOP, GOOGLE) {
             Some(Some(held)) if held.predates(row.id) && process.live() => {
-                if found.as_ref().is_some_and(|first| !same(first, &path)) {
-                    return Installation::Ambiguous;
+                if found.as_ref().is_some_and(|(first,_)| !same(first, &path)) {
+                    return Choice::missing(Installation::Ambiguous);
                 }
-                found = Some(path);
+                found = Some((path,held));
             }
             Some(None) => {}
             _ => unknown = true,
         }
     }
     if unknown {
-        return Installation::Unknown;
+        return Choice::missing(Installation::Unknown);
     }
-    if let Some(path) = found {
-        return Installation::Running(path);
+    if let Some((path,held)) = found {
+        return Choice {installation: Installation::Running(path), held: Some(held)};
     }
     let path = local_appdata
         .join("Programs")
         .join("Antigravity")
         .join(DESKTOP);
-    match trust.check(&path, DESKTOP, GOOGLE) {
-        Verdict::Trusted => Installation::Default(path),
-        _ => Installation::Unknown,
+    match trust.verify(&path, DESKTOP, GOOGLE) {
+        Some(Some(held)) => Choice {installation: Installation::Default(path), held: Some(held)},
+        _ => Choice::missing(Installation::Unknown),
     }
 }
