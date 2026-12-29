@@ -163,3 +163,65 @@ fn junction_is_left_and_named() {
         .unwrap();
     assert!(!second.exists());
 }
+
+#[test]
+fn antigravity_edition_enforces_advanced_skill_presence() {
+    let (_root, s) = home(Product::Antigravity);
+    let mut std_files = payload(Product::Antigravity, V2);
+    std_files.insert(
+        "sidecars/relay/sidecar.json".into(),
+        br#"{"env":{"ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION":"standard"}}"#.to_vec(),
+    );
+    let mut bad_std = std_files.clone();
+    bad_std.insert(
+        "skills/antigravity-auto-resume-advanced/SKILL.md".into(),
+        b"adv".to_vec(),
+    );
+    assert!(s.apply(install(&bad_std), None).is_err());
+    s.apply(install(&std_files), None).unwrap();
+
+    let mut adv_files = payload(Product::Antigravity, V2);
+    adv_files.insert(
+        "sidecars/relay/sidecar.json".into(),
+        br#"{"env":{"ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION":"advanced"}}"#.to_vec(),
+    );
+    assert!(s.apply(install(&adv_files), None).is_err());
+    adv_files.insert(
+        "skills/antigravity-auto-resume-advanced/SKILL.md".into(),
+        b"adv".to_vec(),
+    );
+    s.apply(install(&adv_files), None).unwrap();
+}
+
+#[test]
+fn remove_empty_dir_removes_only_empty_plain_directory() {
+    let root = Home::new();
+    let base = root.0.join("antigravity");
+    let parent = base.join("sidecar_data");
+    let target = parent.join("antigravity-auto-resume");
+    assert!(!remove_empty_dir(&[&base, &parent], &target).unwrap());
+
+    fs::create_dir_all(&target).unwrap();
+    fs::write(target.join("keep.txt"), b"x").unwrap();
+    assert!(remove_empty_dir(&[&base, &parent], &target).is_err());
+    assert!(target.join("keep.txt").exists());
+
+    fs::remove_file(target.join("keep.txt")).unwrap();
+    assert!(remove_empty_dir(&[&base, &parent], &target).unwrap());
+    assert!(!target.exists());
+}
+
+#[test]
+fn remove_empty_dir_leaves_junction_untouched() {
+    let root = Home::new();
+    let base = root.0.join("antigravity");
+    let parent = base.join("sidecar_data");
+    let target = parent.join("antigravity-auto-resume");
+    fs::create_dir_all(&parent).unwrap();
+    let outside = root.0.join("outside");
+    fs::create_dir(&outside).unwrap();
+    windows::junction(&target, &outside).unwrap();
+    assert!(remove_empty_dir(&[&base, &parent], &target).is_err());
+    assert!(target.exists());
+    fs::remove_dir(&target).unwrap();
+}

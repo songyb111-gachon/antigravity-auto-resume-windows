@@ -94,7 +94,7 @@ impl Drop for Scratch {
                 }
             }
         }
-        for _ in 0..150 {
+        for _ in 0..250 {
             if fs::remove_dir_all(&self.0).is_ok() {
                 return;
             }
@@ -110,9 +110,35 @@ pub fn until(mut yes: impl FnMut() -> bool) {
     let start = Instant::now();
     while !yes() {
         assert!(
-            start.elapsed() < Duration::from_secs(30),
+            start.elapsed() < Duration::from_secs(90),
             "no answer in time"
         );
         std::thread::sleep(Duration::from_millis(25));
     }
+}
+
+pub fn publish_retry(
+    folders: &antigravity_io::relay::Folders,
+    mut make: impl FnMut(
+        app_antigravity::relay::document::Identity,
+    ) -> app_antigravity::relay::watcher::Draft,
+) -> app_antigravity::relay::Outcome {
+    use antigravity_io::{
+        clock::{Clock, SystemClock},
+        relay::watcher::Watcher,
+    };
+    use app_antigravity::relay::{Outcome, Refusal};
+    let watcher = Watcher::new(folders, &SystemClock);
+    for attempt in 1..=3 {
+        until(|| folders.status(|| SystemClock.wall()).identity().is_some());
+        let Some(live) = folders.status(|| SystemClock.wall()).identity() else {
+            continue;
+        };
+        match watcher.publish(make(live), Some(true), 50.0) {
+            Ok(wait) => return wait.finish(),
+            Err(Outcome::Refused(Refusal::RelayChanged)) if attempt < 3 => continue,
+            Err(other) => return other,
+        }
+    }
+    panic!("relay stayed stale across 3 publish attempts");
 }

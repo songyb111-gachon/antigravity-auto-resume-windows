@@ -6,6 +6,7 @@ mod conversation;
 mod desktop;
 mod enabled;
 pub mod payload;
+pub mod remove;
 mod stop;
 #[allow(unsafe_code)]
 mod win;
@@ -21,6 +22,7 @@ use antigravity_io::{
 };
 use app_antigravity::relay::worker::Evidence;
 pub use conversation::Model;
+pub use remove::{RemoveOutcome, SidecarData, remove_antigravity_plugin};
 use std::{
     env,
     path::{Path, PathBuf},

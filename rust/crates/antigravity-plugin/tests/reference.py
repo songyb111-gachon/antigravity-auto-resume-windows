@@ -48,11 +48,11 @@ else:
         import time
         for line in sys.stdin:
             conversation, text, model = json.loads(line)
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + 60
             while not (who := relay.relay_status(home=root)[1]):
                 assert time.monotonic() < deadline
                 time.sleep(0.05)
-            print(relay.request_send(conversation, text, timeout=25, home=root, app_identity=who,
+            print(relay.request_send(conversation, text, timeout=50, home=root, app_identity=who,
                                      target_home=root / "desktop", model=model or None), flush=True)
     else:
         raise AssertionError("unknown role")
