@@ -1,13 +1,14 @@
 """Golden cases for pool-switch decisions (`advanced/.../engine/poolswitch.py`).
 
 Runs the real `PoolSwitch` with in-memory fakes for `scoped`, ledger, and lister,
-and writes every answer to `tests/golden/switching.json`.
+and writes every answer to `tests/golden/switching.json`. Pass the unpacked adv013 tree as the only argument.
 """
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+root = Path(sys.argv[1]).resolve()
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(root / "src"), str(root / "advanced/src")]
 
 from antigravity_auto_resume.domain import pools, states
 from antigravity_auto_resume.domain.plug import DEFER
@@ -57,13 +58,20 @@ def make_reading(kind):
 
 
 class FakeLedger:
-    def __init__(self, active=None, rows=None):
+    def __init__(self, active=None, rows=None, before=None, ours=()):
         self._active = dict(active) if active is not None else None
+        self._before, self._ours = before, frozenset(ours)
         self.rows = {k: dict(v) for k, v in (rows or {}).items()}
         self.returned_calls = 0
 
     def active(self, thread_id, home_key=""):
         return dict(self._active) if self._active is not None else None
+
+    def first_model(self, thread_id, model, *, home_key=""):
+        return self._before or model
+
+    def ours(self, thread_id, *, home_key=""):
+        return self._ours
 
     def mark_returned(self, thread_id, home_key="", at=None):
         self.returned_calls += 1
@@ -155,7 +163,7 @@ class FakeLister:
 def run_decide_case(name, *, model_due=False, blocked_pool="gemini", conversation_model=GEMINI,
                     primary_home=True, relay_takes_model=True, reading_kind="good",
                     reading_at=NOW - 10.0, stop_at=NOW - 60.0, min_percent=None,
-                    return_mode=None, wordings=None, active=None,
+                    return_mode=None, wordings=None, active=None, before=None, ours=(),
                     lister_status="ok", listed=None):
     options = {}
     if min_percent is not None:
@@ -166,7 +174,7 @@ def run_decide_case(name, *, model_due=False, blocked_pool="gemini", conversatio
         wordings = {"pool_switch_to_claude": CLAUDE, "pool_switch_to_gemini": GEMINI}
     if listed is None and lister_status == "ok":
         listed = {GEMINI: "Gemini", CLAUDE: "Claude", GPT: "GPT"}
-    ledger = FakeLedger(active=active)
+    ledger = FakeLedger(active=active, before=before, ours=ours)
     scoped = FakeScoped(now=NOW, options=options, wordings=wordings, ledger=ledger)
     lister = FakeLister(lister_status, listed)
     ps = poolswitch.PoolSwitch(SimpleNamespace(home=None), lister=lister)
@@ -206,6 +214,8 @@ def run_decide_case(name, *, model_due=False, blocked_pool="gemini", conversatio
         "model_due": model_due,
         "blocked_pool": blocked_pool,
         "conversation_model": conversation_model,
+        "before": before,
+        "ours": list(ours),
         "primary_home": primary_home,
         "relay_takes_model": relay_takes_model,
         "reading": reading,
@@ -316,6 +326,16 @@ def decide_cases():
     out.append(run_decide_case("due_return_cli_home", model_due=True, blocked_pool="claude_gpt",
                                conversation_model=CLAUDE, primary_home=False, relay_takes_model=False,
                                active=active_g_to_c))
+
+    # Another capability of this edition put the conversation on its model: nobody picked that one.
+    out.append(run_decide_case("switch_names_the_model_before_ours", conversation_model=GEMINI_ALT, before=GEMINI,
+                               ours=(GEMINI, GEMINI_ALT)))
+    out.append(run_decide_case("early_return_from_a_model_of_ours", blocked_pool="claude_gpt", conversation_model=CLAUDE_ALT,
+                               before=CLAUDE, ours=(GEMINI, CLAUDE, CLAUDE_ALT), wordings={}, active=active_g_to_c))
+    out.append(run_decide_case("due_return_from_a_model_of_ours", model_due=True, blocked_pool="claude_gpt",
+                               conversation_model=CLAUDE_ALT, ours=(GEMINI, CLAUDE, CLAUDE_ALT), wordings={}, active=active_g_to_c))
+    out.append(run_decide_case("due_return_from_a_model_nobody_of_ours_named", model_due=True, blocked_pool="claude_gpt",
+                               conversation_model=GPT, ours=(GEMINI, CLAUDE, CLAUDE_ALT), wordings={}, active=active_g_to_c))
     return out
 
 

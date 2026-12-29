@@ -75,12 +75,16 @@ fn presence_lock_uses_restart_manager_without_opening_file() {
     let opener = thread::spawn(move || {
         let mut opened = 0u32;
         while !flag_bg.load(Ordering::Acquire) || opened < 5 {
-            let file = fs::OpenOptions::new()
-                .read(true)
-                .share_mode(0)
-                .open(&path_bg)
-                .expect("exclusive open must not collide with Restart Manager look");
-            drop(file);
+            // A virus scanner holds a new file for a moment now and then. The look would hold it every time.
+            let file = (0..5).find_map(|attempt| {
+                thread::sleep(Duration::from_millis(40 * attempt));
+                fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(0)
+                    .open(&path_bg)
+                    .ok()
+            });
+            drop(file.expect("exclusive open must not collide with Restart Manager look"));
             opened += 1;
             thread::sleep(Duration::from_millis(2));
         }

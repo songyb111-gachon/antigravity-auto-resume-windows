@@ -158,6 +158,12 @@ pub struct Facts<'a> {
     pub model_due: bool,
     pub blocked_pool: Pool,
     pub conversation_model: Option<&'a str>,
+    /// The model the conversation was on before another capability of this edition put it on `conversation_model`
+    /// (`pool_switches.first_model`). `None` where none did.
+    pub model_before_ours: Option<&'a str>,
+    /// Every model an unreturned switch of this conversation names, whichever capability made it
+    /// (`pool_switches.ours`). A person did not pick these.
+    pub ours: &'a [String],
     pub primary_home: bool,
     pub relay_takes_model: Option<bool>,
     /// Paid use must be certainly excluded (`Some(true)`) before any model switch is offered.
@@ -198,14 +204,13 @@ where
     let Some((mut picked, target_pool)) = facts.picks.for_pool(facts.blocked_pool) else {
         return defer(None, false);
     };
+    let last_model = facts.model_before_ours.or(facts.conversation_model);
     let mut returning = false;
     if let Some(active) = facts.active
         && active.from_pool == target_pool
         && facts.return_mode == ReturnMode::Back
         && let Some(first_model) = active.from_model.filter(|m| !m.is_empty())
-        && facts
-            .conversation_model
-            .is_none_or(|last| last == first_model || last == active.to_model)
+        && last_model.is_none_or(|last| last == first_model || last == active.to_model)
     {
         picked = Some(first_model);
         returning = true;
@@ -217,7 +222,7 @@ where
         facts,
         model,
         target_pool,
-        facts.conversation_model,
+        last_model,
         facts.blocked_pool,
         returning,
         true,
@@ -243,7 +248,10 @@ where
         return defer(None, false);
     }
     if let Some(last) = facts.conversation_model {
-        if last != first_model && last != active.to_model {
+        if last != first_model
+            && last != active.to_model
+            && !facts.ours.iter().any(|model| model == last)
+        {
             return defer(Some(Why::UserPickedOther), true);
         }
         if last == first_model {

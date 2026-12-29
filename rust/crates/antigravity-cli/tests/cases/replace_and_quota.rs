@@ -267,6 +267,8 @@ fn switching_offer_through_selected_and_cli_send_enforces_paid_use_guard() {
         model_due: false,
         blocked_pool: Pool::Gemini,
         conversation_model: Some(app::GEMINI),
+        model_before_ours: None,
+        ours: &[],
         primary_home: false,
         relay_takes_model: None,
         credits_safe,

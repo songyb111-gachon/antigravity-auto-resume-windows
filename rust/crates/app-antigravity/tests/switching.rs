@@ -121,10 +121,13 @@ fn golden_decide_matches_python_and_counts_every_reason() {
         let active = decode_active(&c["active"]);
         let listed = decode_wordings(&c["listed"]);
         let lister_status = c["lister_status"].as_str().unwrap();
+        let ours: Vec<String> = serde_json::from_value(c["ours"].clone()).unwrap();
         let facts = Facts {
             model_due: c["model_due"].as_bool().unwrap(),
             blocked_pool: pool(c["blocked_pool"].as_str().unwrap()),
             conversation_model: c["conversation_model"].as_str(),
+            model_before_ours: c["before"].as_str(),
+            ours: &ours,
             primary_home: c["primary_home"].as_bool().unwrap(),
             relay_takes_model: c["relay_takes_model"].as_bool(),
             credits_safe: Some(true),
@@ -394,6 +397,8 @@ fn credits_uncertainty_and_doubt_always_fail_closed() {
             model_due: false,
             blocked_pool: Pool::Gemini,
             conversation_model: Some("gemini-4-neon-medium"),
+            model_before_ours: None,
+            ours: &[],
             primary_home: true,
             relay_takes_model: Some(true),
             credits_safe,
