@@ -1,7 +1,7 @@
 //! What Antigravity Auto Resume needs to know about Antigravity. Pure: no file, no process, no clock, no Windows call.
 
-pub mod cli;
 mod casefold;
+pub mod cli;
 pub mod delivery;
 mod delivery_budget;
 mod digest;

@@ -69,10 +69,9 @@ pub fn is_unchanged(home: &Home, id: &ConversationId, text: Option<&Text>) -> bo
 pub fn is_present(home: &Home, id: &ConversationId) -> bool {
     let path = home.transcript(id);
     match allowed(&path) {
-        Ok(real) => match fs::symlink_metadata(&real) {
-            Err(error) if Fault::of(&error) == Fault::NotFound => false,
-            _ => true,
-        },
+        Ok(real) => {
+            !fs::symlink_metadata(&real).is_err_and(|error| Fault::of(&error) == Fault::NotFound)
+        }
         Err(Fault::NotFound) => files::is_there(&path) != Some(false),
         Err(_) => true,
     }
@@ -102,6 +101,8 @@ pub fn mtime(home: &Home, id: &ConversationId) -> Result<Option<f64>, Fault> {
         return Err(Fault::NotPlain);
     }
     let modified = meta.modified().map_err(Fault::from)?;
-    let since = modified.duration_since(UNIX_EPOCH).map_err(|_| Fault::Other)?;
-    Ok(Some(since.as_secs_f64()))
+    Ok(Some(match modified.duration_since(UNIX_EPOCH) {
+        Ok(since) => since.as_secs_f64(),
+        Err(before) => -before.duration().as_secs_f64(),
+    }))
 }

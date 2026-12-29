@@ -44,7 +44,11 @@ fn golden_project_keys() {
         let pid = c["project_id"].as_str();
         let cwd = c["cwd"].as_str();
         if let Some(cwd_str) = cwd {
-            assert_eq!(normal_folder(cwd_str).as_deref(), c["normal"].as_str(), "{c}");
+            assert_eq!(
+                normal_folder(cwd_str).as_deref(),
+                c["normal"].as_str(),
+                "{c}"
+            );
         }
         let got = project_key(pid, cwd);
         assert_eq!(got.as_deref(), c["key"].as_str(), "{c}");
@@ -53,7 +57,11 @@ fn golden_project_keys() {
     assert!(keys >= 20);
     for c in all["projects"]["rows"].as_array().unwrap() {
         let row = row_of(&c["row"]);
-        assert_eq!(row_project_key(Some(&row)).as_deref(), c["key"].as_str(), "{c}");
+        assert_eq!(
+            row_project_key(Some(&row)).as_deref(),
+            c["key"].as_str(),
+            "{c}"
+        );
     }
 }
 
@@ -171,12 +179,26 @@ fn golden_message_claim_binding() {
         });
         let expected = &c["expected"];
         if expected.is_null() {
-            assert!(got.is_none(), "case {}: expected None, got {got:?}", c["name"]);
+            assert!(
+                got.is_none(),
+                "case {}: expected None, got {got:?}",
+                c["name"]
+            );
             refused += 1;
         } else {
             let got = got.unwrap_or_else(|| panic!("case {}: expected Some", c["name"]));
-            assert_eq!(got.blocked_pool.as_str(), text(&expected["blocked_pool"]), "{}", c["name"]);
-            assert_eq!(got.relay_binding, text(&expected["relay_binding"]), "{}", c["name"]);
+            assert_eq!(
+                got.blocked_pool.as_str(),
+                text(&expected["blocked_pool"]),
+                "{}",
+                c["name"]
+            );
+            assert_eq!(
+                got.relay_binding,
+                text(&expected["relay_binding"]),
+                "{}",
+                c["name"]
+            );
             allowed += 1;
         }
     }

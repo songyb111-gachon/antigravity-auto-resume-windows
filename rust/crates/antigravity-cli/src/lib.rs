@@ -306,11 +306,9 @@ impl Reader for Cli<'_> {
             && let Answer::Known(ref place) = end.position
             && let Ok(begun) = u64::try_from(place.index.get())
         {
-            let steps_db = antigravity_io::data::steps::Conversation::open(
-                &self.home,
-                r.conversation.id(),
-            )
-            .map_err(told)?;
+            let steps_db =
+                antigravity_io::data::steps::Conversation::open(&self.home, r.conversation.id())
+                    .map_err(told)?;
             if let Some(stop_epoch) = steps_db.error_stop_for_user(begun).map_err(told)? {
                 end.outcome = TurnOutcome::Failed;
                 if let Some(at) = stop_epoch.and_then(Time::new) {

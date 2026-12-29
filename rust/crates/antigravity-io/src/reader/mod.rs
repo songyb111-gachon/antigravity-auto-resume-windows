@@ -8,13 +8,12 @@ use crate::data::Home;
 use crate::data::picture::{Need, Picture};
 use crate::data::summaries::{Summaries, Summary};
 use crate::data::transcript;
-use crate::files::{self, Fault, Sharing};
+use crate::files::Fault;
 use crate::home;
-use crate::relay::Folders;
 use crate::relay::worker::{Asked, Standing};
+use crate::relay::{self, Folders};
 use app_antigravity::listing::{self, labels};
-use app_antigravity::relay::MAX_RECORD;
-use app_antigravity::relay::document::{BeatFile, Identity, RelayStatus, relay_status};
+use app_antigravity::relay::document::{Identity, RelayStatus};
 use app_antigravity::relay::name::HomeKind;
 use app_antigravity::task::row_project_key;
 use app_contract::error::{Answer, FaultKind, Found, Read, ReadFault};
@@ -42,11 +41,11 @@ const RELAY: EvidenceId = EvidenceId::lit("relay");
 pub struct Desktop<'a> {
     scope: Scope,
     home: Home,
-    /// The relay's folders. Without them nobody can say who holds a conversation.
+    /// The relay's folders, of one who also sends.
     relay: Option<Folders>,
-    /// Read-only path to the relay folder for activity counts and read-only status checks.
+    /// Where they are. Without that nobody can say who holds a conversation, nor what waits to be sent.
     relay_root: Option<PathBuf>,
-    /// Optional process creation times (Windows 100ns ticks since 1601) for Desktop process detection.
+    /// When each process of the app began (100 ns since 1601). Without a relay these say whether the app runs.
     desktop_processes: Option<&'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync)>,
     /// Whether this edition also answers for `agy`'s conversations. The desktop lists each of them, without a history.
     cli_engine: bool,
@@ -65,15 +64,15 @@ impl<'a> Desktop<'a> {
         }
     }
     pub fn with_relay(mut self, relay: Folders) -> Self {
+        self.relay_root = Some(relay.root().to_owned());
         self.relay = Some(relay);
         self
     }
-    /// Supply the relay root path read-only (creates no folders), for `ActivityReader::activity`.
+    /// The relay's folder for one who only looks: nothing in it is made.
     pub fn with_relay_root(mut self, root: impl Into<PathBuf>) -> Self {
         self.relay_root = Some(root.into());
         self
     }
-    /// Supply Desktop process creation times (100ns since 1601) for `ActivityReader::activity`.
     pub fn with_desktop_processes(
         mut self,
         processes: &'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync),
@@ -94,22 +93,8 @@ impl<'a> Desktop<'a> {
         self.relay_status().and_then(|status| status.identity())
     }
     pub fn relay_status(&self) -> Option<RelayStatus> {
-        if let Some(relay) = self.relay.as_ref() {
-            return Some(relay.status(|| self.clock.wall()));
-        }
         let root = self.relay_root.as_deref()?;
-        let read = match std::fs::symlink_metadata(root) {
-            Err(error) if Fault::of(&error) == Fault::NotFound => Err(Fault::NotFound),
-            Err(error) => Err(Fault::of(&error)),
-            Ok(meta) if files::is_link(&meta) || !meta.is_dir() => Err(Fault::NotPlain),
-            Ok(_) => files::read(&root.join("heartbeat.json"), MAX_RECORD, Sharing::Everyone),
-        };
-        let file = match &read {
-            Ok(raw) => BeatFile::Read(raw),
-            Err(Fault::NotFound) => BeatFile::Missing,
-            Err(_) => BeatFile::Unreadable,
-        };
-        Some(relay_status(file, self.clock.wall()))
+        Some(relay::status_in(root, || self.clock.wall()))
     }
     fn now(&self) -> Read<Time> {
         Time::new(self.clock.wall()).ok_or(ReadFault::new(FaultKind::Undetermined, "clock_not_set"))

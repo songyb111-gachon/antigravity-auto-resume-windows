@@ -370,8 +370,7 @@ fn failed_turn_ended_at_uses_error_step_time() {
         .unwrap();
     // Error step 5 was written at EVENING + 62.0 (user step 4 was at EVENING + 60.0).
     assert!(hist.outcome.holds(|end| {
-        end.outcome == TurnOutcome::Failed
-            && end.ended_at.holds(|at| *at == time(EVENING + 62.0))
+        end.outcome == TurnOutcome::Failed && end.ended_at.holds(|at| *at == time(EVENING + 62.0))
     }));
 }
 

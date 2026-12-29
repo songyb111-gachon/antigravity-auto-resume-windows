@@ -3,7 +3,7 @@ use crate::win;
 use app_antigravity::relay::worker::Created;
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
-use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+use std::os::windows::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
 use std::time::Duration;
 
@@ -76,6 +76,21 @@ pub enum Sharing {
 
 pub(crate) fn is_link(found: &Metadata) -> bool {
     found.file_attributes() & REPARSE_POINT != 0
+}
+
+/// Whether this is a folder on this PC: a plain one, or a junction, which leads to a folder of this PC only. A symbolic link
+/// to a folder may lead anywhere and is none (`os.lstat` in the reference tells the two apart as well).
+pub(crate) fn is_local_folder(path: &Path, found: &Metadata) -> bool {
+    const JUNCTION: u32 = 0xa000_0003;
+    const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    found.is_dir()
+        || found.file_type().is_symlink_dir()
+            && OpenOptions::new()
+                .access_mode(0x80)
+                .share_mode(SHARE_ALL)
+                .custom_flags(OPEN_LINK_ITSELF | BACKUP_SEMANTICS)
+                .open(path)
+                .is_ok_and(|entry| win::link_kind(&entry) == Some(JUNCTION))
 }
 
 /// Read a whole small file, at most `limit` bytes.

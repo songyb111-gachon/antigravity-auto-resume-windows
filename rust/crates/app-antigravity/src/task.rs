@@ -54,9 +54,9 @@ pub fn workspace_path(row: Option<&Row>) -> Option<String> {
     folder::first(row?.column("workspace_uris"))
 }
 
-/// SHA-256 project key for a summary row (`source.project_key`).
+/// SHA-256 project key for a summary row (`source.project_key`). A subagent's conversation has none of its own.
 pub fn row_project_key(row: Option<&Row>) -> Option<String> {
-    let row = row?;
+    let row = row.filter(|row| !row.is_subagent())?;
     let project_id = row.column("project_id").as_str();
     let cwd = workspace_path(Some(row));
     project_key(project_id, cwd.as_deref())
@@ -101,7 +101,8 @@ fn first_line(text: &str) -> &str {
     text.split(|c| {
         matches!(
             c,
-            '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+            '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{1c}'
+                ..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
         )
     })
     .next()

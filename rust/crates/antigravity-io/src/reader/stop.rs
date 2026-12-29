@@ -123,7 +123,12 @@ fn stopped(
         time(Some(record.identity_at))?,
         Answer::of(time(judged.stopped_at), "not_said"),
     )?;
-    failure(occurrence, &record.classified, Some(record.started_at), progress)
+    failure(
+        occurrence,
+        &record.classified,
+        Some(record.started_at),
+        progress,
+    )
 }
 
 fn passed(id: &ConversationId, judged: &Judged, why: &'static str) -> Option<Look> {

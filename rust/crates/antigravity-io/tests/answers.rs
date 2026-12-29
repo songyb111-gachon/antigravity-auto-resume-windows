@@ -7,7 +7,9 @@ use antigravity_io::data::Home;
 use antigravity_io::reader::Desktop;
 use app::*;
 use app_antigravity::relay::document::REQUEST_FORMAT;
-use app_antigravity::task::{HEAD_NONE, HEAD_UNREADABLE, head_digest, project_key, task_fingerprint};
+use app_antigravity::task::{
+    HEAD_NONE, HEAD_UNREADABLE, head_digest, project_key, task_fingerprint,
+};
 use app_contract::evidence::{Look, Ownership, TurnOutcome};
 use app_contract::ids::{Time, TurnId};
 use app_contract::traits::{ActivityReader, ActivityRequest, HistoryRequest, Reader};
@@ -50,7 +52,10 @@ fn listing_populates_project_key() {
             .map(|k| k.as_str().to_owned())
     };
     assert_eq!(key_of(1), project_key(None, Some(r"d:\work\sample")));
-    assert_eq!(key_of(2), project_key(Some("  proj-alpha  "), Some(r"d:\work\sample")));
+    assert_eq!(
+        key_of(2),
+        project_key(Some("  proj-alpha  "), Some(r"d:\work\sample"))
+    );
     assert_eq!(key_of(3), None);
 }
 
@@ -76,7 +81,13 @@ fn check_task_print_reads_git_head_and_worktree_gitdir() {
     fs::write(repo.join(".git/HEAD"), new_head).unwrap();
     let c1_after = app.desktop().check(&[t1.request(NOW)]).remove(0).unwrap();
     let expected1_after = task_fingerprint(Some(GEMINI), &head_digest(Some(new_head)));
-    assert!(c1_after.task.print.as_ref().holds(|p| p.as_str() == expected1_after));
+    assert!(
+        c1_after
+            .task
+            .print
+            .as_ref()
+            .holds(|p| p.as_str() == expected1_after)
+    );
     assert_ne!(expected1, expected1_after);
 
     // 2: git worktree whose .git file uses relative gitdir:
@@ -112,10 +123,18 @@ fn check_task_print_reads_git_head_and_worktree_gitdir() {
     t4.over = json!({"workspace_uris": big.to_str().unwrap()});
     app.write(&t4);
     let c4 = app.desktop().check(&[t4.request(NOW)]).remove(0).unwrap();
-    assert!(c4.task.print.as_ref().holds(|p| p.as_str() == task_fingerprint(Some(GEMINI), HEAD_UNREADABLE)));
+    assert!(
+        c4.task
+            .print
+            .as_ref()
+            .holds(|p| p.as_str() == task_fingerprint(Some(GEMINI), HEAD_UNREADABLE))
+    );
     app.append(&t3.id, b"{\"type\":");
     let c3_inc = app.desktop().check(&[t3.request(NOW)]).remove(0).unwrap();
-    assert_eq!(c3_inc.task.print.why_unknown().map(|r| r.as_str()), Some("transcript_incomplete"));
+    assert_eq!(
+        c3_inc.task.print.why_unknown().map(|r| r.as_str()),
+        Some("transcript_incomplete")
+    );
 }
 
 #[test]
@@ -232,7 +251,12 @@ fn is_counted_elsewhere_checks_transcript_not_database() {
     assert!(!check3.owner.holds(|o| *o == Ownership::Elsewhere));
 
     let scanned = desktop.scan(&scope(), time(0.0)).unwrap();
-    assert!(!scanned.items.iter().any(|s| *s.conversation.id() == db_only.id));
+    assert!(
+        !scanned
+            .items
+            .iter()
+            .any(|s| *s.conversation.id() == db_only.id)
+    );
     assert!(scanned.items.iter().any(|s| {
         *s.conversation.id() == bad_tx.id
             && matches!(
@@ -331,13 +355,25 @@ fn activity_counts_running_queued_relay_and_refuses_unread() {
             "conversation_id": idle.id.as_str(), "text": text,
             "created_at": at, "expires_at": at + 30.0,
         });
-        fs::write(relay_path.join(dir).join(format!("{id}.json")), doc.to_string()).unwrap();
+        fs::write(
+            relay_path.join(dir).join(format!("{id}.json")),
+            doc.to_string(),
+        )
+        .unwrap();
     };
     write_req("requests_bound", &req_id, "go", NOW - 5.0);
     write_req("requests", &old_req_id, "old", booted - 100.0);
-    fs::write(relay_path.join("claims").join(format!("{req_id}-{old_req_id}.part")), "{}").unwrap();
+    fs::write(
+        relay_path
+            .join("claims")
+            .join(format!("{req_id}-{old_req_id}.part")),
+        "{}",
+    )
+    .unwrap();
 
-    let act = make_desktop(relay_path.clone()).activity(&req(vec![])).unwrap();
+    let act = make_desktop(relay_path.clone())
+        .activity(&req(vec![]))
+        .unwrap();
     // 1 running conversation (busy); 3 pending (1 live request + 1 .part claim + 1 live queued step).
     assert!(act.running.holds(|n| *n == 1), "{act:?}");
     assert!(act.pending.holds(|n| *n == 3), "{act:?}");
@@ -358,8 +394,14 @@ fn activity_counts_running_queued_relay_and_refuses_unread() {
     let act = make_desktop(relay_path.clone())
         .activity(&req(vec![idle.conversation()]))
         .unwrap();
-    assert_eq!(act.running.why_unknown().map(|r| r.as_str()), Some("history_behind"));
-    assert_eq!(act.pending.why_unknown().map(|r| r.as_str()), Some("history_behind"));
+    assert_eq!(
+        act.running.why_unknown().map(|r| r.as_str()),
+        Some("history_behind")
+    );
+    assert_eq!(
+        act.pending.why_unknown().map(|r| r.as_str()),
+        Some("history_behind")
+    );
 
     // Unreadable database -> pending Unknown, never 0!
     let app2 = App::new("activity-unread-db");
@@ -368,7 +410,8 @@ fn activity_counts_running_queued_relay_and_refuses_unread() {
     fs::write(app2.database(&t.id), b"not a sqlite database").unwrap();
     let _ = fs::remove_file(app2.database(&t.id).with_extension("db-wal"));
     let home2 = Home::open(&app2.home()).unwrap();
-    let d2 = Desktop::new(scope(), home2, &app2.clock).with_relay_root(app2.scene.root.join("relay"));
+    let d2 =
+        Desktop::new(scope(), home2, &app2.clock).with_relay_root(app2.scene.root.join("relay"));
     let act2 = d2.activity(&req(vec![])).unwrap();
     assert!(act2.running.holds(|n| *n == 0), "{act2:?}");
     assert!(act2.pending.why_unknown().is_some(), "{act2:?}");
@@ -393,8 +436,14 @@ fn activity_counts_running_queued_relay_and_refuses_unread() {
             own: vec![],
         })
         .unwrap();
-    assert_eq!(act3.running.why_unknown().map(|r| r.as_str()), Some("history_behind"));
-    assert_eq!(act3.pending.why_unknown().map(|r| r.as_str()), Some("history_behind"));
+    assert_eq!(
+        act3.running.why_unknown().map(|r| r.as_str()),
+        Some("history_behind")
+    );
+    assert_eq!(
+        act3.pending.why_unknown().map(|r| r.as_str()),
+        Some("history_behind")
+    );
 }
 
 #[test]
@@ -421,24 +470,56 @@ fn message_claim_binding_matches_idle_and_limit_rules() {
     // 2: active usage limit before reset -> None; with lifted after stop -> Some!
     let limited = Talk::stopped(2);
     app.write(&limited);
-    assert!(desktop.message_claim_binding(&limited.conversation(), MARK, "go", &key, None).is_none());
-    assert!(desktop.message_claim_binding(&limited.conversation(), MARK, "go", &key, Some(EVENING + 100.0)).is_some());
+    assert!(
+        desktop
+            .message_claim_binding(&limited.conversation(), MARK, "go", &key, None)
+            .is_none()
+    );
+    assert!(
+        desktop
+            .message_claim_binding(
+                &limited.conversation(),
+                MARK,
+                "go",
+                &key,
+                Some(EVENING + 100.0)
+            )
+            .is_some()
+    );
 
     // 3: usage limit whose reset passed -> Some!
-    let mut past = Talk::new(3, &[(EVENING - 900.0, None), (EVENING, Some(Error::Limit(GEMINI, EVENING + 100.0)))]);
+    let mut past = Talk::new(
+        3,
+        &[
+            (EVENING - 900.0, None),
+            (EVENING, Some(Error::Limit(GEMINI, EVENING + 100.0))),
+        ],
+    );
     past.summary[2] = Some(1);
     app.write(&past);
-    assert!(desktop.message_claim_binding(&past.conversation(), MARK, "go", &key, None).is_some());
+    assert!(
+        desktop
+            .message_claim_binding(&past.conversation(), MARK, "go", &key, None)
+            .is_some()
+    );
 
     // 4-5: non-idle or marker already present -> None!
     let mut running = Talk::new(4, &[(EVENING - 300.0, None)]);
     running.over = json!({"status": "CASCADE_RUN_STATUS_RUNNING"});
     app.write(&running);
-    assert!(desktop.message_claim_binding(&running.conversation(), MARK, "go", &key, None).is_none());
+    assert!(
+        desktop
+            .message_claim_binding(&running.conversation(), MARK, "go", &key, None)
+            .is_none()
+    );
     let mut marked = Talk::new(5, &[(EVENING - 300.0, None)]);
     marked.steps[0].content = format!("already {MARK}");
     app.write(&marked);
-    assert!(desktop.message_claim_binding(&marked.conversation(), MARK, "go", &key, None).is_none());
+    assert!(
+        desktop
+            .message_claim_binding(&marked.conversation(), MARK, "go", &key, None)
+            .is_none()
+    );
 
     // 6-7: unknown error (code 999) -> None; terminal_auth (401) -> Some!
     let mut unk = Talk::new(6, &[(EVENING - 300.0, None)]);
@@ -451,8 +532,26 @@ fn message_claim_binding_matches_idle_and_limit_rules() {
         let msg = [bytes(3, &inner), int(5, 1)].concat();
         [int(1, 17), int(4, 3), bytes(24, &msg)].concat()
     };
-    app.steps(&unk.id).execute("UPDATE steps SET step_payload = ?1 WHERE idx = 3", [err_payload(999)]).unwrap();
-    assert!(desktop.message_claim_binding(&unk.conversation(), MARK, "go", &key, None).is_none());
-    app.steps(&unk.id).execute("UPDATE steps SET step_payload = ?1 WHERE idx = 3", [err_payload(401)]).unwrap();
-    assert!(desktop.message_claim_binding(&unk.conversation(), MARK, "go", &key, None).is_some());
+    app.steps(&unk.id)
+        .execute(
+            "UPDATE steps SET step_payload = ?1 WHERE idx = 3",
+            [err_payload(999)],
+        )
+        .unwrap();
+    assert!(
+        desktop
+            .message_claim_binding(&unk.conversation(), MARK, "go", &key, None)
+            .is_none()
+    );
+    app.steps(&unk.id)
+        .execute(
+            "UPDATE steps SET step_payload = ?1 WHERE idx = 3",
+            [err_payload(401)],
+        )
+        .unwrap();
+    assert!(
+        desktop
+            .message_claim_binding(&unk.conversation(), MARK, "go", &key, None)
+            .is_some()
+    );
 }

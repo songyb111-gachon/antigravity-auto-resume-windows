@@ -39,7 +39,11 @@ impl Desktop<'_> {
         }
         let summary = picture.summary.as_ref().ok()?.as_ref()?;
         let row = summary.row.as_deref()?;
-        if listing::is_counted_elsewhere(row, self.cli_engine, transcript::is_present(&self.home, id)) {
+        if listing::is_counted_elsewhere(
+            row,
+            self.cli_engine,
+            transcript::is_present(&self.home, id),
+        ) {
             return None;
         }
         let parsed = &picture.transcript.as_ref().ok()?.as_ref()?.parsed;

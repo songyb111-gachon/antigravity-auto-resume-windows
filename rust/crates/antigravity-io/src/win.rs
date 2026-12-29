@@ -1,5 +1,7 @@
 //! The Windows calls the standard library has no safe word for. Each is one call with buffers of this module's own,
 //! and nothing of it leaves the module but plain values.
+use std::fs::File;
+use std::os::windows::io::AsRawHandle;
 use std::time::Duration;
 
 const LOWER: u32 = 0x0000_0100; // LCMAP_LOWERCASE
@@ -35,6 +37,16 @@ unsafe extern "system" {
 pub fn since_boot() -> Duration {
     // SAFETY: no argument, no failure.
     Duration::from_millis(unsafe { GetTickCount64() })
+}
+
+/// What kind of link an opened entry is. `None` where Windows does not say.
+pub fn link_kind(entry: &File) -> Option<u32> {
+    let mut found = [0u32; 2]; // FILE_ATTRIBUTE_TAG_INFO: the attributes, then the tag
+    // SAFETY: a live handle, and a buffer of the eight bytes this class writes.
+    let ok = unsafe {
+        GetFileInformationByHandleEx(entry.as_raw_handle(), 9, found.as_mut_ptr().cast(), 8)
+    };
+    (ok != 0).then_some(found[1])
 }
 
 /// 32 fresh lowercase hex digits (`uuid4().hex` in the reference). `None` where Windows gives no random bytes.
@@ -92,13 +104,12 @@ unsafe extern "system" {
     fn GetFileInformationByHandleEx(
         handle: *mut core::ffi::c_void,
         class: i32,
-        data: *mut FileId,
+        data: *mut core::ffi::c_void,
         length: u32,
     ) -> i32;
 }
 
 pub(crate) fn file_id(file: &std::fs::File) -> std::io::Result<FileId> {
-    use std::os::windows::io::AsRawHandle;
     let mut id = FileId {
         volume: 0,
         index: [0; 16],
@@ -108,7 +119,7 @@ pub(crate) fn file_id(file: &std::fs::File) -> std::io::Result<FileId> {
         GetFileInformationByHandleEx(
             file.as_raw_handle(),
             18,
-            &mut id,
+            (&raw mut id).cast(),
             std::mem::size_of::<FileId>() as u32,
         )
     };

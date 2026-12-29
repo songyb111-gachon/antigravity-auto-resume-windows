@@ -88,11 +88,11 @@ impl Desktop<'_> {
         }
         let brain = self.home.brain();
         match fs::symlink_metadata(&brain) {
+            Ok(meta) if meta.is_dir() && !files::is_link(&meta) => {}
+            // One that was moved and left a link behind is not walked: the listed conversations were read through it.
+            Ok(_) => return Agreement::Agrees,
             Err(error) if Fault::of(&error) == Fault::NotFound => return Agreement::Agrees,
             Err(error) => return Agreement::Unreadable(word(Fault::of(&error))),
-            Ok(meta) if files::is_link(&meta) => return Agreement::Unreadable("not_a_plain_file"),
-            Ok(meta) if !meta.is_dir() => return Agreement::Unreadable("not_a_plain_file"),
-            Ok(_) => {}
         }
         let (entries, whole) = match files::list(&brain, MAX_CONVERSATIONS) {
             Ok(found) => found,
@@ -125,22 +125,13 @@ impl Desktop<'_> {
         let Some(root) = self.relay_root.as_deref() else {
             return Err("no_relay_folder");
         };
-        match fs::symlink_metadata(root) {
-            Err(error) if Fault::of(&error) == Fault::NotFound => return Ok(0),
-            Err(error) => return Err(word(Fault::of(&error))),
-            Ok(meta) if files::is_link(&meta) || !meta.is_dir() => return Err("not_a_plain_file"),
-            Ok(_) => {}
+        match files::plain_folder(root, false) {
+            Err(Fault::NotFound) => return Ok(0),
+            found => found.map_err(word)?,
         }
-        let mut count = 0u32;
-        for name in [ROUTED, LEGACY] {
-            count = count
-                .checked_add(count_request_dir(&root.join(name), booted)?)
-                .ok_or("too_many_requests")?;
-        }
-        count = count
-            .checked_add(count_claims_dir(&root.join("claims"), booted)?)
-            .ok_or("too_many_requests")?;
-        Ok(count)
+        Ok(count_request_dir(&root.join(ROUTED), booted)?
+            + count_request_dir(&root.join(LEGACY), booted)?
+            + count_claims_dir(&root.join("claims"), booted)?)
     }
 
     fn queued_steps_total(
@@ -149,10 +140,9 @@ impl Desktop<'_> {
         booted: f64,
     ) -> Result<u32, &'static str> {
         let mut total = 0u32;
-        let folder_exists = self.home.conversations().is_dir();
         for &(id, row) in summaries {
             match StepsDb::open(&self.home, id) {
-                Err(Fault::NotFound) if folder_exists => {}
+                Err(Fault::NotFound) => {}
                 Err(fault) => return Err(word(fault)),
                 Ok(open) => {
                     let waits = open.queued_steps(booted, row.modified_at()).map_err(word)?;
@@ -164,66 +154,47 @@ impl Desktop<'_> {
     }
 }
 
+/// The names in a folder of the relay's. One that is not there holds none.
+fn names(dir: &Path) -> Result<Vec<files::Entry>, &'static str> {
+    match files::plain_folder(dir, false) {
+        Err(Fault::NotFound) => return Ok(Vec::new()),
+        found => found.map_err(word)?,
+    }
+    match files::list(dir, MAX_NAMES).map_err(word)? {
+        (entries, true) => Ok(entries),
+        _ => Err("too_many_requests"),
+    }
+}
+
+/// The requests nobody has taken. One that cannot be read is as old as its file.
 fn count_request_dir(dir: &Path, booted: f64) -> Result<u32, &'static str> {
-    match fs::symlink_metadata(dir) {
-        Err(error) if Fault::of(&error) == Fault::NotFound => return Ok(0),
-        Err(error) => return Err(word(Fault::of(&error))),
-        Ok(meta) if files::is_link(&meta) || !meta.is_dir() => return Err("not_a_plain_file"),
-        Ok(_) => {}
-    }
-    let (entries, whole) = files::list(dir, MAX_NAMES).map_err(word)?;
-    if !whole {
-        return Err("too_many_requests");
-    }
-    let mut count = 0u32;
-    for entry in entries {
-        let Some(stem) = entry.name.strip_suffix(".json") else {
-            continue;
-        };
-        if !is_request_id(stem) {
+    let mut count = 0;
+    for entry in names(dir)? {
+        if !entry.name.strip_suffix(".json").is_some_and(is_request_id) {
             continue;
         }
-        if !entry.plain_file {
-            return Err("not_a_plain_file");
+        let raw = files::read(&dir.join(&entry.name), MAX_RECORD, Sharing::Everyone);
+        if raw == Err(Fault::NotFound) {
+            continue;
         }
-        let raw = match files::read(&dir.join(&entry.name), MAX_RECORD, Sharing::Everyone) {
-            Ok(raw) => raw,
-            Err(Fault::NotFound) => continue,
-            Err(fault) => return Err(word(fault)),
-        };
-        let created = request_created_at(&raw);
-        let live = is_pending_relay_entry(created, entry.written_at, booted)
-            .ok_or("request_time_unknown")?;
-        if live {
-            count = count.checked_add(1).ok_or("too_many_requests")?;
-        }
+        let created = raw.ok().and_then(|raw| request_created_at(&raw));
+        count += u32::from(
+            is_pending_relay_entry(created, entry.written_at, booted)
+                .ok_or("request_time_unknown")?,
+        );
     }
     Ok(count)
 }
 
+/// The requests a relay took and has not finished.
 fn count_claims_dir(dir: &Path, booted: f64) -> Result<u32, &'static str> {
-    match fs::symlink_metadata(dir) {
-        Err(error) if Fault::of(&error) == Fault::NotFound => return Ok(0),
-        Err(error) => return Err(word(Fault::of(&error))),
-        Ok(meta) if files::is_link(&meta) || !meta.is_dir() => return Err("not_a_plain_file"),
-        Ok(_) => {}
-    }
-    let (entries, whole) = files::list(dir, MAX_NAMES).map_err(word)?;
-    if !whole {
-        return Err("too_many_requests");
-    }
-    let mut count = 0u32;
-    for entry in entries {
-        if !entry.name.ends_with(".part") {
-            continue;
-        }
-        if !entry.plain_file {
-            return Err("not_a_plain_file");
-        }
-        let live =
-            is_pending_relay_entry(None, entry.written_at, booted).ok_or("claim_time_unknown")?;
-        if live {
-            count = count.checked_add(1).ok_or("too_many_requests")?;
+    let mut count = 0;
+    for entry in names(dir)? {
+        if entry.name.ends_with(".part") {
+            count += u32::from(
+                is_pending_relay_entry(None, entry.written_at, booted)
+                    .ok_or("claim_time_unknown")?,
+            );
         }
     }
     Ok(count)
@@ -274,7 +245,10 @@ impl ActivityReader for Desktop<'_> {
         let running = match state.running {
             Some(false) => Answer::Known(0),
             Some(true) => {
-                if summaries.iter().any(|(_, row)| row.summary.summary_unreadable) {
+                if summaries
+                    .iter()
+                    .any(|(_, row)| row.summary.summary_unreadable)
+                {
                     Answer::of(None, "summary_unreadable")
                 } else {
                     let count = summaries
@@ -290,10 +264,9 @@ impl ActivityReader for Desktop<'_> {
             Err(reason) => Answer::of(None, reason),
             Ok(relay_queued) => match self.queued_steps_total(&summaries, booted) {
                 Err(reason) => Answer::of(None, reason),
-                Ok(step_queued) => Answer::of(
-                    relay_queued.checked_add(step_queued),
-                    "too_many_queued",
-                ),
+                Ok(step_queued) => {
+                    Answer::of(relay_queued.checked_add(step_queued), "too_many_queued")
+                }
             },
         };
         Ok(Activity { running, pending })

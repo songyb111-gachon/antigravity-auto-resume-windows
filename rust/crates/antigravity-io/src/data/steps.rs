@@ -155,9 +155,13 @@ impl Conversation {
         })
     }
 
-    /// Count steps with status 11 (QUEUED) not ended by `booted` (`history.count_queued_steps`).
+    /// Count steps with status 11 (QUEUED) not ended by `booted` (`history.count_queued_steps`). A database without the
+    /// table has no step yet.
     pub fn queued_steps(&self, booted: f64, summary_modified: Option<f64>) -> Result<u32, Fault> {
         self.db.at_once(|connection| {
+            if columns(connection, "steps")?.is_empty() {
+                return Ok(0);
+            }
             let shape = Shape::of(connection)?;
             let query = format!(
                 "SELECT {}, {} FROM steps WHERE status = {STEP_QUEUED} LIMIT {}",
@@ -244,15 +248,17 @@ impl Conversation {
                 return Err(Fault::TooLarge);
             }
             rows.into_iter()
-                .map(|(idx, step_type, status, has_subtrajectory, error_details_bytes)| {
-                    Some(StepSummary {
-                        idx: idx.as_i64()?,
-                        step_type: step_type.as_i64()?,
-                        status,
-                        has_subtrajectory,
-                        error_details_bytes: error_details_bytes?,
-                    })
-                })
+                .map(
+                    |(idx, step_type, status, has_subtrajectory, error_details_bytes)| {
+                        Some(StepSummary {
+                            idx: idx.as_i64()?,
+                            step_type: step_type.as_i64()?,
+                            status,
+                            has_subtrajectory,
+                            error_details_bytes: error_details_bytes?,
+                        })
+                    },
+                )
                 .collect::<Option<Vec<_>>>()
                 .ok_or(Fault::Malformed)
         })
