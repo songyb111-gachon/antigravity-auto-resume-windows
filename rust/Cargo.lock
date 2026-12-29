@@ -24,6 +24,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "antigravity-plugin"
+version = "0.0.0"
+dependencies = [
+ "antigravity-io",
+ "app-antigravity",
+ "app-contract",
+ "host-proc",
+ "plug-inst",
+ "rusqlite",
+ "serde_json",
+ "windows-sys",
+]
+
+[[package]]
 name = "app-antigravity"
 version = "0.0.0"
 dependencies = [

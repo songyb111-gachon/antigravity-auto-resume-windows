@@ -8,6 +8,7 @@ pub mod trust;
 #[allow(unsafe_code)]
 mod win;
 use std::{collections::HashMap, path::PathBuf};
+pub use win::Pin;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct Id {

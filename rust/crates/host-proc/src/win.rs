@@ -221,77 +221,8 @@ fn user(process: HANDLE) -> Option<Vec<u64>> {
     (used as usize >= size_of::<TOKEN_USER>()).then_some(data)
 }
 
-pub struct Process(Handle);
-impl Process {
-    pub fn open(row: Row) -> Option<Self> {
-        // SAFETY: read-only process rights, non-inheritable handle, live output parameters.
-        unsafe {
-            let h = Handle(
-                OpenProcess(
-                    PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
-                    false,
-                    row.id.pid,
-                )
-                .ok()?,
-            );
-            let (mut start, mut exit, mut kernel, mut cpu) = Default::default();
-            GetProcessTimes(h.0, &mut start, &mut exit, &mut kernel, &mut cpu).ok()?;
-            let time = (u64::from(start.dwHighDateTime) << 32) | u64::from(start.dwLowDateTime);
-            let mut session = 0;
-            ProcessIdToSessionId(std::process::id(), &mut session).ok()?;
-            if time == 0 || time != row.id.created || row.session != session {
-                return None;
-            }
-            let own = user(GetCurrentProcess())?;
-            let other = user(h.0)?;
-            // SAFETY: both buffers retain the TOKEN_USER structures and their pointed-to SIDs.
-            EqualSid(
-                (*(own.as_ptr().cast::<TOKEN_USER>())).User.Sid,
-                (*(other.as_ptr().cast::<TOKEN_USER>())).User.Sid,
-            )
-            .ok()?;
-            Some(Self(h))
-        }
-    }
-    pub fn live(&self) -> bool {
-        // SAFETY: the owned handle includes synchronize access. Never wait for exit.
-        unsafe { WaitForSingleObject(self.0.0, 0) == WAIT_TIMEOUT }
-    }
-    pub fn image(&self) -> Option<String> {
-        let mut buf = vec![0u16; 32768];
-        let mut count = 32768;
-        // SAFETY: live handle and count equals writable UTF-16 capacity.
-        unsafe {
-            QueryFullProcessImageNameW(
-                self.0.0,
-                PROCESS_NAME_WIN32,
-                PWSTR(buf.as_mut_ptr()),
-                &mut count,
-            )
-            .ok()?;
-        }
-        String::from_utf16(buf.get(..count as usize)?).ok()
-    }
-    pub fn command(&self) -> Option<String> {
-        let mut data = vec![0u64; 8194];
-        let mut used = 0;
-        // SAFETY: ProcessCommandLineInformation copies into this fixed buffer, including its header.
-        if unsafe {
-            NtQueryInformationProcess(self.0.0, 60, data.as_mut_ptr().cast(), 65552, &mut used)
-        } != 0
-        {
-            return None;
-        }
-        let raw = bytes(&data, used)?;
-        let units = unicode(raw, raw)?
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|p| Some(u16::from_le_bytes(field(p, 0)?)))
-            .collect::<Option<Vec<_>>>()?;
-        String::from_utf16(&units).ok()
-    }
-}
+mod process;
+pub use process::{Pin, Process};
 
 fn wide(text: &str) -> Option<Vec<u16>> {
     if text.is_empty() || text.len() > 131072 || text.contains('\0') {

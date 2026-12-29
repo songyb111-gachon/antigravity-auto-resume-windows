@@ -8,7 +8,7 @@ use std::{
     sync::Mutex,
 };
 
-pub(crate) fn same(a: &Path, b: &Path) -> bool {
+pub fn same(a: &Path, b: &Path) -> bool {
     matches!((a.to_str(),b.to_str()),(Some(x),Some(y)) if local(x) && local(y) &&
         x.replace('/',"\\").eq_ignore_ascii_case(&y.replace('/',"\\")))
 }
@@ -18,10 +18,10 @@ pub(crate) fn named(path: &Path, name: &str) -> bool {
         .is_some_and(|file| file.eq_ignore_ascii_case(name))
 }
 
-pub(crate) struct Held {
+pub struct Held {
     _parents: Vec<File>,
     file: File,
-    pub stamp: win::Stamp,
+    pub(crate) stamp: win::Stamp,
 }
 
 // An open ancestor without delete sharing prevents a rename while its child is checked.
@@ -61,6 +61,11 @@ fn parents(path: &Path) -> Option<Vec<File>> {
 }
 
 impl Held {
+    /// Keep this exact local image and its ancestors in place through launch.
+    pub fn running(path: &Path, id: super::Id) -> Option<Self> {
+        let held = Self::read(path)?;
+        held.predates(id).then_some(held)
+    }
     pub(crate) fn predates(&self, id: super::Id) -> bool {
         u64::try_from(self.stamp.3.max(self.stamp.4)).is_ok_and(|t| t != 0 && t <= id.created)
     }
@@ -107,13 +112,7 @@ pub enum Verdict {
 
 impl Trust {
     /// A path can already name an update that replaced the running image.
-    pub(crate) fn running(
-        &self,
-        path: &Path,
-        name: &str,
-        signer: &str,
-        id: super::Id,
-    ) -> Option<Held> {
+    pub fn running(&self, path: &Path, name: &str, signer: &str, id: super::Id) -> Option<Held> {
         let held = self.verify(path, name, signer)??;
         held.predates(id).then_some(held)
     }
