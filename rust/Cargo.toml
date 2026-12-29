@@ -10,6 +10,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
+product-names = { path = "crates/product-names" }
 serde_json = { version = "1", default-features = false, features = ["std", "preserve_order", "arbitrary_precision"] }
 rusqlite = { version = "0.43", features = ["bundled", "hooks", "limits"] }
 app-contract = { path = "crates/app-contract" }
