@@ -205,6 +205,17 @@ fn a_request_that_got_no_name_is_ended_by_its_marker() {
     assert_eq!(pair.send(&relay, 2).0, Outcome::Sent);
 }
 
+fn delete_as_python(path: &std::path::Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn DeleteFileW(name: *const u16) -> i32;
+    }
+    let name: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    // The name ends with a zero and lives through the call.
+    unsafe { DeleteFileW(name.as_ptr()) != 0 }
+}
+
 #[test]
 fn a_restart_days_later_can_still_prove_a_refusal() {
     let pair = Pair::new("days");
@@ -244,8 +255,9 @@ fn a_restart_days_later_can_still_prove_a_refusal() {
     *clock.wall_by.lock().unwrap() = 432000.0;
     Relay::new(&pair.folders, &pair.ground, &clock, "0.1.4", &GO).clean_up();
     assert_eq!(look(), Aftermath::Unclear);
-    // The older sidecar tries to unlink claims by age, even in a shared folder.
-    assert!(fs::remove_file(pair.scene.at("claims").join(&id)).is_err());
+    // The older sidecar tries to unlink claims by age, even in a shared folder. Python asks Windows with DeleteFileW, which
+    // refuses a read-only file. Rust's own `fs::remove_file` goes on to a second way that does not.
+    assert!(!delete_as_python(&pair.scene.at("claims").join(&id)));
     pair.ground.idle.store(true, Ordering::SeqCst);
     fs::write(path, copy).unwrap();
     assert_eq!(
