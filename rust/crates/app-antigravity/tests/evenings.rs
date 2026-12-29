@@ -202,9 +202,9 @@ fn evening_a_temporary_error_needs_a_reading_from_after_it() {
 
 // ---- where the readers once disagreed
 
-/// An elapsed lower bound leaves competing resets unresolved.
+/// Every reset any of the stops gave has passed, so whichever stop was the newest, its own reset has passed too.
 #[test]
-fn conflicting_resets_still_need_a_live_reading() {
+fn stops_that_cannot_be_ordered_open_once_every_reset_has_passed() {
     // An old conversation holds a stop whose delay was not read ("626.8ms", a missing key): it has no time of its own.
     let old = World::new(&[(
         EVENING - 200.0 * HOUR,
@@ -221,10 +221,7 @@ fn conflicting_resets_still_need_a_live_reading() {
     let alone = offered(&[&w, &old], now, None, EVENING);
     assert_eq!(
         (live, alone),
-        (
-            Readiness::Offered(Basis::LiveReading),
-            Readiness::Held(Reason::UsageUnknown)
-        )
+        (Readiness::Offered(Basis::LiveReading), OPEN)
     );
     // A pool that a live reading calls spent stays shut, whatever has passed.
     let spent = reading(0.0, 0.9);
@@ -234,15 +231,15 @@ fn conflicting_resets_still_need_a_live_reading() {
     ));
 }
 
-/// An impossible fraction can mask a spent bucket.
+/// Unreadable is unreadable: after the reset no live reading is needed (2026-12-13).
 #[test]
-fn an_impossible_fraction_cannot_open_a_pool() {
+fn a_fraction_nobody_knows_is_like_any_other_unreadable_reading() {
     let reset = EVENING + 3.0 * HOUR;
     let w = World::new(&[(EVENING, Some(Error::Limit(GEMINI, reset, true)))]);
     let odd = reading(-0.0001, 1.0);
     assert_eq!(
         offered(&[&w], reset + 60.0, Some((5.0, &odd)), EVENING),
-        Readiness::Held(Reason::UsageUnknown)
+        OPEN
     );
     // Not before the reset, and not after a temporary error, which needs a reading that says something.
     assert_eq!(

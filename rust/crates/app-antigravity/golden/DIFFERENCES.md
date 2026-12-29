@@ -7,8 +7,8 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - File request times (4) remain unknown when blank, malformed or nonfinite because zero is a possible timestamp.
 - Incomplete delivery history (46) cannot establish that no matching input or later turn exists.
 - Unknown planner status (2) cannot prove completion.
-- An impossible quota fraction (44 differences) can hide a spent bucket, so an elapsed reset cannot turn it into an available reading.
-- Conflicting resets (208 evidence checks, 2 combinations) supply a lower bound only. A live reading must confirm availability after it passes.
+- An impossible quota fraction (44) is an unreadable reading: it opens nothing by itself. A stop's own reset that has passed still opens the pool, as after any reading that failed. Python takes the number at its word.
+- Conflicting resets (208 evidence checks, 2 combinations) hold the pool until the latest of them has passed, also against a good reading. After that every stop's own reset has passed, whichever stop was the newest, and the pool opens like after an agreed one. **Here Rust allows what Python does not**: Python waits for a live reading, for good where an old conversation holds a stop without a time and `agy` cannot be read. The rule kept is the maintainer's of 2026-12-13, only after the reset written in the stop.
 - Unknown readiness (593 checks) stays unknown where Python returns a negative readiness flag without establishing exhaustion.
 - Unreadable version numbers (1) cannot prove compatibility outside the supported integer range.
 - A NUL in a workspace (7) cannot be passed as a Windows path.

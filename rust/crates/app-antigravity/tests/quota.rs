@@ -175,15 +175,24 @@ fn golden_quota() {
             _ => (None, false),
         };
         let held = reset_at.is_some_and(|at| now < at);
+        let mut opened_by_reset = false;
         if conflict && held {
             combined_expected =
                 json!({"available":false,"reset_at":null,"reason":"quota_stop_unknown"});
         } else if !held && pools.gemini.available.is_none() && (conflict || strict_fraction) {
-            combined_expected =
-                json!({"available":null,"reset_at":null,"reason":pools.gemini.reason.as_str()});
+            let reason = pools.gemini.reason.as_str();
+            opened_by_reset = reset_at.is_some() && c["unread"] == false;
+            combined_expected = if opened_by_reset {
+                json!({"available":true,"reset_at":reset_at,"reason":"quota_stop_reset","unread":reason})
+            } else {
+                json!({"available":null,"reset_at":null,"reason":reason})
+            };
         }
         if conflict {
             count("conflicting_reset_combination");
+        }
+        if opened_by_reset {
+            count("opened_by_the_reset");
         }
         assert_eq!(r.pool(), Pool::Gemini);
         assert_eq!(r.available, combined_expected["available"].as_bool());
@@ -196,7 +205,7 @@ fn golden_quota() {
             r.unread.map(|r| r.as_str()),
             combined_expected["unread"].as_str()
         );
-        assert!(r.available != Some(true) || c["combined"]["available"] == true);
+        assert!(r.available != Some(true) || opened_by_reset || c["combined"]["available"] == true);
         use app_antigravity::quota::{complete_pool, pool_ready, pool_usage};
         let pool = match c["pool"].as_str() {
             Some("gemini") => Pool::Gemini,
@@ -259,7 +268,13 @@ fn golden_quota() {
                 c["live_only"] == true,
             );
             if conflict || strict_fraction {
-                let expected = &combined_expected;
+                // A passed reset is no live reading, and one is all that counts where one is asked for.
+                let live_only = opened_by_reset && c["live_only"] == true;
+                let expected = if live_only {
+                    json!({"available":null,"reset_at":null,"reason":combined_expected["unread"]})
+                } else {
+                    combined_expected.clone()
+                };
                 assert_eq!(projected.available, expected["available"].as_bool());
                 assert_eq!(projected.reset_at, expected["reset_at"].as_f64());
                 let ready = projected.available == Some(true);
@@ -286,7 +301,9 @@ fn golden_quota() {
                 );
             }
             assert!(
-                projected.available != Some(true) || c["combined_projection"]["available"] == true
+                projected.available != Some(true)
+                    || opened_by_reset
+                    || c["combined_projection"]["available"] == true
             );
         }
     }
@@ -296,7 +313,8 @@ fn golden_quota() {
         std::collections::BTreeMap::from([
             ("conflicting_reset_combination", 2),
             ("conflicting_reset_evidence", 208),
-            ("invalid_fraction", 44),
+            ("invalid_fraction", 25),
+            ("opened_by_the_reset", 24),
             ("pool_ready_unknown", 593),
         ])
     );
