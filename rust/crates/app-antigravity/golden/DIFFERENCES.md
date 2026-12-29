@@ -1,5 +1,8 @@
 # Differences from Python 0.1.2
 
+Transcripts with edited or retried messages, and a stop left over from what they replaced, are compared with Python 0.1.3
+(`export_rewind.py`, 900 transcripts): no difference.
+
 - When a running Desktop cannot be opened, host_proc::antigravity::discover returns Unknown. Two distinct signed copies give Ambiguous. Python can fall back to the default folder in either case. Its version cannot establish which running app would receive the message.
 - models::pool_room requires the requested room even in an idle window with no reset time. Python accepts any positive remainder there. A small remainder cannot establish enough room for the requested work.
 

@@ -6,7 +6,7 @@ use crate::{
     time,
 };
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const PREFIX: &str = "[antigravity-auto-resume:";
 const MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -152,6 +152,8 @@ pub struct ErrorLine {
 #[derive(Debug, PartialEq)]
 pub struct Transcript {
     pub complete: bool,
+    /// Whether a person edited or retried an earlier message, so that later rows replaced turns above them.
+    pub rewound: bool,
     pub users: Vec<UserInput>,
     pub turns: Vec<Turn>,
     pub errors: Vec<ErrorLine>,
@@ -163,12 +165,17 @@ pub struct Transcript {
 }
 
 /// Extract row facts from a bounded parsed transcript; `None` rows mean malformed lines and `stable` is snapshot evidence.
+///
+/// An edited or retried message is written again at its own step number, below the turns it replaces, and the new turns
+/// go on from there. What they replace is dropped, but for the tokens it used and the markers it showed: those stay in
+/// `markers`, so nothing is sent twice, and prove no delivery. Any other step out of order leaves the rows incomplete.
 pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
     if rows.len() > MAX_BYTES / 2 {
         return None;
     }
     let mut out = Transcript {
-        complete: stable,
+        complete: false,
+        rewound: false,
         users: Vec::new(),
         turns: Vec::new(),
         errors: Vec::new(),
@@ -178,19 +185,45 @@ pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
         conversation_model: None,
         conversation_pool: Pool::Unknown,
     };
-    let mut seen = std::collections::BTreeSet::new();
+    let mut ordered = true;
+    let mut models: Vec<(Option<u64>, &str)> = Vec::new();
+    let mut replaced = BTreeSet::new();
+    let mut seen = BTreeSet::new();
     let mut taken = 0usize;
     let mut retained = 0usize;
     for row in rows {
         let Some(row) = row.as_ref().filter(|v| v.is_object()) else {
-            out.complete = false;
+            ordered = false;
             continue;
         };
         let index = row["step_index"].as_u64();
-        if index.is_none() || out.last_step_index.is_some_and(|last| index <= Some(last)) {
-            out.complete = false;
-        } else {
+        let mut replaces = false;
+        if index > out.last_step_index {
             out.last_step_index = index;
+        } else {
+            // Every list is in step order as long as `ordered` holds.
+            let from = out.users.partition_point(|user| user.step_index < index);
+            replaces = ordered
+                && index.is_some()
+                && row["type"].as_str() == Some("USER_INPUT")
+                && row["source"].as_str() == Some("USER_EXPLICIT")
+                && out
+                    .users
+                    .get(from)
+                    .is_some_and(|user| user.step_index == index);
+            if replaces {
+                replaced.extend(out.users.drain(from..).flat_map(|user| user.markers));
+                out.turns
+                    .truncate(out.turns.partition_point(|turn| turn.step_index < index));
+                out.errors
+                    .truncate(out.errors.partition_point(|error| error.step_index < index));
+                models.truncate(models.partition_point(|(at, _)| *at < index));
+                out.conversation_model = models.last().and_then(|(_, model)| kept_model(model));
+                out.last_step_index = index;
+                out.rewound = true;
+            } else {
+                ordered = false;
+            }
         }
         for field in ["input_tokens", "output_tokens", "cache_read_tokens"] {
             if let Some(n) = row[field].as_u64() {
@@ -218,8 +251,8 @@ pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
             .map(str::trim)
             .filter(|s| !s.is_empty());
         if let Some(model) = model {
-            out.conversation_model =
-                crate::errors::model_length_valid(model).then(|| model.to_owned());
+            out.conversation_model = kept_model(model);
+            models.push((index, model));
         }
         retained = retained.checked_add(crate::delivery_budget::retained_cost(
             row,
@@ -235,6 +268,9 @@ pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
         let created_at = recorded_time(&row["created_at"]);
         if kind == Some("USER_INPUT") {
             let markers = user_markers(row)?;
+            if replaces {
+                replaced.extend(markers.iter().cloned());
+            }
             let trust = can_trust_compact_row(row);
             if trust && let Some(content) = row["content"].as_str() {
                 for m in marker_matches(content) {
@@ -295,8 +331,19 @@ pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
             });
         }
     }
+    if !replaced.is_empty() {
+        let users = out.users.iter_mut().map(|user| &mut user.markers);
+        for markers in users.chain(out.turns.iter_mut().map(|turn| &mut turn.markers)) {
+            markers.retain(|marker| !replaced.contains(marker));
+        }
+    }
+    out.complete = stable && ordered;
     out.conversation_pool = pool_for_model(out.conversation_model.as_deref());
     Some(out)
+}
+
+fn kept_model(model: &str) -> Option<String> {
+    crate::errors::model_length_valid(model).then(|| model.to_owned())
 }
 
 /// Delivery requires precisely one marker in a complete user request after the failed step (`check_marker_in_transcript`).

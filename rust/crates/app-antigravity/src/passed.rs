@@ -170,6 +170,22 @@ fn started_at(parsed: &Transcript, step_index: u64) -> Option<f64> {
         .map(|(_, at)| at)
 }
 
+/// Whether an error step is left over from turns that an edited or retried message replaced
+/// (`passed._of_replaced_turns`): the new turns take their step numbers again, so it would stand under a message sent
+/// after it, with a reset time of the past.
+fn of_replaced_turns(
+    parsed: Option<&Transcript>,
+    step: &ErrorStep<'_>,
+    user_at: Option<f64>,
+) -> bool {
+    parsed.is_some_and(|p| p.rewound)
+        && step
+            .times
+            .stop_epoch()
+            .zip(user_at)
+            .is_some_and(|(stopped, sent)| stopped < sent)
+}
+
 /// Decide one error step (`passed.evaluate_error_step` with the classifier of `errors.py`), in the reference's order.
 /// `None` for a conversation whose ID is none.
 ///
@@ -237,7 +253,8 @@ pub fn judge(step: &ErrorStep<'_>, around: &Around<'_>) -> Option<Judged> {
         == Some(true)
         && around.latest_turn_step == Some(index)
         && projection_agrees(around.summary, parsed)
-        && !around.summary.is_some_and(Row::has_unknown_state);
+        && !around.summary.is_some_and(Row::has_unknown_state)
+        && !of_replaced_turns(parsed, step, times.identity_at);
     let (Some(parsed), true, Some(identity_at), Some(completed_at)) = (
         parsed.filter(|p| p.complete),
         agrees,
