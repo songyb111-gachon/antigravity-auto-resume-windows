@@ -1,0 +1,5 @@
+# Keep the published fixture trees tracked even though the repo root ignores config/ and logs/.
+!config/
+!config/**
+!logs/
+!logs/**
