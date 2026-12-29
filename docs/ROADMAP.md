@@ -31,7 +31,7 @@ Three faults of v0.1.0, found while the advanced edition was being built, and no
 
 ---
 
-## v0.1.2 — The advanced edition 🚧
+## v0.1.2 — The advanced edition ✅
 
 The advanced edition for Antigravity: the standard edition plus capabilities that depart on purpose from one of its standards, each off until a person turns it on. Most of Codex Auto Resume's advanced capabilities were Codex-only, so each was judged again for Antigravity first, and only the ones with a route measured there are offered. A release now carries both editions.
 
