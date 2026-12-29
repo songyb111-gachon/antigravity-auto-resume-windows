@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "resume": {
+      "args": [
+        "-I",
+        "-B",
+        "-X",
+        "disable-remote-debug",
+        "C:\\Users\\Example User\\.gemini\\config\\plugins\\antigravity-auto-resume\\mcp\\run_mcp.py",
+        "C:\\Users\\Example User\\.antigravity-auto-resume\\app\\src",
+        "--home",
+        "C:\\Users\\Example User\\.antigravity-auto-resume"
+      ],
+      "command": "C:\\Users\\Example User\\.antigravity-auto-resume\\runtime\\pythonw.exe",
+      "cwd": "C:\\Users\\Example User\\.antigravity-auto-resume"
+    }
+  }
+}
