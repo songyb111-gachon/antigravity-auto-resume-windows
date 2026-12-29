@@ -59,11 +59,13 @@ impl Drop for Scratch {
 }
 
 fn junction(link: &Path, to: &Path) {
+    // cmd reads a forward slash as a switch.
+    let plain = |path: &Path| path.to_str().unwrap().replace('/', "\\");
     let made = Command::new("cmd")
         .creation_flags(0x0800_0000)
         .args(["/c", "mklink", "/J"])
-        .arg(link)
-        .arg(to)
+        .arg(plain(link))
+        .arg(plain(to))
         .output()
         .unwrap();
     assert!(made.status.success(), "mklink /J failed: {made:?}");

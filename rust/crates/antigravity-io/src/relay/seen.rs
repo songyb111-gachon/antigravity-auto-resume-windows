@@ -3,45 +3,12 @@
 //!
 //! Bounded to `SEEN_MAX_BYTES`, written whole or not at all in Python's exact `write_json_atomic` form,
 //! and never following a link at the destination.
-use crate::{
-    files::{self, Fault},
-    nonce,
-};
+use crate::files::{self, Fault};
 use app_antigravity::relay::seen::{Kept, RelaySeen as PureSeen, SEEN_MAX_BYTES};
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{self, Write},
-    os::windows::fs::OpenOptionsExt,
+    fs,
     path::{Path, PathBuf},
 };
-
-/// Pin parent folders against links and renames before writing, creating missing ones when asked.
-fn parents(path: &Path, create: bool) -> Result<Vec<File>, Fault> {
-    let absolute = std::path::absolute(path)?;
-    let mut held = Vec::new();
-    let folders: Vec<_> = absolute.ancestors().skip(1).collect();
-    for folder in folders.into_iter().rev().skip(1) {
-        if create
-            && let Err(error) = fs::create_dir(folder)
-            && error.kind() != io::ErrorKind::AlreadyExists
-        {
-            return Err(error.into());
-        }
-        const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-        const BACKUP_SEMANTICS: u32 = 0x0200_0000;
-        let handle = OpenOptions::new()
-            .access_mode(0x80)
-            .share_mode(3)
-            .custom_flags(OPEN_REPARSE_POINT | BACKUP_SEMANTICS)
-            .open(folder)?;
-        let info = handle.metadata()?;
-        if !files::is_local_folder(folder, &info) {
-            return Err(Fault::NotPlain);
-        }
-        held.push(handle);
-    }
-    Ok(held)
-}
 
 /// Fail-closed reader for `config/relay-seen.json` (`relay.read_relay_seen`).
 pub fn read_relay_seen(path: &Path) -> Option<Kept> {
@@ -53,30 +20,14 @@ pub fn read_relay_seen(path: &Path) -> Option<Kept> {
 /// Refuses a link or directory at `path` without touching it.
 pub fn write_relay_seen(path: &Path, kept: &Kept) -> Result<(), Fault> {
     let document = kept.encode().ok_or(Fault::Malformed)?;
-    let _held = parents(path, true)?;
+    let _held = files::parents(path, true)?;
     match fs::symlink_metadata(path) {
         Ok(meta) if files::is_link(&meta) || !meta.is_file() => return Err(Fault::NotPlain),
         Ok(_) => {}
         Err(err) if Fault::of(&err) == Fault::NotFound => {}
         Err(err) => return Err(Fault::of(&err)),
     }
-    let folder = path.parent().ok_or(Fault::NotPlain)?;
-    let temporary = folder.join(format!(
-        "relay-seen.{}.json.tmp",
-        nonce().ok_or(Fault::Other)?
-    ));
-    let mut file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .share_mode(0)
-        .open(&temporary)?;
-    let result = file.write_all(&document).and_then(|()| file.sync_all());
-    drop(file);
-    let done = result.and_then(|()| fs::rename(&temporary, path));
-    if done.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    Ok(done?)
+    files::keep_json(path, &document)
 }
 
 /// Watcher's persisted memory of whether this product version has seen the relay on (`relay.RelaySeen`).

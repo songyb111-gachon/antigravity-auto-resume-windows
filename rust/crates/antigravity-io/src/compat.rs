@@ -1,56 +1,18 @@
 //! Compatibility files are supplied by the caller. Only the refreshed copy is writable.
-use crate::{
-    files::{self, Fault, Stamp},
-    nonce,
-};
+use crate::files::{self, Fault, Stamp};
 use app_antigravity::readiness::{
     compat::{self, Announcement, DesktopData, Executable, Refusal, Selected, Verdict},
     reported::{self, Counts, State, Table},
 };
-use std::{
-    fs::{self, File, OpenOptions},
-    io::{self, Write},
-    os::windows::fs::OpenOptionsExt,
-    path::{Path, PathBuf},
-};
-
-/// Hold the parents against renames. A local folder may have moved behind
-/// a junction. Ignoring its bundle could lose a verdict that blocks sending.
-/// The final file is always opened directly with OPEN_REPARSE_POINT.
-fn parents(path: &Path, create: bool) -> Result<Vec<File>, Fault> {
-    let absolute = std::path::absolute(path)?;
-    let mut held = Vec::new();
-    let folders: Vec<_> = absolute.ancestors().skip(1).collect();
-    for folder in folders.into_iter().rev().skip(1) {
-        if create
-            && let Err(error) = fs::create_dir(folder)
-            && error.kind() != io::ErrorKind::AlreadyExists
-        {
-            return Err(error.into());
-        }
-        const OPEN_REPARSE_POINT: u32 = 0x00200000;
-        const BACKUP_SEMANTICS: u32 = 0x02000000;
-        let handle = OpenOptions::new()
-            .access_mode(0x80)
-            .share_mode(3)
-            .custom_flags(OPEN_REPARSE_POINT | BACKUP_SEMANTICS)
-            .open(folder)?;
-        let info = handle.metadata()?;
-        if !files::is_local_folder(folder, &info) {
-            return Err(Fault::NotPlain);
-        }
-        held.push(handle);
-    }
-    Ok(held)
-}
+use std::path::{Path, PathBuf};
 
 fn stamp(path: &Path) -> Result<Stamp, Fault> {
-    let _held = parents(path, false)?;
+    let _held = files::parents(path, false)?;
     Stamp::read(path)
 }
 
 fn bytes(path: &Path, limit: usize) -> Result<Vec<u8>, Fault> {
-    let _held = parents(path, false)?;
+    let _held = files::parents(path, false)?;
     files::read_capped(path, limit)
 }
 fn refusal(fault: Fault) -> Refusal {
@@ -70,28 +32,6 @@ pub fn desktop_data(bundled: &Path, refreshed: &Path) -> Selected {
         Err(fault) => Err(refusal(fault)),
     };
     compat::desktop_data(bundle, cache)
-}
-
-/// A unique file beside the target, flushed before the single rename (write_json_atomic).
-fn write(path: &Path, document: &[u8]) -> Result<(), Fault> {
-    let _held = parents(path, true)?;
-    let folder = path.parent().ok_or(Fault::NotPlain)?;
-    let temporary = folder.join(format!(
-        "desktop-compat.{}.json.tmp",
-        nonce().ok_or(Fault::Other)?
-    ));
-    let mut file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .share_mode(0)
-        .open(&temporary)?;
-    let result = file.write_all(document).and_then(|_| file.sync_all());
-    drop(file);
-    let done = result.and_then(|_| fs::rename(&temporary, path));
-    if done.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    Ok(done?)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -125,7 +65,7 @@ pub fn import_desktop_data(bundled: &Path, refreshed: &Path, source: &Path) -> I
     };
     let result = compat::import_desktop_data(&desktop_data(bundled, refreshed), &new)
         .and_then(|_| new.document())
-        .and_then(|doc| write(refreshed, &doc).map_err(|_| Refusal::WriteFailed));
+        .and_then(|doc| files::keep_json(refreshed, &doc).map_err(|_| Refusal::WriteFailed));
     Import {
         reason: result.err(),
         sequence: Some(new.sequence()),
