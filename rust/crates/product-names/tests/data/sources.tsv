@@ -1,0 +1,479 @@
+port	"47625"	advanced/src/antigravity_auto_resume_advanced/engine/remote.py	DEFAULT_PORT = 47625
+name	"Antigravity Auto Resume"	antigravity-plugin/plugin.json	"displayName": "Antigravity Auto Resume",
+slug	"antigravity-auto-resume"	antigravity-plugin/plugin.json	"name": "antigravity-auto-resume",
+windows	"AntigravityAutoResume"	src/antigravity_auto_resume/startup.py	VALUE_NAME = "AntigravityAutoResume"
+publisher	"songyb111-gachon"	scripts/release.json	"owner": "songyb111-gachon",
+repo	"songyb111-gachon/antigravity-auto-resume-windows"	advanced/src/antigravity_auto_resume_advanced/report/document.py	REPOSITORY = "songyb111-gachon/antigravity-auto-resume-windows"
+project	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows"	plugin/plugin.json	"homepage": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows",
+guide	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/GUIDE.md"	gui/InstallerWindow.cs	internal const string Guide = "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/GUIDE.md";
+display_settings	"Antigravity Auto Resume Settings"	src/antigravity_auto_resume/commands/install.py	return {"target": window, "icon": icon, "description": "Antigravity Auto Resume Settings"}
+app	"Antigravity"	src/antigravity_auto_resume/antigravity/binary.py	install_dir = base / "Programs" / "Antigravity"
+vendor	"Google"	src/antigravity_auto_resume/antigravity/binary.py	EXPECTED_SIGNER = "Google LLC"
+app_home	".gemini\\antigravity"	src/antigravity_auto_resume/cli.py	"%%%%USERPROFILE%%%%\\.gemini\\antigravity)" % ENV_ANTIGRAVITY_HOME)
+app_exe	"agy.exe"	src/antigravity_auto_resume/antigravity/quota.py	candidates.append(Path(folder) / "agy.exe")
+chat_link	"antigravity-auto-resume:chat?thread="	src/antigravity_auto_resume/codex_link.py	CHAT_LINK = "antigravity-auto-resume:chat?thread="
+scheme_label	"URL:Antigravity Auto Resume"	src/antigravity_auto_resume/startup.py	winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Antigravity Auto Resume")
+protocol_key	"Software\\Classes\\antigravity-auto-resume"	build/smoke_archive.py	PROTOCOL_KEY = r"Software\Classes\antigravity-auto-resume"
+command_key	"Software\\Classes\\antigravity-auto-resume\\shell\\open\\command"	src/antigravity_auto_resume/startup.py	PROTOCOL_COMMAND_KEY = PROTOCOL_KEY + r"\shell\open\command"
+aumid	"AntigravityAutoResume.Watcher"	src/antigravity_auto_resume/startup.py	AUMID = "AntigravityAutoResume.Watcher"
+aumid_key	"Software\\Classes\\AppUserModelId\\AntigravityAutoResume.Watcher"	build/smoke_archive.py	AUMID_KEY = r"Software\Classes\AppUserModelId\AntigravityAutoResume.Watcher"
+settings_aumid	"AntigravityAutoResume.Settings"	gui/SettingsApp.cs	try { SetCurrentProcessExplicitAppUserModelID("AntigravityAutoResume.Settings"); }
+shortcut	"Antigravity Auto Resume.lnk"	src/antigravity_auto_resume/shortcut.py	SHORTCUT_NAME = "Antigravity Auto Resume.lnk"
+policy_path	"Software\\Policies\\AntigravityAutoResume"	src/antigravity_auto_resume/managed.py	KEY = r"Software\Policies\AntigravityAutoResume"
+policy_flag	"DisableAutoResume"	src/antigravity_auto_resume/managed.py	DISABLE_AUTO_RESUME = "DisableAutoResume"
+install_root	".antigravity-auto-resume"	build/install/install.ps1	$InstallHome = Join-Path $env:USERPROFILE '.antigravity-auto-resume'
+journal	".antigravity-auto-resume-install-journal.json"	build/install/install.ps1	$Journal     = Join-Path $InstallHome '.antigravity-auto-resume-install-journal.json'
+installing	".antigravity-auto-resume-installing"	scripts/plugin_setup.py	".antigravity-auto-resume-install-journal.json", ".antigravity-auto-resume-installing",
+removing	".antigravity-auto-resume-removing"	scripts/plugin_setup.py	".antigravity-auto-resume-removing", "AntigravityAutoResumeSettings.exe",
+marker	"[antigravity-auto-resume:"	src/antigravity_auto_resume/domain/ids.py	MARKER_PREFIX = "[antigravity-auto-resume:"
+client_namespace	"urn:antigravity-auto-resume:continuation-client-id"	src/antigravity_auto_resume/domain/ids.py	_CONTINUATION_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:continuation-client-id")
+dpapi	"antigravity-auto-resume/account_auto_switch/1"	advanced/src/antigravity_auto_resume_advanced/win/dpapi.py	ENTROPY = b"antigravity-auto-resume/account_auto_switch/1"
+user_agent	"antigravity-auto-resume-advanced-courier"	advanced/src/antigravity_auto_resume_advanced/courier/http.py	USER_AGENT = "antigravity-auto-resume-advanced-courier"
+install_mutex	"Local\\AntigravityAutoResume.Install"	src/antigravity_auto_resume/win/homelock.py	INSTALL_LOCK = "Local\\AntigravityAutoResume.Install"
+mutex	"Local\\antigravity-auto-resume-"	src/antigravity_auto_resume/win/sync.py	self.name = "Local\\antigravity-auto-resume-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+stop	"Local\\antigravity-auto-resume-stop-"	src/antigravity_auto_resume/win/sync.py	self.name = "Local\\antigravity-auto-resume-stop-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+wake	"Local\\antigravity-auto-resume-wake-"	src/antigravity_auto_resume/win/sync.py	self.name = "Local\\antigravity-auto-resume-wake-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+demo	"Local\\antigravity-auto-resume-demo-"	src/antigravity_auto_resume/win/sync.py	self.name = "Local\\antigravity-auto-resume-demo-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+home_locks	"antigravity-auto-resume"	src/antigravity_auto_resume/runtime/app.py	self.lock_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "antigravity-auto-resume" / "homes"
+close_event	"Local\\AntigravityAutoResume.CloseForUpdate."	build/install/install.ps1	return 'Local\AntigravityAutoResume.CloseForUpdate.' + (-join ($hash[0..7] | ForEach-Object { $_.ToString('x2') }))
+tray_class	"AntigravityAutoResumeTray-%d-%d"	src/antigravity_auto_resume/ui/tray/icon.py	self._class_name = "AntigravityAutoResumeTray-%d-%d" % (os.getpid(), id(self))
+icon	"antigravity-auto-resume.ico"	src/antigravity_auto_resume/config.py	self.icon_file = self.home / "antigravity-auto-resume.ico"
+settings	"AntigravityAutoResumeSettings.exe"	src/antigravity_auto_resume/addremove.py	WINDOW = "AntigravityAutoResumeSettings.exe"
+launcher	"watcher-launcher.py"	src/antigravity_auto_resume/commands/install.py	launcher = paths.home / "watcher-launcher.py"
+mcp	"antigravity-auto-resume-mcp"	src/antigravity_auto_resume/mcp/server.py	parser = argparse.ArgumentParser(prog="antigravity-auto-resume-mcp", add_help=True)
+hook	"codex-auto-resume-hook.exe"	advanced/src/antigravity_auto_resume_advanced/control/hookplugin.py	HOOK_EXE = "codex-auto-resume-hook.exe"
+control	"antigravity-auto-resume-control"	src/antigravity_auto_resume/controlcli.py	parser = argparse.ArgumentParser(prog="antigravity-auto-resume-control", add_help=True)
+manifest	"plugin\\plugin.json"	build/setup/SetupWindow.cs	!File.Exists(Path.Combine(app, @"plugin\plugin.json")));
+manifest_path	"plugin/plugin.json"	scripts/bootstrap.ps1	'payload/app/plugin/plugin.json',
+plugin_dir	"plugin"	src/antigravity_auto_resume/config.py	PLUGIN_MANIFEST = Path("plugin") / "plugin.json"
+package	"antigravity_auto_resume"	src/antigravity_auto_resume/logbook.py	LOGGER_NAME = "antigravity_auto_resume"
+advanced_package	"antigravity_auto_resume_advanced"	src/antigravity_auto_resume/edition.py	ADVANCED_PACKAGE = "antigravity_auto_resume_advanced"
+entry	"auto_resume.py"	src/antigravity_auto_resume/config.py	self.entry_script = PROJECT_ROOT / "src" / "auto_resume.py"
+owner_marker	".owned-by-antigravity-auto-resume"	src/antigravity_auto_resume/config.py	OWNER_MARKER = ".owned-by-antigravity-auto-resume"
+owner_text	"Created by antigravity-auto-resume. Deleting this file makes `uninstall` skip this directory.\n"	src/antigravity_auto_resume/config.py	OWNER_TEXT = "Created by antigravity-auto-resume. Deleting this file makes `uninstall` skip this directory.\n"
+owner_disk	"Created by antigravity-auto-resume. Deleting this file makes `uninstall` skip this directory.\r\n"	src/antigravity_auto_resume/config.py	OWNER_TEXT = "Created by antigravity-auto-resume. Deleting this file makes `uninstall` skip this directory.\n"
+log	"auto-resume.log"	src/antigravity_auto_resume/config.py	self.log_file = self.logs_dir / "auto-resume.log"
+start_log	"antigravity-start.log"	src/antigravity_auto_resume/config.py	self.codex_start_log = self.logs_dir / "antigravity-start.log"
+compat_data	"antigravity_compat.json"	src/antigravity_auto_resume/compat/desktopdata.py	BUNDLED_DESKTOP_DATA = Path(__file__).resolve().parent.parent / "data" / "antigravity_compat.json"
+mcp_uri	"ui://antigravity-auto-resume/settings"	src/antigravity_auto_resume/mcp/tools.py	SETTINGS_UI = "ui://antigravity-auto-resume/settings"
+setup_log	"AntigravityAutoResume-Setup.log"	build/setup/Setup.cs	internal const string Name = "AntigravityAutoResume-Setup.log";
+setup_temp	"AntigravityAutoResume-Setup-"	build/setup/Setup.cs	Folder folder = Folder.Fresh("AntigravityAutoResume-Setup-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+uninstall_temp	"AntigravityAutoResume-Uninstall-"	gui/SettingsRemove.cs	internal const string FolderPrefix = "AntigravityAutoResume-Uninstall-";
+diagnostic_name	"antigravity-auto-resume-diagnostics-%s.json"	src/antigravity_auto_resume/diagnostics.py	return "antigravity-auto-resume-diagnostics-%s.json" % time.strftime("%Y%m%d-%H%M%S",
+export_name	"antigravity-auto-resume-diagnostics-"	gui/DashboardMaintenance.cs	save.FileName = "antigravity-auto-resume-diagnostics-" +
+setup_stem	"AntigravityAutoResume-Setup-v"	build/make_setup.py	NAMES = {"standard": "AntigravityAutoResume-Setup-v{version}.exe",
+settings_stem	"AntigravityAutoResumeSettings"	src/antigravity_auto_resume/addremove.py	WINDOW = "AntigravityAutoResumeSettings.exe"
+hook_stem	"codex-auto-resume-hook"	advanced/src/antigravity_auto_resume_advanced/control/hookplugin.py	HOOK_EXE = "codex-auto-resume-hook.exe"
+mcp_path	"app/mcp/antigravity-auto-resume-mcp.exe"	src/antigravity_auto_resume/diagnostics.py	("mcp_launcher", "app/mcp/antigravity-auto-resume-mcp.exe"),
+app_signature	"Google LLC"	src/antigravity_auto_resume/antigravity/binary.py	EXPECTED_SIGNER = "Google LLC"
+power_format	"antigravity-auto-resume/power-action/1"	src/antigravity_auto_resume/poweraction.py	FORMAT = "antigravity-auto-resume/power-action/1"
+status_format	"antigravity-auto-resume/status/1"	src/antigravity_auto_resume/statusfile.py	FORMAT = "antigravity-auto-resume/status/1"
+check_format	"antigravity-auto-resume/selfcheck/1"	src/antigravity_auto_resume/domain/public.py	SELF_CHECK_FORMAT = "antigravity-auto-resume/selfcheck/1"
+compat_prefix	"antigravity-auto-resume-desktop-compat/"	src/antigravity_auto_resume/compat/desktopdata.py	DESKTOP_DATA_FORMAT = "antigravity-auto-resume-desktop-compat/1"
+compat_format	"antigravity-auto-resume-desktop-compat/1"	src/antigravity_auto_resume/compat/desktopdata.py	DESKTOP_DATA_FORMAT = "antigravity-auto-resume-desktop-compat/1"
+cache_format	"codex-auto-resume-compat-cache/1"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/model.py	CACHE_FORMAT = "codex-auto-resume-compat-cache/1"
+report_format	"codex-auto-resume-compat-report/1"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/model.py	REPORT_FORMAT = "codex-auto-resume-compat-report/1"
+diag_format	"antigravity-auto-resume-diagnostics/1"	src/antigravity_auto_resume/diagnostics.py	"format": "antigravity-auto-resume-diagnostics/1",
+own_format	"antigravity-auto-resume-own-report/1"	src/antigravity_auto_resume/ownreport/document.py	FORMAT = "antigravity-auto-resume-own-report/1"
+reported_format	"antigravity-auto-resume-reported/1"	src/antigravity_auto_resume/compat/reported.py	FORMAT = "antigravity-auto-resume-reported/1"
+autocheck_format	"antigravity-auto-resume-autocheck/1"	advanced/src/antigravity_auto_resume_advanced/autocheck.py	FORMAT = "antigravity-auto-resume-autocheck/1"
+proof_format	"antigravity-auto-resume-compat-evidence/1"	advanced/src/antigravity_auto_resume_advanced/report/document.py	FORMAT = "antigravity-auto-resume-compat-evidence/1"
+tasks_format	"antigravity-auto-resume/power-tasks/1"	advanced/src/antigravity_auto_resume_advanced/engine/powertasks.py	FORMAT = "antigravity-auto-resume/power-tasks/1"
+advanced_format	"codex-auto-resume-compat-advanced/1"	advanced/src/antigravity_auto_resume_advanced/compatdata.py	FORMAT = "codex-auto-resume-compat-advanced/1"
+measure_format	"antigravity-auto-resume-measurement/1"	advanced/src/antigravity_auto_resume_advanced/evidence.py	AGY_MEASUREMENT_FORMAT = "antigravity-auto-resume-measurement/1"
+fleet_format	"antigravity-auto-resume/fleet/1"	advanced/src/antigravity_auto_resume_advanced/engine/fleet.py	FORMAT = "antigravity-auto-resume/fleet/1"
+seen_format	"antigravity-auto-resume/fleet-seen/1"	advanced/src/antigravity_auto_resume_advanced/engine/fleet.py	SEEN_FORMAT = "antigravity-auto-resume/fleet-seen/1"
+errors	"errors.log"	src/antigravity_auto_resume/config.py	self.error_log = self.logs_dir / "errors.log"
+config_path	"config/settings.json"	scripts/plugin_setup.py	evidence = ("runtime.json", "config/settings.json", "config/state.sqlite",
+cache	"compat-cache.json"	src/antigravity_auto_resume/config.py	self.compat_cache_file = self.state_dir / "compat-cache.json"
+reported	"reported.json"	src/antigravity_auto_resume/compat/reported.py	BUNDLED = Path(__file__).resolve().parent.parent / "data" / "reported.json"
+compatibility	"compatibility.json"	src/antigravity_auto_resume/config.py	self.compat_report_file = self.state_dir / "compatibility.json"
+runtime	"runtime.json"	src/antigravity_auto_resume/config.py	record = self.home / "runtime.json"
+unsupervised	"unsupervised.txt"	advanced/src/antigravity_auto_resume_advanced/engine/supervise.py	UNSUPERVISED_FILE = "unsupervised.txt"
+launcher_log	"launcher.log"	src/antigravity_auto_resume/diagnostics.py	for name in ("auto-resume.log", "errors.log", "launcher.log", "antigravity-start.log")
+database	"state.sqlite"	src/antigravity_auto_resume/ownreport/reading.py	path = paths.state_dir / "state.sqlite"
+backup	"state.v%d-backup-%s.sqlite"	src/antigravity_auto_resume/store/session.py	target = extended(self.state_dir / ("state.v%d-backup-%s.sqlite" % (version, stamp)))
+status	"status.json"	src/antigravity_auto_resume/statusfile.py	NAME = "status.json"
+uninstall_root	"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"	src/antigravity_auto_resume/addremove.py	UNINSTALL_ROOT = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+run_key	"Software\\Microsoft\\Windows\\CurrentVersion\\Run"	src/antigravity_auto_resume/startup.py	RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+sign_in_left	"sign-in-left.txt"	src/antigravity_auto_resume/commands/install.py	target = paths.state_dir / "sign-in-left.txt"
+edition_left	"edition-left.txt"	src/antigravity_auto_resume/config.py	self.edition_left_file = self.state_dir / "edition-left.txt"
+mcp_config	"app/.mcp.json"	src/antigravity_auto_resume/diagnostics.py	("mcp_manifest", "app/.mcp.json"),
+chosen	"chosen.json"	src/antigravity_auto_resume/chosen_runtime.py	RECORD = "chosen.json"
+once	"once-words.json"	src/antigravity_auto_resume/oncewords.py	FILE_NAME = "once-words.json"
+settings_file	"settings.json"	src/antigravity_auto_resume/config.py	self.settings_file = self.state_dir / "settings.json"
+failure_seen	"failure-seen.json"	src/antigravity_auto_resume/config.py	self.failure_seen_file = self.state_dir / "failure-seen.json"
+self_check	"selfcheck.json"	src/antigravity_auto_resume/config.py	self.self_check_file = self.state_dir / "selfcheck.json"
+split_chains	"split-chains.json"	src/antigravity_auto_resume/config.py	self.split_chains_file = self.state_dir / "split-chains.json"
+power_action	"power-action.json"	src/antigravity_auto_resume/config.py	self.power_action_file = self.state_dir / "power-action.json"
+compat_adv	"compat-advanced.json"	advanced/src/antigravity_auto_resume_advanced/compatdata.py	ADOPTED = "compat-advanced.json"
+compat_download	"compat-advanced.download.json"	advanced/src/antigravity_auto_resume_advanced/compatdata.py	DOWNLOAD = "compat-advanced.download.json"        # in core's state directory (config/), as the bootstrap saves it
+strings_cache	"strings-cache.json"	src/antigravity_auto_resume/config.py	"strings-cache.json"]
+desktop_exe	"Antigravity.exe"	src/antigravity_auto_resume/antigravity/binary.py	"desktop": install_dir / "Antigravity.exe",
+plugin_file	"plugin.json"	src/antigravity_auto_resume/config.py	PLUGIN_MANIFEST = Path("plugin") / "plugin.json"
+advanced_db	"advanced.sqlite"	advanced/src/antigravity_auto_resume_advanced/state/schema.py	FILE_NAME = "advanced.sqlite"
+hooks	"hooks.json"	src/antigravity_auto_resume/antigravity/relay.py	hooks = json.loads((templates / "hooks.json").read_text(encoding="utf-8"))
+power_tasks	"power-tasks.json"	advanced/src/antigravity_auto_resume_advanced/engine/powertasks.py	FILE_NAME = "power-tasks.json"
+autocheck	"autocheck.json"	advanced/src/antigravity_auto_resume_advanced/autocheck.py	FILE = "autocheck.json"                        # in the advanced state folder (config.Paths.advanced_dir), whose files a purge takes
+fleet_seen	"fleet-seen.json"	advanced/src/antigravity_auto_resume_advanced/engine/fleet.py	SEEN_NAME = "fleet-seen.json"
+notes	"notes.jsonl"	advanced/src/antigravity_auto_resume_advanced/measure.py	M4_HOOK_NOTE = Path("car-measure", "m4-hook", "notes.jsonl")
+env_lang	"ANTIGRAVITY_AUTO_RESUME_LANG"	src/antigravity_auto_resume/l10n.py	ENV_LANG = "ANTIGRAVITY_AUTO_RESUME_LANG"
+env_codex_home	"ANTIGRAVITY_HOME"	src/antigravity_auto_resume/antigravity/paths.py	ENV_ANTIGRAVITY_HOME = "ANTIGRAVITY_HOME"
+env_relaunched	"ANTIGRAVITY_AUTO_RESUME_RELAUNCHED"	scripts/watcher_launcher.py	RELAUNCH_MARK = "ANTIGRAVITY_AUTO_RESUME_RELAUNCHED"
+env_after_stop	"ANTIGRAVITY_AUTO_RESUME_AFTER_STOP"	advanced/src/antigravity_auto_resume_advanced/control/pythons.py	AFTER_STOP_MARK = "ANTIGRAVITY_AUTO_RESUME_AFTER_STOP"
+env_codex_ar_render_plan	"ANTIGRAVITY_AR_RENDER_PLAN"	build/make_install_motion.py	"ANTIGRAVITY_AR_STILL_CLOCK", "ANTIGRAVITY_AR_RENDER_PLAN"):
+env_codex_ar_still_ready	"ANTIGRAVITY_AR_STILL_READY"	build/make_install_motion.py	for name in ("ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME", "ANTIGRAVITY_AR_STILL_READY", "ANTIGRAVITY_AR_STILL_LIGHT", "ANTIGRAVITY_AR_STILL_NOW",
+env_keep_entry	"ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY"	src/antigravity_auto_resume/addremove.py	KEEP_ENTRY_ENV = "ANTIGRAVITY_AUTO_RESUME_KEEP_ENTRY"
+env_car_no_power_action	"ANTIGRAVITY_AR_NO_POWER_ACTION"	src/antigravity_auto_resume/win/powerdown.py	NO_POWER_ACTION, TURNED_OFF = "ANTIGRAVITY_AR_NO_POWER_ACTION", "no_power_action"
+env_arg	"ANTIGRAVITY_AUTO_RESUME_ARG_"	src/antigravity_auto_resume/pwsh.py	PREFIX = "ANTIGRAVITY_AUTO_RESUME_ARG_"
+env_desktop	"ANTIGRAVITY_AUTO_RESUME_DESKTOP"	src/antigravity_auto_resume/shortcut.py	DESKTOP_ENV = "ANTIGRAVITY_AUTO_RESUME_DESKTOP"
+env_plugin_home	"ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME"	advanced/src/antigravity_auto_resume_advanced/engine/updatecheck.py	HOME_VARIABLE = "ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME"
+env_setup_sign_in_answered	"ANTIGRAVITY_AUTO_RESUME_SETUP_SIGN_IN_ANSWERED"	build/setup/Setup.cs	internal const string SignInAnswered = "ANTIGRAVITY_AUTO_RESUME_SETUP_SIGN_IN_ANSWERED";
+env_progress_lines	"ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES"	src/antigravity_auto_resume/commands/base.py	PROGRESS_LINES = "ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES"
+env_codex_ar_uninstall_pid	"ANTIGRAVITY_AR_UNINSTALL_PID"	gui/SettingsRemove.cs	start.EnvironmentVariables["ANTIGRAVITY_AR_UNINSTALL_PID"] = OwnProcess.Id.ToString(CultureInfo.InvariantCulture);
+env_codex_ar_uninstall_folder	"ANTIGRAVITY_AR_UNINSTALL_FOLDER"	gui/SettingsRemove.cs	start.EnvironmentVariables["ANTIGRAVITY_AR_UNINSTALL_FOLDER"] = folder.TrimEnd('\\');
+env_updating_dashboard	"ANTIGRAVITY_AUTO_RESUME_UPDATING_DASHBOARD"	advanced/src/antigravity_auto_resume_advanced/engine/updatecheck.py	INSTALL_VARIABLES = ("ANTIGRAVITY_AUTO_RESUME_UPDATING_DASHBOARD", "ANTIGRAVITY_AUTO_RESUME_PROGRESS_LINES")
+env_codex_ar_still_host	"ANTIGRAVITY_AR_STILL_HOST"	src/antigravity_auto_resume/control/tools.py	STILL_HOST = "ANTIGRAVITY_AR_STILL_HOST"
+env_home	"ANTIGRAVITY_AUTO_RESUME_HOME"	src/antigravity_auto_resume/config.py	ENV_HOME = "ANTIGRAVITY_AUTO_RESUME_HOME"
+env_codex_exe	"ANTIGRAVITY_AUTO_RESUME_AGY_EXE"	src/antigravity_auto_resume/config.py	ENV_AGY_EXE = "ANTIGRAVITY_AUTO_RESUME_AGY_EXE"
+env_setup_will_look_again	"ANTIGRAVITY_AUTO_RESUME_SETUP_WILL_LOOK_AGAIN"	scripts/plugin_setup.py	ENV_WILL_LOOK_AGAIN = "ANTIGRAVITY_AUTO_RESUME_SETUP_WILL_LOOK_AGAIN"   # "1": the caller looks at the watcher again after setup
+env_setup_says_left_stopped	"ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_LEFT_STOPPED"	scripts/plugin_setup.py	ENV_SAYS_LEFT_STOPPED = "ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_LEFT_STOPPED"  # "1": the caller reads EXIT_LEFT_STOPPED (v0.6.23)
+env_setup_says_started_again	"ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_STARTED_AGAIN"	scripts/plugin_setup.py	ENV_SAYS_STARTED_AGAIN = "ANTIGRAVITY_AUTO_RESUME_SETUP_SAYS_STARTED_AGAIN"  # "1": the caller reads EXIT_STARTED_AGAIN (v0.6.24)
+env_setup_english	"ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH"	scripts/plugin_setup.py	ENV_ENGLISH = "ANTIGRAVITY_AUTO_RESUME_SETUP_ENGLISH"                   # "1": the caller's log is English: say watcher-running so
+tool_open_settings	"open_settings"	src/antigravity_auto_resume/mcp/tools.py	"name": "open_settings",
+tool_get_status	"get_status"	src/antigravity_auto_resume/mcp/tools.py	"name": "get_status",
+tool_list_pending	"list_pending"	src/antigravity_auto_resume/mcp/tools.py	"name": "list_pending",
+tool_update_settings	"update_settings"	src/antigravity_auto_resume/mcp/tools.py	"name": "update_settings",
+tool_restore_default_settings	"restore_default_settings"	src/antigravity_auto_resume/mcp/tools.py	"name": "restore_default_settings",
+tool_pause_auto_recovery	"pause_auto_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "pause_auto_recovery",
+tool_turn_off_power_action	"turn_off_power_action"	src/antigravity_auto_resume/mcp/tools.py	"name": "turn_off_power_action",
+tool_resume_auto_recovery	"resume_auto_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "resume_auto_recovery",
+tool_cancel_recovery	"cancel_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "cancel_recovery",
+tool_reset_recovery_budget	"reset_recovery_budget"	src/antigravity_auto_resume/mcp/tools.py	"name": "reset_recovery_budget",
+tool_start_watcher	"start_watcher"	src/antigravity_auto_resume/mcp/tools.py	"name": "start_watcher",
+tool_retry_now	"retry_now"	src/antigravity_auto_resume/mcp/tools.py	"name": "retry_now",
+tool_postpone_recovery	"postpone_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "postpone_recovery",
+tool_release_hold	"release_hold"	src/antigravity_auto_resume/mcp/tools.py	"name": "release_hold",
+tool_disable_conversation_recovery	"disable_conversation_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "disable_conversation_recovery",
+tool_enable_conversation_recovery	"enable_conversation_recovery"	src/antigravity_auto_resume/mcp/tools.py	"name": "enable_conversation_recovery",
+tool_get_recovery_statistics	"get_recovery_statistics"	src/antigravity_auto_resume/mcp/tools.py	"name": "get_recovery_statistics",
+tool_get_recovery_timeline	"get_recovery_timeline"	src/antigravity_auto_resume/mcp/tools.py	"name": "get_recovery_timeline",
+tool_clear_recovery_history	"clear_recovery_history"	src/antigravity_auto_resume/mcp/tools.py	"name": "clear_recovery_history",
+tool_preview_recovery_message	"preview_recovery_message"	src/antigravity_auto_resume/mcp/tools.py	"name": "preview_recovery_message",
+credential_prefix	"AntigravityAutoResume/advanced/"	advanced/src/antigravity_auto_resume_advanced/credentials.py	TARGET_PREFIX = "AntigravityAutoResume/advanced/"
+autocheck_agent	"antigravity-auto-resume-autocheck"	advanced/src/antigravity_auto_resume_advanced/autocheck.py	name="antigravity-auto-resume-autocheck", daemon=True)
+usage_metric	"antigravity_auto_resume_recovery_on"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_recovery_on", "Whether recovery is on (1), or paused or only watching (0)."),
+running_metric	"antigravity_auto_resume_watcher_running"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	METRICS = (("antigravity_auto_resume_watcher_running", "Whether the watcher runs (1) or not (0)."),
+pending_metric	"antigravity_auto_resume_pending"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_pending", "How many recoveries are pending."),
+pending_state_metric	"antigravity_auto_resume_pending_state"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_pending_state", "How many pending recoveries are at each public state code."),
+next_metric	"antigravity_auto_resume_next_check_seconds"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_next_check_seconds", "When a waiting recovery is next looked at, seconds since 1970."),
+written_metric	"antigravity_auto_resume_written_seconds"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	("antigravity_auto_resume_written_seconds", "When this was read, seconds since 1970."))
+mcp_title	"Antigravity Auto Resume MCP launcher"	build/make_gui.ps1	-Description 'Antigravity Auto Resume MCP launcher' `
+lock_path	".lock"	src/antigravity_auto_resume/win/homelock.py	self.path = root / (hashlib.sha256(resolved.encode("utf-8")).hexdigest() + ".lock")
+identity_lock	"id-%s.lock"	src/antigravity_auto_resume/win/homelock.py	self._id_fd = self._take(self.root / ("id-%s.lock" % identity))
+state_dir	"config"	src/antigravity_auto_resume/config.py	self.state_dir = self.home / "config"
+logs_dir	"logs"	src/antigravity_auto_resume/config.py	self.logs_dir = self.home / "logs"
+accounts_dir	"accounts"	src/antigravity_auto_resume/config.py	self.accounts_dir = self.home / "accounts"
+advanced_dir	"advanced"	src/antigravity_auto_resume/config.py	self.advanced_dir = self.state_dir / "advanced"
+app_dir	"app"	src/antigravity_auto_resume/config.py	return str(PROJECT_ROOT.parent) if PROJECT_ROOT.name == "app" else None
+db_journal	"state.sqlite-journal"	src/antigravity_auto_resume/config.py	names = ["state.sqlite", "state.sqlite-journal", "state.sqlite-wal", "state.sqlite-shm", "settings.json",
+db_wal	"state.sqlite-wal"	src/antigravity_auto_resume/config.py	names = ["state.sqlite", "state.sqlite-journal", "state.sqlite-wal", "state.sqlite-shm", "settings.json",
+db_shm	"state.sqlite-shm"	src/antigravity_auto_resume/config.py	names = ["state.sqlite", "state.sqlite-journal", "state.sqlite-wal", "state.sqlite-shm", "settings.json",
+db_restoring	"state.sqlite.restoring"	src/antigravity_auto_resume/config.py	"selfcheck.json", "desktop-compat.json", "state.sqlite.restoring", "sign-in-left.txt",
+aside	"settings.unreadable-"	src/antigravity_auto_resume/control/policy.py	SET_ASIDE_PREFIX = "settings.unreadable-"
+unsaved	"update-unsaved-"	build/install/install.ps1	foreach ($name in @('reopen-after-update-', 'update-unsaved-')) {
+reopen	"reopen-after-update-"	build/install/install.ps1	foreach ($name in @('reopen-after-update-', 'update-unsaved-')) {
+reopen_stem	"reopen-after-update"	src/antigravity_auto_resume/config.py	("reopen-after-update-*.txt", r"reopen-after-update-[0-9]{1,10}\.txt"),
+unsaved_stem	"update-unsaved"	src/antigravity_auto_resume/config.py	("update-unsaved-*.txt", r"update-unsaved-[0-9]{1,10}\.txt"),
+stop_tag	"::stop::"	src/antigravity_auto_resume/win/sync.py	identity = os.path.normcase(str(Path.home().resolve())) + "::stop::" + str(name)
+wake_tag	"::wake::"	src/antigravity_auto_resume/win/sync.py	identity = os.path.normcase(str(Path.home().resolve())) + "::wake::" + str(name)
+demo_tag	"::demo::"	src/antigravity_auto_resume/win/sync.py	identity = os.path.normcase(str(Path.home().resolve())) + "::demo::" + str(name)
+cancel_uri	"%s:cancel?i=%s"	src/antigravity_auto_resume/notice_uris.py	return "%s:cancel?i=%s" % (SCHEME, interruption_id)
+open_uri	"%s:open?page=%s"	src/antigravity_auto_resume/notice_uris.py	return "%s:open?page=%s" % (SCHEME, page)
+open_page	"%s:open?page=%s"	src/antigravity_auto_resume/notice_uris.py	return "%s:open?page=%s" % (SCHEME, page)
+stop_uri	"%s:power-stop?n=%s"	src/antigravity_auto_resume/notice_uris.py	return "%s:power-stop?n=%s" % (SCHEME, nonce)
+open_flag	"c"	src/antigravity_auto_resume/notice_uris.py	OPEN_CODEX_FLAG = "c"
+app_bin	"bin"	src/antigravity_auto_resume/antigravity/quota.py	candidates.append(Path(local) / "agy" / "bin" / "agy.exe")
+settings_file_prefix	"settings."	src/antigravity_auto_resume/settings.py	descriptor, temporary = tempfile.mkstemp(dir=parent, prefix="settings.", suffix=".json.tmp")
+compatibility_prefix	"compatibility."	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/evaluator.py	write_json_atomic(self.paths.compat_report_file, self.report, "compatibility.")
+cache_prefix	"compat-cache."	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/cache.py	write_json_atomic(paths.compat_cache_file, envelope, "compat-cache.")
+failure_seen_prefix	"failure-seen."	src/antigravity_auto_resume/control/seen.py	descriptor, temporary = tempfile.mkstemp(dir=str(path.parent), prefix="failure-seen.", suffix=".tmp")
+status_prefix	"status."	src/antigravity_auto_resume/statusfile.py	descriptor, temporary = tempfile.mkstemp(dir=str(target.parent), prefix="status.", suffix=".json.tmp")
+power_action_prefix	"power-action."	src/antigravity_auto_resume/control/poweraction.py	descriptor, temporary = tempfile.mkstemp(dir=str(path.parent), prefix="power-action.", suffix=".tmp")
+split_chains_prefix	"split-chains."	src/antigravity_auto_resume/config.py	self.split_chains_file = self.state_dir / "split-chains.json"
+once_prefix	"once-words."	src/antigravity_auto_resume/oncewords.py	descriptor, temporary = tempfile.mkstemp(dir=str(path.parent), prefix="once-words.", suffix=".tmp")
+edition_left_prefix	"edition-left."	src/antigravity_auto_resume/config.py	self.edition_left_file = self.state_dir / "edition-left.txt"
+self_check_prefix	"selfcheck."	src/antigravity_auto_resume/runtime/loop.py	compatio.write_json_atomic(self.paths.self_check_file, written, "selfcheck.")
+strings_cache_prefix	"strings-cache."	gui/WindowJson.cs	"strings-cache." + OwnProcess.Id.ToString(CultureInfo.InvariantCulture) + ".tmp");
+power_tasks_prefix	"power-tasks."	advanced/src/antigravity_auto_resume_advanced/engine/powertasks.py	descriptor, temporary = tempfile.mkstemp(dir=str(path.parent), prefix="power-tasks.", suffix=".tmp")
+fleet_seen_prefix	"fleet-seen."	advanced/src/antigravity_auto_resume_advanced/engine/fleet.py	descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(target), prefix="fleet-seen.", suffix=".tmp")
+settings_title_mcp	"Antigravity Auto Resume settings"	src/antigravity_auto_resume/mcp/tools.py	"name": "Antigravity Auto Resume settings",
+client_label	"Antigravity Auto Resume - this PC"	advanced/src/antigravity_auto_resume_advanced/courier/page.py	WORDS = {"title": ("page.api.title", "Antigravity Auto Resume - this PC"),
+download	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/download/v{version}/"	scripts/release.json	"download": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/download/v{version}/",
+latest	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest"	scripts/release.json	"latest": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/releases/latest",
+releases	"https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=10"	scripts/release.json	"releases": "https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=10",
+release_pages	"https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=30&page={page}"	scripts/release.json	"release_pages": "https://api.github.com/repos/songyb111-gachon/antigravity-auto-resume-windows/releases?per_page=30&page={page}",
+archive	"AntigravityAutoResume-v{version}-win-x64.zip"	scripts/release.json	"archive": "AntigravityAutoResume-v{version}-win-x64.zip",
+advanced_archive	"AntigravityAutoResume-Advanced-v{version}-win-x64.zip"	scripts/release.json	"archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip",
+compat_url	"https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/antigravity_compat.json"	scripts/bootstrap.ps1	$CompatibilityUrl = 'https://raw.githubusercontent.com/songyb111-gachon/antigravity-auto-resume-windows/main/src/antigravity_auto_resume/data/antigravity_compat.json'
+pick_record	".antigravity-auto-resume-pick.json"	build/install/install.ps1	$PickRecord = '.antigravity-auto-resume-pick.json'
+pick_uninstaller	".antigravity-auto-resume-pick-uninstaller.ps1"	build/install/install.ps1	'.antigravity-auto-resume-pick-uninstaller.ps1',
+build_manifest	"plugin/plugin.json"	scripts/bootstrap.ps1	'payload/app/plugin/plugin.json',
+build_icon	"assets/antigravity-auto-resume.ico"	build/gui_stamp.py	ICON = "assets/antigravity-auto-resume.ico"
+panel_strings	"<script>window.__ANTIGRAVITY_AUTO_RESUME_STRINGS__=%s;</script>"	src/antigravity_auto_resume/mcp/panel.py	catalog = "<script>window.__ANTIGRAVITY_AUTO_RESUME_STRINGS__=%s;</script>" % _script_json(
+panel_locale	"<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__=%s;window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__=%s;window.__ANTIGRAVITY_AUTO_RESUME_RTL__=%s;window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__=%s;</script>"	src/antigravity_auto_resume/mcp/panel.py	catalogs = ("<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__=%s;"
+panel_day	"<script>window.__ANTIGRAVITY_AUTO_RESUME_DAY__=%s;</script>"	src/antigravity_auto_resume/mcp/panel.py	catalogs += "<script>window.__ANTIGRAVITY_AUTO_RESUME_DAY__=%s;</script>" % _script_json(day_data(day))
+panel_data	"<script>window.__ANTIGRAVITY_AUTO_RESUME__=%s;</script>"	src/antigravity_auto_resume/mcp/panel.py	seed = "<script>window.__ANTIGRAVITY_AUTO_RESUME__=%s;</script>" % _script_json(data)
+retries	"antigravity_auto_resume_retries"	advanced/src/antigravity_auto_resume_advanced/engine/retries.py	PROVIDER = "antigravity_auto_resume_retries"
+mcp_exe	"antigravity-auto-resume-mcp.exe"	build/make_release.py	MCP_EXE = "antigravity-auto-resume-mcp.exe"
+app_manifest_setup	"AntigravityAutoResume.Setup"	build/setup/setup.manifest	<assemblyIdentity version="1.0.0.0" name="AntigravityAutoResume.Setup" />
+short_name	"Auto Resume"	src/antigravity_auto_resume/mcp/tools.py	PANEL_ENTRYPOINTS = ({"type": "aux_pane", "title": "Auto Resume"}, {"type": "global", "title": "Auto Resume"})
+app_compat_path	"advanced/compat/codex_compat_advanced.json"	advanced/src/antigravity_auto_resume_advanced/compatdata.py	REPOSITORY_PATH = "advanced/compat/codex_compat_advanced.json"
+payload_manifest	"payload/app/plugin/plugin.json"	scripts/bootstrap.ps1	'payload/app/plugin/plugin.json',
+url_protocol	"URL Protocol"	src/antigravity_auto_resume/startup.py	winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
+icon_uri	"IconUri"	src/antigravity_auto_resume/startup.py	icon = registration.get("IconUri")
+reg_display_name	"DisplayName"	src/antigravity_auto_resume/addremove.py	"DisplayName": name,
+reg_display_version	"DisplayVersion"	src/antigravity_auto_resume/addremove.py	"DisplayVersion": version,
+reg_publisher	"Publisher"	src/antigravity_auto_resume/addremove.py	"Publisher": PUBLISHER,
+reg_install_location	"InstallLocation"	src/antigravity_auto_resume/addremove.py	"InstallLocation": str(Path(home)),
+reg_uninstall_string	"UninstallString"	src/antigravity_auto_resume/addremove.py	"UninstallString": uninstall_command(home),
+reg_quiet_uninstall_string	"QuietUninstallString"	src/antigravity_auto_resume/addremove.py	"QuietUninstallString": uninstall_command(home, silent=True),
+reg_no_modify	"NoModify"	src/antigravity_auto_resume/addremove.py	"NoModify": 1,
+reg_no_repair	"NoRepair"	src/antigravity_auto_resume/addremove.py	"NoRepair": 1,
+reg_display_icon	"DisplayIcon"	src/antigravity_auto_resume/addremove.py	values["DisplayIcon"] = icon
+reg_force_observe_only	"ForceObserveOnly"	src/antigravity_auto_resume/managed.py	FORCE_OBSERVE_ONLY = "ForceObserveOnly"
+reg_disable_update_check	"DisableUpdateCheck"	src/antigravity_auto_resume/managed.py	DISABLE_UPDATE_CHECK = "DisableUpdateCheck"
+reg_disable_status_file	"DisableStatusFile"	src/antigravity_auto_resume/managed.py	DISABLE_STATUS_FILE = "DisableStatusFile"
+reg_max_recovery_attempts	"MaxRecoveryAttempts"	src/antigravity_auto_resume/managed.py	MAX_RECOVERY_ATTEMPTS = "MaxRecoveryAttempts"
+reg_quiet_hours	"QuietHours"	src/antigravity_auto_resume/managed.py	QUIET_HOURS = "QuietHours"
+reg_disable_power_action	"DisablePowerAction"	src/antigravity_auto_resume/managed.py	DISABLE_POWER_ACTION = "DisablePowerAction"
+language_server	"language_server.exe"	src/antigravity_auto_resume/antigravity/binary.py	"language_server": install_dir / "resources" / "bin" / "language_server.exe",
+advanced_uninstall	"AntigravityAutoResumeAdvanced"	build/install/install.ps1	foreach ($name in @('AntigravityAutoResume', 'AntigravityAutoResumeAdvanced')) {
+hook_marketplace	"antigravity-auto-resume-windows"	advanced/src/antigravity_auto_resume_advanced/control/hookplugin.py	MARKETPLACE, PLUGIN = "antigravity-auto-resume-windows", "antigravity-auto-resume"
+exe_setting	"codex_exe"	src/antigravity_auto_resume/settings.py	"codex_exe": (None, _optional_text),
+settings_lower	"antigravityautoresumesettings.exe"	scripts/plugin_setup.py	RUNTIME_CONFIG, LAUNCHER_NAME, ICON_NAME, "antigravityautoresumesettings.exe",
+runtime_dir	"runtime"	src/antigravity_auto_resume/chosen_runtime.py	BUNDLED = "runtime"
+plugin_manifest	"antigravity-plugin/plugin.json"	build/edition_audit.py	MANIFEST = "payload/app/antigravity-plugin/plugin.json"
+scheme_template	"Software\\Classes\\%s"	src/antigravity_auto_resume/startup.py	PROTOCOL_KEY = r"Software\Classes\%s" % PROTOCOL_SCHEME
+aumid_template	"Software\\Classes\\AppUserModelId\\%s"	src/antigravity_auto_resume/startup.py	AUMID_KEY = r"Software\Classes\AppUserModelId\%s" % AUMID
+legacy_env	"CODEX_HOME"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/discovery.py	value = os.environ.get("CODEX_HOME")
+legacy_exe	"codex.exe"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/discovery.py	exe = child / "codex.exe"
+advanced_identity	"AntigravityAutoResume.Advanced"	build/winget_manifests.py	SUFFIX = {"standard": "AntigravityAutoResume", "advanced": "AntigravityAutoResume.Advanced"}
+plugin_schema	"https://antigravity.google/schemas/v1/plugin.json"	antigravity-plugin/plugin.json	"$schema": "https://antigravity.google/schemas/v1/plugin.json",
+desktop_flag	"--antigravity-home"	src/antigravity_auto_resume/cli.py	parser.add_argument("--antigravity-home", help="Antigravity data folder (default: %s or "
+agy_flag	"--agy-exe"	src/antigravity_auto_resume/cli.py	parser.add_argument("--agy-exe", help="explicit agy.exe, which the quota is read with (default: %s, then "
+cli_conversation	"--conversation"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	argv = [str(app_identity[0]), "--conversation", thread, "--input-format", "stream-json",
+cli_stream	"stream-json"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	"--output-format", "stream-json", "--settings", str(settings),
+cli_credit	"useG1Credits"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	relay.atomic_json(path, {"useG1Credits": False, "toolPermission": "request-review"})
+cli_permission	"toolPermission"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	relay.atomic_json(path, {"useG1Credits": False, "toolPermission": "request-review"})
+cli_review	"request-review"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	relay.atomic_json(path, {"useG1Credits": False, "toolPermission": "request-review"})
+relay_target	"target_home_key"	src/antigravity_auto_resume/antigravity/relay.py	and result.get("target_home_key") == row["target_home_key"]
+relay_identity	"relay_identity"	src/antigravity_auto_resume/antigravity/relay.py	generation = result.get("relay_identity")
+relay_part	".part"	src/antigravity_auto_resume/antigravity/source.py	if entry.suffix != ".part":
+home_parent	".gemini"	src/antigravity_auto_resume/antigravity/paths.py	return Path.home() / ".gemini" / "antigravity"
+home_lock_dir	"homes"	src/antigravity_auto_resume/runtime/app.py	self.lock_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "antigravity-auto-resume" / "homes"
+mutex_tag	"\u0000"	src/antigravity_auto_resume/win/sync.py	identity = os.path.normcase(str(Path.home().resolve())) + "\0" + str(name)
+relay_env_prefix	"ANTIGRAVITY_AUTO_RESUME_RELAY_"	scripts/bootstrap.ps1	-not $name.StartsWith('ANTIGRAVITY_AUTO_RESUME_RELAY_', [StringComparison]::OrdinalIgnoreCase)) {
+uninstall_script	"uninstall\\install.ps1"	build/install/install.ps1	$retryFiles = @('AntigravityAutoResumeSettings.exe', 'antigravity-auto-resume.ico', 'uninstall\install.ps1') |
+advanced_setup_stem	"AntigravityAutoResume-Advanced-Setup-v"	build/make_setup.py	"advanced": "AntigravityAutoResume-Advanced-Setup-v{version}.exe"}
+settings_assembly	"AntigravityAutoResume.Settings"	gui/app.manifest	<assemblyIdentity version="1.0.0.0" name="AntigravityAutoResume.Settings" />
+plugin_keyword	"antigravity auto resume"	plugin/plugin.json	"antigravity auto resume",
+privacy	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PRIVACY.md"	plugin/plugin.json	"privacyPolicyURL": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/PRIVACY.md",
+terms	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/LICENSE"	plugin/plugin.json	"termsOfServiceURL": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/LICENSE",
+changelog	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/CHANGELOG.md"	build/make_release.py	CHANGELOG_PAGE = "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/docs/CHANGELOG.md"
+scheme	"antigravity-auto-resume"	src/antigravity_auto_resume/startup.py	PROTOCOL_SCHEME = "antigravity-auto-resume"
+uninstall	"AntigravityAutoResume"	src/antigravity_auto_resume/addremove.py	BASE_NAME = "AntigravityAutoResume"
+plugin	"antigravity-auto-resume"	antigravity-plugin/plugin.json	"name": "antigravity-auto-resume",
+server	"antigravity-auto-resume"	build/plugin-mcp.json	"antigravity-auto-resume": {
+relay_server	"resume"	antigravity-plugin/mcp_config.json	"resume": {
+server_command	"./mcp/antigravity-auto-resume-mcp.exe"	build/plugin-mcp.json	"command": "./mcp/antigravity-auto-resume-mcp.exe",
+home_field	"codex_homes"	src/antigravity_auto_resume/homes.py	FIELD = "codex_homes"
+start_setting	"start_with_codex"	advanced/src/antigravity_auto_resume_advanced/registry.py	id="start_with_codex",
+legacy_root	".codex-auto-resume"	src/antigravity_auto_resume/config.py	LEGACY_PROFILE_DIRS = frozenset({".codex", ".codex-auto-resume"})
+legacy_home	".codex"	src/antigravity_auto_resume/config.py	LEGACY_PROFILE_DIRS = frozenset({".codex", ".codex-auto-resume"})
+legacy_measurement	"codex-auto-resume-measurement/1"	advanced/src/antigravity_auto_resume_advanced/evidence.py	MEASUREMENT_FORMAT = "codex-auto-resume-measurement/1"
+legacy_data	"codex_compat.json"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/files.py	BUNDLED = Path(__file__).resolve().parent.parent / "data" / "codex_compat.json"
+legacy_prefix	"codex-auto-resume-compat/"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/model.py	FORMAT_PREFIX = "codex-auto-resume-compat/"
+legacy_format	"codex-auto-resume-compat/1"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/data/codex_compat.json	"format": "codex-auto-resume-compat/1",
+desktop_dir	"antigravity"	src/antigravity_auto_resume/antigravity/paths.py	return Path.home() / ".gemini" / "antigravity"
+desktop_key	"antigravity-desktop\u0000"	src/antigravity_auto_resume/antigravity/paths.py	return hashlib.sha256(b"antigravity-desktop\0" + os.fsencode(os.path.normcase(canonical))).hexdigest()
+cli_key	"antigravity-cli\u0000"	advanced/src/antigravity_auto_resume_advanced/engine/cli_sessions.py	return hashlib.sha256(b"antigravity-cli\0" + os.fsencode(os.path.normcase(canonical))).hexdigest()
+cli_dir	"antigravity-cli"	advanced/src/antigravity_auto_resume_advanced/engine/cli_sessions.py	CLI_DIRECTORY = "antigravity-cli"
+cli_settings	"cli-run-settings.json"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	path = self.state.path.parent / "cli-run-settings.json"
+agy_dir	"agy"	src/antigravity_auto_resume/antigravity/quota.py	candidates.append(Path(local) / "agy" / "bin" / "agy.exe")
+summaries	"conversation_summaries.db"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "conversation_summaries.db"
+conversation_dir	"conversations"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "conversations" / f"{conversation_id}.db"
+conversation_db	"{conversation_id}.db"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "conversations" / f"{conversation_id}.db"
+presence	"presence"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "presence" / f"{conversation_id}.lock"
+presence_lock	"{conversation_id}.lock"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "presence" / f"{conversation_id}.lock"
+brain	"brain"	src/antigravity_auto_resume/antigravity/source.py	brain_dir = self.home / "brain"
+generated	".system_generated"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "brain" / conversation_id / ".system_generated" / "logs" / "transcript.jsonl"
+transcript	"transcript.jsonl"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "brain" / conversation_id / ".system_generated" / "logs" / "transcript.jsonl"
+transcript_full	"transcript_full.jsonl"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "brain" / conversation_id / ".system_generated" / "logs" / "transcript_full.jsonl"
+agentapi	"agentapi.bat"	src/antigravity_auto_resume/antigravity/paths.py	return Path(home) / "bin" / "agentapi.bat"
+plugins_dir	"plugins"	src/antigravity_auto_resume/antigravity/paths.py	return default_home(env).parent / "config" / "plugins"
+sidecar	"sidecars/relay/sidecar.json"	src/antigravity_auto_resume/antigravity/relay.py	return {"sidecars/relay/sidecar.json": sidecar, "hooks.json": hooks, "mcp_config.json": servers}
+sidecar_name	"Auto Resume relay"	antigravity-plugin/sidecars/relay/sidecar.json	"display_name": "Auto Resume relay",
+sidecar_entry	"run_relay.py"	antigravity-plugin/sidecars/relay/sidecar.json	"args": ["-I", "-B", "run_relay.py", "@APP_SRC@"],
+stop_entry	"on_stop.py"	src/antigravity_auto_resume/antigravity/relay.py	hook_script = plugin_home.resolve() / "scripts" / "on_stop.py"
+mcp_entry	"run_mcp.py"	src/antigravity_auto_resume/antigravity/relay.py	words = {"@PYTHONW@": python, "@RUN_MCP@": plugin_home.resolve() / "mcp" / "run_mcp.py",
+plugin_config	"mcp_config.json"	src/antigravity_auto_resume/antigravity/relay.py	servers = json.loads((templates / "mcp_config.json").read_text(encoding="utf-8"))
+relay_dir	"relay"	src/antigravity_auto_resume/antigravity/relay.py	return config.Paths(home or os.environ.get(config.ENV_HOME) or config.installed_home()).home / "relay"
+relay_request	"antigravity-auto-resume-relay-request-v2"	src/antigravity_auto_resume/antigravity/relay.py	REQUEST_FORMAT = "antigravity-auto-resume-relay-request-v2"
+relay_result	"antigravity-auto-resume-relay-result-v2"	src/antigravity_auto_resume/antigravity/relay.py	RESULT_FORMAT = "antigravity-auto-resume-relay-result-v2"
+relay_heartbeat	"antigravity-auto-resume-relay-heartbeat-v2"	src/antigravity_auto_resume/antigravity/relay.py	BEAT_FORMAT = "antigravity-auto-resume-relay-heartbeat-v2"
+relay_seen_format	"antigravity-auto-resume/relay-seen/1"	src/antigravity_auto_resume/antigravity/relay.py	RELAY_SEEN_FORMAT = "antigravity-auto-resume/relay-seen/1"
+relay_seen	"relay-seen.json"	src/antigravity_auto_resume/config.py	self.relay_seen_file = self.state_dir / "relay-seen.json"
+relay_seen_prefix	"relay-seen."	src/antigravity_auto_resume/antigravity/relay.py	write_json_atomic(self.path, state, "relay-seen.")
+desktop_compat	"desktop-compat.json"	src/antigravity_auto_resume/config.py	self.desktop_compat_file = self.state_dir / "desktop-compat.json"
+desktop_compat_prefix	"desktop-compat."	src/antigravity_auto_resume/compat/desktopdata.py	write_json_atomic(paths.desktop_compat_file, document, "desktop-compat.")
+heartbeat	"heartbeat.json"	src/antigravity_auto_resume/antigravity/relay.py	path = relay_directory(relay_root(home)) / "heartbeat.json"
+relay_stop	"stop.json"	src/antigravity_auto_resume/antigravity/relay.py	atomic_json(root / "stop.json", {"event": "stop", "at": time.time()})
+relay_log	"relay.jsonl"	antigravity-plugin/sidecars/relay/run_relay.py	self.protocol.append_event(self.root / "relay.jsonl", row)
+requests	"requests"	src/antigravity_auto_resume/antigravity/source.py	requests_dir = root / "requests"
+claims	"claims"	src/antigravity_auto_resume/antigravity/source.py	claims_dir = root / "claims"
+results	"results"	src/antigravity_auto_resume/antigravity/relay.py	results = relay_directory(root / "results")
+request_file	"{request_id}.json"	src/antigravity_auto_resume/antigravity/relay.py	path = results / f"{request_id}.json"
+pool_gemini	"gemini"	src/antigravity_auto_resume/domain/pools.py	POOL_GEMINI = "gemini"
+pool_claude_gpt	"claude_gpt"	src/antigravity_auto_resume/domain/pools.py	POOL_CLAUDE_GPT = "claude_gpt"
+pool_unknown	"unknown"	src/antigravity_auto_resume/domain/pools.py	POOL_UNKNOWN = "unknown"
+bucket_gemini	"gemini-"	src/antigravity_auto_resume/antigravity/quota.py	_BUCKET_PREFIXES = (("gemini-", POOL_GEMINI), ("3p-", POOL_CLAUDE_GPT))
+bucket_third_party	"3p-"	src/antigravity_auto_resume/antigravity/quota.py	_BUCKET_PREFIXES = (("gemini-", POOL_GEMINI), ("3p-", POOL_CLAUDE_GPT))
+step_namespace	"urn:antigravity-auto-resume:step-turn-id"	src/antigravity_auto_resume/antigravity/passed.py	_STEP_TURN_NS = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:step-turn-id")
+card_class	"AntigravityAutoResumeCard-%d-%d"	src/antigravity_auto_resume/ui/card/stack.py	self.class_name = "AntigravityAutoResumeCard-%d-%d" % (os.getpid(), id(self))
+menu_class	"AntigravityAutoResumeMenu-%d-%d"	src/antigravity_auto_resume/ui/popup/menuwindow.py	self._class = "AntigravityAutoResumeMenu-%d-%d" % (os.getpid(), id(self))
+popup_class	"AntigravityAutoResumePopup-%d-%d"	src/antigravity_auto_resume/ui/popup/window.py	self._class = "AntigravityAutoResumePopup-%d-%d" % (os.getpid(), id(self))
+tip_class	"AntigravityAutoResumeTip-%d-%d"	src/antigravity_auto_resume/ui/tray/tipcard.py	self._class = "AntigravityAutoResumeTip-%d-%d" % (os.getpid(), id(self))
+capture_mutex	"Local\\AntigravityAutoResume.Capture"	build/capture_window.ps1	$turn = New-Object System.Threading.Mutex($false, 'Local\AntigravityAutoResume.Capture')
+still_mutex	"Local\\AntigravityAutoResume.Still."	build/capture_window.ps1	$readyName = 'Local\AntigravityAutoResume.Still.' + [guid]::NewGuid().ToString('N')
+render_mutex	"Local\\AntigravityAutoResume.Render"	build/motion_window.py	environment = dict(os.environ, ANTIGRAVITY_AR_RENDER_PLAN=str(path), ANTIGRAVITY_AR_STILL_READY="Local\\AntigravityAutoResume.Render",
+windows_mutex	"Local\\AntigravityAutoResume.Windows"	build/make_screenshots.py	WINDOW_TURNS = "Local\\AntigravityAutoResume.Windows"
+journal_writing	".antigravity-auto-resume-install-journal.json.writing"	build/install/install.ps1	'.antigravity-auto-resume-install-journal.json.writing',
+installing_writing	".antigravity-auto-resume-installing.writing"	build/install/install.ps1	'.antigravity-auto-resume-installing', '.antigravity-auto-resume-installing.writing',
+pick_writing	".antigravity-auto-resume-pick.json.writing"	build/install/install.ps1	'.antigravity-auto-resume-pick.json', '.antigravity-auto-resume-pick.json.writing',
+outside_temp	"AntigravityAutoResume-Outside-"	scripts/bootstrap.ps1	$folder = Join-Path ([System.IO.Path]::GetTempPath()) ('AntigravityAutoResume-Outside-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
+setup_archive	"AntigravityAutoResume-Setup-v{version}.exe"	build/make_setup.py	NAMES = {"standard": "AntigravityAutoResume-Setup-v{version}.exe",
+advanced_setup_archive	"AntigravityAutoResume-Advanced-Setup-v{version}.exe"	build/make_setup.py	"advanced": "AntigravityAutoResume-Advanced-Setup-v{version}.exe"}
+advanced_skill	"antigravity-auto-resume-advanced"	build/make_release.py	ADVANCED_SKILL = "antigravity-auto-resume-advanced"
+passive	"antigravity-auto-resume-passive-stop"	src/antigravity_auto_resume/antigravity/relay.py	hooks["antigravity-auto-resume-passive-stop"]["Stop"][0]["command"] = (
+credential_api	"AntigravityAutoResume/advanced/local_api/token"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	TOKEN = "token"                                 # local_api's one secret: AntigravityAutoResume/advanced/local_api/token
+credential_push	"AntigravityAutoResume/advanced/push_notices/"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	Secrets (credentials.py: AntigravityAutoResume/advanced/push_notices/<name>, SECRETS): the ntfy topic's address, the
+handover_format	"antigravity-auto-resume/setup-handover/1"	scripts/bootstrap.ps1	if ($field.format -cne 'antigravity-auto-resume/setup-handover/1') { throw ('The archive asks for a setup handover this copy does not know: ' + $field.format) }
+community_format	"antigravity-auto-resume-compat-community/1"	build/community_report.py	INDEX_FORMAT = "antigravity-auto-resume-compat-community/1"
+withdrawn_format	"antigravity-auto-resume-compat-withdrawn/1"	build/community_file.py	WITHDRAWN_FORMAT = "antigravity-auto-resume-compat-withdrawn/1"
+live_format	"antigravity-auto-resume-live-acceptance/1"	scripts/live_evidence.py	FORMAT = "antigravity-auto-resume-live-acceptance/1"
+task_unreadable	"antigravity-auto-resume:task:unreadable"	src/antigravity_auto_resume/guards.py	UNREADABLE = hashlib.sha256(b"antigravity-auto-resume:task:unreadable").hexdigest()
+layout_temp	"antigravity-auto-resume-layout-audit-"	gui/WindowAudit.cs	string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-layout-audit-" + Guid.NewGuid().ToString("N"));
+render_temp	"antigravity-auto-resume-render-"	gui/WindowRender.cs	string nowhere = Path.Combine(Path.GetTempPath(), "antigravity-auto-resume-render-" + Guid.NewGuid().ToString("N"));
+repo_name	"antigravity-auto-resume-windows"	scripts/release.json	"repo": "antigravity-auto-resume-windows",
+panel_aside	"window.__ANTIGRAVITY_AUTO_RESUME_ASIDE__"	src/antigravity_auto_resume/mcp/assets/panel.js	var aside = typeof window === 'undefined' ? null : window.__ANTIGRAVITY_AUTO_RESUME_ASIDE__;
+panel_catalogs	"window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__=%s;"
+panel_rtl	"window.__ANTIGRAVITY_AUTO_RESUME_RTL__"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_RTL__=%s;"
+panel_sweep	"window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__=%s;</script>"
+env_ar_edition	"ANTIGRAVITY_AR_EDITION"	scripts/test_parts.py	named = os.environ.get("ANTIGRAVITY_AR_EDITION", "")
+env_ar_start_marks	"ANTIGRAVITY_AR_START_MARKS"	gui/SettingsApp.cs	private static readonly string target = Environment.GetEnvironmentVariable("ANTIGRAVITY_AR_START_MARKS");
+env_ar_still_clock	"ANTIGRAVITY_AR_STILL_CLOCK"	build/make_install_motion.py	"ANTIGRAVITY_AR_STILL_CLOCK", "ANTIGRAVITY_AR_RENDER_PLAN"):
+env_ar_still_desktop	"ANTIGRAVITY_AR_STILL_DESKTOP"	src/antigravity_auto_resume/compat/views.py	STILL_DESKTOP = "ANTIGRAVITY_AR_STILL_DESKTOP"
+env_ar_still_light	"ANTIGRAVITY_AR_STILL_LIGHT"	build/make_install_motion.py	for name in ("ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME", "ANTIGRAVITY_AR_STILL_READY", "ANTIGRAVITY_AR_STILL_LIGHT", "ANTIGRAVITY_AR_STILL_NOW",
+env_ar_still_now	"ANTIGRAVITY_AR_STILL_NOW"	build/make_install_motion.py	for name in ("ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME", "ANTIGRAVITY_AR_STILL_READY", "ANTIGRAVITY_AR_STILL_LIGHT", "ANTIGRAVITY_AR_STILL_NOW",
+env_ar_still_relay	"ANTIGRAVITY_AR_STILL_RELAY"	src/antigravity_auto_resume/compat/views.py	STILL_RELAY = "ANTIGRAVITY_AR_STILL_RELAY"
+env_auto_resume_arg_args	"ANTIGRAVITY_AUTO_RESUME_ARG_ARGS"	src/antigravity_auto_resume/shortcut.py	[AntigravityAutoResumeShell.Maker]::Create($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK, $env:ANTIGRAVITY_AUTO_RESUME_ARG_TARGET, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ARGS, $env:ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ICON, $env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID, $env:ANTIGRAVITY_AUTO_RESUME_ARG_DESC)
+env_auto_resume_arg_aumid	"ANTIGRAVITY_AUTO_RESUME_ARG_AUMID"	src/antigravity_auto_resume/notify.py	[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID).Show($toast)
+env_auto_resume_arg_desc	"ANTIGRAVITY_AUTO_RESUME_ARG_DESC"	src/antigravity_auto_resume/shortcut.py	[AntigravityAutoResumeShell.Maker]::Create($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK, $env:ANTIGRAVITY_AUTO_RESUME_ARG_TARGET, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ARGS, $env:ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ICON, $env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID, $env:ANTIGRAVITY_AUTO_RESUME_ARG_DESC)
+env_auto_resume_arg_heartbeat_cmd	"ANTIGRAVITY_AUTO_RESUME_ARG_HEARTBEAT_CMD"	advanced/src/antigravity_auto_resume_advanced/codex/wmi_escape.py	$cmd = $env:ANTIGRAVITY_AUTO_RESUME_ARG_HEARTBEAT_CMD
+env_auto_resume_arg_icon	"ANTIGRAVITY_AUTO_RESUME_ARG_ICON"	src/antigravity_auto_resume/shortcut.py	[AntigravityAutoResumeShell.Maker]::Create($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK, $env:ANTIGRAVITY_AUTO_RESUME_ARG_TARGET, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ARGS, $env:ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ICON, $env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID, $env:ANTIGRAVITY_AUTO_RESUME_ARG_DESC)
+env_auto_resume_arg_lnk	"ANTIGRAVITY_AUTO_RESUME_ARG_LNK"	src/antigravity_auto_resume/shortcut.py	$target = $shell.CreateShortcut($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK).TargetPath
+env_auto_resume_arg_root	"ANTIGRAVITY_AUTO_RESUME_ARG_ROOT"	src/antigravity_auto_resume/shortcut.py	$root = [IO.Path]::GetFullPath($env:ANTIGRAVITY_AUTO_RESUME_ARG_ROOT).TrimEnd('\') + '\'
+env_auto_resume_arg_silent	"ANTIGRAVITY_AUTO_RESUME_ARG_SILENT"	src/antigravity_auto_resume/notify.py	if ($env:ANTIGRAVITY_AUTO_RESUME_ARG_SILENT -eq '1') { $toast.SuppressPopup = $true }
+env_auto_resume_arg_target	"ANTIGRAVITY_AUTO_RESUME_ARG_TARGET"	src/antigravity_auto_resume/shortcut.py	[AntigravityAutoResumeShell.Maker]::Create($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK, $env:ANTIGRAVITY_AUTO_RESUME_ARG_TARGET, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ARGS, $env:ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ICON, $env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID, $env:ANTIGRAVITY_AUTO_RESUME_ARG_DESC)
+env_auto_resume_arg_workdir	"ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR"	src/antigravity_auto_resume/shortcut.py	[AntigravityAutoResumeShell.Maker]::Create($env:ANTIGRAVITY_AUTO_RESUME_ARG_LNK, $env:ANTIGRAVITY_AUTO_RESUME_ARG_TARGET, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ARGS, $env:ANTIGRAVITY_AUTO_RESUME_ARG_WORKDIR, $env:ANTIGRAVITY_AUTO_RESUME_ARG_ICON, $env:ANTIGRAVITY_AUTO_RESUME_ARG_AUMID, $env:ANTIGRAVITY_AUTO_RESUME_ARG_DESC)
+env_auto_resume_arg_xml	"ANTIGRAVITY_AUTO_RESUME_ARG_XML"	src/antigravity_auto_resume/notify.py	$doc.LoadXml($env:ANTIGRAVITY_AUTO_RESUME_ARG_XML)
+env_auto_resume_outside	"ANTIGRAVITY_AUTO_RESUME_OUTSIDE"	scripts/bootstrap.ps1	if ($name -ne 'ANTIGRAVITY_AUTO_RESUME_OUTSIDE' -and
+env_auto_resume_relay_edition	"ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"	src/antigravity_auto_resume/antigravity/relay.py	ENV_RELAY_EDITION = "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"
+env_auto_resume_relay_home	"ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"	src/antigravity_auto_resume/antigravity/relay.py	ENV_RELAY_HOME = "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"
+uninstall_suffix	"edition.capitalize()"	src/antigravity_auto_resume/addremove.py	return BASE_NAME + ("" if edition == "standard" else edition.capitalize())
+owner_writer	"OWNER_TEXT"	src/antigravity_auto_resume/config.py	marker.write_text(OWNER_TEXT, encoding="utf-8")
+cli_model	"--model"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	"--model", send_model, "--print-timeout", str(hours) + "h"]
+cli_timeout	"--print-timeout"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	"--model", send_model, "--print-timeout", str(hours) + "h"]
+cli_settings_flag	"--settings"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	"--output-format", "stream-json", "--settings", str(settings),
+cli_input	"--input-format"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	argv = [str(app_identity[0]), "--conversation", thread, "--input-format", "stream-json",
+cli_output	"--output-format"	advanced/src/antigravity_auto_resume_advanced/engine/cli_backend.py	"--output-format", "stream-json", "--settings", str(settings),
+env_stem	"ANTIGRAVITY_AUTO_RESUME"	build/smoke_archive.py	if not name.upper().startswith("ANTIGRAVITY_AUTO_RESUME")}
+outside_assignment	"ANTIGRAVITY_AUTO_RESUME_OUTSIDE=1"	scripts/bootstrap.ps1	}) + 'ANTIGRAVITY_AUTO_RESUME_OUTSIDE=1' + @(foreach ($entry in $Variables) { [string]$entry })
+installer_render	"AntigravityAutoResume.InstallerRender"	build/make_install_motion.py	ENTRY = "AntigravityAutoResume.InstallerRender"
+smoke_isolation	"AntigravityAutoResumeSmokeIsolation"	build/smoke_archive.py	MARKER = "AntigravityAutoResumeSmokeIsolation"
+setup_namespace	"AntigravityAutoResumeSetup"	build/setup/Setup.cs	namespace AntigravityAutoResumeSetup
+install_namespace	"AntigravityAutoResumeInstall"	scripts/bootstrap.ps1	namespace AntigravityAutoResumeInstall
+shell_namespace	"AntigravityAutoResumeShell"	src/antigravity_auto_resume/shortcut.py	namespace AntigravityAutoResumeShell {
+setup_caption	"Antigravity Auto Resume - setting up"	scripts/bootstrap.ps1	Write-Host 'Antigravity Auto Resume - setting up'
+advanced_caption	"Antigravity Auto Resume, advanced edition"	advanced/src/antigravity_auto_resume_advanced/locales/en.json	"page.push.edition": "Antigravity Auto Resume, advanced edition",
+compat_temp	"antigravity-auto-resume-compat-"	scripts/bootstrap.ps1	$folder = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-compat-' + [Guid]::NewGuid().ToString('N'))
+cli_module	"antigravity_auto_resume.cli"	build/profile_tachyon.py	TARGETS = {"bridge": ("antigravity_auto_resume.controlcli", ("status",)), "watcher": ("antigravity_auto_resume.cli", ("run", "--once"))}
+control_module	"antigravity_auto_resume.controlcli"	build/profile_tachyon.py	TARGETS = {"bridge": ("antigravity_auto_resume.controlcli", ("status",)), "watcher": ("antigravity_auto_resume.cli", ("run", "--once"))}
+control_path	"antigravity_auto_resume\\controlcli.py"	scripts/bootstrap.ps1	-not (Test-Path -LiteralPath (Join-Path $Source 'antigravity_auto_resume\controlcli.py'))) {
+courier_module	"antigravity_auto_resume_advanced.courier"	advanced/src/antigravity_auto_resume_advanced/courier/launch.py	MODULE = "antigravity_auto_resume_advanced.courier"
+usage_module	"antigravity_auto_resume_advanced.engine.usagestop"	build/advanced_shots.py	Need("module", "antigravity_auto_resume_advanced.engine.usagestop", BETA4)),
+installed_init	"app/src/antigravity_auto_resume/__init__.py"	scripts/plugin_setup.py	"uninstall/install.ps1", "app/src/antigravity_auto_resume/__init__.py",
+windows_icon	"assets\\antigravity-auto-resume.ico"	build/make_gui.ps1	$icon     = Join-Path $Root 'assets\antigravity-auto-resume.ico'
+repository_files	"https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/"	scripts/ko_branch.json	"english_on_main": "https://github.com/songyb111-gachon/antigravity-auto-resume-windows/blob/main/",
+payload_settings	"payload/AntigravityAutoResumeSettings.exe"	scripts/bootstrap.ps1	'payload/AntigravityAutoResumeSettings.exe',
+payload_mcp	"payload/app/mcp/antigravity-auto-resume-mcp.exe"	scripts/bootstrap.ps1	'payload/app/mcp/antigravity-auto-resume-mcp.exe',
+payload_skill	"payload/app/skills/antigravity-auto-resume-advanced/"	scripts/bootstrap.ps1	$skill = 'payload/app/skills/antigravity-auto-resume-advanced/'
+payload_edition	"payload/app/src/antigravity_auto_resume/edition.py"	build/edition_audit.py	("payload/app/src/antigravity_auto_resume/edition.py", PACKAGE):
+payload_locales	"payload/app/src/antigravity_auto_resume/locales/"	build/setup/SetupWindow.cs	internal const string Locales = "payload/app/src/antigravity_auto_resume/locales/";
+payload_server	"payload/app/src/antigravity_auto_resume/mcpserver.py"	scripts/bootstrap.ps1	'payload/app/src/antigravity_auto_resume/mcpserver.py',
+payload_advanced	"payload/app/src/antigravity_auto_resume_advanced/"	scripts/bootstrap.ps1	$package = 'payload/app/src/antigravity_auto_resume_advanced/'
+advanced_skill_path	"skills/antigravity-auto-resume-advanced/SKILL.md"	scripts/plugin_setup.py	ADVANCED_PLUGIN_SKILL = "skills/antigravity-auto-resume-advanced/SKILL.md"
+skill_path	"skills/antigravity-auto-resume/SKILL.md"	scripts/plugin_setup.py	PLUGIN_SKILL = "skills/antigravity-auto-resume/SKILL.md"
+wire_path	"src/antigravity_auto_resume/control/wire.py"	build/make_release.py	NOT_SHIPPED = ("src/antigravity_auto_resume/control/wire.py",)
+compat_path	"src/antigravity_auto_resume/data/antigravity_compat.json"	build/community_file.py	COMPAT_DATA = "src/antigravity_auto_resume/data/antigravity_compat.json"
+reported_path	"src/antigravity_auto_resume/data/reported.json"	build/community_file.py	COUNTS = "src/antigravity_auto_resume/data/reported.json"
+panel_css	"src/antigravity_auto_resume/mcp/assets/panel.css"	build/make_release.py	"src/antigravity_auto_resume/mcp/assets/panel.css",
+panel_js	"src/antigravity_auto_resume/mcp/assets/panel.js"	build/make_release.py	"src/antigravity_auto_resume/mcp/assets/panel.js")
+init_path	"src\\antigravity_auto_resume\\__init__.py"	build/install/install.ps1	(Test-Path -LiteralPath (Join-Path $AppDir 'src\antigravity_auto_resume\__init__.py') -PathType Leaf)) {
+catalog_script	"window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__=%s;"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__=%s;"
+rtl_script	"window.__ANTIGRAVITY_AUTO_RESUME_RTL__=%s;"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_RTL__=%s;"
+sweep_script	"window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__=%s;</script>"	src/antigravity_auto_resume/mcp/panel.py	"window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__=%s;</script>"
+settings_title	"Antigravity Auto Resume settings (Standard edition)"	build/make_gui.ps1	-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)') `
+advanced_settings_title	"Antigravity Auto Resume settings (Advanced edition)"	build/make_gui.ps1	-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)') `
+legacy_state	".codex-global-state.json"	src/antigravity_auto_resume/codex/schema.py	GLOBAL_STATE = ".codex-global-state.json"
+legacy_app_id	"OpenAI.Codex_"	src/antigravity_auto_resume/domain/ids.py	CODEX_APP_FAMILY = "OpenAI.Codex_" + CODEX_APP_PUBLISHER
+legacy_publisher	"2p2nqsd0c76g0"	src/antigravity_auto_resume/domain/ids.py	CODEX_APP_PUBLISHER = "2p2nqsd0c76g0"
+legacy_signer	"OpenAI OpCo, LLC"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/pairing.py	OPENAI_SIGNER = "OpenAI OpCo, LLC"
+legacy_desktop	"ChatGPT.exe"	advanced/src/antigravity_auto_resume_advanced/codex/legacy/pairing.py	INVENTORY_NAMES = ("ChatGPT.exe", "codex.exe")
+legacy_scheme	"Software\\Classes\\codex"	advanced/src/antigravity_auto_resume_advanced/control/opencodex.py	PROTOCOL_KEY = r"Software\Classes\codex"
+legacy_cli	"codex-cli "	advanced/src/antigravity_auto_resume_advanced/codex/legacy/compat/reported.py	PREFIX = "codex-cli "
+settings_edition	"Standard"	build/make_gui.ps1	$EditionWord = @{ standard = 'Standard'; advanced = 'Advanced' }[$Edition]
+settings_advanced_edition	"Advanced"	build/make_gui.ps1	$EditionWord = @{ standard = 'Standard'; advanced = 'Advanced' }[$Edition]
+settings_edition_suffix	" edition)"	build/make_gui.ps1	-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)') `
+install_profile	"%USERPROFILE%\\.antigravity-auto-resume"	build/make_screenshots.py	status["home"] = r"%USERPROFILE%\.antigravity-auto-resume"
+marker_regex	"\\s*\\[antigravity-auto-resume:[0-9a-f]{16}\\]\\s*$"	advanced/src/antigravity_auto_resume_advanced/codex/conversation.py	MARKER = re.compile(r"\s*\[antigravity-auto-resume:[0-9a-f]{16}\]\s*$")
+plugin_source	"@APP_SRC@"	src/antigravity_auto_resume/antigravity/relay.py	"@APP_SRC@": source, "@PRODUCT_HOME@": product}
+plugin_home_token	"@PRODUCT_HOME@"	antigravity-plugin/mcp_config.json	"cwd": "@PRODUCT_HOME@"
+python_token	"@PYTHONW@"	antigravity-plugin/mcp_config.json	"command": "@PYTHONW@",
+mcp_token	"@RUN_MCP@"	src/antigravity_auto_resume/antigravity/relay.py	words = {"@PYTHONW@": python, "@RUN_MCP@": plugin_home.resolve() / "mcp" / "run_mcp.py",
+exe_python	"python.exe"	build/install/install.ps1	$exe = Join-Path $folder 'python.exe'
+exe_pythonw	"pythonw.exe"	src/antigravity_auto_resume/startup.py	BUNDLED_PYTHONW = ("runtime", "pythonw.exe")
+hook_stop	"Stop"	antigravity-plugin/hooks.json	"Stop": [
+sidecar_restart	"on-failure"	antigravity-plugin/sidecars/relay/sidecar.json	"restart_policy": "on-failure",
+setup_prefix	"antigravity-auto-resume-"	scripts/bootstrap.ps1	$work = Join-Path ([IO.Path]::GetTempPath()) ('antigravity-auto-resume-' + [Guid]::NewGuid().ToString('N'))
+settings_title_prefix	"Antigravity Auto Resume settings ("	build/make_gui.ps1	-Description ('Antigravity Auto Resume settings (' + $EditionWord + ' edition)') `
+command_suffix	"\\shell\\open\\command"	src/antigravity_auto_resume/startup.py	PROTOCOL_COMMAND_KEY = PROTOCOL_KEY + r"\shell\open\command"
+panel_locale_prefix	"<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__=%s;"	src/antigravity_auto_resume/mcp/panel.py	catalogs = ("<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__=%s;"
+api_capability	"local_api"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	API = "local_api"
+api_label	"token"	advanced/src/antigravity_auto_resume_advanced/control/remote.py	TOKEN = "token"                                 # local_api's one secret: AntigravityAutoResume/advanced/local_api/token
+push_capability	"push_notices"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	CAPABILITY = "push_notices"
+push_ntfy_url	"ntfy_url"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_webhook_url	"webhook_url"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_webhook_token	"webhook_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_telegram_token	"telegram_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_telegram_chat	"telegram_chat"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_smtp	"smtp"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+credential_pattern	"TARGET_PREFIX + capability + \"/\" + name"	advanced/src/antigravity_auto_resume_advanced/credentials.py	return TARGET_PREFIX + capability + "/" + name
+export_stamp	"yyyyMMdd-HHmmss"	gui/DashboardMaintenance.cs	DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".json";
+app_data_dir	"app_data_dir"	advanced/src/antigravity_auto_resume_advanced/engine/cli_sessions.py	return [row for row in rows if row.get("app_data_dir") == CLI_DIRECTORY]
+install_src	"src"	src/antigravity_auto_resume/antigravity/relay.py	source = product / "app" / "src"
+plugin_folder	"antigravity-auto-resume"	src/antigravity_auto_resume/antigravity/relay.py	folder = root / "antigravity-auto-resume"
+server_name	"antigravity-auto-resume"	src/antigravity_auto_resume/mcp/server.py	SERVER_NAME = "antigravity-auto-resume"
+push_chat_name	"telegram_chat_name"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	CHAT_NAME = "telegram_chat_name"
+hook_copy	"codex_copy"	advanced/src/antigravity_auto_resume_advanced/control/hookplugin.py	if "codex_copy" in found.roots and codex_home is not None:
