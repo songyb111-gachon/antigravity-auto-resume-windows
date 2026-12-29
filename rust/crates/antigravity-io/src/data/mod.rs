@@ -13,6 +13,7 @@ use app_contract::ids::ConversationId;
 use std::path::{Path, PathBuf};
 
 pub mod db;
+pub mod git;
 pub mod json;
 pub mod picture;
 pub mod steps;
@@ -42,6 +43,9 @@ impl Home {
     }
     pub(crate) fn conversations(&self) -> PathBuf {
         self.root.join("conversations")
+    }
+    pub(crate) fn brain(&self) -> PathBuf {
+        self.root.join("brain")
     }
     /// An ID is checked where it is made, so it cannot lead out of the folder.
     pub(crate) fn steps(&self, id: &ConversationId) -> PathBuf {

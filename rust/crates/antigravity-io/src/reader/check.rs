@@ -1,17 +1,20 @@
 //! A second look at one stop.
 use super::words::{event, pool, unsaid};
 use super::{Desktop, Need};
+use crate::data::git::workspace_head_digest;
 use crate::data::steps::Steps;
 use crate::data::summaries::Summary;
+use crate::data::transcript;
 use app_antigravity::cli::Loaded;
 use app_antigravity::delivery::Transcript;
-use app_antigravity::listing::{is_counted_elsewhere, projection_agrees};
+use app_antigravity::listing::{Row, is_counted_elsewhere, projection_agrees};
 use app_antigravity::readiness::desktop_loaded;
 use app_antigravity::relay::document::Identity;
 use app_antigravity::steps::{LatestError, is_idle_status};
+use app_antigravity::task::{HEAD_UNREADABLE, task_print, workspace_path};
 use app_contract::error::{Answer, Read};
 use app_contract::evidence::{Check, Later, Ownership, TaskFacts, View};
-use app_contract::ids::HistoryId;
+use app_contract::ids::{HistoryId, TaskPrint};
 use app_contract::traits::CheckRequest;
 
 const ERROR: u64 = 17;
@@ -33,7 +36,7 @@ impl Desktop<'_> {
             if let (Ok(None), Ok(None), Ok(None), true) = (summary, steps, text, picture.settled) {
                 Answer::Known(Ownership::Gone)
             } else {
-                let there = !matches!(steps, Ok(None));
+                let there = transcript::is_present(&self.home, id);
                 let row = summary.ok().flatten().and_then(|one| one.row.as_deref());
                 if row.is_some_and(|row| is_counted_elsewhere(row, self.cli_engine, there)) {
                     Answer::Known(Ownership::Elsewhere)
@@ -91,7 +94,29 @@ impl Desktop<'_> {
             },
             app_continues: cut_off,
             task: TaskFacts {
-                print: Answer::of(None, "not_in_the_part"),
+                print: match (summary, text) {
+                    (Err(fault), _) | (_, Err(fault)) => unsaid(*fault),
+                    (Ok(None), _) => Answer::of(None, "not_listed"),
+                    (Ok(Some(one)), _) if one.row.is_none() => Answer::of(None, "damaged_row"),
+                    (_, Ok(None)) => Answer::of(None, "no_transcript"),
+                    (Ok(Some(one)), Ok(Some(text))) => {
+                        let row = one.row.as_deref();
+                        if !text.parsed.complete {
+                            Answer::of(None, "transcript_incomplete")
+                        } else if row.is_some_and(Row::is_subagent) {
+                            Answer::of(None, "subagent_conversation")
+                        } else {
+                            let head = workspace_path(row)
+                                .map(|ws| workspace_head_digest(&ws))
+                                .unwrap_or_else(|| HEAD_UNREADABLE.to_owned());
+                            let digest = task_print(row, Some(&text.parsed), &head);
+                            Answer::of(
+                                digest.as_deref().and_then(TaskPrint::read),
+                                "task_unreadable",
+                            )
+                        }
+                    }
+                },
                 context_tokens: parsed
                     .and_then(|one| Answer::of(one.token_total, "no_token_counts")),
             },

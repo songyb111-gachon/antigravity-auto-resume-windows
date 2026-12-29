@@ -20,7 +20,7 @@ pub fn taken_file(id: &str, nonce: &str) -> Option<String> {
 
 /// `repr` of a Python float: the shortest digits that read back as the same number, plain from 0.0001 up to below
 /// 1e16 and with a signed exponent of at least two digits otherwise. `None` for what is no finite number.
-fn python_float(value: f64) -> Option<String> {
+pub(crate) fn python_float(value: f64) -> Option<String> {
     if !value.is_finite() {
         return None;
     }

@@ -30,3 +30,6 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - A legacy relay can erase its own claim. A timeout or negative reply on that route cannot rule out an earlier send. A routed refusal or withdrawal has no age limit.
 - A backward or invalid clock during withdrawal cannot establish the order of the claim and the request.
 - Model switches require a matching relay capability, a recognized pool and the reserved choice. An unsupported or changed choice must never spend the default pool.
+- A listed conversation with a damaged row, or more than 20,000 of them, leaves what runs and what waits unknown.
+- The binding of a message needs a picture that did not change while it was read.
+- A folder name with a capital letter newer than Unicode 16 (48 letters) can get another project key.

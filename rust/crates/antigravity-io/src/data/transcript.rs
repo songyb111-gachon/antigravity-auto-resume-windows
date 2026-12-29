@@ -1,9 +1,11 @@
 //! `brain/<id>/.system_generated/logs/transcript_full.jsonl`: one line for each step the app shows. It is drawn from the
 //! database and may lag behind it.
 use super::{Home, allowed, json};
-use crate::files::{Fault, Stamp, read_growing};
+use crate::files::{self, Fault, Stamp, read_growing};
 use app_antigravity::delivery::{Transcript, parse_rows};
 use app_contract::ids::ConversationId;
+use std::fs;
+use std::time::UNIX_EPOCH;
 
 /// The most bytes of a transcript (`MAX_TRANSCRIPT_BYTES`). A longer one is a failed read, never a shortened one: what is
 /// missing could be the newest message.
@@ -60,4 +62,47 @@ pub fn is_unchanged(home: &Home, id: &ConversationId, text: Option<&Text>) -> bo
         (Err(Fault::NotFound), None) => true,
         _ => false,
     }
+}
+
+/// Whether `transcript_full.jsonl` is present through guarded paths (`_counted_elsewhere`).
+/// Any file that cannot be inspected (forbidden, link, permission error) counts as present.
+pub fn is_present(home: &Home, id: &ConversationId) -> bool {
+    let path = home.transcript(id);
+    match allowed(&path) {
+        Ok(real) => {
+            !fs::symlink_metadata(&real).is_err_and(|error| Fault::of(&error) == Fault::NotFound)
+        }
+        Err(Fault::NotFound) => files::is_there(&path) != Some(false),
+        Err(_) => true,
+    }
+}
+
+/// Last write epoch of `transcript_full.jsonl` through guarded paths (`source._history_agrees`).
+/// `Ok(None)` only when confirmed absent; unreadable, linked or forbidden paths return `Err`.
+pub fn mtime(home: &Home, id: &ConversationId) -> Result<Option<f64>, Fault> {
+    let path = home.transcript(id);
+    let real = match allowed(&path) {
+        Ok(real) => real,
+        Err(Fault::NotFound) => {
+            return if files::is_there(&path) == Some(false) {
+                Ok(None)
+            } else {
+                Err(Fault::NotPlain)
+            };
+        }
+        Err(fault) => return Err(fault),
+    };
+    let meta = match fs::symlink_metadata(&real) {
+        Ok(meta) => meta,
+        Err(error) if Fault::of(&error) == Fault::NotFound => return Ok(None),
+        Err(error) => return Err(Fault::of(&error)),
+    };
+    if files::is_link(&meta) || !meta.is_file() {
+        return Err(Fault::NotPlain);
+    }
+    let modified = meta.modified().map_err(Fault::from)?;
+    Ok(Some(match modified.duration_since(UNIX_EPOCH) {
+        Ok(since) => since.as_secs_f64(),
+        Err(before) => -before.duration().as_secs_f64(),
+    }))
 }
