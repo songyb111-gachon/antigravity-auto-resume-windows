@@ -282,7 +282,17 @@ fn this_watcher_beside_the_published_relay() {
     let mut sides = Sides::new("python-relay");
     sides.python_relay();
     let watcher = sides.watch(1, 160, 25_000);
-    both(&sides.settle(watcher, 160), 20);
+    legacy_ends(&sides.settle(watcher, 160));
+}
+
+fn legacy_ends(ends: &BTreeMap<String, usize>) {
+    assert_eq!(ends.get("withdrawn"), None);
+    for word in ["sent", "unanswered"] {
+        assert!(
+            ends.get(word).copied().unwrap_or_default() >= 20,
+            "{ends:?}"
+        );
+    }
 }
 
 #[test]
@@ -294,5 +304,5 @@ fn this_watcher_beside_both_relays() {
     let watcher = sides.watch(1, AMONG_TWO as u64, 25_000);
     let ends = sides.settle(watcher, AMONG_TWO);
     assert_eq!(ends.get("refused:relay_changed"), None, "{ends:?}");
-    both(&ends, 20);
+    legacy_ends(&ends);
 }

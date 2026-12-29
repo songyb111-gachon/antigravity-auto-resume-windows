@@ -7,7 +7,7 @@ use super::{Folders, NOBODY, Step, Told};
 use crate::clock::Clock;
 use crate::files::{self, NotPublished, Sharing};
 use app_antigravity::relay::{
-    MAX_RECORD, Meaning, Outcome, PROOF_LASTS, Refusal,
+    MAX_RECORD, Outcome, Refusal,
     document::{RelayStatus, Request},
     name::document_file,
     watcher::{self, Draft},
@@ -128,6 +128,7 @@ impl<'a> Watcher<'a> {
             pending: drop.join(&name),
             answer: self.folders.results.join(&name),
             marker: self.folders.root.join(marker.make),
+            durable: beat.drop_folder == app_antigravity::relay::document::ROUTED,
             clock: self.clock,
             told: self.told,
             request,
@@ -167,6 +168,7 @@ pub struct Waiting<'a> {
     pending: PathBuf,
     answer: PathBuf,
     marker: PathBuf,
+    durable: bool,
     clock: &'a dyn Clock,
     told: Told<'a>,
     request: Request,
@@ -206,7 +208,7 @@ impl Waiting<'_> {
         // The relay's clean-up removes one that cannot be removed here.
         let _ = fs::remove_file(&self.answer);
         (self.told)(Step::AnswerRead);
-        Some(self.still_provable(outcome))
+        Some(watcher::confirmed(outcome, self.durable))
     }
 
     /// Nobody answered in time: take the request back and end its ID for good (`watcher::withdraw`).
@@ -220,20 +222,10 @@ impl Waiting<'_> {
             && fs::remove_file(&self.pending).is_ok();
         (self.told)(Step::TakenBack);
         let end = watcher::withdraw(removed, marker, self.request.created_at(), marked_at);
-        match self.still_provable(end) {
+        match watcher::confirmed(end, self.durable) {
             // The relay had begun. It may have answered between the last look and the marker.
             Outcome::Unanswered => self.answered().unwrap_or(Outcome::Unanswered),
             end => end,
-        }
-    }
-
-    /// "Nothing was started" is proved by a relay's marker still being there, and markers go after an hour. The part counts that
-    /// time from the wall clock's two readings, and a clock put back meanwhile makes it look short. This clock cannot be.
-    fn still_provable(&self, end: Outcome) -> Outcome {
-        if end.meaning() == Meaning::NotStarted && self.gone_by().as_secs_f64() > PROOF_LASTS {
-            Outcome::Unanswered
-        } else {
-            end
         }
     }
 }

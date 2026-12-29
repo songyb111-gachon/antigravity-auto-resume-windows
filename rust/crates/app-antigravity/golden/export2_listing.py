@@ -17,7 +17,10 @@ NOW = 1_760_000_000.0
 Source = source.AntigravitySource
 SAMPLES = json.loads((OUT / "errors.json").read_text(encoding="utf-8"))
 SAMPLES = [s for s in SAMPLES if not s.get("private_number") and not s.get("oversized_model")]
-GOOD = [s for s in SAMPLES if s["expected"].get("recoverable")]
+# Freeze the draw population, not the verdicts. Eight formerly recoverable
+# errors are permission denials now. Dropping them would reshuffle every world.
+GOOD = [s for index, s in enumerate(SAMPLES)
+        if s["expected"].get("recoverable") or index in {59, 359, 412, 433, 769, 911, 1093, 1369}]
 
 
 def iso(at):
@@ -186,6 +189,15 @@ def plain_world(w):
 NEEDS = sorted(["terminal_permission", "terminal_policy", "terminal_invalid", "terminal_auth", "terminal_failure", "terminal_user", "unknown"])
 
 
+# These claims were submitted before classification changed. Keep their input
+# even when the new classifier produces no record to draw a pool from.
+CLAIM_POOLS = {
+    **dict.fromkeys([9, 105, 341, 785, 805, 905, 958, 1136, 1233, 1234, 1288, 1847, 1883, 1943], "gemini"),
+    **dict.fromkeys([278, 361, 560, 752, 858, 887, 947, 1244, 1248, 1335, 1415, 1543, 1570, 1851, 1908, 1944, 1985, 1992], "claude_gpt"),
+    **dict.fromkeys([419, 474, 598, 663, 709, 1079, 1147, 1290, 1741, 1827, 1848, 1872, 1968], "unknown"),
+}
+
+
 def judge_cases():
     rng = random.Random(6602)
     cases = []
@@ -200,6 +212,8 @@ def judge_cases():
             claim = dict(thread_id=UUID, marker=rng.choice([MARK] * 3 + ["[antigravity-auto-resume:d4d4d4d4d4d4d4d4]"]), home_key="h", interruption_id=rng.choice([KEY] * 9 + [OTHER]),
                          turn_id=passed.step_turn_id(UUID, rng.choice([35] * 15 + [34])), ordinal=rng.choice([35] * 15 + [34]),
                          blocked_pool=None if rng.randrange(6) == 0 else (record or {}).get("blocked_pool") if rng.randrange(9) else rng.choice(["gemini", "claude_gpt", "unknown"]))
+            if i in CLAIM_POOLS:
+                claim["blocked_pool"] = CLAIM_POOLS[i]
             fake = SimpleNamespace(_conversation_row=lambda _t: entry, read_conversation=lambda _t: parsed, _effective_classifier=lambda _c: None, _projection_agrees=Source._projection_agrees,
                                    _failure_record_for=lambda *_a: record)
             with mock.patch.object(source.domain_errors, "normalize", lambda f: f), mock.patch.object(source.domain_errors, "identify", lambda *_a: KEY):
@@ -280,6 +294,7 @@ def desktop_cases():
     save("listing_desktop", dict(desktop=cases, stalled=stalls))
 
 
+@mock.patch.object(history, "_is_file", lambda _: True)
 def run():
     listing_cases()
     judge_cases()

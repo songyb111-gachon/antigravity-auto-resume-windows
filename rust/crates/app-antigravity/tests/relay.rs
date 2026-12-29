@@ -1,4 +1,5 @@
 //! The relay's documents and steps against the published Python (`golden/export2_relay.py`).
+mod fixtures;
 use app_antigravity::relay::{
     Meaning, NotStarted, Outcome, SendAnswer,
     document::{BeatFile, Identity, RecordClaim, RelayStatus, Request, relay_status},
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 fn cases(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).expect("fixtures")
+    serde_json::from_value(crate::fixtures::read(text)).expect("fixtures")
 }
 fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
@@ -179,6 +180,19 @@ fn golden_send_from_the_watcher() {
             home_key: Some(&home),
             record_claim: claim,
         });
+        let draft = draft.and_then(|draft| {
+            let Some(model) = c["model"].as_str() else {
+                return Ok(draft);
+            };
+            let identity = identity(&c["identity"]).unwrap();
+            let beat =
+                app_antigravity::relay::document::beat_document(identity, num(&c["now"]), "0.1.2")
+                    .unwrap();
+            let status = relay_status(BeatFile::Read(beat.to_string().as_bytes()), num(&c["now"]));
+            draft
+                .with_model(model, &status)
+                .map_err(|why| Outcome::Refused(why).answer())
+        });
         let theirs = text(&c["outcome"]);
         let now = num(&c["now"]);
         let timeout = num(&c["timeout"]);
@@ -224,6 +238,8 @@ fn golden_send_from_the_watcher() {
         assert_eq!(ours.text(), theirs, "{c}");
         count(&mut seen, theirs);
     }
+    assert_eq!(differ["preflight"], 286);
+    assert_eq!(seen["refused:model"], 1);
     println!("sends: {} cases, {seen:?}, differ {differ:?}", all.len());
     assert!(seen["sent"] >= 50 && seen["withdrawn"] >= 50 && seen["unanswered"] >= 50);
 }
@@ -295,6 +311,10 @@ fn golden_send_from_the_relay() {
         let desktop = "d4".repeat(32);
         let mut started: Vec<Value> = Vec::new();
         let (_, request) = marked(text(&c["id"])).read(Some(raw.as_bytes()), now);
+        let allowed = request
+            .as_ref()
+            .ok()
+            .map(|r| r.model() == facts["reserved_model"].as_str());
         let ours = request
             .and_then(|r| Ready::new(r, now, &place(now, "").1, facts["command"] == true))
             .and_then(|ready| ready.permit(&evidence(record, &rows, &desktop, facts)))
@@ -307,7 +327,7 @@ fn golden_send_from_the_relay() {
             })
             .and_then(|attempted| {
                 let (now, place) = place(now, text(&facts["second"]));
-                attempted.last_check(
+                attempted.last_check_with_model(
                     now,
                     &place,
                     Host {
@@ -315,6 +335,7 @@ fn golden_send_from_the_relay() {
                         app_alive: facts["alive"].as_bool(),
                         plugin_enabled: facts["enabled"].as_bool(),
                     },
+                    allowed,
                 )
             })
             .map(|launch| {
@@ -358,7 +379,7 @@ fn golden_send_from_the_relay() {
         "relay runs: {} cases, {children} children, {seen:?}, {differ} differ, {hidden} unclear only here",
         all.len()
     );
-    assert!(all.len() >= 1000 && children >= 200);
+    assert_eq!((children, differ, hidden), (413, 10, 1));
 }
 
 #[test]

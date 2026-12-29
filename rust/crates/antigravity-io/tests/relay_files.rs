@@ -113,7 +113,7 @@ fn a_link_in_place_of_a_folder_is_refused() {
         .creation_flags(0x0800_0000)
         .output()
         .unwrap();
-    assert!(made.status.success());
+    assert!(made.status.success(), "junction failed: {made:?}");
     assert_eq!(
         Folders::open(&scene.root.join("relay")).err(),
         Some(Fault::NotPlain)
@@ -203,4 +203,67 @@ fn a_request_that_got_no_name_is_ended_by_its_marker() {
     assert!(left.iter().all(|name| !name.ends_with(".part")), "{left:?}");
     fs::remove_dir(&place).unwrap();
     assert_eq!(pair.send(&relay, 2).0, Outcome::Sent);
+}
+
+#[test]
+fn a_restart_days_later_can_still_prove_a_refusal() {
+    let pair = Pair::new("days");
+    let relay = pair.relay();
+    pair.ground.idle.store(false, Ordering::SeqCst);
+    let id = nonce().unwrap();
+    let again = || draft(&pair.folders, &pair.ground.home_key(), &id, &marker(1));
+    let waiting = Watcher::new(&pair.folders, &SystemClock)
+        .publish(again(), Some(true), 5.0)
+        .unwrap();
+    let created = waiting.request().created_at();
+    let name = format!("{id}.json");
+    let path = pair.scene.at("requests_bound").join(&name);
+    let copy = fs::read(&path).unwrap();
+    drop(waiting);
+    pair.handle_all(&relay);
+    let result = pair.scene.at("results").join(&name);
+    let mut document: serde_json::Value =
+        serde_json::from_slice(&fs::read(&result).unwrap()).unwrap();
+    document["finished_at"] = (created + 432000.0).into();
+    fs::write(&result, document.to_string()).unwrap();
+    let claim = pair.scene.at("claims").join(&id);
+    let saved = pair.scene.at("claims").join("saved");
+    fs::rename(&claim, &saved).unwrap();
+    fs::write(&claim, "").unwrap();
+    let kept = again().publish(Some(true), created, 5.0).unwrap();
+    let look = || aftermath(&traces::read(&pair.folders, &kept, None, true));
+    assert_eq!(
+        look(),
+        Aftermath::Unclear,
+        "a legacy claim could have replaced an older one"
+    );
+    fs::remove_file(&claim).unwrap();
+    fs::rename(saved, claim).unwrap();
+    assert!(matches!(look(), Aftermath::NotStarted(Outcome::Refused(_))));
+    let clock = Moved::new(1);
+    *clock.wall_by.lock().unwrap() = 432000.0;
+    Relay::new(&pair.folders, &pair.ground, &clock, "0.1.4", &GO).clean_up();
+    assert_eq!(look(), Aftermath::Unclear);
+    // The older sidecar tries to unlink claims by age, even in a shared folder.
+    assert!(fs::remove_file(pair.scene.at("claims").join(&id)).is_err());
+    pair.ground.idle.store(true, Ordering::SeqCst);
+    fs::write(path, copy).unwrap();
+    assert_eq!(
+        relay.handle(&name),
+        antigravity_io::relay::worker::Handled::EndedBefore
+    );
+    assert!(pair.scene.starts(&marker(1)).is_empty());
+    assert_eq!(pair.send(&relay, 1).0, Outcome::Sent);
+    assert_eq!(pair.scene.starts(&marker(1)).len(), 1);
+}
+
+#[test]
+fn test_claims_leave_no_files_after_the_scene() {
+    let scene = Scene::new("test-cleanup");
+    let _folders = scene.folders();
+    let claim = scene.at("claims").join(nonce().unwrap());
+    files::make_marker(&claim);
+    assert!(claim.metadata().unwrap().permissions().readonly());
+    drop(scene);
+    assert!(!claim.exists());
 }

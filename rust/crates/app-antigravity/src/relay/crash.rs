@@ -42,8 +42,7 @@ pub fn aftermath(traces: &Traces) -> Aftermath {
     if let Some(answer) = traces.answer {
         return match answer.meaning() {
             Meaning::Accepted => Aftermath::Accepted,
-            // A second request for one reservation can be refused after the first one was sent. That no attempt's
-            // marker is there does not speak against it: it is removed after an hour.
+            // A refusal for another request cannot rule out a send for the same reservation.
             Meaning::NotStarted if traces.only_request => Aftermath::NotStarted(answer),
             Meaning::NotStarted | Meaning::Unclear => Aftermath::Unclear,
         };

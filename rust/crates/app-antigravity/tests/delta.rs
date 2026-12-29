@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 const MARK: &str = "[antigravity-auto-resume:0123456789abcdef]";
 fn golden() -> Value {
-    serde_json::from_str(include_str!("golden/delta.json")).unwrap()
+    serde_json::from_str(include_str!("golden/models.json")).unwrap()
 }
 
 #[test]
@@ -176,4 +176,21 @@ fn picks_and_verified_returns() {
     o.route_support = Some(true);
     o.stopped_at = 701.;
     assert!(!accepts(&o));
+}
+
+#[test]
+fn request_times_keep_unknown_separate_from_zero() {
+    use app_antigravity::text::asked_at;
+    let mut unknown = 0;
+    for case in golden()["asked"].as_array().unwrap() {
+        let found = asked_at(case[0].as_str().unwrap());
+        if found.is_none() {
+            assert_eq!(case[1].as_f64(), Some(0.0));
+            unknown += 1;
+        } else {
+            assert_eq!(found, case[1].as_f64());
+        }
+    }
+    assert_eq!(unknown, 4);
+    assert_eq!(asked_at("0 rescan"), Some(0.0));
 }

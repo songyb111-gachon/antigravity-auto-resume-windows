@@ -29,10 +29,20 @@ fn quota(pool: &'static str) -> QuotaKey {
     }
 }
 
+// The kit expects a refusal to prove that no child ran. Only the routed drop
+// keeps an older sidecar from taking the same request after cleanup.
+fn advertise_bound_drop(app: &App) {
+    let path = app.scene.at("heartbeat.json");
+    let mut beat: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    beat["takes"] = json!(["requests_bound"]);
+    fs::write(path, beat.to_string()).unwrap();
+}
+
 #[test]
 fn the_adapter_passes_the_kit_over_files() {
     assert_eq!(validate(&tables::SPEC), []);
     let app = App::new("kit");
+    advertise_bound_drop(&app);
     let talks: Vec<Talk> = (1..=9).map(Talk::stopped).collect();
     for talk in &talks {
         app.write(talk);
@@ -138,70 +148,88 @@ fn a_prepared_request_and_its_answer_are_the_relays_own() {
     app.write(&talk);
     let desktop = app.desktop();
     let mut names = std::collections::BTreeSet::new();
-    for own in [false, true] {
-        let prepared = prepared(&app, &talk, own);
-        let Act::Publish(publish) = prepared.act() else {
-            panic!()
-        };
-        let id = prepared.request().unwrap().as_str().to_owned();
-        assert!(names.insert(id.clone()));
-        assert_eq!(publish.claim.make, format!("claims\\{id}"));
-        assert!(publish.claim.body.is_empty());
-        assert_eq!(publish.file, format!("requests\\{id}.json"));
-        let words = format!("say \"yes\"\n\\ 계속\n\n{MARK}");
-        let raw = tables::filled(&publish.body, &words);
-        let request = Request::read(Some(raw.as_bytes()), &id, NOW).expect("a request");
-        assert_eq!(
-            (request.text(), request.conversation()),
-            (words.as_str(), talk.id.as_str())
-        );
-        assert_eq!(request.record_claim().is_some(), own);
-        let folders = app.scene.folders();
-        let watcher = antigravity_io::relay::watcher::Watcher::new(&folders, &app.clock);
-        let changed = raw.replace(talk.id.as_str(), app::id(2).as_str());
-        assert!(
-            watcher
-                .publish_prepared(&prepared, changed.as_bytes(), Some(true), 0.0)
-                .is_err()
-        );
-        let wait = watcher
-            .publish_prepared(&prepared, raw.as_bytes(), Some(true), 0.0)
-            .unwrap();
-        assert_eq!(wait.request(), &request);
-        assert!(app.scene.at(&publish.file).is_file());
-        assert_eq!(wait.finish(), Outcome::Withdrawn);
-        assert!(app.scene.at(&publish.claim.make).is_file());
-        assert!(!app.scene.at(&publish.file).exists());
-        assert_eq!(
-            watcher
+    for routed in [false, true] {
+        let folder = if routed { "requests_bound" } else { "requests" };
+        if routed {
+            advertise_bound_drop(&app);
+        }
+        for own in [false, true] {
+            let prepared = prepared(&app, &talk, own);
+            let Act::Publish(publish) = prepared.act() else {
+                panic!()
+            };
+            let id = prepared.request().unwrap().as_str().to_owned();
+            assert!(names.insert(id.clone()));
+            assert_eq!(publish.claim.make, format!("claims\\{id}"));
+            assert!(publish.claim.body.is_empty());
+            assert_eq!(publish.file, format!("{folder}\\{id}.json"));
+            let words = format!("say \"yes\"\n\\ 계속\n\n{MARK}");
+            let raw = tables::filled(&publish.body, &words);
+            let request = Request::read(Some(raw.as_bytes()), &id, NOW).expect("a request");
+            assert_eq!(
+                (request.text(), request.conversation()),
+                (words.as_str(), talk.id.as_str())
+            );
+            assert_eq!(request.record_claim().is_some(), own);
+            let folders = app.scene.folders();
+            let watcher = antigravity_io::relay::watcher::Watcher::new(&folders, &app.clock);
+            let changed = raw.replace(talk.id.as_str(), app::id(2).as_str());
+            assert!(
+                watcher
+                    .publish_prepared(&prepared, changed.as_bytes(), Some(true), 0.0)
+                    .is_err()
+            );
+            let wait = watcher
                 .publish_prepared(&prepared, raw.as_bytes(), Some(true), 0.0)
-                .err(),
-            Some(Outcome::Unanswered)
-        );
-        assert!(!app.scene.at(&publish.file).exists());
-        assert_eq!((request.relay().pid, request.expires_at()), (7, NOW + 30.0));
-        let row: Value = serde_json::from_str(&raw).unwrap();
-        let lower = app.home().display().to_string().to_lowercase();
-        assert_eq!(row["target_home_key"], home_key(HomeKind::Relay, &lower));
-        let answer = |id: &str, outcome: &str, pid: u64| {
-            let raw = json!({"format": RESULT_FORMAT, "request_id": id, "outcome": outcome,
+                .unwrap();
+            assert_eq!(wait.request(), &request);
+            assert!(app.scene.at(&publish.file).is_file());
+            assert_eq!(
+                wait.finish(),
+                if routed {
+                    Outcome::Withdrawn
+                } else {
+                    Outcome::Unanswered
+                }
+            );
+            assert!(app.scene.at(&publish.claim.make).is_file());
+            assert!(!app.scene.at(&publish.file).exists());
+            assert_eq!(
+                watcher
+                    .publish_prepared(&prepared, raw.as_bytes(), Some(true), 0.0)
+                    .err(),
+                Some(Outcome::Unanswered)
+            );
+            assert!(!app.scene.at(&publish.file).exists());
+            assert_eq!((request.relay().pid, request.expires_at()), (7, NOW + 30.0));
+            let row: Value = serde_json::from_str(&raw).unwrap();
+            let lower = app.home().display().to_string().to_lowercase();
+            assert_eq!(row["target_home_key"], home_key(HomeKind::Relay, &lower));
+            let answer = |id: &str, outcome: &str, pid: u64| {
+                let raw = json!({"format": RESULT_FORMAT, "request_id": id, "outcome": outcome,
                 "relay_identity": [pid, request.relay().started_at],
                 "target_home_key": row["target_home_key"], "finished_at": NOW})
-            .to_string();
-            desktop.receipt(
-                &prepared,
-                &WireReply {
-                    bytes: raw.as_bytes(),
-                    exit: None,
-                },
-            )
-        };
-        assert!(answer(&id, "sent", 7).holds(|one| *one == Receipt::Accepted(None)));
-        assert!(answer(&id, "expired", 7).holds(|one| matches!(one, Receipt::Refused { .. })));
-        assert!(answer(&id, "timeout", 7).why_unknown().is_some());
-        // Another run's, and another request's.
-        assert!(answer(&id, "sent", 8).why_unknown().is_some());
-        assert!(answer(&"0".repeat(32), "sent", 7).why_unknown().is_some());
+                .to_string();
+                desktop.receipt(
+                    &prepared,
+                    &WireReply {
+                        bytes: raw.as_bytes(),
+                        exit: None,
+                    },
+                )
+            };
+            assert!(answer(&id, "sent", 7).holds(|one| *one == Receipt::Accepted(None)));
+            let expired = answer(&id, "expired", 7);
+            if routed {
+                assert!(expired.holds(|one| matches!(one, Receipt::Refused { .. })));
+            } else {
+                assert!(expired.why_unknown().is_some());
+            }
+            assert!(answer(&id, "timeout", 7).why_unknown().is_some());
+            // Another run's, and another request's.
+            assert!(answer(&id, "sent", 8).why_unknown().is_some());
+            assert!(answer(&"0".repeat(32), "sent", 7).why_unknown().is_some());
+        }
     }
     // Without a relay that beats nothing is prepared.
     app.beat(NOW - 60.0);

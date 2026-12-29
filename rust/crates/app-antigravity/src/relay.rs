@@ -21,10 +21,6 @@ pub const MAX_RECORD: usize = 64 * 1024;
 pub const SEND_TIMEOUT: f64 = 20.0;
 /// How long a request stays valid (`relay.MAX_REQUEST_AGE`).
 pub const MAX_REQUEST_AGE: f64 = 30.0;
-/// How long after a request was written "nothing was sent" can still be shown: half of what a marker is kept for
-/// (`name::FileKind::kept_for`). A relay's marker of the same request can be gone later than that, and with it the one
-/// sign that an earlier copy of the request was sent.
-pub const PROOF_LASTS: f64 = 30.0 * 60.0;
 /// How often a running relay renews its heartbeat (`relay.BEAT_INTERVAL`).
 pub const BEAT_INTERVAL: f64 = 2.0;
 /// A heartbeat older than this says nothing about now (`relay.STALE_AFTER`).

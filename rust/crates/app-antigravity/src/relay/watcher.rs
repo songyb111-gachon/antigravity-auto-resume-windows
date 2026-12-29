@@ -2,10 +2,10 @@
 //!
 //! The order the caller keeps: `Draft::new`, take the core's launch guard, `Draft::publish`, write the file by
 //! temporary name and rename, let the guard go, look for the answer until `wait_seconds` have passed, then try to
-//! remove the request, make the marker of its ID, and read `withdraw`. The guard is the core's write lock: held
+//! make the marker of its ID, remove the request, and read `withdraw`. The guard is the core's write lock: held
 //! through the wait, it would keep a person's Pause, Cancel or Postpone from being saved for that long.
 use super::{
-    MAX_REQUEST_AGE, NotStarted, Outcome, PROOF_LASTS, Refusal, SEND_TIMEOUT, SendAnswer,
+    MAX_REQUEST_AGE, NotStarted, Outcome, Refusal, SEND_TIMEOUT, SendAnswer,
     document::{Identity, RecordClaim, Request, payload_problem, valid_time},
     name,
     worker::Created,
@@ -144,8 +144,7 @@ pub fn publish_failed(writing_began: bool) -> Outcome {
     }
 }
 
-/// The wait has ended without an answer (`relay.request_send`). The watcher tried to remove its request, and after
-/// that tried to make the marker of its ID in the claims folder, the same file the relay makes (`name::document_file`
+/// The wait has ended without an answer (`relay.request_send`). The watcher first tried to make the marker of its ID in the claims folder, the same file the relay makes (`name::document_file`
 /// without its ending).
 ///
 /// `marker` is what making the marker came to, and it alone decides. Either version of the relay makes the same file
@@ -157,16 +156,21 @@ pub fn publish_failed(writing_began: bool) -> Outcome {
 /// deletion of one file both succeed (34 of 600 measured races), and a second copy of a request already taken could
 /// stand in the drop (a restored backup, a synchronised folder). Nor does a file that was gone prove a send: a relay
 /// can end between its rename and its marker, and a virus scanner can take the file.
-///
-/// It proves that only while a relay's own marker would still be there: markers are removed after an hour
-/// (`name::FileKind::kept_for`), and a watcher that wakes from sleep later than that finds none. `created_at` is the
-/// request's, and `marked_at` the time read after the marker was made. Half that hour is the limit, so that a clock
-/// put right in between does not matter.
 pub fn withdraw(_removed: bool, marker: Created, created_at: f64, marked_at: f64) -> Outcome {
-    let still_kept = (0.0..=PROOF_LASTS).contains(&(marked_at - created_at));
-    if marker == Created::Made && still_kept {
+    let elapsed = marked_at - created_at;
+    if marker == Created::Made && elapsed.is_finite() && elapsed >= 0.0 {
         Outcome::Withdrawn
     } else {
         Outcome::Unanswered
+    }
+}
+
+/// The legacy drop lets a Python relay take the request and later erase its own
+/// claim. Neither a fresh marker nor a second copy's refusal then rules out a send.
+pub fn confirmed(end: Outcome, durable: bool) -> Outcome {
+    if !durable && end.meaning() == super::Meaning::NotStarted {
+        Outcome::Unanswered
+    } else {
+        end
     }
 }

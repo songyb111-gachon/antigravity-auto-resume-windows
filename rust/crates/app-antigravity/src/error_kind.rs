@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn permission_precedes_capacity() {
         let cases: Value =
-            serde_json::from_str(include_str!("../tests/golden/delta.json")).unwrap();
+            serde_json::from_str(include_str!("../tests/golden/models.json")).unwrap();
         for c in cases["kinds"].as_array().unwrap() {
             let (category, reason) = kind(c[0].as_u64(), c[1].as_str(), &serde_json::Map::new());
             assert_eq!(category.as_str(), c[2]);

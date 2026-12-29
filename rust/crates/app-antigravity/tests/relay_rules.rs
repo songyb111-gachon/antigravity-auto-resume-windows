@@ -1,6 +1,6 @@
 //! The relay protocol's own rules, and the attempt files of the published version (`golden/export2_relay.py`).
 use app_antigravity::relay::{
-    MAX_RECORD, MAX_TEXT, Meaning, NotStarted, Outcome, PROOF_LASTS, Refusal, SendAnswer,
+    MAX_RECORD, MAX_TEXT, Meaning, NotStarted, Outcome, Refusal, SendAnswer,
     document::{
         BeatFile, Identity, RESULT_FORMAT, RecordClaim, RelayStatus, Request, beat_document,
         may_beat, relay_status,
@@ -97,7 +97,7 @@ fn differs_times_a_float_cannot_hold() {
 fn differs_withdrawal_needs_the_marker() {
     let end = |removed, marker, after| watcher::withdraw(removed, marker, 1000.0, 1000.0 + after);
     // The ordinary case stays: nobody took it, and the wait was its 50 seconds, or some minutes with a short sleep.
-    for after in [0.0, 50.0, 600.0, PROOF_LASTS] {
+    for after in [0.0, 50.0, 600.0, 7200.0, 432000.0] {
         assert_eq!(end(true, Created::Made, after), Outcome::Withdrawn);
         // The file was gone: no relay had made the marker, so none starts a child any more.
         assert_eq!(end(false, Created::Made, after), Outcome::Withdrawn);
@@ -107,17 +107,14 @@ fn differs_withdrawal_needs_the_marker() {
             assert_eq!(end(removed, marker, 50.0), Outcome::Unanswered);
         }
     }
-    // An hour later a relay's own marker would be gone, so the watcher's says nothing. Nor does a clock set back.
-    for after in [PROOF_LASTS + 1.0, 4000.0, -1.0, f64::NAN] {
+    for after in [-1.0, f64::NAN] {
         assert_eq!(end(true, Created::Made, after), Outcome::Unanswered);
         assert_eq!(end(false, Created::Made, after), Outcome::Unanswered);
     }
 }
 
-/// "Nothing was sent" is believed from an answer of the ordinary time, and not from one given when the marker of an
-/// earlier copy may be gone. An answer that it was sent is believed whenever it comes.
 #[test]
-fn differs_a_late_refusal_proves_nothing() {
+fn a_late_refusal_still_proves_no_send() {
     let request = draft(&message(100), Some(RUN))
         .expect("a draft")
         .publish(Some(true), 1000.0, 50.0)
@@ -129,13 +126,9 @@ fn differs_a_late_refusal_proves_nothing() {
             .read_answer(row.to_string().as_bytes())
             .map(Outcome::meaning)
     };
-    for after in [0.0, 31.0, 900.0, PROOF_LASTS] {
+    for after in [0.0, 31.0, 900.0, 7200.0, 432000.0] {
         assert_eq!(read("expired", after), Some(Meaning::NotStarted));
         assert_eq!(read("refused:consent", after), Some(Meaning::NotStarted));
-    }
-    for after in [PROOF_LASTS + 1.0, 4000.0] {
-        assert_eq!(read("expired", after), Some(Meaning::Unclear));
-        assert_eq!(read("refused:consent", after), Some(Meaning::Unclear));
         assert_eq!(read("sent", after), Some(Meaning::Accepted));
     }
 }
@@ -186,7 +179,7 @@ fn files_are_known_by_name_and_kept_for_their_time() {
     for (folder, file, kind, kept) in [
         (Folder::Requests, request.as_str(), FileKind::Request, None),
         (Folder::Results, &request, FileKind::Result, Some(86400.0)),
-        (Folder::Claims, ID, FileKind::Marker, Some(3600.0)),
+        (Folder::Claims, ID, FileKind::Marker, None),
         (Folder::Claims, &part, FileKind::Taken, Some(30.0)),
     ] {
         assert_eq!(name::file_kind(folder, file), Some(kind), "{file}");
@@ -295,10 +288,12 @@ fn an_attempt_file_of_the_published_version_stops_the_send() {
     let mark = "[antigravity-auto-resume:c3c3c3c3c3c3c3c3]";
     let home = "a1".repeat(32);
     let mut stopped = 0;
+    let mut outside_clock = 0;
     for c in left.iter().filter(|c| c["key"] == key.as_str()) {
         let at: f64 = text(&c["spelled"]).parse().expect("a number");
         if !(1.0..9e15).contains(&at) {
-            continue; // no clock gives it, and a request with it is refused before this
+            outside_clock += 1; // The name itself was checked by golden_attempt_file.
+            continue;
         }
         let claims = [text(&c["file"]).to_owned()];
         for record in [false, true] {
@@ -350,6 +345,6 @@ fn an_attempt_file_of_the_published_version_stops_the_send() {
             stopped += 1;
         }
     }
-    println!("old attempt files that stop a send: {stopped}");
+    println!("old attempt files that stop a send: {stopped}, outside clock range: {outside_clock}");
     assert!(stopped >= 200);
 }

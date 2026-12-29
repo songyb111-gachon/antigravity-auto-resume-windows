@@ -1,4 +1,5 @@
 //! Whether a route may be offered, against the published Python (`golden/export2_readiness.py`).
+mod fixtures;
 use app_antigravity::{
     cli::{Loaded, gate},
     errors::Pool,
@@ -17,7 +18,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 fn cases(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).expect("fixtures")
+    serde_json::from_value(crate::fixtures::read(text)).expect("fixtures")
 }
 fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
@@ -92,11 +93,12 @@ fn golden_versions_and_verdicts() {
 #[test]
 fn golden_engine_gate_and_loaded() {
     for c in cases(include_str!("golden/ready_engine.json")) {
-        if c["state"] == "on" && c["identity"] == false {
-            assert_eq!(c["gate"], "unknown"); // here a relay that is on always has an identity
-            continue;
-        }
-        let relay = relay(text(&c["state"]));
+        // A heartbeat without its identity cannot establish a running relay.
+        let relay = if c["state"] == "on" && c["identity"] == false {
+            RelayStatus::Stale
+        } else {
+            relay(text(&c["state"]))
+        };
         let ours = client_ready(
             Client::Desktop {
                 home_found: c["home"] == true,

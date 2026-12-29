@@ -1,3 +1,4 @@
+mod fixtures;
 use app_antigravity::steps::{
     is_idle_status, names_user_step, step_times, stop_refusal, summary_facts,
 };
@@ -6,7 +7,8 @@ use serde_json::{Value, json};
 #[test]
 fn golden_steps() {
     let cases: Vec<Value> =
-        serde_json::from_str(include_str!("golden/steps.json")).expect("fixtures");
+        serde_json::from_value(fixtures::read(include_str!("golden/steps.json"))["rows"].take())
+            .unwrap();
     for c in cases {
         let blob: Vec<u8> = serde_json::from_value(c["blob"].clone()).expect("bytes");
         let s = summary_facts(c["kind"].as_str().expect("kind"), Some(&blob));
@@ -58,8 +60,7 @@ fn differs_missing_stop_time_is_unknown() {
 
 #[test]
 fn visibility_and_step_end_in_012() {
-    let cases: serde_json::Value =
-        serde_json::from_str(include_str!("golden/steps_delta.json")).unwrap();
+    let cases: serde_json::Value = fixtures::read(include_str!("golden/steps.json"));
     for c in cases["visibility"].as_array().unwrap() {
         let raw: Vec<u8> = serde_json::from_value(c[0].clone()).unwrap();
         let facts = app_antigravity::steps::summary_facts("blob", Some(&raw));

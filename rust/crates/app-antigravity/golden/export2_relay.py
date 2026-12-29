@@ -14,7 +14,7 @@ from antigravity_auto_resume.antigravity import paths, relay, source, transport
 from antigravity_auto_resume.domain import ids, public
 from antigravity_auto_resume_advanced.engine import cli_sessions
 
-OUT = Path(__file__).resolve().parents[1] / "tests" / "golden"
+from compact import OUT, save
 REFERENCE = Path(antigravity_auto_resume.__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(
     "run_relay", REFERENCE / "antigravity-plugin" / "sidecars" / "relay" / "run_relay.py")
@@ -27,11 +27,6 @@ HOME, OTHER = "a1" * 32, "b2" * 32
 KEY = "c3" * 32
 MARK = ids.short_marker(KEY)
 PID, STARTED, NOW = 4242, 900.25, 1000.5
-
-
-def save(name, cases):
-    (OUT / (name + ".json")).write_text(json.dumps(cases, ensure_ascii=True) + "\n", encoding="utf-8")
-    print(name, len(cases))
 
 
 def parsed(text):
@@ -235,7 +230,7 @@ def send_cases():
     """relay.request_send whole, with its files, its clock and its answer given here."""
     rng = random.Random(4405)
     cases = []
-    for _ in range(900):
+    for index in range(902):
         text = rng.choice(["Go on. " + MARK] * 40 + [t for t in REQUEST_CHOICES["text"][1:] if not isinstance(t, str) or len(t) < 4096]
                           + ["-" + MARK, "a\0" + MARK, MARK + "x" * 4096])
         conversation = rng.choice([UUID] * 80 + REQUEST_CHOICES["conversation_id"][1:])
@@ -249,6 +244,11 @@ def send_cases():
         answer = rng.choice([None, 1, 1, 1])
         answer = None if answer is None else mutate(rng, good, ANSWER_CHOICES, rng.choice((0, 0, 1, 1, 2)))
         removed = rng.randrange(3) > 0
+        model = None
+        if index >= 900:
+            model = "claude-sample" if index == 900 else "-bad"
+            conversation, identity, text = UUID, [PID, STARTED], "Go on. " + MARK
+            permitted, fault, timeout, claim, answer = True, None, 50, None, good
         written, clock = [], [0.0]
 
         @contextlib.contextmanager
@@ -281,8 +281,8 @@ def send_cases():
               mock.patch.object(relay, "relay_root", lambda *_a: Entry()), mock.patch.object(relay, "relay_directory", lambda p, **_k: p),
               mock.patch.object(relay, "atomic_json", write), mock.patch.object(relay, "read_json", lambda _p: answer or {})):
             outcome = relay.request_send(conversation, text, timeout=timeout, launch_guard=guard(), app_identity=identity,
-                                         target_home=1, record_claim=claim)
-        cases.append(dict(text=text, conversation=conversation, identity=identity, permitted="one" if type(permitted) is int else permitted,
+                                         target_home=1, record_claim=claim, model=model)
+        cases.append(dict(**({"model": model} if model else {}), text=text, conversation=conversation, identity=identity, permitted="one" if type(permitted) is int else permitted,
                           fault=fault, timeout=timeout, claim=claim, answer=answer, removed=removed, now=NOW, outcome=outcome,
                           request=written[0] if written else None))
     save("relay_send", cases)
@@ -292,7 +292,7 @@ def worker_cases():
     """run_relay.Relay._send whole. The store, the source, the marker files and the child are stand-ins."""
     rng = random.Random(4406)
     cases = []
-    for _ in range(1200):
+    for index in range(1202):
         odd = lambda good, *bad: good if rng.randrange(14) else rng.choice(bad)
         claim = rng.choice([None, {"record_id": KEY, "claimed_at": odd(NOW - 5, NOW - 2, 990)}])
         request = dict(good_request(), text=odd("Go on. " + MARK, "no marker", MARK + ids.short_marker(OTHER), "x " + ids.short_marker(OTHER)))
@@ -305,6 +305,13 @@ def worker_cases():
                      bound=odd(True, False), still_bound=odd(True, False), attempted=odd(False, True), marker=odd("made", "exists", "failed"),
                      stopping=odd(False, True), alive=odd(True, False), enabled=odd(True, False), launch=odd(True, False),
                      code=rng.choice([0, 0, 0, 1, -7, None]), guard_kept=odd(True, False), second=odd(None, "expired", "refused:relay_changed"))
+        if index >= 1200:
+            request = dict(good_request(), model="claude-sample" if index == 1200 else "-bad")
+            rows = [dict(marker=MARK, home_key="d4" * 32, state="submitting", legacy=False,
+                         interruption_id=KEY, submitted_at=NOW - 5)]
+            facts.update(command=True, permitted=True, unchanged=True, same_stop=True, attempted=False,
+                         marker="made", stopping=False, alive=True, enabled=True, launch=True,
+                         code=0, guard_kept=True, second=None, reserved_model="claude-sample")
         started = []
 
         class Child:
@@ -372,7 +379,7 @@ def worker_cases():
 
         protocol = SimpleNamespace(
             paths=SimpleNamespace(resolve_home=lambda: 1, record_home_key=lambda _h: "d4" * 32), _home_key=lambda _h: HOME,
-            config=SimpleNamespace(Paths=lambda _p: SimpleNamespace(state_dir=Truthy())), SEND_TIMEOUT=20)
+            valid_model_id=relay.valid_model_id, config=SimpleNamespace(Paths=lambda _p: SimpleNamespace(state_dir=Truthy())), SEND_TIMEOUT=20)
         own = SimpleNamespace(protocol=protocol, root=SimpleNamespace(parent=None), command=("x",) if facts["command"] else (),
                               stop=SimpleNamespace(is_set=lambda: facts["stopping"]), app_alive=lambda: facts["alive"],
                               _plugin_enabled=lambda: facts["enabled"], _request_problem=lambda *_a: facts["second"],
