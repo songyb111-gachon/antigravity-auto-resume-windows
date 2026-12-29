@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+antigravity-cli = { path = "../antigravity-cli" }
+app-contract.workspace = true
 app-antigravity.workspace = true
 antigravity-io.workspace = true
 serde_json.workspace = true

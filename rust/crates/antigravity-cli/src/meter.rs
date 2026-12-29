@@ -17,6 +17,14 @@ struct Limits {
 }
 
 fn scan_store(home: &Home, is_cli: bool, pool: Pool, out: &mut Vec<Limit>) -> bool {
+    let mut found = Vec::new();
+    let unread = inspect_limits(home, is_cli, &mut found);
+    out.extend(found.into_iter().filter(|l| l.pool == pool));
+    unread
+}
+
+/// Both pools share the same bounded walk when no live reading will be taken.
+pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
     if !db_safe(&home.root().join("conversation_summaries.db")) {
         return true;
     }
@@ -49,7 +57,7 @@ fn scan_store(home: &Home, is_cli: bool, pool: Pool, out: &mut Vec<Limit>) -> bo
             continue;
         }
         match Steps::open(home, &s.id).and_then(|db| db.limits()) {
-            Ok(found) => out.extend(found.into_iter().filter(|l| l.pool == pool)),
+            Ok(found) => out.extend(found),
             Err(Fault::NotFound) => {}
             Err(_) => unread = true,
         }

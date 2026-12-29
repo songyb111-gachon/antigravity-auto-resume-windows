@@ -18,4 +18,16 @@ Antigravity Auto Resume moves from Python to Rust here. The program people run i
 
 `fixtures/published` holds fixtures from published releases for comparisons across versions.
 
+### Read-only inspection
+
+```
+antigravity-look --desktop DIR --now UNIX_SECONDS [--cli DIR] [--product DIR] [--plugins DIR] [--programs DIR]
+```
+
+Pass the two stores directly. The product directory contains `relay` and `config`, the plugins directory contains the plugin folder, and the programs argument stands for LOCALAPPDATA. Omitted directories are never discovered. Without the product folder the relay says `not asked`. Only a plain workspace inside its store can supply a Git HEAD. A workspace path or a plugin binding cannot authorize a read elsewhere.
+
+The single JSON document contains counts and fixed words. `counts.running` and `counts.queued` describe rows and steps since the start of the supported history range (2000). `activity` applies the watcher's additional checks. A null count means the reader lacks evidence, including process or lock observations. `open` reports the backend's loaded state. `ready` refers only to quota. Both stores spend the same pools. No live quota or CLI version is requested. A conflicting reset can overlap another count.
+
+The Python reference is `crates/antigravity-look/golden/look_python.py` with the same arguments and both source trees on PYTHONPATH. Run `cargo test --offline -j 3 -p antigravity-look` for comparisons excluding `took` (milliseconds). Only the live WAL case allows shared-memory reader marks to change.
+
 Tests, from this folder: `cargo test --offline`, and the long ones with `-- --ignored`. No test opens a real installation or a real conversation: they build their own files under `target/scratch`.

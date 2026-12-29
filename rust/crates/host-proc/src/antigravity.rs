@@ -9,8 +9,8 @@ const GOOGLE: &str = "Google LLC";
 const DESKTOP: &str = "Antigravity.exe";
 
 /// Inspect only the caller's candidate, without enumerating running desktops.
-pub fn installed_version(path:&Path)->Option<String>{
-    let _held=Trust::default().verify(path,DESKTOP,GOOGLE)??;
+pub fn installed_version(path: &Path) -> Option<String> {
+    let _held = Trust::default().verify(path, DESKTOP, GOOGLE)??;
     super::win::file_version(path)
 }
 
