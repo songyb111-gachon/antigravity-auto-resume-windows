@@ -56,7 +56,9 @@ impl QuotaReason {
 /// A missing command, a read in flight or a nonzero exit may pass on its own.
 pub fn usage_reason(reason: Option<&str>) -> &'static str {
     match reason {
-        Some("agy_output_unreadable" | "pool_absent" | "no_binding_bucket") => "usage_probe_broken_answer",
+        Some("agy_output_unreadable" | "pool_absent" | "no_binding_bucket") => {
+            "usage_probe_broken_answer"
+        }
         Some("agy_timeout") => "usage_probe_broken_start",
         _ => "usage_unknown",
     }

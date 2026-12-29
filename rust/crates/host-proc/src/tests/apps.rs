@@ -11,7 +11,7 @@ fn version_block() {
     let mut block = [0u8; 52];
     block[..4].copy_from_slice(&0xFEEF04BDu32.to_le_bytes());
     assert_eq!(win::fixed_version(&block), None);
-    block[8..16].copy_from_slice(&[2,0,1,0,0,0,3,0]);
+    block[8..16].copy_from_slice(&[2, 0, 1, 0, 0, 0, 3, 0]);
     assert_eq!(win::fixed_version(&block).as_deref(), Some("1.2.3"));
     block[12] = 4;
     assert_eq!(win::fixed_version(&block).as_deref(), Some("1.2.3.4"));
@@ -25,21 +25,23 @@ fn version_held() {
     let h = Home::new();
     let path = h.0.join("Programs/Antigravity/Antigravity.exe");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let notepad = Path::new(r"C:\Windows\System32\notepad.exe");
-    let version = win::file_version(notepad).unwrap();
-    assert!(matches!(version.split('.').count(),3|4));
+    let notepad =
+        PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\notepad.exe");
+    let version = win::file_version(&notepad).unwrap();
+    assert!(matches!(version.split('.').count(), 3 | 4));
     fs::copy(notepad, &path).unwrap();
     // Windows can report a different major version for the System32 path.
     // Compare the held reading with the version at the same fixture path.
     let version = win::file_version(&path).unwrap();
-    let choice = discover_held(&selected(&[]), &trusted(), &h.0);
+    let choice = discover_held(&Snapshot(HashMap::new()), &trusted(), &h.0);
     assert_eq!(choice.installation(), &Installation::Default(path.clone()));
-    assert!(fs::rename(&path,h.0.join("other.exe")).is_err());
-    assert_eq!(choice.file_version(),Some(version));
+    assert!(fs::rename(&path, h.0.join("other.exe")).is_err());
+    assert_eq!(choice.file_version(), Some(version));
     drop(choice);
-    fs::write(&path, b"no version resource").unwrap();
-    let empty = discover_held(&selected(&[]), &trusted(), &h.0);
-    assert_eq!(empty.file_version(),None);
+    fs::write(&path, helper()).unwrap();
+    let empty = discover_held(&Snapshot(HashMap::new()), &trusted(), &h.0);
+    assert_eq!(empty.installation(), &Installation::Default(path));
+    assert_eq!(empty.file_version(), None);
 }
 
 #[test]

@@ -29,20 +29,27 @@ pub struct Choice {
 }
 impl Choice {
     fn missing(installation: Installation) -> Self {
-        Self {installation, held: None}
+        Self {
+            installation,
+            held: None,
+        }
     }
-    pub fn installation(&self) -> &Installation {&self.installation}
+    pub fn installation(&self) -> &Installation {
+        &self.installation
+    }
     pub fn file_version(&self) -> Option<String> {
         let _held = self.held.as_ref()?;
         match &self.installation {
-            Installation::Default(path) | Installation::Running(path) => super::win::file_version(path),
+            Installation::Default(path) | Installation::Running(path) => {
+                super::win::file_version(path)
+            }
             _ => None,
         }
     }
 }
 
 pub fn discover_held(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -> Choice {
-    let mut found: Option<(PathBuf,Held)> = None;
+    let mut found: Option<(PathBuf, Held)> = None;
     let mut unknown = false;
     for (i, row) in snapshot.0.values().filter(|row| row.desktop).enumerate() {
         if i >= 128 {
@@ -58,10 +65,10 @@ pub fn discover_held(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -
         };
         match trust.verify(&path, DESKTOP, GOOGLE) {
             Some(Some(held)) if held.predates(row.id) && process.live() => {
-                if found.as_ref().is_some_and(|(first,_)| !same(first, &path)) {
+                if found.as_ref().is_some_and(|(first, _)| !same(first, &path)) {
                     return Choice::missing(Installation::Ambiguous);
                 }
-                found = Some((path,held));
+                found = Some((path, held));
             }
             Some(None) => {}
             _ => unknown = true,
@@ -70,15 +77,21 @@ pub fn discover_held(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -
     if unknown {
         return Choice::missing(Installation::Unknown);
     }
-    if let Some((path,held)) = found {
-        return Choice {installation: Installation::Running(path), held: Some(held)};
+    if let Some((path, held)) = found {
+        return Choice {
+            installation: Installation::Running(path),
+            held: Some(held),
+        };
     }
     let path = local_appdata
         .join("Programs")
         .join("Antigravity")
         .join(DESKTOP);
     match trust.verify(&path, DESKTOP, GOOGLE) {
-        Some(Some(held)) => Choice {installation: Installation::Default(path), held: Some(held)},
+        Some(Some(held)) => Choice {
+            installation: Installation::Default(path),
+            held: Some(held),
+        },
         _ => Choice::missing(Installation::Unknown),
     }
 }

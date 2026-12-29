@@ -5,8 +5,8 @@ pub(super) mod refresh;
 mod verdict;
 pub use data::*;
 pub use refresh::*;
-pub use verdict::*;
 use serde_json::Value;
+pub use verdict::*;
 
 /// What the compatibility data in force says of a version (`CompatState`, and `GATE_WORDS` for the gate).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +54,6 @@ impl Verdict {
         ]
         .into_iter()
         .find(|v| word.as_str() == Some(v.as_str()))
-
     }
 }
 /// Whether a version is spelled as the app's own file version is: three numbers, or four with the last not zero, of
@@ -78,7 +77,11 @@ pub fn verdict_for(version: Option<&str>, data: Option<&Value>) -> Verdict {
     };
     match data {
         None => Verdict::Compatible,
-        Some(data) => data.get("versions").and_then(|v| v.get(version))
-            .or_else(|| data.get("default")).and_then(Verdict::read).unwrap_or(Verdict::Unknown),
+        Some(data) => data
+            .get("versions")
+            .and_then(|v| v.get(version))
+            .or_else(|| data.get("default"))
+            .and_then(Verdict::read)
+            .unwrap_or(Verdict::Unknown),
     }
 }

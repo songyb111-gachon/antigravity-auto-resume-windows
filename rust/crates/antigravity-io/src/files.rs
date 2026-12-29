@@ -125,8 +125,11 @@ pub(crate) fn read_capped(path: &Path, limit: usize) -> Result<Vec<u8>, Fault> {
         return Err(Fault::TooLarge);
     }
     let mut out = Vec::new();
-    file.take((limit as u64).saturating_add(1)).read_to_end(&mut out)?;
-    if out.len() > limit {return Err(Fault::TooLarge);}
+    file.take((limit as u64).saturating_add(1))
+        .read_to_end(&mut out)?;
+    if out.len() > limit {
+        return Err(Fault::TooLarge);
+    }
     Ok(out)
 }
 
