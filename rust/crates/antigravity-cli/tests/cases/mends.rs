@@ -1,5 +1,5 @@
 use super::locks_and_activity::open_cli;
-use super::model_and_hours::{ProcHandle, assert_no_byte_written};
+use super::process_handle::{ProcHandle, assert_no_byte_written};
 use super::*;
 use antigravity_io::clock::Clock;
 use app_contract::error::{Coverage, Found};
@@ -22,7 +22,8 @@ impl DualClock {
     }
     fn advance(&self, seconds: f64) {
         let cur = f64::from_bits(self.wall.load(Ordering::Acquire));
-        self.wall.store((cur + seconds).to_bits(), Ordering::Release);
+        self.wall
+            .store((cur + seconds).to_bits(), Ordering::Release);
         self.steady_ms
             .fetch_add((seconds * 1000.0) as u64, Ordering::AcqRel);
     }
@@ -125,7 +126,10 @@ fn mend1_and_2_stop_prepared_and_repeat_unclear_write() {
         RunAnswer::Refused
     );
     // Repeat on a proved-refused preparation keeps Refused; 0 bytes reached stdin.
-    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Refused);
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Refused
+    );
     assert_no_byte_written(root, "stop_before_write");
 
     // Part B: stop() during write_once gives Unknown, and repeat on clone keeps Unknown (never Refused).
@@ -145,7 +149,10 @@ fn mend1_and_2_stop_prepared_and_repeat_unclear_write() {
     stopper.join().unwrap();
     assert_eq!(first, RunAnswer::Unknown);
     assert!(root2.join("received-byte").exists());
-    assert_eq!(cli2.write_once(prep2.clone(), wire2.as_bytes()), RunAnswer::Unknown);
+    assert_eq!(
+        cli2.write_once(prep2.clone(), wire2.as_bytes()),
+        RunAnswer::Unknown
+    );
     // Unknown Prepared passed to another Cli also returns Unknown (never Refused).
     assert_eq!(cli.write_once(prep2, wire2.as_bytes()), RunAnswer::Unknown);
 }
@@ -163,7 +170,10 @@ fn mend3_last_look_uses_latest_successful_reading() {
     fs::write(root.join("mode"), "empty").unwrap();
     let u = cli.usage(cli.scope(), &quota_key("gemini")).unwrap();
     assert!(u.live.holds(|l| !l.windows.is_empty()));
-    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Refused);
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Refused
+    );
     assert_no_byte_written(root, "later_reading_spent");
 
     // Part B: chosen-model send refused when a later Cli::usage shows Claude below requested room (5% < 15%).
@@ -231,7 +241,10 @@ fn mend4_slow_usage_does_not_eat_launch_clock() {
     let (occ, prepared) = prepare(&cli).expect("28s usage + 18s init must succeed");
     driver.join().unwrap();
     let (wire, msg) = body(&prepared);
-    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Accepted);
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Accepted
+    );
     wait_for(|| cli.proven(&occ, &marker()).holds(|yes| *yes));
     assert_eq!(fs::read_to_string(root.join("received")).unwrap(), msg);
 

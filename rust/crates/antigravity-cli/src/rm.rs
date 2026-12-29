@@ -120,7 +120,8 @@ pub(crate) fn is_held(path: &Path) -> Option<bool> {
     let mut count: u32 = 0;
     let mut reasons: u32 = 0;
     // SAFETY: passing null `affected` with `count == 0` queries the required buffer size.
-    let mut result = unsafe { RmGetList(session.0, &mut needed, &mut count, null_mut(), &mut reasons) };
+    let mut result =
+        unsafe { RmGetList(session.0, &mut needed, &mut count, null_mut(), &mut reasons) };
     if result == ERROR_SUCCESS {
         return Some(false);
     }

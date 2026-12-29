@@ -199,7 +199,9 @@ impl<'a> ModelLister<'a> {
         let Some(cached) = guard.cached.as_ref() else {
             return Err(ListingProblem::Unavailable);
         };
-        if !at.is_finite() || at < cached.taken_at - 1.0 || at - cached.taken_at > self.cache_seconds
+        if !at.is_finite()
+            || at < cached.taken_at - 1.0
+            || at - cached.taken_at > self.cache_seconds
         {
             return Err(ListingProblem::Stale);
         }
@@ -208,7 +210,11 @@ impl<'a> ModelLister<'a> {
 
     /// Return a fresh listing, asking `agy models` only when absent/stale and `refresh` is true.
     /// Two callers arriving together serialize so only one `agy models` process runs.
-    pub fn list_models(&self, now: Option<f64>, refresh: bool) -> Result<ModelList, ListingProblem> {
+    pub fn list_models(
+        &self,
+        now: Option<f64>,
+        refresh: bool,
+    ) -> Result<ModelList, ListingProblem> {
         let first_at = now.unwrap_or_else(|| self.clock.wall());
         let status = match self.fresh(Some(first_at)) {
             Ok(list) => return Ok(list),

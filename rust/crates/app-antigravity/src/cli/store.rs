@@ -154,9 +154,7 @@ pub fn is_open(conversation: &str, all: &[Member<'_>]) -> Option<bool> {
         let Some(id) = next else {
             return Some(false);
         };
-        let Some(member) = all.iter().find(|row| row.conversation == id) else {
-            return None;
-        };
+        let member = all.iter().find(|row| row.conversation == id)?;
         match member.lock {
             LockFile::Missing | LockFile::There { held: Some(false) } => {}
             LockFile::There { held: Some(true) } => return Some(true),

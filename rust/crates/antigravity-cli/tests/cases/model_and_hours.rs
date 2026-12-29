@@ -1,53 +1,11 @@
 use super::locks_and_activity::open_cli;
+use super::process_handle::{ProcHandle, assert_no_byte_written};
 use super::*;
 use antigravity_io::clock::Clock;
 use app_antigravity::cli::run::RunEnd;
 use app_contract::error::Found;
 use app_contract::model::{Choice, Look as ModelLook, Return, Selected, Target, When};
-use std::os::windows::io::RawHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
-
-const SYNCHRONIZE: u32 = 0x0010_0000;
-const WAIT_OBJECT_0: u32 = 0;
-const WAIT_TIMEOUT: u32 = 258;
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> RawHandle;
-    fn WaitForSingleObject(handle: RawHandle, ms: u32) -> u32;
-    fn CloseHandle(handle: RawHandle) -> i32;
-}
-
-pub(super) struct ProcHandle(RawHandle);
-impl ProcHandle {
-    pub(super) fn from_pid_file(path: &Path) -> Self {
-        let pid: u32 = fs::read_to_string(path).unwrap().trim().parse().unwrap();
-        let raw = unsafe { OpenProcess(SYNCHRONIZE, 0, pid) };
-        assert!(!raw.is_null(), "OpenProcess failed for pid {pid}");
-        Self(raw)
-    }
-    pub(super) fn assert_alive(&self) {
-        assert_eq!(unsafe { WaitForSingleObject(self.0, 0) }, WAIT_TIMEOUT);
-    }
-    pub(super) fn assert_exited(&self) {
-        assert_eq!(unsafe { WaitForSingleObject(self.0, 15_000) }, WAIT_OBJECT_0);
-    }
-}
-impl Drop for ProcHandle {
-    fn drop(&mut self) {
-        unsafe {
-            CloseHandle(self.0);
-        }
-    }
-}
-
-pub(super) fn assert_no_byte_written(root: &Path, label: &str) {
-    assert!(!root.join("received").exists(), "{label}: received exists");
-    assert!(
-        !root.join("received-byte").exists(),
-        "{label}: received-byte exists"
-    );
-}
 
 struct StepClock(AtomicU64);
 impl StepClock {
@@ -208,7 +166,10 @@ fn send_with_chosen_model_switches_pool_and_keeps_stop_bound() {
         1,
         &[
             (EVENING - 900.0, None),
-            (EVENING, Some(app::Error::Limit(app::GEMINI, EVENING + 10800.0))),
+            (
+                EVENING,
+                Some(app::Error::Limit(app::GEMINI, EVENING + 10800.0)),
+            ),
         ],
     );
     talk.over = json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
@@ -288,7 +249,11 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         let req = prep_req(&check, &occ, &cli_route, &proof, NOW);
         assert!(cli.prepare_model(&req, &selected).is_err(), "{mode}");
         // Only the wrong-init mode gets past quota and launches agy before refusing its init line.
-        assert_eq!(root.join("starts").exists(), mode == "claude-ready-wrong-init", "{mode}");
+        assert_eq!(
+            root.join("starts").exists(),
+            mode == "claude-ready-wrong-init",
+            "{mode}"
+        );
         assert_no_byte_written(root, mode);
     }
 
@@ -355,7 +320,10 @@ fn send_with_chosen_model_refusals_write_no_byte() {
         json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
     write_cli_talk(&a, &cli_home, &newer_claude);
     let (wire, _) = body(&prepared);
-    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Refused);
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Refused
+    );
     assert_no_byte_written(root, "newer_claude_stop_last_look");
 
     // Also test stale reading (> 300 s) at write_once -> last look refuses, 0 bytes written.
@@ -431,21 +399,32 @@ fn hours_ceiling_run_facts_stop_and_drop() {
     let root = &a.scene.root;
     let p = fake(root);
     for bad in [-1, 0, 13] {
-        assert!(Cli::open(&p, &CLOCK, &|_| true).unwrap().with_hours(bad).is_err());
+        assert!(
+            Cli::open(&p, &CLOCK, &|_| true)
+                .unwrap()
+                .with_hours(bad)
+                .is_err()
+        );
     }
     let cli = open_cli(&p, &CLOCK, &|_| true).with_hours(4).unwrap();
     assert_eq!(cli.hours(), 4);
     assert!(cli.run().is_none());
     let (occ, prepared) = prepare(&cli).unwrap();
     let wire = body(&prepared).0;
-    assert_eq!(cli.write_once(prepared, wire.as_bytes()), RunAnswer::Accepted);
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Accepted
+    );
     wait_for(|| cli.run().is_some_and(|f| f.end.is_some()));
     let facts = cli.run().unwrap();
     assert_eq!(facts.run, *occ.failed());
     assert_eq!(facts.started_at, time(NOW));
     assert_eq!(facts.ends_by, time(NOW + 4.0 * 3600.0));
     assert_eq!(facts.end, Some(RunEnd::Completed));
-    assert_eq!(fs::read_to_string(root.join("print-timeout")).unwrap(), "4h");
+    assert_eq!(
+        fs::read_to_string(root.join("print-timeout")).unwrap(),
+        "4h"
+    );
 
     // 2. Non-zero exit -> RunEnd::Failed.
     let a_fail = setup("fail-exit", false);
@@ -453,7 +432,10 @@ fn hours_ceiling_run_facts_stop_and_drop() {
     let cli_fail = open_cli(&p_fail, &CLOCK, &|_| true);
     let (_, prep_fail) = prepare(&cli_fail).unwrap();
     let wire_fail = body(&prep_fail).0;
-    assert_eq!(cli_fail.write_once(prep_fail, wire_fail.as_bytes()), RunAnswer::Accepted);
+    assert_eq!(
+        cli_fail.write_once(prep_fail, wire_fail.as_bytes()),
+        RunAnswer::Accepted
+    );
     wait_for(|| cli_fail.run().is_some_and(|f| f.end.is_some()));
     assert_eq!(cli_fail.run().unwrap().end, Some(RunEnd::Failed));
 
@@ -461,7 +443,9 @@ fn hours_ceiling_run_facts_stop_and_drop() {
     let a_cap = setup("hold-run-tree", false);
     let p_cap = fake(&a_cap.scene.root);
     let clock_cap = StepClock::new(NOW);
-    let cli_cap = open_cli(&p_cap, &clock_cap, &|_| true).with_hours(2).unwrap();
+    let cli_cap = open_cli(&p_cap, &clock_cap, &|_| true)
+        .with_hours(2)
+        .unwrap();
     let (occ_cap, child_cap, grand_cap) = start_tree(&a_cap.scene.root, &cli_cap);
     assert!(cli_cap.has_live_run());
     let live_facts = cli_cap.run().unwrap();

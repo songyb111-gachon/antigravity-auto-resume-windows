@@ -383,8 +383,14 @@ fn model_lister_caches_backs_off_and_deduplicates_concurrent_callers() {
     // First refresh fetches once and caches for 600 s.
     let list = lister.list_models(None, true).unwrap();
     assert_eq!(list.taken_at, 10_000.0);
-    assert_eq!(list.models.get("claude-sample").map(String::as_str), Some("Claude Sample"));
-    assert_eq!(list.models.get("gemini-4-hydrogen-low").map(String::as_str), Some("Gemini 4 Low"));
+    assert_eq!(
+        list.models.get("claude-sample").map(String::as_str),
+        Some("Claude Sample")
+    );
+    assert_eq!(
+        list.models.get("gemini-4-hydrogen-low").map(String::as_str),
+        Some("Gemini 4 Low")
+    );
     assert!(!list.models.contains_key("other-model"));
     assert_eq!(lister.name("claude-sample"), "Claude Sample");
     assert_eq!(lister.name("unlisted"), "unlisted");

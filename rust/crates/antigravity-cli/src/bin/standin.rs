@@ -54,7 +54,11 @@ fn play() -> Option<()> {
         return Some(());
     }
     if args == ["descendant-hold"] {
-        fs::write(root.join("descendant-started"), std::process::id().to_string()).ok()?;
+        fs::write(
+            root.join("descendant-started"),
+            std::process::id().to_string(),
+        )
+        .ok()?;
         for _ in 0..3000 {
             if root.join("run-release").exists() {
                 break;
@@ -310,7 +314,7 @@ fn play() -> Option<()> {
         return None;
     }
     // Mark the very first byte received on stdin before waiting for a full JSON line.
-    fs::write(root.join("received-byte"), &first).ok()?;
+    fs::write(root.join("received-byte"), first).ok()?;
     let mut raw = vec![first[0]];
     io::stdin().read_to_end(&mut raw).ok()?;
     let line = String::from_utf8(raw).ok()?;

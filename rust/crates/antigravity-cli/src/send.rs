@@ -49,9 +49,7 @@ impl Cli<'_> {
         selected: &app_contract::model::Selected,
     ) -> Read<Prepared> {
         let chosen = check_selected(r, selected)?;
-        let (prepared, p) = self
-            .begin(r, Some(chosen))
-            .ok_or(no("cli_not_prepared"))?;
+        let (prepared, p) = self.begin(r, Some(chosen)).ok_or(no("cli_not_prepared"))?;
         *self.pending.try_borrow_mut().map_err(|_| no("busy"))? = Some(p);
         Ok(prepared)
     }
@@ -95,12 +93,15 @@ impl Cli<'_> {
             return None;
         };
         let current = &f.occurrence;
-        let require_reset =
-            chosen.is_none_or(|c| c.when == app_contract::model::When::DueReturn);
+        let require_reset = chosen.is_none_or(|c| c.when == app_contract::model::When::DueReturn);
         if current.anchor() != stop.anchor()
             || current.identity_at() != stop.identity_at()
-            || !current.initiated_by().holds(|a| stop.initiated_by().holds(|b| a == b))
-            || !current.stopped_at().holds(|a| stop.stopped_at().holds(|b| a == b))
+            || !current
+                .initiated_by()
+                .holds(|a| stop.initiated_by().holds(|b| a == b))
+            || !current
+                .stopped_at()
+                .holds(|a| stop.stopped_at().holds(|b| a == b))
             || (require_reset && !matches!(f.reset, Answer::Known(Reset::At(t)) if t <= now))
         {
             return None;
@@ -110,7 +111,10 @@ impl Cli<'_> {
             return None;
         }
         let (model, pool) = model(&pic, &stop.anchor())?;
-        if !f.blocked_pool.as_ref().holds(|p| p.as_str() == pool.as_str())
+        if !f
+            .blocked_pool
+            .as_ref()
+            .holds(|p| p.as_str() == pool.as_str())
             || errors::pool_for_model(Some(&model)) != pool
         {
             return None;
@@ -193,9 +197,7 @@ impl Cli<'_> {
         let marker = marker.as_str();
         let (target, pool, _) = self.target(stop, marker, chosen.as_ref())?;
         let at = self.now().ok()?;
-        if chosen.is_some()
-            && (stop.stopped_at().holds(|s| at < *s) || at < stop.identity_at())
-        {
+        if chosen.is_some() && (stop.stopped_at().holds(|s| at < *s) || at < stop.identity_at()) {
             return None;
         }
         // Take the live usage reading BEFORE starting the 45-second launch clock.
@@ -398,15 +400,15 @@ impl Cli<'_> {
         }
         let live = crate::run::LiveSlot::enter(self.runs.live_counter());
         let submitted = process::submit(&mut p.tree, writing.line(), p.until);
-        let stopped_during = p.stopped.load(Ordering::Acquire);
-        self.runs.clear_prepared(id);
-        if stopped_during {
+        if p.stopped.load(Ordering::Acquire) {
+            self.runs.clear_prepared(id);
             drop(p);
             live.leave();
             return self.remember(id, run::RunAnswer::Unknown);
         }
         let ok = match submitted {
             process::Submission::Empty => {
+                self.runs.clear_prepared(id);
                 live.leave();
                 let answer = if p.attempt.close(Empty::Pipe).is_ok() {
                     run::RunAnswer::NoRun
@@ -423,9 +425,11 @@ impl Cli<'_> {
             let run_id = p.stop.failed().clone();
             let tree = p.tree;
             let keep = (p.attempt, p._lock, p._settings);
+            // The follower takes the stop slot over: until then a stop still reaches the child through it.
             self.runs
-                .follow(run_id, started_at, ends_by, cap, live, tree, keep);
+                .follow(id, run_id, started_at, ends_by, cap, live, tree, keep);
         } else {
+            self.runs.clear_prepared(id);
             drop(p);
             live.leave();
         }

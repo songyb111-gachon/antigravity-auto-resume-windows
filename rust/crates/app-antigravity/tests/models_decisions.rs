@@ -3,9 +3,7 @@
 mod fixtures;
 use app_antigravity::{
     errors::{Category, Pool},
-    models::{
-        ReadingProblem, WaitingStop, direction_for_pool, earlier_reset_for, reading_problem,
-    },
+    models::{ReadingProblem, WaitingStop, direction_for_pool, earlier_reset_for, reading_problem},
     quota::{Bucket, Pools, QuotaReason, Reading, Window, parse_usage},
 };
 use serde_json::Value;
@@ -154,7 +152,10 @@ fn golden_model_decisions() {
             found_none += 1;
         }
     }
-    assert!(found_some >= 10 && found_none >= 100, "{found_some} {found_none}");
+    assert!(
+        found_some >= 10 && found_none >= 100,
+        "{found_some} {found_none}"
+    );
 }
 
 #[test]
@@ -165,15 +166,36 @@ fn non_finite_inputs_fail_closed() {
     ]}]}}});
     let pools = parse_usage(raw.to_string().as_bytes());
     assert_eq!(
-        reading_problem(Some(&pools), Some(1000.0), Some(900.0), Pool::ClaudeGpt, 10, f64::NAN),
+        reading_problem(
+            Some(&pools),
+            Some(1000.0),
+            Some(900.0),
+            Pool::ClaudeGpt,
+            10,
+            f64::NAN
+        ),
         Some(ReadingProblem::ReadingUnavailable)
     );
     assert_eq!(
-        reading_problem(Some(&pools), Some(f64::NAN), Some(900.0), Pool::ClaudeGpt, 10, 1000.0),
+        reading_problem(
+            Some(&pools),
+            Some(f64::NAN),
+            Some(900.0),
+            Pool::ClaudeGpt,
+            10,
+            1000.0
+        ),
         Some(ReadingProblem::ReadingUnavailable)
     );
     assert_eq!(
-        reading_problem(Some(&pools), Some(1000.0), Some(f64::INFINITY), Pool::ClaudeGpt, 10, 1000.0),
+        reading_problem(
+            Some(&pools),
+            Some(1000.0),
+            Some(f64::INFINITY),
+            Pool::ClaudeGpt,
+            10,
+            1000.0
+        ),
         Some(ReadingProblem::ReadingUnavailable)
     );
     let mut wordings = BTreeMap::new();

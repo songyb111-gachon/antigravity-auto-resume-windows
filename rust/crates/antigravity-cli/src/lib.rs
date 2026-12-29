@@ -48,6 +48,9 @@ fn no(why: &'static str) -> ReadFault {
     ReadFault::new(FaultKind::Undetermined, why)
 }
 
+/// Whether anybody holds a lock file open; `None` where that cannot be told.
+pub type LockProbe<'a> = dyn Fn(&Path) -> Option<bool> + 'a;
+
 pub struct Cli<'a> {
     program: &'a Program,
     clock: &'a dyn Clock,
@@ -60,7 +63,7 @@ pub struct Cli<'a> {
     /// Caller checks the signed-in account, reservation and consent again on every guard.
     guard: &'a dyn Fn(&Occurrence) -> bool,
     /// Optional lock-holder probe (`CliBackend(..., inventory=resource_users)`). `None` uses Restart Manager.
-    inventory: Option<&'a dyn Fn(&Path) -> Option<bool>>,
+    inventory: Option<&'a LockProbe<'a>>,
     pending: RefCell<Option<send::Pending>>,
     outcomes: RefCell<BTreeMap<u64, app_antigravity::cli::run::RunAnswer>>,
     runs: Arc<run::Tracker>,
@@ -96,7 +99,7 @@ fn present(path: &Path) -> store::HistoryFile {
 pub(crate) fn lock_with(
     home: &Home,
     id: &ConversationId,
-    inventory: Option<&dyn Fn(&Path) -> Option<bool>>,
+    inventory: Option<&LockProbe<'_>>,
 ) -> store::LockFile {
     use store::LockFile::*;
     let path = home.root().join(format!("presence/{id}.lock"));
@@ -165,7 +168,7 @@ impl<'a> Cli<'a> {
     }
     /// Override the presence-lock holder query (`CliBackend(..., inventory=resource_users)`).
     /// By default Restart Manager (`rm::is_held`) is queried without opening the file.
-    pub fn with_inventory(mut self, probe: &'a dyn Fn(&Path) -> Option<bool>) -> Self {
+    pub fn with_inventory(mut self, probe: &'a LockProbe<'a>) -> Self {
         self.inventory = Some(probe);
         self
     }

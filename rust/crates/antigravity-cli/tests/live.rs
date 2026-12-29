@@ -391,6 +391,9 @@ mod retry;
 #[path = "cases/locks_and_activity.rs"]
 mod locks_and_activity;
 
+#[path = "cases/process_handle.rs"]
+mod process_handle;
+
 #[path = "cases/model_and_hours.rs"]
 mod model_and_hours;
 

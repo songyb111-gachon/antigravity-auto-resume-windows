@@ -166,8 +166,11 @@ impl Tracker {
 
     /// Follow a started run until it exits, exceeds `cap`, or is stopped via `tend`/`stop`/`Drop`.
     /// `guard_resources` stays alive until the process has ended so `run.guard` is held throughout.
+    /// The stop slot of `id` is given up only once the run itself can be stopped, so no stop falls between the two.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn follow<R: Send + 'static>(
         &self,
+        id: u64,
         run: EventId,
         started_at: Time,
         ends_by: Time,
@@ -176,6 +179,8 @@ impl Tracker {
         mut tree: Tree,
         guard_resources: R,
     ) {
+        // Held to the end: a stop waits here and then finds the run.
+        let mut slot = self.prepared.lock().unwrap_or_else(|e| e.into_inner());
         let mut facts = RunFacts {
             run,
             started_at,
@@ -258,6 +263,9 @@ impl Tracker {
                 *self.facts.lock().unwrap_or_else(|e| e.into_inner()) = Some(facts);
             }
         }
+        if slot.as_ref().is_some_and(|p| p.id == id) {
+            *slot = None;
+        }
     }
 
     /// Evaluate the active run against `now` and `stop_requested` using `app_antigravity::cli::run::tend`.
@@ -324,6 +332,53 @@ mod tests {
     use app_contract::ids::ProductId;
     use std::process::{Command, Stdio};
 
+    fn waiting_child() -> Tree {
+        let mut cmd = Command::new("powershell");
+        cmd.args(["-NoProfile", "-Command", "Start-Sleep -Seconds 120"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        job::start(&mut cmd, false).expect("start job")
+    }
+    fn failed_turn() -> EventId {
+        EventId::read(
+            ProductId::Antigravity,
+            "0a1b2c3d-0001-4000-8000-000000000001",
+        )
+        .unwrap()
+    }
+
+    /// The message is out and the follower not there yet: a stop in between, and one right after, both end the run.
+    #[test]
+    fn a_stop_between_the_write_and_the_follower_ends_the_run() {
+        let start = Time::new(1_797_768_000.0).unwrap();
+        let ends = Time::new(1_797_771_600.0).unwrap();
+        for before in [true, false] {
+            let tracker = Tracker::new();
+            let tree = waiting_child();
+            tracker.arm_prepared(7);
+            tracker.attach_stopper(7, tree.stopper());
+            assert!(tracker.begin_submit(7));
+            let live = LiveSlot::enter(tracker.live_counter());
+            let hour = Duration::from_secs(3600);
+            if before {
+                tracker.stop(start.seconds());
+            }
+            tracker.follow(7, failed_turn(), start, ends, hour, live, tree, ());
+            assert!(tracker.prepared.lock().unwrap().is_none());
+            if !before {
+                let facts = tracker.stop(start.seconds()).unwrap();
+                assert_eq!(facts.end, Some(RunEnd::Interrupted));
+            }
+            let deadline = Instant::now() + Duration::from_secs(60);
+            while tracker.live_count() > 0 {
+                assert!(Instant::now() < deadline, "the run went on after a stop");
+                thread::sleep(Duration::from_millis(20));
+            }
+            assert!(tracker.tend(start.seconds(), false).unwrap().end.is_some());
+        }
+    }
+
     #[test]
     fn follower_caps_process_when_duration_expires() {
         let mut cmd = Command::new("powershell");
@@ -343,6 +398,7 @@ mod tests {
         let start = Time::new(1_797_768_000.0).unwrap();
         let ends = Time::new(1_797_771_600.0).unwrap();
         tracker.follow(
+            0,
             run.clone(),
             start,
             ends,
