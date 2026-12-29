@@ -40,6 +40,10 @@ Everyone below is a person outside the project who helped it, in the order they 
 - [@kano0222](https://github.com/kano0222) reported that a conversation an agent made was never recovered, and
   traced it to the exact rule in the code.
 
+## People who helped Codex Auto Resume
+
+- [@Earlier1](https://github.com/Earlier1) helped the app this one began from.
+
 ## A note on the AI contributors
 
 Tools, not people.
@@ -58,6 +62,10 @@ CONTRIBUTORS_KO = """# 기여자
 
 - [@cervinho](https://github.com/cervinho) 님은 종료 기능을 요청했습니다.
 - [@kano0222](https://github.com/kano0222) 님은 문제를 알렸습니다.
+
+## Codex Auto Resume을 도와주신 분들
+
+- [@Earlier1](https://github.com/Earlier1) 님은 이 앱의 바탕이 된 앱을 도와주셨습니다.
 
 ## AI 기여자에 대한 참고
 """
@@ -165,7 +173,7 @@ class FilingCreditTests(CreditCase):
         self.assertEqual(contributors.count(line), 1)
         # At the end of the list of people, before the next section.
         self.assertLess(contributors.index("[@kano0222]"), contributors.index(line))
-        self.assertLess(contributors.index(line), contributors.index("## A note on the AI contributors"))
+        self.assertLess(contributors.index(line), contributors.index("## People who helped Codex Auto Resume"))
         thanks = self.tip("README.md")
         self.assertIn(", [@kano0222](https://github.com/kano0222) and [@User7](https://github.com/User7) among them;",
                       thanks)
@@ -239,6 +247,21 @@ class FilingCreditTests(CreditCase):
         self.assertEqual(filer.credit_files(lambda name: twice_show.get(name), "user7", "2.39.0"), {})
         self.assertEqual(filer.credit_files({filer.CONTRIBUTORS: CONTRIBUTORS.encode(),
                                              "README.md": THANKS.encode()}.get, "KANO0222", VERSION), {})
+
+    def test_someone_who_helped_codex_auto_resume_alone_is_credited_here_too(self):
+        """The two lists are apart (the maintainer, 2026-12-30): a line in the other app's is no line in this one's."""
+        self.world.pr(7, credited(login="Earlier1"), login="Earlier1")
+        self.world.plan()
+        contributors = self.tip(filer.CONTRIBUTORS)
+        line = "- [@Earlier1](https://github.com/Earlier1) reported compatibility on Antigravity %s." % VERSION
+        self.assertEqual(contributors.count(line), 1)
+        self.assertLess(contributors.index(line), contributors.index("## People who helped Codex Auto Resume"))
+        if base.git_bash():
+            code, said = self.world.write()
+            self.assertEqual(code, 0, said)
+            dev = git(self.world.origin, "rev-parse", "refs/heads/dev")
+            for name, words in ((filer.CONTRIBUTORS, line), (filer.CONTRIBUTORS_KO, "- [@Earlier1](https://github.com/Earlier1) 님은 Antigravity")):
+                self.assertIn(words.encode("utf-8"), self.world.show(dev, name, self.world.origin))
 
     def test_a_bot_or_the_maintainer_is_never_credited(self):
         for login in ("songyb111-gachon", "SONGYB111-GACHON", "github-actions[bot]", "dependabot[bot]"):
@@ -322,13 +345,13 @@ class WriteStepCreditTests(CreditCase):
 
     def test_a_credit_for_another_login_is_refused(self):
         line = "- [@Mallory](https://github.com/Mallory) reported compatibility on Antigravity %s." % VERSION
-        self.tampered({filer.CONTRIBUTORS: CONTRIBUTORS.replace("## A note", line + "\n\n## A note").encode("utf-8")})
+        self.tampered({filer.CONTRIBUTORS: CONTRIBUTORS.replace("## People who helped Codex", line + "\n\n## People who helped Codex").encode("utf-8")})
         self.assertRefused("a credit is not")
 
     def test_a_credit_for_a_report_that_did_not_choose_it_is_refused(self):
         """The W7 review's C1: the report says nothing of credit (or says false), and the plan credits it anyway."""
         line = "- [@User7](https://github.com/User7) reported compatibility on Antigravity %s." % VERSION
-        contributors = CONTRIBUTORS.replace("\n\n## A note", "\n" + line + "\n\n## A note")
+        contributors = CONTRIBUTORS.replace("\n\n## People who helped Codex", "\n" + line + "\n\n## People who helped Codex")
         thanks = THANKS.replace("and [@kano0222](https://github.com/kano0222) among them;",
                                 ", [@kano0222](https://github.com/kano0222) and [@User7](https://github.com/User7) "
                                 "among them;").replace("[@cervinho](https://github.com/cervinho) ,",
@@ -398,14 +421,14 @@ class WriteStepCreditTests(CreditCase):
     def test_a_korean_contributors_line_for_someone_this_run_did_not_credit_is_refused(self):
         line = "- [@User8](https://github.com/User8) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         self.world.filed_by_hand(sample(login="User8", failed=True), reporter_id=508, number=8)
-        korean = CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + line + "\n\n## AI")
+        korean = CONTRIBUTORS_KO.replace("\n\n## Codex", "\n" + line + "\n\n## Codex")
         self.forged_dev({filer.CONTRIBUTORS_KO: korean.encode("utf-8")})
         self.assertDevRefused("dev's credit names no one this run credited")
 
     def test_a_credit_for_someone_listed_already_is_refused(self):
         """The W7 review's C3: kano0222 is listed; a report from Kano0222 chose credit, and the plan lists them again."""
         line = "- [@Kano0222](https://github.com/Kano0222) reported compatibility on Antigravity %s." % VERSION
-        contributors = CONTRIBUTORS.replace("\n\n## A note", "\n" + line + "\n\n## A note")
+        contributors = CONTRIBUTORS.replace("\n\n## People who helped Codex", "\n" + line + "\n\n## People who helped Codex")
         self.world.pr(7, credited(login="Kano0222"), login="Kano0222")
         self.world.plan()
         planned = self.world.chain()[-1]
@@ -424,10 +447,10 @@ class WriteStepCreditTests(CreditCase):
 
     def test_a_korean_credit_for_someone_the_korean_list_has_already_is_refused(self):
         listed = "- [@user7](https://github.com/user7) 님은 문제를 알렸습니다."
-        self.world.on_dev({filer.CONTRIBUTORS_KO: CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + listed + "\n\n## AI")
+        self.world.on_dev({filer.CONTRIBUTORS_KO: CONTRIBUTORS_KO.replace("\n\n## Codex", "\n" + listed + "\n\n## Codex")
                            .encode("utf-8")})
         line = "- [@User7](https://github.com/User7) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
-        korean = CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + listed + "\n" + line + "\n\n## AI")
+        korean = CONTRIBUTORS_KO.replace("\n\n## Codex", "\n" + listed + "\n" + line + "\n\n## Codex")
         self.forged_dev({filer.CONTRIBUTORS_KO: korean.encode("utf-8")})
         self.assertDevRefused("dev's credit names someone the document lists already")
 
@@ -436,7 +459,7 @@ class WriteStepCreditTests(CreditCase):
         owner = "- [@songyb111-gachon](https://github.com/songyb111-gachon) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         user = "- [@User7](https://github.com/User7) 님은 Antigravity %s에서 호환성을 보고해 주셨습니다." % VERSION
         for name, data in (
-                (filer.CONTRIBUTORS_KO, CONTRIBUTORS_KO.replace("\n\n## AI", "\n" + user + "\n" + owner + "\n\n## AI")),
+                (filer.CONTRIBUTORS_KO, CONTRIBUTORS_KO.replace("\n\n## Codex", "\n" + user + "\n" + owner + "\n\n## Codex")),
                 (filer.THANKS_KO, THANKS_KO.replace(" 님 등)", ", [@User7](https://github.com/User7), "
                                                              "[@Songyb111-Gachon](https://github.com/Songyb111-Gachon) 님 등)"))):
             with self.subTest(name):

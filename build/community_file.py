@@ -453,8 +453,22 @@ def credit_login(login) -> bool:
             and login.lower() not in NEVER_CREDITED)
 
 
+def _people(lines) -> tuple[int, int] | None:
+    """The first line of the contributors list's section of people who helped, and the line after its last; None in any
+    other document."""
+    start = next((number for number, line in enumerate(lines) if line in CREDIT_SECTION.values()), None)
+    if start is None:
+        return None
+    return start, next((number for number in range(start + 1, len(lines)) if lines[number].startswith("## ")), len(lines))
+
+
 def _listed(text, login) -> bool:
-    """Whether the document already links that person, in any letter case: a person is credited once."""
+    """Whether the document already links that person, in any letter case: a person is credited once. In the contributors
+    list its section of people who helped alone counts: those who helped Codex Auto Resume have a section of their own."""
+    lines = text.split("\n")
+    people = _people(lines)
+    if people is not None:
+        text = "\n".join(lines[slice(*people)])
     return re.search(r"\]\(https://github\.com/%s/?\)" % re.escape(login), text, re.IGNORECASE) is not None
 
 
@@ -464,11 +478,10 @@ def credit_contributors(text, login, version, *, korean=False):
     if _listed(text, login):
         return text
     lines = text.split("\n")
-    try:
-        start = lines.index(CREDIT_SECTION[korean])
-    except ValueError:
+    people = _people(lines)
+    if people is None or lines[people[0]] != CREDIT_SECTION[korean]:
         return None
-    end = next((number for number in range(start + 1, len(lines)) if lines[number].startswith("## ")), len(lines))
+    start, end = people
     last = next((number for number in range(end - 1, start, -1) if lines[number].strip()), None)
     if last is None or not any(lines[number].startswith("- ") for number in range(start + 1, last + 1)):
         return None

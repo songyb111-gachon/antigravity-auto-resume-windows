@@ -259,7 +259,14 @@ jobs:
           # credited once. The file is read into a variable first, so grep stopping early cannot fail the pipeline.
           # The maintainer and a bot are never credited, in either language.
           uncredited() { [ "${1,,}" = songyb111-gachon ] || [[ $1 == *"[bot]"* ]]; }
-          listed() { local text; text=$(g cat-file blob "$1:$2"); grep -qiE "\]\(https://github\.com/$3/?\)" <<< "$text"; }
+          # In the contributors list its section of people who helped alone counts, in either language, as the planner has it.
+          listed() {
+            local text people
+            text=$(g cat-file blob "$1:$2")
+            people=$(awk '/^## / { on = ($0 == "## People who reported, suggested and tested" ||
+              $0 == "## 문제를 알리고, 제안하고, 시험해 주신 분들") } on' <<< "$text")
+            grep -qiE "\]\(https://github\.com/$3/?\)" <<< "${people:-$text}"
+          }
           api() { "$gh" api "$@"; }
 
           # Paused since the plan was made: nothing is written. Anything but unset or `on` pauses.
