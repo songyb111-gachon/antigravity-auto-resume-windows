@@ -1,5 +1,8 @@
 # Differences from Python 0.1.2
 
+- When a running Desktop cannot be opened, host_proc::antigravity::discover returns Unknown. Two distinct signed copies give Ambiguous. Python can fall back to the default folder in either case. Its version cannot establish which running app would receive the message.
+- models::pool_room requires the requested room even in an idle window with no reset time. Python accepts any positive remainder there. A small remainder cannot establish enough room for the requested work.
+
 Counts refer to the exported cases. Some checks count fields or projections, so their totals overlap.
 
 - Error payloads with a private number key (2) are damaged because the key can be mistaken for a JSON number.

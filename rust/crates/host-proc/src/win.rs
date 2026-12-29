@@ -380,45 +380,81 @@ pub fn signature(path: &Path, file: &File) -> Option<Option<String>> {
     }
 }
 
-pub fn original(path: &Path) -> Option<String> {
-    let buf = wide(path.to_str()?)?;
-    let name = PCWSTR(buf.as_ptr());
-    // SAFETY: terminated file name, bounded output of the size reported by Windows.
-    unsafe {
-        let n = GetFileVersionInfoSizeW(name, None);
-        if !(1..=1024 * 1024).contains(&n) {
-            return None;
-        }
-        let mut data = vec![0u64; (n as usize).div_ceil(8)];
-        let start = data.as_mut_ptr().cast();
-        GetFileVersionInfoW(name, Some(0), n, start).ok()?;
-        let query = |key: &str, chars: bool| -> Option<&[u8]> {
-            let mut value = std::ptr::null_mut();
-            let mut length = 0;
-            let sub = wide(key)?;
-            // SAFETY: version block lives through all queries. Check the returned range before reading.
-            if !VerQueryValueW(start, PCWSTR(sub.as_ptr()), &mut value, &mut length).as_bool() {
+struct Version {
+    data: Vec<u64>,
+    n: u32,
+}
+
+impl Version {
+    fn read(path: &Path) -> Option<Self> {
+        let buf = wide(path.to_str()?)?;
+        let name = PCWSTR(buf.as_ptr());
+        // SAFETY: terminated file name, bounded output of the size reported by Windows.
+        unsafe {
+            let n = GetFileVersionInfoSizeW(name, None);
+            if !(1..=1024 * 1024).contains(&n) {
                 return None;
             }
-            let offset = (value as usize).checked_sub(start as usize)?;
-            bytes(&data, n)?
-                .get(offset..)?
-                .get(..(length as usize).checked_mul(if chars { 2 } else { 1 })?)
-        };
-        let lang = query(r"\VarFileInfo\Translation", false)?;
-        let language = u16::from_le_bytes(field(lang, 0)?);
-        let page = u16::from_le_bytes(field(lang, 2)?);
-        let key = format!(r"\StringFileInfo\{language:04x}{page:04x}\OriginalFilename");
-        let value = query(&key, true)?;
-        let mut units = value
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|p| Some(u16::from_le_bytes(field(p, 0)?)))
-            .collect::<Option<Vec<_>>>()?;
-        if units.pop() != Some(0) {
+            let mut data = vec![0u64; (n as usize).div_ceil(8)];
+            let start = data.as_mut_ptr().cast();
+            GetFileVersionInfoW(name, Some(0), n, start).ok()?;
+            Some(Self { data, n })
+        }
+    }
+    fn query(&self, key: &str, chars: bool) -> Option<&[u8]> {
+        let start = self.data.as_ptr().cast::<c_void>();
+        let mut value = std::ptr::null_mut();
+        let mut length = 0;
+        let sub = wide(key)?;
+        // SAFETY: version block lives through all queries. Check the returned range before reading.
+        if !unsafe { VerQueryValueW(start, PCWSTR(sub.as_ptr()), &mut value, &mut length) }
+            .as_bool()
+        {
             return None;
         }
-        String::from_utf16(&units).ok()
+        let offset = (value as usize).checked_sub(start as usize)?;
+        bytes(&self.data, self.n)?
+            .get(offset..)?
+            .get(..(length as usize).checked_mul(if chars { 2 } else { 1 })?)
     }
+}
+
+pub fn file_version(path: &Path) -> Option<String> {
+    fixed_version(Version::read(path)?.query(r"\", false)?)
+}
+
+pub(super) fn fixed_version(block: &[u8]) -> Option<String> {
+    let block = block.get(..52)?;
+    let word = |offset| Some(u32::from_le_bytes(field(block, offset)?));
+    let high = word(8)?;
+    let low = word(12)?;
+    if word(0)? != 0xFEEF04BD || (high | low) == 0 {
+        return None;
+    }
+    let version = format!("{}.{}.{}", high >> 16, high & 0xffff, low >> 16);
+    let revision = low & 0xffff;
+    Some(if revision == 0 {
+        version
+    } else {
+        format!("{version}.{revision}")
+    })
+}
+
+pub fn original(path: &Path) -> Option<String> {
+    let data = Version::read(path)?;
+    let lang = data.query(r"\VarFileInfo\Translation", false)?;
+    let language = u16::from_le_bytes(field(lang, 0)?);
+    let page = u16::from_le_bytes(field(lang, 2)?);
+    let key = format!(r"\StringFileInfo\{language:04x}{page:04x}\OriginalFilename");
+    let value = data.query(&key, true)?;
+    let mut units = value
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| Some(u16::from_le_bytes(field(p, 0)?)))
+        .collect::<Option<Vec<_>>>()?;
+    if units.pop() != Some(0) {
+        return None;
+    }
+    String::from_utf16(&units).ok()
 }

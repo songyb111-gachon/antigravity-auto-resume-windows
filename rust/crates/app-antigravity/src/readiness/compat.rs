@@ -1,5 +1,12 @@
 //! The word for one version of the desktop app (`compat/desktopdata.py`).
+mod data;
+pub(super) mod decode;
+pub(super) mod refresh;
+mod verdict;
+pub use data::*;
+pub use refresh::*;
 use serde_json::Value;
+pub use verdict::*;
 
 /// What the compatibility data in force says of a version (`CompatState`, and `GATE_WORDS` for the gate).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,17 +43,17 @@ impl Verdict {
             Self::Unknown => "unknown",
         }
     }
-    fn read(word: &Value) -> Self {
+    fn read(word: &Value) -> Option<Self> {
         [
             Self::Verified,
             Self::Checked,
             Self::Compatible,
             Self::FailedHere,
             Self::Incompatible,
+            Self::Unknown,
         ]
         .into_iter()
         .find(|v| word.as_str() == Some(v.as_str()))
-        .unwrap_or(Self::Unknown)
     }
 }
 /// Whether a version is spelled as the app's own file version is: three numbers, or four with the last not zero, of
@@ -70,6 +77,11 @@ pub fn verdict_for(version: Option<&str>, data: Option<&Value>) -> Verdict {
     };
     match data {
         None => Verdict::Compatible,
-        Some(data) => Verdict::read(data["versions"].get(version).unwrap_or(&data["default"])),
+        Some(data) => data
+            .get("versions")
+            .and_then(|v| v.get(version))
+            .or_else(|| data.get("default"))
+            .and_then(Verdict::read)
+            .unwrap_or(Verdict::Unknown),
     }
 }
