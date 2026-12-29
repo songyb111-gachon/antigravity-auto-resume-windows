@@ -1,11 +1,10 @@
 //! Windows adapter for agy. No ambient store or executable search.
+mod attempt;
 mod job;
 mod meter;
 mod process;
 mod send;
-mod stop;
 mod usage;
-mod words;
 use antigravity_io::{
     clock::Clock,
     data::{
@@ -14,7 +13,7 @@ use antigravity_io::{
         summaries::Summaries,
     },
     home,
-    reader::Desktop,
+    reader::{Desktop, look, words},
 };
 use app_antigravity::{
     cli::{self, gate, store},
@@ -274,7 +273,7 @@ impl Reader for Cli<'_> {
             let look = match self.picture(&c) {
                 Err(e) => Look::Unread(e),
                 Ok(_) if self.collision(c.id()) => Look::Unread(no("two_histories")),
-                Ok(pic) => match stop::look(&c, &pic, since, now) {
+                Ok(pic) => match look(&c, &pic, since, now) {
                     Some(Look::Failure(f))
                         if send::model(&pic, &f.occurrence.anchor()).is_none() =>
                     {

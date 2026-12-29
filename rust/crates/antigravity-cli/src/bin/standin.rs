@@ -60,7 +60,12 @@ fn play() -> Option<()> {
             .ok()?;
         match mode.as_str() {
             "slow" => sleep(Duration::from_secs(12)),
-            "pause" => sleep(Duration::from_millis(700)),
+            "pause" => {
+                // The parent releases the first reader once the second has answered.
+                while !root.join("resume").exists() {
+                    sleep(Duration::from_millis(25));
+                }
+            }
             "exit" => std::process::exit(23),
             "endless" => loop {
                 io::stdout().write_all(&[1; 8192]).ok()?;
@@ -150,6 +155,9 @@ fn play() -> Option<()> {
         "cwd":if mode=="cwd"{root.clone()}else{env::current_dir().ok()?}}})
     );
     io::stdout().flush().ok()?;
+    if mode == "zero" {
+        return None;
+    }
     if mode == "during-write" {
         io::stdin().read_exact(&mut [0; 16]).ok()?;
         fs::write(root.join("partial"), "seen").ok()?;
@@ -164,7 +172,13 @@ fn play() -> Option<()> {
     io::stdin().read_to_string(&mut line).ok()?;
     let msg: Value = serde_json::from_str(&line).ok()?;
     let text = msg.get("message")?.get("content")?.as_str()?;
-    fs::write(root.join("received"), text).ok()?;
+    fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("received"))
+        .ok()?
+        .write_all(text.as_bytes())
+        .ok()?;
     if mode == "lost" {
         return None;
     }

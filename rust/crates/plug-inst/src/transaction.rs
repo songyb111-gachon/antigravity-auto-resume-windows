@@ -1,6 +1,8 @@
 use super::*;
+#[path = "history.rs"]
+mod history;
 use disk::{LIMIT, directory, exists, read, write};
-use package::{Manifest, inspect, version};
+use package::{Manifest, inspect, inspect_old, version};
 use windows::{digest, move_to};
 
 #[derive(Serialize, Deserialize)]
@@ -90,23 +92,30 @@ fn archive(site: &Site, p: &Plan, committed: bool) -> Result<PathBuf> {
     Ok(history)
 }
 
-// The last move consumes the replacement file. A crash before it leaves the
-// original settings untouched. Without an edit, archiving is the commit point.
-fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<PathBuf>> {
-    let active = site.state.join("active");
-    if !exists(&active)? {
-        return Ok(None);
-    }
-    let held = directory(&active)?;
-    let data = read(&active.join("plan.json"), 16 * LIMIT)?;
+fn read_plan(site: &Site, folder: &Path) -> Result<Plan> {
+    let data = read(&folder.join("plan.json"), 16 * LIMIT)?;
     let plan: Plan = decode(&data)?;
     require(
         plan.target == site.target()
             && plan.settings == site.settings
             && encode(&plan)? == data
-            && (plan.old.is_some() || plan.new.is_some()),
+            && (plan.old.is_some() || plan.new.is_some())
+            && plan.id.len() == 64
+            && plan.id.bytes().all(|b| b.is_ascii_hexdigit()),
         "wrong journal",
     )?;
+    Ok(plan)
+}
+
+// The last move consumes the replacement file. A crash before it leaves the
+// original settings untouched. Without an edit, archiving is the commit point.
+fn recover(site: &Site, event: &impl Fn(&str), kept: &mut Vec<PathBuf>) -> Result<Option<PathBuf>> {
+    let active = site.state.join("active");
+    if !exists(&active)? {
+        return Ok(None);
+    }
+    let held = directory(&active)?;
+    let plan = read_plan(site, &active)?;
     let old = active.join("previous");
     let new = active.join("next");
     let committed = plan.edit && !exists(&active.join("replacement"))?;
@@ -118,7 +127,8 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<PathBuf>> {
             event("withdrew");
         }
         if exists(&old)? {
-            let prior = inspect(site, &old)?.ok_or_else(|| bad("missing previous"))?;
+            let prior = inspect_old(site, &old, &[], plan.old.as_deref())?
+                .ok_or_else(|| bad("missing previous"))?;
             require(Some(prior.mark) == plan.old, "unexpected previous")?;
             move_to(&old, &site.target(), false)?;
             event("restored");
@@ -126,6 +136,9 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<PathBuf>> {
     }
     drop(held);
     let result = archive(site, &plan, committed)?;
+    if committed {
+        history::prune(site, &result, kept);
+    }
     event("recovered");
     Ok(Some(result))
 }
@@ -164,37 +177,77 @@ fn stage(
     Ok(())
 }
 
+// Share one wait across the moves. Recheck the source on every try, and
+// never repeat a move that succeeded or stop the helper a second time.
+#[derive(Default)]
+struct SwapWait(Option<std::time::Instant>);
+
+impl SwapWait {
+    fn retry(&mut self, mut step: impl FnMut() -> Result<()>) -> Result<()> {
+        use std::time::{Duration, Instant};
+        loop {
+            match step() {
+                Err(e) if matches!(e.raw_os_error(), Some(5 | 32 | 33)) => {
+                    let start = self.0.get_or_insert_with(Instant::now);
+                    let left = Duration::from_secs(5).saturating_sub(start.elapsed());
+                    if left.is_zero() {
+                        return Err(e);
+                    }
+                    std::thread::sleep(left.min(Duration::from_millis(100)));
+                }
+                other => return other,
+            }
+        }
+    }
+}
+
 fn swap(site: &Site, plan: &Plan, edit: Option<&Edit>, event: &impl Fn(&str)) -> Result<()> {
     let active = site.state.join("active");
     let _held = directory(&active)?;
     let target = site.target();
-    let live = inspect(site, &target)?;
-    require(
-        live.as_ref().map(|v| &v.mark) == plan.old.as_ref()
-            && live.is_none_or(|v| v.changed == plan.changed),
-        "plugin changed during setup",
-    )?;
+    let mut wait = SwapWait::default();
+    wait.retry(|| {
+        let live = inspect_old(site, &target, &[], plan.old.as_deref())?;
+        if let Some(current) = &live
+            && !current.changed.is_empty()
+            && current.changed != plan.changed
+        {
+            return Err(package::edited(&current.changed));
+        }
+        require(
+            live.as_ref().map(|v| &v.mark) == plan.old.as_ref()
+                && live.is_none_or(|v| v.changed == plan.changed),
+            "plugin changed during setup",
+        )?;
+        if plan.old.is_some() {
+            move_to(&target, &active.join("previous"), false)?;
+        }
+        Ok(())
+    })?;
     if plan.old.is_some() {
-        move_to(&target, &active.join("previous"), false)?;
         event("parked");
     }
     if plan.new.is_some() {
         let next = active.join("next");
-        let staged = inspect(site, &next)?.ok_or_else(|| bad("missing stage"))?;
-        require(
-            staged.changed.is_empty() && Some(staged.mark) == plan.new,
-            "stage changed",
-        )?;
-        move_to(&next, &target, false)?;
+        wait.retry(|| {
+            let staged = inspect(site, &next)?.ok_or_else(|| bad("missing stage"))?;
+            require(
+                staged.changed.is_empty() && Some(staged.mark) == plan.new,
+                "stage changed",
+            )?;
+            move_to(&next, &target, false)
+        })?;
         event("published");
     }
     if let (Some(edit), Some(path)) = (edit, &site.settings) {
         let replacement = active.join("replacement");
-        require(
-            read(&replacement, LIMIT)? == edit.after && current(path)? == edit.before,
-            "settings changed during setup",
-        )?;
-        move_to(&replacement, path, edit.before.is_some())?;
+        wait.retry(|| {
+            require(
+                read(&replacement, LIMIT)? == edit.after && current(path)? == edit.before,
+                "settings changed during setup",
+            )?;
+            move_to(&replacement, path, edit.before.is_some())
+        })?;
         event("replaced");
     }
     Ok(())
@@ -204,15 +257,20 @@ pub fn run(
     site: &Site,
     action: Action<'_>,
     helper: Option<Helper>,
+    originals: &[Original],
     event: impl Fn(&str),
 ) -> Result<Outcome> {
     let _pins = roots(site)?;
-    let mut out = Outcome {
-        recovered: recover(site, &event)?,
-        ..Outcome::default()
-    };
+    let mut out = Outcome::default();
+    out.recovered = recover(site, &event, &mut out.kept)?;
     let target = site.target();
-    let old = inspect(site, &target)?;
+    let old = inspect_old(site, &target, originals, None)?;
+    if matches!(action, Action::Install { force: false, .. })
+        && let Some(prior) = &old
+        && !prior.changed.is_empty()
+    {
+        return Err(package::edited(&prior.changed));
+    }
     let install = matches!(action, Action::Install { .. });
     if old.is_none() && !install {
         return Ok(out);
@@ -280,10 +338,11 @@ pub fn run(
         swap(site, &plan, edit.as_ref(), &event)
     };
     if let Err(e) = publish() {
-        recover(site, &event)?;
+        recover(site, &event, &mut out.kept)?;
         return Err(e);
     }
     let history = archive(site, &plan, true)?;
+    history::prune(site, &history, &mut out.kept);
     event("committed");
     out.changed = plan.changed;
     out.settings_copy = backup.map(|_| history.join("settings.before"));

@@ -1,11 +1,11 @@
 use super::*;
 use antigravity_io::{
     data::steps::{Conversation as Steps, Limit},
-    meter::Reading,
+    meter::{Reading, live},
 };
 use app_antigravity::{
     errors::Pool,
-    quota::{self, Bucket, ResetEvidence},
+    quota::{self, ResetEvidence},
 };
 use std::time::Duration;
 
@@ -100,41 +100,4 @@ impl Meter for Cli<'_> {
             paid: Answer::of(None, "setting_unknown"),
         })
     }
-}
-// The windows' translation is antigravity-io's (src/meter.rs).
-fn live(reading: &quota::Reading, read_at: Time) -> Answer<Live> {
-    // Also where it was impossible: the part then keeps no bucket of it.
-    if reading.buckets.iter().all(|bucket| bucket.disabled) {
-        return Answer::Unknown(app_contract::error::Reason::new(reading.reason.as_str()));
-    }
-    let window = |bucket: &Bucket| Window {
-        used_percent: Answer::of(None, "remaining_only"),
-        length: Answer::of(bucket.window.map(quota::Window::length), "unnamed_window"),
-        id: Answer::of(
-            bucket
-                .window
-                .and_then(|window| WindowId::read(window.as_str())),
-            "no_word_for_it",
-        ),
-        remaining: match (bucket.remaining, bucket.fraction) {
-            (Some(left), true) => Answer::of(Remaining::share(left), "fraction_out_of_range"),
-            (Some(left), false) => Answer::of(Remaining::amount(left), "not_an_amount"),
-            (None, _) => Answer::of(None, "not_said"),
-        },
-        reset: Answer::of(
-            bucket.reset_at.and_then(Time::new).map(Reset::At),
-            "not_said",
-        ),
-    };
-    Answer::Known(Live {
-        windows: reading
-            .buckets
-            .iter()
-            .filter(|bucket| !bucket.disabled)
-            .map(window)
-            .collect(),
-        // `agy` has no word for it but `disabled`, which takes the bucket away.
-        blocked: Answer::Known(None),
-        read_at,
-    })
 }

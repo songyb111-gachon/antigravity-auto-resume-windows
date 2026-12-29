@@ -4,7 +4,7 @@ use windows::digest;
 
 pub const MARK: &str = ".resume-owner";
 const INDEX: &str = ".resume-files.json";
-type Files = BTreeMap<String, String>;
+type Files = Original;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -149,16 +149,18 @@ fn scan(
             .file_name()
             .into_string()
             .map_err(|_| bad("file name"))?;
-        if prefix.is_empty() && matches!(name.as_str(), MARK | INDEX) {
-            continue;
-        }
         let key = format!("{prefix}{name}");
         disk::relative(&key)?;
         let p = item.path();
         require(exists(&p)?, "file vanished")?;
         if item.file_type()?.is_dir() {
             let _dir = directory(&p)?;
+            let count = found.len();
             scan(&p, &format!("{key}/"), found, left, entries)?;
+            if found.len() == count {
+                // A release made from a file list never creates an empty directory.
+                found.insert(format!("{key}/"), String::new());
+            }
         } else {
             let data = read(&p, *left)?;
             *left = left.saturating_sub(data.len());
@@ -168,13 +170,57 @@ fn scan(
     Ok(())
 }
 
+fn differences(expected: &Files, found: &Files) -> Vec<String> {
+    expected
+        .keys()
+        .filter(|k| expected.get(*k) != found.get(*k))
+        .chain(found.keys().filter(|k| {
+            !expected.contains_key(*k)
+                && !(k.ends_with('/') && expected.keys().any(|name| name.starts_with(*k)))
+        }))
+        .cloned()
+        .collect()
+}
+
+pub fn edited(names: &[String]) -> io::Error {
+    bad(&format!("plugin differs: {}", names.join(", ")))
+}
+
 pub fn inspect(site: &Site, path: &Path) -> Result<Option<Installed>> {
+    inspect_old(site, path, &[], None)
+}
+
+/// Only admission uses the caller's release catalogue. After a crash the plan
+/// binds the previous tree to its exact bytes even without that catalogue.
+pub fn inspect_old(
+    site: &Site,
+    path: &Path,
+    originals: &[Original],
+    expected: Option<&str>,
+) -> Result<Option<Installed>> {
     if !exists(path)? {
         return Ok(None);
     }
     let _dir = directory(path)?;
     let owner = path.join(MARK);
-    require(exists(&owner)?, "foreign plugin folder")?;
+    let marked = exists(&owner)?;
+    if !marked {
+        require(
+            matches!(site.product, Product::Antigravity)
+                && (!originals.is_empty() || expected.is_some_and(|v| v.starts_with("python-v1 "))),
+            "foreign plugin folder",
+        )?;
+    }
+    let mut found = Files::new();
+    let mut left = if marked {
+        TOTAL.saturating_add(LIMIT).saturating_add(256)
+    } else {
+        TOTAL
+    };
+    scan(path, "", &mut found, &mut left, &mut 4096)?;
+    if !marked {
+        return python(site, path, found, originals, expected).map(Some);
+    }
     let mark = String::from_utf8(read(&owner, 256)?).map_err(|_| bad("ownership mark"))?;
     let bytes = read(&path.join(INDEX), LIMIT)?;
     let m: Manifest = decode(&bytes)?;
@@ -186,20 +232,72 @@ pub fn inspect(site: &Site, path: &Path) -> Result<Option<Installed>> {
         "invalid ownership",
     )?;
     version(&m.version)?;
-    let mut found = Files::new();
-    let mut left = TOTAL;
-    let mut entries = 4096;
-    scan(path, "", &mut found, &mut left, &mut entries)?;
-    let mut changed = vec![];
-    for (name, hash) in &m.files {
-        if found.remove(name).as_ref() != Some(hash) {
-            changed.push(name.clone());
-        }
-    }
-    changed.extend(found.into_keys());
+    found.remove(INDEX);
+    found.remove(MARK);
+    let changed = differences(&m.files, &found);
     Ok(Some(Installed {
         manifest: m,
         changed,
         mark,
     }))
+}
+
+fn python(
+    site: &Site,
+    path: &Path,
+    found: Files,
+    originals: &[Original],
+    expected: Option<&str>,
+) -> Result<Installed> {
+    if expected.is_none() {
+        let closest = originals
+            .iter()
+            .map(|release| differences(release, &found))
+            .min_by_key(Vec::len)
+            .ok_or_else(|| bad("no published release"))?;
+        if !closest.is_empty() {
+            return Err(edited(&closest));
+        }
+    }
+    let spec = site.product.spec();
+    require(
+        spec.required.iter().all(|name| found.contains_key(*name))
+            && !found.contains_key(INDEX)
+            && !found.contains_key(MARK)
+            && found.len() <= 512,
+        "incomplete release",
+    )?;
+    let descriptor = read(&path.join(spec.descriptor), LIMIT)?;
+    require(
+        found.get(spec.descriptor) == Some(&digest(&descriptor)?),
+        "plugin.json changed",
+    )?;
+    let row = settings::object(
+        descriptor
+            .strip_prefix(b"\xef\xbb\xbf")
+            .unwrap_or(&descriptor),
+    )?;
+    let version = row.get("version").and_then(|v| v.as_str());
+    require(
+        row.get("name").is_some_and(|v| v == spec.id)
+            && matches!(version, Some("0.1.0" | "0.1.1" | "0.1.2")),
+        "unknown plugin.json",
+    )?;
+    let manifest = Manifest {
+        owner: spec.id.into(),
+        target: site.target(),
+        version: version.ok_or_else(|| bad("plugin.json version"))?.into(),
+        files: found,
+        group: false,
+    };
+    let mark = format!("python-v1 {}", digest(&encode(&manifest)?)?);
+    require(
+        expected.is_none_or(|v| v == mark),
+        "previous plugin changed",
+    )?;
+    Ok(Installed {
+        manifest,
+        changed: Vec::new(),
+        mark,
+    })
 }

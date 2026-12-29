@@ -4,6 +4,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod crashes;
+mod updates;
 
 const ALL: [Product; 3] = [Product::Antigravity, Product::Claude, Product::Codex];
 const JSON: &[u8] = b"\xef\xbb\xbf{ // user\r\n \"enabledPlugins\" : { /*keep*/ \"other@here\": false, },\n \"n\": 2.300e+4, \"a\":[{},1],\n}\r\n";
@@ -167,7 +168,12 @@ fn changes_are_reported_and_preserved() {
         fs::write(s.target().join("extra"), b"mine").unwrap();
         fs::remove_file(s.target().join(p.spec().descriptor)).unwrap();
         let edited = tree(&s.target());
-        let r = s.apply(install(&files), None).unwrap();
+        let error = s.apply(install(&files), None).unwrap_err().to_string();
+        for name in ["bin/readme", "extra", p.spec().descriptor] {
+            assert!(error.contains(name), "{error}");
+        }
+        assert_eq!(edited, tree(&s.target()));
+        let r = s.apply(force(&files), None).unwrap();
         assert_eq!(r.changed.len(), 3);
         assert!(r.changed.contains(&"bin/readme".to_string()));
         assert_eq!(edited, tree(&r.archive.unwrap().join("previous")));

@@ -83,6 +83,10 @@ impl Product {
 
 pub type Payload = BTreeMap<String, Vec<u8>>;
 
+/// Relative file names and lowercase SHA-256 of one published Python plugin,
+/// with its commands rendered for this installation and edition.
+pub type Original = BTreeMap<String, String>;
+
 pub enum Action<'a> {
     Install { files: &'a Payload, force: bool },
     Uninstall,
@@ -112,6 +116,8 @@ pub struct Outcome {
     pub archive: Option<PathBuf>,
     pub changed: Vec<String>,
     pub settings_copy: Option<PathBuf>,
+    /// Older archives that could not be safely removed.
+    pub kept: Vec<PathBuf>,
 }
 
 impl Site {
@@ -123,6 +129,16 @@ impl Site {
         self.observe(action, helper, |_| {})
     }
 
+    /// Like apply, accepting exact copies of the supplied Antigravity releases.
+    pub fn with_originals(
+        &self,
+        action: Action<'_>,
+        helper: Option<Helper>,
+        originals: &[Original],
+    ) -> Result<Outcome> {
+        transaction::run(self, action, helper, originals, |_| {})
+    }
+
     /// Notifications follow persisted steps. The callback must not mutate the site.
     pub fn observe(
         &self,
@@ -130,7 +146,7 @@ impl Site {
         helper: Option<Helper>,
         event: impl Fn(&str),
     ) -> Result<Outcome> {
-        transaction::run(self, action, helper, event)
+        transaction::run(self, action, helper, &[], event)
     }
 }
 

@@ -126,6 +126,27 @@ pub fn stop(helper: Helper, expected: &Path) -> Result<()> {
     )
 }
 
+/// Delete the very object we checked. No path is resolved again.
+pub fn discard(file: File) -> Result<()> {
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
+    };
+    let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
+    // This handle has DELETE access and the record lives through the call.
+    if unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileDispositionInfo,
+            (&info as *const FILE_DISPOSITION_INFO).cast(),
+            std::mem::size_of_val(&info) as u32,
+        )
+    } == 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 pub fn junction(link: &Path, to: &Path) -> Result<()> {
     use std::os::windows::fs::OpenOptionsExt;

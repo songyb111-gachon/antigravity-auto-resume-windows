@@ -24,7 +24,8 @@ use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
 mod check;
 mod history;
 mod stop;
-pub(crate) mod words;
+pub use stop::look;
+pub mod words;
 use words::{PERSONS, PRODUCT, SUBAGENTS, told, word};
 
 /// What the relay's route needs: a relay whose heartbeat is fresh.

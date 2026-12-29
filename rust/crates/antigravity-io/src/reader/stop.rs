@@ -19,7 +19,7 @@ fn unread(kind: FaultKind, why: &'static str) -> Option<Look> {
 }
 
 /// `None` where nothing is wrong with the conversation.
-pub(super) fn look(
+pub fn look(
     conversation: &Conversation,
     picture: &Picture,
     since: Time,

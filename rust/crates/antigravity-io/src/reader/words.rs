@@ -12,8 +12,8 @@ use app_contract::ids::{
 use serde_json::json;
 use std::time::Duration;
 
-pub(crate) const PRODUCT: ProductId = ProductId::Antigravity;
-pub(crate) const PERSONS: KindId = KindId::lit("persons");
+pub const PRODUCT: ProductId = ProductId::Antigravity;
+pub const PERSONS: KindId = KindId::lit("persons");
 pub(crate) const SUBAGENTS: KindId = KindId::lit("subagents");
 
 /// The word for a file that could not be read. No word says which file, or what was in it.
@@ -31,7 +31,7 @@ pub(crate) fn word(fault: Fault) -> &'static str {
         Fault::Other => "not_read",
     }
 }
-pub(crate) fn told(fault: Fault) -> ReadFault {
+pub fn told(fault: Fault) -> ReadFault {
     let kind = match fault {
         Fault::NotFound => FaultKind::Unavailable,
         Fault::Busy | Fault::Refused | Fault::Other => FaultKind::Io,
@@ -49,12 +49,12 @@ pub(crate) fn unsaid<T>(fault: Fault) -> Answer<T> {
 pub(crate) fn time(value: Option<f64>) -> Option<Time> {
     value.and_then(Time::new)
 }
-pub(crate) fn pool(pool: Pool) -> Answer<PoolId> {
+pub fn pool(pool: Pool) -> Answer<PoolId> {
     let known = (pool != Pool::Unknown).then(|| PoolId::read(pool.as_str()));
     Answer::of(known.flatten(), "pool_not_known")
 }
 /// The pool a word of the tables names.
-pub(crate) fn pool_named(id: &PoolId) -> Option<Pool> {
+pub fn pool_named(id: &PoolId) -> Option<Pool> {
     [Pool::Gemini, Pool::ClaudeGpt]
         .into_iter()
         .find(|pool| pool.as_str() == id.as_str())

@@ -6,6 +6,7 @@ use app_antigravity::{
     errors::{self, Category, Pool},
     folder,
 };
+use attempt::{Attempt, Empty};
 use serde_json::json;
 use std::{
     fs::File,
@@ -50,6 +51,7 @@ pub(super) struct Pending {
     until: Instant,
     tree: job::Tree,
     init: run::Init,
+    attempt: Attempt,
     _lock: File,
     _settings: File,
 }
@@ -79,21 +81,6 @@ fn helper(prepared: &Prepared) -> Option<u64> {
         _ => None,
     }
 }
-fn claim_path(program: &Program, stop: &Occurrence) -> PathBuf {
-    program
-        .state
-        .join(format!("{}.claim", stop.failed().as_str()))
-}
-fn record(stop: &Occurrence, marker: &str) -> String {
-    format!(
-        "{}\n{}\n{}\n{}\n{}",
-        stop.conversation().scope().root.as_str(),
-        stop.conversation().id(),
-        stop.position().index.get(),
-        stop.identity_at().seconds().to_bits(),
-        marker
-    )
-}
 impl Cli<'_> {
     fn target(&self, stop: &Occurrence, marker: &str) -> Option<(gate::Target, Pool, Check)> {
         let c = stop.conversation();
@@ -112,7 +99,7 @@ impl Cli<'_> {
         }
         let pic = self.picture(c).ok()?;
         let now = self.now().ok()?;
-        let Look::Failure(f) = stop::look(c, &pic, Time::new(0.)?, now)? else {
+        let Look::Failure(f) = look(c, &pic, Time::new(0.)?, now)? else {
             return None;
         };
         let current = &f.occurrence;
@@ -235,26 +222,34 @@ impl Cli<'_> {
         {
             return None;
         }
-        // Even an empty or torn claim permanently occupies this event.
-        let mut reservation = File::create_new(claim_path(self.program, stop)).ok()?;
-        reservation
-            .write_all(record(stop, marker).as_bytes())
-            .ok()?;
-        reservation.sync_all().ok()?;
-        if !(self.guard)(stop) || Instant::now() >= until {
-            return None;
-        }
-        let (tree, line) = self.program.launch(&planned, settings.to_str()?, until)?;
-        let init = run::read_init(&line)?;
-        let matched = planned
-            .start(Some(true), Instant::now() < until, true)
-            .ok()?
-            .matches(Some(&init))
-            .ok()?;
-        let (again, _, _) = self.target(stop, marker)?;
-        matched
-            .still(Some(&again), self.allows(pool, &reading, at))
-            .ok()?;
+        let attempt = Attempt::begin(self.program, stop, marker)?;
+        let start = || {
+            if !(self.guard)(stop) || Instant::now() >= until {
+                return Err(Empty::LastLook);
+            }
+            let (tree, line) = self
+                .program
+                .launch(&planned, settings.to_str().ok_or(Empty::Start)?, until)
+                .ok_or(Empty::Start)?;
+            let init = run::read_init(&line).ok_or(Empty::Init)?;
+            let matched = planned
+                .start(Some(true), Instant::now() < until, true)
+                .map_err(|_| Empty::Start)?
+                .matches(Some(&init))
+                .map_err(|_| Empty::Init)?;
+            let (again, _, _) = self.target(stop, marker).ok_or(Empty::Recheck)?;
+            matched
+                .still(Some(&again), self.allows(pool, &reading, at))
+                .map_err(|_| Empty::Recheck)?;
+            Ok((tree, init))
+        };
+        let (tree, init) = match start() {
+            Ok(pair) => pair,
+            Err(why) => {
+                let _ = attempt.close(why);
+                return None;
+            }
+        };
         Some((
             prepared,
             Pending {
@@ -267,6 +262,7 @@ impl Cli<'_> {
                 until,
                 tree,
                 init,
+                attempt,
                 _lock: lock,
                 _settings: file,
             },
@@ -318,9 +314,23 @@ impl Cli<'_> {
                 .ok()
         };
         let Some(writing) = ready() else {
-            return run::RunAnswer::Refused;
+            return if p.attempt.close(Empty::LastLook).is_ok() {
+                run::RunAnswer::Refused
+            } else {
+                run::RunAnswer::Unknown
+            };
         };
-        let ok = process::submit(&mut p.tree, writing.line(), p.until).is_some();
+        let ok = match process::submit(&mut p.tree, writing.line(), p.until) {
+            process::Submission::Empty => {
+                return if p.attempt.close(Empty::Pipe).is_ok() {
+                    run::RunAnswer::NoRun
+                } else {
+                    run::RunAnswer::Unknown
+                };
+            }
+            process::Submission::Complete => true,
+            process::Submission::Unknown => false,
+        };
         if ok {
             let _ = thread::Builder::new().spawn(move || {
                 let start = Instant::now();
@@ -337,17 +347,7 @@ impl Cli<'_> {
     /// Recovery is observation only. No negative answer authorizes a retry.
     pub fn proven(&self, stop: &Occurrence, marker: &Marker) -> Answer<bool> {
         let found = || {
-            let mut saved = String::new();
-            let path = claim_path(self.program, stop);
-            if !plain(&path) {
-                return None;
-            }
-            File::open(path)
-                .ok()?
-                .take(1024)
-                .read_to_string(&mut saved)
-                .ok()?;
-            if saved != record(stop, marker.as_str()) {
+            if !Attempt::occupied(self.program, stop, marker.as_str()) {
                 return None;
             }
             let pic = self.picture(stop.conversation()).ok()?;
@@ -369,6 +369,17 @@ impl Cli<'_> {
         Answer::of(found(), "unproven")
     }
 }
+impl Drop for Cli<'_> {
+    fn drop(&mut self) {
+        // Only a helper still in the slot has never reached the pipe writer.
+        if !thread::panicking()
+            && let Some(p) = self.pending.get_mut().take()
+        {
+            let _ = p.attempt.close(Empty::Discarded);
+        }
+    }
+}
+
 impl Sender for Cli<'_> {
     fn prepare(&self, r: &PrepareRequest<'_>) -> Read<Prepared> {
         let (prepared, p) = self.begin(r).ok_or(no("cli_not_prepared"))?;
@@ -376,8 +387,10 @@ impl Sender for Cli<'_> {
         Ok(prepared)
     }
     fn drop_prepared(&self, prepared: Prepared) {
-        if let Ok(mut slot) = self.pending.try_borrow_mut() {
-            slot.take_if(|p| Some(p.id) == helper(&prepared));
+        if let Ok(mut slot) = self.pending.try_borrow_mut()
+            && let Some(p) = slot.take_if(|p| Some(p.id) == helper(&prepared))
+        {
+            let _ = p.attempt.close(Empty::Discarded);
         }
     }
     fn receipt(&self, p: &Prepared, reply: &WireReply<'_>) -> Answer<Receipt> {

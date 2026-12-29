@@ -130,6 +130,9 @@ fn marker() -> Marker {
     Marker::read(P, MARK).unwrap()
 }
 fn prepare(cli: &Cli) -> Option<(Occurrence, Prepared)> {
+    prepare_with(cli, marker())
+}
+fn prepare_with(cli: &Cli, proof: Marker) -> Option<(Occurrence, Prepared)> {
     let check = cli.check(&[request(cli, 1)]).pop().unwrap().unwrap();
     let seen = cli.scan(cli.scope(), time(0.)).unwrap();
     let occ = seen.items.into_iter().find_map(|s| match s.look {
@@ -142,7 +145,7 @@ fn prepare(cli: &Cli) -> Option<(Occurrence, Prepared)> {
             check: &check,
             cause: Cause::Stop(&occ),
             route: &route(),
-            proof: &Proof::Marker(marker()),
+            proof: &Proof::Marker(proof),
             reserved_at: now,
             not_before: now,
             now,
@@ -315,3 +318,6 @@ fn kit() {
 
 #[path = "cases/crash.rs"]
 mod crash;
+
+#[path = "cases/retry.rs"]
+mod retry;

@@ -211,17 +211,54 @@ fn drain(pipe: impl Read + Send + 'static) -> Option<Receiver<Option<Vec<u8>>>> 
         .ok()?;
     Some(rx)
 }
-pub(crate) fn submit(tree: &mut Tree, line: Vec<u8>, until: Instant) -> Option<()> {
-    let mut input = tree.child.stdin.take()?;
+#[derive(Debug, PartialEq)]
+pub(crate) enum Submission {
+    Empty,
+    Complete,
+    Unknown,
+}
+
+fn write_line(mut input: impl Write, line: &[u8]) -> Submission {
+    let Some((first, rest)) = line.split_first() else {
+        return Submission::Empty;
+    };
+    // A large pipe write can fail after the reader consumed a prefix. Ask
+    // for exactly one byte first so that no such prefix can go uncounted.
+    if !matches!(input.write(std::slice::from_ref(first)), Ok(1)) {
+        return Submission::Empty;
+    }
+    if input.write_all(rest).and_then(|_| input.flush()).is_ok() {
+        Submission::Complete
+    } else {
+        Submission::Unknown
+    }
+}
+
+pub(crate) fn submit(tree: &mut Tree, line: Vec<u8>, until: Instant) -> Submission {
+    let Some(input) = tree.child.stdin.take() else {
+        return Submission::Empty;
+    };
     let (tx, rx) = mpsc::sync_channel(1);
-    thread::Builder::new()
-        .spawn(move || {
-            if Instant::now() < until && input.write_all(&line).is_ok() && input.flush().is_ok() {
-                drop(input);
-                let _ = tx.send(());
-            }
-        })
-        .ok()?;
+    let writer = thread::Builder::new().spawn(move || {
+        let result = if Instant::now() < until {
+            write_line(input, &line)
+        } else {
+            Submission::Empty
+        };
+        let _ = tx.send(result);
+    });
+    if writer.is_err() {
+        return Submission::Empty;
+    }
+    // A writer still running at the deadline might already have sent everything.
     rx.recv_timeout(until.saturating_duration_since(Instant::now()))
-        .ok()
+        .unwrap_or(Submission::Unknown)
+}
+
+#[test]
+fn a_single_byte_closes_the_event() {
+    let mut one = [0u8; 1];
+    assert_eq!(write_line(&mut one[..], b"abc"), Submission::Unknown);
+    assert_eq!(one, [b'a']);
+    assert_eq!(write_line(&mut [][..], b"abc"), Submission::Empty);
 }

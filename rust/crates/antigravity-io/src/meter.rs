@@ -97,7 +97,7 @@ impl<'a> Gauge<'a> {
     }
 }
 
-fn live(reading: &quota::Reading, read_at: Time) -> Answer<Live> {
+pub fn live(reading: &quota::Reading, read_at: Time) -> Answer<Live> {
     // Also where it was impossible: the part then keeps no bucket of it.
     if reading.buckets.iter().all(|bucket| bucket.disabled) {
         return Answer::Unknown(Reason::new(reading.reason.as_str()));

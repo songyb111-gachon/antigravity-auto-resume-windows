@@ -218,8 +218,22 @@ fn running_helper_path_birth_and_exit() {
         .is_err()
     );
     assert!(right.0.try_wait().unwrap().is_none());
-    s.apply(install(&new), Some(Helper { pid, created }))
-        .unwrap();
+    let release = RefCell::new(None);
+    let result = s.observe(install(&new), Some(Helper { pid, created }), |event| {
+        if event == "stopped" {
+            let held = File::options()
+                .read(true)
+                .share_mode(0)
+                .open(&expected)
+                .unwrap();
+            release.replace(Some(std::thread::spawn(move || {
+                sleep(Duration::from_secs(2));
+                drop(held);
+            })));
+        }
+    });
+    release.into_inner().unwrap().join().unwrap();
+    result.unwrap();
     assert!(right.0.try_wait().unwrap().is_some());
     assert_eq!(
         fs::read(s.target().join("bin/readme")).unwrap(),
@@ -229,14 +243,14 @@ fn running_helper_path_birth_and_exit() {
 
 #[test]
 fn generated_histories_keep_foreign_bytes() {
-    // Replayable operation streams. Keep the independent evidence of every edit
-    // outside the installer's records and search live and archived trees for it.
+    // Check each edit while it is live or in the newest backup. Older copies
+    // expire after two more publications.
     for mut seed in [39u32, 853, 20261229] {
         let (root, s) = home(Product::Claude);
         let path = s.settings.as_ref().unwrap();
         let low = payload(s.product, V1);
         let high = payload(s.product, V2);
-        let mut edits = vec![];
+        let mut edit = None;
         let mut kinds = std::collections::BTreeSet::new();
         let mut operations = Vec::from([0, 1, 2, 3, 4, 5]);
         for _ in 0..12 {
@@ -250,7 +264,11 @@ fn generated_histories_keep_foreign_bytes() {
                     s.apply(force(&low), None).unwrap();
                 }
                 1 => {
-                    s.apply(install(&high), None).unwrap();
+                    if edit.is_some() {
+                        assert!(s.apply(install(&high), None).is_err());
+                    } else {
+                        s.apply(install(&high), None).unwrap();
+                    }
                 }
                 2 => {
                     let mode = if s.target().exists() {
@@ -275,10 +293,16 @@ fn generated_histories_keep_foreign_bytes() {
                     }
                     let bytes = format!("person {seed} {step}").into_bytes();
                     fs::write(s.target().join(format!("local-{step}")), &bytes).unwrap();
-                    edits.push(bytes);
+                    edit = Some((format!("local-{step}"), bytes));
                 }
                 _ => {
                     s.apply(Action::Uninstall, None).unwrap();
+                }
+            }
+            if let Some((name, bytes)) = &edit {
+                assert!(tree(&root.0).values().any(|v| v == bytes));
+                if !s.target().join(name).exists() {
+                    edit = None;
                 }
             }
             assert_eq!(
@@ -292,9 +316,5 @@ fn generated_histories_keep_foreign_bytes() {
         s.apply(Action::Uninstall, None).unwrap();
         assert_eq!(fs::read(path).unwrap(), JSON);
         s.apply(install(&low), None).unwrap();
-        let all = tree(&root.0);
-        for edit in edits {
-            assert!(all.values().any(|v| v == &edit));
-        }
     }
 }

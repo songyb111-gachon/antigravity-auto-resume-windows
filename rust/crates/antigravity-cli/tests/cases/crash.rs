@@ -43,6 +43,14 @@ fn worker_entry() {
         });
     }
     let guard = |stop: &Occurrence| {
+        if phase == "retry-claimed"
+            && root
+                .join("product")
+                .join(format!("{}.2.claim", stop.failed()))
+                .exists()
+        {
+            pause(&root);
+        }
         if phase == "claimed"
             && root
                 .join("product")
@@ -54,7 +62,14 @@ fn worker_entry() {
         true
     };
     let cli = Cli::open(&p, &CLOCK, &guard).unwrap();
+    if phase == "refused" {
+        assert!(prepare(&cli).is_none());
+        pause(&root);
+    }
     let (stop, prepared) = prepare(&cli).unwrap();
+    if phase == "retry-prepared" {
+        pause(&root);
+    }
     if phase == "prepared" {
         std::process::exit(44)
     }
@@ -63,11 +78,70 @@ fn worker_entry() {
         cli.write_once(&prepared, wire.as_bytes()),
         RunAnswer::Accepted
     );
+    if phase == "retry-sent" {
+        pause(&root);
+    }
     if phase == "proof" {
         wait_for(|| cli.proven(&stop, &marker()).holds(|v| *v))
     }
     std::process::exit(44)
 }
+fn pause(root: &Path) -> ! {
+    fs::write(root.join("paused"), []).unwrap();
+    thread::sleep(Duration::from_secs(90));
+    panic!("parent did not stop worker");
+}
+
+#[test]
+fn kill_between_attempts_and_during_retry() {
+    for phase in [
+        "retry-claimed",
+        "retry-prepared",
+        "during-write",
+        "retry-sent",
+    ] {
+        let a = setup("wrong", false);
+        let root = &a.scene.root;
+        let mut first = worker(root, "refused");
+        let signal = root.join("paused");
+        wait_for(|| signal.exists());
+        first.kill().unwrap();
+        first.wait().unwrap();
+        fs::remove_file(&signal).unwrap();
+        let writing = phase == "during-write";
+        fs::write(root.join("mode"), if writing { phase } else { "lost" }).unwrap();
+        let mut retry = worker(root, phase);
+        wait_for(|| {
+            if writing {
+                root.join("partial").exists()
+            } else {
+                signal.exists()
+            }
+        });
+        if phase == "retry-prepared" {
+            let p = fake(root);
+            let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+            assert!(prepare(&cli).is_none());
+            assert_eq!(
+                fs::File::open(root.join("product/run.guard"))
+                    .unwrap_err()
+                    .raw_os_error(),
+                Some(32)
+            );
+        }
+        retry.kill().unwrap();
+        retry.wait().unwrap();
+        fs::write(root.join("mode"), "normal").unwrap();
+        let p = fake(root);
+        let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+        assert!(prepare(&cli).is_none(), "{phase}");
+        assert_eq!(
+            fs::read(root.join("starts")).unwrap().len(),
+            if phase == "retry-claimed" { 1 } else { 2 }
+        );
+    }
+}
+
 #[test]
 fn concurrent() {
     let a = setup("pause", false);
@@ -77,7 +151,9 @@ fn concurrent() {
     let err = fs::File::open(root.join("product/usage.guard")).unwrap_err();
     assert_eq!(err.raw_os_error(), Some(32));
     let mut second = worker(root, "ask");
-    assert_eq!(exit(&mut second), 42);
+    let answer = exit(&mut second);
+    fs::write(root.join("resume"), []).unwrap();
+    assert_eq!(answer, 42);
     assert_eq!(exit(&mut first), 41);
     assert_eq!(fs::read(root.join("calls")).unwrap(), b"x")
 }
