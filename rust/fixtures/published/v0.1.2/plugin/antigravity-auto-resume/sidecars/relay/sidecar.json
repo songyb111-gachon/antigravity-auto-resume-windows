@@ -1,0 +1,16 @@
+{
+  "args": [
+    "-I",
+    "-B",
+    "run_relay.py",
+    "C:\\Users\\Example User\\.antigravity-auto-resume\\app\\src"
+  ],
+  "command": "C:\\Users\\Example User\\.antigravity-auto-resume\\runtime\\pythonw.exe",
+  "description": "Waits for a continuation request from the local watcher.",
+  "display_name": "Auto Resume relay",
+  "env": {
+    "ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION": "advanced",
+    "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME": "C:\\Users\\Example User\\.antigravity-auto-resume"
+  },
+  "restart_policy": "on-failure"
+}

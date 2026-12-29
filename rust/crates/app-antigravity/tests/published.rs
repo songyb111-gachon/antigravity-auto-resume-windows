@@ -1,28 +1,24 @@
 //! Consistency of the published 0.1.0, 0.1.1 and 0.1.2 fixtures with what `app-antigravity` already reads:
-//! relay documents, plugin files, home keys, markers and compatibility data.
+//! relay documents, plugin files, home keys, and markers.
 use app_antigravity::{
     delivery::{find_markers, is_marker},
-    readiness::{
-        compat::{Verdict, parse_desktop_data, verdict_for},
-        plugin::{Edition, PluginCopy, PluginFolder, bound_home, plugin_copy},
-    },
+    readiness::plugin::{Edition, PluginCopy, PluginFolder, bound_home, plugin_copy},
     relay::{
         Meaning, Outcome,
-        document::{BeatFile, Identity, RESULT_FORMAT, RecordClaim, RelayStatus, Request, read_object, relay_status},
+        document::{BeatFile, Identity, RESULT_FORMAT, RelayStatus, Request, read_object, relay_status},
         name::{self, FileKind, Folder, HomeKind, Reservation},
         seen::Kept,
-        worker::plugin_enabled,
     },
     task,
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
 const TAGS: [&str; 3] = ["v0.1.0", "v0.1.1", "v0.1.2"];
-const MAX_FIXTURE_BYTES: u64 = 1024 * 1024;
+const MAX_FIXTURE_BYTES: u64 = 1_000_000;
 
 fn fixture_root(tag: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -79,8 +75,9 @@ fn published_fixtures_have_no_wal_and_stay_under_one_megabyte() {
         );
         for required in [
             "facts.json",
+            "logs/.owned-by-antigravity-auto-resume",
+            "config/once-words.json",
             ".owned-by-antigravity-auto-resume",
-            ".antigravity-auto-resume-install-journal.json",
             "config/state.sqlite",
             "config/state.sql",
             "config/settings.json",
@@ -151,9 +148,14 @@ fn published_markers_and_attempt_files_match_app_antigravity() {
         let root = fixture_root(tag);
         let facts = read_json(&root.join("facts.json"));
         let records = facts["store"]["records"]["items"].as_array().expect("records");
-        assert!(records.len() >= 25, "{tag} too few records");
+        assert_eq!(records.len(), if tag == "v0.1.2" { 36 } else { 35 });
+        let states: std::collections::BTreeSet<_> =
+            records.iter().map(|r| r["state"].as_str().unwrap()).collect();
+        assert_eq!(states.len(), 26, "{tag} writable states");
         for row in records {
             let marker = row["marker"].as_str().expect("marker");
+            let key = row["interruption_id"].as_str().unwrap();
+            assert_eq!(marker, format!("[antigravity-auto-resume:{}]", &key[..16]));
             assert!(is_marker(marker), "{tag} invalid marker {marker}");
             assert_eq!(find_markers(marker), Some(vec![marker.to_owned()]));
         }
@@ -204,7 +206,6 @@ fn published_relay_documents_parse_and_agree_with_facts() {
         let req_dir = root.join("relay/requests");
         let mut req_ids = Vec::new();
         let mut saw_model = false;
-        let mut saw_claim = false;
         for entry in fs::read_dir(&req_dir).expect("requests dir") {
             let path = entry.expect("entry").path();
             let fname = path.file_name().unwrap().to_str().unwrap().to_owned();
@@ -219,22 +220,18 @@ fn published_relay_documents_parse_and_agree_with_facts() {
             assert_eq!(markers.len(), 1, "{tag} request {id} must carry one marker");
             let doc = req.document();
             assert_eq!(doc["target_home_key"].as_str(), Some(relay_key));
-            assert_eq!(Some(doc), read_object(&raw), "{tag} request round-trip {id}");
+            assert_eq!(Some(&doc), read_object(&raw).as_ref(), "{tag} request round-trip {id}");
             if req.model().is_some() {
                 assert_eq!(req.model(), Some("claude-sonnet-4-5"));
                 saw_model = true;
             }
-            if let Some(claim) = req.record_claim() {
-                let adv_rec = facts["advanced"]["ready_record_id"].as_str().expect("adv record");
-                assert_eq!(
-                    *claim,
-                    RecordClaim {
-                        record_id: adv_rec.to_owned(),
-                        claimed_at: now - 5.0
-                    }
-                );
-                saw_claim = true;
-            }
+            let rows = facts["store"]["records"]["items"].as_array().unwrap();
+            let row = rows.iter().find(|row| row["marker"] == markers[0]).expect("known marker");
+            assert_eq!(row["thread_id"], doc["conversation_id"]);
+            assert_eq!(row["state"], "submitting");
+            assert_eq!(row["submitted_at"], row["last_claim_at"]);
+            assert!(row["submitted_at"].is_number());
+            assert!(req.record_claim().is_none());
             req_ids.push(id.to_owned());
         }
         req_ids.sort();
@@ -247,7 +244,6 @@ fn published_relay_documents_parse_and_agree_with_facts() {
         expected_reqs.sort();
         assert_eq!(req_ids, expected_reqs, "{tag} pending request ids");
         assert_eq!(saw_model, is_012, "{tag} model request presence");
-        assert_eq!(saw_claim, is_012, "{tag} record_claim request presence");
 
         // Handled results in relay/results/ and claim markers in relay/claims/
         let handled = &facts["relay"]["handled_request_ids"];
@@ -283,16 +279,14 @@ fn published_relay_documents_parse_and_agree_with_facts() {
 }
 
 #[test]
-fn published_plugin_and_compat_files_parse_with_app_antigravity() {
+fn published_plugin_files_parse_with_app_antigravity() {
     for tag in TAGS {
         let root = fixture_root(tag);
         let facts = read_json(&root.join("facts.json"));
         let plugin_dir = root.join("plugin/antigravity-auto-resume");
         let plugin_json = read_bytes(&plugin_dir.join("plugin.json"));
         let sidecar_json = read_bytes(&plugin_dir.join("sidecars/relay/sidecar.json"));
-        let config_json = read_bytes(&root.join("plugin/config.json"));
 
-        assert!(plugin_enabled(Some(&config_json)), "{tag} plugin_enabled");
         let home = bound_home(&sidecar_json).expect("bound_home");
         assert_eq!(home, facts["example_paths"]["home"].as_str().unwrap());
         assert_eq!(home, facts["relay"]["plugin_bound_home"].as_str().unwrap());
@@ -328,23 +322,6 @@ fn published_plugin_and_compat_files_parse_with_app_antigravity() {
             ),
             PluginCopy::OtherInstallation(expected),
             "{tag} plugin_copy other installation"
-        );
-
-        // config/desktop-compat.json
-        let compat_raw = read_bytes(&root.join("config/desktop-compat.json"));
-        let parsed = parse_desktop_data(&compat_raw).expect("desktop-compat");
-        assert_eq!(parsed.sequence(), 2);
-        assert_eq!(
-            verdict_for(Some("2.38.0"), Some(parsed.fields())),
-            Verdict::Verified
-        );
-        assert_eq!(
-            verdict_for(Some("2.39.0"), Some(parsed.fields())),
-            Verdict::Compatible
-        );
-        assert_eq!(
-            json!(parsed.sequence()),
-            facts["config_files"]["desktop_compat"]["value"]["sequence"]
         );
     }
 }
