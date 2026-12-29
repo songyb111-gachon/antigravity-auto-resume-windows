@@ -1,8 +1,143 @@
 //! Evidence for a single explicit model. The ordinary route needs none of it.
+use crate::cli::gate::READING_SECONDS;
 use crate::delivery::{Transcript, TurnType, find_markers, is_marker};
-use crate::errors::Pool;
-use crate::quota::{QuotaReason, Reading, Window};
+use crate::errors::{Category, Pool};
+use crate::quota::{Pools, QuotaReason, Reading, Window};
+use crate::text;
 use std::collections::BTreeMap;
+
+/// Switch direction for a stop in a quota pool (`models.direction_for_pool`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Direction {
+    pub wording: &'static str,
+    pub target: Pool,
+}
+
+/// Return the wording key and complementary pool for a stop in `from_pool`, or `None`.
+pub fn direction_for_pool(from_pool: Pool) -> Option<Direction> {
+    match from_pool {
+        Pool::Gemini => Some(Direction {
+            wording: "pool_switch_to_claude",
+            target: Pool::ClaudeGpt,
+        }),
+        Pool::ClaudeGpt => Some(Direction {
+            wording: "pool_switch_to_gemini",
+            target: Pool::Gemini,
+        }),
+        Pool::Unknown => None,
+    }
+}
+
+/// Closed stand-aside code when a live quota reading cannot authorize a target pool (`models.reading_problem`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReadingProblem {
+    ReadingUnavailable,
+    ReadingBeforeStop,
+    BothPoolsSpent,
+    BelowThreshold,
+    ReadingPending,
+}
+impl ReadingProblem {
+    /// Exact reference word.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ReadingUnavailable => "reading_unavailable",
+            Self::ReadingBeforeStop => "reading_before_stop",
+            Self::BothPoolsSpent => "both_pools_spent",
+            Self::BelowThreshold => "below_threshold",
+            Self::ReadingPending => "agy_reading_pending",
+        }
+    }
+}
+
+/// Return a closed stand-aside code when `reading` cannot authorize `target_pool`, or `None` if ready
+/// (`models.reading_problem`).
+pub fn reading_problem(
+    reading: Option<&Pools>,
+    reading_at: Option<f64>,
+    stop_at: Option<f64>,
+    target_pool: Pool,
+    min_percent: u8,
+    now: f64,
+) -> Option<ReadingProblem> {
+    let entry = reading.and_then(|all| all.get(target_pool));
+    let (Some(_), Some(read_at)) = (reading, reading_at.filter(|t| t.is_finite())) else {
+        if entry.is_some_and(|e| e.reason == QuotaReason::AgyReadingPending) {
+            return Some(ReadingProblem::ReadingPending);
+        }
+        return Some(ReadingProblem::ReadingUnavailable);
+    };
+    if !now.is_finite() || now - read_at > READING_SECONDS || now < read_at - 1.0 {
+        return Some(ReadingProblem::ReadingUnavailable);
+    }
+    if let Some(at) = stop_at {
+        if !at.is_finite() {
+            return Some(ReadingProblem::ReadingUnavailable);
+        }
+        if read_at < at {
+            return Some(ReadingProblem::ReadingBeforeStop);
+        }
+    }
+    let Some(entry) = entry else {
+        return Some(ReadingProblem::ReadingUnavailable);
+    };
+    if pool_room(entry, min_percent) == Some(true) {
+        return None;
+    }
+    match entry.available {
+        Some(false) => Some(ReadingProblem::BothPoolsSpent),
+        Some(true) => Some(ReadingProblem::BelowThreshold),
+        None if entry.reason == QuotaReason::AgyReadingPending => {
+            Some(ReadingProblem::ReadingPending)
+        }
+        None => Some(ReadingProblem::ReadingUnavailable),
+    }
+}
+
+/// One waiting record inspected by [`earlier_reset_for`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WaitingStop {
+    pub category: Option<Category>,
+    pub blocked_pool: Pool,
+}
+
+/// Return the earliest target-pool reset time for waiting usage-limit records when both pools are spent
+/// (`models.earlier_reset_for`).
+pub fn earlier_reset_for(
+    waiting: &[WaitingStop],
+    reading: Option<&Pools>,
+    now: f64,
+    wordings: &BTreeMap<String, String>,
+) -> Option<f64> {
+    if !now.is_finite() || wordings.is_empty() {
+        return None;
+    }
+    let reading = reading?;
+    let mut earliest: Option<f64> = None;
+    for row in waiting {
+        if row.category != Some(Category::UsageLimit) {
+            continue;
+        }
+        let Some(dir) = direction_for_pool(row.blocked_pool) else {
+            continue;
+        };
+        let picked = wordings.get(dir.wording).map(|raw| text::strip(raw));
+        if picked.is_none_or(str::is_empty) {
+            continue;
+        }
+        let Some(entry) = reading.get(dir.target) else {
+            continue;
+        };
+        if entry.available == Some(false)
+            && let Some(reset_at) = entry.reset_at
+            && reset_at.is_finite()
+            && reset_at > now
+        {
+            earliest = Some(earliest.map_or(reset_at, |best| best.min(reset_at)));
+        }
+    }
+    earliest
+}
 
 pub fn valid_id(id: &str) -> bool {
     id.len() <= 64

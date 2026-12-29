@@ -1,6 +1,7 @@
 use super::*;
 use antigravity_io::{
     data::steps::{Conversation as Steps, Limit},
+    files::Fault,
     meter::{Reading, live},
 };
 use app_antigravity::{
@@ -9,47 +10,83 @@ use app_antigravity::{
 };
 use std::time::Duration;
 
-impl Cli<'_> {
-    fn limits(&self, pool: Pool) -> (Vec<Limit>, bool) {
-        let mut result = Vec::new();
-        let mut whole = true;
-        for home in [&self.desktop, &self.home] {
-            let Ok((rows, all)) = summaries(home).and_then(|s| s.all().map_err(told)) else {
-                whole = false;
+struct Limits {
+    stops: Vec<Limit>,
+    desktop_unread: bool,
+    cli_unread: bool,
+}
+
+fn scan_store(home: &Home, is_cli: bool, pool: Pool, out: &mut Vec<Limit>) -> bool {
+    let mut found = Vec::new();
+    let unread = inspect_limits(home, is_cli, &mut found);
+    out.extend(found.into_iter().filter(|l| l.pool == pool));
+    unread
+}
+
+/// Both pools share the same bounded walk when no live reading will be taken.
+pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
+    if !db_safe(&home.root().join("conversation_summaries.db")) {
+        return true;
+    }
+    let db = match Summaries::open(home) {
+        Ok(db) => db,
+        // Desktop summaries missing simply means the desktop store has no stops yet (`history.py:218`).
+        Err(Fault::NotFound) if !is_cli => return false,
+        Err(_) => return true,
+    };
+    let Ok((rows, all)) = db.all() else {
+        return true;
+    };
+    let mut unread = !all;
+    for s in rows {
+        match s.row.as_deref() {
+            None => {
+                unread = true;
                 continue;
-            };
-            whole &= all;
-            for s in rows {
-                let (path, _) = paths(home, &s.id);
-                if !db_safe(&path) {
-                    whole = false;
-                    continue;
-                }
-                if present(&path) == store::HistoryFile::Missing
-                    && home.root().join("conversations").is_dir()
-                {
-                    if home.root() == self.home.root() {
-                        whole = false
-                    }
-                    continue;
-                }
-                match Steps::open(home, &s.id).and_then(|db| db.limits()) {
-                    Ok(found) => result.extend(found.into_iter().filter(|l| l.pool == pool)),
-                    Err(_) => whole = false,
-                }
             }
+            Some(row) if is_cli && !listing::is_shown_for_cli(row, true) => continue,
+            Some(_) => {}
         }
-        (result, whole)
+        let (path, _) = paths(home, &s.id);
+        if !db_safe(&path) {
+            unread = true;
+            continue;
+        }
+        // A listed conversation with no steps file yet has no stops (`history.py:325`).
+        if present(&path) == store::HistoryFile::Missing {
+            continue;
+        }
+        match Steps::open(home, &s.id).and_then(|db| db.limits()) {
+            Ok(found) => out.extend(found),
+            Err(Fault::NotFound) => {}
+            Err(_) => unread = true,
+        }
+    }
+    unread
+}
+
+impl Cli<'_> {
+    fn limits(&self, pool: Pool) -> Limits {
+        let mut stops = Vec::new();
+        let desktop_unread = scan_store(&self.desktop, false, pool, &mut stops);
+        let cli_unread = scan_store(&self.home, true, pool, &mut stops);
+        Limits {
+            stops,
+            desktop_unread,
+            cli_unread,
+        }
     }
     pub(crate) fn allows(&self, pool: Pool, reading: &Reading, at: Time) -> bool {
-        let (limits, whole) = self.limits(pool);
+        let limits = self.limits(pool);
+        let whole = !limits.cli_unread && !limits.desktop_unread;
         let now = self.clock.wall();
         let fresh = limits
+            .stops
             .iter()
             .all(|l| l.ended_at.is_some_and(|t| t <= at.seconds()) && l.reset_at <= now);
         whole
             && fresh
-            && !limits.is_empty()
+            && !limits.stops.is_empty()
             && quota::complete_pool(reading.pools(), pool)
             && gate::quota_allows(
                 now,
@@ -58,6 +95,46 @@ impl Cli<'_> {
                 pool,
                 Some(gate::credits_safe(None, self.version)),
                 None,
+            )
+    }
+
+    /// Quota check for an explicit sending pool (`CliBackend._quota_now(claim, pool=target_pool)`).
+    /// Unlike the blocked pool, the sending pool may have no prior stops; if it has any, all must
+    /// be readable and the newest stop must be no later than the live reading.
+    pub(crate) fn allows_sending(
+        &self,
+        pool: Pool,
+        minimum: u8,
+        reading: &Reading,
+        at: Time,
+    ) -> bool {
+        let limits = self.limits(pool);
+        if limits.cli_unread || limits.desktop_unread {
+            return false;
+        }
+        let stopped = if limits.stops.is_empty() {
+            None
+        } else {
+            let times: Vec<_> = limits.stops.iter().map(|l| l.ended_at).collect();
+            let Some(newest) = quota::newest_stop(&times) else {
+                return false;
+            };
+            Some(newest)
+        };
+        let now = self.clock.wall();
+        stopped.is_none_or(|s| at.seconds() >= s)
+            && quota::complete_pool(reading.pools(), pool)
+            && reading
+                .pools()
+                .get(pool)
+                .is_some_and(|r| app_antigravity::models::pool_room(r, minimum) == Some(true))
+            && gate::quota_allows(
+                now,
+                Some(now - at.seconds()),
+                Some(reading.pools()),
+                pool,
+                Some(gate::credits_safe(None, self.version)),
+                stopped,
             )
     }
 }
@@ -71,9 +148,13 @@ impl Meter for Cli<'_> {
         let at = self.now()?;
         let reading = self.program.ask(at, Duration::from_secs(30));
         let live = live(reading.pools().get(pool).ok_or(no("no_pool"))?, at);
-        let (limits, whole) = self.limits(pool);
-        let times: Vec<_> = limits.iter().map(|l| l.ended_at).collect();
-        let resets: Vec<_> = limits.iter().map(|l| (l.stopped_at, l.reset_at)).collect();
+        let limits = self.limits(pool);
+        let times: Vec<_> = limits.stops.iter().map(|l| l.ended_at).collect();
+        let resets: Vec<_> = limits
+            .stops
+            .iter()
+            .map(|l| (l.stopped_at, l.reset_at))
+            .collect();
         let reset = match quota::newest_reset(&resets) {
             ResetEvidence::NoStop => None,
             ResetEvidence::Agreed(t) => Some(Answer::of(Time::new(t).map(Reset::At), "no_time")),
@@ -92,10 +173,12 @@ impl Meter for Cli<'_> {
         Ok(Usage {
             quota: key.clone(),
             live,
-            last_stop: if whole {
-                Found::whole(items)
+            last_stop: if limits.cli_unread {
+                Found::partial(items, "unknown_cli_stops")
+            } else if limits.desktop_unread {
+                Found::partial(items, "unknown_desktop_stops")
             } else {
-                Found::partial(items, "unknown_stops")
+                Found::whole(items)
             },
             paid: Answer::of(None, "setting_unknown"),
         })

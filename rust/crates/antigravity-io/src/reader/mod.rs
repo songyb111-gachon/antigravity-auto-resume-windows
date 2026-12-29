@@ -24,7 +24,7 @@ use app_contract::ids::{ConversationId, EvidenceId, KindId, ProjectKey, RouteId,
 use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
 use std::path::PathBuf;
 
-mod activity;
+pub mod activity;
 mod binding;
 mod chat;
 mod check;
@@ -33,6 +33,7 @@ mod stop;
 pub mod tokens;
 mod turns;
 pub use binding::MessageClaimBinding;
+pub use check::app_continues;
 pub use stop::look;
 pub mod words;
 use words::{PERSONS, PRODUCT, SUBAGENTS, told, word};

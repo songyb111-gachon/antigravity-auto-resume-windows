@@ -145,14 +145,16 @@ pub struct Member<'a> {
     pub lock: LockFile,
 }
 /// Whether an `agy` has the conversation or one above it open (`CliSource._open`): a subagent works inside its
-/// parent's. `None` where a lock on the way could not be looked at. A ring of parents ends.
+/// parent's. `None` where a lock on the way could not be looked at, or where a named parent is missing from `all`.
+/// A ring of parents ends.
 pub fn is_open(conversation: &str, all: &[Member<'_>]) -> Option<bool> {
     let mut next = Some(conversation);
     // One step for each row at most: a longer walk has gone round a ring.
     for _ in 0..=all.len() {
-        let Some(member) = next.and_then(|id| all.iter().find(|row| row.conversation == id)) else {
+        let Some(id) = next else {
             return Some(false);
         };
+        let member = all.iter().find(|row| row.conversation == id)?;
         match member.lock {
             LockFile::Missing | LockFile::There { held: Some(false) } => {}
             LockFile::There { held: Some(true) } => return Some(true),

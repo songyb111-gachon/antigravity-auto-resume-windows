@@ -4,6 +4,7 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, Command};
 use std::ptr::null_mut;
+use std::sync::{Arc, Mutex};
 
 #[repr(C)]
 #[derive(Default)]
@@ -31,9 +32,31 @@ unsafe extern "system" {
     fn NtResumeProcess(child: RawHandle) -> i32;
 }
 
+/// Shared handle to a `KILL_ON_CLOSE` job object so either the owner or the follower can end the tree once.
+pub(crate) struct Stopper(Mutex<Option<OwnedHandle>>);
+impl Stopper {
+    fn new(job: OwnedHandle) -> Self {
+        Self(Mutex::new(Some(job)))
+    }
+    /// Close the job handle, terminating every process assigned to it. Idempotent.
+    pub(crate) fn stop(&self) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+}
+
 pub(crate) struct Tree {
     pub child: Child,
-    _job: OwnedHandle,
+    job: Arc<Stopper>,
+}
+impl Tree {
+    pub(crate) fn stopper(&self) -> Arc<Stopper> {
+        Arc::clone(&self.job)
+    }
+}
+impl Drop for Tree {
+    fn drop(&mut self) {
+        self.job.stop();
+    }
 }
 pub(crate) fn start(cmd: &mut Command, single: bool) -> Option<Tree> {
     let limits = Limits {
@@ -62,5 +85,8 @@ pub(crate) fn start(cmd: &mut Command, single: bool) -> Option<Tree> {
         let _ = child.kill();
         return None;
     }
-    Some(Tree { child, _job: job })
+    Some(Tree {
+        child,
+        job: Arc::new(Stopper::new(job)),
+    })
 }

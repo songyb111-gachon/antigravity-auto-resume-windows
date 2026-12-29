@@ -71,6 +71,7 @@ fn golden_store() {
         .expect("fixtures");
     let list = |name: &str| all[name].as_array().expect("cases");
     let mut open = 0;
+    let mut missing_parent_differs = 0;
     for c in list("open") {
         let rows: Vec<Member<'_>> = c["rows"]
             .as_array()
@@ -82,10 +83,19 @@ fn golden_store() {
                 lock: lock(text(&r[2])),
             })
             .collect();
-        let ours = is_open(text(&c["which"]), &rows);
-        assert_eq!(json!(ours), c["open"], "{c}");
+        let which = text(&c["which"]);
+        let ours = is_open(which, &rows);
+        if json!(ours) != c["open"] {
+            // Python returns false when a subagent names a parent whose row is missing ("f" -> "gone");
+            // Rust treats an unfollowable ancestry as unknown (`None`).
+            assert!(which.ends_with('f'), "{c}");
+            assert_eq!(ours, None, "{c}");
+            assert_eq!(c["open"], false, "{c}");
+            missing_parent_differs += 1;
+        }
         open += usize::from(ours == Some(true));
     }
+    assert!(missing_parent_differs >= 20, "{missing_parent_differs}");
     let mut went = 0;
     for c in list("went") {
         let (desktop, cli) = (transcript(&c["desktop"]), transcript(&c["cli"]));

@@ -9,8 +9,25 @@ Antigravity Auto Resume moves from Python to Rust here. The program people run i
 | `antigravity-io` | The files: conversations read, the relay's requests written and answered, the usage reading. |
 | `antigravity-cli` | The `agy` command: found, asked for the usage left, one conversation continued once. |
 | `host-proc` | Which running program is Antigravity and which process is its relay, asked of Windows. |
+| `antigravity-look` | Counts what the watcher can read in explicitly named folders, without starting either app. |
+| `antigravity-plugin` | Runs the relay sidecar inside the desktop plugin and prepares the plugin files. |
+| `product-names` | The names shared by the product and its installers. |
 | `plug-inst` | Puts the plugin folder in place whole, or leaves the one that was there. |
 
 `crates/app-antigravity/tests/golden/` holds answers recorded from the Python program (`golden/export*.py` makes them again), and the Rust answers have to be the same.
+
+`fixtures/published` holds fixtures from published releases for comparisons across versions.
+
+### Read-only inspection
+
+```
+antigravity-look --desktop DIR --now UNIX_SECONDS [--cli DIR] [--product DIR] [--plugins DIR] [--programs DIR]
+```
+
+Pass the two stores directly. The product directory contains `relay` and `config`, the plugins directory contains the plugin folder, and the programs argument stands for LOCALAPPDATA. Omitted directories are never discovered. Without the product folder the relay says `not asked`. Only a plain workspace inside its store can supply a Git HEAD. A workspace path or a plugin binding cannot authorize a read elsewhere.
+
+The single JSON document contains counts and fixed words. `counts.running` and `counts.queued` describe rows and steps since the start of the supported history range (2000). `activity` applies the watcher's additional checks. A null count means the reader lacks evidence, including process or lock observations. `open` reports the backend's loaded state. `ready` refers only to quota. Both stores spend the same pools. No live quota or CLI version is requested. A conflicting reset can overlap another count.
+
+The Python reference is `crates/antigravity-look/golden/look_python.py` with the same arguments and both source trees on PYTHONPATH. Run `cargo test --offline -j 3 -p antigravity-look` for comparisons excluding `took` (milliseconds). Only the live WAL case allows shared-memory reader marks to change.
 
 Tests, from this folder: `cargo test --offline`, and the long ones with `-- --ignored`. No test opens a real installation or a real conversation: they build their own files under `target/scratch`.

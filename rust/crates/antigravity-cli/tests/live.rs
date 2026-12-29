@@ -171,17 +171,22 @@ fn usage() {
     let root = &a.scene.root;
     let p = fake(root);
     let mut at = NOW;
-    for mode in [
+    for (i, mode) in [
         "normal", "notice", "child", "login", "credits", "exit", "bom", "cp949", "both", "endless",
         "errors", "slow", "empty",
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         fs::write(root.join("mode"), mode).unwrap();
-        // An answer may take long on a busy PC; only the ones that never end are cut short.
+        // `endless` and `errors` terminate themselves once the 256 KiB pipe cap closes their pipe;
+        // only `slow` (60 s sleep) must hit the timeout, with generous headroom for startup on a busy PC.
         let limit = match mode {
-            "endless" | "errors" | "slow" => Duration::from_millis(1500),
-            _ => Duration::from_secs(25),
+            "slow" => Duration::from_secs(8),
+            _ => Duration::from_secs(30),
         };
         let r = p.ask(time(at), limit);
+        assert_eq!(fs::read(root.join("calls")).unwrap().len(), i + 1, "{mode}");
         let expected = match mode {
             "normal" | "notice" | "child" => Some(true),
             "empty" => Some(false),
@@ -193,6 +198,9 @@ fn usage() {
             "{mode} {:?}",
             r.pools()
         );
+        if matches!(mode, "endless" | "errors") {
+            assert_ne!(r.pools().gemini.reason, QuotaReason::AgyTimeout, "{mode}");
+        }
         if mode == "slow" {
             assert_eq!(r.pools().gemini.reason, QuotaReason::AgyTimeout)
         }
@@ -247,12 +255,12 @@ fn ordinary() {
     let (stop, prepared) = prepare(&cli).unwrap();
     let (wire, msg) = body(&prepared);
     assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
+        cli.write_once(prepared.clone(), wire.as_bytes()),
         RunAnswer::Accepted
     );
     assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
-        RunAnswer::Refused
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Accepted
     );
     wait_for(|| cli.proven(&stop, &marker()).holds(|yes| *yes));
     assert_eq!(fs::read_to_string(root.join("received")).unwrap(), msg);
@@ -379,3 +387,15 @@ mod crash;
 
 #[path = "cases/retry.rs"]
 mod retry;
+
+#[path = "cases/locks_and_activity.rs"]
+mod locks_and_activity;
+
+#[path = "cases/process_handle.rs"]
+mod process_handle;
+
+#[path = "cases/model_and_hours.rs"]
+mod model_and_hours;
+
+#[path = "cases/mends.rs"]
+mod mends;

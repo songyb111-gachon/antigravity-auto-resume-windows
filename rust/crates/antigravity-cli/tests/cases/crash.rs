@@ -75,7 +75,7 @@ fn worker_entry() {
     }
     let (wire, _) = body(&prepared);
     assert_eq!(
-        cli.write_once(&prepared, wire.as_bytes()),
+        cli.write_once(prepared, wire.as_bytes()),
         RunAnswer::Accepted
     );
     if phase == "retry-sent" {
@@ -226,7 +226,7 @@ fn changed() {
             }
             _ => (),
         }
-        let result = cli.write_once(&prepared, wire.as_bytes());
+        let result = cli.write_once(prepared, wire.as_bytes());
         if mode == "middle" {
             assert!(matches!(result, RunAnswer::Unknown | RunAnswer::Accepted))
         } else {

@@ -59,14 +59,8 @@ impl Desktop<'_> {
         };
         let cut_off = match summary {
             Err(fault) => unsaid(*fault),
-            Ok(summary) => match summary.and_then(|one| one.row.as_ref()) {
-                None => Answer::of(None, "not_listed"),
-                Some(row) if row.summary.summary_unreadable => {
-                    Answer::of(None, "summary_unreadable")
-                }
-                Some(row) if row.killed == Some(true) || row.summary.cut_off => Answer::Known(true),
-                Some(row) => Answer::of(row.killed, "no_flag"),
-            },
+            Ok(Some(summary)) => app_continues(summary),
+            Ok(None) => Answer::of(None, "not_listed"),
         };
         let parsed = match text {
             Err(fault) => unsaid(*fault),
@@ -136,6 +130,16 @@ impl Desktop<'_> {
             Loaded::NotLoaded => Answer::Known(Ownership::Closed),
             _ => Answer::of(None, "owner_not_known"),
         }
+    }
+}
+
+/// Inspection needs the check's answer without fingerprinting an external workspace.
+pub fn app_continues(summary: &Summary) -> Answer<bool> {
+    match summary.row.as_ref() {
+        None => Answer::of(None, "not_listed"),
+        Some(row) if row.summary.summary_unreadable => Answer::of(None, "summary_unreadable"),
+        Some(row) if row.killed == Some(true) || row.summary.cut_off => Answer::Known(true),
+        Some(row) => Answer::of(row.killed, "no_flag"),
     }
 }
 
