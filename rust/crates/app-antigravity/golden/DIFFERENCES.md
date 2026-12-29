@@ -33,3 +33,10 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - A listed conversation with a damaged row, or more than 20,000 of them, leaves what runs and what waits unknown.
 - The binding of a message needs a picture that did not change while it was read.
 - A folder name with a capital letter newer than Unicode 16 (48 letters) can get another project key.
+
+## Advanced readings (adv013)
+
+- A power task needs a stable picture, known summary flags, a matching last user input and readable ordered steps. A newer database turn missing from the transcript can hide more work. An error may be absent from the transcript, but cannot then confirm a normal end. The chat page's display status is never evidence for power.
+- Chat refuses unknown visibility and changing files. Missing annotations in a damaged summary cannot prove that the person may see the conversation. The ordinary transcript parser's depth and reserved-key restrictions also apply to chat and counts.
+- A token cursor includes the Windows file identity. Python checks shrinkage and the root, which miss a replacement of equal or greater length. A file changed during a read gives no counts or cursor. A partial desktop list cannot exclude duplicate CLI copies. An unreadable file in a complete list shadows only its own twin.
+- A nonfinite time or fraction, a fraction above one, or an invalid model choice cannot establish an idle window or an occasion to use it. The caller supplies local calendar conversion and the last recorded stamps. Wrap-up keys require a valid conversation ID so damaged rows cannot name a continuation.

@@ -129,3 +129,16 @@ pub(crate) fn file_id(file: &std::fs::File) -> std::io::Result<FileId> {
         Ok(id)
     }
 }
+
+impl FileId {
+    pub(crate) fn bytes(self) -> [u8; 24] {
+        let mut bytes = [0; 24];
+        for (out, b) in bytes
+            .iter_mut()
+            .zip(self.volume.to_le_bytes().into_iter().chain(self.index))
+        {
+            *out = b;
+        }
+        bytes
+    }
+}

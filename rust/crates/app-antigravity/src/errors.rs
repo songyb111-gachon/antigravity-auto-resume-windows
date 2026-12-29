@@ -395,6 +395,8 @@ pub struct ErrorShape {
     pub form: Form,
     pub has_message: bool,
     pub capacity_reason: Option<String>,
+    pub grpc: Option<u64>,
+    pub asked_wait: Option<u64>,
     pub antigravity: bool,
 }
 
@@ -408,6 +410,11 @@ pub fn error_shape(payload: Option<&[u8]>, admission: bool) -> ErrorShape {
         let info = error_detail::parse(&err)?;
         let has_message = err.text(1).ok()?.is_some_and(|s| !s.trim().is_empty());
         let status = code.filter(|n| (100..=599).contains(n));
+        let grpc = code.filter(|n| admission && (1..=16).contains(n));
+        let asked_wait = info
+            .delay
+            .filter(|d| admission && *d > 0.0)
+            .map(|d| d.ceil() as u64);
         let code = tag(code, info.reason.as_deref());
         let form = if code.is_some() {
             Form::Tagged
@@ -430,6 +437,8 @@ pub fn error_shape(payload: Option<&[u8]>, admission: bool) -> ErrorShape {
             status,
             form,
             has_message,
+            grpc,
+            asked_wait,
             capacity_reason,
             antigravity: admission,
         })
@@ -441,6 +450,8 @@ pub fn error_shape(payload: Option<&[u8]>, admission: bool) -> ErrorShape {
             status: None,
             form: Form::Absent,
             has_message: false,
+            grpc: None,
+            asked_wait: None,
             capacity_reason: None,
             antigravity: admission,
         })

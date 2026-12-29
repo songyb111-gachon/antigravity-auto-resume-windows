@@ -164,7 +164,13 @@ pub struct Stamp {
     created: u64,
 }
 impl Stamp {
-    fn of(file: &File) -> Result<Self, Fault> {
+    pub(crate) fn changed_ns(self) -> i128 {
+        (i128::from(self.written) - 116_444_736_000_000_000) * 100
+    }
+    pub(crate) fn identity_bytes(self) -> [u8; 24] {
+        self.identity.bytes()
+    }
+    pub(crate) fn of(file: &File) -> Result<Self, Fault> {
         let found = file.metadata()?;
         Ok(Self {
             identity: crate::win::file_id(file)?,
@@ -179,7 +185,7 @@ impl Stamp {
     }
 }
 /// Shared with everybody: the app goes on writing, renaming and removing while this reads.
-fn open_growing(path: &Path) -> Result<File, Fault> {
+pub(crate) fn open_growing(path: &Path) -> Result<File, Fault> {
     let file = OpenOptions::new()
         .read(true)
         .share_mode(SHARE_ALL)

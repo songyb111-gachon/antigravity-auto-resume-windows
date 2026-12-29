@@ -349,7 +349,10 @@ pub fn live_windows(pools: &Pools) -> Option<Vec<LiveWindow>> {
             if b.disabled || !b.fraction || !(0.0..=1.0).contains(&remaining) {
                 continue;
             }
-            let mut used = ((1.0 - remaining) * 100.0 * 1e6).round_ties_even() / 1e6;
+            // Round the percentage itself. Scaling first can turn a nearby value
+            // into an exact half and round it the other way (usage.live_windows).
+            let percent = (1.0 - remaining) * 100.0;
+            let mut used = format!("{percent:.6}").parse::<f64>().ok()?;
             if remaining > 0.0 && used >= 100.0 {
                 used = 99.999999;
             }
