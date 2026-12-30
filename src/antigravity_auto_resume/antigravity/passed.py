@@ -17,7 +17,7 @@ import uuid
 from .. import failures
 from ..domain import errors as domain_errors, skips
 from . import errors, history, paths, transcript
-from .pools import POOL_UNKNOWN
+from .pools import KNOWN_POOLS, POOL_UNKNOWN, pool_for_model
 
 _STEP_TURN_NS = uuid.uuid5(uuid.NAMESPACE_URL, "urn:antigravity-auto-resume:step-turn-id")
 # Bounded per-source cache of unchanged conversation inspections (FIFO eviction).
@@ -234,17 +234,27 @@ def evaluate_error_step(
             return None, (skips.PROJECTION_STALE, None), _meta(_probe_category())
 
         conv_model = parsed["conversation_model"]
+        conv_pool = parsed["conversation_pool"]
         payload_entry = {**step, "created_at_epoch": completed_at, "summary_cut_off": False, "summary_refusal": None}
-        classified = classify(payload_entry, conversation_model=conv_model)
+        classified = classify(payload_entry, conversation_model=conv_model, blocked_model=True)
         category = classified.get("category") if isinstance(classified, dict) else None
         raw_code = classified.get("unknown_code") if isinstance(classified, dict) and category == failures.UNKNOWN else None
         unknown_code = raw_code if isinstance(raw_code, str) and failures.TAG_SHAPE.fullmatch(raw_code) else None
         if not isinstance(classified, dict) or not classified.get("recoverable"):
             return None, _unrecoverable_why(classified), _meta(category, unknown_code)
+        # Desktop transcripts omit `model` on USER_INPUT rows; on first-turn, UI model-switch, or cross-pool
+        # Orchestrator stops, the error step's own concrete model is authoritative for both pool and model.
+        blocked_model = classified.pop("blocked_model", None)
+        if isinstance(blocked_model, str) and blocked_model.strip():
+            model_pool = pool_for_model(blocked_model)
+            if model_pool in KNOWN_POOLS:
+                conv_model = blocked_model.strip()
+                conv_pool = model_pool
+                classified = {**classified, "conversation_model": conv_model, "conversation_pool": conv_pool}
         started_at = _started_at(parsed, err_index, user_ts)
         record = _build_record(
             conversation_id, turn_id, err_index, started_at, completed_at, user_ts,
-            conv_model, parsed["conversation_pool"], classified,
+            conv_model, conv_pool, classified,
         )
         return record, None, _meta(category)
 
@@ -283,10 +293,11 @@ def evaluate_error_step(
     unknown_code = raw_code if isinstance(raw_code, str) and failures.TAG_SHAPE.fullmatch(raw_code) else None
     if not isinstance(classified, dict) or not classified.get("recoverable"):
         return None, _unrecoverable_why(classified), _custom_meta(category, unknown_code)
+    conv_pool = pool_for_model(conv_model) if conv_model else parsed["conversation_pool"]
     started_at = _started_at(parsed, err_index, completed_at)
     record = _build_record(
         conversation_id, turn_id, err_index, started_at, completed_at, completed_at,
-        conv_model, parsed["conversation_pool"], classified,
+        conv_model, conv_pool, classified,
     )
     return record, None, _custom_meta(category)
 

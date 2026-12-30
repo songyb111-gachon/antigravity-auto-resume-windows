@@ -853,8 +853,7 @@ class AntigravitySource:
         if (not self._projection_agrees(summary, parsed) or marker in parsed["markers"]
                 or not history.conversation_is_idle(self.home, thread)):
             return None
-        pool = parsed["conversation_pool"]
-        if pool not in KNOWN_POOLS or not parsed["user_inputs"]:
+        if not parsed["user_inputs"]:
             return None
         steps = self.conversation_steps(thread)
         users = [step["idx"] for step in steps if step["step_type"] == 14]
@@ -864,12 +863,19 @@ class AntigravitySource:
         failure = self._failure_record_for(thread, parsed, classify, summary)
         if failure is None and not self._last_error_told(thread, parsed, classify, summary):
             return None
+        model = parsed["conversation_model"]
+        pool = parsed["conversation_pool"]
+        if failure is not None and failure.get("conversation_pool") in KNOWN_POOLS:
+            model = failure.get("conversation_model") or model
+            pool = failure["conversation_pool"]
+        if pool not in KNOWN_POOLS:
+            return None
         if failure is not None and failure.get("category") == failures.USAGE_LIMIT:
             reset, stopped = failure.get("reset_at"), failure.get("completed_at")
             early = lifted is not None and stopped is not None and stopped < lifted
             if reset is None or (reset > now and not early) or failure.get("blocked_pool") != pool:
                 return None
-        facts = [thread, home_key, parsed["conversation_model"], pool, steps,
+        facts = [thread, home_key, model, pool, steps,
                  parsed["last_step_index"], marker, words]
         digest = hashlib.sha256(json.dumps(facts, sort_keys=True, allow_nan=False).encode("utf-8")).hexdigest()
         return {"blocked_pool": pool, "relay_binding": digest}

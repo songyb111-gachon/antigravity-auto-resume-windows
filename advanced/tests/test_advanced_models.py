@@ -65,6 +65,26 @@ class ModelsPageTests(TestCase):
             "gemini": [{"id": "gemini-4-neon-high", "name": "Gemini Neon (High)"},
                        {"id": "gemini-4-neon-low", "name": "Gemini Neon (Low)"}]})
 
+    def test_orchestrator_aliases_are_excluded_from_listing_and_refused_on_pick(self):
+        listed_with_orchestrators = (
+            LISTED
+            + b"gemini-pro-orchestrator-neon\tOrchestrator (Neon)\r\n"
+            + b"gemini-pro-orchestrator\tOrchestrator (Carbon)\r\n"
+        )
+        with patch.object(quota, "agy_path", return_value=Path(self.paths.home) / "agy.exe"), \
+             patch.object(quota, "run_agy", return_value=listed_with_orchestrators):
+            shown = self.ask("advanced-models", list=True)
+        offered = {item["id"] for items in shown["models"].values() for item in items}
+        self.assertNotIn("gemini-pro-orchestrator-neon", offered)
+        self.assertNotIn("gemini-pro-orchestrator", offered)
+        self.assertIn("gemini-4-neon-high", offered)
+        self.assertIn("claude-opus-5-5-high", offered)
+        for alias in ("gemini-pro-orchestrator-neon", "gemini-pro-orchestrator"):
+            for pool in ("gemini", "claude_gpt"):
+                with self.subTest(pool=pool, alias=alias):
+                    answer = self.pick(pool, alias)
+                    self.assertEqual((answer["done"], answer["refusal"]), (False, "option_invalid"))
+
     def test_a_list_that_cannot_be_read_leaves_the_picks_as_they_are(self):
         self.assertTrue(self.pick("gemini", "gemini-4-neon-low")["done"])
         with patch.object(quota, "agy_path", return_value=None):

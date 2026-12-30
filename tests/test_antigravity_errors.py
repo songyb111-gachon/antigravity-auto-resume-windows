@@ -440,6 +440,52 @@ class ErrorHistoryTests(unittest.TestCase):
             self.assertEqual(record["blocked_pool"], pools.POOL_GEMINI)
             self.assertGreaterEqual(record["next_retry_at"], now + 7200)
 
+    def test_error_step_model_aligns_conversation_pool_on_first_turn_and_cross_pool_stops(self):
+        # 1. First-turn quota & capacity stops: Desktop USER_INPUT carries no `model` field.
+        for payload, expected_cat, expected_model, expected_pool in (
+            (_stop(model="claude-opus-5-5-high"), failures.USAGE_LIMIT, "claude-opus-5-5-high", pools.POOL_CLAUDE_GPT),
+            (_step(code=503, reason="MODEL_CAPACITY_EXHAUSTED", metadata={"model": "gemini-4-carbon-high"}, retry=(60, 0)),
+             "server_5xx", "gemini-4-carbon-high", pools.POOL_GEMINI),
+        ):
+            with self.subTest(category=expected_cat, model=expected_model):
+                self.summaries = []
+                self._seed(UUID_TOP_A, payload)
+                record, = self.source.latest_failures()
+                self.assertEqual(record["category"], expected_cat)
+                self.assertEqual(record["conversation_model"], expected_model)
+                self.assertEqual(record["conversation_pool"], expected_pool)
+                self.assertEqual(record["blocked_pool"], expected_pool)
+
+        # 2. Cross-pool Orchestrator hand-back / UI switch: prior PLANNER_RESPONSE was Gemini,
+        #    next stop failed on Claude before emitting a new PLANNER_RESPONSE.
+        self.summaries = []
+        self._seed(UUID_TOP_B, _stop(model="claude-opus-5-5-high"))
+        log = paths.transcript_full_path(self.home, UUID_TOP_B)
+        turns = [
+            {"type": "USER_INPUT", "step_index": 32, "status": "DONE", "created_at": USER_TIME, "content": "plan"},
+            {"type": "PLANNER_RESPONSE", "step_index": 33, "status": "DONE", "created_at": USER_TIME,
+             "model": "gemini-helium-high"},
+            {"type": "USER_INPUT", "step_index": 34, "status": "DONE", "created_at": USER_TIME, "content": "review"},
+        ]
+        log.write_text("".join(json.dumps(t) + "\n" for t in turns), encoding="utf-8")
+        db = paths.conversation_db(self.home, UUID_TOP_B)
+        with closing(sqlite3.connect(db)) as conn, conn:
+            conn.executemany(
+                "INSERT INTO steps (idx, step_type, status, step_payload) VALUES (?, ?, ?, ?)",
+                [(32, 14, 3, None), (33, 15, 3, None)],
+            )
+        record, = self.source.latest_failures()
+        self.assertEqual(record["conversation_model"], "claude-opus-5-5-high")
+        self.assertEqual(record["conversation_pool"], pools.POOL_CLAUDE_GPT)
+        self.assertEqual(record["blocked_pool"], pools.POOL_CLAUDE_GPT)
+        # message_claim_binding holds until the Claude/GPT pool resets and binds to claude_gpt.
+        reset_at = record["reset_at"]
+        home_key = paths.record_home_key(self.home)
+        self.assertIsNone(self.source.message_claim_binding(UUID_TOP_B, "m1", "words", home_key, reset_at - 60))
+        bound = self.source.message_claim_binding(UUID_TOP_B, "m1", "words", home_key, reset_at + 60)
+        self.assertIsNotNone(bound)
+        self.assertEqual(bound["blocked_pool"], pools.POOL_CLAUDE_GPT)
+
 
 if __name__ == "__main__":
     unittest.main()

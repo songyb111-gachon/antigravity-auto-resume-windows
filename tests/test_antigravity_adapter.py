@@ -75,6 +75,7 @@ class TwoPoolTrackingTests(unittest.TestCase):
     """Gemini and Claude/GPT quota pools stay strictly isolated."""
 
     def test_pool_for_model_separates_gemini_and_claude_gpt(self):
+        from antigravity_auto_resume.domain import pools as domain_pools
         self.assertEqual(KNOWN_POOLS, (POOL_GEMINI, POOL_CLAUDE_GPT))
         self.assertEqual(pools.pool_for_model("gemini-2.5-pro"), POOL_GEMINI)
         self.assertEqual(pools.pool_for_model("Gemini-3-Flash"), POOL_GEMINI)
@@ -84,6 +85,23 @@ class TwoPoolTrackingTests(unittest.TestCase):
         self.assertEqual(pools.pool_for_model(""), POOL_UNKNOWN)
         self.assertEqual(pools.pool_for_model(None), POOL_UNKNOWN)
         self.assertEqual(pools.pool_for_model("mystery-model"), POOL_UNKNOWN)
+        # Composite Orchestrator aliases can span both pools and never appear as concrete answer models.
+        for alias in ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon",
+                      "Orchestrator (Neon)", "Orchestrator (Carbon)"):
+            with self.subTest(alias=alias):
+                self.assertEqual(pools.pool_for_model(alias), POOL_UNKNOWN)
+                self.assertEqual(domain_pools.model_prefix_pool(alias), POOL_UNKNOWN)
+        for model_id, expected in (
+            ("gemini-4-neon-high", POOL_GEMINI),
+            ("gemini-4-carbon-high", POOL_GEMINI),
+            ("gemini-helium-high", POOL_GEMINI),
+            ("gemini-4-hydrogen-high", POOL_GEMINI),
+            ("claude-opus-5-5-high", POOL_CLAUDE_GPT),
+            ("claude-sonnet-5-5-high", POOL_CLAUDE_GPT),
+        ):
+            with self.subTest(model_id=model_id):
+                self.assertEqual(pools.pool_for_model(model_id), expected)
+                self.assertEqual(domain_pools.model_prefix_pool(model_id), expected)
 
     def test_pool_ready_never_cross_unlocks_and_requires_safe_ai_credits(self):
         gemini_ready = {
