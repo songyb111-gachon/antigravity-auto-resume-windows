@@ -9,7 +9,7 @@ from export2_relay import UUID
 from antigravity_auto_resume_advanced.engine.models import parse_models
 
 marker = "[antigravity-auto-resume:0123456789abcdef]"
-ids = ["gemini-x", "Claude-a", "gpt-4.1", "o3", "gpt-x/y", "gpt-x\n", "-gpt-x",
+ids = ["gemini-pro-orchestrator", "gemini-pro-Orchestrator-neon", "gemini-orchestrators", "gemini-x", "Claude-a", "gpt-4.1", "o3", "gpt-x/y", "gpt-x\n", "-gpt-x",
        "x_gpt", "a", "", "gpt-" + "x"*60, "gpt-" + "x"*61, "gpt-\u03bb"]
 data = dict(
             asked=[[x, _asked_at(x)] for x in ("123.5 rescan", "nan", "inf", "", "4e2", "x")],

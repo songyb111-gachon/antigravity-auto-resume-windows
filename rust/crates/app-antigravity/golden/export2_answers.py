@@ -329,7 +329,7 @@ def binding_cases():
                  has_subtrajectory=False, error_details_bytes=0),
         ], (limit_sample, 34, base_time + 2), limit_sample["step"], "Go on.",
            limit_sample["expected"]["reset_at"] - 10.0, base_time + 100.0),
-        ("limit_wrong_pool_refused", make_row(
+        ("limit_of_another_model_allowed", make_row(
             step_count=36, last_user_input_step_index=34, raw_summary=field(5, 1) + field(28, 1)
         ), [
             dict(type="USER_INPUT", step_index=34, status="DONE", content="hi", source="USER_EXPLICIT",
@@ -340,6 +340,17 @@ def binding_cases():
                  has_subtrajectory=False, error_details_bytes=0),
         ], (limit_sample, 34, base_time + 2), limit_sample["step"], "Go on.",
            limit_sample["expected"]["reset_at"] + 10.0, None),
+        ("limit_of_another_model_before_reset_refused", make_row(
+            step_count=36, last_user_input_step_index=34, raw_summary=field(5, 1) + field(28, 1)
+        ), [
+            dict(type="USER_INPUT", step_index=34, status="DONE", content="hi", source="USER_EXPLICIT",
+                 created_at=iso(base_time), model="claude-sample"),
+        ], [
+            dict(idx=34, step_type=14, status=3, has_subtrajectory=False, error_details_bytes=0),
+            dict(idx=limit_sample["step"], step_type=17, status=limit_sample["status"],
+                 has_subtrajectory=False, error_details_bytes=0),
+        ], (limit_sample, 34, base_time + 2), limit_sample["step"], "Go on.",
+           limit_sample["expected"]["reset_at"] - 10.0, None),
         ("transient_error_allowed", make_row(
             step_count=36, last_user_input_step_index=34, raw_summary=field(5, 1) + field(28, 1)
         ), [

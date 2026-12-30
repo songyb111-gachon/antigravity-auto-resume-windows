@@ -320,8 +320,7 @@ pub fn message_claim_binding(input: &BindingInput<'_>) -> Option<MessageBinding>
     {
         return None;
     }
-    let pool = parsed.conversation_pool;
-    if pool == Pool::Unknown || parsed.users.is_empty() {
+    if parsed.users.is_empty() {
         return None;
     }
     let db_users: Vec<i64> = input
@@ -338,28 +337,48 @@ pub fn message_claim_binding(input: &BindingInput<'_>) -> Option<MessageBinding>
     if Some(db_users) != tx_users {
         return None;
     }
-    match input.last_error {
-        LastError::Judged(judged) if judged.verdict.is_ok() => {
-            if let Ok(record) = &judged.verdict
-                && record.classified.category == Some(Category::UsageLimit)
-            {
-                let reset = record.classified.reset_at?;
-                let early = input.lifted.is_some_and(|l| record.completed_at < l);
-                if (reset > input.now && !early) || record.classified.blocked_pool != pool {
-                    return None;
-                }
-            }
-        }
-        other => {
-            if !last_error_told(other) {
-                return None;
-            }
+    let stop = match input.last_error {
+        LastError::Judged(judged) => judged.verdict.as_ref().ok(),
+        _ => None,
+    };
+    if stop.is_none() && !last_error_told(input.last_error) {
+        return None;
+    }
+    // The stop's own model and pool, where it names one that is known.
+    let (model, pool) = stop
+        .map(|record| &record.classified)
+        .filter(|found| found.conversation_pool != Pool::Unknown)
+        .map_or(
+            (
+                parsed.conversation_model.as_deref(),
+                parsed.conversation_pool,
+            ),
+            |found| {
+                (
+                    found
+                        .conversation_model
+                        .as_deref()
+                        .or(parsed.conversation_model.as_deref()),
+                    found.conversation_pool,
+                )
+            },
+        );
+    if pool == Pool::Unknown {
+        return None;
+    }
+    if let Some(record) = stop
+        && record.classified.category == Some(Category::UsageLimit)
+    {
+        let reset = record.classified.reset_at?;
+        let early = input.lifted.is_some_and(|l| record.completed_at < l);
+        if (reset > input.now && !early) || record.classified.blocked_pool != pool {
+            return None;
         }
     }
     let serialized = binding_json(
         input.thread,
         input.home_key,
-        parsed.conversation_model.as_deref(),
+        model,
         pool.as_str(),
         input.steps,
         parsed.last_step_index,

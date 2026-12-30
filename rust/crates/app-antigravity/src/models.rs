@@ -147,13 +147,19 @@ pub fn valid_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
 }
 
-/// A name seen in prose is too weak for a command line.
+/// A name seen in prose is too weak for a command line. An Orchestrator alias pairs two roles, over both pools at
+/// times, and is answered by a model of another name: nothing is sent on with it.
 pub fn prefix(id: &str) -> Pool {
     if !valid_id(id) {
         return Pool::Unknown;
     }
     let lower = id.to_ascii_lowercase();
-    if lower.starts_with("gemini-") {
+    if lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|part| part == "orchestrator")
+    {
+        Pool::Unknown
+    } else if lower.starts_with("gemini-") {
         Pool::Gemini
     } else if lower.starts_with("claude-") || lower.starts_with("gpt-") {
         Pool::ClaudeGpt

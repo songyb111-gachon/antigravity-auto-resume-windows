@@ -230,8 +230,9 @@ pub fn judge(step: &ErrorStep<'_>, around: &Around<'_>) -> Option<Judged> {
             summary_refusal: None,
         }),
         parsed.and_then(|p| p.conversation_model.as_deref()),
-        false,
-    );
+        true,
+    )
+    .of_the_stop();
     let mut judged = Judged {
         turn_id: turn_id.clone(),
         step_index: index,

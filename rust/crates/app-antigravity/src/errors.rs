@@ -23,7 +23,8 @@ impl Pool {
         }
     }
 }
-/// Map model name markers to their measured pool, retaining unknown names (`pool_for_model`).
+/// Map model name markers to their measured pool, retaining unknown names (`pool_for_model`). An Orchestrator alias
+/// counts as its name says: a stop of no known pool would never be continued.
 pub fn pool_for_model(model: Option<&str>) -> Pool {
     let Some(model) = model.filter(|s| model_length_valid(s)) else {
         return Pool::Unknown;
@@ -305,12 +306,7 @@ fn classify_payload(
         out.blocked_pool = pool;
         out.uncertain = Some(false);
         if include_model {
-            out.blocked_model = Some(
-                model
-                    .filter(|v| v.as_str().is_none_or(model_length_valid))
-                    .cloned()
-                    .unwrap_or(Value::Null),
-            );
+            out.blocked_model = Some(named_model(model));
         }
     } else if category.transient() {
         let wait = detail.delay.filter(|d| *d != 0.0).map(f64::ceil);
@@ -328,6 +324,9 @@ fn classify_payload(
             pool
         };
         out.uncertain = Some(false);
+        if include_model {
+            out.blocked_model = Some(named_model(model));
+        }
     }
     if matches!(reason, UnknownErrorCode | UnknownErrorReason) {
         out.unknown_code = tag(code, detail.reason.as_deref());
@@ -336,6 +335,29 @@ fn classify_payload(
     out.reason = reason;
     out.recoverable = category.recoverable();
     Ok(())
+}
+
+/// The model an error names, as it is kept.
+fn named_model(model: Option<&Value>) -> Value {
+    model
+        .filter(|v| v.as_str().is_none_or(model_length_valid))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+impl Classification {
+    /// A person's message names no model, so on a first turn, after another model was picked, or behind an
+    /// Orchestrator, the model the stop itself names is the conversation's (`passed.evaluate_error_step`).
+    pub fn of_the_stop(mut self) -> Self {
+        let named = self.blocked_model.take();
+        let named = named.as_ref().and_then(Value::as_str).map(str::trim);
+        let pool = pool_for_model(named);
+        if self.recoverable && pool != Pool::Unknown {
+            self.conversation_model = named.map(str::to_owned);
+            self.conversation_pool = pool;
+        }
+        self
+    }
 }
 
 /// Classify an error after checking the app has finished its step (`errors.classify_error`).

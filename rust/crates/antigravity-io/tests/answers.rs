@@ -503,6 +503,21 @@ fn message_claim_binding_matches_idle_and_limit_rules() {
             .is_some()
     );
 
+    // A stop on another model than the last answer's binds to the stop's own quota: a message of a person names no model.
+    let mut other = Talk::new(
+        8,
+        &[
+            (EVENING - 900.0, None),
+            (EVENING, Some(Error::Limit(CLAUDE, EVENING + 100.0))),
+        ],
+    );
+    other.summary[2] = Some(1);
+    app.write(&other);
+    let own = desktop
+        .message_claim_binding(&other.conversation(), MARK, "go", &key, None)
+        .expect("the stop's own quota has come back");
+    assert_eq!(own.blocked_pool.as_str(), "claude_gpt");
+
     // 4-5: non-idle or marker already present -> None!
     let mut running = Talk::new(4, &[(EVENING - 300.0, None)]);
     running.over = json!({"status": "CASCADE_RUN_STATUS_RUNNING"});

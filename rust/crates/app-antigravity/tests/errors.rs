@@ -26,6 +26,7 @@ fn golden_errors() {
         }
         if a.category.is_some_and(Category::transient) {
             result["retry_after"] = json!(a.retry_after);
+            result["blocked_model"] = json!(a.blocked_model);
         }
         if let Some(v) = a.uncertain {
             result["uncertain"] = json!(v);
@@ -44,6 +45,7 @@ fn golden_errors() {
             assert_eq!(c["expected"]["blocked_pool"], "claude_gpt");
             let mut expected = c["expected"].clone();
             expected["blocked_pool"] = json!("unknown");
+            expected["blocked_model"] = json!(null);
             assert_eq!(result, expected);
             oversized_model_differences += 1;
         } else {
