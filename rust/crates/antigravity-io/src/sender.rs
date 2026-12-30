@@ -51,7 +51,8 @@ impl Desktop<'_> {
         let app_contract::model::Target::Named { id, pool, .. } = &choice.target else {
             return Err(no);
         };
-        let from = app_antigravity::models::prefix(&choice.original);
+        // Only the chosen model goes on a command line. Of the one that is left, its quota has to be known.
+        let from = app_antigravity::errors::pool_for_model(Some(&choice.original));
         let to = app_antigravity::models::prefix(id);
         if !matches!(request.cause, Cause::Stop(stop) if stop.anchor() == choice.stop)
             || !selected.requires(&["5h", "weekly"])

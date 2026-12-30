@@ -264,12 +264,42 @@ fn no_unclear_end_of_a_request_becomes_a_refusal() {
 
 #[test]
 fn a_named_request_needs_owner_evidence_and_a_capable_relay() {
+    named_request(21, &[None, Some(GEMINI)], GEMINI, CLAUDE);
+}
+#[test]
+fn a_named_request_leaves_the_model_that_stopped() {
+    // The first turn stopped; and an answer of the other quota's model stands before the stop.
+    named_request(22, &[Some(CLAUDE)], CLAUDE, GEMINI);
+    named_request(23, &[None, Some(CLAUDE)], CLAUDE, GEMINI);
+}
+#[test]
+fn a_named_request_can_leave_an_orchestrator() {
+    const ALIAS: &str = "gemini-pro-orchestrator";
+    named_request(24, &[None, Some(ALIAS)], ALIAS, CLAUDE);
+}
+
+/// `turns` in their order, the last one stopped at the limit of the model it names.
+fn named_request(number: u32, turns: &[Option<&'static str>], left: &str, chosen: &str) {
     use app_contract::error::{Answer::Known, Found};
     use app_contract::evidence::{Live, PaidUse, Remaining, Usage, Window};
     use app_contract::ids::{Form, WindowId};
     use app_contract::model::{Choice, Look as ModelLook, Return, Selected, Target, When};
+    let pool = |model: &str| {
+        PoolId::lit(if model.starts_with("gemini-") {
+            "gemini"
+        } else {
+            "claude_gpt"
+        })
+    };
     let app = App::new("chosen");
-    let talk = Talk::stopped(21);
+    let first = EVENING - 900.0 * (turns.len() - 1) as f64;
+    let turns: Vec<_> = (turns.iter().enumerate())
+        .map(|(at, model)| {
+            let limit = model.map(|model| Error::Limit(model, EVENING + 3600.0));
+            (first + 900.0 * at as f64, limit)
+        })
+        .collect();
+    let talk = Talk::new(number, &turns);
     app.write(&talk);
     let desktop = app.desktop();
     let mut check = desktop.check(&[talk.request(NOW)]).remove(0).unwrap();
@@ -291,11 +321,11 @@ fn a_named_request_needs_owner_evidence_and_a_capable_relay() {
         conversation: talk.conversation(),
         stop: check.stop.clone(),
         account: owner.clone(),
-        original: GEMINI.to_owned(),
-        from: PoolId::lit("gemini"),
+        original: left.to_owned(),
+        from: pool(left),
         target: Target::Named {
-            id: CLAUDE.to_owned(),
-            pool: PoolId::lit("claude_gpt"),
+            id: chosen.to_owned(),
+            pool: pool(chosen),
             minimum: 15,
         },
         when: When::Limit,
@@ -305,7 +335,7 @@ fn a_named_request_needs_owner_evidence_and_a_capable_relay() {
     let usage = Usage {
         quota: QuotaKey {
             owner: Known(owner.clone()),
-            pool: PoolId::lit("claude_gpt"),
+            pool: pool(chosen),
         },
         live: Known(Live {
             read_at: time(NOW),
@@ -328,7 +358,7 @@ fn a_named_request_needs_owner_evidence_and_a_capable_relay() {
         choice: &choice,
         armed: Known(true),
         matches_stop: Known(true),
-        current: Known(GEMINI),
+        current: Known(left),
         supported: Known(true),
         listed_at: Known(time(NOW)),
         usage: &usage,
@@ -371,6 +401,6 @@ fn a_named_request_needs_owner_evidence_and_a_capable_relay() {
         NOW,
     )
     .unwrap();
-    assert_eq!(request.model(), Some(CLAUDE));
+    assert_eq!(request.model(), Some(chosen));
     assert!(selected.recheck(&look));
 }

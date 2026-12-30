@@ -179,6 +179,35 @@ fn picks_and_verified_returns() {
 }
 
 #[test]
+fn an_orchestrator_can_be_left_and_never_chosen() {
+    let listing =
+        parse_models(b"gemini-pro-orchestrator\tO\nclaude-b\tB\nclaude-orchestrator\tC\n").unwrap();
+    let buckets =
+        ["5h", "weekly"].map(|w| json!({"id":"3p-b","window":w,"remaining_fraction":0.5}));
+    let raw = json!({"command":{"data":{"groups":[{"buckets":buckets}]}}});
+    let pools = parse_usage(raw.to_string().as_bytes());
+    let mut o = Offer {
+        current: "gemini-pro-orchestrator",
+        blocked: Pool::Gemini,
+        listing: &listing,
+        listed_at: 400.,
+        read_at: 700.,
+        stopped_at: 699.,
+        now: 1000.,
+        target: &pools.claude_gpt,
+        minimum: 50,
+        route_support: Some(true),
+    };
+    assert!(o.accepts("claude-b", Some("claude-b"), None));
+    assert!(!o.accepts("claude-orchestrator", Some("claude-orchestrator"), None));
+    // The model that is left still has to be of the quota that is used up.
+    for other in ["claude-orchestrator", "orchestrator", "sample-1", ""] {
+        o.current = other;
+        assert!(!o.accepts("claude-b", Some("claude-b"), None), "{other}");
+    }
+}
+
+#[test]
 fn request_times_keep_unknown_separate_from_zero() {
     use app_antigravity::text::asked_at;
     let mut unknown = 0;

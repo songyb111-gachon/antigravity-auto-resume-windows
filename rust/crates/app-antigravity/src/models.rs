@@ -1,7 +1,7 @@
 //! Evidence for a single explicit model. The ordinary route needs none of it.
 use crate::cli::gate::READING_SECONDS;
 use crate::delivery::{Transcript, TurnType, find_markers, is_marker};
-use crate::errors::{Category, Pool};
+use crate::errors::{Category, Pool, pool_for_model};
 use crate::quota::{Pools, QuotaReason, Reading, Window};
 use crate::text;
 use std::collections::BTreeMap;
@@ -293,7 +293,8 @@ impl Offer<'_> {
         };
         authorized
             && self.route_support == Some(true)
-            && prefix(self.current) == self.blocked
+            // It is left, not sent: an Orchestrator counts as its name says.
+            && pool_for_model(Some(self.current)) == self.blocked
             && prefix(proposed) == to
             && self.target.pool() == to
             && self.listing.contains_key(proposed)
