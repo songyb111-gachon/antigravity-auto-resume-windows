@@ -81,6 +81,9 @@ impl Held {
         let held = Self::read(path)?;
         held.predates(id).then_some(held)
     }
+    /// The later of the two times: a replacement can carry the old write time and birth, and only the time of the last
+    /// change shows it. Windows can move that one under a running program as well (see `Print`). The program is refused
+    /// then until it starts again, since no stamp tells the two apart.
     pub(crate) fn predates(&self, id: super::Id) -> bool {
         u64::try_from(self.stamp.3.max(self.stamp.4)).is_ok_and(|t| t != 0 && t <= id.created)
     }

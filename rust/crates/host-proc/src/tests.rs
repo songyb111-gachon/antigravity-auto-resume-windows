@@ -366,6 +366,35 @@ fn reparse_and_update() {
     );
 }
 
+/// An update may keep a file's own times, and Windows gives a new file of the same name the birth of the one before it
+/// (file tunnelling). The time of the last change is all that is left to tell a replaced program by.
+#[test]
+fn a_replacement_with_the_old_times_is_refused() {
+    let home = Home::new();
+    let file = home.copy("demo.exe");
+    let trust = Trust::fixture(|_, _| Some(Some(("Test".into(), "demo.exe".into()))));
+    let t = home.tree("run", &[&file], &[]);
+    let now = id(&selected(&[&t]), t.ids[0]);
+    let was = file.metadata().unwrap();
+    let staged = home.copy("staged.exe");
+    fs::rename(&file, home.0.join("old.exe")).unwrap();
+    fs::rename(&staged, &file).unwrap();
+    use std::os::windows::fs::FileTimesExt;
+    let times = fs::FileTimes::new()
+        .set_modified(was.modified().unwrap())
+        .set_created(was.created().unwrap());
+    File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_times(times)
+        .unwrap();
+    let is = file.metadata().unwrap();
+    assert_eq!(is.modified().unwrap(), was.modified().unwrap());
+    assert_eq!(is.created().unwrap(), was.created().unwrap());
+    assert!(trust.running(&file, "demo.exe", "Test", now).is_none());
+}
+
 #[test]
 fn cache_tracks_file() {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
