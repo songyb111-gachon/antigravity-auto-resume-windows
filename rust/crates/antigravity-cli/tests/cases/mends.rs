@@ -9,18 +9,18 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 
-struct DualClock {
+pub(super) struct DualClock {
     wall: AtomicU64,
     steady_ms: AtomicU64,
 }
 impl DualClock {
-    fn new(at: f64) -> Self {
+    pub(super) fn new(at: f64) -> Self {
         Self {
             wall: AtomicU64::new(at.to_bits()),
             steady_ms: AtomicU64::new(0),
         }
     }
-    fn advance(&self, seconds: f64) {
+    pub(super) fn advance(&self, seconds: f64) {
         let cur = f64::from_bits(self.wall.load(Ordering::Acquire));
         self.wall
             .store((cur + seconds).to_bits(), Ordering::Release);

@@ -68,7 +68,14 @@ fn play() -> Option<()> {
         fs::write(root.join("survived"), "bad").ok()?;
         return Some(());
     }
-    if env::var_os("PATH").is_some() || env::var_os("LEAK").is_some() {
+    // The person's own environment, as Python passes it on: tools and a proxy are found by it.
+    if env::var_os("PATH").is_none()
+        || ["TEMP", "TMP"].iter().any(|name| {
+            env::var_os(name).is_some_and(|at| PathBuf::from(at) == root.join("product"))
+        })
+        || (root.join("wants-env").exists()
+            && env::var_os("PASSED_ON").is_none_or(|said| said != "to the child"))
+    {
         return None;
     }
     if args == ["models"] {

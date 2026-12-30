@@ -178,15 +178,9 @@ impl Program {
             return None;
         }
         let mut cmd = Command::new(&self.exe);
-        cmd.env_clear()
-            .env("USERPROFILE", &self.profile)
-            .env("LOCALAPPDATA", self.profile.join("AppData/Local"))
-            .env("APPDATA", self.profile.join("AppData/Roaming"))
-            .env("TEMP", &self.state)
-            .env("TMP", &self.state);
-        if let Some(root) = std::env::var_os("SystemRoot") {
-            cmd.env("SystemRoot", root);
-        }
+        // Everything else is this program's own environment, unchanged: a continued turn finds its tools and MCP servers by
+        // it, and `agy` a proxy. Never log it.
+        cmd.env("USERPROFILE", &self.profile);
         cmd.current_dir(cwd)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

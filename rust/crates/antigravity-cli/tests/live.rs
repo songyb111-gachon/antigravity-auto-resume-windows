@@ -134,6 +134,13 @@ fn prepare(cli: &Cli) -> Option<(Occurrence, Prepared)> {
     prepare_with(cli, marker())
 }
 fn prepare_with(cli: &Cli, proof: Marker) -> Option<(Occurrence, Prepared)> {
+    try_prepare(cli, proof)?.ok()
+}
+/// `None` where the stop is not seen at all.
+fn try_prepare(
+    cli: &Cli,
+    proof: Marker,
+) -> Option<app_contract::error::Read<(Occurrence, Prepared)>> {
     let check = cli.check(&[request(cli, 1)]).pop().unwrap().unwrap();
     let seen = cli.scan(cli.scope(), time(0.)).unwrap();
     let occ = seen.items.into_iter().find_map(|s| match s.look {
@@ -151,8 +158,8 @@ fn prepare_with(cli: &Cli, proof: Marker) -> Option<(Occurrence, Prepared)> {
             not_before: now,
             now,
         })
-        .ok()?;
-    Some((occ, p))
+        .map(|p| (occ.clone(), p));
+    Some(p)
 }
 fn body(p: &Prepared) -> (String, String) {
     let Act::Write(write) = p.act() else { panic!() };
@@ -403,3 +410,6 @@ mod mends;
 
 #[path = "cases/replace_and_quota.rs"]
 mod replace_and_quota;
+
+#[path = "cases/as_python.rs"]
+mod as_python;
