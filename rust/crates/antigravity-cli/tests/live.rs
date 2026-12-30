@@ -221,10 +221,11 @@ fn usage() {
                     .pools()
                     .gemini
                     .reason,
-                QuotaReason::AgyReadingPending
+                QuotaReason::AgyFailed,
+                "the fourth failure in a row, and why"
             )
         }
-        at += 300.;
+        at += 400.;
     }
     assert_eq!(fs::read(root.join("calls")).unwrap().len(), 13);
     assert!(!root.join("survived").exists())
@@ -413,3 +414,6 @@ mod replace_and_quota;
 
 #[path = "cases/as_python.rs"]
 mod as_python;
+
+#[path = "cases/reading.rs"]
+mod reading;

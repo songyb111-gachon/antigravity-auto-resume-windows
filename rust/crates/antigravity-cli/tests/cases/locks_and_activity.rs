@@ -7,12 +7,12 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, Ordering},
 };
 
-struct MoveClock(AtomicU64);
+pub(super) struct MoveClock(AtomicU64);
 impl MoveClock {
-    fn new(at: f64) -> Self {
+    pub(super) fn new(at: f64) -> Self {
         Self(AtomicU64::new(at.to_bits()))
     }
-    fn set(&self, at: f64) {
+    pub(super) fn set(&self, at: f64) {
         self.0.store(at.to_bits(), Ordering::Release);
     }
 }

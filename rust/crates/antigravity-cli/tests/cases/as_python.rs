@@ -95,7 +95,11 @@ fn a_retry_stamp_from_the_future_or_a_torn_one_heals() {
     assert_eq!(available(NOW + 365.0 * 86400.0), None);
     fs::write(root.join("mode"), "normal").unwrap();
     assert_eq!(available(NOW), Some(true), "the clock was set right");
-    for torn in [vec![1; 3], vec![1; 20], f64::NAN.to_le_bytes().to_vec()] {
+    for torn in [
+        vec![1; 3],
+        vec![1; 20],
+        [f64::NAN.to_le_bytes().as_slice(), &[2, 0]].concat(),
+    ] {
         fs::write(root.join("product/usage.guard"), &torn).unwrap();
         assert_eq!(available(NOW), Some(true), "{torn:?}");
         assert_eq!(fs::read(root.join("product/usage.guard")).unwrap(), b"");

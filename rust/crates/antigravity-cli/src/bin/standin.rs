@@ -146,6 +146,7 @@ fn play() -> Option<()> {
             .ok()?;
         match mode.as_str() {
             "slow" => sleep(Duration::from_secs(60)),
+            "busy" => sleep(Duration::from_secs(33)),
             "usage-pause" => {
                 fs::write(root.join("usage-started"), "yes").ok()?;
                 while !root.join("usage-resume").exists() {

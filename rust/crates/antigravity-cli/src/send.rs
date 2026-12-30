@@ -232,7 +232,7 @@ impl Cli<'_> {
             return None;
         }
         // Always ask `agy` anew on the send path, BEFORE starting the 45-second launch clock.
-        let (reading_seq, reading) = self.program.ask_tracked(at, Duration::from_secs(30));
+        let (reading_seq, reading) = self.program.ask_tracked(at, USAGE_LIMIT);
         if !self.allows_choice(chosen.as_ref(), pool, &reading, at)
             || self
                 .target(stop, marker, chosen.as_ref(), Some(identity))?

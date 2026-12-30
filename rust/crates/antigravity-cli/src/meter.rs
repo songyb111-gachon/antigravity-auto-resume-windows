@@ -8,7 +8,6 @@ use app_antigravity::{
     errors::Pool,
     quota::{self, ResetEvidence},
 };
-use std::time::Duration;
 
 struct Limits {
     stops: Vec<Limit>,
@@ -155,7 +154,10 @@ impl Meter for Cli<'_> {
         }
         let pool = pool_named(&key.pool).ok_or(no("unknown_pool"))?;
         let at = self.now()?;
-        let reading = self.program.ask(at, Duration::from_secs(30));
+        let (reading, at) = match self.quota {
+            Some(reader) => reader.read(None).fresh(at),
+            None => (self.program.ask(at, USAGE_LIMIT), at),
+        };
         let live = live(reading.pools().get(pool).ok_or(no("no_pool"))?, at);
         let limits = self.limits(pool);
         let times: Vec<_> = limits.stops.iter().map(|l| l.ended_at).collect();
