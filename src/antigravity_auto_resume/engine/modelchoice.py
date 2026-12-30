@@ -56,14 +56,24 @@ class ModelChoiceMixin:
         reading_at, reading = self._model_reading(row, refresh=True)
         conversation_model = row.get("conversation_model")
         if due or conversation_model is None:
-            reader = getattr(self.source, "read_conversation", None)
-            if callable(reader):
+            latest = getattr(self.source, "latest", None)
+            if callable(latest):
                 try:
-                    parsed = reader(row["thread_id"])
-                    if isinstance(parsed, dict) and isinstance(parsed.get("conversation_model"), str):
-                        conversation_model = parsed["conversation_model"]
+                    current = latest(row["thread_id"])
+                    if (isinstance(current, dict) and current.get("turn_id") == row.get("turn_id")
+                            and isinstance(current.get("conversation_model"), str)):
+                        conversation_model = current["conversation_model"]
                 except Exception:
                     pass
+            if conversation_model is None or (due and conversation_model == row.get("conversation_model")):
+                reader = getattr(self.source, "read_conversation", None)
+                if callable(reader):
+                    try:
+                        parsed = reader(row["thread_id"])
+                        if isinstance(parsed, dict) and isinstance(parsed.get("conversation_model"), str):
+                            conversation_model = parsed["conversation_model"]
+                    except Exception:
+                        pass
         return dict(
             row,
             model_due=bool(due),

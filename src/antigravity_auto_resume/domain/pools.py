@@ -31,11 +31,18 @@ def valid_model_id(value: object) -> bool:
     return isinstance(value, str) and MODEL_ID_SHAPE.fullmatch(value) is not None
 
 
+def _is_orchestrator_model(lowered: str) -> bool:
+    """Orchestrator aliases pair two roles (potentially across both quota pools) and never appear on answer steps."""
+    return "orchestrator" in re.split(r"[^a-z0-9]+", lowered)
+
+
 def model_prefix_pool(model_name: str | None) -> str:
     """Map an Antigravity model id strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`)."""
     if not valid_model_id(model_name):
         return POOL_UNKNOWN
     lowered = model_name.lower()
+    if _is_orchestrator_model(lowered):
+        return POOL_UNKNOWN
     if lowered.startswith(_GEMINI_PREFIXES):
         return POOL_GEMINI
     if lowered.startswith(_CLAUDE_GPT_PREFIXES):
@@ -57,7 +64,7 @@ def pool_for_model(model_name: str | None) -> str:
     if not isinstance(model_name, str):
         return POOL_UNKNOWN
     normalized = model_name.strip().lower()
-    if not normalized:
+    if not normalized or _is_orchestrator_model(normalized):
         return POOL_UNKNOWN
     if any(token in normalized for token in _GEMINI_MARKERS):
         return POOL_GEMINI
