@@ -418,53 +418,53 @@ fn death_at_each_level_ends_the_heartbeat() {
     }
 }
 
+/// A pid that another process has now: the request names the same number with another start. One process is enough;
+/// starting a thousand until Windows hands a number out again checks nothing when it does not, and Defender hung on
+/// the files such a loop wrote.
 #[test]
 fn reused_number_cannot_inherit_a_request() {
     let test = Scratch::new();
     let exe = test.0.join("quick.exe");
     fs::write(&exe, helper()).unwrap();
-    let mut previous = std::collections::HashMap::new();
-    let time = Instant::now();
-    for n in 1..=1200 {
-        let mut child = test
-            .command(&exe)
-            .arg("quick")
-            .stdin(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        let pin = host_proc::Pin::open(child.id()).unwrap();
-        assert_eq!(pin.alive(), Some(true));
-        let own = Identity {
-            pid: u64::from(child.id()),
-            started_at: SystemClock.wall(),
+    let mut child = test
+        .command(&exe)
+        .arg("quick")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pin = host_proc::Pin::open(child.id()).unwrap();
+    assert_eq!(pin.alive(), Some(true));
+    let own = Identity {
+        pid: u64::from(child.id()),
+        started_at: SystemClock.wall(),
+    };
+    assert!(child.wait().unwrap().success());
+    assert_eq!(pin.alive(), Some(false));
+    let key = "a".repeat(64);
+    let ready = |asked: Identity| {
+        let now = SystemClock.wall();
+        let request = draft(asked, &key).publish(Some(true), now, 20.0).unwrap();
+        let place = Place {
+            own,
+            beat_before: Some(own),
+            beat_after: Some(own),
+            home_key: Some(&key),
+            idle: Some(true),
         };
-        assert!(child.wait().unwrap().success());
-        assert_eq!(pin.alive(), Some(false));
-        if let Some((old, earlier)) = previous.insert(own.pid, (own, pin.id())) {
-            assert_ne!(pin.id(), earlier);
-            assert_ne!(own, old);
-            let key = "a".repeat(64);
-            let now = SystemClock.wall();
-            let stale = draft(old, &key).publish(Some(true), now, 20.0).unwrap();
-            let place = Place {
-                own,
-                beat_before: Some(own),
-                beat_after: Some(own),
-                home_key: Some(&key),
-                idle: Some(true),
-            };
-            assert_eq!(
-                Ready::new(stale, now, &place, true),
-                Err(Outcome::Refused(Refusal::RelayChanged))
-            );
-            eprintln!("Windows reused a PID after {n} starts");
-            return;
-        }
-        if time.elapsed() > Duration::from_secs(40) {
-            break;
-        }
+        Ready::new(request, now, &place, true).map(|_| ())
+    };
+    assert_eq!(ready(own), Ok(()));
+    for apart in [-3600.0, -1.0, 1.0, 600.0] {
+        let other = Identity {
+            started_at: own.started_at + apart,
+            ..own
+        };
+        assert_eq!(
+            ready(other),
+            Err(Outcome::Refused(Refusal::RelayChanged)),
+            "{apart}"
+        );
     }
-    eprintln!("No PID reuse observed within the time budget");
 }
 
 fn draft(relay: Identity, key: &str) -> Draft {
