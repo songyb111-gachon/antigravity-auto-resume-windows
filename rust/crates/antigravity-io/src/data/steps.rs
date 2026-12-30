@@ -115,17 +115,25 @@ impl Conversation {
         })
     }
 
-    /// The newest used-up limit of each pool in this conversation (`usage._conversation_stops`).
+    /// The newest used-up limit of each pool in this conversation, where nothing newer may be hidden from either pool.
     pub fn limits(&self) -> Result<Vec<Limit>, Fault> {
+        let found = self.stops()?;
+        found.hidden.map_or(Ok(found.limits), |one| Err(one.why))
+    }
+
+    /// The newest used-up limit of each pool in this conversation, and whether an error nobody can read may be newer than
+    /// what was found (`usage._conversation_stops`, which passes over such an error).
+    pub fn stops(&self) -> Result<Stops, Fault> {
         self.db.at_once(|connection| {
             let shape = Shape::of(connection)?;
             let errors = shape.errors(connection, None, MAX_ERRORS + 1)?;
-            let mut out: Vec<Limit> = Vec::new();
+            let mut out = Stops::default();
             for step in errors.iter().take(MAX_ERRORS) {
-                // The SQL bound substitutes NULL for an unreadable payload.
-                // This row could supersede any older reset in this conversation.
+                // The SQL bound substitutes NULL for an unreadable payload. It may be the newest stop of any pool that
+                // has none yet, and is older than the stop of one that has.
                 if step.payload.is_none() {
-                    return Err(Fault::Malformed);
+                    out.hide(step.times.stop_epoch(), Fault::Malformed);
+                    continue;
                 }
                 let index = Value::from(step.index);
                 let said = classify_error(
@@ -140,26 +148,30 @@ impl Conversation {
                     false,
                 );
                 let pool = said.blocked_pool;
-                let first = pool != Pool::Unknown && !out.iter().any(|one| one.pool == pool);
+                let first = pool != Pool::Unknown && !out.limits.iter().any(|one| one.pool == pool);
                 if let (true, true, Some(reset_at)) = (
                     first && said.category == Some(Category::UsageLimit),
                     said.recoverable,
                     said.reset_at,
                 ) {
-                    out.push(Limit {
+                    out.limits.push(Limit {
                         pool,
                         stopped_at: said.stopped_at,
                         reset_at,
                         ended_at: said.stopped_at.or(step.times.stop_epoch()),
+                        step_at: step.times.stop_epoch(),
+                        behind: out.hidden,
                     });
                 }
-                if out.len() == 2 {
+                if out.limits.len() == 2 {
+                    // Whatever is hidden is said by the stops behind it.
+                    out.hidden = out.limits.iter().find_map(|one| one.behind);
                     return Ok(out);
                 }
             }
             // Older ones were not looked at, and one of them may be the pool's newest.
             if errors.len() > MAX_ERRORS {
-                return Err(Fault::TooLarge);
+                out.hide(None, Fault::TooLarge);
             }
             Ok(out)
         })
@@ -308,6 +320,42 @@ pub struct Limit {
     pub reset_at: f64,
     /// The same, or the step's own time where the words give none.
     pub ended_at: Option<f64>,
+    /// The step's own time, by this PC's clock.
+    pub step_at: Option<f64>,
+    /// Errors after it in its conversation that nobody can read.
+    pub behind: Option<Hidden>,
+}
+/// Errors that nobody can read. Any of them may be a used-up limit of either pool.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hidden {
+    /// When the last of them was, by this PC's clock. `None` where one of them does not say.
+    pub until: Option<f64>,
+    pub why: Fault,
+}
+/// What one conversation says of used-up limits.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stops {
+    pub limits: Vec<Limit>,
+    /// The errors that a pool without a limit here may have one among.
+    pub hidden: Option<Hidden>,
+}
+impl Stops {
+    fn hide(&mut self, at: Option<f64>, why: Fault) {
+        self.hidden = Some(match self.hidden {
+            None => Hidden { until: at, why },
+            Some(one) => Hidden {
+                until: one.until.zip(at).map(|(a, b)| a.max(b)),
+                why: one.why,
+            },
+        });
+    }
+    /// The limit of `pool` here, and the errors that may be a newer one.
+    pub fn of(&self, pool: Pool) -> (Option<Limit>, Option<Hidden>) {
+        match self.limits.iter().find(|one| one.pool == pool) {
+            Some(one) => (Some(*one), one.behind),
+            None => (None, self.hidden),
+        }
+    }
 }
 
 fn every(connection: &Connection) -> Result<Vec<Step>, Fault> {

@@ -50,7 +50,8 @@ impl<'a> Gauge<'a> {
     }
 
     /// The newest stops of `pool` over all conversations, a subagent's too: they spend the same. One that cannot be read
-    /// may hold a later stop, so the answer is then not whole.
+    /// may hold a later stop, so the answer is then not whole. So may an error that cannot be read, unless another
+    /// conversation has a stop from after it.
     fn last_stop(&self, pool: app_antigravity::errors::Pool) -> Read<Found<LastStop>> {
         let (all, whole) = self.desktop.listed()?;
         let home = self.desktop.home();
@@ -59,14 +60,32 @@ impl<'a> Gauge<'a> {
             return Err(told(Fault::NotFound));
         }
         let mut stops: Vec<Limit> = Vec::new();
+        let mut hidden = Vec::new();
         for one in &all {
-            match Conversation::open(home, &one.id).and_then(|open| open.limits()) {
-                Ok(limits) => stops.extend(limits.into_iter().filter(|one| one.pool == pool)),
+            match Conversation::open(home, &one.id).and_then(|open| open.stops()) {
+                Ok(found) => {
+                    let (stop, behind) = found.of(pool);
+                    hidden.extend(behind.map(|errors| (errors, stop)));
+                    stops.extend(stop);
+                }
                 // Listed and never opened here: it has no steps.
                 Err(Fault::NotFound) => {}
                 Err(fault) => {
                     unread.get_or_insert(word(fault));
                 }
+            }
+        }
+        for (errors, own) in hidden {
+            // The stop before them in their own conversation is older, whatever its time says.
+            let later = |one: &Limit| {
+                Some(*one) != own
+                    && one
+                        .step_at
+                        .zip(errors.until)
+                        .is_some_and(|(stop, until)| stop > until)
+            };
+            if !stops.iter().any(later) {
+                unread.get_or_insert(word(errors.why));
             }
         }
         let resets: Vec<_> = stops

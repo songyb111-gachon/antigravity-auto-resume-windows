@@ -204,3 +204,64 @@ fn more_errors_than_are_looked_at_are_not_taken_for_all() {
         Coverage::Partial(Reason::new("too_large_to_read"))
     );
 }
+
+#[test]
+fn an_error_nobody_can_read_hides_only_the_stops_it_may_be_newer_than() {
+    let blank = |app: &App, talk: &Talk, index: u64, to: &str| {
+        let query = format!("UPDATE steps SET step_payload = {to} WHERE idx = {index}");
+        assert_eq!(app.steps(&talk.id).execute(&query, []).unwrap(), 1);
+    };
+    let whole = |usage: &Usage| usage.last_stop.coverage == Coverage::Whole;
+    let at = |offset: f64| Some(Reset::At(time(EVENING + offset)));
+    let limit = |reset: f64| Some(Error::Limit(GEMINI, EVENING + reset));
+    for (n, to) in ["NULL", "'words'", "7", "zeroblob(1048577)"]
+        .iter()
+        .enumerate()
+    {
+        let app = App::new(&format!("behind-{n}"));
+        let talk = Talk::new(
+            1,
+            &[(EVENING - 900.0, limit(3600.0)), (EVENING, limit(7200.0))],
+        );
+        app.write(&talk);
+        // The older one is behind the stop after it. It may still be the other quota's only stop.
+        blank(&app, &talk, 1, to);
+        let usage = ask(&app, None, "gemini");
+        assert!(whole(&usage), "{to}: {usage:?}");
+        assert_eq!(reset(&usage), at(7200.0));
+        assert!(!whole(&ask(&app, None, "claude_gpt")), "{to}");
+        // The other quota has a later stop in another conversation: nothing is hidden from it either.
+        app.write(&Talk::new(
+            2,
+            &[(EVENING - 60.0, Some(Error::Limit(CLAUDE, EVENING + 60.0)))],
+        ));
+        assert!(whole(&ask(&app, None, "claude_gpt")), "{to}");
+    }
+
+    // The newest one: it may be a later stop, and what the one before it said still counts.
+    let app = App::new("in-front");
+    let talk = Talk::new(
+        1,
+        &[(EVENING - 900.0, limit(3600.0)), (EVENING, limit(7200.0))],
+    );
+    app.write(&talk);
+    blank(&app, &talk, 3, "NULL");
+    let usage = ask(&app, None, "gemini");
+    assert_eq!(
+        usage.last_stop.coverage,
+        Coverage::Partial(Reason::new("damaged"))
+    );
+    assert_eq!(reset(&usage), at(3600.0));
+    // A stop of the same second in another conversation is not later. One a minute on is.
+    app.write(&Talk::new(2, &[(EVENING, limit(5000.0))]));
+    assert!(!whole(&ask(&app, None, "gemini")));
+    app.write(&Talk::new(3, &[(EVENING + 60.0, limit(6000.0))]));
+    let usage = ask(&app, None, "gemini");
+    assert!(whole(&usage));
+    assert_eq!(reset(&usage), at(6000.0));
+    // Without a time of its own it may be later than any.
+    app.steps(&talk.id)
+        .execute("UPDATE steps SET metadata = NULL WHERE idx = 3", [])
+        .unwrap();
+    assert!(!whole(&ask(&app, None, "gemini")));
+}
