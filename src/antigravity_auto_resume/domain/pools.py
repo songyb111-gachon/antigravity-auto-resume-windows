@@ -37,7 +37,8 @@ def _is_orchestrator_model(lowered: str) -> bool:
 
 
 def model_prefix_pool(model_name: str | None) -> str:
-    """Map an Antigravity model id strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`)."""
+    """Map a model id a message may be sent with strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`). An
+    Orchestrator alias has none: a conversation sent on with it is answered by a model of another name."""
     if not valid_model_id(model_name):
         return POOL_UNKNOWN
     lowered = model_name.lower()
@@ -60,11 +61,13 @@ def other_pool(pool: str | None) -> str | None:
 
 
 def pool_for_model(model_name: str | None) -> str:
-    """Map an Antigravity model identifier to its independent quota pool."""
+    """Map the model a conversation or a stop names to its independent quota pool. An Orchestrator alias counts as its
+    name says: Antigravity's own usage lists Orchestrator under the Gemini models, and a stop of no known pool would
+    never be continued."""
     if not isinstance(model_name, str):
         return POOL_UNKNOWN
     normalized = model_name.strip().lower()
-    if not normalized or _is_orchestrator_model(normalized):
+    if not normalized:
         return POOL_UNKNOWN
     if any(token in normalized for token in _GEMINI_MARKERS):
         return POOL_GEMINI

@@ -11,6 +11,7 @@ import unittest
 from antigravity_auto_resume import failures
 from antigravity_auto_resume.antigravity import AntigravitySource, errors, history, paths, pools, transport, usage
 from antigravity_auto_resume.domain import errors as domain_errors
+from antigravity_auto_resume.domain import pools as domain_pools
 from antigravity_auto_resume.engine import Engine
 from antigravity_auto_resume.store import Store
 from test_antigravity_adapter import UUID_TOP_A, UUID_TOP_B
@@ -439,6 +440,17 @@ class ErrorHistoryTests(unittest.TestCase):
             self.assertEqual(record["category"], "server_5xx")
             self.assertEqual(record["blocked_pool"], pools.POOL_GEMINI)
             self.assertGreaterEqual(record["next_retry_at"], now + 7200)
+
+    def test_a_quota_stop_that_names_an_orchestrator_is_still_waited_for(self):
+        """Never offered as a model to go on with, but a stop of an unknown pool would never be continued."""
+        self._seed(UUID_TOP_A, _stop(model="gemini-pro-orchestrator"))
+        record, = self.source.latest_failures()
+        self.assertEqual((record["blocked_pool"], record["conversation_pool"]), (pools.POOL_GEMINI, pools.POOL_GEMINI))
+        reset_at = record["reset_at"]
+        for now, open_ in ((reset_at - 60, False), (reset_at + 60, True)):
+            with self.subTest(open=open_):
+                found = domain_pools.pool_usage(usage.probe_usage(self.home, now=now), record["blocked_pool"])
+                self.assertIs(found["available"], open_)
 
     def test_error_step_model_aligns_conversation_pool_on_first_turn_and_cross_pool_stops(self):
         # 1. First-turn quota & capacity stops: Desktop USER_INPUT carries no `model` field.

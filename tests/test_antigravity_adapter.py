@@ -85,12 +85,16 @@ class TwoPoolTrackingTests(unittest.TestCase):
         self.assertEqual(pools.pool_for_model(""), POOL_UNKNOWN)
         self.assertEqual(pools.pool_for_model(None), POOL_UNKNOWN)
         self.assertEqual(pools.pool_for_model("mystery-model"), POOL_UNKNOWN)
-        # Composite Orchestrator aliases can span both pools and never appear as concrete answer models.
-        for alias in ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon",
-                      "Orchestrator (Neon)", "Orchestrator (Carbon)"):
+        # Composite Orchestrator aliases can span both pools and never appear as concrete answer models: none is
+        # sent with. A stop that names one is still a Gemini stop, as Antigravity's own usage lists them.
+        for alias in ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon"):
             with self.subTest(alias=alias):
-                self.assertEqual(pools.pool_for_model(alias), POOL_UNKNOWN)
                 self.assertEqual(domain_pools.model_prefix_pool(alias), POOL_UNKNOWN)
+                self.assertEqual(pools.pool_for_model(alias), POOL_GEMINI)
+        for name in ("Orchestrator (Neon)", "Orchestrator (Carbon)"):
+            with self.subTest(name=name):
+                self.assertEqual(pools.pool_for_model(name), POOL_UNKNOWN)
+                self.assertEqual(domain_pools.model_prefix_pool(name), POOL_UNKNOWN)
         for model_id, expected in (
             ("gemini-4-neon-high", POOL_GEMINI),
             ("gemini-4-carbon-high", POOL_GEMINI),
