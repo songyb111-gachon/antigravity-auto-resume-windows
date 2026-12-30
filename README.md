@@ -251,8 +251,8 @@ folder in Antigravity's plugins folder, and Windows registrations that belong to
 Built by **songyb111-gachon** with the assistance of AI development tools; [CONTRIBUTORS.md](docs/CONTRIBUTORS.md)
 has the full breakdown. Antigravity Auto Resume is based on
 [Codex Auto Resume v0.6.26](https://github.com/songyb111-gachon/codex-auto-resume-windows), and thanks go to
-everyone who reported a problem, suggested a feature, tested a fix or sent one there;
-[CONTRIBUTORS.md](docs/CONTRIBUTORS.md) names them. Google and Antigravity are Google's names; this project is
+everyone who reported a problem, suggested a feature, tested a fix or sent one, here and there;
+[CONTRIBUTORS.md](docs/CONTRIBUTORS.md) names them, each project's people in a list of their own. Google and Antigravity are Google's names; this project is
 not made or endorsed by Google.
 
 MIT. See [LICENSE](LICENSE).

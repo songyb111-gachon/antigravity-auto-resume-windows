@@ -45,7 +45,18 @@ Project creator and maintainer. Copyright holder.
 
 ## People who reported, suggested and tested
 
-Everyone below is a person outside the project who helped it, in the order they first did.
+Everyone below is a person outside the project who helped Antigravity Auto Resume, in the order they first did. The
+people who helped the app it is made from have [a list of their own](#people-who-helped-codex-auto-resume).
+
+- [@WatchKitty](https://github.com/WatchKitty) found that a conversation in which an earlier message was edited or retried
+  was never continued again after a later stop, traced it to the exact rule in the code, and sent the fix with its tests
+  ([#1](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/1)).
+
+## People who helped Codex Auto Resume
+
+Antigravity Auto Resume is [Codex Auto Resume](https://github.com/songyb111-gachon/codex-auto-resume-windows) v0.6.26
+converted to work with Antigravity, so what these people reported, suggested, tested and sent there is part of this app
+too. The numbers are that project's, and the people stand in the order they first helped it.
 
 - [@cervinho](https://github.com/cervinho) asked for the computer to shut down or sleep once every recovery has
   finished ([discussion #22](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/22)), and later for the

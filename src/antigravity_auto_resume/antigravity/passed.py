@@ -92,6 +92,17 @@ def stop_time(step: dict, user_at: float) -> float:
     return when
 
 
+def _of_replaced_turns(step: dict, parsed: dict, user_at: float) -> bool:
+    """Whether an error step is left over from turns a person replaced by editing or retrying an earlier message.
+
+    The new turns take the replaced ones' step numbers again, so a row left above them in the steps table would stand
+    under a message sent after it, with a reset time of the past. In a conversation with no such edit a time before
+    the message is only a wrong time, which stop_time reads as v0.6.26 did.
+    """
+    when = step.get("stop_epoch")
+    return bool(parsed.get("rewound")) and domain_errors.epoch(when) and when < user_at
+
+
 def _build_record(
     conversation_id: str,
     turn_uuid: str | None,
@@ -218,7 +229,8 @@ def evaluate_error_step(
             return None, (refusal, None), _meta(_probe_category())
         summary_user_agrees = valid_user and history.names_user_step(
             summary.get("last_user_input_step_index"), user_index)
-        if not parsed["exists"] or not parsed["complete"] or not summary_user_agrees or not has_valid_ts:
+        if (not parsed["exists"] or not parsed["complete"] or not summary_user_agrees or not has_valid_ts
+                or _of_replaced_turns(step, parsed, user_ts)):
             return None, (skips.PROJECTION_STALE, None), _meta(_probe_category())
 
         conv_model = parsed["conversation_model"]

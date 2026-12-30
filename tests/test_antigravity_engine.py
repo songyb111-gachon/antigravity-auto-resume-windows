@@ -765,6 +765,67 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         self.assertTrue(source.failure_matches(row))
         self.assertEqual(source.projection(CONV_GEMINI), {"table": True, "fresh": True})
 
+    def test_a_quota_stop_after_a_user_turn_rewind_is_detected_and_recovered_once(self):
+        sim, store, source, backend, engine, now, _logs = self._make_harness(classifier=None, sim_backend=True)
+        backend.usage_snapshot = {"ai_credits_safe": True, "pools": {
+            pool: {"available": True, "reset_at": None} for pool in (POOL_GEMINI, POOL_CLAUDE_GPT)}}
+        # User edited step 2 in place before hitting a real type-17 QUOTA_EXHAUSTED stop at step 4.
+        sim.add_conversation(
+            CONV_GEMINI,
+            steps=[
+                {"type": "USER_INPUT", "step_index": 0, "created_at": _iso(BASE_TIME - 30),
+                 "source": "USER_EXPLICIT", "model": "gemini-2.5-pro", "content": "start"},
+                {"type": "PLANNER_RESPONSE", "step_index": 1, "created_at": _iso(BASE_TIME - 25),
+                 "model": "gemini-2.5-pro", "status": "DONE", "output_tokens": 20},
+                {"type": "USER_INPUT", "step_index": 2, "created_at": _iso(BASE_TIME - 20),
+                 "source": "USER_EXPLICIT", "model": "claude-4-sonnet", "content": "abandoned"},
+                {"type": "PLANNER_RESPONSE", "step_index": 3, "created_at": _iso(BASE_TIME - 15),
+                 "model": "claude-4-sonnet", "status": "DONE", "output_tokens": 90},
+                {"type": "USER_INPUT", "step_index": 2, "created_at": _iso(BASE_TIME - 10),
+                 "source": "USER_EXPLICIT", "model": "gemini-2.5-pro", "content": "edited"},
+                {"type": "PLANNER_RESPONSE", "step_index": 3, "created_at": _iso(BASE_TIME - 5),
+                 "model": "gemini-2.5-pro", "status": "DONE", "output_tokens": 30},
+                {"type": "ERROR_MESSAGE", "step_index": 4, "created_at": _iso(BASE_TIME), "error": "quota"},
+            ],
+            db_steps=[
+                (0, 14, 3, 0, None),
+                (1, 15, 3, 0, None),
+                (2, 14, 3, 0, None),
+                (3, 15, 3, 0, None),
+                (4, 17, 3, 0, None),
+            ],
+        )
+        # Keep summary step_count aligned with active turns (4), not raw appended rows (6).
+        with closing(sqlite3.connect(paths.summaries_db(sim.home))) as conn, conn:
+            conn.execute("UPDATE conversation_summaries SET step_count = 4, last_user_input_step_index = 2")
+        self._real_stop(sim, 4, BASE_TIME, _stop(step=4, reset=_iso(BASE_TIME + 60), delay=None))
+        self.assertEqual(source.projection(CONV_GEMINI), {"table": True, "fresh": True})
+
+        engine.collect()
+        parent, = store.all_records()
+        self.assertEqual((parent["category"], parent["blocked_pool"], parent["turn_id"]),
+                         ("usage_limit", POOL_GEMINI, step_turn_id(CONV_GEMINI, 4)))
+
+        now[0] = max(parent["next_retry_at"], BASE_TIME + 400)
+        engine.tick()
+        self.assertEqual(len(backend.sent), 1)
+        self.assertIn(parent["marker"], backend.sent[0][1])
+        with closing(sqlite3.connect(paths.conversation_db(sim.home, CONV_GEMINI))) as conn, conn:
+            conn.execute("INSERT INTO steps (idx, step_type, status, has_subtrajectory, error_details) "
+                         "VALUES (5, 14, 3, 0, NULL)")
+
+        now[0] += 5
+        engine.watch()
+        self.assertEqual(store.get(parent["interruption_id"])["recovery_turn_id"], step_turn_id(CONV_GEMINI, 5))
+
+        sim.append_step(CONV_GEMINI, {"type": "PLANNER_RESPONSE", "created_at": _iso(now[0]),
+                                      "model": "gemini-2.5-pro", "status": "DONE", "output_tokens": 15})
+        for _ in range(3):
+            now[0] += 60
+            engine.tick()
+        self.assertEqual(store.get(parent["interruption_id"])["state"], "recovered")
+        self.assertEqual(len(backend.sent), 1)
+
     def test_uncorrelated_continuation_links_by_marker_and_keeps_both_ids(self):
         sim, store, source, engine, now, parent = self._first_continuation()
         self.assertIsNone(store.get(parent["interruption_id"])["recovery_turn_id"])

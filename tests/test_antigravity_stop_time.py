@@ -90,6 +90,20 @@ class StepTimeTests(StopTimeCase):
                 self.seed(metadata)
                 self.assertEqual(self.times(), [USER_EPOCH] * 4)
 
+    def test_after_an_edit_a_stop_older_than_its_message_is_of_the_replaced_turns(self):
+        # The new turns take the replaced ones' step numbers again. A row left above them would bring an old stop, and
+        # its reset time of the past, under a message sent after it.
+        edited = {"type": "USER_INPUT", "step_index": 34, "status": "DONE", "source": "USER_EXPLICIT",
+                  "created_at": _iso(STOPPED - HOUR), "model": "gemini-2.5-pro", "content": "edited"}
+        self.seed(_step_metadata(created=STOPPED), extra_transcript=[edited])
+        self.assertEqual(self.times(), [STOPPED] * 4)
+        self.write_metadata(_step_metadata(created=STOPPED - 2 * HOUR))
+        since = USER_EPOCH - 60
+        self.assertEqual(self.source.latest_failures(since), [])
+        [passed] = self.source.passed_over(since, since)["passed"]
+        [checked] = self.source.diagnostic_turns(since, since, newest=5, deadline=None)["passed"]
+        self.assertEqual([passed["reason"], checked["reason"]], [skips.PROJECTION_STALE] * 2)
+
     def test_the_look_back_asks_when_the_turn_stopped(self):
         self.seed(_step_metadata(created=STOPPED))
         inside, outside, before = STOPPED - HOUR, STOPPED + HOUR, USER_EPOCH - 86400

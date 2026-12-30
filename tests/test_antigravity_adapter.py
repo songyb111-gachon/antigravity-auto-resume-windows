@@ -360,6 +360,143 @@ class TranscriptCapAndDeliveryTests(unittest.TestCase):
             refused = delivery.confirm_live_delivery(home, UUID_TOP_B, SHORT_MARKER)
             self.assertEqual((refused["confirmed"], refused["reason"]), (False, delivery.NOT_SEEN))
 
+    def test_user_turn_rewind_folds_active_trajectory_and_stays_consistent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            # In-place edit/retry at step 0 with summary last_user_input_step_index = -1.
+            self._write(home, UUID_TOP_A, [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:00:00Z", "model": "claude-4-sonnet", "content": "first try"},
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:00:05Z", "model": "gemini-2.5-pro", "content": "edited try"},
+            ])
+            _seed_summaries_db(home, [(UUID_TOP_A, None, 0, "IDLE", 1, -1, 0, 0)])
+            parsed = transcript.read_transcript_full(home, UUID_TOP_A)
+            self.assertTrue(parsed["complete"])
+            self.assertEqual([u["step_index"] for u in parsed["user_inputs"]], [0])
+            self.assertEqual(parsed["conversation_model"], "gemini-2.5-pro")
+            self.assertEqual(parsed["conversation_pool"], POOL_GEMINI)
+            self.assertEqual(AntigravitySource(home).projection(UUID_TOP_A), {"table": True, "fresh": True})
+
+            # In-place retry mid-conversation (209 -> 209) plus multi-step rewind discarding turns, errors and model
+            # pool.
+            rows = [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:00:00Z", "model": "gemini-2.5-pro",
+                 "input_tokens": 10, "content": "root"},
+                {"type": "PLANNER_RESPONSE", "step_index": 1, "created_at": "2026-12-08T00:00:10Z",
+                 "model": "gemini-2.5-pro", "output_tokens": 20},
+                {"type": "USER_INPUT", "step_index": 209, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:01:00Z", "model": "claude-4-sonnet",
+                 "input_tokens": 100, "content": "superseded prompt"},
+                {"type": "PLANNER_RESPONSE", "step_index": 210, "created_at": "2026-12-08T00:01:10Z",
+                 "model": "claude-4-sonnet", "output_tokens": 200},
+                {"type": "ERROR_MESSAGE", "step_index": 211, "status": "ERROR",
+                 "created_at": "2026-12-08T00:01:20Z", "error": "superseded error"},
+                {"type": "USER_INPUT", "step_index": 209, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:02:00Z", "model": "gemini-2.5-pro",
+                 "input_tokens": 30, "content": "retried prompt"},
+                {"type": "PLANNER_RESPONSE", "step_index": 210, "created_at": "2026-12-08T00:02:10Z",
+                 "model": "gemini-2.5-pro", "output_tokens": 40},
+                {"type": "USER_INPUT", "step_index": 212, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:03:00Z", "model": "claude-4-sonnet",
+                 "input_tokens": 500, "content": "branch to discard"},
+                {"type": "ERROR_MESSAGE", "step_index": 213, "status": "ERROR",
+                 "created_at": "2026-12-08T00:03:10Z", "error": "branch error"},
+                {"type": "USER_INPUT", "step_index": 209, "source": "USER_EXPLICIT",
+                 "created_at": "2026-12-08T00:04:00Z", "input_tokens": 5, "content": "final prompt"},
+            ]
+            self._write(home, UUID_TOP_B, rows)
+            parsed = transcript.read_transcript_full(home, UUID_TOP_B)
+            self.assertTrue(parsed["complete"])
+            self.assertEqual([u["step_index"] for u in parsed["user_inputs"]], [0, 209])
+            self.assertEqual([t["step_index"] for t in parsed["turns"]], [0, 1, 209])
+            self.assertEqual(parsed["errors"], [])
+            self.assertEqual(parsed["last_step_index"], 209)
+            # What the replaced turns used stays counted: the edit gives none of it back.
+            self.assertEqual(parsed["token_total"], 905)
+            # Rewind dropped claude-4-sonnet and restored the surviving model from step 1.
+            self.assertEqual(parsed["conversation_model"], "gemini-2.5-pro")
+            self.assertEqual(parsed["conversation_pool"], POOL_GEMINI)
+
+    def test_user_turn_rewind_fails_closed_for_untrusted_rewinds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            base = [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT", "content": "start"},
+                {"type": "PLANNER_RESPONSE", "step_index": 1, "model": "gemini-2.5-pro"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT", "content": "next"},
+                {"type": "PLANNER_RESPONSE", "step_index": 3, "model": "gemini-2.5-pro"},
+            ]
+            cases = (
+                ("non-user step", {"type": "PLANNER_RESPONSE", "step_index": 2, "model": "gemini-2.5-pro"}),
+                ("system source", {"type": "USER_INPUT", "step_index": 2, "source": "SYSTEM", "content": "sys"}),
+                ("missing source", {"type": "USER_INPUT", "step_index": 2, "content": "unknown"}),
+                ("non-user target index", {"type": "USER_INPUT", "step_index": 1, "source": "USER_EXPLICIT", "content": "bad"}),
+                ("unseen earlier index", {"type": "USER_INPUT", "step_index": 99, "source": "USER_EXPLICIT", "content": "ok"}),
+            )
+            for label, bad_row in cases:
+                if label == "unseen earlier index":
+                    records = base + [
+                        {"type": "USER_INPUT", "step_index": 5, "source": "USER_EXPLICIT", "content": "later"},
+                        {"type": "USER_INPUT", "step_index": 4, "source": "USER_EXPLICIT", "content": "gap"},
+                    ]
+                else:
+                    records = base + [bad_row]
+                with self.subTest(label=label):
+                    self._write(home, UUID_TOP_A, records)
+                    self.assertFalse(transcript.read_transcript_full(home, UUID_TOP_A)["complete"])
+
+    def test_user_turn_rewind_marker_safety_and_clean_continuation(self):
+        other_marker = "[antigravity-auto-resume:fedcba9876543210]"
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            # Abandoned marker on discarded turn and replacement row: never proves delivery, still blocks re-send.
+            self._write(home, UUID_TOP_A, [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT", "content": "work"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nContinue " + SHORT_MARKER + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 4, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nContinue " + other_marker + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nEdited " + SHORT_MARKER + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 6, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nRepeated " + other_marker + "\n</USER_REQUEST>"},
+            ])
+            src = AntigravitySource(home)
+            parsed = transcript.read_transcript_full(home, UUID_TOP_A)
+            self.assertTrue(parsed["complete"])
+            for marker in (SHORT_MARKER, other_marker):
+                with self.subTest(abandoned=marker):
+                    self.assertFalse(delivery.confirm_live_delivery(home, UUID_TOP_A, marker, after_ordinal=0)["confirmed"])
+                    self.assertEqual(src.marker_rows(UUID_TOP_A, marker), [])
+                    self.assertEqual(src.marker_presence(UUID_TOP_A, marker), {"history": 1, "queue": 0})
+
+            # Marker echoed on an earlier surviving turn and then on a later rewound turn is also stripped.
+            self._write(home, UUID_TOP_A, [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nEcho " + SHORT_MARKER + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nAgain " + SHORT_MARKER + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT", "content": "replaced"},
+            ])
+            self.assertFalse(delivery.confirm_live_delivery(home, UUID_TOP_A, SHORT_MARKER)["confirmed"])
+            self.assertEqual(src.marker_rows(UUID_TOP_A, SHORT_MARKER), [])
+            self.assertEqual(src.marker_presence(UUID_TOP_A, SHORT_MARKER), {"history": 1, "queue": 0})
+
+            # Clean continuation appended after an earlier rewind stays confirmed even after a later edit at a newer index.
+            self._write(home, UUID_TOP_B, [
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT", "content": "first"},
+                {"type": "USER_INPUT", "step_index": 0, "source": "USER_EXPLICIT", "content": "edited first"},
+                {"type": "USER_INPUT", "step_index": 2, "source": "USER_EXPLICIT",
+                 "content": "<USER_REQUEST>\nContinue " + SHORT_MARKER + "\n</USER_REQUEST>"},
+                {"type": "USER_INPUT", "step_index": 4, "source": "USER_EXPLICIT", "content": "follow up"},
+                {"type": "USER_INPUT", "step_index": 4, "source": "USER_EXPLICIT", "content": "edited follow up"},
+            ])
+            self.assertTrue(delivery.confirm_live_delivery(home, UUID_TOP_B, SHORT_MARKER, after_ordinal=1)["confirmed"])
+            self.assertEqual([r["ordinal"] for r in src.marker_rows(UUID_TOP_B, SHORT_MARKER)], [2])
+            self.assertEqual(src.marker_presence(UUID_TOP_B, SHORT_MARKER), {"history": 1, "queue": 0})
+
 
 class DesktopBinaryAndStubTests(unittest.TestCase):
     """Measured A-M8 desktop verification and fail-closed stubs for A-M2..A-M10."""

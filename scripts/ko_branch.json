@@ -59,11 +59,11 @@
     "CI does not translate anything. A person decides what the Korean should say."
   ],
   "reviewed": {
-    "docs/CHANGELOG.md": "e18c0a3d70c5be66aa717e0634003f30e0ddeb22c100145077624c0f3c5f570e",
+    "docs/CHANGELOG.md": "803281e2db8141534953c89771dfbc02538858fe658c88dad714eb8a27ce4d69",
     "docs/CONTRIBUTING.md": "084ecf7f85721ed488b3c1913927da021314ed032d20b29f2f653089f988ca79",
-    "docs/CONTRIBUTORS.md": "cc8685e7fa1f0c8b9b254c9792b6c980828ca5127d64421c2002d27b3e92725c",
+    "docs/CONTRIBUTORS.md": "6e739f03cc157879af1fad1337c17990e0e3cb497f92a0c81bb27fd4882c6677",
     "docs/PRIVACY.md": "c7236bb3dd767b631299eff04fbbb436fba19c5ed842379fb89ad429cea72fb5",
-    "README.md": "d701653b9caefbc6c47ad417e5e3bdbb896700f7c5c084943e525da66d981ec1",
+    "README.md": "e9ab2e0592a6f2ceb323935e6076a6dc9952da00959828eb9d6f131917e3ee67",
     "docs/SECURITY.md": "b1d1e293de429eb171f643aa17e6782151e751f094c2d3d64032d15cf26bb5d1",
     "docs/SUPPORT.md": "35b4bfd78b8db3851f15e3b019fe0997e48b5d36195f7977bd60710b23b86296",
     "docs/BRAND.md": "330fad747bd9aa8838d4e1eb31b2ae4dbb72583f076558100bb3c027a87409ac",
@@ -73,7 +73,7 @@
     "docs/VERIFY.md": "163876e8b02d08d1d7b507467618cc5e13f08fe78f0ee2bf52df3000e619f03f",
     "docs/FEATURE_MATRIX.md": "5895888c9ca0c66e5622ac194bb8f20b59ef2656159955ffad0aca0cae0029a7",
     "docs/LIVE_ACCEPTANCE.md": "0d2deb7cf158842f10e12aa67ff61cc460fc5136b181e61ecdf127fb7f14b963",
-    "docs/ROADMAP.md": "27583c1bc5681c3c1832490f4fd6eb400af66cb2c87cab8ee457cd773c39417e",
+    "docs/ROADMAP.md": "dc2eb70d4223aa9d2966eedf2da48125bc2eab1e2bcfda42aeea3cc05f37bf05",
     "docs/GUIDE.md": "2b2373db134045a41064789cfbb53d04493b26bcf271ac28f2da718dd4d20bc7",
     "docs/STANDARDS.md": "7ac68f61affd0d4340258225db342737ebe09815c287219f96e6a3d27b022561",
     "docs/EDITIONS.md": "9f509fd208eee2f54ce77f787d15fbe97e277ab45062d29a1faf6fd4b1c9c4ff"
