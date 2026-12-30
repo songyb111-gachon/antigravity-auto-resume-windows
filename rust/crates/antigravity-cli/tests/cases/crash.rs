@@ -1,17 +1,17 @@
 use super::*;
 use std::process::Child;
 
-fn worker(root: &Path, phase: &str) -> Child {
+pub(super) fn worker(root: &Path, phase: &str) -> Child {
     Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "crash::worker_entry"])
         .env("FIXTURE_ROOT", root)
         .env("PHASE", phase)
-        .env("LEAK", "forbidden")
+        .env("PASSED_ON", "to the child")
         .creation_flags(0x08000000)
         .spawn()
         .unwrap()
 }
-fn exit(child: &mut Child) -> i32 {
+pub(super) fn exit(child: &mut Child) -> i32 {
     wait_for(|| child.try_wait().unwrap().is_some());
     child.wait().unwrap().code().unwrap()
 }

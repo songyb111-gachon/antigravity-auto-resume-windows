@@ -57,6 +57,8 @@ pub(crate) fn exclusive(path: &Path) -> Option<File> {
 /// File identity of `agy.exe` (`CliBackend.app_identity`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Stamp {
+    /// Counts the places it was found at: a file of the same size and time elsewhere is another one.
+    pub(crate) place: u64,
     pub(crate) size: u64,
     pub(crate) modified: u64,
 }
@@ -77,7 +79,7 @@ struct Verified {
 
 type ApproveFn = Box<dyn Fn(&Path, &File) -> bool + Send + Sync>;
 
-fn stat_plain(path: &Path) -> Option<Stamp> {
+fn stat_plain(path: &Path, place: u64) -> Option<Stamp> {
     if !plain(path) {
         return None;
     }
@@ -86,15 +88,65 @@ fn stat_plain(path: &Path) -> Option<Stamp> {
         return None;
     }
     Some(Stamp {
+        place,
         size: meta.file_size(),
         modified: meta.last_write_time(),
     })
 }
 
+/// Read the file's facts and have it approved under one handle that lets nobody change it.
+fn approved(exe: &Path, place: u64, approve: impl Fn(&Path, &File) -> bool) -> Option<Stamp> {
+    let file = OpenOptions::new().read(true).share_mode(1).open(exe).ok()?;
+    let meta = file.metadata().ok()?;
+    let stamp = Stamp {
+        place,
+        size: meta.file_size(),
+        modified: meta.last_write_time(),
+    };
+    (meta.file_attributes() & 0x400 == 0 && meta.is_file() && approve(exe, &file)).then_some(stamp)
+}
+
+/// Where `agy.exe` is looked for, anew before each use (`quota.agy_path`).
+enum Find {
+    /// The one a person or a command named (`--agy-exe`, `product_names`' `ENV_CODEX_EXE`): alone, and never another.
+    Named(PathBuf),
+    /// Its official place, then the absolute folders of PATH, never the current one.
+    Search { local: PathBuf, path: String },
+}
+impl Find {
+    fn exe(&self) -> Option<PathBuf> {
+        let (local, path) = match self {
+            Self::Named(exe) => return stat_plain(exe, 0).map(|_| exe.clone()),
+            Self::Search { local, path } => (local, path),
+        };
+        let current = resolved(&std::env::current_dir().ok()?).ok()?;
+        let dirs = std::iter::once(local.join("agy/bin")).chain(
+            path.split(';')
+                .map(|s| PathBuf::from(s.trim().trim_matches('"'))),
+        );
+        for dir in dirs {
+            if !plain(&dir) || !dir.is_dir() {
+                continue;
+            }
+            let dir = resolved(&dir).ok()?;
+            if dir.to_str()?.to_lowercase() == current.to_str()?.to_lowercase() {
+                continue;
+            }
+            let exe = dir.join("agy.exe");
+            if stat_plain(&exe, 0).is_some() {
+                return Some(exe);
+            }
+        }
+        None
+    }
+}
+
 /// The composition supplies trusted install evidence and the user's profile.
 /// A PATH entry or a version string alone cannot authenticate an executable.
 pub struct Program {
-    pub(crate) exe: PathBuf,
+    find: Find,
+    /// The one approved last, and how many places there were before it.
+    exe: Mutex<(PathBuf, u64)>,
     pub(crate) state: PathBuf,
     pub(crate) profile: PathBuf,
     pub(crate) latest_reading: Mutex<Option<(u64, Time, Reading)>>,
@@ -111,92 +163,81 @@ impl Program {
         state: &Path,
         approve: impl Fn(&Path, &File) -> bool + Send + Sync + 'static,
     ) -> Option<Self> {
-        if !plain(state)
-            || !state.is_dir()
-            || !plain(profile)
-            || !profile.is_dir()
-            || path.len() > 32767
-        {
+        if path.len() > 32767 {
             return None;
         }
-        let current = resolved(&std::env::current_dir().ok()?).ok()?;
-        let dirs = std::iter::once(local.join("agy/bin")).chain(
-            path.split(';')
-                .map(|s| PathBuf::from(s.trim().trim_matches('"'))),
-        );
-        for dir in dirs {
-            if !plain(&dir) || !dir.is_dir() {
-                continue;
-            }
-            let dir = resolved(&dir).ok()?;
-            if dir.to_str()?.to_lowercase() == current.to_str()?.to_lowercase() {
-                continue;
-            }
-            let exe = dir.join("agy.exe");
-            if stat_plain(&exe).is_none() {
-                continue;
-            }
-            let file = OpenOptions::new()
-                .read(true)
-                .share_mode(1)
-                .open(&exe)
-                .ok()?;
-            let meta = file.metadata().ok()?;
-            if meta.file_attributes() & 0x400 != 0 || !meta.is_file() {
-                return None;
-            }
-            let stamp = Stamp {
-                size: meta.file_size(),
-                modified: meta.last_write_time(),
-            };
-            if !approve(&exe, &file) {
-                return None;
-            }
-            drop(file);
-            return Some(Self {
-                exe,
-                state: resolved(state).ok()?,
-                profile: resolved(profile).ok()?,
-                latest_reading: Mutex::new(None),
-                next_reading_seq: AtomicU64::new(0),
-                approve: Box::new(approve),
-                identity: Mutex::new(Some(Verified {
-                    stamp,
-                    version: None,
-                    version_checked: false,
-                })),
-                verify_lock: Mutex::new(()),
-            });
-        }
-        None
+        let find = Find::Search {
+            local: local.to_owned(),
+            path: path.to_owned(),
+        };
+        Self::found(find, profile, state, approve)
     }
-    pub fn path(&self) -> &Path {
-        &self.exe
+    /// The one `agy.exe` that was named. Where it is not there, none is.
+    pub fn named(
+        exe: &Path,
+        profile: &Path,
+        state: &Path,
+        approve: impl Fn(&Path, &File) -> bool + Send + Sync + 'static,
+    ) -> Option<Self> {
+        Self::found(Find::Named(exe.to_owned()), profile, state, approve)
+    }
+    fn found(
+        find: Find,
+        profile: &Path,
+        state: &Path,
+        approve: impl Fn(&Path, &File) -> bool + Send + Sync + 'static,
+    ) -> Option<Self> {
+        if !plain(state) || !state.is_dir() || !plain(profile) || !profile.is_dir() {
+            return None;
+        }
+        let exe = find.exe()?;
+        let stamp = approved(&exe, 0, &approve)?;
+        Some(Self {
+            find,
+            exe: Mutex::new((exe, 0)),
+            state: resolved(state).ok()?,
+            profile: resolved(profile).ok()?,
+            latest_reading: Mutex::new(None),
+            next_reading_seq: AtomicU64::new(0),
+            approve: Box::new(approve),
+            identity: Mutex::new(Some(Verified {
+                stamp,
+                version: None,
+                version_checked: false,
+            })),
+            verify_lock: Mutex::new(()),
+        })
+    }
+    fn place(&self) -> (PathBuf, u64) {
+        self.exe.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    pub fn path(&self) -> PathBuf {
+        self.place().0
     }
     fn command(&self, cwd: &Path) -> Option<Command> {
-        if !plain(cwd) || !plain(&self.exe) || !plain(&self.profile) {
+        let exe = self.path();
+        if !plain(cwd) || !plain(&exe) || !plain(&self.profile) {
             return None;
         }
-        let mut cmd = Command::new(&self.exe);
-        cmd.env_clear()
-            .env("USERPROFILE", &self.profile)
-            .env("LOCALAPPDATA", self.profile.join("AppData/Local"))
-            .env("APPDATA", self.profile.join("AppData/Roaming"))
-            .env("TEMP", &self.state)
-            .env("TMP", &self.state);
-        if let Some(root) = std::env::var_os("SystemRoot") {
-            cmd.env("SystemRoot", root);
-        }
+        let mut cmd = Command::new(&exe);
+        // Everything else is this program's own environment, unchanged: a continued turn finds its tools and MCP servers by
+        // it, and `agy` a proxy. Never log it.
+        cmd.env("USERPROFILE", &self.profile);
         cmd.current_dir(cwd)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         Some(cmd)
     }
     /// Re-check `agy.exe`'s path, size and write time before each use (`CliBackend.app_identity`).
-    /// When the file changed, both signature approval and `--version` are read anew.
+    /// It is looked for again each time, since a person can install another. When the file changed, both signature approval and `--version` are read anew.
     fn verify(&self, need_version: bool) -> Option<(Stamp, Option<gate::Version>)> {
         let _guard = self.verify_lock.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(now_stamp) = stat_plain(&self.exe) else {
+        let (old, count) = self.place();
+        let found = self.find.exe();
+        let place = count + u64::from(found.as_ref().is_some_and(|exe| *exe != old));
+        let Some((exe, now_stamp)) =
+            found.and_then(|exe| stat_plain(&exe, place).map(|stamp| (exe, stamp)))
+        else {
             *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
             return None;
         };
@@ -211,7 +252,7 @@ impl Program {
                 .capture_raw(&["--version"], Duration::from_secs(10))
                 .ok()
                 .and_then(|out| gate::parse_version(&out));
-            if stat_plain(&self.exe) != Some(now_stamp) {
+            if stat_plain(&exe, place) != Some(now_stamp) {
                 *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 return None;
             }
@@ -223,28 +264,13 @@ impl Program {
             return Some((now_stamp, version));
         }
         *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        let file = OpenOptions::new()
-            .read(true)
-            .share_mode(1)
-            .open(&self.exe)
-            .ok()?;
-        let meta = file.metadata().ok()?;
-        if meta.file_attributes() & 0x400 != 0 || !meta.is_file() {
-            return None;
-        }
-        let open_stamp = Stamp {
-            size: meta.file_size(),
-            modified: meta.last_write_time(),
-        };
-        if open_stamp != now_stamp || !(self.approve)(&self.exe, &file) {
-            return None;
-        }
-        drop(file);
+        let open_stamp = approved(&exe, place, &self.approve).filter(|open| *open == now_stamp)?;
+        *self.exe.lock().unwrap_or_else(|e| e.into_inner()) = (exe.clone(), place);
         let version = self
             .capture_raw(&["--version"], Duration::from_secs(10))
             .ok()
             .and_then(|out| gate::parse_version(&out));
-        if stat_plain(&self.exe) != Some(open_stamp) {
+        if stat_plain(&exe, place) != Some(open_stamp) {
             return None;
         }
         let version = version?;
@@ -264,7 +290,9 @@ impl Program {
         self.verify(true).and_then(|(_, v)| v)
     }
     pub(crate) fn capture(&self, args: &[&str], limit: Duration) -> Result<Vec<u8>, QuotaReason> {
-        self.verify(false).ok_or(AgyFailed)?;
+        if self.verify(false).is_none() {
+            return Err(self.find.exe().map_or(AgyMissing, |_| AgyFailed));
+        }
         self.capture_raw(args, limit)
     }
     fn capture_raw(&self, args: &[&str], limit: Duration) -> Result<Vec<u8>, QuotaReason> {
@@ -301,15 +329,11 @@ impl Program {
 
     pub(crate) fn launch(
         &self,
-        expected: Identity,
         plan: &app_antigravity::cli::run::Planned,
         settings: &str,
         until: Instant,
         on_start: impl FnOnce(std::sync::Arc<job::Stopper>),
     ) -> Option<(Tree, Vec<u8>)> {
-        if self.checked_identity() != Some(expected) {
-            return None;
-        }
         let mut cmd = self.command(Path::new(plan.folder()))?;
         for arg in plan.arguments(settings) {
             cmd.arg(arg.as_ref());

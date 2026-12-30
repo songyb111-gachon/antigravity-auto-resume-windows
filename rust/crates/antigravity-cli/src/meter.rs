@@ -8,12 +8,27 @@ use app_antigravity::{
     errors::Pool,
     quota::{self, ResetEvidence},
 };
-use std::time::Duration;
 
 struct Limits {
     stops: Vec<Limit>,
     desktop_unread: bool,
     cli_unread: bool,
+}
+impl Limits {
+    fn reset(&self) -> ResetEvidence {
+        let resets: Vec<_> = self
+            .stops
+            .iter()
+            .map(|l| (l.stopped_at, l.reset_at))
+            .collect();
+        quota::newest_reset(&resets)
+    }
+    /// Whether a reading of `at` is from after every stop that says when it was. One that says nothing orders nothing
+    /// (`usage._newest_stop`), and it must not hide a known one.
+    fn read_after(&self, at: Time) -> bool {
+        let mut known = self.stops.iter().filter_map(|l| l.ended_at);
+        known.all(|stop| stop <= at.seconds())
+    }
 }
 
 fn scan_store(home: &Home, is_cli: bool, pool: Pool, out: &mut Vec<Limit>) -> bool {
@@ -80,13 +95,15 @@ impl Cli<'_> {
         let limits = self.limits(pool);
         let whole = !limits.cli_unread && !limits.desktop_unread;
         let now = self.clock.wall();
-        let fresh = limits
-            .stops
-            .iter()
-            .all(|l| l.ended_at.is_some_and(|t| t <= at.seconds()) && l.reset_at <= now);
+        // The newest stop says when the pool comes back, whichever conversation it is in (`usage._newest_reset`).
+        let back = match limits.reset() {
+            ResetEvidence::Agreed(reset) => reset <= now,
+            ResetEvidence::Conflicting { latest_reset } => latest_reset <= now,
+            ResetEvidence::NoStop | ResetEvidence::Unknown => false,
+        };
         whole
-            && fresh
-            && !limits.stops.is_empty()
+            && back
+            && limits.read_after(at)
             && quota::complete_pool(reading.pools(), pool)
             && gate::quota_allows(
                 now,
@@ -99,8 +116,8 @@ impl Cli<'_> {
     }
 
     /// Quota check for an explicit sending pool (`CliBackend._quota_now(claim, pool=target_pool)`).
-    /// Unlike the blocked pool, the sending pool may have no prior stops; if it has any, all must
-    /// be readable and the newest stop must be no later than the live reading.
+    /// Unlike the blocked pool, the sending pool may have no prior stops, and one still ahead of its reset is the live
+    /// reading's to judge.
     pub(crate) fn allows_sending(
         &self,
         pool: Pool,
@@ -112,17 +129,8 @@ impl Cli<'_> {
         if limits.cli_unread || limits.desktop_unread {
             return false;
         }
-        let stopped = if limits.stops.is_empty() {
-            None
-        } else {
-            let times: Vec<_> = limits.stops.iter().map(|l| l.ended_at).collect();
-            let Some(newest) = quota::newest_stop(&times) else {
-                return false;
-            };
-            Some(newest)
-        };
         let now = self.clock.wall();
-        stopped.is_none_or(|s| at.seconds() >= s)
+        limits.read_after(at)
             && quota::complete_pool(reading.pools(), pool)
             && reading
                 .pools()
@@ -134,7 +142,7 @@ impl Cli<'_> {
                 Some(reading.pools()),
                 pool,
                 Some(gate::credits_safe(None, self.program.version())),
-                stopped,
+                None,
             )
     }
 }
@@ -146,16 +154,14 @@ impl Meter for Cli<'_> {
         }
         let pool = pool_named(&key.pool).ok_or(no("unknown_pool"))?;
         let at = self.now()?;
-        let reading = self.program.ask(at, Duration::from_secs(30));
+        let (reading, at) = match self.quota {
+            Some(reader) => reader.read(None).fresh(at),
+            None => (self.program.ask(at, USAGE_LIMIT), at),
+        };
         let live = live(reading.pools().get(pool).ok_or(no("no_pool"))?, at);
         let limits = self.limits(pool);
         let times: Vec<_> = limits.stops.iter().map(|l| l.ended_at).collect();
-        let resets: Vec<_> = limits
-            .stops
-            .iter()
-            .map(|l| (l.stopped_at, l.reset_at))
-            .collect();
-        let reset = match quota::newest_reset(&resets) {
+        let reset = match limits.reset() {
             ResetEvidence::NoStop => None,
             ResetEvidence::Agreed(t) => Some(Answer::of(Time::new(t).map(Reset::At), "no_time")),
             ResetEvidence::Conflicting { latest_reset: t } => {
@@ -180,7 +186,13 @@ impl Meter for Cli<'_> {
             } else {
                 Found::whole(items)
             },
-            paid: Answer::of(None, "setting_unknown"),
+            // A run's own settings keep AI credits off (`CliBackend._settings`), which counts from the version that was seen to
+            // obey them, and only with our own stops read (`CliBackend.usage`). The person's setting is not read.
+            paid: Answer::of(
+                (gate::credits_safe(None, self.program.version()) && !limits.cli_unread)
+                    .then_some(PaidUse::Excluded),
+                "setting_unknown",
+            ),
         })
     }
 }
