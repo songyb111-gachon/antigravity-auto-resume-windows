@@ -29,6 +29,63 @@ fn settings_files(root: &Path) -> Vec<String> {
 }
 
 #[test]
+fn the_newest_stop_of_the_pool_says_when_it_comes_back() {
+    let week = NOW + 4.0 * 86400.0;
+    // An older stop at the weekly limit, which was given back early: the newer stop counts.
+    let a = setup("normal", false);
+    other_stop(
+        &a,
+        2,
+        EVENING - 86400.0,
+        app::Error::Limit(app::GEMINI, week),
+    );
+    let p = fake(&a.scene.root);
+    let cli = open_cli(&p, &CLOCK, &|_| true);
+    let (_, prepared) = prepare(&cli).expect("an older stop holds nothing");
+    cli.drop_prepared(prepared);
+
+    // A newer one that is still ahead holds the pool.
+    let a = setup("normal", false);
+    other_stop(&a, 2, EVENING + 600.0, app::Error::Limit(app::GEMINI, week));
+    let p = fake(&a.scene.root);
+    let cli = open_cli(&p, &CLOCK, &|_| true);
+    assert!(prepare(&cli).is_none());
+    assert!(!a.scene.root.join("starts").exists());
+}
+
+#[test]
+fn a_stop_without_a_time_holds_only_until_its_own_reset() {
+    for (reset, opens) in [(EVENING - 3600.0, true), (NOW + 3600.0, false)] {
+        let a = setup("normal", false);
+        let root = &a.scene.root;
+        let limit = app::Error::Limit(app::GEMINI, reset);
+        let talk = other_stop(&a, 2, EVENING - 86400.0, limit);
+        let db = App::writer(cli_home(root).join(format!("conversations/{}.db", talk.id)));
+        let mut payload = talk.steps[1].payload().unwrap();
+        let said = b"quotaResetDelay";
+        let at = payload
+            .windows(said.len())
+            .position(|part| part == said)
+            .unwrap();
+        payload[at + 5] = b'X';
+        db.execute(
+            "UPDATE steps SET step_payload = ?1, metadata = NULL WHERE idx = 1",
+            [payload],
+        )
+        .unwrap();
+        let p = fake(root);
+        let cli = open_cli(&p, &CLOCK, &|_| true);
+        let key = QuotaKey {
+            pool: PoolId::lit("gemini"),
+            owner: Answer::of(None, "not_said"),
+        };
+        let told = cli.usage(cli.scope(), &key).unwrap().last_stop.items;
+        assert!(told[0].stopped_at.why_unknown().is_some());
+        assert_eq!(prepare(&cli).is_some(), opens, "{reset}");
+    }
+}
+
+#[test]
 fn the_child_gets_the_persons_environment() {
     let a = setup("normal", false);
     let root = &a.scene.root;
