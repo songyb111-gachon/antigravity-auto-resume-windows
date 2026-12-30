@@ -115,7 +115,11 @@ pub fn lock(path: &Path) -> Result<File> {
         .truncate(false)
         .share_mode(0)
         .custom_flags(POINT)
-        .open(path)?;
+        .open(path)
+        .map_err(|e| match e.raw_os_error() {
+            Some(32) => fault(Cause::Busy, "another setup is at work".into()),
+            _ => e,
+        })?;
     ordinary(&file)?;
     require(file.metadata()?.len() == 0, "foreign lock")?;
     Ok(file)

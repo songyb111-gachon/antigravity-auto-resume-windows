@@ -21,9 +21,12 @@ import zipfile
 
 TAGS = ("v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3", "v0.1.4")
 WITH_ADVANCED = TAGS[2:]  # the releases with an advanced edition: their sample is that edition
+PLUGIN_TAGS = ("v0.1.0-alpha", "v0.1.0-beta", *TAGS)
+ADVANCED = "antigravity_auto_resume_advanced"
 NOW = 1767000000.0  # 2025-12-29T09:20:00Z, fixed for reproducible fixtures.
 PID = 4242
 RELAY_STARTED = NOW - 100.0
+FOLDERS = ("USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP")
 KEPT_FOLDERS = {"config": "home-config", "logs": "home-logs"}
 
 EXAMPLE_USER = r"C:\Users\Example User"
@@ -341,7 +344,7 @@ def _populate_relay_and_plugin(out_dir: Path, unpacked: Path, tag: str, relay, s
     assert store.correlate(key, _turn(134), NOW, status="inProgress", state="turn_started")
     assert store.release_claim(rec_ids["relay_expired"], "waiting_retry", "queue_process_not_started", NOW)
 
-    templates = unpacked / "antigravity-plugin"
+    templates = unpacked / "release/payload/app/antigravity-plugin"
     rendered = relay.render_plugin_commands(templates, Path(EXAMPLE_PLUGIN), home=Path(EXAMPLE_HOME))
     plugin_out = out_dir / "plugin" / "antigravity-auto-resume"
     plugin_out.mkdir(parents=True, exist_ok=True)
@@ -360,6 +363,73 @@ def _populate_relay_and_plugin(out_dir: Path, unpacked: Path, tag: str, relay, s
         "plugin_edition": rendered["sidecars/relay/sidecar.json"]["env"]["ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION"],
         "plugin_bound_home": rendered["sidecars/relay/sidecar.json"]["env"]["ANTIGRAVITY_AUTO_RESUME_RELAY_HOME"],
     }
+
+def _unpack(repo: Path, tag: str, src: Path) -> None:
+    archive = src.with_suffix(".zip")
+    subprocess.run(["git", "--no-optional-locks", "archive", "--format=zip", "-o", str(archive), tag, "src",
+                    "advanced/src", "advanced/skills", "antigravity-plugin", "plugin", "skills", "scripts", "build"],
+                   cwd=repo, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    with zipfile.ZipFile(archive) as zf:
+        zf.extractall(src)
+
+def _release_app(src: Path, edition: str) -> Path:
+    """The program folder of the tag's archive, as far as the plugin is made from it. The release writes the edition
+    into the plugin's manifest, so the tree alone does not hold the published one."""
+    app = src / "release/payload/app"
+    for name in ("src", "skills", "scripts", "plugin", "antigravity-plugin"):
+        shutil.copytree(src / name, app / name)
+    if edition == "advanced":
+        shutil.copytree(src / "advanced/src" / ADVANCED, app / "src" / ADVANCED)
+        shutil.copytree(src / "advanced/skills", app / "skills", dirs_exist_ok=True)
+    shutil.copyfile(src / "build/plugin-mcp.json", app / ".mcp.json")
+    sys.path.insert(0, str(src / "build"))
+    try:
+        spec = importlib.util.spec_from_file_location("make_release", src / "build/make_release.py")
+        make_release = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(make_release)
+        make_release.declare_mcp_server(src / "release", edition)
+    finally:
+        sys.path.pop(0)
+    return app
+
+def _run_plugin_worker(app: Path, edition: str) -> None:
+    """Install the plugin with the tag's own setup, its commands rendered for the example home. Print its hashes."""
+    sys.path.insert(0, str(app / "scripts"))
+    import plugin_setup
+    from antigravity_auto_resume.antigravity import relay
+
+    assert plugin_setup.edition.name().value == edition
+    templates, target = app / "antigravity-plugin", app.parents[2] / "store" / "antigravity-auto-resume"
+    rendered = relay.render_plugin_commands(templates, Path(EXAMPLE_PLUGIN), home=Path(EXAMPLE_HOME))
+    with contextlib.redirect_stdout(sys.stderr):
+        plugin_setup.install_antigravity_plugin(templates, target, rendered, force=False)
+    print(json.dumps({p.relative_to(target).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in sorted(target.rglob("*")) if p.is_file()}))
+
+def _environment(work: Path, src: Path) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTIGRAVITY_", "CODEX_", "PYTHON"))}
+    for key in FOLDERS:
+        (work / key).mkdir()
+        env[key] = str(work / key)
+    env.update(PYTHONPATH=str(src), PYTHONUTF8="1", ANTIGRAVITY_HOME=str(work / "HOME/.gemini/antigravity"))
+    return env
+
+def _plugins(python: str, script: Path, repo: Path, scratch: Path, out: Path) -> None:
+    """The SHA-256 of every file of every published plugin, in each edition it was published in."""
+    rows = []
+    for tag in PLUGIN_TAGS:
+        for edition in ("standard", "advanced") if tag in WITH_ADVANCED else ("standard",):
+            with tempfile.TemporaryDirectory(dir=scratch) as folder:
+                work = Path(folder)
+                _unpack(repo, tag, work / "src")
+                app = _release_app(work / "src", edition)
+                done = subprocess.run([python, "-B", "-S", str(script), "--_plugin", str(app), edition], cwd=work,
+                                      env=_environment(work, app / "src"), check=True, stdout=subprocess.PIPE,
+                                      creationflags=subprocess.CREATE_NO_WINDOW)
+                rows.append({"tag": tag, "edition": edition, "files": json.loads(done.stdout)})
+    with out.open("x", encoding="utf-8", newline="\n") as file:
+        file.write(json.dumps({"home": EXAMPLE_HOME, "plugin": EXAMPLE_PLUGIN, "plugins": rows}, indent=1) + "\n")
+    print(f"{len(rows)} plugins")
 
 def _run_worker(spec_path: Path) -> None:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -495,12 +565,18 @@ def main():
     if sys.argv[1:2] == ["--_worker"]:
         _run_worker(Path(sys.argv[2]))
         return
+    if sys.argv[1:2] == ["--_plugin"]:
+        _run_plugin_worker(Path(sys.argv[2]), sys.argv[3])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default=sys.executable)
-    parser.add_argument("--tag", choices=TAGS, required=True)
+    parser.add_argument("--tag", choices=TAGS)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--home", action="store_true", help="build a home from the kept fixture instead")
+    parser.add_argument("--plugins", action="store_true", help="write the hashes of every published plugin instead")
     args = parser.parse_args()
+    if not args.plugins and args.tag is None:
+        parser.error("--tag is needed for a sample")
     if args.home:
         _home_from(Path(__file__).resolve().parent / args.tag, args.out)
         return
@@ -508,29 +584,22 @@ def main():
     repo = script.parents[3]
     scratch = repo / "rust/target/scratch"
     scratch.mkdir(parents=True, exist_ok=True)
+    if args.plugins:
+        _plugins(args.python, script, repo, scratch, args.out)
+        return
     with tempfile.TemporaryDirectory(dir=scratch) as folder:
         work = Path(folder)
         src, stage, spec = work / "src", work / "out", work / "spec.json"
-        archive = work / "tag.zip"
-        subprocess.run(["git", "--no-optional-locks", "archive", "--format=zip", "-o", str(archive), args.tag,
-                        "src", "advanced/src", "antigravity-plugin"],
-                       cwd=repo, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
-        with zipfile.ZipFile(archive) as zf:
-            zf.extractall(src)
+        _unpack(repo, args.tag, src)
+        _release_app(src, "advanced" if args.tag in WITH_ADVANCED else "standard")
         if args.tag in WITH_ADVANCED:
-            package = "antigravity_auto_resume_advanced"
-            shutil.copytree(src / "advanced/src" / package, src / "src" / package)
+            shutil.copytree(src / "advanced/src" / ADVANCED, src / "src" / ADVANCED)
         _write_json(spec, dict(tag=args.tag, out=str(stage), unpacked=str(src)))
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTIGRAVITY_", "CODEX_", "PYTHON"))}
-        folders = ("USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP")
-        for key in folders:
-            (work / key).mkdir()
-            env[key] = str(work / key)
-        env.update(PYTHONPATH=str(src / "src"), PYTHONUTF8="1", ANTIGRAVITY_AUTO_RESUME_HOME=str(stage),
-                   ANTIGRAVITY_HOME=str(work / "HOME/.gemini/antigravity"))
+        env = _environment(work, src / "src")
+        env["ANTIGRAVITY_AUTO_RESUME_HOME"] = str(stage)
         subprocess.run([args.python, "-B", "-S", str(script), "--_worker", str(spec)], cwd=work, env=env,
                        check=True, creationflags=subprocess.CREATE_NO_WINDOW)
-        forbidden = [str(repo), str(work), *(os.getenv(k) for k in folders[:4]), os.getenv("USERNAME")]
+        forbidden = [str(repo), str(work), *(os.getenv(k) for k in FOLDERS[:4]), os.getenv("USERNAME")]
         _check_fixture(stage, forbidden)
         _as_kept(stage, work)
         total = _check_fixture(stage, forbidden)

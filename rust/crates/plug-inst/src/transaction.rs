@@ -81,14 +81,10 @@ fn prepare(site: &Site, owned: Option<bool>, install: bool) -> Result<(Option<Ed
     Ok((Some(Edit { before, after }), group))
 }
 
-fn archive(site: &Site, p: &Plan, committed: bool) -> Result<PathBuf> {
+fn archive(site: &Site, id: &str, committed: bool, wait: &mut SwapWait) -> Result<PathBuf> {
     let status = if committed { "done" } else { "reverted" };
-    require(
-        p.id.len() == 64 && p.id.bytes().all(|b| b.is_ascii_hexdigit()),
-        "run id",
-    )?;
-    let history = site.state.join(format!("{status}-{}", p.id));
-    move_to(&site.state.join("active"), &history, false)?;
+    let history = site.state.join(format!("{status}-{id}"));
+    wait.retry(|| move_to(&site.state.join("active"), &history, false))?;
     Ok(history)
 }
 
@@ -107,47 +103,119 @@ fn read_plan(site: &Site, folder: &Path) -> Result<Plan> {
     Ok(plan)
 }
 
-// The last move consumes the replacement file. A crash before it leaves the
-// original settings untouched. Without an edit, archiving is the commit point.
-fn recover(site: &Site, event: &impl Fn(&str), kept: &mut Vec<PathBuf>) -> Result<Option<PathBuf>> {
+struct Recovered {
+    /// Where the unfinished step is now.
+    archive: PathBuf,
+    /// It fitted no longer and was set aside as it was.
+    aside: bool,
+    uninstalled: bool,
+    /// The person's changed files that a finished step took away, not named yet.
+    changed: Vec<String>,
+    /// It is finished, only its folder could not be moved away yet.
+    untidy: Option<io::Error>,
+}
+
+/// The plugin at its place, or what stands in its way there.
+fn at_place(
+    site: &Site,
+    originals: &[Original],
+    expected: Option<&str>,
+) -> Result<Option<package::Installed>> {
+    inspect_old(site, &site.target(), originals, expected).map_err(|e| {
+        if misfit(&e) {
+            fault(Cause::Foreign, e.to_string())
+        } else {
+            e
+        }
+    })
+}
+
+/// The last move of `swap` is the commit point: what it took out of `active` is gone from there.
+fn committed(active: &Path, plan: &Plan) -> Result<bool> {
+    if plan.edit {
+        Ok(!exists(&active.join("replacement"))?)
+    } else if plan.new.is_some() {
+        Ok(!exists(&active.join("next"))?)
+    } else {
+        exists(&active.join("previous"))
+    }
+}
+
+/// Every step looks at what is there, so that a try after a wait goes on from it.
+fn roll_back(site: &Site, active: &Path, plan: &Plan, event: &impl Fn(&str)) -> Result<()> {
+    let target = site.target();
+    let (old, new) = (active.join("previous"), active.join("next"));
+    if plan.new.is_some() && !exists(&new)? && exists(&target)? {
+        let live = inspect(site, &target)?.ok_or_else(|| bad("missing publication"))?;
+        require(Some(live.mark) == plan.new, "unexpected publication")?;
+        move_to(&target, &new, false)?;
+        event("withdrew");
+    }
+    if exists(&old)? {
+        let prior = inspect_old(site, &old, &[], plan.old.as_deref())?
+            .ok_or_else(|| bad("missing previous"))?;
+        require(
+            Some(prior.mark) == plan.old && !exists(&target)?,
+            "unexpected previous",
+        )?;
+        move_to(&old, &target, false)?;
+        event("restored");
+    }
+    Ok(())
+}
+
+fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
     let active = site.state.join("active");
     if !exists(&active)? {
         return Ok(None);
     }
-    let held = directory(&active)?;
-    let plan = read_plan(site, &active)?;
-    let old = active.join("previous");
-    let new = active.join("next");
-    let committed = plan.edit && !exists(&active.join("replacement"))?;
-    if !committed {
-        if plan.new.is_some() && !exists(&new)? {
-            let live = inspect(site, &site.target())?.ok_or_else(|| bad("missing publication"))?;
-            require(Some(live.mark) == plan.new, "unexpected publication")?;
-            move_to(&site.target(), &new, false)?;
-            event("withdrew");
+    let mut wait = SwapWait::default();
+    let mut done = false;
+    let mut look = || -> Result<Plan> {
+        let _held = directory(&active)?;
+        let plan = read_plan(site, &active)?;
+        done = committed(&active, &plan)?;
+        if !done {
+            wait.retry(|| roll_back(site, &active, &plan, event))?;
         }
-        if exists(&old)? {
-            let prior = inspect_old(site, &old, &[], plan.old.as_deref())?
-                .ok_or_else(|| bad("missing previous"))?;
-            require(Some(prior.mark) == plan.old, "unexpected previous")?;
-            move_to(&old, &site.target(), false)?;
-            event("restored");
+        Ok(plan)
+    };
+    let (id, aside, uninstalled, changed) = match look() {
+        Ok(plan) if done => (plan.id, false, plan.new.is_none(), plan.changed),
+        Ok(plan) => (plan.id, false, false, Vec::new()),
+        // What is there now is not this step's to change. It would stop every later one if it stayed.
+        Err(e) if misfit(&e) => {
+            let id = match read_plan(site, &active) {
+                Ok(plan) => plan.id,
+                Err(_) => run_id()?,
+            };
+            (id, true, false, Vec::new())
         }
-    }
-    drop(held);
-    let result = archive(site, &plan, committed)?;
-    if committed {
-        history::prune(site, &result, kept);
-    }
+        Err(e) => return Err(e),
+    };
+    let (archive, untidy) = match archive(site, &id, done, &mut wait) {
+        Err(e) if done => (active, Some(e)),
+        moved => (moved?, None),
+    };
     event("recovered");
-    Ok(Some(result))
+    Ok(Some(Recovered {
+        archive,
+        aside,
+        uninstalled,
+        changed,
+        untidy,
+    }))
 }
 
-fn fresh(site: &Site) -> Result<(String, PathBuf)> {
+fn run_id() -> Result<String> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(io::Error::other)?;
-    let id = digest(format!("{}:{}", std::process::id(), now.as_nanos()).as_bytes())?;
+    digest(format!("{}:{}", std::process::id(), now.as_nanos()).as_bytes())
+}
+
+fn fresh(site: &Site) -> Result<(String, PathBuf)> {
+    let id = run_id()?;
     let draft = site.state.join(format!("draft-{id}"));
     fs::create_dir(&draft)?;
     Ok((id, draft))
@@ -201,13 +269,18 @@ impl SwapWait {
     }
 }
 
-fn swap(site: &Site, plan: &Plan, edit: Option<&Edit>, event: &impl Fn(&str)) -> Result<()> {
+fn swap(
+    site: &Site,
+    plan: &Plan,
+    edit: Option<&Edit>,
+    event: &impl Fn(&str),
+    wait: &mut SwapWait,
+) -> Result<()> {
     let active = site.state.join("active");
     let _held = directory(&active)?;
     let target = site.target();
-    let mut wait = SwapWait::default();
     wait.retry(|| {
-        let live = inspect_old(site, &target, &[], plan.old.as_deref())?;
+        let live = at_place(site, &[], plan.old.as_deref())?;
         if let Some(current) = &live
             && !current.changed.is_empty()
             && current.changed != plan.changed
@@ -262,9 +335,44 @@ pub fn run(
 ) -> Result<Outcome> {
     let _pins = roots(site)?;
     let mut out = Outcome::default();
-    out.recovered = recover(site, &event, &mut out.kept)?;
+    let result = work(site, action, helper, originals, &event, &mut out);
+    // Before the old copies join it, this names only what this run left behind.
+    let left = out.kept.first().cloned();
+    let newest = out.archive.as_ref().or(out.recovered.as_ref()).cloned();
+    history::prune(site, newest.as_deref(), &mut out.kept);
+    match (result, left) {
+        (Ok(()), _) => Ok(out),
+        (Err(e), Some(path)) => Err(named(&e, &path)),
+        (Err(e), None) => Err(e),
+    }
+}
+
+/// The failure, with the place of the step it left behind and of the old plugin in it.
+fn named(e: &io::Error, path: &Path) -> io::Error {
+    let text = format!("{e}; an earlier step is kept in {}", path.display());
+    fault(cause(e), text)
+}
+
+fn work(
+    site: &Site,
+    action: Action<'_>,
+    helper: Option<Helper>,
+    originals: &[Original],
+    event: &impl Fn(&str),
+    out: &mut Outcome,
+) -> Result<()> {
+    let mut untidy = None;
+    let mut uninstalled = false;
+    if let Some(found) = recover(site, event)? {
+        if found.aside || found.untidy.is_some() || !found.changed.is_empty() {
+            out.kept.push(found.archive.clone());
+        }
+        out.recovered = Some(found.archive);
+        out.changed = found.changed;
+        (untidy, uninstalled) = (found.untidy, found.uninstalled);
+    }
     let target = site.target();
-    let old = inspect_old(site, &target, originals, None)?;
+    let old = at_place(site, originals, None)?;
     if matches!(action, Action::Install { force: false, .. })
         && let Some(prior) = &old
         && !prior.changed.is_empty()
@@ -273,7 +381,10 @@ pub fn run(
     }
     let install = matches!(action, Action::Install { .. });
     if old.is_none() && !install {
-        return Ok(out);
+        if uninstalled {
+            out.archive.clone_from(&out.recovered);
+        }
+        return Ok(());
     }
     let (edit, group) = prepare(site, old.as_ref().map(|o| o.manifest.group), install)?;
     let incoming = match action {
@@ -285,18 +396,21 @@ pub fn run(
                     "downgrade requires force",
                 )?;
                 if prior.mark == m.stamp()? && prior.changed.is_empty() && edit.is_none() {
-                    return Ok(out);
+                    return Ok(());
                 }
             }
             Some((files, m))
         }
         Action::Uninstall => None,
     };
+    if let Some(e) = untidy {
+        return Err(e);
+    }
     let (id, draft) = fresh(site)?;
     let held = directory(&draft)?;
     event("draft");
     if let Some((files, m)) = &incoming {
-        stage(site, &draft, files, m, &event)?;
+        stage(site, &draft, files, m, event)?;
     }
     let backup = edit.as_ref().and_then(|e| e.before.as_ref());
     if let Some(data) = backup {
@@ -321,7 +435,8 @@ pub fn run(
     drop(held);
     move_to(&draft, &site.state.join("active"), false)?;
     event("armed");
-    let publish = || -> Result<()> {
+    let mut wait = SwapWait::default();
+    let mut publish = || -> Result<()> {
         if let Some(helper) = helper {
             let prior = old.as_ref().ok_or_else(|| bad("no old helper"))?;
             let name = site.product.spec().helper;
@@ -335,17 +450,27 @@ pub fn run(
             windows::stop(helper, &path)?;
             event("stopped");
         }
-        swap(site, &plan, edit.as_ref(), &event)
+        swap(site, &plan, edit.as_ref(), event, &mut wait)
     };
     if let Err(e) = publish() {
-        recover(site, &event, &mut out.kept)?;
-        return Err(e);
+        return Err(match recover(site, event) {
+            Ok(Some(found)) if found.aside => named(&e, &found.archive),
+            Ok(_) => e,
+            Err(other) => named(
+                &fault(cause(&e), format!("{e}; going back failed too: {other}")),
+                &site.state.join("active"),
+            ),
+        });
     }
-    let history = archive(site, &plan, true)?;
-    history::prune(site, &history, &mut out.kept);
+    // The change is complete. If a program holds the folder, the next run moves it away.
+    let history = archive(site, &plan.id, true, &mut wait).unwrap_or_else(|_| {
+        let active = site.state.join("active");
+        out.kept.push(active.clone());
+        active
+    });
     event("committed");
-    out.changed = plan.changed;
+    out.changed.extend(plan.changed);
     out.settings_copy = backup.map(|_| history.join("settings.before"));
     out.archive = Some(history);
-    Ok(out)
+    Ok(())
 }

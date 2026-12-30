@@ -143,11 +143,15 @@ pub struct Site {
 
 #[derive(Debug, Default)]
 pub struct Outcome {
+    /// An unfinished step of an earlier run that this one found, where it is now.
     pub recovered: Option<PathBuf>,
+    /// The finished step, with the replaced or removed plugin in it.
     pub archive: Option<PathBuf>,
+    /// The person's changed files that this run, or the unfinished one before it, took away with the old plugin.
     pub changed: Vec<String>,
     pub settings_copy: Option<PathBuf>,
-    /// Older archives that could not be safely removed.
+    /// Copies left in the state folder that somebody should know of: an unfinished step that no longer fitted and was
+    /// set aside, one with a person's changed file, one that a program holds.
     pub kept: Vec<PathBuf>,
 }
 
@@ -179,6 +183,51 @@ impl Site {
     ) -> Result<Outcome> {
         transaction::run(self, action, helper, &[], event)
     }
+}
+
+/// What a failure means for the person who reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    /// The plugin's place holds something that is not this program's unchanged plugin. It was left there.
+    Foreign,
+    /// Windows refuses a file or folder that a program has open.
+    Held,
+    /// Another setup of this plugin is at work.
+    Busy,
+    Other,
+}
+
+#[derive(Debug)]
+struct Fault {
+    cause: Cause,
+    text: String,
+}
+impl std::fmt::Display for Fault {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+impl std::error::Error for Fault {}
+
+pub fn cause(error: &io::Error) -> Cause {
+    if let Some(fault) = error.get_ref().and_then(|e| e.downcast_ref::<Fault>()) {
+        fault.cause
+    } else if matches!(error.raw_os_error(), Some(5 | 32 | 33)) {
+        Cause::Held
+    } else {
+        Cause::Other
+    }
+}
+fn fault(cause: Cause, text: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, Fault { cause, text })
+}
+/// Not what was expected there, as against a file Windows would not give.
+fn misfit(error: &io::Error) -> bool {
+    error.raw_os_error().is_none()
+        || matches!(
+            error.kind(),
+            io::ErrorKind::NotFound | io::ErrorKind::AlreadyExists
+        )
 }
 
 fn text(p: &Path) -> Result<&str> {

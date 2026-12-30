@@ -6,6 +6,7 @@ mod conversation;
 mod desktop;
 mod enabled;
 pub mod payload;
+mod published;
 pub mod remove;
 mod stop;
 #[allow(unsafe_code)]

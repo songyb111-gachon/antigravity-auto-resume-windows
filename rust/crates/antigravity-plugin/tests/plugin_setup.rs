@@ -201,7 +201,8 @@ fn remove_antigravity_plugin_handles_owned_foreign_held_and_sidecar_data() {
         assert!(matches!(
             again,
             RemoveOutcome::NotInstalled {
-                sidecar_data: SidecarData::Removed
+                sidecar_data: SidecarData::Removed,
+                ..
             }
         ));
         assert!(!data.exists());
@@ -233,8 +234,8 @@ fn remove_antigravity_plugin_handles_owned_foreign_held_and_sidecar_data() {
         );
         let data = home.join("sidecar_data").join(PLUGIN_NAME);
         fs::create_dir_all(&data).unwrap();
-        let original = payload::original(&product, &target, Edition::Standard).unwrap();
-        let got = remove_antigravity_plugin(&site, &home, None, &[original]);
+        let originals = payload::originals(&product, &target).unwrap();
+        let got = remove_antigravity_plugin(&site, &home, None, &originals);
         assert!(matches!(
             got,
             RemoveOutcome::Removed {
@@ -350,9 +351,66 @@ fn remove_antigravity_plugin_leaves_sidecar_data_junction() {
     assert!(matches!(
         got,
         RemoveOutcome::NotInstalled {
-            sidecar_data: SidecarData::Left
+            sidecar_data: SidecarData::Left,
+            ..
         }
     ));
     assert!(link.exists() && outside.exists());
     fs::remove_dir(&link).unwrap();
+}
+
+#[test]
+fn what_stands_in_the_way_is_told_apart() {
+    let test = Scratch::new();
+    let product = test.0.join("product");
+    let home = test.0.join(r".gemini\antigravity");
+    let site = Site {
+        product: Product::Antigravity,
+        parent: test.0.join(r".gemini\config\plugins"),
+        state: test.0.join("private"),
+        settings: None,
+    };
+    for folder in [&product, &site.parent, &site.state] {
+        fs::create_dir_all(folder).unwrap();
+    }
+    let target = site.target();
+    let files = payload::payload(&product, &target, Edition::Standard, b"relay", b"stop").unwrap();
+    let install = || {
+        let action = Action::Install {
+            files: &files,
+            force: false,
+        };
+        site.apply(action, None).unwrap()
+    };
+    install();
+    let index = target.join(".resume-files.json");
+    let listed = fs::read(&index).unwrap();
+    let foreign = |what: &str| {
+        let got = remove_antigravity_plugin(&site, &home, None, &[]);
+        assert!(
+            matches!(got, RemoveOutcome::Foreign { .. }),
+            "{what}: {got:?}"
+        );
+        assert!(target.join("plugin.json").exists());
+    };
+    fs::remove_file(&index).unwrap();
+    foreign("no file list");
+    fs::write(&index, b"{").unwrap();
+    foreign("a broken file list");
+    fs::write(&index, &listed).unwrap();
+    fs::write(target.join("notes~"), b"mine").unwrap();
+    foreign("a person's file with a name no release has");
+    fs::remove_file(target.join("notes~")).unwrap();
+
+    // A second setup holds the lock, and no program holds the plugin.
+    let lock = File::options()
+        .write(true)
+        .share_mode(0)
+        .open(site.state.join("publisher.lock"))
+        .unwrap();
+    let got = remove_antigravity_plugin(&site, &home, None, &[]);
+    assert!(matches!(got, RemoveOutcome::Busy), "{got:?}");
+    drop(lock);
+    let got = remove_antigravity_plugin(&site, &home, None, &[]);
+    assert!(matches!(got, RemoveOutcome::Removed { .. }), "{got:?}");
 }

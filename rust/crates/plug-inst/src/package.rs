@@ -209,7 +209,10 @@ fn differences(expected: &Files, found: &Files) -> Vec<String> {
 }
 
 pub fn edited(names: &[String]) -> io::Error {
-    bad(&format!("plugin differs: {}", names.join(", ")))
+    fault(
+        Cause::Foreign,
+        format!("plugin differs: {}", names.join(", ")),
+    )
 }
 
 pub fn inspect(site: &Site, path: &Path) -> Result<Option<Installed>> {
@@ -285,13 +288,12 @@ fn python(
             return Err(edited(&closest));
         }
     }
+    // Which releases there are and which files each had is the catalogue's to say. The first ones had fewer
+    // than a payload needs today.
     let spec = site.product.spec();
     require(
-        spec.required.iter().all(|name| found.contains_key(*name))
-            && !found.contains_key(INDEX)
-            && !found.contains_key(MARK)
-            && found.len() <= 512,
-        "incomplete release",
+        !found.contains_key(INDEX) && !found.contains_key(MARK) && found.len() <= 512,
+        "not a published release",
     )?;
     let descriptor = read(&path.join(spec.descriptor), LIMIT)?;
     require(
@@ -303,19 +305,19 @@ fn python(
             .strip_prefix(b"\xef\xbb\xbf")
             .unwrap_or(&descriptor),
     )?;
-    let version = row.get("version").and_then(|v| v.as_str());
     require(
-        row.get("name").is_some_and(|v| v == spec.id)
-            && matches!(
-                version,
-                Some("0.1.0" | "0.1.1" | "0.1.2" | "0.1.3" | "0.1.4")
-            ),
+        row.get("name").is_some_and(|v| v == spec.id),
         "unknown plugin.json",
     )?;
+    let release = row
+        .get("version")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| bad("plugin.json version"))?;
+    version(release)?;
     let manifest = Manifest {
         owner: spec.id.into(),
         target: site.target(),
-        version: version.ok_or_else(|| bad("plugin.json version"))?.into(),
+        version: release.into(),
         files: found,
         group: false,
     };

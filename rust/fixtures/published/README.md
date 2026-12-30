@@ -23,11 +23,20 @@ foreach ($tag in 'v0.1.0','v0.1.1','v0.1.2','v0.1.3','v0.1.4') {
 cargo test --offline -j 3 -p app-antigravity --test published
 ```
 
+`plugins.json` holds the SHA-256 of every file of every published plugin, the two pre-releases included, in each
+edition it was published in: the tag's tree, the release's own step on it (`declare_mcp_server` writes the edition into
+the manifest), then the tag's own `install_antigravity_plugin` for the example home, into a scratch folder.
+`antigravity-plugin/tests/published.rs` holds `src/published.rs` to it. Pick a fresh file:
+
+```powershell
+python -B fixtures/published/make_published.py --plugins --out target/scratch/check/plugins.json
+```
+
 Each run archives the tag's source and plugin with `git --no-optional-locks archive`.
 The worker imports from that archive in a temporary home under `target/scratch`.
 Only the samples from v0.1.2 on put the advanced package beside the standard package, as
 edition detection requires. Time, UUIDs, token generation and relay PID are fixed.
-The worker opens no conversations and runs no setup, watcher, plugin update or CLI.
+The worker of a sample opens no conversations and runs no setup, watcher, plugin update or CLI.
 
 The repository tracks no database and no folder named `config` or `logs`
 (`tests/test_repo_hygiene.py`: such files would be somebody's own state). So
