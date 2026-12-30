@@ -127,6 +127,10 @@ impl Row {
     pub fn is_subagent(&self) -> bool {
         self.parent.is_some() || self.nesting_depth != 0
     }
+    /// Whether it is fully idle now, by this row alone ([`is_fully_idle`]).
+    pub fn is_idle(&self) -> bool {
+        is_fully_idle(&[(&self.columns, &self.summary)])
+    }
     /// `last_modified_time` alone, by which the window of a look back is cut (`passed._modified_epoch`).
     pub fn listed_at(&self) -> Option<f64> {
         parse_iso_epoch(self.column("last_modified_time"))

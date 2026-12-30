@@ -4,6 +4,7 @@ use super::db::{Db, blob, bounded, columns, fault, value};
 use crate::files::Fault;
 use app_antigravity::errors::{Category, ErrorRow, Pool, classify_error};
 use app_antigravity::listing::LatestStep;
+use app_antigravity::plan::{self, Plan, Recorded};
 use app_antigravity::steps::{LatestError, Step, StepTimes, latest_error, step_times};
 use app_antigravity::task::{StepSummary, is_step_queued};
 use app_contract::ids::ConversationId;
@@ -112,6 +113,53 @@ impl Conversation {
                 error,
                 newest,
             })
+        })
+    }
+
+    /// The newest plan the model wrote down in this conversation.
+    pub fn plan(&self) -> Result<Plan, Fault> {
+        self.newest_first(|steps| plan::newest(steps))
+    }
+    /// Whether the newest turn brought something forth; `None` where that is not known.
+    pub fn progress(&self) -> Result<Option<bool>, Fault> {
+        self.newest_first(|steps| plan::has_progress(steps))
+    }
+    /// Payloads are large and the newest ones mostly answer, so they are read one at a time and only as far as asked for.
+    fn newest_first<T>(
+        &self,
+        judge: impl FnOnce(&mut dyn Iterator<Item = Recorded<Vec<u8>>>) -> T,
+    ) -> Result<T, Fault> {
+        self.db.at_once(|connection| {
+            let query = format!(
+                "SELECT {}, {}, {}, {} FROM steps ORDER BY idx DESC",
+                bounded("idx"),
+                bounded("step_type"),
+                bounded("status"),
+                Shape::of(connection)?.payload
+            );
+            let mut query = connection.prepare(&query).map_err(|error| fault(&error))?;
+            let mut rows = query.query([]).map_err(|error| fault(&error))?;
+            let mut next = || -> Result<Option<Recorded<Vec<u8>>>, Fault> {
+                let Some(row) = rows.next().map_err(|error| fault(&error))? else {
+                    return Ok(None);
+                };
+                let number = |at| value(row, at).map_err(|error| fault(&error));
+                Ok(Some(Recorded {
+                    index: number(0)?.as_u64().ok_or(Fault::Malformed)?,
+                    step_type: number(1)?.as_u64().ok_or(Fault::Malformed)?,
+                    status: number(2)?.as_u64(),
+                    payload: row.get(3).map_err(|error| fault(&error))?,
+                }))
+            };
+            // The end of the rows and a row that cannot be read must not look the same.
+            let mut broken = None;
+            let said = judge(&mut std::iter::from_fn(|| {
+                next().unwrap_or_else(|why| {
+                    broken = Some(why);
+                    None
+                })
+            }));
+            broken.map_or(Ok(said), Err)
         })
     }
 

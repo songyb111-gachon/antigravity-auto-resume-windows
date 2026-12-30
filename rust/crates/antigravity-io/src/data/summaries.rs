@@ -3,6 +3,7 @@ use super::Home;
 use super::db::{Db, blob, bounded, columns, fault, value};
 use crate::files::Fault;
 use app_antigravity::listing::{self, is_fully_idle};
+use app_antigravity::parent::{self, Parent};
 use app_antigravity::steps::{SummaryFacts, summary_facts};
 use app_contract::ids::{ConversationId, ProductId};
 use rusqlite::{Connection, params_from_iter};
@@ -71,6 +72,14 @@ impl Summaries {
         let whole = all.len() <= MAX_CONVERSATIONS;
         all.truncate(MAX_CONVERSATIONS);
         Ok((all.into_iter().flatten().collect(), whole))
+    }
+    /// The parent of a conversation that stopped, and whether it can be told now, from one moment of the list.
+    pub fn parent_of(&self, id: &ConversationId, now: f64) -> Result<Parent, Fault> {
+        let (all, whole) = self.all()?;
+        // A damaged row may be of another child, and nobody can say whose it is.
+        let whole = whole && all.iter().all(|one| one.row.is_some());
+        let rows: Vec<&listing::Row> = all.iter().filter_map(|one| one.row.as_deref()).collect();
+        Ok(parent::of(id.as_str(), &rows, whole, now))
     }
     /// The one row of this conversation. `Malformed` where there are two: there is no telling which is its.
     pub fn one(&self, id: &ConversationId) -> Result<Option<Summary>, Fault> {
