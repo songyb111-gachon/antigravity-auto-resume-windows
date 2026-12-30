@@ -52,6 +52,18 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - An unreadable desktop history still refuses a CLI send on a live reading alone, because that unread desktop database could hold a quota stop newer than the reading. Python only blocks `ai_credits_safe` on `extra_unread` (`agy`'s own store).
 - A chosen-model send also verifies `pool_room(minimum)` against the fresh live reading and checks non-finite timestamps fail-closed.
 - A program file Windows cannot judge (not a program at all, or damaged) leaves its signature unknown instead of "not signed". Either way its version counts for nothing, so no send opens on it.
+- An error step that nobody can read holds a quota while it may be a newer stop than all that can be read: one with an earlier step time than a stop of that quota, in its own conversation or another, holds nothing. Python passes over it always (12 of 560 comparisons in `stops.json`). A conversation of more than 1,000 errors counts as holding one. `agy`'s gate goes by the same rule.
+
+## `agy`
+
+- A stop without a readable time holds until its own reset. A newer stop whose time is known must still be older than the reading. Python's unknown time drops that second check.
+- A reading must name both windows of the pool. Python's `_quota_now` asks only for `available`.
+- An earlier claim on the same stop whose end is unknown answers `cli_run_refused`, and nothing is sent.
+- `agy usage` may take 90 seconds (Python 30). After one failure it is asked again after 60 seconds, and after a second in a row after 300 (Python 300 each time), counted from the end of the try that failed. Meanwhile the reason of the failure is told, where Python says `agy_reading_pending`. It survives a restart.
+- The last good reading is kept through a failure and shown for up to 20 minutes with its age. No send goes by one older than 300 seconds, and a send always asks anew.
+- A run gets `USERPROFILE` set to the profile it was opened with. The rest of the environment is the product's own, as in Python.
+- `Usage.paid` means that our run keeps AI credits off, from the version measured to obey its settings. It does not say what the person's own setting is.
+- The scan reports a conversation of `agy` that also has a history on the desktop as unread (`two_histories`). Python leaves it out.
 
 ## Advanced readings (adv013)
 
@@ -59,10 +71,15 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - Chat refuses unknown visibility and changing files. Missing annotations in a damaged summary cannot prove that the person may see the conversation. The ordinary transcript parser's depth and reserved-key restrictions also apply to chat and counts.
 - A token cursor includes the Windows file identity. Python checks shrinkage and the root, which miss a replacement of equal or greater length. A file changed during a read gives no counts or cursor. A partial desktop list cannot exclude duplicate CLI copies. An unreadable file in a complete list shadows only its own twin.
 - A nonfinite time or fraction, a fraction above one, or an invalid model choice cannot establish an idle window or an occasion to use it. The caller supplies local calendar conversion and the last recorded stamps. Wrap-up keys require a valid conversation ID so damaged rows cannot name a continuation.
+- `wrapup::switch` goes through `switching::decide`: it too needs `credits_safe == Some(true)`, and the room asked for even in an idle window.
+- A bucket that gives an amount instead of a share never shows that the window of a wrap-up was renewed, since an amount does not say how much of the window is used.
 - `switching::decide` and `switching::recheck` require `credits_safe == Some(true)` (deferring with `ai_credits_not_safe` before listing or returning `false` on any doubt) so paid use is never switched on. Python's `poolswitch.py` has no credit check of its own and relies on `usage.ai_credits_spend_prevented` on Desktop and `CliBackend.credits_safe` / `_quota_now` / `_settings` on `agy`.
 
 ## Plugin folder and relay memory (rows 13, 15, 16)
 
-- Removing the Antigravity plugin (`antigravity_plugin::remove_antigravity_plugin`, `plug-inst`) requires either the installer's `.resume-owner`/`.resume-files.json` proof or a byte-exact match against a published Python release (`0.1.0`, `0.1.1`, `0.1.2`). Python accepts any folder whose `plugin.json` names `antigravity-auto-resume`. `plug-inst` also refuses an Antigravity payload whose `sidecar.json` edition disagrees with the presence of `skills/antigravity-auto-resume-advanced/SKILL.md`, and deletes empty `sidecar_data` through a verified non-reparse directory handle while pinning its parents.
+- Removing the Antigravity plugin (`antigravity_plugin::remove_antigravity_plugin`, `plug-inst`) requires either the installer's `.resume-owner`/`.resume-files.json` proof or a byte-exact match against a published Python plugin (`0.1.0-alpha`, `0.1.0-beta`, `0.1.0` to `0.1.4`, each in the editions it was published in; `antigravity-plugin/src/published.rs`). Python accepts any folder whose `plugin.json` names `antigravity-auto-resume`. `plug-inst` also refuses an Antigravity payload whose `sidecar.json` edition disagrees with the presence of `skills/antigravity-auto-resume-advanced/SKILL.md`, and deletes empty `sidecar_data` through a verified non-reparse directory handle while pinning its parents.
+- `plug-inst` refuses a home, state or plugin path with `~` in a folder name (it can be a short 8.3 name), and one below a junction or link anywhere up to the drive. Python looks for links only at `.gemini`, `config` and `plugins`. The plugin step of setup and removal fails there and changes nothing.
+- `plug-inst` prepares and keeps its copies in the app's state folder and moves them, so that folder has to be on the drive of `.gemini`. Python prepares them inside the plugins folder and works with an app folder on any drive. On another drive the plugin step fails with "different volumes" and changes nothing.
+- `host_proc` refuses a running Antigravity or language server whose file was changed in any way after the program started, the time of its last change included. Windows sometimes moves that time by itself, and no stamp tells that from an update that kept the old times. Python does not look. A person sees Antigravity's relay as not on, and nothing is sent through it, until Antigravity is started again.
 - `antigravity_io::relay::plugin::plugin_copy` rejects paths containing `..` as unreadable (`forbidden::is_forbidden`), checks local bound paths via `bound_home`, and compares product directories by Windows `FileId`. It never returns a looser answer than Python.
 - `antigravity_io::relay::seen::read_relay_seen` rejects duplicate JSON keys and nonfinite JSON numbers (`NaN`/`Infinity`) at the document boundary where Python's `json.loads` accepts them; `write_relay_seen` pins every parent directory against non-local links and refuses a link or directory at the target before replacing it atomically. Valid documents match Python's `write_json_atomic` output byte for byte.

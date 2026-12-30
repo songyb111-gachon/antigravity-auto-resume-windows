@@ -91,7 +91,8 @@ impl Planned {
     /// The stop stays bound to its original model through both later looks.
     /// The guards must revalidate the choice and use the sending pool for quota.
     pub fn with_model(mut self, model: &str) -> Result<Self, RunAnswer> {
-        let blocked = crate::models::prefix(self.target.model());
+        // It is left, not sent: an Orchestrator counts as its name says.
+        let blocked = crate::errors::pool_for_model(Some(self.target.model()));
         if self.send_model != self.target.model()
             || crate::models::other(blocked) != Some(crate::models::prefix(model))
         {

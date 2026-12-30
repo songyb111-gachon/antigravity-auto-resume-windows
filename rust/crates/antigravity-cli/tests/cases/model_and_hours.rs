@@ -44,11 +44,22 @@ fn select_claude(
     minimum: u8,
     now: f64,
 ) -> Selected {
+    select_from(app::GEMINI, cli, check, owner, when, minimum, now)
+}
+fn select_from(
+    original: &str,
+    cli: &Cli,
+    check: &Check,
+    owner: &AccountRef,
+    when: When,
+    minimum: u8,
+    now: f64,
+) -> Selected {
     let choice = Choice {
         conversation: check.conversation.clone(),
         stop: check.stop.clone(),
         account: owner.clone(),
-        original: app::GEMINI.to_owned(),
+        original: original.to_owned(),
         from: PoolId::lit("gemini"),
         target: Target::Named {
             id: app::CLAUDE.to_owned(),
@@ -89,7 +100,7 @@ fn select_claude(
         choice: &choice,
         armed: Answer::Known(true),
         matches_stop: Answer::Known(true),
-        current: Answer::Known(app::GEMINI),
+        current: Answer::Known(original),
         supported: Answer::Known(true),
         listed_at: Answer::Known(time(now)),
         usage: &usage,
@@ -378,6 +389,42 @@ fn send_with_chosen_model_refusals_write_no_byte() {
     let (wire3, _) = body(&prep3);
     assert_eq!(cli3.write_once(prep3, wire3.as_bytes()), RunAnswer::Refused);
     assert_no_byte_written(root3, "moved_stop_model_last_look");
+}
+
+/// An Orchestrator is never chosen. A conversation that stopped on one is left as its quota says.
+#[test]
+fn a_stop_on_an_orchestrator_can_be_left_for_a_model_of_the_other_quota() {
+    const ORCHESTRATOR: &str = "gemini-orchestrator-sample";
+    let a = setup("claude-ready", false);
+    let root = &a.scene.root;
+    let limit = app::Error::Limit(ORCHESTRATOR, EVENING + 10800.0);
+    let mut talk = Talk::new(1, &[(EVENING - 900.0, None), (EVENING, Some(limit))]);
+    talk.over = json!({"app_data_dir":"antigravity-cli","workspace_uris":root.join("work 한글")});
+    let store = root.join(format!(
+        ".gemini/antigravity-cli/conversations/{}.db",
+        talk.id
+    ));
+    App::writer(store)
+        .execute(
+            "UPDATE steps SET step_payload = ?1 WHERE idx = 3",
+            [talk.steps[3].payload()],
+        )
+        .unwrap();
+    let p = fake(root);
+    let cli = open_cli(&p, &CLOCK, &|_| true);
+    let mut check = cli.check(&[request(&cli, 1)]).pop().unwrap().unwrap();
+    let occ = first_failure(&cli);
+    let owner = owner_ref();
+    check.account = Answer::Known(owner.clone());
+    let (route, proof) = (route(), Proof::Marker(marker()));
+    let ask = |original: &str| {
+        let chosen = select_from(original, &cli, &check, &owner, When::Limit, 15, NOW);
+        cli.prepare_model(&prep_req(&check, &occ, &route, &proof, NOW), &chosen)
+    };
+    let prepared = ask(ORCHESTRATOR).unwrap();
+    cli.drop_prepared(prepared);
+    // The model that is left is the very one it stopped on.
+    assert!(ask(app::GEMINI).is_err());
 }
 
 fn start_tree(root: &Path, cli: &Cli) -> (Occurrence, ProcHandle, ProcHandle) {
