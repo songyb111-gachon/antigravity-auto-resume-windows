@@ -210,6 +210,7 @@ class TitleCommandTests(unittest.TestCase):
             "0.1.1": "Fixes for the standard edition",
             "0.1.2": "The advanced edition",
             "0.1.3": "Recovery after an edited message",
+            "0.1.4": "The right quota for every stop",
         }
         for version, title in wanted.items():
             self.assertEqual(notes.release_title(text, version), "v%s %s %s" % (version, DASH, title))

@@ -556,6 +556,24 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
                         engine.tick()
                 self.assertEqual(len(backend.sent), sent)
 
+    def test_a_first_turns_temporary_stop_after_a_lifted_limit_goes_on_the_live_reading(self):
+        """The person's message names no model, and nothing answered yet: the error's own model says which quota it is."""
+        sim, store, _src, backend, engine, now, _logs = self._make_harness(sim_backend=LiveUsageBackend)
+        sim.add_conversation(CONV_GEMINI, steps=[
+            {"type": "USER_INPUT", "step_index": 1, "created_at": _iso(BASE_TIME - 5), "content": "work"},
+            {"type": "ERROR_MESSAGE", "step_index": 2, "status": "ERROR", "created_at": _iso(BASE_TIME), "error": "busy"}])
+        self._real_stop(sim, 2, BASE_TIME, _step(step=2, reason="MODEL_CAPACITY_EXHAUSTED",
+                                               metadata={"model": "gemini-4-carbon-high"}))
+        ahead, at = BASE_TIME + 3650 * 86400.0, BASE_TIME - 600.0
+        backend.answer = _usage_json(0.4, ahead)
+        with mock.patch.object(usage, "_conversation_stops", lambda *_: {POOL_GEMINI: (at, ahead, at)}):
+            while now[0] < BASE_TIME + 1200.0:
+                now[0] += 15.0
+                engine.tick()
+        row = store.all_records()[0]
+        self.assertEqual(len(backend.sent), 1)
+        self.assertEqual((row["conversation_pool"], row["blocked_pool"]), (POOL_GEMINI, POOL_GEMINI))
+
     def test_a_reading_that_failed_before_the_stop_costs_its_retry_no_quarter_of_an_hour(self):
         _sim, _store, _src, backend, engine, now, _logs = self._temporary_stop()
         now[0] -= quota.CACHE_SECONDS

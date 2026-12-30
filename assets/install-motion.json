@@ -25,36 +25,36 @@
   },
   "images": {
     "docs/images/install-motion-ko.png": {
-      "bytes": 1303903,
+      "bytes": 1301239,
       "frames": 542,
       "ms": 19936,
       "scenes": {
-        "S1": 47905,
+        "S1": 47874,
         "S2": 86914,
-        "S3": 216930,
-        "S4": 692122,
-        "S5": 259929
+        "S3": 216735,
+        "S4": 690110,
+        "S5": 259503
       },
-      "sha256": "e59211e9e2d620142be482bd91e78492517dc75e175e8c06879931f01f19a093",
+      "sha256": "cdf2c310dd393d5e84b2049ea9a5306e648c98e2fd5dc2363a6ae7ab9c4372d7",
       "size": "900x900"
     },
     "docs/images/install-motion.png": {
-      "bytes": 1309434,
+      "bytes": 1308239,
       "frames": 542,
       "ms": 19936,
       "scenes": {
-        "S1": 47850,
+        "S1": 47840,
         "S2": 89737,
-        "S3": 221700,
-        "S4": 704851,
-        "S5": 245193
+        "S3": 221623,
+        "S4": 703918,
+        "S5": 245018
       },
-      "sha256": "d3bdfed9614014d46e4c9ba4dfceaf78a09d7930279961a0bb0815c8b7be15a3",
+      "sha256": "18d9a87758e61784f89be77ed70bcdfb690301f9a3412e78248a7f56b3bc68d6",
       "size": "900x900"
     }
   },
   "inputs": {
-    "<install-motion:install-en>": "5b8fd426a8db91aff0f6cfcbcf76cf8f1f641eb34bd182e95e4fd6b38bf1c978",
-    "<install-motion:install-ko>": "4c20d3e33d052ecf59383afbe021ec14cfd7fde645de66bbc03e0f40937c35e7"
+    "<install-motion:install-en>": "61f07a60d242b757f2b47716c6adfd1f9b46b6f640da44f7711bb15733b41f97",
+    "<install-motion:install-ko>": "c8b97158a022ab53f1365030ac4e96cf92ae9820aa9db0eb673e1d7eb2f6684e"
   }
 }

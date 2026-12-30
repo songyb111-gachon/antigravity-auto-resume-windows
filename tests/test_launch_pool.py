@@ -147,9 +147,9 @@ class PoolTests(Case):
 
     def test_the_tick_returns_only_after_every_receipt_is_settled(self):
         self.due(THREADS[:2])
-        before = threading.active_count()
+        before = set(threading.enumerate())     # an earlier test's thread may end meanwhile: that is no worker of this tick
         self.engine.tick()
-        self.assertEqual(threading.active_count(), before, "no worker outlives the tick")
+        self.assertEqual(set(threading.enumerate()) - before, set(), "no worker outlives the tick")
         self.assertEqual({state for state, _ in self.states().values()}, {"queued"})
         self.assertTrue(self.opened and all(store._connection is None for store in self.opened),
                         "every worker's store was closed")

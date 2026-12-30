@@ -728,10 +728,10 @@ class ResidentTests(TelegramCase):
         self.polled, self.ended = threading.Event(), threading.Event()
 
     def test_off_there_is_no_thread_and_the_process_ends(self):
-        before = threading.active_count()
+        before = set(threading.enumerate())
         self.assertEqual(resident.serve(self.rt, poller=self.poller_stub, sleep=self.fail), courier.EXIT_DONE)
         self.assertFalse(self.polled.is_set())
-        self.assertEqual(threading.active_count(), before)
+        self.assertEqual(set(threading.enumerate()) - before, set())
 
     def test_watched_there_is_no_thread_either(self):
         self.on("push_notices")
