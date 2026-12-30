@@ -394,6 +394,7 @@ fn plugin_copy_live_parity_with_python_and_published_fixtures() {
         ("v0.1.1", "standard"),
         ("v0.1.2", "advanced"),
         ("v0.1.3", "advanced"),
+        ("v0.1.4", "advanced"),
     ] {
         let src = repo()
             .join("rust/fixtures/published")

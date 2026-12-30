@@ -20,12 +20,12 @@ fn hashes(files: &Payload) -> BTreeMap<String, String> {
 
 #[test]
 fn adopts_only_exact_python_releases() {
-    for version in ["0.1.0", "0.1.1", "0.1.2", "0.1.3"] {
+    for version in ["0.1.0", "0.1.1", "0.1.2", "0.1.3", "0.1.4"] {
         let (_home, s) = home(Product::Antigravity);
         let old = python(&s, version);
         let mut other = old.clone();
         other.insert("hooks.json".into(), b"another installation".to_vec());
-        let new = payload(s.product, "0.1.3");
+        let new = payload(s.product, "0.1.4");
         let before = tree(&s.target());
         let err = s
             .with_originals(force(&new), None, &[hashes(&other)])
@@ -48,7 +48,7 @@ fn recovery_needs_no_release_catalogue() {
     let (_home, s) = home(Product::Antigravity);
     let old = python(&s, V2);
     let before = tree(&s.target());
-    let new = payload(s.product, "0.1.3");
+    let new = payload(s.product, "0.1.4");
     let cut = std::panic::catch_unwind(|| {
         transaction::run(&s, install(&new), None, &[hashes(&old)], |event| {
             assert_ne!(event, "published");

@@ -1,4 +1,4 @@
-"""Generate published 0.1.0 to 0.1.3 store and settings fixtures using each tag's own code."""
+"""Generate published 0.1.0 to 0.1.4 store and settings fixtures using each tag's own code."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +19,7 @@ from unittest import mock
 import uuid
 import zipfile
 
-TAGS = ("v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3")
+TAGS = ("v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3", "v0.1.4")
 WITH_ADVANCED = TAGS[2:]  # the releases with an advanced edition: their sample is that edition
 NOW = 1767000000.0  # 2025-12-29T09:20:00Z, fixed for reproducible fixtures.
 PID = 4242

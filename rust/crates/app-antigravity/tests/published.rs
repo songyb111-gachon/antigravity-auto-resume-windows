@@ -1,4 +1,4 @@
-//! Consistency of the published 0.1.0 to 0.1.3 fixtures with what `app-antigravity` already reads:
+//! Consistency of the published 0.1.0 to 0.1.4 fixtures with what `app-antigravity` already reads:
 //! relay documents, plugin files, home keys, and markers.
 use app_antigravity::{
     delivery::{find_markers, is_marker},
@@ -19,9 +19,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const TAGS: [&str; 4] = ["v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3"];
+const TAGS: [&str; 5] = ["v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3", "v0.1.4"];
 /// The releases with an advanced edition: their sample is that edition.
-const WITH_ADVANCED: [&str; 2] = ["v0.1.2", "v0.1.3"];
+const WITH_ADVANCED: [&str; 3] = ["v0.1.2", "v0.1.3", "v0.1.4"];
 const MAX_FIXTURE_BYTES: u64 = 1_000_000;
 
 fn fixture_root(tag: &str) -> PathBuf {
