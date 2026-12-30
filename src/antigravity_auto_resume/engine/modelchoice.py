@@ -18,6 +18,26 @@ from .relaxed import EARLY_STATES
 _MODEL_UNKNOWN = {"available": None, "reset_at": None, "reason": "usage_unknown"}
 
 
+def _stopped_model(source, row) -> str | None:
+    """The model `row`'s turn stopped on, as the stop itself names it while it is the conversation's latest; else the
+    one the conversation answered with last, which an Orchestrator or a person may have left since."""
+    latest, reader = getattr(source, "latest", None), getattr(source, "read_conversation", None)
+    try:
+        found = latest(row["thread_id"]) if callable(latest) else None
+    except Exception:
+        found = None
+    if (isinstance(found, dict) and found.get("turn_id") == row.get("turn_id")
+            and isinstance(found.get("conversation_model"), str)):
+        return found["conversation_model"]
+    try:
+        found = reader(row["thread_id"]) if callable(reader) else None
+    except Exception:
+        found = None
+    if isinstance(found, dict) and isinstance(found.get("conversation_model"), str):
+        return found["conversation_model"]
+    return None
+
+
 class ModelChoiceMixin:
     def _model_reading(self, row, *, refresh=True) -> tuple:
         """Return `(reading_at, reading)` from the backend's live quota reader, or `(None, None)`."""
@@ -56,24 +76,7 @@ class ModelChoiceMixin:
         reading_at, reading = self._model_reading(row, refresh=True)
         conversation_model = row.get("conversation_model")
         if due or conversation_model is None:
-            latest = getattr(self.source, "latest", None)
-            if callable(latest):
-                try:
-                    current = latest(row["thread_id"])
-                    if (isinstance(current, dict) and current.get("turn_id") == row.get("turn_id")
-                            and isinstance(current.get("conversation_model"), str)):
-                        conversation_model = current["conversation_model"]
-                except Exception:
-                    pass
-            if conversation_model is None or (due and conversation_model == row.get("conversation_model")):
-                reader = getattr(self.source, "read_conversation", None)
-                if callable(reader):
-                    try:
-                        parsed = reader(row["thread_id"])
-                        if isinstance(parsed, dict) and isinstance(parsed.get("conversation_model"), str):
-                            conversation_model = parsed["conversation_model"]
-                    except Exception:
-                        pass
+            conversation_model = _stopped_model(self.source, row) or conversation_model
         return dict(
             row,
             model_due=bool(due),

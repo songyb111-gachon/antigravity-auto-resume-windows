@@ -22,7 +22,7 @@ from antigravity_auto_resume.antigravity import (
     transport,
     usage,
 )
-from antigravity_auto_resume.engine import Engine
+from antigravity_auto_resume.engine import Engine, modelchoice
 from antigravity_auto_resume.domain import ids
 from antigravity_auto_resume.domain.plug import Alternative
 from antigravity_auto_resume.store import Store
@@ -1053,6 +1053,28 @@ class AntigravityEngineIntegrationTests(unittest.TestCase):
         source = AntigravitySource(home.home)
         self.assertEqual(source.identity(CONV_GEMINI), {"name": "No folder", "project": None})
         self.assertIsNone(source.project_key(CONV_GEMINI))
+
+    def test_the_model_a_turn_stopped_on_is_the_stops_own(self):
+        """What the conversation answered with last is asked only where the stop is no longer its latest, or says none."""
+        class Told:
+            def __init__(self, stop):
+                self.stop = stop
+
+            def latest(self, thread_id):
+                if isinstance(self.stop, Exception):
+                    raise self.stop
+                return self.stop
+
+            def read_conversation(self, thread_id):
+                return {"conversation_model": "gemini-4-hydrogen-low"}
+
+        row = {"thread_id": CONV_CLAUDE, "turn_id": "turn-1", "conversation_model": "claude-opus-5-5-high"}
+        for stop, model in (({"turn_id": "turn-1", "conversation_model": "claude-opus-5-5-high"}, "claude-opus-5-5-high"),
+                            ({"turn_id": "turn-2", "conversation_model": "claude-opus-5-5-high"}, "gemini-4-hydrogen-low"),
+                            ({"turn_id": "turn-1", "conversation_model": None}, "gemini-4-hydrogen-low"),
+                            (None, "gemini-4-hydrogen-low"), (OSError("busy"), "gemini-4-hydrogen-low")):
+            with self.subTest(stop=stop):
+                self.assertEqual(modelchoice._stopped_model(Told(stop), row), model)
 
     def test_labels_are_one_line_of_at_most_72_characters(self):
         """B8 and D6: Antigravity's own title and the workspace folder's name, cut to 72 with the ellipsis counted."""
