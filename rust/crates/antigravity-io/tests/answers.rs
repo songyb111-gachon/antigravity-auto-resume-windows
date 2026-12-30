@@ -570,3 +570,54 @@ fn message_claim_binding_matches_idle_and_limit_rules() {
             .is_some()
     );
 }
+
+#[test]
+fn a_check_names_the_quota_of_the_model_that_stopped() {
+    let app = App::new("stopped-model");
+    let desktop = app.desktop();
+    let limit = |model| Some(Error::Limit(model, EVENING + 3600.0));
+    let pool = |talk: &Talk, stop: u64| {
+        let mut request = talk.request(NOW);
+        request.stop = anchor(&talk.id, stop);
+        let check = desktop.check(&[request]).remove(0).unwrap();
+        check.pool.needed().ok().map(|p| p.as_str().to_owned())
+    };
+    let claude = Some("claude_gpt".to_owned());
+    let gemini = Some("gemini".to_owned());
+
+    // No answer has named a model yet, or the last one was given by another.
+    let first = Talk::new(1, &[(EVENING, limit(CLAUDE))]);
+    app.write(&first);
+    assert_eq!(pool(&first, first.stop()), claude);
+    let mut picked = Talk::new(2, &[(EVENING - 900.0, None), (EVENING, limit(CLAUDE))]);
+    app.write(&picked);
+    assert_eq!(pool(&picked, picked.stop()), claude);
+    // The scan and the check speak of one quota.
+    let seen = desktop.scan(&scope(), time(0.0)).unwrap().items;
+    assert_eq!(seen.len(), 2);
+    for one in seen {
+        let app_contract::evidence::Look::Failure(stop) = one.look else {
+            panic!("{:?}", one.look)
+        };
+        assert!(stop.conversation_pool.holds(|p| p.as_str() == "claude_gpt"));
+    }
+
+    // Asked about a step that is not where it stands, the last answer counts.
+    assert_eq!(pool(&picked, 1), gemini);
+    // So it does once the conversation went on.
+    let stop = picked.stop();
+    let written = picked.steps.len();
+    picked.turn(EVENING + 60.0, "On.", None);
+    app.put_steps(&app.steps(&picked.id), &picked.steps[written..]);
+    app.put_lines(&picked, &picked.steps[written..]);
+    app.put_summary(&app.summaries(), &picked);
+    assert_eq!(pool(&picked, stop), gemini);
+
+    // Steps nobody can read may hold such a stop.
+    let hidden = Talk::new(3, &[(EVENING - 900.0, None), (EVENING, limit(CLAUDE))]);
+    app.write(&hidden);
+    app.steps(&hidden.id)
+        .execute_batch("ALTER TABLE steps RENAME COLUMN step_payload TO other")
+        .unwrap();
+    assert_eq!(pool(&hidden, hidden.stop()), None);
+}

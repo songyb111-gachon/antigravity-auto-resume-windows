@@ -1,12 +1,14 @@
 //! What one conversation gives a scan.
 use super::words::{event, failure, position, time, told, turn, word};
 use crate::data::picture::Picture;
-use crate::data::steps::Steps;
+use crate::data::steps::{self as data, Steps};
 use crate::files::Fault;
+use app_antigravity::delivery::Transcript;
 use app_antigravity::errors::Category;
+use app_antigravity::listing::Row;
 use app_antigravity::passed::window::is_brought;
 use app_antigravity::passed::{Around, ErrorStep, Judged, Record, Skip, judge};
-use app_antigravity::steps::LatestError;
+use app_antigravity::steps::{LatestError, StepOccurrence};
 use app_contract::error::{Answer, FaultKind, ReadFault, Reason};
 use app_contract::evidence::{Conversation, Failure, Look, Occurrence, PassedOver, Running};
 use app_contract::ids::{CategoryId, ConversationId, Time};
@@ -16,6 +18,55 @@ const GOES_ON: [u64; 3] = [2, 8, 9];
 
 fn unread(kind: FaultKind, why: &'static str) -> Option<Look> {
     Some(Look::Unread(ReadFault::new(kind, why)))
+}
+
+fn judged(
+    id: &ConversationId,
+    steps: &Steps,
+    found: &StepOccurrence,
+    step: &data::ErrorStep,
+    transcript: Option<&Transcript>,
+    summary: Option<&Row>,
+    now: Time,
+) -> Option<Judged> {
+    judge(
+        &ErrorStep {
+            step_index: step.index,
+            payload: step.payload.as_deref(),
+            status: &step.status,
+            times: &step.times,
+            user_index: found.user_index,
+        },
+        &Around {
+            conversation: id.as_str(),
+            transcript,
+            summary,
+            latest_turn_step: steps.latest_turn(),
+            // Every kind is told; which one is watched is the core's to say.
+            allow_subagent: true,
+            now: now.seconds(),
+        },
+    )
+}
+
+/// The stop the conversation stands at, where it is one that is recovered.
+pub(super) fn standing(id: &ConversationId, picture: &Picture, now: Time) -> Option<Record> {
+    let steps = picture.steps.as_ref().ok()?.as_ref()?;
+    let LatestError::Found(found) = &steps.latest else {
+        return None;
+    };
+    let text = picture.transcript.as_ref().ok()?.as_ref();
+    let row = picture.summary.as_ref().ok()?.as_ref();
+    let judged = judged(
+        id,
+        steps,
+        found,
+        steps.error.as_ref()?,
+        text.map(|text| &text.parsed),
+        row.and_then(|one| one.row.as_deref()),
+        now,
+    )?;
+    judged.verdict.ok().map(|record| *record)
 }
 
 /// `None` where nothing is wrong with the conversation.
@@ -50,24 +101,7 @@ pub fn look(
     let Some(step) = &steps.error else {
         return unread(FaultKind::Malformed, word(Fault::Malformed));
     };
-    let judged = judge(
-        &ErrorStep {
-            step_index: step.index,
-            payload: step.payload.as_deref(),
-            status: &step.status,
-            times: &step.times,
-            user_index: found.user_index,
-        },
-        &Around {
-            conversation: id.as_str(),
-            transcript,
-            summary,
-            latest_turn_step: steps.latest_turn(),
-            // Every kind is told; which one is watched is the core's to say.
-            allow_subagent: true,
-            now: now.seconds(),
-        },
-    );
+    let judged = judged(id, steps, found, step, transcript, summary, now);
     let Some(judged) = judged else {
         return unread(FaultKind::Undetermined, "no_such_conversation");
     };

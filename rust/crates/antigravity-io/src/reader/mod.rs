@@ -123,6 +123,26 @@ impl<'a> Desktop<'a> {
             idle,
         }
     }
+    /// The model a message without one would go to now: the one the conversation stopped on while it stands at that stop,
+    /// else the one that answered last (`modelchoice._stopped_model`). `None` where its files cannot tell.
+    pub fn model_now(&self, id: &ConversationId) -> Option<String> {
+        let picture = self.look(&self.summaries().ok()?, id, Need::Everything);
+        let text = picture.transcript.as_ref().ok()?.as_ref()?;
+        let same = match &picture.steps {
+            // No conversation has steps here, so there is no stop to look for.
+            Err(Fault::NotFound) => transcript::is_unchanged(&self.home, id, Some(text)),
+            // They may hold a stop on another model than the last answer's.
+            Err(_) => false,
+            Ok(_) => picture.settled,
+        };
+        if !same || !text.parsed.complete {
+            return None;
+        }
+        match stop::standing(id, &picture, self.now().ok()?) {
+            Some(stop) => stop.classified.conversation_model,
+            None => text.parsed.conversation_model.clone(),
+        }
+    }
     fn conversation(&self, id: &ConversationId) -> Read<Conversation> {
         // The scope is Antigravity's wherever the ID was read, so this is never refused.
         Conversation::new(self.scope.clone(), id.clone())

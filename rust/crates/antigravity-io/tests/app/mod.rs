@@ -117,11 +117,13 @@ impl Entry {
             15 => ("PLANNER_RESPONSE", "MODEL"),
             _ => return None,
         };
-        let model = GEMINI;
-        Some(
-            json!({"type": kind, "source": source, "status": "DONE", "step_index": self.index,
-            "created_at": iso(self.at), "content": self.content, "model": model, "input_tokens": 5}),
-        )
+        let mut line = json!({"type": kind, "source": source, "status": "DONE", "step_index": self.index,
+            "created_at": iso(self.at), "content": self.content, "input_tokens": 5});
+        // The app names a model on an answer, never on a person's message.
+        if self.kind == 15 {
+            line["model"] = json!(GEMINI);
+        }
+        Some(line)
     }
 }
 

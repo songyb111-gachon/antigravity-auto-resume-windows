@@ -1,6 +1,6 @@
 //! A second look at one stop.
 use super::words::{event, pool, unsaid};
-use super::{Desktop, Need};
+use super::{Desktop, Need, stop};
 use crate::data::git::workspace_head_digest;
 use crate::data::steps::Steps;
 use crate::data::summaries::Summary;
@@ -73,7 +73,17 @@ impl Desktop<'_> {
             instance: Answer::of(None, "not_in_its_files"),
             history: Answer::Known(HistoryId::of(id)),
             account: Answer::of(None, "not_in_its_files"),
-            pool: parsed.as_ref().and_then(|one| pool(one.conversation_pool)),
+            pool: match (steps, stop::standing(id, &picture, observed_at)) {
+                // They may hold a stop on another model than the last answer's.
+                (Err(fault), _) => unsaid(*fault),
+                // A person's message names no model, so the stop's own is the one it was sent to.
+                (_, Some(stop))
+                    if event(id, stop.step_index).as_ref() == Some(&request.stop.event) =>
+                {
+                    pool(stop.classified.conversation_pool)
+                }
+                _ => parsed.as_ref().and_then(|one| pool(one.conversation_pool)),
+            },
             current,
             owner,
             running,
