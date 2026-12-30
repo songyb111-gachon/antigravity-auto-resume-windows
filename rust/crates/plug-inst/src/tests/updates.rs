@@ -350,6 +350,9 @@ fn an_unfinished_step_that_no_longer_fits_is_set_aside() {
         fs::read(previous.join("plugin.json")).unwrap(),
         old["plugin.json"]
     );
+    // It holds the only copy, so it stays and is named again.
+    let out = s.apply(Action::Uninstall, None).unwrap();
+    assert!(out.archive.is_some() && out.kept.contains(&aside));
 }
 
 #[test]
@@ -419,4 +422,86 @@ fn a_plugin_taken_away_before_its_settings_blocks_nothing() {
     assert_eq!(cause(&error), Cause::Foreign);
     assert!(error.to_string().contains("reverted-"), "{error}");
     assert_eq!(fs::read(s.target().join("mine")).unwrap(), b"mine");
+}
+
+/// The folders of one kind in the state folder.
+fn copies(s: &Site, kind: &str) -> Vec<PathBuf> {
+    fs::read_dir(&s.state)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| {
+            let name = p.file_name().unwrap().to_str().unwrap();
+            name.starts_with(kind) && name.len() == kind.len() + 64
+        })
+        .collect()
+}
+
+#[test]
+fn failed_and_cut_setups_keep_two_newest() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let new = payload(s.product, V3);
+    let mut first = [Vec::new(), Vec::new()];
+    for n in 0..4 {
+        // Refused at the last moment, and stopped while its files were being written.
+        let refused = s.observe(install(&new), None, |event| {
+            if event == "planned" {
+                fs::write(s.target().join("extra"), b"mine").unwrap();
+            }
+        });
+        assert!(refused.is_err());
+        fs::remove_file(s.target().join("extra")).unwrap();
+        cut(
+            &s,
+            install(&new),
+            if n % 2 == 0 { "file" } else { "planned" },
+        );
+        if n == 0 {
+            first = [copies(&s, "reverted-"), copies(&s, "draft-")];
+        }
+    }
+    let foreign = s.state.join("draft-untouched");
+    fs::create_dir(&foreign).unwrap();
+    s.apply(install(&new), None).unwrap();
+    for (kind, first) in ["reverted-", "draft-"].into_iter().zip(first) {
+        let left = copies(&s, kind);
+        assert_eq!(left.len(), 2, "{kind}");
+        assert!(first.iter().all(|old| !left.contains(old)), "{kind}");
+    }
+    assert!(foreign.exists() && copies(&s, "done-").len() == 2);
+}
+
+#[test]
+fn a_kept_copy_with_a_persons_file_stays_and_is_named() {
+    let (_home, s) = home(Product::Claude);
+    let (old, new) = (payload(s.product, V1), payload(s.product, V2));
+    // The person changes the new plugin before the settings follow, so the way back takes it out again.
+    cut(&s, install(&old), "published");
+    fs::write(s.target().join("bin/readme"), b"mine").unwrap();
+    let out = s.apply(install(&new), None).unwrap();
+    let person = out.recovered.unwrap();
+    assert_eq!(fs::read(person.join("next/bin/readme")).unwrap(), b"mine");
+    assert_eq!(out.kept, [person.clone()]);
+    for _ in 0..4 {
+        s.apply(Action::Uninstall, None).unwrap();
+        cut(&s, install(&new), "armed");
+        let out = s.apply(install(&new), None).unwrap();
+        assert_eq!(out.kept, [person.clone()]);
+    }
+    assert_eq!(fs::read(person.join("next/bin/readme")).unwrap(), b"mine");
+    assert_eq!(copies(&s, "reverted-").len(), 3);
+}
+
+#[test]
+fn a_change_that_a_cut_step_took_away_is_named() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    fs::write(s.target().join("extra"), b"mine").unwrap();
+    let new = payload(s.product, V3);
+    cut(&s, force(&new), "published");
+    let out = s.apply(install(&new), None).unwrap();
+    let done = out.recovered.unwrap();
+    assert!(done.join("previous/extra").exists());
+    assert_eq!(out.kept, [done]);
+    assert_eq!(out.changed, ["extra"]);
 }

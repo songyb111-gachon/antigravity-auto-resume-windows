@@ -147,6 +147,7 @@ pub struct Outcome {
     pub recovered: Option<PathBuf>,
     /// The finished step, with the replaced or removed plugin in it.
     pub archive: Option<PathBuf>,
+    /// The person's changed files that this run, or the unfinished one before it, took away with the old plugin.
     pub changed: Vec<String>,
     pub settings_copy: Option<PathBuf>,
     /// Copies left in the state folder that somebody should know of: an unfinished step that no longer fitted and was

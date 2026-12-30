@@ -109,6 +109,8 @@ struct Recovered {
     /// It fitted no longer and was set aside as it was.
     aside: bool,
     uninstalled: bool,
+    /// The person's changed files that a finished step took away, not named yet.
+    changed: Vec<String>,
     /// It is finished, only its folder could not be moved away yet.
     untidy: Option<io::Error>,
 }
@@ -178,15 +180,16 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
         }
         Ok(plan)
     };
-    let (id, aside, uninstalled) = match look() {
-        Ok(plan) => (plan.id, false, done && plan.new.is_none()),
+    let (id, aside, uninstalled, changed) = match look() {
+        Ok(plan) if done => (plan.id, false, plan.new.is_none(), plan.changed),
+        Ok(plan) => (plan.id, false, false, Vec::new()),
         // What is there now is not this step's to change. It would stop every later one if it stayed.
         Err(e) if misfit(&e) => {
             let id = match read_plan(site, &active) {
                 Ok(plan) => plan.id,
                 Err(_) => run_id()?,
             };
-            (id, true, false)
+            (id, true, false, Vec::new())
         }
         Err(e) => return Err(e),
     };
@@ -199,6 +202,7 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
         archive,
         aside,
         uninstalled,
+        changed,
         untidy,
     }))
 }
@@ -345,7 +349,7 @@ pub fn run(
 
 /// The failure, with the place of the step it left behind and of the old plugin in it.
 fn named(e: &io::Error, path: &Path) -> io::Error {
-    let text = format!("{e}; an unfinished step is kept in {}", path.display());
+    let text = format!("{e}; an earlier step is kept in {}", path.display());
     fault(cause(e), text)
 }
 
@@ -360,10 +364,11 @@ fn work(
     let mut untidy = None;
     let mut uninstalled = false;
     if let Some(found) = recover(site, event)? {
-        if found.aside || found.untidy.is_some() {
+        if found.aside || found.untidy.is_some() || !found.changed.is_empty() {
             out.kept.push(found.archive.clone());
         }
         out.recovered = Some(found.archive);
+        out.changed = found.changed;
         (untidy, uninstalled) = (found.untidy, found.uninstalled);
     }
     let target = site.target();
@@ -464,7 +469,7 @@ fn work(
         active
     });
     event("committed");
-    out.changed = plan.changed;
+    out.changed.extend(plan.changed);
     out.settings_copy = backup.map(|_| history.join("settings.before"));
     out.archive = Some(history);
     Ok(())
