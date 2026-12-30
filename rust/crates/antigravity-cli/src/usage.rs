@@ -124,17 +124,15 @@ impl Program {
         {
             return failed();
         }
-        if !old.is_empty() {
-            let Ok(bytes) = old.try_into() else {
-                return failed();
-            };
-            let then = f64::from_le_bytes(bytes);
-            if !then.is_finite() || at.seconds() - then < READING_SECONDS {
-                return pending();
-            }
+        // A torn stamp, or one from before the clock was set back, holds nothing: it would hold for good.
+        if let Ok(bytes) = <[u8; 8]>::try_from(old)
+            && (0.0..READING_SECONDS).contains(&(at.seconds() - f64::from_le_bytes(bytes)))
+        {
+            return pending();
         }
         if lock
             .rewind()
+            .and_then(|_| lock.set_len(0))
             .and_then(|_| lock.write_all(&at.seconds().to_le_bytes()))
             .and_then(|_| lock.sync_all())
             .is_err()

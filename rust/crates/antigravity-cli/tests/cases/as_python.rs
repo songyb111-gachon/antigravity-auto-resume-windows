@@ -86,6 +86,23 @@ fn a_stop_without_a_time_holds_only_until_its_own_reset() {
 }
 
 #[test]
+fn a_retry_stamp_from_the_future_or_a_torn_one_heals() {
+    let a = setup("exit", false);
+    let root = &a.scene.root;
+    let p = fake(root);
+    let limit = Duration::from_secs(30);
+    let available = |at: f64| p.ask(time(at), limit).pools().gemini.available;
+    assert_eq!(available(NOW + 365.0 * 86400.0), None);
+    fs::write(root.join("mode"), "normal").unwrap();
+    assert_eq!(available(NOW), Some(true), "the clock was set right");
+    for torn in [vec![1; 3], vec![1; 20], f64::NAN.to_le_bytes().to_vec()] {
+        fs::write(root.join("product/usage.guard"), &torn).unwrap();
+        assert_eq!(available(NOW), Some(true), "{torn:?}");
+        assert_eq!(fs::read(root.join("product/usage.guard")).unwrap(), b"");
+    }
+}
+
+#[test]
 fn the_child_gets_the_persons_environment() {
     let a = setup("normal", false);
     let root = &a.scene.root;
