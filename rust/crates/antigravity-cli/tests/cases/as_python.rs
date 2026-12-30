@@ -189,3 +189,87 @@ fn a_stop_of_agys_that_is_no_limit_is_passed_over() {
     );
     assert_eq!(seen.len(), 1);
 }
+
+#[test]
+fn paid_use_is_excluded_where_a_run_keeps_credits_off() {
+    let key = QuotaKey {
+        pool: PoolId::lit("gemini"),
+        owner: Answer::of(None, "not_said"),
+    };
+    for (mode, unread, excluded) in [
+        ("normal", false, true),
+        ("old", false, false),
+        ("normal", true, false),
+    ] {
+        let a = setup(mode, false);
+        let root = &a.scene.root;
+        if unread {
+            let talk = other_stop(&a, 2, EVENING, app::Error::Server(app::GEMINI));
+            let db = cli_home(root).join(format!("conversations/{}.db", talk.id));
+            fs::remove_file(db.with_extension("db-wal")).ok();
+            fs::write(db, b"corrupt").unwrap();
+        }
+        let p = fake(root);
+        let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+        let paid = cli.usage(cli.scope(), &key).unwrap().paid;
+        assert_eq!(
+            paid.holds(|use_| *use_ == PaidUse::Excluded),
+            excluded,
+            "{mode} {unread}"
+        );
+        assert_eq!(paid.why_unknown().is_some(), !excluded);
+    }
+}
+
+#[test]
+fn a_named_agy_stands_alone_and_a_new_one_is_found() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let limit = Duration::from_secs(30);
+    let installed = root.join("agy/bin/agy.exe");
+    let elsewhere = root.join("fallback");
+    fs::create_dir(&elsewhere).unwrap();
+    let other = elsewhere.join("agy.exe");
+    let named = |exe: &Path| Program::named(exe, root, &root.join("product"), |_, _| true);
+    assert!(named(&other).is_none(), "the installed one is no answer");
+    assert!(named(Path::new("agy.exe")).is_none());
+    fs::copy(&installed, &other).unwrap();
+    let alone = named(&other).unwrap();
+    assert_eq!(alone.path(), other);
+    fs::remove_file(&other).unwrap();
+    let gone = alone.ask(time(NOW), limit);
+    assert_eq!(gone.pools().gemini.reason, QuotaReason::AgyMissing);
+
+    // Found on PATH first, then installed at its official place: the next use takes that one, approved anew.
+    fs::copy(&installed, &other).unwrap();
+    let kept = root.join("kept.exe");
+    fs::rename(&installed, &kept).unwrap();
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = std::sync::Arc::clone(&asked);
+    let p = Program::locate(
+        root,
+        elsewhere.to_str().unwrap(),
+        root,
+        &root.join("product"),
+        move |path, _| {
+            seen.lock().unwrap().push(path.to_owned());
+            true
+        },
+    )
+    .unwrap();
+    assert_eq!(p.path(), other);
+    let cli = open_cli(&p, &CLOCK, &|_| true);
+    fs::remove_file(root.join("product/usage.guard")).ok();
+    let (_, prepared) = prepare(&cli).unwrap();
+    fs::rename(&kept, &installed).unwrap();
+    let wire = body(&prepared).0;
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Refused,
+        "another agy than the one that came up"
+    );
+    let reading = p.ask(time(NOW), limit);
+    assert_eq!(reading.pools().gemini.available, Some(true));
+    assert_eq!(p.path(), installed);
+    assert_eq!(*asked.lock().unwrap(), [other, installed]);
+}

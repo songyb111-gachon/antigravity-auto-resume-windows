@@ -184,7 +184,13 @@ impl Meter for Cli<'_> {
             } else {
                 Found::whole(items)
             },
-            paid: Answer::of(None, "setting_unknown"),
+            // A run's own settings keep AI credits off (`CliBackend._settings`), which counts from the version that was seen to
+            // obey them, and only with our own stops read (`CliBackend.usage`). The person's setting is not read.
+            paid: Answer::of(
+                (gate::credits_safe(None, self.program.version()) && !limits.cli_unread)
+                    .then_some(PaidUse::Excluded),
+                "setting_unknown",
+            ),
         })
     }
 }
