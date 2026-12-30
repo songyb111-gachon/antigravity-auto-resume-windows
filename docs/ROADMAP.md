@@ -1,4 +1,4 @@
-# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.4
+# Antigravity Auto Resume roadmap: v0.1.0 → v0.1.5
 
 This is the current development direction for Antigravity Auto Resume from v0.1.0.
 
@@ -51,7 +51,13 @@ One fault of every version so far, and nothing new: once an earlier message of a
 
 ---
 
-## v0.1.4 — The move to Rust
+## v0.1.4 — The right quota for every stop 🚧
+
+Two faults and nothing new: a stop on a conversation's first message, or just after another model was picked, was not counted on the quota of the model that stopped; and an Orchestrator was offered as the other model to go on with. Found and fixed by a user of the app.
+
+---
+
+## v0.1.5 — The move to Rust
 
 The core moves to Rust, as Codex Auto Resume's own Rust line does. It starts only after that line has been ported and optimized in its own project; this project then follows that work.
 

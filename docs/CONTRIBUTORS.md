@@ -50,9 +50,10 @@ people who helped the app it is made from have [a list of their own](#people-who
 
 - [@WatchKitty](https://github.com/WatchKitty) found that a conversation in which an earlier message was edited or retried
   was never continued again after a later stop, traced it to the exact rule in the code, and sent the fix with its tests
-  ([#1](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/1)); then found that a stop did not go by
-  the model it named itself, and that an Orchestrator was offered as a model to go on with, and sent both fixes
-  ([#2](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/2)).
+  ([#1](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/1)); then found that a stop on
+  a conversation's first message, or just after another model was picked, was counted on no quota or on the wrong one
+  although the error named its model, and that an Orchestrator was offered as a model to go on with, and sent both fixes
+  with their tests ([#2](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/2)). They went out in v0.1.3 and v0.1.4.
 
 ## People who helped Codex Auto Resume
 

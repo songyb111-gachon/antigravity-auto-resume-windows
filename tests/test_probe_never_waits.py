@@ -47,9 +47,12 @@ class ProbeTests(unittest.TestCase):
             started = time.monotonic()
             answer = run_probe(PROBE, work, 120, CAR_HOLD=str(HOLD_SECONDS))
             took = time.monotonic() - started
-            # The child is this test's own: ended by its id, whatever the result.
+            # The child is this test's own: ended by its id, whatever the result, and waited for. It holds the probe's
+            # output files until it is gone, and the folder they are in goes next (CI, 2026-12-30: "probe.err" in use).
+            child = int(answer["child"])
             subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command",
-                            "Stop-Process -Id %d -Force -ErrorAction SilentlyContinue" % int(answer["child"])],
+                            "Stop-Process -Id %d -Force -ErrorAction SilentlyContinue; "
+                            "Wait-Process -Id %d -Timeout 30 -ErrorAction SilentlyContinue" % (child, child)],
                            capture_output=True, timeout=60, creationflags=NO_WINDOW)
         self.assertLess(took, HOLD_SECONDS / 2, "run_probe waited %.0f s for a process the probe left behind" % took)
 

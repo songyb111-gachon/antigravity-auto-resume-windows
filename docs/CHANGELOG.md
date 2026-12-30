@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.1.4 — A stop belongs to the quota of the model that stopped
+
+> **The right quota for every stop.** A stop on a conversation's first message, or just after you picked another model, is counted on the quota of the model that stopped.
+
+**Kind:** Bug fixes
+
+Two faults, felt mostly in the advanced edition; the standard edition gets its share of the first. Nothing else changed.
+*Check for updates* in the Dashboard brings v0.1.0 to v0.1.3 to this version, and what is waiting keeps waiting.
+
+- **A stop goes by the model it names itself.** Your message does not say which model it went to. On a conversation's
+  first turn, or after you had picked a model of the other quota, the app therefore knew no quota for the conversation
+  or kept the earlier model's, although the error named the model that stopped. It now takes the error's word.
+  - In both editions, a temporary error in such a turn no longer waits for the old reset of a limit that was lifted
+    early.
+  - In the advanced edition, such a stop is no longer left out of *Send now*, *Short retries when Antigravity is at
+    capacity* and *Notice a usage limit that lifts early*; a message you left for later in that conversation goes when it
+    is due; and *Continue with another model when a limit is reached* knows which model to go back to.
+- **An Orchestrator is not offered as the other model.** *Continue with another model when a limit is reached* listed
+  Antigravity's Orchestrators among the Gemini models. An Orchestrator hands the work to other models, so the feature
+  could take its answer for the wrong model's and turn itself off. If you had picked one, pick another model; until you
+  do, a stop waits for its own quota's reset.
+
+Both were found, traced and fixed by [@WatchKitty](https://github.com/WatchKitty)
+([#2](https://github.com/songyb111-gachon/antigravity-auto-resume-windows/pull/2)).
+
 ## v0.1.3 — A conversation goes on being recovered after you edit or retry a message in it
 
 > **Recovery after an edited message.** A conversation in which you edited or retried an earlier message is continued after a usage limit again, like any other.
