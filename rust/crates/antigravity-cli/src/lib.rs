@@ -2,11 +2,15 @@
 mod activity;
 pub use activity::inspect_activity;
 mod attempt;
+mod conversations;
+pub use conversations::is_cli_conversation;
 mod job;
 mod meter;
 pub use meter::inspect_limits;
 pub mod models;
 mod process;
+mod reader;
+pub use reader::{Glance, QuotaReader, STALE_SECONDS, Trouble};
 mod rm;
 pub mod run;
 mod send;
@@ -23,6 +27,7 @@ use antigravity_io::{
 };
 use app_antigravity::{
     cli::{self, gate, store},
+    errors::Category,
     listing,
     relay::name::HomeKind,
 };
@@ -44,7 +49,7 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-pub use usage::LiveQuota;
+pub use usage::{LiveQuota, USAGE_LIMIT};
 use words::*;
 
 fn no(why: &'static str) -> ReadFault {
@@ -67,6 +72,8 @@ pub struct Cli<'a> {
     guard: &'a dyn Fn(&Occurrence) -> bool,
     /// Test-only lock-holder override (`None` always uses Restart Manager).
     inventory: Option<&'a TestLockProbe<'a>>,
+    /// Reads the usage beside the looks. Without one, `Meter::usage` waits for `agy`.
+    quota: Option<&'a QuotaReader<'a>>,
     pending: RefCell<Option<send::Pending>>,
     outcomes: RefCell<BTreeMap<u64, app_antigravity::cli::run::RunAnswer>>,
     runs: Arc<run::Tracker>,
@@ -172,6 +179,7 @@ impl<'a> Cli<'a> {
             hours: 1,
             guard,
             inventory: None,
+            quota: None,
             pending: RefCell::new(None),
             outcomes: RefCell::new(BTreeMap::new()),
             runs: run::Tracker::new(),
@@ -187,11 +195,15 @@ impl<'a> Cli<'a> {
     /// Passing `refresh = false` never starts `agy`; a clock that went backwards makes it old.
     pub fn live_quota(&self, longest: Option<f64>, refresh: bool) -> Option<LiveQuota> {
         let at = self.now().ok()?;
-        self.program
-            .live_quota(at, longest, refresh, std::time::Duration::from_secs(30))
+        self.program.live_quota(at, longest, refresh, USAGE_LIMIT)
     }
     pub(crate) fn lock(&self, id: &ConversationId) -> store::LockFile {
         lock_with(&self.home, id, self.inventory)
+    }
+    /// Take the usage from a background reader of the same `Program`. A send still asks anew.
+    pub fn with_quota_reader(mut self, reader: &'a QuotaReader<'a>) -> Self {
+        self.quota = Some(reader);
+        self
     }
     /// Set the run ceiling in hours (1 to 12; anything else is refused).
     pub fn with_hours(mut self, hours: i64) -> Read<Self> {
@@ -366,6 +378,12 @@ impl Reader for Cli<'_> {
                 Err(e) => Look::Unread(e),
                 Ok(_) if self.collision(c.id()) => Look::Unread(no("two_histories")),
                 Ok(pic) => match look(&c, &pic, since, now) {
+                    // Only usage limits are taken up for `agy` (`CliSource._failure_record_for`).
+                    Some(Look::Failure(f))
+                        if f.category.as_str() != Category::UsageLimit.as_str() =>
+                    {
+                        continue;
+                    }
                     Some(Look::Failure(f))
                         if send::model(&pic, &f.occurrence.anchor()).is_none() =>
                     {

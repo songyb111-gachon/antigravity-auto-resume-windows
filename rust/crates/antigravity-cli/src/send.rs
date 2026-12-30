@@ -7,7 +7,7 @@ use app_antigravity::{
     errors::{self, Pool},
     folder,
 };
-use attempt::{Attempt, Empty};
+use attempt::{Attempt, Empty, Refusal};
 use serde_json::json;
 use std::{
     fs::File,
@@ -40,6 +40,19 @@ pub(super) struct Pending {
     _lock: File,
     _settings: File,
 }
+/// What the looks before a start found, with `run.guard` held.
+struct Ready<'r> {
+    stop: &'r Occurrence,
+    marker: &'r str,
+    lock: File,
+    target: gate::Target,
+    pool: Pool,
+    identity: process::Identity,
+    chosen: Option<Chosen>,
+    at: Time,
+    reading_seq: u64,
+    reading: Reading,
+}
 impl Cli<'_> {
     /// Prepare an explicit model choice for this recovery only (`antigravity-io/src/sender.rs::prepare_model`).
     /// The engine still consumes `Selected::recheck` under the launch lock.
@@ -49,7 +62,9 @@ impl Cli<'_> {
         selected: &app_contract::model::Selected,
     ) -> Read<Prepared> {
         let chosen = check_selected(r, selected)?;
-        let (prepared, p) = self.begin(r, Some(chosen)).ok_or(no("cli_not_prepared"))?;
+        let (prepared, p) = self
+            .begin(r, Some(chosen))
+            .map_err(|why| no(why.as_str()))?;
         *self.pending.try_borrow_mut().map_err(|_| no("busy"))? = Some(p);
         Ok(prepared)
     }
@@ -174,17 +189,26 @@ impl Cli<'_> {
         answer
     }
 
-    fn refuse_prepared(&self, p: Pending, why: Empty) -> run::RunAnswer {
+    fn refuse_prepared(&self, p: Pending, why: Empty, answer: run::RunAnswer) -> run::RunAnswer {
         self.runs.clear_prepared(p.id);
         let answer = if p.attempt.close(why).is_ok() {
-            run::RunAnswer::Refused
+            answer
         } else {
             run::RunAnswer::Unknown
         };
         self.remember(p.id, answer)
     }
 
-    fn begin(&self, r: &PrepareRequest<'_>, chosen: Option<Chosen>) -> Option<(Prepared, Pending)> {
+    fn begin(
+        &self,
+        r: &PrepareRequest<'_>,
+        chosen: Option<Chosen>,
+    ) -> Result<(Prepared, Pending), Refusal> {
+        let ready = self.ready(r, chosen).ok_or(Refusal::Refused)?;
+        self.start(r, ready)
+    }
+    /// Every look that comes before a file is written or `agy` is started.
+    fn ready<'r>(&self, r: &'r PrepareRequest<'_>, chosen: Option<Chosen>) -> Option<Ready<'r>> {
         let (Cause::Stop(stop), Proof::Marker(marker)) = (r.cause, r.proof) else {
             return None;
         };
@@ -208,7 +232,7 @@ impl Cli<'_> {
             return None;
         }
         // Always ask `agy` anew on the send path, BEFORE starting the 45-second launch clock.
-        let (reading_seq, reading) = self.program.ask_tracked(at, Duration::from_secs(30));
+        let (reading_seq, reading) = self.program.ask_tracked(at, USAGE_LIMIT);
         if !self.allows_choice(chosen.as_ref(), pool, &reading, at)
             || self
                 .target(stop, marker, chosen.as_ref(), Some(identity))?
@@ -217,10 +241,44 @@ impl Cli<'_> {
         {
             return None;
         }
+        Some(Ready {
+            stop,
+            marker,
+            lock,
+            target,
+            pool,
+            identity,
+            chosen,
+            at,
+            reading_seq,
+            reading,
+        })
+    }
+    fn start(
+        &self,
+        r: &PrepareRequest<'_>,
+        ready: Ready<'_>,
+    ) -> Result<(Prepared, Pending), Refusal> {
+        let Ready {
+            stop,
+            marker,
+            lock,
+            target,
+            pool,
+            identity,
+            chosen,
+            at,
+            reading_seq,
+            reading,
+        } = ready;
+        // What fails from here is no guard's word: it would fail again at every look.
+        let failed = Refusal::NoRun;
         let start_limit = Duration::from_secs_f64(cli::START_SECONDS);
-        let until = Instant::now().checked_add(start_limit)?;
-        let steady_until = self.clock.steady().checked_add(start_limit)?;
-        let id = u64::from_str_radix(antigravity_io::nonce()?.get(..16)?, 16).ok()?;
+        let until = Instant::now().checked_add(start_limit).ok_or(failed)?;
+        let steady_until = self.clock.steady().checked_add(start_limit).ok_or(failed)?;
+        let id = antigravity_io::nonce()
+            .and_then(|n| u64::from_str_radix(n.get(..16)?, 16).ok())
+            .ok_or(failed)?;
         let conversation = stop.conversation().id().as_str();
         // The runner addresses the helper. Only the inner event goes to agy.
         let body = Text {
@@ -235,23 +293,25 @@ impl Cli<'_> {
             to: Place::Helper(id),
             body,
         });
-        let prepared = Prepared::new(r, act, None, None).ok()?;
+        let prepared = Prepared::new(r, act, None, None).map_err(|_| Refusal::Refused)?;
         let claim = gate::Claim {
             interruption_id: stop.failed().as_str().into(),
             conversation: conversation.into(),
             home_key: self.scope.root.as_str().into(),
             marker: marker.into(),
             blocked_pool: pool,
-            ordinal: u64::try_from(stop.position().index.get()).ok()?,
+            ordinal: u64::try_from(stop.position().index.get()).map_err(|_| failed)?,
         };
         let hours = self.hours;
-        let planned = build_plan(stop, marker, &claim, &target, hours, chosen.as_ref())?;
-        let settings = self.program.state.join(format!("{id:x}.json"));
-        let file = attempt::write_settings(&settings)?;
+        let planned = build_plan(stop, marker, &claim, &target, hours, chosen.as_ref())
+            .ok_or(Refusal::Refused)?;
+        let settings = self.program.state.join("cli-run-settings.json");
+        let file = attempt::write_settings(&settings).ok_or(failed)?;
         if !self.in_time(until, steady_until) || !(self.guard)(stop) {
-            return None;
+            return Err(Refusal::Refused);
         }
-        let attempt = Attempt::begin(self.program, stop, marker)?;
+        // A claim that stands means an earlier try whose end nobody knows: no look will ever change that.
+        let attempt = Attempt::begin(self.program, stop, marker).ok_or(failed)?;
         let stopped = self.runs.arm_prepared(id);
         let start = || {
             if !(self.guard)(stop)
@@ -260,16 +320,25 @@ impl Cli<'_> {
             {
                 return Err(Empty::LastLook);
             }
+            if self.program.checked_identity() != Some(identity) {
+                return Err(Empty::Recheck);
+            }
             let (tree, line) = self
                 .program
                 .launch(
-                    identity,
                     &planned,
                     settings.to_str().ok_or(Empty::Start)?,
                     until,
                     |stopper| self.runs.attach_stopper(id, stopper),
                 )
-                .ok_or(Empty::Start)?;
+                .ok_or_else(|| {
+                    // A person's stop ends the child too.
+                    if stopped.load(Ordering::Acquire) {
+                        Empty::LastLook
+                    } else {
+                        Empty::Start
+                    }
+                })?;
             if stopped.load(Ordering::Acquire) {
                 return Err(Empty::LastLook);
             }
@@ -296,10 +365,10 @@ impl Cli<'_> {
             Err(why) => {
                 self.runs.clear_prepared(id);
                 let _ = attempt.close(why);
-                return None;
+                return Err(why.refusal());
             }
         };
-        Some((
+        Ok((
             prepared,
             Pending {
                 id,
@@ -392,10 +461,19 @@ impl Cli<'_> {
             Some((writing, started_at, ends_by))
         };
         let Some((writing, started_at, ends_by)) = ready() else {
-            return self.refuse_prepared(p, Empty::LastLook);
+            // A run that came up too late counts as a try. A guard's or a person's no comes before it (`CliBackend.send`).
+            let late = !p.stopped.load(Ordering::Acquire)
+                && (self.guard)(&p.stop)
+                && !self.in_time(p.until, p.steady_until);
+            let answer = if late {
+                run::RunAnswer::NoRun
+            } else {
+                run::RunAnswer::Refused
+            };
+            return self.refuse_prepared(p, Empty::LastLook, answer);
         };
         if !self.runs.begin_submit(id) {
-            return self.refuse_prepared(p, Empty::LastLook);
+            return self.refuse_prepared(p, Empty::LastLook, run::RunAnswer::Refused);
         }
         let live = crate::run::LiveSlot::enter(self.runs.live_counter());
         let submitted = process::submit(&mut p.tree, writing.line(), p.until);
@@ -474,7 +552,7 @@ impl Drop for Cli<'_> {
 
 impl Sender for Cli<'_> {
     fn prepare(&self, r: &PrepareRequest<'_>) -> Read<Prepared> {
-        let (prepared, p) = self.begin(r, None).ok_or(no("cli_not_prepared"))?;
+        let (prepared, p) = self.begin(r, None).map_err(|why| no(why.as_str()))?;
         *self.pending.try_borrow_mut().map_err(|_| no("busy"))? = Some(p);
         Ok(prepared)
     }
@@ -482,7 +560,7 @@ impl Sender for Cli<'_> {
         if let Ok(mut slot) = self.pending.try_borrow_mut()
             && let Some(p) = slot.take_if(|p| Some(p.id) == helper_id(&prepared))
         {
-            let _ = self.refuse_prepared(p, Empty::Discarded);
+            let _ = self.refuse_prepared(p, Empty::Discarded, run::RunAnswer::Refused);
         }
     }
     fn receipt(&self, p: &Prepared, reply: &WireReply<'_>) -> Answer<Receipt> {

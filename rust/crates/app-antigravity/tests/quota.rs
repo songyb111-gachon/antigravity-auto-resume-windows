@@ -346,3 +346,30 @@ fn differs_unknown_pool_readiness_and_independent_pools() {
         None
     );
 }
+
+/// Outputs the drawn cases above never have: at the size limit, not UTF-8, groups without buckets, times of other
+/// places (`golden/export_reads.py`).
+#[test]
+fn golden_rarer_outputs() {
+    let all = fixtures::read(include_str!("golden/reads.json"));
+    let cases = all["usage"].as_array().expect("cases");
+    for c in cases {
+        let hex = c["data"].as_str().expect("hex");
+        let mut raw: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex"))
+            .collect();
+        let pad = c["pad"].as_u64().expect("a length") as usize;
+        raw.resize(raw.len() + pad, b' ');
+        let pools = parse_usage(&raw);
+        for (ours, name) in [(&pools.gemini, "gemini"), (&pools.claude_gpt, "claude_gpt")] {
+            let (ours, theirs) = (reading(ours), &c["reading"][name]);
+            assert!(
+                equal(&ours, theirs),
+                "{name}: {ours} and {theirs} with {pad} spaces after {}",
+                String::from_utf8_lossy(&raw[..raw.len() - pad])
+            );
+        }
+    }
+    assert_eq!(cases.len(), 94);
+}

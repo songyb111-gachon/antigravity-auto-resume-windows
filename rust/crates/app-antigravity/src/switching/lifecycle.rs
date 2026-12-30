@@ -25,6 +25,26 @@ impl RowState {
     pub fn is_terminal(self) -> bool {
         matches!(self, Self::Cancelled | Self::Verified | Self::Mismatched)
     }
+
+    /// Where the continuation of a wrap-up takes its switch (`PoolSwitch._wrapped`): the new row state, and the record state
+    /// to [`verify`] the answer under, by the short marker of the row's interruption. Neither while it waits, or while
+    /// how it ended is unknown. A continuation that is not there is the caller's: nothing changes.
+    pub fn wrapped(
+        self,
+        finished: bool,
+        reason: Option<&str>,
+        launching: bool,
+    ) -> (Option<Self>, Option<&'static str>) {
+        match reason.filter(|_| finished) {
+            None if !finished => (self.launched(launching), None),
+            Some("unknown") => (self.launched(launching), None),
+            Some("delivered") => (None, Some("turn_started")),
+            _ => (Some(Self::Cancelled), None),
+        }
+    }
+    fn launched(self, launching: bool) -> Option<Self> {
+        (launching && self == Self::Submitting).then_some(Self::Sent)
+    }
 }
 
 /// Current state of an interruption's switch entry before a record state transition (`PoolSwitch.moved`).

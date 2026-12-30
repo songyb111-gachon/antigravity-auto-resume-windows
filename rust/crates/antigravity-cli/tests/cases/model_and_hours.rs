@@ -101,7 +101,7 @@ fn select_claude(
     Selected::new(&look).expect("valid model selection")
 }
 
-fn write_cli_talk(a: &App, cli_home: &Path, talk: &Talk) {
+pub(super) fn write_cli_talk(a: &App, cli_home: &Path, talk: &Talk) {
     let summaries = App::writer(cli_home.join("conversation_summaries.db"));
     let steps_db = App::writer(cli_home.join(format!("conversations/{}.db", talk.id)));
     steps_db
