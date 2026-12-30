@@ -23,6 +23,7 @@ use antigravity_io::{
 };
 use app_antigravity::{
     cli::{self, gate, store},
+    errors::Category,
     listing,
     relay::name::HomeKind,
 };
@@ -366,6 +367,12 @@ impl Reader for Cli<'_> {
                 Err(e) => Look::Unread(e),
                 Ok(_) if self.collision(c.id()) => Look::Unread(no("two_histories")),
                 Ok(pic) => match look(&c, &pic, since, now) {
+                    // Only usage limits are taken up for `agy` (`CliSource._failure_record_for`).
+                    Some(Look::Failure(f))
+                        if f.category.as_str() != Category::UsageLimit.as_str() =>
+                    {
+                        continue;
+                    }
                     Some(Look::Failure(f))
                         if send::model(&pic, &f.occurrence.anchor()).is_none() =>
                     {

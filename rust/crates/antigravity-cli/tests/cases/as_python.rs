@@ -111,3 +111,17 @@ fn the_child_gets_the_persons_environment() {
     assert_eq!(exit(&mut worker(root, "proof")), 44);
     assert!(root.join("received").exists());
 }
+
+#[test]
+fn a_stop_of_agys_that_is_no_limit_is_passed_over() {
+    let a = setup("normal", false);
+    let talk = other_stop(&a, 2, EVENING, app::Error::Server(app::GEMINI));
+    let p = fake(&a.scene.root);
+    let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+    let seen = cli.scan(cli.scope(), time(0.)).unwrap().items;
+    assert!(
+        seen.iter().all(|one| *one.conversation.id() != talk.id),
+        "{seen:?}"
+    );
+    assert_eq!(seen.len(), 1);
+}
