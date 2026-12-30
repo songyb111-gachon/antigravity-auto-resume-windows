@@ -417,3 +417,6 @@ mod as_python;
 
 #[path = "cases/reading.rs"]
 mod reading;
+
+#[path = "cases/conversations.rs"]
+mod conversations;

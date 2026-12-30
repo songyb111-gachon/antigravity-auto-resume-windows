@@ -2,6 +2,8 @@
 mod activity;
 pub use activity::inspect_activity;
 mod attempt;
+mod conversations;
+pub use conversations::is_cli_conversation;
 mod job;
 mod meter;
 pub use meter::inspect_limits;
