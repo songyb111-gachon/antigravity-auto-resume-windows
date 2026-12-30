@@ -76,10 +76,10 @@ class SecondLookTests(unittest.TestCase):
         self.card = lambda index: build("interruption", EVENTS[index][1], thread="t%d" % index)
 
     def test_cards_shown_start_no_thread_and_the_timer_takes_one_look_from_before_the_first(self):
-        threads = threading.active_count()
+        threads = set(threading.enumerate())
         self.assertIsNotNone(self.host.show(self.card(0)))
         self.assertIsNotNone(self.host.show(self.card(1)))
-        self.assertEqual(threading.active_count(), threads, "no thread waits to look again")
+        self.assertEqual(set(threading.enumerate()) - threads, set(), "no thread waits to look again")
         self.assertEqual(self.said, [])
         self.assertEqual(self.host._handle(self.host.hwnd, stack.WM_TIMER, win32.TIMER_FOCUS, 0), 0)
         self.assertEqual(len(self.said), 1, "one look, for both cards")
