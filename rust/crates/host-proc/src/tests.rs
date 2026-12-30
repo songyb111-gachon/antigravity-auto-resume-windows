@@ -259,35 +259,33 @@ fn tree_and_orphan() {
     assert!(fresh.chain(start, 2).is_none());
 }
 
+/// A pid that another process has now: the row remembers a creation time that is not this process's. One process is
+/// enough for that. Starting hundreds until Windows hands a pid out again proves nothing when it does not, and
+/// Defender hung twice on the files such a loop wrote.
 #[test]
 fn reused_pid() {
+    const SECOND: u64 = 10_000_000;
     let home = Home::new();
-    let exe = home.copy("short.exe");
-    let timer = Instant::now();
-    let mut prior = HashMap::new();
-    for n in 1..=600 {
-        if timer.elapsed() > Duration::from_secs(18) {
-            break;
-        }
-        let mut process = hidden(&exe).arg(&home.0).arg("0").spawn().unwrap();
-        let pid = process.id();
-        let s = Snapshot::take().unwrap();
-        let current = id(&s, pid);
-        if let Some(old) = prior.get(&pid) {
-            let stale = Snapshot(HashMap::from([(pid, *old)]));
-            assert_ne!(current, stale.0[&pid].id);
-            assert_eq!(stale.identity(pid), Status::Unknown);
-            assert!(s.details(stale.0[&pid].id).is_none());
-            process.kill().unwrap();
-            process.wait().unwrap();
-            eprintln!("actual pid reused after {n} starts");
-            return;
-        }
-        prior.insert(pid, s.0[&pid]);
-        process.kill().unwrap();
-        process.wait().unwrap();
+    let tree = home.tree("one", &[&home.copy("own.exe")], &[]);
+    let pid = tree.child.id();
+    let mut s = selected(&[&tree]);
+    let current = id(&s, pid);
+    assert!(s.details(current).is_some());
+    for created in [
+        current.created - 3600 * SECOND,
+        current.created - 1,
+        current.created + 1,
+        current.created + 600 * SECOND,
+    ] {
+        let stale = Id { pid, created };
+        s.0.get_mut(&pid).unwrap().id = stale;
+        assert_eq!(s.identity(pid), Status::Unknown);
+        assert!(s.details(stale).is_none());
+        assert!(s.chain(stale, 0).is_none());
+        assert!(s.details(current).is_none());
     }
-    eprintln!("no reuse in {} starts", prior.len());
+    s.0.get_mut(&pid).unwrap().id = current;
+    assert_eq!(s.identity(pid), Status::Found(current));
 }
 
 #[test]
