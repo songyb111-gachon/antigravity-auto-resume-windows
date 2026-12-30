@@ -295,15 +295,11 @@ impl Program {
 
     pub(crate) fn launch(
         &self,
-        expected: Identity,
         plan: &app_antigravity::cli::run::Planned,
         settings: &str,
         until: Instant,
         on_start: impl FnOnce(std::sync::Arc<job::Stopper>),
     ) -> Option<(Tree, Vec<u8>)> {
-        if self.checked_identity() != Some(expected) {
-            return None;
-        }
         let mut cmd = self.command(Path::new(plan.folder()))?;
         for arg in plan.arguments(settings) {
             cmd.arg(arg.as_ref());

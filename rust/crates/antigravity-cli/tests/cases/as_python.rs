@@ -113,6 +113,70 @@ fn the_child_gets_the_persons_environment() {
 }
 
 #[test]
+fn a_run_that_came_up_wrong_is_told_from_one_never_tried() {
+    for (mode, reason) in [
+        ("early", "cli_run_refused"),
+        ("wrong", "cli_run_refused"),
+        ("model", "cli_run_refused"),
+        ("held", "queue_consent_refused"),
+        ("empty", "queue_consent_refused"),
+        ("old", "queue_consent_refused"),
+    ] {
+        let a = setup(mode, false);
+        let p = fake(&a.scene.root);
+        let cli = Cli::open(&p, &CLOCK, &|_| true).unwrap();
+        assert_eq!(refusal(&cli), reason, "{mode}");
+        assert_no_byte_written(&a.scene.root, mode);
+    }
+    let a = setup("normal", false);
+    let p = fake(&a.scene.root);
+    let cli = open_cli(&p, &CLOCK, &|_| false);
+    assert_eq!(refusal(&cli), "queue_consent_refused");
+
+    // Too late for a run that is up: it was started, so it counts. A guard that says no comes first.
+    for (allowed, answer) in [(true, RunAnswer::NoRun), (false, RunAnswer::Refused)] {
+        let a = setup("normal", false);
+        let p = fake(&a.scene.root);
+        let clock = DualClock::new(NOW);
+        let open = std::cell::Cell::new(true);
+        let guard = |_: &Occurrence| open.get();
+        let cli = open_cli(&p, &clock, &guard);
+        let (_, prepared) = prepare(&cli).unwrap();
+        let wire = body(&prepared).0;
+        clock.advance(46.0);
+        open.set(allowed);
+        assert_eq!(cli.write_once(prepared, wire.as_bytes()), answer);
+        assert_no_byte_written(&a.scene.root, "late");
+    }
+}
+
+#[test]
+fn one_settings_file_serves_every_run() {
+    let a = setup("wrong", false);
+    let root = &a.scene.root;
+    let p = fake(root);
+    let cli = open_cli(&p, &CLOCK, &|_| true);
+    assert!(prepare(&cli).is_none());
+    assert!(prepare(&cli).is_none());
+    assert_eq!(settings_files(root), ["cli-run-settings.json"]);
+    // What stands there from before is never what a run gets.
+    fs::write(
+        root.join("product/cli-run-settings.json"),
+        "{\"useG1Credits\":true,\"toolPermission\":\"request-review\",\"more\":\"and longer\"}",
+    )
+    .unwrap();
+    fs::write(root.join("mode"), "normal").unwrap();
+    let (stop, prepared) = prepare(&cli).unwrap();
+    let wire = body(&prepared).0;
+    assert_eq!(
+        cli.write_once(prepared, wire.as_bytes()),
+        RunAnswer::Accepted
+    );
+    wait_for(|| cli.proven(&stop, &marker()).holds(|yes| *yes));
+    assert_eq!(settings_files(root), ["cli-run-settings.json"]);
+}
+
+#[test]
 fn a_stop_of_agys_that_is_no_limit_is_passed_over() {
     let a = setup("normal", false);
     let talk = other_stop(&a, 2, EVENING, app::Error::Server(app::GEMINI));

@@ -70,9 +70,9 @@ fn play() -> Option<()> {
     }
     // The person's own environment, as Python passes it on: tools and a proxy are found by it.
     if env::var_os("PATH").is_none()
-        || ["TEMP", "TMP"].iter().any(|name| {
-            env::var_os(name).is_some_and(|at| PathBuf::from(at) == root.join("product"))
-        })
+        || ["TEMP", "TMP"]
+            .iter()
+            .any(|name| env::var_os(name).is_some_and(|at| at == root.join("product")))
         || (root.join("wants-env").exists()
             && env::var_os("PASSED_ON").is_none_or(|said| said != "to the child"))
     {

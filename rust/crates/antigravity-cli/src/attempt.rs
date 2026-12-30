@@ -28,6 +28,30 @@ impl Empty {
             Self::Pipe => "not sent pipe\n",
         }
     }
+    /// An `agy` that did not start, or came up as another run than the one asked for, counts as a try: it waits longer each
+    /// time and ends, instead of being started again at every look. All else is as if never tried.
+    pub(super) fn refusal(self) -> Refusal {
+        match self {
+            Self::Start | Self::Init | Self::Pipe => Refusal::NoRun,
+            Self::Recheck | Self::LastLook | Self::Discarded => Refusal::Refused,
+        }
+    }
+}
+
+/// Why nothing was prepared (`cli_backend.REFUSED`, `NO_RUN`). Nothing was written in either case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Refusal {
+    Refused,
+    NoRun,
+}
+impl Refusal {
+    /// The reference's word.
+    pub(super) fn as_str(self) -> &'static str {
+        match self {
+            Self::Refused => "queue_consent_refused",
+            Self::NoRun => "cli_run_refused",
+        }
+    }
 }
 
 enum State {
@@ -104,10 +128,20 @@ impl Attempt {
     }
 }
 
-/// Write a fresh per-run settings document and read it back under a shared-read handle.
+/// Write the run's settings over the last run's (`CliBackend._settings`) and read them back under a handle that lets nobody
+/// change them. Call under `run.guard`: no other run is reading them.
 pub(super) fn write_settings(path: &Path) -> Option<File> {
     let document = gate::settings_document().to_string();
-    let mut file = File::create_new(path).ok()?;
+    if !plain(path) {
+        return None;
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .share_mode(0)
+        .open(path)
+        .ok()?;
     file.write_all(document.as_bytes()).ok()?;
     file.sync_all().ok()?;
     drop(file);
