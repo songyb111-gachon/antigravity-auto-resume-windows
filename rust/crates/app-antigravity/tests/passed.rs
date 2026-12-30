@@ -5,7 +5,7 @@ use app_antigravity::{
     errors::{Category, Pool},
     listing::{Read, Row},
     passed::{
-        Around, ClaimedStop, Judged, Skip, Told, Why, is_still_at, judge, kind, told,
+        Around, ClaimedStop, Judged, Record, Skip, Told, Why, is_still_at, judge, kind, told,
         window::{
             Inspected, Passed, Window, choose, is_brought, is_scanned, last_turn, passed_over,
             unknown_errors,
@@ -47,6 +47,19 @@ fn row(world: &Value) -> Option<Row> {
     }
 }
 
+/// A record as the reference has it.
+fn written(record: &Record) -> Value {
+    let k = &record.classified;
+    let category = k.category.map(Category::as_str);
+    json!({
+        "thread_id": record.conversation, "turn_id": record.turn_id, "ordinal": record.step_index, "status": "failed",
+        "started_at": record.started_at, "completed_at": record.completed_at, "identity_at": record.identity_at,
+        "conversation_model": k.conversation_model, "conversation_pool": k.conversation_pool.as_str(),
+        "blocked_pool": k.blocked_pool.as_str(), "step_index": record.step_index, "category": category,
+        "limit_type": k.limit_type.map(|l| l.as_str()).or(category), "reset_at": k.reset_at,
+        "uncertain": k.uncertain.unwrap_or(false), "retry_after": k.retry_after,
+    })
+}
 /// Why this crate looks at a stop again where the reference decides at once: something was not read, or the last look
 /// before a send would refuse it.
 fn doubt(world: &Value) -> Option<&'static str> {
@@ -143,16 +156,7 @@ fn golden_judged_stops() {
         *seen.entry(word.to_owned()).or_default() += 1;
         let r = &c["record"];
         if let Ok(record) = &ours.verdict {
-            let k = &record.classified;
-            let category = k.category.map(Category::as_str);
-            let mine = json!({
-                "thread_id": record.conversation, "turn_id": record.turn_id, "ordinal": record.step_index, "status": "failed",
-                "started_at": record.started_at, "completed_at": record.completed_at, "identity_at": record.identity_at,
-                "conversation_model": k.conversation_model, "conversation_pool": k.conversation_pool.as_str(),
-                "blocked_pool": k.blocked_pool.as_str(), "step_index": record.step_index, "category": category,
-                "limit_type": k.limit_type.map(|l| l.as_str()).or(category), "reset_at": k.reset_at,
-                "uncertain": k.uncertain.unwrap_or(false), "retry_after": k.retry_after,
-            });
+            let mine = written(record);
             for (name, value) in r.as_object().expect("a record") {
                 let (mine, theirs) = (&mine[name], value);
                 let same = mine == theirs || (mine.is_number() && mine.as_f64() == theirs.as_f64());
@@ -387,4 +391,41 @@ fn kinds_and_windows() {
     assert_eq!(choose(&[], f64::NAN, 1.76e9, None), None);
     assert_eq!(choose(&[], 1.76e9, 5.0, None), None);
     assert_eq!(choose(&[], 1.76e9, 1.7e9, Some(3)), Some((vec![], 0)));
+}
+
+/// A first message that stopped, sent again or edited: nothing but the error names a model (`golden/export_reads.py`).
+#[test]
+fn golden_retried_first_turns() {
+    let all = fixtures::read(include_str!("golden/reads.json"));
+    let cases = all["retries"].as_array().expect("cases");
+    let mut named = 0;
+    for c in cases {
+        let (step, lines) = (Step::read(&c["step"]), transcript(&c["lines"]));
+        let Read::Row(summary) = read(&c["row"], false) else {
+            panic!("no summary in {c}")
+        };
+        let ours = judge(
+            &step.lend(),
+            &Around {
+                conversation: UUID,
+                transcript: lines.as_ref(),
+                summary: Some(&summary),
+                latest_turn_step: c["step"]["index"].as_u64(),
+                allow_subagent: false,
+                now: c["now"].as_f64().expect("now"),
+            },
+        )
+        .expect("a conversation");
+        assert_eq!(why(ours.verdict.as_ref().err()), c["why"], "{c}");
+        let Ok(record) = &ours.verdict else { continue };
+        let mine = written(record);
+        for (name, theirs) in c["record"].as_object().expect("a record") {
+            let mine = &mine[name];
+            let same = mine == theirs || (mine.is_number() && mine.as_f64() == theirs.as_f64());
+            assert!(same, "{name}: {mine} and {theirs} in {c}");
+        }
+        named += usize::from(record.classified.conversation_model.is_some());
+    }
+    println!("{} retried, {named} with a model", cases.len());
+    assert!(cases.len() == 96 && named >= 40);
 }
