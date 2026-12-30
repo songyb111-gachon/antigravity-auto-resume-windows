@@ -3,8 +3,15 @@
 Transcripts with edited or retried messages, and a stop left over from what they replaced, are compared with Python 0.1.3
 (`export_rewind.py`, 900 transcripts): no difference.
 
-The model and quota that a stop itself names, and the Orchestrator ids that nothing is sent on with, are compared with
-the Python that followed 0.1.3 (its second outside fix): no difference.
+The model and quota that a stop itself names in the scan, and the Orchestrator ids that nothing is sent on with, are
+compared with the Python that followed 0.1.3 (its second outside fix): no difference. The check before a send and the
+relay follow the same rule by their own tests, with no recorded answers: the model of the stop while that stop is the
+conversation's latest, else the model that answered last (`modelchoice._stopped_model`). They are stricter in two things:
+
+- Steps that cannot be read leave the model and its quota unknown. Python then takes the model that answered last, but those steps can hold a stop on another one.
+- The relay compares the model that is left with the conversation once more, right before the start. Python's relay looks only at the form of the chosen id.
+
+The other differences:
 
 - When a running Desktop cannot be opened, host_proc::antigravity::discover returns Unknown. Two distinct signed copies give Ambiguous. Python can fall back to the default folder in either case. Its version cannot establish which running app would receive the message.
 - models::pool_room requires the requested room even in an idle window with no reset time. Python accepts any positive remainder there. A small remainder cannot establish enough room for the requested work.
@@ -35,7 +42,9 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - Rust retains request and attempt markers because a relay can wake holding a copy. Read-only creation protects them from the Python sidecar's age sweep.
 - A legacy relay can erase its own claim. A timeout or negative reply on that route cannot rule out an earlier send. A routed refusal or withdrawal has no age limit.
 - A backward or invalid clock during withdrawal cannot establish the order of the claim and the request.
-- Model switches require a matching relay capability, a recognized pool and the reserved choice. An unsupported or changed choice must never spend the default pool.
+- Model switches require a matching relay capability, a recognized pool and the reserved choice. An unsupported or changed choice must never spend the default pool. The chosen id needs a pool by its prefix. The model that is left needs only a known quota, so an Orchestrator can be left and never chosen, as in Python.
+- A message of the edition's own that names a model is refused by the relay. Python's relay would send it, though nothing there writes one.
+- The request folders are read for what still waits (`raw_pending`). Python always answers 0. A request that cannot be read, one from later than now or one of another home leaves the count unknown, since it may be a message that is still on its way. A file no relay takes, and a request that has run out, count for nothing.
 - A listed conversation with a damaged row, or more than 20,000 of them, leaves what runs and what waits unknown.
 - The binding of a message needs a picture that did not change while it was read.
 - A folder name with a capital letter newer than Unicode 16 (48 letters) can get another project key.
