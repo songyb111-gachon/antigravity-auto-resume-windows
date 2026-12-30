@@ -1,5 +1,7 @@
 use super::*;
 
+const V3: &str = "2.0.0";
+
 fn python(s: &Site, version: &str) -> Payload {
     let mut files = payload(s.product, version);
     files.remove("bin/readme");
@@ -61,7 +63,7 @@ fn recovery_needs_no_release_catalogue() {
     let new = payload(s.product, "0.1.4");
     let cut = std::panic::catch_unwind(|| {
         transaction::run(&s, install(&new), None, &[hashes(&old)], |event| {
-            assert_ne!(event, "published");
+            assert_ne!(event, "parked");
         })
     });
     assert!(cut.is_err());
@@ -234,4 +236,187 @@ fn remove_empty_dir_leaves_junction_untouched() {
     assert!(remove_empty_dir(&[&base, &parent], &target).is_err());
     assert!(target.exists());
     fs::remove_dir(&target).unwrap();
+}
+
+/// Stop at one step as a killed setup would.
+fn cut(s: &Site, action: Action<'_>, at: &str) {
+    let s = std::panic::AssertUnwindSafe(s);
+    let action = std::panic::AssertUnwindSafe(action);
+    let cut = std::panic::catch_unwind(move || {
+        let (s, action) = (s, action);
+        s.observe(action.0, None, |event| assert_ne!(event, at))
+    });
+    assert!(cut.is_err());
+}
+
+fn hold(path: &Path) -> File {
+    File::options().read(true).share_mode(1).open(path).unwrap()
+}
+
+#[test]
+fn the_last_move_waits_like_the_others() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let plan = s.state.join("active/plan.json");
+    let release = RefCell::new(None);
+    let out = s.observe(install(&payload(s.product, V3)), None, |event| {
+        if event == "published" {
+            let held = hold(&plan);
+            release.replace(Some(std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                drop(held);
+            })));
+        }
+    });
+    release.into_inner().unwrap().join().unwrap();
+    let out = out.unwrap();
+    assert!(out.kept.is_empty() && out.archive.unwrap().join("previous").exists());
+    assert!(!s.state.join("active").exists());
+}
+
+#[test]
+fn a_live_plugin_is_no_failure_and_is_tidied_later() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let active = s.state.join("active");
+    let held = RefCell::new(None);
+    let new = payload(s.product, V3);
+    let out = s
+        .observe(install(&new), None, |event| {
+            if event == "published" {
+                held.replace(Some(hold(&active.join("plan.json"))));
+            }
+        })
+        .unwrap();
+    assert_eq!(out.archive.as_ref(), Some(&active));
+    assert_eq!(out.kept, [active.clone()]);
+    let live = tree(&s.target());
+    // Still held at the next start: nothing else is to be done, so that is no failure either.
+    let again = s.apply(install(&new), None).unwrap();
+    assert_eq!(again.kept, [active.clone()]);
+    // Another change needs the place.
+    let newer = payload(s.product, "3.0.0");
+    assert_eq!(
+        cause(&s.apply(install(&newer), None).unwrap_err()),
+        Cause::Held
+    );
+    assert_eq!(tree(&s.target()), live);
+    drop(held);
+    let last = s.apply(install(&new), None).unwrap();
+    assert!(last.kept.is_empty() && last.recovered.unwrap().join("previous").exists());
+    assert!(!active.exists());
+    assert_eq!(tree(&s.target()), live);
+}
+
+#[test]
+fn a_step_cut_after_the_last_move_is_done() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let new = payload(s.product, V3);
+    cut(&s, install(&new), "published");
+    // Whatever a person does with the new plugin after that is not the unfinished step's to judge.
+    fs::write(s.target().join("extra"), b"mine").unwrap();
+    let live = tree(&s.target());
+    assert_eq!(
+        cause(&s.apply(install(&new), None).unwrap_err()),
+        Cause::Foreign
+    );
+    assert_eq!(tree(&s.target()), live);
+    assert!(!s.state.join("active").exists());
+
+    cut(&s, Action::Uninstall, "parked");
+    let out = s.apply(Action::Uninstall, None).unwrap();
+    assert!(out.archive.unwrap().join("previous/extra").exists());
+    assert!(!s.target().exists());
+}
+
+#[test]
+fn an_unfinished_step_that_no_longer_fits_is_set_aside() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let before = tree(&s.target());
+    let new = payload(s.product, V3);
+    cut(&s, install(&new), "parked");
+    // An older program put its plugin into the empty place meanwhile.
+    let old = python(&s, V2);
+    let out = s
+        .with_originals(install(&new), None, &[hashes(&old)])
+        .unwrap();
+    let aside = out.recovered.unwrap();
+    assert!(out.kept.contains(&aside));
+    assert_eq!(tree(&aside.join("previous")), before);
+    let previous = out.archive.unwrap().join("previous");
+    assert_eq!(
+        fs::read(previous.join("plugin.json")).unwrap(),
+        old["plugin.json"]
+    );
+}
+
+#[test]
+fn a_journal_that_cannot_be_read_is_set_aside() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let new = payload(s.product, V3);
+    cut(&s, install(&new), "parked");
+    fs::write(s.state.join("active/plan.json"), b"{").unwrap();
+    let out = s.apply(install(&new), None).unwrap();
+    let aside = out.recovered.unwrap();
+    assert_eq!(out.kept, [aside.clone()]);
+    assert!(aside.join("previous/plugin.json").exists());
+}
+
+#[test]
+fn a_folder_that_takes_the_place_is_left_and_the_old_copy_named() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let before = tree(&s.target());
+    let new = payload(s.product, V3);
+    let error = s
+        .observe(install(&new), None, |event| {
+            if event == "parked" {
+                fs::create_dir(s.target()).unwrap();
+                fs::write(s.target().join("mine"), b"mine").unwrap();
+            }
+        })
+        .unwrap_err();
+    let aside = fs::read_dir(&s.state)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.join("previous").exists())
+        .unwrap();
+    assert!(
+        error.to_string().contains(aside.to_str().unwrap()),
+        "{error}"
+    );
+    assert_eq!(tree(&aside.join("previous")), before);
+    assert_eq!(fs::read(s.target().join("mine")).unwrap(), b"mine");
+    // Only that folder stands in the way of the next one.
+    assert_eq!(
+        cause(&s.apply(Action::Uninstall, None).unwrap_err()),
+        Cause::Foreign
+    );
+    fs::remove_dir_all(s.target()).unwrap();
+    s.apply(install(&new), None).unwrap();
+}
+
+#[test]
+fn a_plugin_taken_away_before_its_settings_blocks_nothing() {
+    let (_home, s) = home(Product::Claude);
+    let old = payload(s.product, V1);
+    let new = payload(s.product, V2);
+    // The settings change with the first install, so its last move is theirs.
+    cut(&s, install(&old), "published");
+    fs::remove_dir_all(s.target()).unwrap();
+    s.apply(install(&new), None).unwrap();
+    s.apply(Action::Uninstall, None).unwrap();
+    assert_eq!(fs::read(s.settings.as_ref().unwrap()).unwrap(), JSON);
+
+    cut(&s, install(&old), "published");
+    fs::remove_dir_all(s.target()).unwrap();
+    fs::create_dir(s.target()).unwrap();
+    fs::write(s.target().join("mine"), b"mine").unwrap();
+    let error = s.apply(Action::Uninstall, None).unwrap_err();
+    assert_eq!(cause(&error), Cause::Foreign);
+    assert!(error.to_string().contains("reverted-"), "{error}");
+    assert_eq!(fs::read(s.target().join("mine")).unwrap(), b"mine");
 }

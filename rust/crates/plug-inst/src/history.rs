@@ -4,7 +4,7 @@ use super::*;
 use std::io::Read;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 
-pub(super) fn prune(site: &Site, newest: &Path, kept: &mut Vec<PathBuf>) {
+pub(super) fn prune(site: &Site, newest: Option<&Path>, kept: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(&site.state) else {
         kept.push(site.state.clone());
         return;
@@ -32,7 +32,7 @@ pub(super) fn prune(site: &Site, newest: &Path, kept: &mut Vec<PathBuf>) {
             Ok((_pin.metadata()?.created()?, plan))
         };
         match inspect() {
-            Ok((born, plan)) => copies.push((path == newest, born, path, plan)),
+            Ok((born, plan)) => copies.push((Some(path.as_path()) == newest, born, path, plan)),
             Err(e) if e.kind() == io::ErrorKind::InvalidData => continue,
             Err(_) => kept.push(path),
         }

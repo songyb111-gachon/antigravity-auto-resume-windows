@@ -209,7 +209,10 @@ fn differences(expected: &Files, found: &Files) -> Vec<String> {
 }
 
 pub fn edited(names: &[String]) -> io::Error {
-    bad(&format!("plugin differs: {}", names.join(", ")))
+    fault(
+        Cause::Foreign,
+        format!("plugin differs: {}", names.join(", ")),
+    )
 }
 
 pub fn inspect(site: &Site, path: &Path) -> Result<Option<Installed>> {
