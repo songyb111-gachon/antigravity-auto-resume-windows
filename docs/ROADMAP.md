@@ -45,7 +45,7 @@ The others wait for a measurement of Antigravity; [EDITIONS.md](EDITIONS.md) say
 
 ---
 
-## v0.1.3 — Recovery after an edited message 🚧
+## v0.1.3 — Recovery after an edited message ✅
 
 One fault of every version so far, and nothing new: once an earlier message of a conversation had been edited or retried, none of its later stops was taken up. Found and fixed by a user of the app.
 
