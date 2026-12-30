@@ -20,9 +20,21 @@ fn hashes(files: &Payload) -> BTreeMap<String, String> {
 
 #[test]
 fn adopts_only_exact_python_releases() {
-    for version in ["0.1.0", "0.1.1", "0.1.2", "0.1.3", "0.1.4"] {
+    for version in ["0.1.0-alpha", "0.1.0", "0.1.4"] {
         let (_home, s) = home(Product::Antigravity);
-        let old = python(&s, version);
+        let mut old = python(&s, version);
+        if version.ends_with("alpha") {
+            // The first releases had no tools and no skill.
+            for name in ["mcp_config.json", "mcp", "skills"] {
+                let path = s.target().join(name);
+                if path.is_dir() {
+                    fs::remove_dir_all(path).unwrap();
+                } else {
+                    fs::remove_file(path).unwrap();
+                }
+                old.retain(|file, _| !file.starts_with(name));
+            }
+        }
         let mut other = old.clone();
         other.insert("hooks.json".into(), b"another installation".to_vec());
         let new = payload(s.product, "0.1.4");
@@ -33,10 +45,8 @@ fn adopts_only_exact_python_releases() {
         assert!(err.to_string().contains("hooks.json"));
         assert_eq!(before, tree(&s.target()));
         let originals = [hashes(&other), hashes(&old)];
-        assert!(
-            s.with_originals(install(&payload(s.product, V1)), None, &originals)
-                .is_err()
-        );
+        let older = payload(s.product, "0.0.9");
+        assert!(s.with_originals(install(&older), None, &originals).is_err());
         let out = s.with_originals(install(&new), None, &originals).unwrap();
         assert_eq!(tree(&out.archive.unwrap().join("previous")), before);
         assert!(s.target().join(package::MARK).exists());

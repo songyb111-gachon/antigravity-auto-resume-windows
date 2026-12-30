@@ -233,8 +233,8 @@ fn remove_antigravity_plugin_handles_owned_foreign_held_and_sidecar_data() {
         );
         let data = home.join("sidecar_data").join(PLUGIN_NAME);
         fs::create_dir_all(&data).unwrap();
-        let original = payload::original(&product, &target, Edition::Standard).unwrap();
-        let got = remove_antigravity_plugin(&site, &home, None, &[original]);
+        let originals = payload::originals(&product, &target).unwrap();
+        let got = remove_antigravity_plugin(&site, &home, None, &originals);
         assert!(matches!(
             got,
             RemoveOutcome::Removed {

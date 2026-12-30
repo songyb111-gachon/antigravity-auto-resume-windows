@@ -79,14 +79,14 @@ fn installer_bytes_and_upgrade() {
                 product.display()
             )
         );
-        let original = payload::original(&product, &target, edition).unwrap();
+        let originals = payload::originals(&product, &target).unwrap();
         site.with_originals(
             Action::Install {
                 files: &files,
                 force: false,
             },
             None,
-            &[original],
+            &originals,
         )
         .unwrap();
         assert!(fs::read(target.join("sidecars/relay/relay.exe")).unwrap() == relay);
