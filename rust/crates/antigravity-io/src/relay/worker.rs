@@ -22,6 +22,17 @@ const CLEAN_EVERY: Duration = Duration::from_secs(30);
 /// How long a file that never got its name is left alone. Writing one takes no second.
 const UNFINISHED_KEPT: f64 = 60.0 * 60.0;
 
+/// A file nobody finished writing, of this version or of the published one (`relay.atomic_json`: `tmp`, eight of
+/// Python's letters for a temporary name, `.part`).
+fn is_unfinished(name: &str) -> bool {
+    let of_python = |name: &str| {
+        let letters = name.strip_prefix("tmp")?.strip_suffix(".part")?.as_bytes();
+        let known = |b: &u8| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_';
+        Some(letters.len() == 8 && letters.iter().all(known))
+    };
+    files::is_unfinished(name) || of_python(name) == Some(true)
+}
+
 /// Where the conversation stands, asked for each of the two checks.
 #[derive(Clone, Debug, Default)]
 pub struct Standing {
@@ -329,7 +340,7 @@ impl<'a> Relay<'a> {
                 let kind = folder.and_then(|folder| file_kind(folder, &one.name));
                 let old = match kind {
                     Some(kind) => kind.may_remove(age),
-                    None => files::is_unfinished(&one.name) && age > UNFINISHED_KEPT,
+                    None => is_unfinished(&one.name) && age > UNFINISHED_KEPT,
                 };
                 if old {
                     // A reader or another relay can be first.

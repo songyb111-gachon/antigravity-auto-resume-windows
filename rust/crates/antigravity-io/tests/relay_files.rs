@@ -78,6 +78,15 @@ fn the_clean_up_removes_what_is_old_and_nothing_else() {
         // folder, name, age that stays, age that goes
         ("requests_bound", format!("{id}.json"), 9e5, None),
         ("requests_bound", format!("{id}.part"), 3000.0, Some(3700.0)),
+        // How a watcher of the published version leaves a request it did not finish.
+        (
+            "requests",
+            "tmpab12_d34.part".to_owned(),
+            3000.0,
+            Some(3700.0),
+        ),
+        ("requests", "tmpab-12d34.part".to_owned(), 9e5, None),
+        ("requests", "tmpfile.part".to_owned(), 9e5, None),
         ("claims", id.clone(), 90_000.0, None),
         ("claims", format!("{id}-{other}.part"), 20.0, Some(40.0)),
         ("claims", "notes.part".to_owned(), 9e5, None),

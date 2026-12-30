@@ -107,3 +107,48 @@ fn a_turn_before_its_first_line_is_not_absent() {
     assert!(turns.items[0].first.why_unknown().is_some());
     assert!(turns.items[0].outcome.why_unknown().is_some());
 }
+
+#[test]
+fn a_file_no_relay_takes_hides_no_count() {
+    let app = App::new("pending");
+    let talk = Talk::stopped(3);
+    app.write(&talk);
+    let desktop = app.desktop();
+    let proof = Proof::Marker(Marker::read(P, MARK).unwrap());
+    let pending = || {
+        let counts = desktop.proof_counts(&talk.conversation(), &proof).unwrap();
+        counts.raw_pending.needed().ok()
+    };
+    let key = antigravity_io::home::key(app_antigravity::relay::name::HomeKind::Relay, &app.home())
+        .unwrap();
+    let put = |folder: &str, id: &str, made: f64, ends: f64| {
+        let doc = serde_json::json!({
+            "format": app_antigravity::relay::document::REQUEST_FORMAT, "request_id": id,
+            "conversation_id": talk.id.as_str(), "text": format!("go {MARK}"),
+            "target_home_key": key, "relay_identity": [7, EVENING],
+            "created_at": made, "expires_at": ends,
+        });
+        let path = app.scene.at(folder).join(format!("{id}.json"));
+        std::fs::write(&path, doc.to_string()).unwrap();
+        path
+    };
+    for folder in ["requests", "requests_bound"] {
+        for name in ["tmpab12_d34.part", "desktop.ini", "notes.json"] {
+            std::fs::write(app.scene.at(folder).join(name), "{").unwrap();
+        }
+        std::fs::create_dir(app.scene.at(folder).join("old")).unwrap();
+    }
+    assert_eq!(pending(), Some(0));
+    put("requests", &"b".repeat(32), NOW - 20.0, NOW - 5.0);
+    assert_eq!(pending(), Some(0), "it has run out");
+    put("requests_bound", &"c".repeat(32), NOW, NOW + 5.0);
+    assert_eq!(pending(), Some(1));
+    // A request from later than now has no age, and one that cannot be read may be anybody's.
+    let doubtful = put("requests", &"d".repeat(32), NOW + 60.0, NOW + 65.0);
+    assert_eq!(pending(), None);
+    std::fs::write(&doubtful, "{").unwrap();
+    assert_eq!(pending(), None);
+    std::fs::remove_file(&doubtful).unwrap();
+    std::fs::create_dir(&doubtful).unwrap();
+    assert_eq!(pending(), None);
+}

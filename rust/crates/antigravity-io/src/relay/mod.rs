@@ -10,6 +10,7 @@ use crate::files::{self, Fault, Sharing};
 use app_antigravity::relay::{
     MAX_RECORD,
     document::{BeatFile, RelayStatus, relay_status},
+    name::{FileKind, Folder, file_kind},
 };
 use std::path::{Path, PathBuf};
 
@@ -148,17 +149,18 @@ impl Folders {
         marker: &str,
         now: f64,
     ) -> Option<(u64, u64)> {
-        use app_antigravity::relay::document::Request;
+        use app_antigravity::relay::{Outcome, document::Request};
         let names = || {
             let mut paths = Vec::new();
             for folder in [&self.requests, &self.legacy] {
                 files::plain_folder(folder, false).ok()?;
-                let (entries, whole) = files::list(folder, 128).ok()?;
+                let (entries, whole) = files::list(folder, MAX_NAMES).ok()?;
                 if !whole {
                     return None;
                 }
                 for entry in entries {
-                    if files::is_unfinished(&entry.name) {
+                    // No relay takes a file of another name, so it can hide no message.
+                    if file_kind(Folder::Requests, &entry.name) != Some(FileKind::Request) {
                         continue;
                     }
                     if !entry.plain_file {
@@ -176,7 +178,11 @@ impl Folders {
         let mut foreign = 0u64;
         for (path, id) in &paths {
             let raw = files::read(path, MAX_RECORD, Sharing::Everyone).ok()?;
-            let request = Request::read(Some(&raw), id, now).ok()?;
+            let request = match Request::read(Some(&raw), id, now) {
+                Ok(request) => request,
+                Err(Outcome::Expired) => continue,
+                Err(_) => return None,
+            };
             if request.conversation() != conversation {
                 continue;
             }
