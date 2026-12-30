@@ -76,15 +76,7 @@ impl<'a> Gauge<'a> {
             }
         }
         for (errors, own) in hidden {
-            // The stop before them in their own conversation is older, whatever its time says.
-            let later = |one: &Limit| {
-                Some(*one) != own
-                    && one
-                        .step_at
-                        .zip(errors.until)
-                        .is_some_and(|(stop, until)| stop > until)
-            };
-            if !stops.iter().any(later) {
+            if errors.may_be_newest(own, &stops) {
                 unread.get_or_insert(word(errors.why));
             }
         }

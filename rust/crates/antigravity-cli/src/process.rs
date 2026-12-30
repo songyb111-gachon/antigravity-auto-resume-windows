@@ -229,7 +229,8 @@ impl Program {
         Some(cmd)
     }
     /// Re-check `agy.exe`'s path, size and write time before each use (`CliBackend.app_identity`).
-    /// It is looked for again each time, since a person can install another. When the file changed, both signature approval and `--version` are read anew.
+    /// It is looked for again each time, since a person can install another. When the file changed, both signature approval
+    /// and `--version` are read anew.
     fn verify(&self, need_version: bool) -> Option<(Stamp, Option<gate::Version>)> {
         let _guard = self.verify_lock.lock().unwrap_or_else(|e| e.into_inner());
         let (old, count) = self.place();

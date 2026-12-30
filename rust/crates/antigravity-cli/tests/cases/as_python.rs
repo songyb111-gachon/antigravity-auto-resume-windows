@@ -53,6 +53,28 @@ fn the_newest_stop_of_the_pool_says_when_it_comes_back() {
     assert!(!a.scene.root.join("starts").exists());
 }
 
+/// Python passes over an error that cannot be read. Here it holds the pool while it may be the newest stop.
+#[test]
+fn an_error_nobody_can_read_holds_the_pool_only_while_it_may_be_the_newest() {
+    for (offset, opens) in [(-86400.0, true), (600.0, false)] {
+        let a = setup("normal", false);
+        let limit = app::Error::Limit(app::GEMINI, EVENING - 3600.0);
+        let talk = other_stop(&a, 2, EVENING + offset, limit);
+        let store = cli_home(&a.scene.root).join(format!("conversations/{}.db", talk.id));
+        let blanked = App::writer(store)
+            .execute("UPDATE steps SET step_payload = NULL WHERE idx = 1", [])
+            .unwrap();
+        assert_eq!(blanked, 1);
+        let p = fake(&a.scene.root);
+        let cli = open_cli(&p, &CLOCK, &|_| true);
+        let ready = prepare(&cli);
+        assert_eq!(ready.is_some(), opens, "{offset}");
+        if let Some((_, prepared)) = ready {
+            cli.drop_prepared(prepared);
+        }
+    }
+}
+
 #[test]
 fn a_stop_without_a_time_holds_only_until_its_own_reset() {
     for (reset, opens) in [(EVENING - 3600.0, true), (NOW + 3600.0, false)] {

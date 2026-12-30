@@ -1,6 +1,6 @@
 use super::*;
 use antigravity_io::{
-    data::steps::{Conversation as Steps, Limit},
+    data::steps::{Conversation as Steps, Limit, Stops},
     files::Fault,
     meter::{Reading, live},
 };
@@ -31,15 +31,21 @@ impl Limits {
     }
 }
 
-fn scan_store(home: &Home, is_cli: bool, pool: Pool, out: &mut Vec<Limit>) -> bool {
+/// Both pools share the same bounded walk when no live reading will be taken.
+pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
     let mut found = Vec::new();
-    let unread = inspect_limits(home, is_cli, &mut found);
-    out.extend(found.into_iter().filter(|l| l.pool == pool));
+    let mut unread = scan_store(home, is_cli, &mut found);
+    for one in found {
+        match one.hidden {
+            None => out.extend(one.limits),
+            Some(_) => unread = true,
+        }
+    }
     unread
 }
 
-/// Both pools share the same bounded walk when no live reading will be taken.
-pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
+/// What each conversation of a store says of used-up limits, and whether one of them could not be read.
+fn scan_store(home: &Home, is_cli: bool, out: &mut Vec<Stops>) -> bool {
     if !db_safe(&home.root().join("conversation_summaries.db")) {
         return true;
     }
@@ -71,8 +77,8 @@ pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
         if present(&path) == store::HistoryFile::Missing {
             continue;
         }
-        match Steps::open(home, &s.id).and_then(|db| db.limits()) {
-            Ok(found) => out.extend(found),
+        match Steps::open(home, &s.id).and_then(|db| db.stops()) {
+            Ok(found) => out.push(found),
             Err(Fault::NotFound) => {}
             Err(_) => unread = true,
         }
@@ -82,9 +88,20 @@ pub fn inspect_limits(home: &Home, is_cli: bool, out: &mut Vec<Limit>) -> bool {
 
 impl Cli<'_> {
     fn limits(&self, pool: Pool) -> Limits {
-        let mut stops = Vec::new();
-        let desktop_unread = scan_store(&self.desktop, false, pool, &mut stops);
-        let cli_unread = scan_store(&self.home, true, pool, &mut stops);
+        let (mut desktop, mut cli) = (Vec::new(), Vec::new());
+        let mut desktop_unread = scan_store(&self.desktop, false, &mut desktop);
+        let mut cli_unread = scan_store(&self.home, true, &mut cli);
+        let every = desktop.iter().chain(&cli);
+        let stops: Vec<_> = every.filter_map(|one| one.of(pool).0).collect();
+        // An error that nobody can read counts only while it may be a newer stop than all of these.
+        let doubt = |store: &[Stops]| {
+            store.iter().any(|one| {
+                let (own, hidden) = one.of(pool);
+                hidden.is_some_and(|errors| errors.may_be_newest(own, &stops))
+            })
+        };
+        desktop_unread |= doubt(&desktop);
+        cli_unread |= doubt(&cli);
         Limits {
             stops,
             desktop_unread,

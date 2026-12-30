@@ -332,6 +332,19 @@ pub struct Hidden {
     pub until: Option<f64>,
     pub why: Fault,
 }
+impl Hidden {
+    /// Whether one of them may be newer than every stop in `stops`, which are all of one pool. `own` is the one before them
+    /// in their own conversation: it is older, whatever its time says.
+    pub fn may_be_newest(&self, own: Option<Limit>, stops: &[Limit]) -> bool {
+        !stops.iter().any(|one| {
+            Some(*one) != own
+                && one
+                    .step_at
+                    .zip(self.until)
+                    .is_some_and(|(stop, until)| stop > until)
+        })
+    }
+}
 /// What one conversation says of used-up limits.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stops {
