@@ -339,8 +339,10 @@ def _classify_payload(entry: dict, conversation_pool: str) -> dict:
         wait = math.ceil(delay) if delay else None
         if wait is not None and failures.wait_seconds(wait) is None:
             return {"category": failures.UNKNOWN, "reason": "retry_delay_beyond_a_day"}
-        model_pool = pool_for_model(metadata.get("model"))
+        error_model = metadata.get("model")
+        model_pool = pool_for_model(error_model)
         found.update(blocked_pool=model_pool if model_pool != POOL_UNKNOWN else conversation_pool,
+                     blocked_model=error_model,
                      retry_after=wait, uncertain=False)
     return found
 

@@ -694,6 +694,91 @@ class PoolSwitchCoreTests(PoolSwitchCase):
         self.assertEqual(self.models_calls, 0)
         self.assertEqual(self.backend.sent_models, [])
 
+    def test_pre_stored_orchestrator_alias_stands_aside_without_tripping(self):
+        for alias in ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon"):
+            with self.subTest(alias=alias):
+                self.build(CAP, gemini=0.8, claude=0.0, to_gemini=alias,
+                           models_out=DEFAULT_MODELS_OUT + f"{alias}\tOrchestrator\n".encode())
+                row = self.stop(sim.CONV_CLAUDE, CLAUDE_MODEL)
+                self.pass_time(30)
+                self.assertEqual(self.backend.sent_models, [])
+                self.assertEqual(self.store.get(row["interruption_id"])["state"], "waiting_reset")
+                self.assertEqual(self.rt.state.arming()[CAP]["state"], "armed")
+                codes = [e["code"] for e in self.rt.state.journal(capability=CAP)
+                         if e["code"] == "pswitch.wrong_pool_prefix"]
+                self.assertEqual(len(codes), 1, f"expected wrong_pool_prefix once, got {codes}")
+
+    def test_first_turn_and_cross_pool_orchestrator_stops_switch_return_and_allow_capacity_and_send_now(self):
+        # 1. Cross-pool Orchestrator stop: prior PLANNER_RESPONSE was Gemini Helium, USER_INPUT has no `model`,
+        #    and type-17 QUOTA_EXHAUSTED failed on Claude Opus 5.5. Switch to Gemini, then RETURN_BACK to Claude Opus.
+        self.build(CAP, gemini=0.9, claude=0.0, to_gemini=GEMINI_MODEL)
+        at = self.now[0]
+        self.errors[sim.CONV_CLAUDE] = (
+            at, sim._stop(step=4, model=CLAUDE_MODEL, reset=sim._iso(at + WEEK), delay=None), 4,
+        )
+        steps = [
+            {"type": "USER_INPUT", "step_index": 1, "created_at": sim._iso(at - 10), "status": "DONE"},
+            {"type": "PLANNER_RESPONSE", "step_index": 2, "created_at": sim._iso(at - 5),
+             "model": "gemini-helium-high", "status": "DONE"},
+            {"type": "USER_INPUT", "step_index": 3, "created_at": sim._iso(at - 1), "status": "DONE"},
+            {"type": "ERROR_MESSAGE", "step_index": 4, "created_at": sim._iso(at),
+             "error": "stopped", "status": "ERROR"},
+        ]
+        self.steps_by_conv[sim.CONV_CLAUDE] = list(steps)
+        self.sim.add_conversation(sim.CONV_CLAUDE, steps=steps)
+        self.engine.tick()
+        first = self.store.all_records()[-1]
+        self.assertEqual((first["conversation_pool"], first["blocked_pool"]), ("claude_gpt", "claude_gpt"))
+        self.pass_time(30)
+        self.assertEqual(len(self.backend.sent_models), 1)
+        self.assertEqual(self.backend.sent_models[0][2], GEMINI_MODEL)
+        self.deliver_with_answer(sim.CONV_CLAUDE, first["marker"], GEMINI_MODEL, step_base=5)
+        self.assertEqual(self.rt.state.samples(CAP).get("switched"), 1)
+        # Now Gemini hits quota while Claude/GPT has room: RETURN_BACK restores Claude Opus 5.5.
+        self.now[0] += 1000
+        self.says(gemini=0.0, claude=0.9)
+        at2 = self.now[0]
+        self.errors[sim.CONV_CLAUDE] = (
+            at2, sim._stop(step=8, model=GEMINI_MODEL, reset=sim._iso(at2 + WEEK), delay=None), 8,
+        )
+        steps2 = list(self.steps_by_conv[sim.CONV_CLAUDE]) + [
+            {"type": "USER_INPUT", "step_index": 7, "created_at": sim._iso(at2 - 1), "status": "DONE"},
+            {"type": "ERROR_MESSAGE", "step_index": 8, "created_at": sim._iso(at2),
+             "error": "stopped", "status": "ERROR"},
+        ]
+        self.steps_by_conv[sim.CONV_CLAUDE] = steps2
+        self.sim.add_conversation(sim.CONV_CLAUDE, steps=steps2)
+        self.engine.tick()
+        second = self.store.all_records()[-1]
+        self.assertEqual((second["conversation_pool"], second["blocked_pool"]), ("gemini", "gemini"))
+        self.pass_time(30)
+        self.assertEqual(len(self.backend.sent_models), 2)
+        self.assertEqual(self.backend.sent_models[1][2], CLAUDE_MODEL)
+        self.deliver_with_answer(sim.CONV_CLAUDE, second["marker"], CLAUDE_MODEL, step_base=9)
+        self.assertEqual(self.rt.state.samples(CAP).get("returned"), 1)
+
+        # 2. First-turn capacity stop (USER_INPUT without `model`) is admitted by capacity_retry and allowed by send_now.
+        self.build("capacity_retry", "send_now", gemini=0.9, claude=0.9)
+        at3 = self.now[0]
+        self.errors[sim.CONV_GEMINI] = (
+            at3, sim._step(step=2, code=503, reason="MODEL_CAPACITY_EXHAUSTED",
+                           metadata={"model": GEMINI_MODEL}, retry=(420, 0)), 2,
+        )
+        steps3 = [
+            {"type": "USER_INPUT", "step_index": 1, "created_at": sim._iso(at3 - 1), "status": "DONE"},
+            {"type": "ERROR_MESSAGE", "step_index": 2, "created_at": sim._iso(at3),
+             "error": "busy", "status": "ERROR"},
+        ]
+        self.steps_by_conv[sim.CONV_GEMINI] = steps3
+        self.sim.add_conversation(sim.CONV_GEMINI, steps=steps3)
+        self.engine.tick()
+        cap_row = self.store.all_records()[-1]
+        self.assertEqual((cap_row["conversation_pool"], cap_row["blocked_pool"]), ("gemini", "gemini"))
+        self.assertEqual(self.rt.state.admission(cap_row["interruption_id"])["capability"], "capacity_retry")
+        with patch.object(sendnow, "wake", return_value=True):
+            asked = sendnow.request(self.rt, cap_row["interruption_id"])
+        self.assertTrue(asked["done"], asked)
+
 
 class ListingTests(PoolSwitchCase):
     """`agy models` as agy 1.6.4 answers it: an id, a tab and the name Antigravity shows."""

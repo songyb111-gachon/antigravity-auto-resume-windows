@@ -381,7 +381,14 @@ jobs:
                     [ "$(counted "$local_parent" "$commit" "$path")" = "1 1" ] || fail "a credit is not one changed line"
                     was=$(lost "$local_parent" "$commit" "$path")
                     head_part="${was%% among them;*}"
-                    [ "$(gained "$local_parent" "$commit" "$path")" = "${head_part% and *}, ${head_part##* and } and $link among them;${was#* among them;}" ] \
+                    only="${head_part##* - }"
+                    # One person so far ("- [@a](...) among them;") is joined with "and"; more keep the commas.
+                    if [[ $only == "[@"*")" && $only != *" "* ]]; then
+                      thanks="$head_part and $link among them;${was#* among them;}"
+                    else
+                      thanks="${head_part% and *}, ${head_part##* and } and $link among them;${was#* among them;}"
+                    fi
+                    [ "$(gained "$local_parent" "$commit" "$path")" = "$thanks" ] \
                       || fail "a credit is not the filer's thanks"
                     ;;
                   scripts[/]ko_branch.json)

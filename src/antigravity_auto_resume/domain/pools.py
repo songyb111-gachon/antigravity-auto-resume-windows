@@ -31,11 +31,19 @@ def valid_model_id(value: object) -> bool:
     return isinstance(value, str) and MODEL_ID_SHAPE.fullmatch(value) is not None
 
 
+def _is_orchestrator_model(lowered: str) -> bool:
+    """Orchestrator aliases pair two roles (potentially across both quota pools) and never appear on answer steps."""
+    return "orchestrator" in re.split(r"[^a-z0-9]+", lowered)
+
+
 def model_prefix_pool(model_name: str | None) -> str:
-    """Map an Antigravity model id strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`)."""
+    """Map a model id a message may be sent with strictly by its pool prefix (`gemini-` vs `claude-`/`gpt-`). An
+    Orchestrator alias has none: a conversation sent on with it is answered by a model of another name."""
     if not valid_model_id(model_name):
         return POOL_UNKNOWN
     lowered = model_name.lower()
+    if _is_orchestrator_model(lowered):
+        return POOL_UNKNOWN
     if lowered.startswith(_GEMINI_PREFIXES):
         return POOL_GEMINI
     if lowered.startswith(_CLAUDE_GPT_PREFIXES):
@@ -53,7 +61,9 @@ def other_pool(pool: str | None) -> str | None:
 
 
 def pool_for_model(model_name: str | None) -> str:
-    """Map an Antigravity model identifier to its independent quota pool."""
+    """Map the model a conversation or a stop names to its independent quota pool. An Orchestrator alias counts as its
+    name says: Antigravity's own usage lists Orchestrator under the Gemini models, and a stop of no known pool would
+    never be continued."""
     if not isinstance(model_name, str):
         return POOL_UNKNOWN
     normalized = model_name.strip().lower()

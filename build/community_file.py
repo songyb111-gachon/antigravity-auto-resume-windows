@@ -139,6 +139,7 @@ CREDIT_SECTION = {False: "## People who reported, suggested and tested", True: "
 CREDIT_LINE = {False: "- [@{login}](https://github.com/{login}) reported compatibility on Antigravity {version}.",
                True: "- [@{login}](https://github.com/{login}) 님은 Antigravity {version}에서 호환성을 보고해 주셨습니다."}
 THANKS_LAST = re.compile(r" and (\[@[A-Za-z0-9-]{1,39}\]\(https://github\.com/[A-Za-z0-9-]{1,39}\)) among them;")
+THANKS_ONE = re.compile(r" - (\[@[A-Za-z0-9-]{1,39}\]\(https://github\.com/[A-Za-z0-9-]{1,39}\)) among them;")
 THANKS_KO_END = " 님 등)"
 
 # The commit that files a report, word for word; the write job rebuilds it from the trailers and
@@ -490,19 +491,21 @@ def credit_contributors(text, login, version, *, korean=False):
 
 
 def credit_thanks(text, login, *, korean=False):
-    """The README's thanks line with `login` added last, or `text` itself where the person is linked already or the
-    README names nobody - this project's only points at the contributors list - or None where it is not one line."""
+    """The README's thanks line with `login` added last - after "and" where it names one person so far - or `text`
+    itself where the person is linked already or the README names nobody, or None where it is not one line."""
     if _listed(text, login):
         return text
     link = "[@%s](https://github.com/%s)" % (login, login)
     if korean:
         many = text.count(THANKS_KO_END)
         return text.replace(THANKS_KO_END, ", %s%s" % (link, THANKS_KO_END), 1) if many == 1 else None if many else text
-    found = THANKS_LAST.findall(text)
+    found, alone = THANKS_LAST.findall(text), THANKS_ONE.findall(text)
     if not found and " among them;" not in text:
         return text
-    if len(found) != 1:
+    if len(found) + len(alone) != 1:
         return None
+    if alone:
+        return THANKS_ONE.sub(lambda match: " - %s and %s among them;" % (match.group(1), link), text, count=1)
     return THANKS_LAST.sub(lambda match: ", %s and %s among them;" % (match.group(1), link), text, count=1)
 
 

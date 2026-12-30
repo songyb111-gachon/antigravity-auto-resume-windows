@@ -56,6 +56,7 @@ Thanks to everyone who
 reported a problem - [@cervinho](https://github.com/cervinho) and [@kano0222](https://github.com/kano0222) among them;
 the changelog names them.
 """
+ONE_THANKS = THANKS.replace(" and [@kano0222](https://github.com/kano0222) among them;", " among them;")
 CONTRIBUTORS_KO = """# 기여자
 
 ## 문제를 알리고, 제안하고, 시험해 주신 분들
@@ -208,17 +209,31 @@ class FilingCreditTests(CreditCase):
             self.assertNotIn("heading", self.tip(name))
             self.assertNotIn("<img", self.tip(name))
 
-    def test_a_readme_that_names_nobody_is_left_as_it_is(self):
-        """This repository's README points at the contributors list and thanks nobody by name, so a credit is the one
-        line in the list (and its reviewed digest). A thanks line the planner cannot read is still no credit at all."""
+    def test_the_documents_this_repository_ships_take_the_next_person(self):
+        """The next person is added to both, however many the README names by then."""
         shipped = (ROOT / "README.md").read_text(encoding="utf-8")
         listed = (ROOT / filer.CONTRIBUTORS).read_text(encoding="utf-8")
         show = {filer.CONTRIBUTORS: listed.encode("utf-8"), "README.md": shipped.encode("utf-8")}.get
         files = filer.credit_files(show, "User7", VERSION)
-        self.assertEqual(list(files), [filer.CONTRIBUTORS])
+        self.assertEqual(sorted(files), sorted([filer.CONTRIBUTORS, "README.md"]))
         self.assertIn("- [@User7](https://github.com/User7) reported compatibility on Antigravity 2.38.0.\n",
                       files[filer.CONTRIBUTORS].decode("utf-8"))
-        for odd in (THANKS + THANKS, "# Tool\n\nThanks to all of you among them;\n"):
+        self.assertIn(" and [@User7](https://github.com/User7) among them;", files["README.md"].decode("utf-8"))
+
+    def test_a_readme_that_names_one_person_names_two_then_three(self):
+        two = filer.credit_thanks(ONE_THANKS, "User7")
+        self.assertIn("a problem - [@cervinho](https://github.com/cervinho) and [@User7](https://github.com/User7) "
+                      "among them;\n", two)
+        self.assertIn("a problem - [@cervinho](https://github.com/cervinho), [@User7](https://github.com/User7) and "
+                      "[@User8](https://github.com/User8) among them;\n", filer.credit_thanks(two, "User8"))
+        self.assertEqual(filer.credit_thanks(ONE_THANKS, "CERVINHO"), ONE_THANKS)
+
+    def test_a_readme_that_names_nobody_is_left_as_it_is(self):
+        """Then a credit is the one line in the list. A thanks line the planner cannot read is no credit at all."""
+        show = {filer.CONTRIBUTORS: CONTRIBUTORS.encode(), "README.md": b"# Tool\n\nThanks to all of you.\n"}.get
+        self.assertEqual(list(filer.credit_files(show, "User7", VERSION)), [filer.CONTRIBUTORS])
+        for odd in (THANKS + THANKS, ONE_THANKS + THANKS, ONE_THANKS + ONE_THANKS,
+                    "# Tool\n\nThanks to all of you among them;\n"):
             show = {filer.CONTRIBUTORS: CONTRIBUTORS.encode(), "README.md": odd.encode()}.get
             self.assertEqual(filer.credit_files(show, "User7", VERSION), {})
 
@@ -316,6 +331,29 @@ class WriteStepCreditTests(CreditCase):
         dev = git(self.world.origin, "rev-parse", "refs/heads/dev")
         self.assertIn("[@User7](https://github.com/User7) 님은".encode("utf-8"),
                       self.world.show(dev, filer.CONTRIBUTORS_KO, self.world.origin))
+
+    def one_person_so_far(self):
+        self.world.on_main({"README.md": ONE_THANKS.encode("utf-8"), filer.KO_BRANCH: mapping(thanks=ONE_THANKS)}, "one")
+
+    def test_the_write_step_takes_the_second_person_in_the_readme(self):
+        self.one_person_so_far()
+        self.world.pr(7, credited())
+        self.world.plan()
+        code, said = self.world.write()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.world.show(self.world.main(), "README.md", self.world.origin).decode("utf-8"),
+                         ONE_THANKS.replace(" among them;", " and [@User7](https://github.com/User7) among them;"))
+
+    def test_the_write_step_refuses_other_words_beside_the_second_person(self):
+        self.one_person_so_far()
+        for words in (" and [@Mallory](https://github.com/Mallory) among them;",
+                      ", [@Mallory](https://github.com/Mallory) and [@User7](https://github.com/User7) among them;"):
+            with self.subTest(words=words):
+                self.tampered({"README.md": ONE_THANKS.replace(" among them;", words).encode("utf-8")},
+                              report=credited())
+                self.assertRefused("a credit is not the filer's thanks")
+                self.setUp()
+                self.one_person_so_far()
 
     def tampered(self, files, report=None):
         """A plan whose one commit is the filer's for `report` (a credited one by default) but for `files` set over it."""
