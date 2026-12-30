@@ -306,7 +306,7 @@ fn python(
     let version = row.get("version").and_then(|v| v.as_str());
     require(
         row.get("name").is_some_and(|v| v == spec.id)
-            && matches!(version, Some("0.1.0" | "0.1.1" | "0.1.2")),
+            && matches!(version, Some("0.1.0" | "0.1.1" | "0.1.2" | "0.1.3")),
         "unknown plugin.json",
     )?;
     let manifest = Manifest {

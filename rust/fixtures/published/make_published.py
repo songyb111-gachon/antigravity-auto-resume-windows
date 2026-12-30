@@ -1,4 +1,4 @@
-"""Generate published 0.1.0, 0.1.1 and 0.1.2 store and settings fixtures using each tag's own code."""
+"""Generate published 0.1.0 to 0.1.3 store and settings fixtures using each tag's own code."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +19,8 @@ from unittest import mock
 import uuid
 import zipfile
 
-TAGS = ("v0.1.0", "v0.1.1", "v0.1.2")
+TAGS = ("v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3")
+WITH_ADVANCED = TAGS[2:]  # the releases with an advanced edition: their sample is that edition
 NOW = 1767000000.0  # 2025-12-29T09:20:00Z, fixed for reproducible fixtures.
 PID = 4242
 RELAY_STARTED = NOW - 100.0
@@ -136,7 +137,7 @@ def _populate_store(store, tag: str, ids, machine, desktop_key: str, cli_key: st
     id_sub = reg(4, 10, NOW - 600.0, reset=NOW - 60.0, state="waiting_poll")
     assert store.reserve_detailed(id_sub, NOW - 5.0, limits=limits)[0]
     id_msw = None
-    if tag == "v0.1.2":
+    if tag in WITH_ADVANCED:
         id_msw = reg(33, 4, NOW - 550.0, reset=NOW - 30.0, state="waiting_poll")
         assert store.reserve_detailed(id_msw, NOW - 4.0, limits=limits)[0]
 
@@ -245,7 +246,7 @@ def _populate_store(store, tag: str, ids, machine, desktop_key: str, cli_key: st
     }
 
 def _populate_advanced(paths, tag: str, rec_ids: dict, desktop_key: str) -> dict | None:
-    if tag != "v0.1.2":
+    if tag not in WITH_ADVANCED:
         return None
     from antigravity_auto_resume_advanced.state import AdvancedState
     from antigravity_auto_resume_advanced.vocabulary import OptionKey, WordingKey
@@ -315,7 +316,7 @@ def _populate_relay_and_plugin(out_dir: Path, unpacked: Path, tag: str, relay, s
             raise RuntimeError(result)
 
     pending_ids = [publish(rec_ids["submitting"], 2).stem]
-    if tag == "v0.1.2":
+    if tag in WITH_ADVANCED:
         pending_ids.append(publish(rec_ids["submitting_model_switch"], 2, model="claude-sonnet-4-5").stem)
 
     key = rec_ids["relay_sent"]
@@ -352,7 +353,7 @@ def _populate_relay_and_plugin(out_dir: Path, unpacked: Path, tag: str, relay, s
     return {
         "status": {"fn": "antigravity.relay.relay_status", "state": r_state,
                    "identity": list(r_ident) if r_ident else None},
-        "takes": {"fn": "antigravity.relay.relay_takes" if tag == "v0.1.2" else None, "words": takes},
+        "takes": {"fn": "antigravity.relay.relay_takes" if tag in WITH_ADVANCED else None, "words": takes},
         "pending_request_ids": pending_ids, "handled_request_ids": {"sent": sent.stem, "expired": expired.stem},
         "attempt_marker": {"fn": "run_relay.Relay.handle", "interruption_id": row["interruption_id"],
                            "submitted_at": row["submitted_at"], "file": attempt.name},
@@ -378,7 +379,7 @@ def _run_worker(spec_path: Path) -> None:
         paths.ensure()
         desktop_record_key = ag_paths.record_home_key(Path(EXAMPLE_DESKTOP))
         desktop_relay_key = relay._home_key(Path(EXAMPLE_DESKTOP))
-        if tag == "v0.1.2":
+        if tag in WITH_ADVANCED:
             from antigravity_auto_resume_advanced.engine import cli_sessions
             cli_home_key = cli_sessions.home_key(Path(EXAMPLE_CLI))
             cli_key_fn = "antigravity_auto_resume_advanced.engine.cli_sessions.home_key"
@@ -397,7 +398,7 @@ def _run_worker(spec_path: Path) -> None:
             "objection_minutes": 10, "task_changed_guard": "hold", "retry_jitter": True,
             "project_keys_always": project_key,
         }
-        if tag == "v0.1.2":
+        if tag in WITH_ADVANCED:
             custom_settings.update({
                 "continuation_style": "custom", "custom_message_mode": "per_reason", "custom_message": "Continue from the last verified step.",
                 "custom_message_usage_limit": "Quota reset reached; continue where you left off.",
@@ -438,7 +439,7 @@ def _run_worker(spec_path: Path) -> None:
         store_facts["sqlite"] = _dump_sqlite(paths.state_dir / "state.sqlite", paths.state_dir / "state.sql")
 
         facts = {
-            "tag": tag, "version": tag.lstrip("v"), "edition": "advanced" if tag == "v0.1.2" else "standard", "now": NOW,
+            "tag": tag, "version": tag.lstrip("v"), "edition": "advanced" if tag in WITH_ADVANCED else "standard", "now": NOW,
             "example_paths": {"home": EXAMPLE_HOME, "desktop": EXAMPLE_DESKTOP, "cli": EXAMPLE_CLI,
                               "plugin": EXAMPLE_PLUGIN, "workspace": EXAMPLE_WORKSPACE},
             "home_keys": {
@@ -454,7 +455,7 @@ def _run_worker(spec_path: Path) -> None:
                 "once_words": {"fn": "oncewords.OnceWords.held", "value": oncewords.OnceWords.of(paths).held()},
                 "owner_markers": {"fn": "config.Paths.owns_home + owns", "home": paths.owns_home(),
                                   "config": paths.owns(paths.state_dir), "logs": paths.owns(paths.logs_dir),
-                                  "advanced": paths.owns(paths.advanced_dir) if tag == "v0.1.2" else False},
+                                  "advanced": paths.owns(paths.advanced_dir) if tag in WITH_ADVANCED else False},
             },
             "relay": relay_facts,
             "advanced": adv_facts,
@@ -516,7 +517,7 @@ def main():
                        cwd=repo, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
         with zipfile.ZipFile(archive) as zf:
             zf.extractall(src)
-        if args.tag == TAGS[-1]:
+        if args.tag in WITH_ADVANCED:
             package = "antigravity_auto_resume_advanced"
             shutil.copytree(src / "advanced/src" / package, src / "src" / package)
         _write_json(spec, dict(tag=args.tag, out=str(stage), unpacked=str(src)))

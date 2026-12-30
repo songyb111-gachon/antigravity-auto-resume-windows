@@ -1,4 +1,4 @@
-//! Consistency of the published 0.1.0, 0.1.1 and 0.1.2 fixtures with what `app-antigravity` already reads:
+//! Consistency of the published 0.1.0 to 0.1.3 fixtures with what `app-antigravity` already reads:
 //! relay documents, plugin files, home keys, and markers.
 use app_antigravity::{
     delivery::{find_markers, is_marker},
@@ -19,7 +19,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const TAGS: [&str; 3] = ["v0.1.0", "v0.1.1", "v0.1.2"];
+const TAGS: [&str; 4] = ["v0.1.0", "v0.1.1", "v0.1.2", "v0.1.3"];
+/// The releases with an advanced edition: their sample is that edition.
+const WITH_ADVANCED: [&str; 2] = ["v0.1.2", "v0.1.3"];
 const MAX_FIXTURE_BYTES: u64 = 1_000_000;
 
 fn fixture_root(tag: &str) -> PathBuf {
@@ -87,7 +89,7 @@ fn published_fixtures_have_no_wal_and_stay_under_one_megabyte() {
         ] {
             assert!(root.join(required).is_file(), "{tag} missing {required}");
         }
-        if tag == "v0.1.2" {
+        if WITH_ADVANCED.contains(&tag) {
             for required in [
                 "home-config/advanced/advanced.sql",
                 "home-config/advanced/.owned-by-antigravity-auto-resume",
@@ -163,7 +165,10 @@ fn published_markers_and_attempt_files_match_app_antigravity() {
         let records = facts["store"]["records"]["items"]
             .as_array()
             .expect("records");
-        assert_eq!(records.len(), if tag == "v0.1.2" { 36 } else { 35 });
+        assert_eq!(
+            records.len(),
+            if WITH_ADVANCED.contains(&tag) { 36 } else { 35 }
+        );
         let states: std::collections::BTreeSet<_> = records
             .iter()
             .map(|r| r["state"].as_str().unwrap())
@@ -230,9 +235,9 @@ fn published_relay_documents_parse_and_agree_with_facts() {
             Some(beat.identity),
             "{tag} heartbeat identity"
         );
-        let is_012 = tag == "v0.1.2";
-        assert_eq!(beat.takes_records, is_012, "{tag} takes_records");
-        assert_eq!(beat.takes_model, is_012, "{tag} takes_model");
+        let later = WITH_ADVANCED.contains(&tag);
+        assert_eq!(beat.takes_records, later, "{tag} takes_records");
+        assert_eq!(beat.takes_model, later, "{tag} takes_model");
 
         // Pending requests in relay/requests/
         let req_dir = root.join("relay/requests");
@@ -285,7 +290,7 @@ fn published_relay_documents_parse_and_agree_with_facts() {
             .collect();
         expected_reqs.sort();
         assert_eq!(req_ids, expected_reqs, "{tag} pending request ids");
-        assert_eq!(saw_model, is_012, "{tag} model request presence");
+        assert_eq!(saw_model, later, "{tag} model request presence");
 
         // Handled results in relay/results/ and claim markers in relay/claims/
         let handled = &facts["relay"]["handled_request_ids"];
@@ -342,7 +347,7 @@ fn published_plugin_files_parse_with_app_antigravity() {
         assert_eq!(home, facts["example_paths"]["home"].as_str().unwrap());
         assert_eq!(home, facts["relay"]["plugin_bound_home"].as_str().unwrap());
 
-        let expected = if tag == "v0.1.2" {
+        let expected = if WITH_ADVANCED.contains(&tag) {
             Edition::Advanced
         } else {
             Edition::Standard

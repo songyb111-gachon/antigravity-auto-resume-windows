@@ -8,6 +8,7 @@ a live SQLite file can create sidecars even when the reader changes no rows.
 | v0.1.0 | 35 | 6 / 6 | 2 | none in this sample |
 | v0.1.1 | 35 | 6 / 6 | 2 | none in this sample |
 | v0.1.2 | 36 | 6 / 6 | 2 | home-config/advanced/advanced.sql, user_version 10 |
+| v0.1.3 | 36 | 6 / 6 | 2 | home-config/advanced/advanced.sql, user_version 10 |
 
 ## Reproduce
 
@@ -15,7 +16,7 @@ Run from `rust` on Windows with Git tags and Python 3.13 available. Pick fresh
 output directories. The generator refuses to replace an existing directory.
 
 ```powershell
-foreach ($tag in 'v0.1.0','v0.1.1','v0.1.2') {
+foreach ($tag in 'v0.1.0','v0.1.1','v0.1.2','v0.1.3') {
     python -B fixtures/published/make_published.py --python python --tag $tag --out "target/scratch/check/$tag"
 }
 cargo test --offline -j 3 -p app-antigravity --test published
@@ -23,7 +24,7 @@ cargo test --offline -j 3 -p app-antigravity --test published
 
 Each run archives the tag's source and plugin with `git --no-optional-locks archive`.
 The worker imports from that archive in a temporary home under `target/scratch`.
-Only the last sample puts the advanced package beside the standard package, as
+Only the samples from v0.1.2 on put the advanced package beside the standard package, as
 edition detection requires. Time, UUIDs, token generation and relay PID are fixed.
 The worker opens no conversations and runs no setup, watcher, plugin update or CLI.
 

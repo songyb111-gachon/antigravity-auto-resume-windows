@@ -203,7 +203,11 @@ fn watcher_sends_once_through_only_the_newest_relay() {
     let beat: serde_json::Value =
         serde_json::from_slice(&fs::read(tree.root().join("relay/heartbeat.json")).unwrap())
             .unwrap();
-    assert_eq!(beat["version"], "0.1.2");
+    let plugin: serde_json::Value = serde_json::from_slice(
+        &fs::read(support::repo().join("antigravity-plugin/plugin.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(beat["version"], plugin["version"]);
     assert_eq!(tree.send(TEXT, ""), "sent");
     assert_eq!(tree.send(TEXT, ""), "unanswered");
     let expected = format!("agentapi\0send-message\0--as-user\0{ID}\0{TEXT}\0");

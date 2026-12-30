@@ -73,9 +73,9 @@ fn junction(link: &Path, to: &Path) {
 }
 
 #[test]
-fn relay_seen_reads_and_reproduces_all_three_published_fixtures_byte_for_byte() {
+fn relay_seen_reads_and_reproduces_all_published_fixtures_byte_for_byte() {
     let s = Scratch::new("seen-pub");
-    for version in ["0.1.0", "0.1.1", "0.1.2"] {
+    for version in ["0.1.0", "0.1.1", "0.1.2", "0.1.3"] {
         let fixture = repo().join(format!(
             "rust/fixtures/published/v{version}/home-config/relay-seen.json"
         ));
