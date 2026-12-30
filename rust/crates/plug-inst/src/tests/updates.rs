@@ -289,11 +289,11 @@ fn a_live_plugin_is_no_failure_and_is_tidied_later() {
         })
         .unwrap();
     assert_eq!(out.archive.as_ref(), Some(&active));
-    assert_eq!(out.kept, [active.clone()]);
+    assert_eq!(out.kept, std::slice::from_ref(&active));
     let live = tree(&s.target());
     // Still held at the next start: nothing else is to be done, so that is no failure either.
     let again = s.apply(install(&new), None).unwrap();
-    assert_eq!(again.kept, [active.clone()]);
+    assert_eq!(again.kept, std::slice::from_ref(&active));
     // Another change needs the place.
     let newer = payload(s.product, "3.0.0");
     assert_eq!(
@@ -364,7 +364,7 @@ fn a_journal_that_cannot_be_read_is_set_aside() {
     fs::write(s.state.join("active/plan.json"), b"{").unwrap();
     let out = s.apply(install(&new), None).unwrap();
     let aside = out.recovered.unwrap();
-    assert_eq!(out.kept, [aside.clone()]);
+    assert_eq!(out.kept, std::slice::from_ref(&aside));
     assert!(aside.join("previous/plugin.json").exists());
 }
 
@@ -481,12 +481,12 @@ fn a_kept_copy_with_a_persons_file_stays_and_is_named() {
     let out = s.apply(install(&new), None).unwrap();
     let person = out.recovered.unwrap();
     assert_eq!(fs::read(person.join("next/bin/readme")).unwrap(), b"mine");
-    assert_eq!(out.kept, [person.clone()]);
+    assert_eq!(out.kept, std::slice::from_ref(&person));
     for _ in 0..4 {
         s.apply(Action::Uninstall, None).unwrap();
         cut(&s, install(&new), "armed");
         let out = s.apply(install(&new), None).unwrap();
-        assert_eq!(out.kept, [person.clone()]);
+        assert_eq!(out.kept, std::slice::from_ref(&person));
     }
     assert_eq!(fs::read(person.join("next/bin/readme")).unwrap(), b"mine");
     assert_eq!(copies(&s, "reverted-").len(), 3);
