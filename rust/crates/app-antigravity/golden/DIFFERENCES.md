@@ -74,6 +74,8 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - `wrapup::switch` goes through `switching::decide`: it too needs `credits_safe == Some(true)`, and the room asked for even in an idle window.
 - A bucket that gives an amount instead of a share never shows that the window of a wrap-up was renewed, since an amount does not say how much of the window is used.
 - `switching::decide` and `switching::recheck` require `credits_safe == Some(true)` (deferring with `ai_credits_not_safe` before listing or returning `false` on any doubt) so paid use is never switched on. Python's `poolswitch.py` has no credit check of its own and relies on `usage.ai_credits_spend_prevented` on Desktop and `CliBackend.credits_safe` / `_quota_now` / `_settings` on `agy`.
+- `plan::newest` and `plan::has_progress` (for `keep_going`, against v0.6.26, since no Python here reads a plan): the plan is the input of the newest `update_steps` call, and a call that was cut off or is of another shape is unreadable. Only an answer with words is known to be progress. Which steps stand for a command, a changed file and an MCP call was not recorded, so a turn of such steps without an answer is unknown, where v0.6.26 says yes.
+- `parent::of` (for `subagent_parent`, against v0.6.26): a parent is told only where the list is whole and every child of it is known to be at rest. A child that the app may take up again (`killed`, cut off) leaves that unknown.
 
 ## Plugin folder and relay memory (rows 13, 15, 16)
 

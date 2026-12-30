@@ -110,7 +110,6 @@ fn an_input_of_another_shape_is_unreadable() {
         r#"{"a":[{"status":"done"},"x"]}"#,
         // Two lists, side by side and one in the other.
         r#"{"a":[{"status":"done"}],"b":[{"status":"pending"}]}"#,
-        r#"{"a":[{"status":"done"}],"b":[]}"#,
         r#"{"a":[{"status":"done","b":[{"status":"pending"}]}]}"#,
         // A half-readable list or a lone status beside the list.
         r#"{"a":[{"status":"done"}],"b":[{"status":"pending"},{}]}"#,
@@ -120,6 +119,12 @@ fn an_input_of_another_shape_is_unreadable() {
     }
     let without = step(1, 132, field(5, &field(4, &field(2, b"update_steps"))));
     assert_eq!(newest([without]), Plan::Unreadable);
+}
+
+#[test]
+fn an_empty_list_beside_the_plan_says_nothing() {
+    let input = r#"{"other": [], "list": [{"status": "done", "more": []}]}"#;
+    assert_eq!(of_input(input), Plan::Steps(vec![Done]));
 }
 
 #[test]
@@ -191,10 +196,13 @@ fn what_is_not_known_to_be_progress_is_unknown() {
     for odd in [cut, gone, step(4, 15, vec![0x2a, 9, 1])] {
         assert_eq!(has_progress([odd, user(3)]), None);
     }
-    // A type nobody recorded, even beside an answer.
+    // A type nobody recorded. An answer beside it is progress all the same.
+    let other = || step(4, 77, vec![]);
+    assert_eq!(has_progress([other(), user(3)]), None);
+    assert_eq!(has_progress([answer(5, ""), other(), user(3)]), None);
     assert_eq!(
-        has_progress([answer(5, "ok"), step(4, 77, vec![]), user(3)]),
-        None
+        has_progress([answer(5, "ok"), other(), user(3)]),
+        Some(true)
     );
     assert_eq!(has_progress([answer(5, "ok")]), None);
 }

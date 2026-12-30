@@ -131,22 +131,23 @@ fn statuses(input: &[u8]) -> Option<Vec<Status>> {
     let mut lists = Vec::new();
     let mut words = 0;
     walk(&input, &mut lists, &mut words);
+    // v0.6.26 cannot read a plan without steps either.
     let [list] = lists.as_slice() else {
         return None;
     };
-    // v0.6.26 cannot read a plan without steps either.
-    if list.is_empty() || list.len() != words {
+    if list.len() != words {
         return None;
     }
     list.iter()
         .map(|item| Status::read(item["status"].as_str()?))
         .collect()
 }
-/// Collect every list whose items all are objects with a text `status`, and count every `status` there is.
+/// Collect every list whose items all are objects with a text `status`, and count every `status` there is. A list without
+/// items says nothing of any plan.
 fn walk<'a>(value: &'a Value, lists: &mut Vec<&'a [Value]>, words: &mut usize) {
     match value {
         Value::Array(all) => {
-            if all.iter().all(|item| item["status"].is_string()) {
+            if !all.is_empty() && all.iter().all(|item| item["status"].is_string()) {
                 lists.push(all);
             }
             all.iter().for_each(|item| walk(item, lists, words));
@@ -163,8 +164,8 @@ fn walk<'a>(value: &'a Value, lists: &mut Vec<&'a [Value]>, words: &mut usize) {
 /// (`PROGRESS_ITEM_TYPES`: an answer, a command, a changed file, an MCP call). `None` where that is not known, and for
 /// steps without a message.
 ///
-/// Commands, file changes and MCP calls are all generic steps here, and which tool names stand for them was not recorded.
-/// Such a step therefore never says yes. It takes nothing from an answer beside it either.
+/// Which steps stand for commands, file changes and MCP calls was not recorded. One that nobody knows therefore never says
+/// yes, and a turn of such steps alone is not known. It takes nothing from an answer beside it: one of the four is enough.
 pub fn has_progress<P: AsRef<[u8]>>(steps: impl IntoIterator<Item = Recorded<P>>) -> Option<bool> {
     let mut above = None;
     let (mut answered, mut unsure) = (false, false);
@@ -194,7 +195,7 @@ pub fn has_progress<P: AsRef<[u8]>>(steps: impl IntoIterator<Item = Recorded<P>>
             }
             // ERROR_MESSAGE, CHECKPOINT and SYSTEM_MESSAGE are not the model's work.
             17 | 23 | 101 => {}
-            _ => return None,
+            _ => unsure = true,
         }
     }
     None
