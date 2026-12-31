@@ -10,6 +10,8 @@ mod scenes;
 #[path = "../../../../base/src/rust/crates/car-watcher/src/join/store.rs"]
 #[allow(dead_code)]
 mod store;
+mod state;
 mod tick;
+mod upgrade;
 #[path = "../../../antigravity-io/tests/world/mod.rs"]
 mod world;

@@ -270,7 +270,7 @@ impl LocalClock for Noon {
         Ok(EVENING)
     }
 }
-struct Paths;
+pub struct Paths;
 impl Os for Paths {
     fn is_symlink(&self, _: &Path) -> bool {
         false
