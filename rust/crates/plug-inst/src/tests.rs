@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+mod beside;
 mod crashes;
 mod updates;
 
@@ -403,6 +404,9 @@ fn linked_parent(junction: bool) {
         std::os::windows::fs::symlink_dir(&s.parent, &link).unwrap();
     }
     let before = tree(&s.parent);
+    fs::write(s.parent.join("plain.exe"), b"file").unwrap();
+    assert!(pin_program(&link.join("plain.exe")).is_err());
+    fs::remove_file(s.parent.join("plain.exe")).unwrap();
     let original = std::mem::replace(&mut s.parent, link.clone());
     let f = payload(s.product, V2);
     assert!(s.apply(force(&f), None).is_err());

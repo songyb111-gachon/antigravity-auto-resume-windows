@@ -1,10 +1,11 @@
-//! The two programs Antigravity starts in the plugin folder.
+//! The three programs Antigravity starts in the plugin folder.
 #![deny(unsafe_code)]
 
 mod agentapi;
 mod conversation;
 mod desktop;
 mod enabled;
+pub mod holders;
 pub mod payload;
 mod published;
 pub mod remove;

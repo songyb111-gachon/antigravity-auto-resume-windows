@@ -2,6 +2,7 @@
 //! The caller supplies the complete, rendered and trusted release and any consent.
 //! Keep the same private state directory across versions. No app is launched.
 mod disk;
+pub use disk::inventory;
 mod package;
 mod settings;
 mod transaction;
@@ -15,6 +16,22 @@ use std::{
     path::{Path, PathBuf},
 };
 pub use windows::creation_time;
+
+/// Keep every directory and the one plain executable in place through CreateProcess.
+pub fn pin_program(path: &Path) -> Result<Vec<File>> {
+    use std::os::windows::fs::OpenOptionsExt;
+    disk::absolute(path)?;
+    windows::local_drive(path)?;
+    let mut held = disk::pin(path.parent().ok_or_else(|| bad("missing parent"))?)?;
+    let file = File::options()
+        .read(true)
+        .share_mode(1)
+        .custom_flags(0x00200000)
+        .open(path)?;
+    disk::ordinary(&file)?;
+    held.push(file);
+    Ok(held)
+}
 
 /// Remove `target` only when it is an empty plain directory and none of `parents` or `target`
 /// is a reparse point. Returns `Ok(true)` if removed, `Ok(false)` if any path was missing.
@@ -75,11 +92,11 @@ impl Product {
                 setting: None,
                 required: &[
                     "hooks.json",
-                    "scripts/on_stop.py",
+                    "scripts/on_stop.exe",
                     "sidecars/relay/sidecar.json",
-                    "sidecars/relay/run_relay.py",
+                    "sidecars/relay/relay.exe",
                     "mcp_config.json",
-                    "mcp/run_mcp.py",
+                    "mcp/run_mcp.exe",
                     "skills/antigravity-auto-resume/SKILL.md",
                 ],
                 helper: "antigravity-auto-resume.exe",
@@ -135,7 +152,7 @@ pub struct Site {
     pub product: Product,
     /// Antigravity config\plugins, Claude product app, or local Codex marketplace parent.
     pub parent: PathBuf,
-    /// Dedicated same-volume directory outside the published folder.
+    /// Dedicated private directory. Antigravity can publish across drives.
     pub state: PathBuf,
     /// Explicit user settings.json for Claude only.
     pub settings: Option<PathBuf>,

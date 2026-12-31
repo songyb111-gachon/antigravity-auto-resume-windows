@@ -1,0 +1,262 @@
+//! Read-only preflight for setup. An incomplete observation cannot clear the way.
+use host_proc::{Id, Snapshot, rm};
+use std::{
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Antigravity,
+    Ours,
+    Other,
+}
+
+impl Kind {
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Antigravity => "antigravity",
+            Self::Ours => "ours",
+            Self::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Holder {
+    pub id: Id,
+    pub program: PathBuf,
+    pub kind: Kind,
+}
+
+fn key(p: &Path) -> PathBuf {
+    PathBuf::from(p.as_os_str().to_string_lossy().to_uppercase())
+}
+
+fn legacy(args: &[String]) -> bool {
+    let mut words = args.iter().skip(1);
+    let mut take = |value: &str| words.next().is_some_and(|w| w.eq_ignore_ascii_case(value));
+    take("-I")
+        && take("-B")
+        && match words.next() {
+            Some(script) if script.eq_ignore_ascii_case("run_relay.py") => true,
+            Some(flag) if flag.eq_ignore_ascii_case("-X") => {
+                words
+                    .next()
+                    .is_some_and(|w| w.eq_ignore_ascii_case("disable-remote-debug"))
+                    && words.next().is_some_and(|w| {
+                        w.to_ascii_lowercase().ends_with(r"\mcp\run_mcp.py")
+                            && w.len() > r"\mcp\run_mcp.py".len()
+                    })
+            }
+            _ => false,
+        }
+}
+
+struct Candidate {
+    id: Id,
+    program: PathBuf,
+    parent: Option<Id>,
+    args: Vec<String>,
+    held: bool,
+}
+
+fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
+    let (home, plugin) = (key(home), key(plugin));
+    let starter = plugin.join(r"MCP\RUN_MCP.EXE");
+    let native = [
+        starter.clone(),
+        plugin.join(r"SIDECARS\RELAY\RELAY.EXE"),
+        plugin.join(r"SCRIPTS\ON_STOP.EXE"),
+    ];
+    let mut spared = HashSet::new();
+    let mut launchers = HashSet::new();
+    let mut children = HashMap::<Id, Vec<Id>>::new();
+    for row in &rows {
+        let image = key(&row.program);
+        if image == starter {
+            launchers.insert(row.id);
+        }
+        if let Some(parent) = row.parent {
+            children.entry(parent).or_default().push(row.id);
+        }
+        let name = image.file_name().and_then(|p| p.to_str());
+        if (name == Some("ANTIGRAVITY-AUTO-RESUME-MCP.EXE") && image.starts_with(&home))
+            || (matches!(name, Some("PYTHON.EXE" | "PYTHONW.EXE"))
+                && (image.starts_with(home.join("RUNTIME"))
+                    || image.starts_with(home.join("RUNTIMES")))
+                && row
+                    .args
+                    .iter()
+                    .any(|w| w.to_ascii_lowercase().contains("watcher-launcher.py")))
+        {
+            spared.insert(row.id);
+        }
+    }
+    // Setup manages the old watcher and tool launcher trees separately.
+    let mut todo: Vec<_> = spared.iter().copied().collect();
+    while let Some(parent) = todo.pop() {
+        for child in children.get(&parent).into_iter().flatten() {
+            if spared.insert(*child) {
+                todo.push(*child);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for row in rows {
+        let image = key(&row.program);
+        let core = image == home.join(r"APP\BIN\ANTIGRAVITY-AUTO-RESUME.EXE")
+            && row.parent.is_some_and(|id| launchers.contains(&id))
+            && matches!(row.args.as_slice(), [_, cmd, flag, dir]
+                if cmd == "mcp" && flag == "--home" && key(Path::new(dir)) == home);
+        let kind = if native.contains(&image)
+            || core
+            || (image == home.join(r"RUNTIME\PYTHONW.EXE") && legacy(&row.args))
+        {
+            Kind::Antigravity
+        } else if image.starts_with(&home) {
+            if !row.held && (spared.contains(&row.id) || row.id.pid == std::process::id()) {
+                continue;
+            }
+            Kind::Ours
+        } else if row.held || image.starts_with(&plugin) {
+            Kind::Other
+        } else {
+            continue;
+        };
+        found.push(Holder {
+            id: row.id,
+            program: row.program,
+            kind,
+        });
+    }
+    found.sort_by_key(|v| v.id.pid);
+    found
+}
+
+/// Supply the resolved installation and the final plugin directory. None means
+/// setup must wait for a complete inventory. No command line leaves this call.
+pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
+    let files = plug_inst::inventory(plugin, 4096).ok()?;
+    let programs = plug_inst::inventory(home, 65536).ok()?;
+    let names = files
+        .iter()
+        .chain(
+            programs
+                .iter()
+                .filter(|p| p.extension().is_some_and(|s| s.eq_ignore_ascii_case("exe"))),
+        )
+        .filter_map(|p| Some(p.file_name()?.to_str()?.to_uppercase()))
+        .collect();
+    let paths: Vec<_> = files.iter().map(PathBuf::as_path).collect();
+    let held: HashSet<_> = rm::holders(&paths)?
+        .into_iter()
+        .map(|(pid, created)| Id { pid, created })
+        .collect();
+    let (snapshot, candidates) = Snapshot::matching(&names)?;
+    let mut ids: HashSet<_> = candidates.into_iter().collect();
+    ids.extend(&held);
+    let mut rows = Vec::new();
+    for &id in &ids {
+        let program = snapshot.image(id)?;
+        let image = key(&program);
+
+        let args = if image.starts_with(key(home)) {
+            snapshot.details(id)?.arguments
+        } else {
+            Vec::new()
+        };
+        // Follow intervening programs outside the installation too. Each
+        // link must predate its child in the same Windows session.
+        let mut parent = snapshot.parent(id);
+        while let Some(p) = parent {
+            if ids.contains(&p) {
+                break;
+            }
+            parent = snapshot.parent(p);
+        }
+        rows.push(Candidate {
+            id,
+            program,
+            args,
+            parent: if image == key(&home.join(r"app\bin\antigravity-auto-resume.exe")) {
+                snapshot.parent(id)
+            } else {
+                parent
+            },
+            held: held.contains(&id),
+        });
+    }
+    Some(classify(home, plugin, rows))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_and_legacy_installation_holders() {
+        let home = Path::new(r"D:\Example");
+        let plugin = Path::new(r"D:\plugins\antigravity-auto-resume");
+        let id = |pid| Id {
+            pid,
+            created: u64::from(pid),
+        };
+        let row = |pid, path: PathBuf, words: &str, parent| Candidate {
+            id: id(pid),
+            program: path,
+            parent: Some(id(parent)),
+            args: words.split_whitespace().map(String::from).collect(),
+            held: false,
+        };
+        let python = home.join(r"runtime\pythonw.exe");
+        let core = home.join(r"app\bin\antigravity-auto-resume.exe");
+        let mut foreign = row(10, PathBuf::from(r"D:\Example2\test.exe"), "", 0);
+        foreign.held = true;
+        let found = classify(
+            home,
+            plugin,
+            vec![
+                row(1, plugin.join(r"mcp\run_mcp.exe"), "", 0),
+                row(2, core.clone(), r"core mcp --home D:\Example", 1),
+                row(3, core, r"core mcp --home D:\Example", 0),
+                row(4, python.clone(), "py -I -B run_relay.py", 0),
+                row(
+                    5,
+                    python.clone(),
+                    r"py -I -B -X disable-remote-debug D:\test\mcp\run_mcp.py",
+                    0,
+                ),
+                row(6, python.clone(), "py -I -B run_relay.py.txt", 0),
+                row(7, python.clone(), "py watcher-launcher.py", 0),
+                row(8, python.clone(), "py", 7),
+                row(9, PathBuf::from(r"D:\Example2\test.exe"), "", 0),
+                foreign,
+                row(11, plugin.join(r"scripts\on_stop.exe"), "", 0),
+                row(12, plugin.join(r"sidecars\relay\relay.exe"), "", 0),
+                row(13, plugin.join("mine.exe"), "", 0),
+            ],
+        );
+        let labels: Vec<_> = found.iter().map(|r| (r.id.pid, r.kind.word())).collect();
+        assert_eq!(
+            labels,
+            [
+                (1, "antigravity"),
+                (2, "antigravity"),
+                (3, "ours"),
+                (4, "antigravity"),
+                (5, "antigravity"),
+                (6, "ours"),
+                (10, "other"),
+                (11, "antigravity"),
+                (12, "antigravity"),
+                (13, "other")
+            ]
+        );
+    }
+
+    #[test]
+    fn an_incomplete_inventory_is_unknown() {
+        assert!(holders(Path::new("relative"), Path::new("relative")).is_none());
+    }
+}

@@ -118,7 +118,7 @@ fn unicode<'a>(data: &'a [u8], header: &[u8]) -> Option<&'a [u8]> {
     data.get(start..)?.get(..size)
 }
 
-pub fn rows() -> Option<Vec<Row>> {
+pub fn rows(mut observe: impl FnMut(Id, &[u8])) -> Option<Vec<Row>> {
     let mut size = 1024 * 1024;
     for _ in 0..5 {
         let mut words = vec![0u64; size as usize / 8];
@@ -150,6 +150,7 @@ pub fn rows() -> Option<Vec<Row>> {
             let session = u32::from_le_bytes(field(rest, 100)?);
             let created = u64::from_le_bytes(field(rest, 32)?);
             let name = unicode(data, rest.get(56..)?)?;
+            observe(Id { pid, created }, name);
             let desktop = name.len() == 30
                 && name.as_chunks::<2>().0.iter().zip(b"Antigravity.exe").all(
                     |(pair, expected)| {

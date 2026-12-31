@@ -99,12 +99,43 @@ pub fn exists(path: &Path) -> Result<bool> {
     }
 }
 
-fn ordinary(file: &File) -> Result<()> {
+pub(crate) fn ordinary(file: &File) -> Result<()> {
     require(
         file.metadata()?.file_attributes() & 0x410 == 0,
         "unsafe file",
     )?;
     windows::single(file)
+}
+
+/// A bounded list of plain paths for Restart Manager, without reading any content.
+pub fn inventory(root: &Path, limit: usize) -> Result<Vec<PathBuf>> {
+    fn visit(dir: &Path, depth: usize, left: &mut usize, paths: &mut Vec<PathBuf>) -> Result<()> {
+        require(depth <= 48, "inventory too deep")?;
+        let _pin = directory(dir)?;
+        for entry in fs::read_dir(dir)? {
+            *left = left.checked_sub(1).ok_or_else(|| bad("inventory limit"))?;
+            let entry = entry?;
+            let path = entry.path();
+            text(&path)?;
+            require(exists(&path)?, "entry vanished")?;
+            if entry.file_type()?.is_dir() {
+                visit(&path, depth.saturating_add(1), left, paths)?;
+            } else {
+                paths.push(path);
+            }
+        }
+        Ok(())
+    }
+    absolute(root)?;
+    windows::local_drive(root)?;
+    let _pins = match pin(root) {
+        Ok(held) => held,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut files = Vec::new();
+    visit(root, 0, &mut limit.min(65536), &mut files)?;
+    Ok(files)
 }
 
 pub fn lock(path: &Path) -> Result<File> {

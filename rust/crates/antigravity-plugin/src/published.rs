@@ -15,7 +15,9 @@ pub(crate) struct Release {
     advanced: Option<&'static str>,
 }
 
-/// A release adds its row here when it is published.
+/// Only unmarked Python releases need rows. For native builds plug-inst
+/// records the hashes of the actual binaries and rendered documents in
+/// .resume-files.json and binds the whole index to the target and owner.
 pub(crate) const RELEASES: [Release; 7] = [
     // 0.1.0-alpha
     Release {

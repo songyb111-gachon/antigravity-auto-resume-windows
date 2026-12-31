@@ -15,6 +15,7 @@ pub const PLUGIN_NAME: &str = "antigravity-auto-resume";
 pub const PLUGIN_SKILL: &str = "skills/antigravity-auto-resume/SKILL.md";
 pub const ADVANCED_PLUGIN_SKILL: &str = "skills/antigravity-auto-resume-advanced/SKILL.md";
 const RELAY: &str = "sidecars/relay/relay.exe";
+const MCP: &str = "mcp/run_mcp.exe";
 const STOP: &str = "scripts/on_stop.exe";
 /// The tools' server in the template.
 const SERVER: &str = "resume";
@@ -158,17 +159,23 @@ fn documents(
     let mut servers: Value = serde_json::from_slice(template!("mcp_config.json")).ok()?;
     let all = servers.get_mut("mcpServers")?.as_object_mut()?;
     let mut server = all.remove(SERVER)?;
-    *server.get_mut("command")? = python.into();
-    *server.get_mut("cwd")? = product.clone().into();
-    for word in server.get_mut("args")?.as_array_mut()? {
-        *word = match word.as_str()? {
-            "@APP_SRC@" => source.clone(),
-            "@RUN_MCP@" => mcp.clone(),
-            "@PRODUCT_HOME@" => product.clone(),
-            _ => continue,
+    if native {
+        *server.get_mut("command")? = path(&target.join(MCP))?.into();
+        *server.get_mut("args")? = vec![product.clone()].into();
+    } else {
+        *server.get_mut("command")? = python.into();
+
+        for word in server.get_mut("args")?.as_array_mut()? {
+            *word = match word.as_str()? {
+                "@APP_SRC@" => source.clone(),
+                "@RUN_MCP@" => mcp.clone(),
+                "@PRODUCT_HOME@" => product.clone(),
+                _ => continue,
+            }
+            .into();
         }
-        .into();
     }
+    *server.get_mut("cwd")? = product.into();
     all.insert(name.to_owned(), server);
     files.insert("mcp_config.json".into(), document(servers)?);
     Some(files)
@@ -177,8 +184,7 @@ fn documents(
 fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<Payload> {
     let mut files = documents(home, target, edition, native, Some(SERVER))?;
     files.insert("plugin.json".into(), manifest(edition)?);
-    // The installer requires these two original script names even when
-    // both commands point at executables. Nothing dispatches to them.
+    // Python setup checks its templates, and only the manifest at the destination.
     let rest: [(&str, &[u8]); 4] = [
         ("scripts/on_stop.py", template!("scripts/on_stop.py")),
         (
@@ -192,7 +198,9 @@ fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<
         ),
     ];
     for (name, bytes) in rest {
-        files.insert(name.into(), bytes.to_vec());
+        if !native || !name.ends_with(".py") {
+            files.insert(name.into(), bytes.to_vec());
+        }
     }
     if edition == Edition::Advanced {
         files.insert(
@@ -211,13 +219,15 @@ pub fn payload(
     edition: Edition,
     relay: &[u8],
     stop: &[u8],
+    mcp: &[u8],
 ) -> Option<Payload> {
-    if relay.is_empty() || stop.is_empty() {
+    if relay.is_empty() || stop.is_empty() || mcp.is_empty() {
         return None;
     }
     let mut files = render(home, target, edition, true)?;
     files.insert(RELAY.into(), relay.to_vec());
     files.insert(STOP.into(), stop.to_vec());
+    files.insert(MCP.into(), mcp.to_vec());
     Some(files)
 }
 

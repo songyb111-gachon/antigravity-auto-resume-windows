@@ -8,6 +8,35 @@ use windows_sys::Win32::{
     System::Threading::*,
 };
 
+pub fn random_id() -> Result<String> {
+    use windows_sys::Win32::Security::Cryptography::{
+        BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom,
+    };
+    let mut bytes = [0u8; 32];
+    // Windows supplies the RNG. The buffer has the requested 32 bytes.
+    let status = unsafe {
+        BCryptGenRandom(
+            std::ptr::null_mut(),
+            bytes.as_mut_ptr(),
+            32,
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+        )
+    };
+    require(status == 0, "random work name unavailable")?;
+    digest(&bytes)
+}
+
+pub fn local_drive(path: &Path) -> Result<()> {
+    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+    let root = text(path)?.get(..3).ok_or_else(|| bad("drive root"))?;
+    let wide: Vec<_> = root.encode_utf16().chain([0]).collect();
+    // The validated drive root is terminated and lives for this call.
+    require(
+        matches!(unsafe { GetDriveTypeW(wide.as_ptr()) }, 2 | 3 | 6),
+        "not a local drive",
+    )
+}
+
 pub fn digest(data: &[u8]) -> Result<String> {
     let mut hash = [0_u8; 32];
     let mut size = 32;
