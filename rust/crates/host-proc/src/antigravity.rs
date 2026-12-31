@@ -101,3 +101,39 @@ pub fn discover_held(snapshot: &Snapshot, trust: &Trust, local_appdata: &Path) -
         _ => Choice::missing(Installation::Unknown),
     }
 }
+
+/// Activity counts processes by image name (source.py:153-158). This is
+/// never evidence of a trusted installation or a reason to send.
+pub fn desktop_starts(snapshot: &Snapshot) -> Vec<Option<u64>> {
+    snapshot
+        .0
+        .values()
+        .filter(|row| row.desktop)
+        .map(|row| (row.id.created != 0).then_some(row.id.created))
+        .collect()
+}
+
+#[cfg(test)]
+mod activity {
+    use super::*;
+    use crate::{Id, Row};
+
+    #[test]
+    fn keep_an_unknown_start_and_exclude_other_images() {
+        let row = |pid, created, desktop| {
+            (
+                pid,
+                Row {
+                    id: Id { pid, created },
+                    parent: 0,
+                    session: 1,
+                    desktop,
+                },
+            )
+        };
+        let snapshot = Snapshot([row(1, 12, true), row(2, 0, true), row(3, 18, false)].into());
+        let mut starts = desktop_starts(&snapshot);
+        starts.sort();
+        assert_eq!(starts, [None, Some(12)]);
+    }
+}

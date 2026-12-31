@@ -1,20 +1,18 @@
-//! The boundary between the shared core and one application (contract steps B1 and B2).
+//! The application boundary is shared with the engine.
 //!
-//!
-//! An application part says what it saw. It never says that something may be sent: nothing here stands for a permission,
-//! and an answer it cannot give is [`error::Answer::Unknown`], which no method turns into a value.
-//!
-//! * [`ids`] - the validated names: which conversation, which event, which quota.
-//! * [`error`] - an answer, a failed read, and a list that knows whether it is whole.
-//! * [`evidence`] - what a part reports: a failure, a second look, what came after, usage, pending messages.
-//! * [`traits`] - the five traits an application implements, and [`traits::Application`].
-//! * [`spec`] - the eight tables a product is built with, and the check that they agree.
-//! * [`kit`] - test support: the checks every application part is run through.
-
-pub mod error;
-pub mod evidence;
-pub mod ids;
-pub mod kit;
-pub mod model;
-pub mod spec;
-pub mod traits;
+//! ```compile_fail
+//! use app_contract::error::{Answer, Reason};
+//! // Two accounts nobody could read are not the same account.
+//! let (a, b): (Answer<u8>, Answer<u8>) = (Answer::Unknown(Reason::new("unread")), Answer::Unknown(Reason::new("unread")));
+//! assert!(a == b);
+//! ```
+//! ```compile_fail
+//! use app_contract::error::{Answer, Reason};
+//! let left: bool = Answer::<bool>::Unknown(Reason::new("unread")).unwrap_or(true);
+//! ```
+//! ```compile_fail
+//! use app_contract::ids::{EventId, ProductId, TurnId};
+//! fn failed(_: &EventId) {}
+//! failed(&TurnId::read(ProductId::Codex, "00000000-0000-4000-8000-000000000001").unwrap());
+//! ```
+pub use car_machine::app::{error, evidence, ids, kit, model, spec, traits};

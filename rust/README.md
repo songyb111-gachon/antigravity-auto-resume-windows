@@ -4,7 +4,8 @@ Antigravity Auto Resume moves from Python to Rust here. The program people run i
 
 | Crate | What it does |
 |---|---|
-| `app-contract` | The boundary between the shared core and one application: typed facts, answers and tables. Shared by every Auto Resume app and taken unchanged (`BASE.json`). |
+| `aar-product` | Standard desktop parts for the shared engine. See [product notes](product/README.md) for the relay measurements still needed. |
+| `app-contract` | The boundary between the shared core and one application: typed facts, answers and tables. Re-exported from `car_machine::app` in `base`. |
 | `app-antigravity` | What there is to know about Antigravity, as pure functions: stops, quota pools, the proof that a message arrived, the relay's rules, the conversations of `agy`. It opens no file. |
 | `antigravity-io` | The files: conversations read, the relay's requests written and answered, the usage reading. |
 | `antigravity-cli` | The `agy` command: found, asked for the usage left, one conversation continued once. |
@@ -30,4 +31,16 @@ The single JSON document contains counts and fixed words. `counts.running` and `
 
 The Python reference is `crates/antigravity-look/golden/look_python.py` with the same arguments and both source trees on PYTHONPATH. Run `cargo test --offline -j 3 -p antigravity-look` for comparisons excluding `took` (milliseconds). Only the live WAL case allows shared-memory reader marks to change.
 
-Tests, from this folder: `cargo test --offline`, and the long ones with `-- --ignored`. No test opens a real installation or a real conversation: they build their own files under `target/scratch`.
+Build from this folder with the same product selected for the libraries and build scripts. Do not pass `--target`.
+
+```powershell
+$env:CAR_PRODUCT_NAMES = (Resolve-Path product/names.rs).Path
+$env:RUSTFLAGS = '-C target-feature=+crt-static -C link-arg=/Brepro -C link-arg=/PDBALTPATH:%_PDB% --cfg car_product_file'
+$env:CARGO_NET_OFFLINE = 'true'
+$env:CARGO_INCREMENTAL = '0'
+$env:CARGO_PROFILE_DEV_DEBUG = '0'
+$env:CARGO_TARGET_DIR = Join-Path (Get-Location) 'target'
+cargo test --workspace -j 3
+```
+
+The host signature test requires a Windows-signed explorer.exe test fixture in `HOST_SIGNED_TEST_EXE`. No test opens a real installation or a real conversation: they build their own files under `target/scratch`.

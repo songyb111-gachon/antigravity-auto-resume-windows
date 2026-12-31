@@ -1,0 +1,25 @@
+[package]
+name = "aar-product"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+antigravity-cli = { path = "../antigravity-cli" }
+host-proc = { path = "../host-proc" }
+antigravity-io.workspace = true
+app-antigravity.workspace = true
+app-contract.workspace = true
+product-names.workspace = true
+car-appjoin.workspace = true
+car-brand.workspace = true
+
+[dev-dependencies]
+car-machine.workspace = true
+car-engine.workspace = true
+car-policy.workspace = true
+car-scheduler.workspace = true
+car-store.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
