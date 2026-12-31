@@ -104,6 +104,7 @@ fn an_input_of_another_shape_is_unreadable() {
         // An unknown word, and one in other letters.
         r#"{"a":[{"status":"done"},{"status":"skipped"}]}"#,
         r#"{"a":[{"status":"Done"}]}"#,
+        r#"{"a":[{"status":"pending","status":"done"}]}"#,
         // One item without a status, or with one that is no text.
         r#"{"a":[{"status":"done"},{"x":1}]}"#,
         r#"{"a":[{"status":"done"},{"status":3}]}"#,

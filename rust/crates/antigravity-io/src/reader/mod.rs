@@ -133,7 +133,9 @@ impl<'a> Desktop<'a> {
             Err(Fault::NotFound) => transcript::is_unchanged(&self.home, id, Some(text)),
             // They may hold a stop on another model than the last answer's.
             Err(_) => false,
-            Ok(_) => picture.settled,
+            Ok(steps) => {
+                picture.settled && !steps.as_ref().is_some_and(|steps| steps.ends_unreadable())
+            }
         };
         if !same || !text.parsed.complete {
             return None;

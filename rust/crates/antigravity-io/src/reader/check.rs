@@ -76,6 +76,9 @@ impl Desktop<'_> {
             pool: match (steps, stop::standing(id, &picture, observed_at)) {
                 // They may hold a stop on another model than the last answer's.
                 (Err(fault), _) => unsaid(*fault),
+                (Ok(Some(steps)), _) if steps.ends_unreadable() => {
+                    Answer::of(None, "error_not_readable")
+                }
                 // A person's message names no model, so the stop's own is the one it was sent to.
                 (_, Some(stop))
                     if event(id, stop.step_index).as_ref() == Some(&request.stop.event) =>

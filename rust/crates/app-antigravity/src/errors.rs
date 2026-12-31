@@ -401,6 +401,11 @@ pub fn classify_error(
     out
 }
 
+/// Whether an error step's bytes are a message at all. Cut or foreign bytes say nothing, not even that it was no limit.
+pub fn is_readable(payload: Option<&[u8]>) -> bool {
+    payload.is_some_and(|raw| decode(raw, 0).is_some())
+}
+
 /// Content-free failure form (`error_shape`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {

@@ -112,7 +112,15 @@ fn golden_stops() {
                     continue;
                 }
                 // Never open where the reference is not, but for resets that do not agree and are all over.
-                let why = if matches!(evidence, ResetEvidence::Conflicting { .. }) {
+                let why = if let ResetEvidence::Conflicting { latest_reset } = evidence {
+                    if now < latest_reset {
+                        assert_eq!(ours.available, Some(false), "{name} {word}: {world}");
+                        // Which of them is right is not said.
+                        assert_eq!(ours.reset_at, None, "{name} {word}: {world}");
+                    } else {
+                        let agreed = ResetEvidence::Agreed(latest_reset);
+                        assert_eq!(ours, combined(pool, agreed, reading, now, unread));
+                    }
                     "resets that do not agree"
                 } else {
                     assert!(odd && unread, "{name} {word}: {ours:?} in {world}");

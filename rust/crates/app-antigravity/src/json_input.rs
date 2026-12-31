@@ -31,6 +31,9 @@ pub(crate) fn parse(raw: &[u8]) -> Option<Value> {
     serde_json::from_slice(raw).ok()
 }
 
+/// How deep serde_json itself reads.
+pub(crate) const LEVELS: usize = 128;
+
 /// The same, for a text whose meaning a second key of the same name could change: no object in it has one.
 pub(crate) fn parse_unique(raw: &[u8], levels: usize) -> Option<Value> {
     let value = parse(raw)?;

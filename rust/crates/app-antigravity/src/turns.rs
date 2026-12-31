@@ -34,6 +34,18 @@ pub fn summary_is_running(row: &Row) -> bool {
         .any(|n| n != 0)
 }
 
+/// Whether the list says that the conversation's work is over: every state it has is known, and none says otherwise.
+pub fn summary_is_over(row: &Row) -> bool {
+    let s = &row.summary;
+    !summary_is_running(row)
+        && is_idle_status(&row.status) == Some(true)
+        && matches!(s.summary_status, None | Some(1))
+        && !row.has_unknown_state()
+        && !s.cut_off
+        && !s.summary_unreadable
+        && row.killed == Some(false)
+}
+
 fn next_user(parsed: &Transcript, index: u64) -> Option<u64> {
     parsed
         .users
@@ -54,12 +66,7 @@ pub fn turn_status(row: &Row, parsed: &Transcript, index: u64) -> End {
     if summary_is_running(row) {
         return Running;
     }
-    if is_idle_status(&row.status) != Some(true)
-        || !matches!(s.summary_status, None | Some(1))
-        || row.has_unknown_state()
-        || s.cut_off
-        || row.killed != Some(false)
-    {
+    if !summary_is_over(row) {
         return Unknown;
     }
     let mut errors = parsed

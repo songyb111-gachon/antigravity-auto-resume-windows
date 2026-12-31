@@ -331,6 +331,25 @@ fn a_step_cut_after_the_last_move_is_done() {
 }
 
 #[test]
+fn a_new_plugin_that_was_taken_away_brings_the_old_one_back() {
+    let (_home, s) = home(Product::Antigravity);
+    update(&s, 0);
+    let before = tree(&s.target());
+    let new = payload(s.product, V3);
+    cut(&s, install(&new), "parked");
+    // A virus scanner took it before it was in its place.
+    fs::remove_dir_all(s.state.join("active/next")).unwrap();
+    let seen = RefCell::new(None);
+    s.observe(install(&new), None, |event| {
+        if event == "recovered" {
+            seen.replace(Some(tree(&s.target())));
+        }
+    })
+    .unwrap();
+    assert_eq!(seen.into_inner(), Some(before));
+}
+
+#[test]
 fn an_unfinished_step_that_no_longer_fits_is_set_aside() {
     let (_home, s) = home(Product::Antigravity);
     update(&s, 0);

@@ -1,12 +1,10 @@
 //! The one setting of the app the product looks at: what it does with a message sent while a turn runs
 //! (`userSettings.queuedMessageDeliveryStrategy` in `<home>/.gemini/config/config.json`, measured 2026-12-31 on Desktop
 //! 2.43.1). The file is the person's: nothing else of it is returned or kept, and nothing ever writes it.
-use crate::json_input::parse_unique;
+use crate::json_input::{LEVELS, parse_unique};
 
 /// Largest `config.json` that is read.
 pub const MAX_CONFIG_BYTES: usize = 1 << 20;
-/// As deep as serde_json reads.
-const LEVELS: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueuedDelivery {

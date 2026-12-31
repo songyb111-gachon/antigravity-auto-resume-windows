@@ -214,7 +214,8 @@ fn an_error_nobody_can_read_hides_only_the_stops_it_may_be_newer_than() {
     let whole = |usage: &Usage| usage.last_stop.coverage == Coverage::Whole;
     let at = |offset: f64| Some(Reset::At(time(EVENING + offset)));
     let limit = |reset: f64| Some(Error::Limit(GEMINI, EVENING + reset));
-    for (n, to) in ["NULL", "'words'", "7", "zeroblob(1048577)"]
+    let cut = "substr(step_payload, 1, length(step_payload) - 3)";
+    for (n, to) in ["NULL", "'words'", "7", "zeroblob(1048577)", cut]
         .iter()
         .enumerate()
     {

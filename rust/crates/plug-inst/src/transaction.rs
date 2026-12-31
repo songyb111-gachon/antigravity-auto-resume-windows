@@ -130,12 +130,13 @@ fn at_place(
     })
 }
 
-/// The last move of `swap` is the commit point: what it took out of `active` is gone from there.
-fn committed(active: &Path, plan: &Plan) -> Result<bool> {
+/// The last move of `swap` is the commit point: what it took out of `active` is gone from there, and a new plugin stands at
+/// its place. One that somebody took out of `active` instead, a virus scanner for one, was never published.
+fn committed(active: &Path, target: &Path, plan: &Plan) -> Result<bool> {
     if plan.edit {
         Ok(!exists(&active.join("replacement"))?)
     } else if plan.new.is_some() {
-        Ok(!exists(&active.join("next"))?)
+        Ok(!exists(&active.join("next"))? && exists(target)?)
     } else {
         exists(&active.join("previous"))
     }
@@ -174,7 +175,7 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
     let mut look = || -> Result<Plan> {
         let _held = directory(&active)?;
         let plan = read_plan(site, &active)?;
-        done = committed(&active, &plan)?;
+        done = committed(&active, &site.target(), &plan)?;
         if !done {
             wait.retry(|| roll_back(site, &active, &plan, event))?;
         }

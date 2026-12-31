@@ -163,6 +163,26 @@ fn a_stop_that_is_over_is_passed_over() {
 }
 
 #[test]
+fn a_stop_nobody_can_read_leaves_the_model_and_its_quota_unknown() {
+    let app = App::new("model-unread");
+    let limit = Some(Error::Limit(CLAUDE, EVENING + 3600.0));
+    let talk = Talk::new(1, &[(EVENING - 600.0, None), (EVENING, limit)]);
+    app.write(&talk);
+    assert_eq!(app.desktop().model_now(&talk.id).as_deref(), Some(CLAUDE));
+    assert!(
+        check(&app, &talk)
+            .pool
+            .holds(|pool| pool.as_str() == "claude_gpt")
+    );
+    // Not the model that answered last: the message may have gone to another one.
+    let last = talk.steps.last().unwrap().index as i64;
+    let cut = "UPDATE steps SET step_payload = substr(step_payload, 1, 40) WHERE idx = ?";
+    assert_eq!(app.steps(&talk.id).execute(cut, [last]).unwrap(), 1);
+    assert_eq!(app.desktop().model_now(&talk.id), None);
+    assert!(check(&app, &talk).pool.why_unknown().is_some());
+}
+
+#[test]
 fn a_step_that_took_the_place_of_the_stop_ends_it() {
     // The person took the history back and wrote again: the new message has the very number of the old stop.
     let app = App::new("place");

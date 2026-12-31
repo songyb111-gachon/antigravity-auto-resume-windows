@@ -129,7 +129,7 @@ fn follows(above: &mut Option<u64>, index: u64) -> bool {
 /// The statuses in a call's input. The names of its other keys were not recorded, so the list is known by its items alone,
 /// and any status outside it means that this is another shape than the measured one.
 fn statuses(input: &[u8]) -> Option<Vec<Status>> {
-    let input = json_input::parse(input).filter(Value::is_object)?;
+    let input = json_input::parse_unique(input, json_input::LEVELS).filter(Value::is_object)?;
     let mut lists = Vec::new();
     let mut words = 0;
     walk(&input, &mut lists, &mut words);
