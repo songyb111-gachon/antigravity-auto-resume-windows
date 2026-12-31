@@ -181,5 +181,15 @@
  "desktop.found.running": "ứng dụng đang chạy",
  "desktop.found.default_folder": "thư mục mặc định",
  "desktop.found.none": "không tìm thấy",
- "compat.route.relay": "qua tiện ích Antigravity của sản phẩm này"
+ "compat.route.relay": "qua tiện ích Antigravity của sản phẩm này",
+ "field.notify_needs_you_policy": "Tín dụng hoặc giới hạn chi tiêu",
+ "reason.terminal_policy": "Tín dụng hoặc giới hạn chi tiêu",
+ "overlay.app_server_unmatched": "không khớp được bộ chuyển tiếp của ứng dụng desktop",
+ "why.app_server_unmatched": "Ứng dụng desktop đang chạy, nhưng sản phẩm này không thể khớp bộ chuyển tiếp của ứng dụng, nên chưa gửi gì cả.",
+ "why.app_server_unmatched:named_engine": "Ứng dụng desktop đang chạy một bộ máy khác với bộ máy đặt trong Cài đặt; khôi phục chờ cho đến khi hai bên khớp.",
+ "selfcheck.unpaired_after_update": "Kể từ khi sản phẩm này được cập nhật từ {version}, bộ chuyển tiếp của Antigravity chưa từng bật trở lại như phiên bản đó từng thấy. Hãy khởi động lại Antigravity.",
+ "installer.options.delete_saved_accounts": "Xóa luôn các tài khoản đã lưu để chuyển đổi",
+ "installer.options.saved_accounts": "Các tài khoản đã lưu để chuyển đổi vẫn ở lại PC này, được niêm phong cho người dùng Windows này, và phiên bản Tiêu chuẩn không dùng chúng.",
+ "installer.uninstall.saved_accounts": "Nếu chọn, các tài khoản đã lưu để chuyển đổi cũng bị xóa, cùng thông tin đăng nhập của chúng.",
+ "msg.toast_switch_not_finished_body": "Mở Antigravity và kiểm tra tài khoản Google nào đang đăng nhập. Việc khôi phục chờ lần đặt lại sớm nhất, như khi không chuyển. Không có gì được gửi cho đến lúc đó."
 }

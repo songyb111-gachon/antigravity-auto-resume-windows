@@ -181,5 +181,15 @@
  "desktop.found.running": "実行中のアプリ",
  "desktop.found.default_folder": "既定のフォルダー",
  "desktop.found.none": "見つかりません",
- "compat.route.relay": "この製品の Antigravity プラグイン経由"
+ "compat.route.relay": "この製品の Antigravity プラグイン経由",
+ "field.notify_needs_you_policy": "クレジットまたは支出上限",
+ "reason.terminal_policy": "クレジットまたは支出上限",
+ "overlay.app_server_unmatched": "デスクトップアプリのリレーを照合できません",
+ "why.app_server_unmatched": "デスクトップアプリは実行中ですが、この製品がそのリレーを照合できなかったため、何も送信していません。",
+ "why.app_server_unmatched:named_engine": "デスクトップアプリが設定で指定したものとは別のエンジンを実行しています。両者が一致するまで復旧は待機します。",
+ "selfcheck.unpaired_after_update": "この製品を {version} から更新して以来、前のバージョンでは確認できていた Antigravity のリレーが稼働していません。Antigravity を再起動してください。",
+ "installer.options.delete_saved_accounts": "切り替え用に保存したアカウントも削除する",
+ "installer.options.saved_accounts": "切り替え用に保存したアカウントはこの PC に残り、この Windows ユーザー用に暗号化されたままです。スタンダード版はそれらを使いません。",
+ "installer.uninstall.saved_accounts": "チェックを入れると、切り替え用に保存したアカウントもサインイン情報ごと削除されます。",
+ "msg.toast_switch_not_finished_body": "Antigravity を開き、どの Google アカウントでサインインしているか確認してください。切り替えないときと同じく、復旧は最も早いリセットを待ちます。それまで何も送信されません。"
 }

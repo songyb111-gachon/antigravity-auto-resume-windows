@@ -181,5 +181,15 @@
  "desktop.found.running": "app em execução",
  "desktop.found.default_folder": "pasta padrão",
  "desktop.found.none": "não encontrado",
- "compat.route.relay": "pelo plug-in do Antigravity deste produto"
+ "compat.route.relay": "pelo plug-in do Antigravity deste produto",
+ "field.notify_needs_you_policy": "Créditos ou limite de gastos",
+ "reason.terminal_policy": "Créditos ou limite de gastos",
+ "overlay.app_server_unmatched": "relé do aplicativo desktop não identificado",
+ "why.app_server_unmatched": "O aplicativo desktop está em execução, mas este produto não conseguiu identificar o relé dele, então nada foi enviado.",
+ "why.app_server_unmatched:named_engine": "O aplicativo desktop executa um mecanismo diferente do definido nas Configurações; a recuperação aguarda até que coincidam.",
+ "selfcheck.unpaired_after_update": "Desde que este produto foi atualizado da versão {version}, o relé do Antigravity não foi visto ligado, o que aquela versão via. Reinicie o Antigravity.",
+ "installer.options.delete_saved_accounts": "Excluir também as contas salvas para alternar",
+ "installer.options.saved_accounts": "As contas salvas para alternar ficam neste PC, lacradas para este usuário do Windows, e a edição Padrão não as usa.",
+ "installer.uninstall.saved_accounts": "Se marcado, as contas salvas para alternar também são excluídas, com seus logins.",
+ "msg.toast_switch_not_finished_body": "Abra o Antigravity e verifique qual conta Google está conectada. A recuperação aguarda a redefinição mais próxima, como sem troca. Nada é enviado até lá."
 }

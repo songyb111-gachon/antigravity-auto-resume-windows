@@ -181,5 +181,15 @@
  "desktop.found.running": "app in esecuzione",
  "desktop.found.default_folder": "cartella predefinita",
  "desktop.found.none": "non trovato",
- "compat.route.relay": "tramite il plugin di Antigravity di questo prodotto"
+ "compat.route.relay": "tramite il plugin di Antigravity di questo prodotto",
+ "field.notify_needs_you_policy": "Crediti o limite di spesa",
+ "reason.terminal_policy": "Crediti o limite di spesa",
+ "overlay.app_server_unmatched": "relay dell'app desktop non associato",
+ "why.app_server_unmatched": "L'app desktop è in esecuzione, ma questo prodotto non è riuscito ad associare il suo relay, quindi non è stato inviato nulla.",
+ "why.app_server_unmatched:named_engine": "L'app desktop usa un motore diverso da quello impostato nelle Impostazioni; il recupero attende finché non corrispondono.",
+ "selfcheck.unpaired_after_update": "Da quando questo prodotto è stato aggiornato da {version}, il relay di Antigravity non risulta attivo, mentre quella versione lo rilevava. Riavvia Antigravity.",
+ "installer.options.delete_saved_accounts": "Elimina anche gli account salvati per il cambio",
+ "installer.options.saved_accounts": "Gli account salvati per il cambio restano su questo PC, sigillati per questo utente di Windows, e l'edizione Standard non li usa.",
+ "installer.uninstall.saved_accounts": "Se selezionato, vengono eliminati anche gli account salvati per il cambio, con i loro accessi.",
+ "msg.toast_switch_not_finished_body": "Apri Antigravity e controlla quale account Google ha effettuato l'accesso. Il recupero attende il ripristino più vicino, come senza cambio. Nulla viene inviato fino ad allora."
 }

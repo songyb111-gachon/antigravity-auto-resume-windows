@@ -181,5 +181,15 @@
  "desktop.found.running": "spuštěná aplikace",
  "desktop.found.default_folder": "výchozí složka",
  "desktop.found.none": "nenalezeno",
- "compat.route.relay": "přes plugin tohoto produktu v Antigravity"
+ "compat.route.relay": "přes plugin tohoto produktu v Antigravity",
+ "field.notify_needs_you_policy": "Kredity nebo limit útraty",
+ "reason.terminal_policy": "Kredity nebo limit útraty",
+ "overlay.app_server_unmatched": "Přenosová služba desktopové aplikace nerozpoznána",
+ "why.app_server_unmatched": "Desktopová aplikace běží, ale tento produkt nedokázal rozpoznat její přenosovou službu, proto se nic neodeslalo.",
+ "why.app_server_unmatched:named_engine": "Desktopová aplikace používá jiný modul než ten nastavený v „Nastavení“; obnovení čeká, dokud se nebudou shodovat.",
+ "selfcheck.unpaired_after_update": "Od aktualizace tohoto produktu z verze {version} nebyla přenosová služba Antigravity viděna spuštěná, přestože ji ta verze viděla. Restartujte Antigravity.",
+ "installer.options.delete_saved_accounts": "Odstranit také účty uložené pro přepínání",
+ "installer.options.saved_accounts": "Účty uložené pro přepínání zůstanou v tomto počítači, zapečetěné pro tohoto uživatele Windows, a standardní edice je nepoužívá.",
+ "installer.uninstall.saved_accounts": "Pokud je zaškrtnuto, odstraní se také účty uložené pro přepínání, včetně jejich přihlášení.",
+ "msg.toast_switch_not_finished_body": "Otevřete Antigravity a zkontrolujte, který účet Google je přihlášen. Obnovení čeká na nejbližší obnovení limitu, stejně jako bez přepnutí. Do té doby se nic neodešle."
 }

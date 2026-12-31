@@ -181,5 +181,15 @@
  "desktop.found.running": "正在运行的应用",
  "desktop.found.default_folder": "默认文件夹",
  "desktop.found.none": "未找到",
- "compat.route.relay": "通过本产品的 Antigravity 插件"
+ "compat.route.relay": "通过本产品的 Antigravity 插件",
+ "field.notify_needs_you_policy": "额度或消费上限",
+ "reason.terminal_policy": "额度或消费上限",
+ "overlay.app_server_unmatched": "无法匹配桌面应用的中继",
+ "why.app_server_unmatched": "桌面应用正在运行，但本产品无法匹配其中继，因此未发送任何内容。",
+ "why.app_server_unmatched:named_engine": "桌面应用运行的引擎与设置中指定的不同；恢复会等待两者一致。",
+ "selfcheck.unpaired_after_update": "自本产品从 {version} 更新以来，一直未检测到 Antigravity 中继开启，而之前的版本可以。请重启 Antigravity。",
+ "installer.options.delete_saved_accounts": "同时删除为切换而保存的账户",
+ "installer.options.saved_accounts": "为切换而保存的账户会保留在此电脑上，并已针对此 Windows 用户加密；标准版不会使用它们。",
+ "installer.uninstall.saved_accounts": "勾选后，为切换而保存的账户及其登录信息也会一并删除。",
+ "msg.toast_switch_not_finished_body": "请打开 Antigravity，查看当前登录的是哪个 Google 账户。恢复会等待最早的重置，与不切换时一样。在此之前不会发送任何内容。"
 }

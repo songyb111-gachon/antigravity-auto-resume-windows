@@ -181,5 +181,15 @@
  "desktop.found.running": "برنامهٔ در حال اجرا",
  "desktop.found.default_folder": "پوشهٔ پیش‌فرض",
  "desktop.found.none": "پیدا نشد",
- "compat.route.relay": "از راه افزونهٔ این محصول در Antigravity"
+ "compat.route.relay": "از راه افزونهٔ این محصول در Antigravity",
+ "field.notify_needs_you_policy": "اعتبار یا سقف هزینه",
+ "reason.terminal_policy": "اعتبار یا سقف هزینه",
+ "overlay.app_server_unmatched": "رلهٔ برنامهٔ دسکتاپ شناسایی نشده است",
+ "why.app_server_unmatched": "برنامهٔ دسکتاپ اجرا می‌شود، اما رلهٔ آن شناسایی نشد؛ چیزی ارسال نشد.",
+ "why.app_server_unmatched:named_engine": "برنامهٔ دسکتاپ موتور دیگری جز موتور تعیین‌شده در تنظیمات را اجرا می‌کند؛ بازیابی تا یکی شدن آن‌ها منتظر می‌ماند.",
+ "selfcheck.unpaired_after_update": "از زمانی که این محصول از {version} به‌روز شد، رلهٔ Antigravity فعال دیده نشده است، در حالی که آن نسخه آن را می‌دید. Antigravity را دوباره راه‌اندازی کنید.",
+ "installer.options.delete_saved_accounts": "حساب‌های ذخیره‌شده برای جابه‌جایی نیز حذف شوند",
+ "installer.options.saved_accounts": "حساب‌های ذخیره‌شده برای جابه‌جایی، به‌صورت رمزگذاری‌شده برای همین کاربر ویندوز روی رایانه می‌مانند؛ ویرایش استاندارد از آن‌ها استفاده نمی‌کند.",
+ "installer.uninstall.saved_accounts": "با انتخاب این گزینه، حساب‌های ذخیره‌شده برای جابه‌جایی و اطلاعات ورودشان نیز حذف می‌شوند.",
+ "msg.toast_switch_not_finished_body": "Antigravity را باز کنید و حساب Google واردشده را بررسی کنید. بازیابی مانند حالت بدون جابه‌جایی، تا نزدیک‌ترین بازنشانی منتظر می‌ماند. تا آن زمان چیزی ارسال نمی‌شود."
 }

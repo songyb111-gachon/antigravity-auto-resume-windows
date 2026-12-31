@@ -52,3 +52,5 @@ cargo test --workspace -j 3
 ```
 
 The host signature test requires a Windows-signed explorer.exe test fixture in `HOST_SIGNED_TEST_EXE`. No test opens a real installation or a real conversation: they build their own files under `target/scratch`.
+
+The settings page (`crates/aar-product/assets/panel`) is tested in Node by the published app's own panel tests and by `test_join.py`: `python -B crates/aar-product/tests/panel/run.py [module]`.

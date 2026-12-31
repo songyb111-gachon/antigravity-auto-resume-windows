@@ -181,5 +181,15 @@
  "desktop.found.running": "running app",
  "desktop.found.default_folder": "default folder",
  "desktop.found.none": "not found",
- "compat.route.relay": "through this product's Antigravity plugin"
+ "compat.route.relay": "through this product's Antigravity plugin",
+ "field.notify_needs_you_policy": "Credits or spending limit",
+ "reason.terminal_policy": "Credits or spending limit",
+ "overlay.app_server_unmatched": "Desktop app relay not matched",
+ "why.app_server_unmatched": "The desktop app is running, but this product could not match its relay, so nothing was sent.",
+ "why.app_server_unmatched:named_engine": "The desktop app runs a different engine from the one set in Settings; recovery waits until they match.",
+ "selfcheck.unpaired_after_update": "Since this product was updated from {version}, Antigravity's relay has not been seen on, which that version saw. Restart Antigravity.",
+ "installer.options.delete_saved_accounts": "Also delete the accounts you saved for switching",
+ "installer.options.saved_accounts": "The accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them.",
+ "installer.uninstall.saved_accounts": "Ticked, the accounts you saved for switching are deleted too, with their sign-ins.",
+ "msg.toast_switch_not_finished_body": "Open Antigravity and check which Google account is signed in. Recovery waits for the earliest reset, as it would with no switch. Nothing is sent until then."
 }

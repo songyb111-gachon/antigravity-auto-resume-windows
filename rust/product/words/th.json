@@ -181,5 +181,15 @@
  "desktop.found.running": "แอปที่กำลังทำงาน",
  "desktop.found.default_folder": "โฟลเดอร์เริ่มต้น",
  "desktop.found.none": "ไม่พบ",
- "compat.route.relay": "ผ่านปลั๊กอิน Antigravity ของผลิตภัณฑ์นี้"
+ "compat.route.relay": "ผ่านปลั๊กอิน Antigravity ของผลิตภัณฑ์นี้",
+ "field.notify_needs_you_policy": "เครดิตหรือวงเงินใช้จ่าย",
+ "reason.terminal_policy": "เครดิตหรือวงเงินใช้จ่าย",
+ "overlay.app_server_unmatched": "ตัวส่งต่อของแอปเดสก์ท็อปไม่ตรงกัน",
+ "why.app_server_unmatched": "แอปเดสก์ท็อปกำลังทำงานอยู่ แต่ผลิตภัณฑ์นี้จับคู่กับตัวส่งต่อของแอปไม่ได้ จึงไม่มีสิ่งใดถูกส่ง",
+ "why.app_server_unmatched:named_engine": "แอปเดสก์ท็อปใช้เอนจินคนละตัวกับที่ตั้งไว้ในการตั้งค่า การกู้คืนจึงรอจนกว่าจะตรงกัน",
+ "selfcheck.unpaired_after_update": "ตั้งแต่ผลิตภัณฑ์นี้อัปเดตจาก {version} ก็ยังไม่พบว่าตัวส่งต่อของ Antigravity ทำงานอยู่ ซึ่งเวอร์ชันนั้นเคยพบ โปรดรีสตาร์ต Antigravity",
+ "installer.options.delete_saved_accounts": "ลบบัญชีที่คุณบันทึกไว้สำหรับการสลับด้วย",
+ "installer.options.saved_accounts": "บัญชีที่คุณบันทึกไว้สำหรับการสลับจะยังอยู่บนพีซีเครื่องนี้ โดยถูกปิดผนึกไว้สำหรับผู้ใช้ Windows นี้ และรุ่นมาตรฐานไม่ได้ใช้บัญชีเหล่านี้",
+ "installer.uninstall.saved_accounts": "เมื่อเลือกไว้ บัญชีที่คุณบันทึกไว้สำหรับการสลับจะถูกลบด้วย พร้อมกับการลงชื่อเข้าใช้ของบัญชีเหล่านั้น",
+ "msg.toast_switch_not_finished_body": "เปิด Antigravity แล้วตรวจสอบว่าบัญชี Google ใดลงชื่อเข้าใช้อยู่ การกู้คืนจะรอการรีเซ็ตที่เร็วที่สุด เช่นเดียวกับเมื่อไม่มีการสลับ จะไม่มีสิ่งใดถูกส่งจนกว่าจะถึงเวลานั้น"
 }

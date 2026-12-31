@@ -181,5 +181,15 @@
  "desktop.found.running": "application en cours d'exécution",
  "desktop.found.default_folder": "dossier par défaut",
  "desktop.found.none": "introuvable",
- "compat.route.relay": "par le module Antigravity de ce produit"
+ "compat.route.relay": "par le module Antigravity de ce produit",
+ "field.notify_needs_you_policy": "Crédits ou limite de dépenses",
+ "reason.terminal_policy": "Crédits ou limite de dépenses",
+ "overlay.app_server_unmatched": "relais de l'application de bureau non identifié",
+ "why.app_server_unmatched": "L'application de bureau est en cours d'exécution, mais ce produit n'a pas pu identifier son relais : rien n'a donc été envoyé.",
+ "why.app_server_unmatched:named_engine": "L'application de bureau utilise un autre moteur que celui défini dans les paramètres ; la récupération attend qu'ils correspondent.",
+ "selfcheck.unpaired_after_update": "Depuis la mise à jour de ce produit à partir de {version}, le relais d'Antigravity n'a pas été vu actif, alors que la version précédente le voyait. Redémarrez Antigravity.",
+ "installer.options.delete_saved_accounts": "Supprimer aussi les comptes enregistrés pour basculer",
+ "installer.options.saved_accounts": "Les comptes enregistrés pour basculer restent sur ce PC, scellés pour cet utilisateur Windows, et l'édition Standard ne les utilise pas.",
+ "installer.uninstall.saved_accounts": "Si la case est cochée, les comptes enregistrés pour basculer sont aussi supprimés, avec leurs connexions.",
+ "msg.toast_switch_not_finished_body": "Ouvrez Antigravity et vérifiez quel compte Google est connecté. La récupération attend la réinitialisation la plus proche, comme sans changement. Rien n'est envoyé d'ici là."
 }

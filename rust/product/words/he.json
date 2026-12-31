@@ -181,5 +181,15 @@
  "desktop.found.running": "האפליקציה הפועלת",
  "desktop.found.default_folder": "תיקיית ברירת המחדל",
  "desktop.found.none": "לא נמצא",
- "compat.route.relay": "דרך התוסף של המוצר הזה ב-Antigravity"
+ "compat.route.relay": "דרך התוסף של המוצר הזה ב-Antigravity",
+ "field.notify_needs_you_policy": "קרדיטים או מגבלת הוצאה",
+ "reason.terminal_policy": "קרדיטים או מגבלת הוצאה",
+ "overlay.app_server_unmatched": "הממסר של אפליקציית שולחן העבודה לא הותאם",
+ "why.app_server_unmatched": "אפליקציית שולחן העבודה פועלת, אבל המוצר הזה לא הצליח להתאים את הממסר שלה, ולכן לא נשלח דבר.",
+ "why.app_server_unmatched:named_engine": "אפליקציית שולחן העבודה מריצה מנוע שונה מזה שנקבע בהגדרות; השחזור ממתין עד שיתאימו.",
+ "selfcheck.unpaired_after_update": "מאז שהמוצר הזה עודכן מ-{version}, הממסר של Antigravity לא נראה פעיל, בניגוד לאותה גרסה. יש להפעיל מחדש את Antigravity.",
+ "installer.options.delete_saved_accounts": "למחוק גם את החשבונות שנשמרו להחלפה",
+ "installer.options.saved_accounts": "החשבונות שנשמרו להחלפה נשארים במחשב זה, מוגנים עבור משתמש Windows זה, והמהדורה הרגילה אינה משתמשת בהם.",
+ "installer.uninstall.saved_accounts": "אם מסומן, גם החשבונות שנשמרו להחלפה נמחקים, יחד עם פרטי הכניסה שלהם.",
+ "msg.toast_switch_not_finished_body": "יש לפתוח את Antigravity ולבדוק איזה חשבון Google מחובר. השחזור ממתין לאיפוס הקרוב ביותר, כמו בלי החלפה. שום דבר לא נשלח עד אז."
 }

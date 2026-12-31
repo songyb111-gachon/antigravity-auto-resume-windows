@@ -181,5 +181,15 @@
  "desktop.found.running": "aplicación en ejecución",
  "desktop.found.default_folder": "carpeta predeterminada",
  "desktop.found.none": "no encontrado",
- "compat.route.relay": "a través del complemento de Antigravity de este producto"
+ "compat.route.relay": "a través del complemento de Antigravity de este producto",
+ "field.notify_needs_you_policy": "Créditos o límite de gasto",
+ "reason.terminal_policy": "Créditos o límite de gasto",
+ "overlay.app_server_unmatched": "relé de la aplicación de escritorio sin identificar",
+ "why.app_server_unmatched": "La aplicación de escritorio se está ejecutando, pero este producto no pudo identificar su relé, así que no se envió nada.",
+ "why.app_server_unmatched:named_engine": "La aplicación de escritorio usa un motor distinto del elegido en Configuración; la recuperación espera hasta que coincidan.",
+ "selfcheck.unpaired_after_update": "Desde que este producto se actualizó desde {version}, el relé de Antigravity no se ha visto activo, algo que esa versión sí veía. Reinicia Antigravity.",
+ "installer.options.delete_saved_accounts": "Eliminar también las cuentas guardadas para cambiar",
+ "installer.options.saved_accounts": "Las cuentas guardadas para cambiar permanecen en este PC, selladas para este usuario de Windows, y la edición Estándar no las usa.",
+ "installer.uninstall.saved_accounts": "Si se marca, también se eliminan las cuentas guardadas para cambiar, con sus inicios de sesión.",
+ "msg.toast_switch_not_finished_body": "Abre Antigravity y comprueba qué cuenta de Google tiene la sesión iniciada. La recuperación espera al restablecimiento más próximo, como sin cambio de cuenta. No se envía nada hasta entonces."
 }
