@@ -7,7 +7,7 @@ use app_antigravity::quota::QuotaReason;
 use app_contract::{
     error::Answer,
     evidence::{LastStop, Reset, Usage},
-    ids::{ConversationId, Time},
+    ids::{ConversationId, EventId, Time},
 };
 use car_appjoin::{Rules, WindowLabel};
 use std::{cell::RefCell, collections::BTreeMap, time::Duration};
@@ -52,7 +52,10 @@ pub(crate) const RULES: Rules = Rules {
 /// refuses an older one but cannot say so to the meter, and a reading of the last five minutes would be refused until it
 /// is old enough to be taken again. The first question comes after the failure was found, so a reading from then on will do.
 #[derive(Default)]
-pub(crate) struct FirstAsked(RefCell<BTreeMap<ConversationId, (Time, Time)>>);
+pub(crate) struct FirstAsked(RefCell<BTreeMap<ConversationId, (Failure, Time)>>);
+
+/// Its step and the time of its message: an edited message takes the step again, and one message can fail twice.
+type Failure = (EventId, Time);
 
 /// Longer than any wait looks back.
 const FORGOTTEN: f64 = 86_400.0;
@@ -62,17 +65,17 @@ impl FirstAsked {
     pub fn since(&self, last: Option<Noted>, now: Time) -> Option<Time> {
         let last = last?;
         let stop = last.stop.filter(|stop| !stop.limit)?;
-        Some(self.asked(last.conversation, stop.began, now))
+        Some(self.asked(last.conversation, (stop.event, stop.began), now))
     }
 
-    fn asked(&self, talk: ConversationId, attempt: Time, now: Time) -> Time {
+    fn asked(&self, talk: ConversationId, failure: Failure, now: Time) -> Time {
         let mut all = self.0.borrow_mut();
         all.retain(|_, (_, asked)| (0.0..FORGOTTEN).contains(&(now.seconds() - asked.seconds())));
-        let (began, asked) = all.entry(talk).or_insert((attempt, now));
-        if *began != attempt {
-            (*began, *asked) = (attempt, now);
+        let held = all.entry(talk).or_insert_with(|| (failure.clone(), now));
+        if held.0 != failure {
+            *held = (failure, now);
         }
-        *asked
+        held.1
     }
 }
 
@@ -110,17 +113,26 @@ mod tests {
     #[test]
     fn a_failure_waits_for_a_reading_from_after_its_first_question() {
         let asked = FirstAsked::default();
-        let since = |talk: u32, began, now| {
+        let of = |talk: u32, step: u32, began, now| {
             let id = format!("{talk:08x}-0000-4000-8000-000000000000");
             let id = ConversationId::read(ProductId::Antigravity, &id).unwrap();
-            asked.asked(id, time(began), time(now)).seconds()
+            let step = format!("{step:08x}-0000-5000-8000-000000000000");
+            let step = EventId::read(ProductId::Antigravity, &step).unwrap();
+            asked.asked(id, (step, time(began)), time(now)).seconds()
         };
+        let since = |talk, began, now| of(talk, 3, began, now);
         assert_eq!(asked.since(None, time(1000.0)), None);
         assert_eq!(since(1, 900.0, 1000.0), 1000.0);
         assert_eq!(since(1, 900.0, 1600.0), 1000.0);
         assert_eq!(since(2, 900.0, 1700.0), 1700.0);
         assert_eq!(since(1, 1650.0, 1800.0), 1800.0, "tried again");
         assert_eq!(since(2, 900.0, 1900.0), 1700.0);
+        assert_eq!(
+            of(2, 5, 900.0, 1950.0),
+            1950.0,
+            "a later error of one message"
+        );
+        assert_eq!(since(2, 900.0, 1960.0), 1960.0);
         // The PC's clock was put back: a time ahead of now would never be reached by a reading.
         assert_eq!(since(2, 900.0, 1000.0), 1000.0);
         assert_eq!(asked.0.borrow().len(), 1);

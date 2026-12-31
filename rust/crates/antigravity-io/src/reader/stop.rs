@@ -129,7 +129,7 @@ pub fn look(
                     found.user_index,
                 )
             });
-            match stopped(conversation, &judged, record, user, progress) {
+            match stopped(conversation, record, user, progress) {
                 Some(failure) => Some(Look::Failure(Box::new(failure))),
                 // It is a stop, and one of its names or times is none the boundary takes.
                 None => unread(FaultKind::Undetermined, "stop_not_named"),
@@ -147,7 +147,6 @@ pub fn look(
 
 fn stopped(
     conversation: &Conversation,
-    judged: &Judged,
     record: &Record,
     user: Option<u64>,
     progress: Option<bool>,
@@ -159,7 +158,9 @@ fn stopped(
         Answer::of(user.and_then(|user| turn(id, user)), "message_not_named"),
         position(id, record.step_index)?,
         time(Some(record.identity_at))?,
-        Answer::of(time(judged.stopped_at), "not_said"),
+        // The time of its message where the step says none that can be right (`passed.stop_time`): the core takes up no stop
+        // without one.
+        Answer::of(time(Some(record.completed_at)), "not_said"),
     )?;
     failure(
         occurrence,

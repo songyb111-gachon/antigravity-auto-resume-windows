@@ -3,6 +3,7 @@
 //! uncertainty), outcome.py:75 (progress), livequota.py:42-52 (the pool's
 //! reading), outcome.py:207-208 (empty) and __init__.py:131-147 (only unsent rows get an attempt).
 use crate::{app::*, evening::*};
+use car_machine::{domain::ids, json::Value};
 use car_store::Row;
 
 fn row(records: &[Row], number: u32) -> &Row {
@@ -12,16 +13,34 @@ fn row(records: &[Row], number: u32) -> &Row {
         .expect("the Python stop")
 }
 
+/// 0.1.4's watcher makes the ids with the key of its folder (`runtime/app.py` `engine`), which here is another one each time.
+fn with_key(mut sql: String, key: &str) -> String {
+    for number in 1..=8 {
+        let talk = id(number);
+        let named = |key: &str| {
+            let turn = Value::from(event(&talk, 3).as_str());
+            let (thread, at) = (Value::from(talk.as_str()), Value::Float(EVENING));
+            ids::interruption_id(&thread, &turn, &at, &Value::from(3), &Value::from(key)).unwrap()
+        };
+        let (old, new) = (named(""), named(key));
+        assert!(sql.contains(&old));
+        sql = sql.replace(&old, &new).replace(&old[..16], &new[..16]);
+    }
+    sql
+}
+
 #[test]
 fn upgrade_evening() {
     let evening = Evening::new("upgrade");
     let state = evening.files.scene.root.join("state");
     std::fs::create_dir(&state).unwrap();
     let sql = include_str!("upgrade.sql").replace("-- PRAGMA ", "PRAGMA ");
-    rusqlite::Connection::open(state.join("state.sqlite"))
-        .unwrap()
-        .execute_batch(&sql)
+    let sql = with_key(sql, &evening.key());
+    let db = rusqlite::Connection::open(state.join("state.sqlite")).unwrap();
+    db.execute_batch(&sql).unwrap();
+    db.execute("UPDATE interruptions SET home_key=?1", [evening.key()])
         .unwrap();
+    drop(db);
     evening.clock.set(EVENING + 1200.);
     let mut rig = Rig::new(&evening);
     let old = rig.records();

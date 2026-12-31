@@ -37,6 +37,23 @@ impl Reading {
     pub fn pools(&self) -> &Pools {
         &self.pools
     }
+    /// Only what says that nothing is left; a pool with something left gives `why` instead. `None`: no pool is empty.
+    pub fn used_up(&self, why: QuotaReason) -> Option<Self> {
+        let mut left = self.clone();
+        let mut any = false;
+        let other = quota::unread(why);
+        for (pool, unread) in [
+            (&mut left.pools.gemini, other.gemini),
+            (&mut left.pools.claude_gpt, other.claude_gpt),
+        ] {
+            if pool.available == Some(false) {
+                any = true;
+            } else {
+                *pool = unread;
+            }
+        }
+        any.then_some(left)
+    }
 }
 
 /// The meter of one installation, with the last answer of `agy` the caller has.

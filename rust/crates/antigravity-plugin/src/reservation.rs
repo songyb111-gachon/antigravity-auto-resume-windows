@@ -344,12 +344,15 @@ fn layout(db: &Connection) -> Option<bool> {
     Some(folders)
 }
 
+/// Whether the record is of this folder, and no other record of the folder is about the same stop. A message that was edited
+/// and stopped again has the turn of the attempt before it and another time.
 fn folder_matches(db: &Connection, id: &str, key: &str) -> Option<bool> {
     db.query_row("SELECT EXISTS(
         SELECT 1 FROM interruptions i LEFT JOIN record_folders f USING(interruption_id)
         WHERE i.interruption_id=?1 AND coalesce(f.folder,i.home_key)=?2
         AND NOT EXISTS (SELECT 1 FROM interruptions other LEFT JOIN record_folders g USING(interruption_id)
         WHERE other.thread_id=i.thread_id AND other.turn_id=i.turn_id AND other.interruption_id<>?1
+        AND other.completed_at=i.completed_at
         AND coalesce(g.folder,nullif(other.home_key,''),?2)=?2))",
         [id, key], |r| r.get(0)).ok()
 }
@@ -481,4 +484,27 @@ fn open_claims(db: &Connection, thread: &str) -> Option<i64> {
         &[string(thread)],
     )
     .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_edited_message_has_a_record_of_its_own() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE interruptions(interruption_id, thread_id, turn_id, completed_at, home_key);
+             CREATE TABLE record_folders(interruption_id, folder);
+             INSERT INTO interruptions VALUES
+               ('first', 't', 'step', 100.0, 'here'), ('again', 't', 'step', 900.0, 'here'),
+               ('told', 't', 'other', 50.0, 'here'), ('twice', 't', 'other', 50.0, 'here'),
+               ('away', 't', 'else', 70.0, 'there');",
+        )
+        .unwrap();
+        let ours = |id| folder_matches(&db, id, "here").unwrap();
+        assert!(ours("first") && ours("again"));
+        assert!(!ours("told") && !ours("twice"), "one stop, two records");
+        assert!(!ours("away"));
+    }
 }

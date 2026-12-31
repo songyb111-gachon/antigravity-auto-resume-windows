@@ -200,6 +200,7 @@ impl Maker {
         }
         .map_err(|_| missing())?;
         let key = parts.scope.root.as_str().to_owned();
+        let default = key.clone();
         let (source, backend) = joined(parts).map_err(|_| missing())?;
         let lock = Rc::clone(&bound.home_lock);
         let host = Arc::clone(&bound.host);
@@ -261,6 +262,8 @@ impl Maker {
             Box::new(backend),
             given,
         );
+        // The main folder has a key of its own; without this the core never clears its file of one-time messages.
+        engine.default_home_key = default;
         let log = bound.log.clone();
         engine.reconciliation_log = Some(Box::new(move |thread, code| {
             log.engine(Some(thread), code, &Value::Null)

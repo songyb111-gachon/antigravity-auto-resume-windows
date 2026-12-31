@@ -21,10 +21,11 @@ pub struct Noted {
 /// One attempt at a turn that failed.
 #[derive(Clone, Debug)]
 pub struct Attempt {
-    event: EventId,
+    /// Its error step.
+    pub event: EventId,
     /// When the person's message was sent that began it.
     pub began: Time,
-    /// When it failed.
+    /// When it failed, or `began` where its step gives no time that can be right.
     pub failed: Option<Time>,
     /// Whether a quota was used up.
     pub limit: bool,
@@ -38,7 +39,7 @@ impl Noted {
             Some(Attempt {
                 event: event(id, one.step_index)?,
                 began: one.identity_at.filter(|_| told).and_then(Time::new)?,
-                failed: one.stopped_at.and_then(Time::new),
+                failed: one.completed_at.and_then(Time::new),
                 limit: one.category == Some(Category::UsageLimit),
             })
         });

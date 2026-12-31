@@ -1,7 +1,7 @@
 //! `agy usage` beside the looks: never waited for, tried a second time, and never leaned on once it is old.
 use super::locks_and_activity::{MoveClock, open_cli};
 use super::*;
-use antigravity_cli::QuotaReader;
+use antigravity_cli::{Glance, QuotaReader};
 use std::sync::Arc;
 
 const SOON: Duration = Duration::from_millis(50);
@@ -188,6 +188,35 @@ fn no_send_leans_on_an_old_reading() {
     settled(&reader);
     assert!(prepare(&cli).is_none(), "asked anew, it is used up");
     assert!(!root.join("starts").exists());
+}
+
+/// The limit's own reset has passed and the last reading is ten minutes old: where it said that nothing is left, that holds
+/// until the next one, as in Python. One that failed after it says nothing any more.
+#[test]
+fn an_old_reading_that_says_empty_still_holds() {
+    let a = setup("empty", false);
+    let root = &a.scene.root;
+    let clock = MoveClock::new(NOW);
+    let reader = QuotaReader::new(Arc::new(fake(root)), &clock).with_second_try(SOON);
+    let left = |seen: &Glance, at: f64, since: Option<Time>| {
+        let (reading, _) = seen.fresh(time(at), since);
+        let pools = reading.pools();
+        (pools.gemini.available, pools.claude_gpt.available)
+    };
+    reader.read(None);
+    settled(&reader);
+    assert_eq!(left(&reader.newest(), NOW, None).0, Some(false));
+    mode(root, "exit");
+    clock.set(NOW + 600.0);
+    let seen = reader.read(None);
+    assert!(seen.refreshing);
+    assert_eq!(left(&seen, NOW + 600.0, None).0, Some(false));
+    assert_ne!(left(&seen, NOW + 600.0, None).1, Some(true));
+    assert_eq!(left(&seen, NOW + 600.0, Some(time(NOW + 500.0))).0, None);
+    settled(&reader);
+    let seen = reader.newest();
+    assert!(seen.reading.is_some() && seen.trouble.is_some(), "{seen:?}");
+    assert_eq!(left(&seen, NOW + 600.0, None).0, None);
 }
 
 #[test]

@@ -70,6 +70,8 @@ pub struct Evening {
     pub relay: Cell<Relay>,
     pub beats: Cell<bool>,
     pub native: Cell<bool>,
+    /// The engine is told no key of the folder. The shipped one always is.
+    pub keyless: Cell<bool>,
     /// The relay of 0.1.4 goes on inside Antigravity until it is started again: it takes requests from the older folder.
     pub old: Cell<bool>,
     /// The words of every request the relay took.
@@ -96,6 +98,7 @@ impl Evening {
             relay: Cell::new(Relay::Sends),
             beats: Cell::new(true),
             native: Cell::new(false),
+            keyless: Cell::new(false),
             old: Cell::new(false),
             sent: RefCell::default(),
             requests: RefCell::default(),
@@ -124,6 +127,11 @@ impl Evening {
             output.to_string().as_bytes(),
             Time::new(now)?,
         ))
+    }
+    /// The folder as a record names it.
+    pub fn key(&self) -> String {
+        let kind = app_antigravity::relay::name::HomeKind::Record;
+        antigravity_io::home::key(kind, &self.files.home()).unwrap()
     }
     pub fn beat(&self) {
         if self.beats.get() {
@@ -363,6 +371,12 @@ impl Rig {
         assert!(Rc::ptr_eq(&join, &backend.0));
         let log = Rc::new(RefCell::new(Vec::new()));
         let (clock, told) = (evening.clone(), log.clone());
+        // The key the shipped engine has too (`maker.rs`): some of the core's rules only hold where there is one.
+        let key = if evening.keyless.get() {
+            String::new()
+        } else {
+            evening.key()
+        };
         let given = Given {
             dispatch_lock: None,
             clock: Box::new(move || clock.clock.get()),
@@ -376,15 +390,7 @@ impl Rig {
             engine_state: Some(Box::new(|| Ok(Value::from("verified")))),
             plug: Arc::new(Guarded::null()),
             connectivity: Some(Box::new(|| Ok(Value::Null))),
-            home_key: if evening.native.get() {
-                antigravity_io::home::key(
-                    app_antigravity::relay::name::HomeKind::Record,
-                    &evening.files.home(),
-                )
-                .unwrap()
-            } else {
-                String::new()
-            },
+            home_key: key.clone(),
             open_store: false,
             once_words: None,
             draw: Box::new(|| 0.0),
@@ -401,6 +407,7 @@ impl Rig {
         );
         let clock = evening.clone();
         engine.monotonic = Box::new(move || clock.clock.get());
+        engine.default_home_key = key;
         Self {
             evening: evening.clone(),
             engine,

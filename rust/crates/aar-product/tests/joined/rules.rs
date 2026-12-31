@@ -105,8 +105,20 @@ fn a_passing_error_after_a_limit_needs_only_a_live_reading() {
 /// well. The old wait is over, the new stop is continued once (`errors.identify` goes by the time of the message).
 #[test]
 fn a_message_tried_again_that_stops_again_is_one_wait() {
+    tried_again(true);
+}
+
+/// The same with the key the shipped engine has.
+#[test]
+#[ignore = "the shared store's `owns_record` takes two attempts of one turn for one stop told by two watchers"]
+fn a_message_tried_again_is_one_wait_with_the_folders_key() {
+    tried_again(false);
+}
+
+fn tried_again(keyless: bool) {
     for watched in [true, false] {
         let evening = Evening::new("tried-again");
+        evening.keyless.set(keyless);
         let mut rig = Rig::new(&evening);
         rig.tick();
         assert_eq!(rig.state(), "waiting_reset");

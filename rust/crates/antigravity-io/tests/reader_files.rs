@@ -203,14 +203,16 @@ fn a_table_without_the_later_column_is_read() {
     let app = App::new("older");
     let talk = Talk::stopped(1);
     app.write(&talk);
-    // The payload has the times too, as an older version wrote them; without either the stop has only its message's time.
+    // The payload has the times too, as an older version wrote them; without either the stop has its message's time
+    // (`passed.stop_time`), for the core takes up none without a time.
     app.steps(&talk.id)
         .execute_batch("ALTER TABLE steps DROP COLUMN metadata")
         .unwrap();
     let Look::Failure(failure) = look(&app, &talk) else {
         panic!()
     };
-    assert!(failure.occurrence.stopped_at().why_unknown().is_some());
+    let occurrence = &failure.occurrence;
+    assert!((occurrence.stopped_at()).holds(|at| *at == occurrence.identity_at()));
     assert!(ready(&check(&app, &talk)));
 }
 

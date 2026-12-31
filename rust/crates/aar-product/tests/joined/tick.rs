@@ -56,10 +56,15 @@ fn every_question_before_a_send_has_an_answer() {
     let view = source.projection(&thread).unwrap();
     assert_eq!(view.get("table"), Some(&Value::Bool(true)));
     assert_eq!(view.get("fresh"), Some(&Value::Bool(true)));
-    // The app's files name no process: the watcher asks the relay for one, and a send is bound by what was prepared.
-    assert!(backend.app_identity().is_err());
+    // The app is known by the relay it runs (`transport.app_identity`); without one a send is bound by what was prepared.
+    let relay = Value::Array(vec![
+        Value::from(7),
+        Value::Float(EVENING - 60.),
+        Value::Null,
+    ]);
+    assert_eq!(backend.app_identity().unwrap(), relay);
     let serves = backend.app_for_thread(&thread).unwrap();
-    assert_eq!(serves, Value::from("process_not_named"));
+    assert_eq!(serves, relay);
     assert_eq!(
         backend.loaded(&thread, &serves).unwrap(),
         Value::from("loaded")

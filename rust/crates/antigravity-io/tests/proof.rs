@@ -33,7 +33,14 @@ fn ordered_turns_and_global_copies() {
     assert!(seen.raw_pending.holds(|n| *n == 0));
     let instance = desktop.discover().unwrap().items.remove(0);
     assert!(instance.companion.why_unknown().is_some());
+    // The relay stands for the app that runs it.
+    assert!((instance.process).holds(|one| one.is_some_and(|one| one.pid() == 7)));
+    let beat = app.scene.at("heartbeat.json");
+    let kept = std::fs::read(&beat).unwrap();
+    std::fs::remove_file(&beat).unwrap();
+    let instance = desktop.discover().unwrap().items.remove(0);
     assert!(instance.process.why_unknown().is_some());
+    std::fs::write(&beat, kept).unwrap();
     let key = antigravity_io::home::key(app_antigravity::relay::name::HomeKind::Relay, &app.home())
         .unwrap();
     let id = "a".repeat(32);

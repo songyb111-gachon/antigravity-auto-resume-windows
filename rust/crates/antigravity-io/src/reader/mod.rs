@@ -20,7 +20,9 @@ use app_contract::error::{Answer, FaultKind, Found, Read, ReadFault};
 use app_contract::evidence::{
     Check, Conversation, History, Instance, Listing, Look, Probe, Scope, Seen,
 };
-use app_contract::ids::{ConversationId, EvidenceId, KindId, ProjectKey, RouteId, SafeLabel, Time};
+use app_contract::ids::{
+    ConversationId, EvidenceId, KindId, ProcessStamp, ProjectKey, RouteId, SafeLabel, Time,
+};
 use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
 use std::path::PathBuf;
 
@@ -109,6 +111,13 @@ impl<'a> Desktop<'a> {
         let root = self.relay_root.as_deref()?;
         Some(relay::status_in(root, || self.clock.wall()))
     }
+    fn relay_process(&self) -> Option<ProcessStamp> {
+        let Some(RelayStatus::On(beat)) = self.relay_status() else {
+            return None;
+        };
+        let pid = u32::try_from(beat.identity.pid).ok()?;
+        ProcessStamp::new(pid, Time::new(beat.identity.started_at)?)
+    }
     fn now(&self) -> Read<Time> {
         Time::new(self.clock.wall()).ok_or(ReadFault::new(FaultKind::Undetermined, "clock_not_set"))
     }
@@ -183,15 +192,16 @@ fn kind(summary: &Summary) -> Answer<KindId> {
 }
 
 impl Reader for Desktop<'_> {
-    /// The app is there where its list of conversations is. Which process it is, and of which version, stands in no file
-    /// this reads.
+    /// The app is there where its list of conversations is. Its version stands in no file this reads. The process is the
+    /// relay the app runs, known only while that one says it does (`transport.app_identity`): another one is another start of
+    /// the app.
     fn discover(&self) -> Read<Found<Instance>> {
         match Summaries::open(&self.home) {
             Ok(_) => Ok(Found::whole(vec![Instance {
                 companion: app_contract::error::Answer::of(None, "no_verified_pair"),
                 scope: self.scope.clone(),
                 build: Answer::of(None, "not_in_its_files"),
-                process: Answer::of(None, "not_in_its_files"),
+                process: Answer::of(self.relay_process().map(Some), "no_relay_runs"),
             }])),
             Err(Fault::NotFound) => Ok(Found::whole(Vec::new())),
             Err(fault) => Err(told(fault)),

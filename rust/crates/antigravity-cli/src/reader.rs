@@ -13,7 +13,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// How old a reading may be to be shown at all, with its age (`quota.STALE_SECONDS`). None this old opens a send.
+/// How old a reading may be to be shown at all, with its age (`quota.STALE_SECONDS`), and to hold a send back where it says
+/// that nothing is left. None this old opens one.
 pub const STALE_SECONDS: f64 = 1200.0;
 /// How long after a failure the second try begins.
 const SECOND_TRY: Duration = Duration::from_secs(60);
@@ -38,6 +39,9 @@ pub struct Glance {
 impl Glance {
     /// What a send may go by: a reading of the last 300 seconds, or why there is none. Where the wait is for something
     /// first seen at `since`, one from before it is none (`livequota._oldest_reading`).
+    ///
+    /// Without such a wait an older one that says nothing is left still holds its pool until the next came or failed
+    /// (`QuotaReader.read`): a limit's own reset has passed then, and the weekly quota may be what is used up.
     pub fn fresh(&self, now: Time, since: Option<Time>) -> (Reading, Time) {
         match &self.reading {
             Some(live) if usable(live, READING_SECONDS, since) => {
@@ -48,7 +52,10 @@ impl Glance {
                     Some(trouble) if !self.refreshing => trouble.reason,
                     _ => QuotaReason::AgyReadingPending,
                 };
-                (Reading::missing(why, now), now)
+                let held = self.reading.as_ref();
+                held.filter(|_| since.is_none() && self.trouble.is_none())
+                    .and_then(|live| Some((live.reading.used_up(why)?, live.read_at)))
+                    .unwrap_or_else(|| (Reading::missing(why, now), now))
             }
         }
     }

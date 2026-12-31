@@ -33,7 +33,12 @@ fn running_starter_and_spawned_core_are_both_reported() {
         .spawn()
         .unwrap();
     until(|| home.join("ready").exists());
-    let found = holders(&home, &plugin);
+    // On a busy PC programs come and go while the list is made, and one look may stay incomplete: setup asks again too.
+    let mut found = None;
+    until(|| {
+        found = holders(&home, &plugin);
+        found.is_some()
+    });
     fs::write(home.join("release"), b"").unwrap();
     assert_eq!(child.wait().unwrap().code(), Some(37));
     let found = found.expect("Windows could not complete the holder inventory");
