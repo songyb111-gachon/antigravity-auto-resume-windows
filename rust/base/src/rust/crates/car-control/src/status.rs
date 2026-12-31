@@ -247,7 +247,11 @@ impl Control {
     pub fn plugin_copy(&self) -> Value {
         let installed = self.host.edition_name();
         let home = self.host.codex_home();
-        if let Some(copy) = self.host.parts().plugin_copy(&home, &installed) {
+        if let Some(copy) = self
+            .host
+            .parts()
+            .plugin_copy(&home, &installed, &self.paths)
+        {
             return copy;
         }
         let home = PathBuf::from(home);
@@ -487,7 +491,10 @@ impl Control {
             }
         }
         if let Value::Object(status) = &mut facts
-            && let Some(mut desktop) = self.host.parts().desktop(&self.host.codex_home())
+            && let Some(mut desktop) = self
+                .host
+                .parts()
+                .desktop(&self.host.codex_home(), &self.paths)
         {
             desktop.shift_remove("home");
             desktop.shift_remove("identity");

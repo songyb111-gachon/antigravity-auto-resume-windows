@@ -15,6 +15,8 @@ pub mod reading;
 // The view names the installed engine. The report names its version in each entry and body.
 pub(crate) const ENGINE: &str = car_config::product_text!(report_engine, "engine");
 const VERSION: &str = car_config::product_text!(report_version, "codex_version");
+/// Where the version came from when the view named it.
+const VIEW_SOURCE: &str = car_config::product_text!(report_source, "watcher_report");
 
 use car_machine::json::{Map, Str, Value};
 

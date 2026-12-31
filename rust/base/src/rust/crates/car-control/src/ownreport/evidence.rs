@@ -57,7 +57,7 @@ const ENGINE_LOG_PASSES: &[&str] = &[
     ENGINE_LOG_BEFORE_0_6_5,
 ];
 /// `LOCAL_PASS_REASONS`.
-const LOCAL_PASS_REASONS: &[&str] = &[
+pub(super) const LOCAL_PASS_REASONS: &[&str] = &[
     "local_checks_passed",
     "registry_verified",
     "registry_checked",
@@ -201,10 +201,38 @@ pub fn known(value: &Value, vocabulary: &[&str]) -> Value {
     }
 }
 
+/// Whether the product's report writes the version alone (`report_version_form = "bare"`), as three or four numbers.
+fn is_bare() -> bool {
+    matches!(car_config::product_text!(report_version_form, ""), "bare")
+}
+
+/// A version of three or four numbers with nothing before or after it: each up to five digits and without a leading
+/// zero, the fourth only where it is not zero.
+pub fn bare(text: &str) -> Option<[Option<u64>; 5]> {
+    let mut parts = [None; 5];
+    let mut count = 0;
+    for piece in text.split('.') {
+        let digits = (1..=5).contains(&piece.len()) && piece.bytes().all(|c| c.is_ascii_digit());
+        if count == 4 || !digits || (piece.len() > 1 && piece.starts_with('0')) {
+            return None;
+        }
+        parts[count] = piece.parse().ok();
+        count += 1;
+    }
+    (count == 3 || (count == 4 && parts[3] != Some(0))).then_some(parts)
+}
+
 /// `full(version)`.
 pub fn full(version: &str) -> String {
     let version = strip(version);
-    if version.starts_with(car_config::names::APP_CLI) {
+    if is_bare() {
+        strip(
+            version
+                .strip_prefix(car_config::names::APP_CLI)
+                .unwrap_or(version),
+        )
+        .to_owned()
+    } else if version.starts_with(car_config::names::APP_CLI) {
         version.to_owned()
     } else {
         format!("{}{version}", car_config::names::APP_CLI)
@@ -229,6 +257,9 @@ fn digits(chars: &[char]) -> (usize, u64) {
 
 /// `VERSION.match(text)`: `\Acodex-cli \d[0-9A-Za-z.\-]{0,39}\Z`.
 pub fn version_matches(text: &str) -> bool {
+    if is_bare() {
+        return bare(text).is_some();
+    }
     let Some(rest) = text.strip_prefix(car_config::names::APP_CLI) else {
         return false;
     };
@@ -246,6 +277,9 @@ pub fn version_matches(text: &str) -> bool {
 /// `GRAMMAR.match(text).groups()` as numbers: `\Acodex-cli (\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-alpha\.(\d{1,9})
 /// (?:\.(\d{1,9}))?)?\Z`.
 pub fn grammar(text: &str) -> Option<[Option<u64>; 5]> {
+    if is_bare() {
+        return bare(text);
+    }
     let rest = text.strip_prefix(car_config::names::APP_CLI)?;
     let chars: Vec<char> = rest.chars().collect();
     let mut at = 0;
@@ -294,6 +328,10 @@ pub fn canonical_version(value: &Value) -> Option<String> {
     let text = value.as_str_value()?;
     let version = full(text);
     let parts = grammar(&version)?;
+    if is_bare() {
+        // `bare` takes one spelling only.
+        return Some(version);
+    }
     if !version_matches(&version) {
         return None;
     }
@@ -415,8 +453,31 @@ fn exercised(name: &str, row: &Row) -> Option<bool> {
     }
 }
 
+/// What a passing line of the log vouches for: the send gate, or the capabilities the product's row names.
+fn log_covers() -> Vec<&'static str> {
+    let named: Vec<&str> = car_config::product_text!(report_log_covers, "")
+        .split_ascii_whitespace()
+        .collect();
+    if named.is_empty() {
+        return SEND_GATE.to_vec();
+    }
+    EXERCISED
+        .iter()
+        .copied()
+        .filter(|name| named.contains(name))
+        .collect()
+}
+
 /// `passes_checks(text, version)`.
 fn passes_checks(text: &str, version: &str) -> bool {
+    if !LOG_LINE.is_empty() {
+        return logged(LOG_LINE, text).is_some_and(|(word, named)| {
+            named == version
+                && car_config::product_text!(report_log_passes, "")
+                    .split_ascii_whitespace()
+                    .any(|pass| pass == word)
+        });
+    }
     engine_version_of(text).as_deref() == Some(version)
         && ENGINE_LOG_PASSES.iter().any(|said| text.contains(said))
 }
@@ -572,7 +633,7 @@ pub fn body(
     let mut checked: Vec<&str> = if reports.is_empty() {
         Vec::new()
     } else {
-        SEND_GATE.to_vec()
+        log_covers()
     };
     if let Some(Value::Object(capabilities)) = watcher {
         for (name, capability) in capabilities {

@@ -35,6 +35,10 @@ fn a_selected_path_is_the_field_for_any_home() {
         };
         let os = Os::here(true, Arc::new(NoLinks));
         let paths = Paths::new(home, "C:\\루트 root", &env, os).unwrap();
+        assert_eq!(
+            paths.project_root(),
+            Some(std::path::Path::new("C:\\루트 root"))
+        );
         for (which, field) in [
             (Which::Home, &paths.home),
             (Which::SettingsFile, &paths.settings_file),

@@ -105,8 +105,35 @@ pub fn log_lines(
     lines
 }
 
+/// The product's own line that names the app's version, with `@WORD@` for the verdict (capitals and `_`) and
+/// `@VERSION@` for the version; "" where the log speaks as Codex's.
+pub(super) const LOG_LINE: &str = car_config::product_text!(report_log_line, "");
+
+/// The verdict and the version of the first place in `text` that reads as `line`, for a version of the form
+/// [`super::bare`] takes. What stands before, between and after them must be there to the letter.
+pub fn logged<'a>(line: &str, text: &'a str) -> Option<(&'a str, &'a str)> {
+    let (before, rest) = line.split_once("@WORD@")?;
+    let (between, after) = rest.split_once("@VERSION@")?;
+    if before.is_empty() || between.is_empty() {
+        return None;
+    }
+    let run = |text: &str, fits: fn(char) -> bool| text.find(|c| !fits(c)).unwrap_or(text.len());
+    text.match_indices(before).find_map(|(at, _)| {
+        let word = &text[at + before.len()..];
+        let word = &word[..run(word, |c| c.is_ascii_uppercase() || c == '_')];
+        let version = text[at + before.len() + word.len()..].strip_prefix(between)?;
+        let version = &version[..run(version, |c| c.is_ascii_digit() || c == '.')];
+        let end = version.as_ptr() as usize - text.as_ptr() as usize + version.len();
+        (!word.is_empty() && super::bare(version).is_some() && text[end..].starts_with(after))
+            .then_some((word, version))
+    })
+}
+
 /// `engine_version_of(text)`: `ENGINE.search(text + " ")`'s group - `engine (codex-cli \d[0-9A-Za-z.\-]*?)[\s;,)]`.
 pub fn engine_version_of(text: &str) -> Option<String> {
+    if !LOG_LINE.is_empty() {
+        return logged(LOG_LINE, text).map(|(_, version)| version.to_owned());
+    }
     let padded: Vec<char> = text.chars().chain(std::iter::once(' ')).collect();
     let prefix: Vec<char> = format!("engine {}", car_config::names::APP_CLI)
         .chars()
@@ -129,7 +156,12 @@ pub fn engine_version_of(text: &str) -> Option<String> {
             at += 1;
         }
         if padded.get(at).is_some_and(|c| ends(*c)) {
-            return Some(padded[start + 7..at].iter().collect());
+            let found: String = padded[start + 7..at].iter().collect();
+            return Some(if super::is_bare() {
+                super::full(&found)
+            } else {
+                found
+            });
         }
     }
     None

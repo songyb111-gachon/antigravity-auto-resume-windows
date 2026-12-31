@@ -326,6 +326,24 @@ pub fn watcher_view(control: &Control) -> Option<Value> {
     Some(control.host.compat_view(&control.state_dir(), &loaded))
 }
 
+impl Control {
+    /// The version a product's own view names, and the capabilities that reading checked, as `current_engine` gives
+    /// them. None where the view is read as Codex's, or names no version the report can write.
+    pub(crate) fn reported(&self, view: &Value) -> Option<(String, Value)> {
+        let parts = self.host.parts();
+        let said = parts.compatibility()?.reported(view)?;
+        let version = evidence::canonical_version(&Value::from(said.version.as_str()))?;
+        let checked = said.checked.into_iter().map(|name| {
+            let passed = Map::from_iter([(
+                Str::from("reason"),
+                Value::from(evidence::LOCAL_PASS_REASONS[0]),
+            )]);
+            (Str::from(name), Value::Object(passed))
+        });
+        Some((version, Value::Object(checked.collect())))
+    }
+}
+
 /// `current_engine(view, lines)`: (version, source, capabilities): the Codex version in use now and where it was
 /// read, with the watcher's capabilities when its report says it. A report that is not usable - absent, damaged, stale
 /// or about a binary that changed - says nothing, and the last engine line of the log is the version (G7).
@@ -353,7 +371,7 @@ pub fn current_engine(
             };
             return Ok((
                 evidence::full(version),
-                "watcher_report",
+                super::VIEW_SOURCE,
                 Some(capabilities),
             ));
         }
@@ -382,7 +400,11 @@ pub fn read_all(control: &Control, view: Option<Option<Value>>) -> Result<Value,
         Some(given) => given,
         None => watcher_view(control),
     };
-    let (current, source, capabilities) = current_engine(view.as_ref(), &lines)?;
+    let reported = view.as_ref().and_then(|view| control.reported(view));
+    let (current, source, capabilities) = match reported {
+        Some((version, capabilities)) => (version, super::VIEW_SOURCE, Some(capabilities)),
+        None => current_engine(view.as_ref(), &lines)?,
+    };
     let timeline = evidence::engine_timeline(&lines);
     let mut named: Vec<String> = Vec::new();
     let mut add = |found: Option<String>| {

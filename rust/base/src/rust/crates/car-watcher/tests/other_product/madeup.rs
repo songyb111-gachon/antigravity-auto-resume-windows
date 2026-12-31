@@ -65,8 +65,9 @@ impl Parts for Madeup {
     fn home(&self) -> String {
         self.home.lock().unwrap().clone()
     }
-    fn plugin_copy(&self, _: &str, _: &str) -> Option<Value> {
+    fn plugin_copy(&self, _: &str, _: &str, paths: &car_config::Paths) -> Option<Value> {
         Some(Value::Object(Map::from_iter([
+            ("bound".into(), Value::from(paths.home.as_str())),
             ("matches".into(), Value::Bool(false)),
             ("reason".into(), Value::from("absent")),
         ])))
@@ -87,9 +88,10 @@ impl Parts for Madeup {
         assert!(Path::new(home).ends_with("madeup data"), "{home}");
         Some(Box::new(Talks(*self.scenario.lock().unwrap())))
     }
-    fn desktop(&self, _: &str) -> Option<Map> {
+    fn desktop(&self, _: &str, paths: &car_config::Paths) -> Option<Map> {
         (*self.scenario.lock().unwrap() == "desktop").then(|| {
             Map::from_iter([
+                ("beside".into(), Value::from(paths.state_dir.as_str())),
                 ("version".into(), Value::from("1.2.3")),
                 ("relay".into(), Value::from("ready")),
                 ("home".into(), Value::from("private")),
@@ -98,7 +100,9 @@ impl Parts for Madeup {
         })
     }
     fn compatibility(&self) -> Option<&dyn Compatibility> {
-        (*self.scenario.lock().unwrap() == "desktop").then_some(self)
+        ["desktop", "flat"]
+            .contains(&*self.scenario.lock().unwrap())
+            .then_some(self)
     }
     fn app_running(&self) -> Option<bool> {
         None
@@ -320,12 +324,24 @@ impl Compatibility for Madeup {
     fn refresh(&self, _: &str, _: &Path) -> Result<Value, car_control::host::Raised> {
         unreachable!()
     }
+    fn reported(&self, view: &Value) -> Option<car_control::parts::Reported> {
+        let Value::Str(version) = super::at(view, "version") else {
+            return None;
+        };
+        Some(car_control::parts::Reported {
+            version: version.as_str()?.to_owned(),
+            checked: vec!["engine_present"],
+        })
+    }
     fn worked_here(
         &self,
         view: &Value,
         _: &car_config::Paths,
     ) -> Option<car_control::worked::Worked> {
         use car_control::worked::{COUNTED, Worked};
+        if *self.scenario.lock().unwrap() == "flat" {
+            return None;
+        }
         // The fixture has one recovery placed on this exact desktop version.
         Some(if super::at(view, "version") == &Value::from("1.2.3") {
             Worked {

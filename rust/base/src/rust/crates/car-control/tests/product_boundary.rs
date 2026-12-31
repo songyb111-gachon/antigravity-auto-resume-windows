@@ -123,11 +123,37 @@ fn product_boundary_page_assets() {
         ("panel_style", panel::style().unwrap()),
     ] {
         if let Some(path) = option(key) {
-            let source = std::fs::read_to_string(path).unwrap();
+            // The row is read where `include_str!` stands, in src/mcp/panel.rs.
+            let beside = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/mcp");
+            let source = std::fs::read_to_string(beside.join(path)).unwrap();
             assert_eq!(text.lines().next(), source.lines().next());
         } else {
             assert!(!text.is_empty());
         }
+    }
+}
+
+/// `1.2.3` as the own report writes it.
+fn version_of_this_product() -> String {
+    match option("report_version_form") {
+        Some("bare") => "1.2.3".to_owned(),
+        _ => format!("{}1.2.3", car_config::names::APP_CLI),
+    }
+}
+
+/// A line of the product's log that names 1.2.3 as an app that passed its checks.
+fn passing_line() -> String {
+    match option("report_log_line") {
+        Some(line) => {
+            let passes = option("report_log_passes").expect("a line of its own needs its words");
+            let word = passes.split_ascii_whitespace().next().unwrap();
+            line.replace("@WORD@", word).replace("@VERSION@", "1.2.3")
+        }
+        None => format!(
+            "engine {}1.2.3 {}",
+            car_config::names::APP_CLI,
+            evidence::ENGINE_LOG_BEFORE_0_6_5
+        ),
     }
 }
 
@@ -144,7 +170,7 @@ fn product_boundary_desktop_version() {
             ]),
         ),
     ]);
-    let full = format!("{}1.2.3", car_config::names::APP_CLI);
+    let full = version_of_this_product();
     assert_eq!(
         car_control::worked::usable_version(&view),
         Some(full.clone())
@@ -277,11 +303,76 @@ fn product_boundary_skips_reach_log() {
 
 #[test]
 fn product_boundary_log_names_the_right_engine() {
-    let full = format!("{}1.2.3", car_config::names::APP_CLI);
+    let full = version_of_this_product();
+    let lines = [(1_700_000_000.0, passing_line())];
+    assert_eq!(evidence::latest_engine(&lines), Some(full.clone()));
+    let body = evidence::body(&full, &[], &lines, None, &[]).unwrap();
+    let checks = field(&body, "local_checks");
+    assert_eq!(field(checks, "reports"), &Value::from(1));
+    let Value::Array(covers) = field(checks, "covers") else {
+        panic!("{checks:?}")
+    };
+    let mut wanted: Vec<_> = option("report_log_covers")
+        .unwrap_or("engine_present exact_thread_recovery")
+        .split_ascii_whitespace()
+        .map(Value::from)
+        .collect();
+    wanted.sort_by_key(|name| format!("{name:?}"));
+    assert_eq!(covers, &wanted);
+}
+
+/// A product's own line of the log is taken to the letter, and a version alone has one spelling.
+#[test]
+fn product_boundary_own_line_and_bare_version() {
+    let line = "compatibility: @WORD@ for Desktop @VERSION@ (";
+    let read = |text: &'static str| evidence::logged(line, text);
+    let said = "compatibility: VERIFIED for Desktop 2.43.1 (its data; #7)";
+    assert_eq!(read(said), Some(("VERIFIED", "2.43.1")));
+    let marked = format!("(doctor, pid 4) {said}");
     assert_eq!(
-        evidence::engine_version_of(&format!("engine {full};")),
-        Some(full)
+        evidence::logged(line, &marked),
+        Some(("VERIFIED", "2.43.1"))
     );
+    assert_eq!(
+        read("compatibility: the data (old); compatibility: NOT_YET for Desktop 2.43.1.7 (x)"),
+        Some(("NOT_YET", "2.43.1.7"))
+    );
+    for other in [
+        "compatibility: VERIFIED for Desktop 2.43.1",
+        "compatibility: VERIFIED for Desktop 2.43 (x)",
+        "compatibility: VERIFIED for Desktop 2.43.1-beta (x)",
+        "compatibility: verified for Desktop 2.43.1 (x)",
+        "compatibility:  for Desktop 2.43.1 (x)",
+        "VERIFIED for Desktop 2.43.1 (x)",
+        "",
+    ] {
+        assert_eq!(read(other), None, "{other}");
+    }
+    for broken in [
+        "",
+        "for @VERSION@",
+        "@WORD@ for @VERSION@",
+        "is @WORD@@VERSION@",
+    ] {
+        assert_eq!(evidence::logged(broken, said), None, "{broken}");
+    }
+    for good in ["0.1.4", "2.43.1", "2.43.1.7", "65535.0.0"] {
+        assert!(evidence::bare(good).is_some(), "{good}");
+    }
+    for bad in [
+        "",
+        "2.43",
+        "2.43.1.0",
+        "2.43.01",
+        "2.43.1.7.1",
+        "2.43.1-a",
+        "2..1",
+        " 2.43.1",
+        "2.43.100000",
+        "2.43.\u{0661}",
+    ] {
+        assert!(evidence::bare(bad).is_none(), "{bad}");
+    }
 }
 
 #[test]

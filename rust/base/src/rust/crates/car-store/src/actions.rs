@@ -335,7 +335,12 @@ impl Store {
         let Some((_, code)) = RESCAN_EVENTS.iter().find(|(name, _)| *name == outcome) else {
             return Err(Error::Python("ValueError", "not a rescan outcome".into()));
         };
+        // A product whose reader can see that this record's own message arrived says so by this word.
+        let arrived =
+            Some(car_machine::product_text!(rescan_arrived, "")).filter(|word| !word.is_empty());
+        let arrived = outcome == RETIRED && arrived.is_some() && text(reason) == arrived;
         let reason = match text(reason) {
+            Some(_) if arrived => reason.clone(),
             Some(word) if has(REASONS, word) => reason.clone(),
             _ if outcome == RETIRED => string("later_turn_exists"),
             _ => Value::Null,
@@ -359,7 +364,11 @@ impl Store {
                 })?;
                 return Ok(false);
             }
-            let target = if outcome == RETIRED { RecordState::SupersededByUser.as_str() } else { state };
+            let target = match outcome == RETIRED {
+                true if arrived => RecordState::Superseded.as_str(),
+                true => RecordState::SupersededByUser.as_str(),
+                false => state,
+            };
             if outcome == RETIRED {
                 execute(
                     connection,

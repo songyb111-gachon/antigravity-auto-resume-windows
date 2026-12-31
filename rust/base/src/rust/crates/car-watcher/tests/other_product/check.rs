@@ -57,6 +57,10 @@ fn product_contract_plugin() {
         let copy = control.plugin_copy();
         assert_eq!(at(&copy, "matches"), &Value::Bool(false));
         assert_eq!(at(&copy, "reason"), &Value::from("absent"));
+        assert_eq!(
+            at(&copy, "bound"),
+            &Value::from(control.paths.home.as_str())
+        );
     });
 }
 
@@ -66,6 +70,10 @@ fn product_contract_desktop() {
         *parts.scenario.lock().unwrap() = "desktop";
         let status = control.get_status().unwrap();
         assert_eq!(at(at(&status, "desktop"), "relay"), &Value::from("ready"));
+        assert_eq!(
+            at(at(&status, "desktop"), "beside"),
+            &Value::from(control.paths.state_dir.as_str())
+        );
         let check = control.detection_check().unwrap();
         let facts = at(&check, "desktop");
         assert_eq!(at(facts, "version"), &Value::from("1.2.3"));
@@ -97,4 +105,38 @@ fn product_contract_local_version() {
             assert_eq!(control.worked_here(&Value::Null).state, "unavailable");
         },
     );
+}
+
+/// A view of the product's own shape: its version stands at the top, and no status beside it.
+#[test]
+fn product_contract_flat_view() {
+    with_product("product_contract_flat_view", PRIMARY, |control, parts| {
+        let view = car_machine::json::from_str(r#"{"version":"1.2.3"}"#).unwrap();
+        // The one record here is placed on no version, so the grade is "cannot tell" either way: what is asked is
+        // whether the view named a version to count for.
+        let counted = || car_control::worked::computed(&control.paths.home);
+        assert_eq!(control.worked_here(&view).state, "unavailable");
+        assert_eq!(counted(), 0);
+        *parts.scenario.lock().unwrap() = "flat";
+        assert_eq!(control.worked_here(&view).state, "unavailable");
+        assert_eq!(counted(), 1);
+        let report = control.own_report_with(Some(Some(view))).unwrap();
+        let Value::Str(text) = at(&report, "text") else {
+            panic!("{report:?}")
+        };
+        let written = car_machine::json::from_str(text.as_str().unwrap()).unwrap();
+        assert_ne!(at(at(&written, "engine"), "from"), &Value::from("log"));
+        let Value::Array(versions) = at(&written, "versions") else {
+            panic!("{written:?}")
+        };
+        let checks = at(at(&versions[0], "body"), "local_checks");
+        assert_eq!(
+            at(checks, "covers"),
+            &Value::Array(vec![Value::from("engine_present")])
+        );
+        // A version it cannot write is no version, and the log has none here.
+        let odd = car_machine::json::from_str(r#"{"version":"two"}"#).unwrap();
+        let refused = control.own_report_with(Some(Some(odd))).unwrap();
+        assert_eq!(at(&refused, "refusal"), &Value::from("no_engine_version"));
+    });
 }

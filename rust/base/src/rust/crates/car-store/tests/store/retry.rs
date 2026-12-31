@@ -145,3 +145,45 @@ fn a_truncated_sqlite_header_is_not_an_empty_list_of_homes() {
     drop(store);
     std::fs::remove_dir_all(home).unwrap();
 }
+
+/// A rescan that saw this record's own message arrive: a product with a word for it closes the record as answered by
+/// its own continuation. To any other the word is unknown, and a person took over.
+#[test]
+fn product_boundary_rescan_arrived() {
+    let arrived =
+        Some(car_machine::product_text!(rescan_arrived, "")).filter(|word| !word.is_empty());
+    let said = arrived.unwrap_or("marker_in_transcript");
+    let own = arrived.map(|word| ("superseded", word));
+    for (word, outcome, want) in [
+        (said, "retired", own),
+        ("later_turn_exists", "retired", None),
+        ("not_a_word", "retired", None),
+        (said, "unresolved", None),
+    ] {
+        let (home, store, id) = waiting("arrived");
+        let seen = store.get(&id).unwrap().unwrap();
+        let state = seen["state"].clone();
+        let reason = Value::from(word);
+        assert!(
+            store
+                .rescan_apply(&id, &seen, outcome, NOW + 1.0, &reason, "gui")
+                .unwrap()
+        );
+        let row = store.get(&id).unwrap().unwrap();
+        if outcome == "unresolved" {
+            assert_eq!(
+                (&row["state"], &row["last_error"]),
+                (&state, &seen["last_error"])
+            );
+        } else {
+            let (now, why) = want.unwrap_or(("superseded_by_user", "later_turn_exists"));
+            assert_eq!(
+                (&row["state"], &row["last_error"]),
+                (&Value::from(now), &Value::from(why)),
+                "{word}"
+            );
+        }
+        drop(store);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+}

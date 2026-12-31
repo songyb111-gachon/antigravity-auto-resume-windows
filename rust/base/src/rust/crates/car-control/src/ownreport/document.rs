@@ -319,7 +319,7 @@ pub fn check(document: &Value) -> Checked<String> {
     if !pyval::text(at(engine, "current")).is_some_and(evidence::version_matches) {
         return error();
     }
-    word(at(engine, "from"), &["watcher_report", "log"])?;
+    word(at(engine, "from"), &[super::VIEW_SOURCE, "log"])?;
     let left = at(document, "left_out");
     keys(left, LEFT_OUT_KEYS)?;
     for name in ["hidden", "another_route", "beyond_reach"] {

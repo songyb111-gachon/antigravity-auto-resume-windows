@@ -41,6 +41,12 @@ def write(folder, profile=None):
         "extra_reasons": "engine_incompatible",
         "report_version": "sample_version",
         "report_engine": "desktop",
+        "report_version_form": "bare",
+        "report_source": "desktop_view",
+        "report_log_line": "compatibility: @WORD@ for Desktop @VERSION@ (",
+        "report_log_passes": "VERIFIED CHECKED",
+        "report_log_covers": "engine_present",
+        "rescan_arrived": "marker_in_transcript",
         "report_written_reset": "yes",
         "retry_busy_ledger": "yes",
     }

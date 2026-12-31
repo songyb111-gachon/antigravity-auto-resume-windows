@@ -344,6 +344,11 @@ pub struct Paths {
     os: Os,
 }
 impl Paths {
+    /// The installation these paths were made for (the folder that holds `src`).
+    pub fn project_root(&self) -> Option<&std::path::Path> {
+        std::path::Path::new(&self.entry_script).parent()?.parent()
+    }
+
     /// `Paths(home)`: `home`, else `CODEX_AUTO_RESUME_HOME`, else the project root; expanded and resolved. `Err` names
     /// the exception the Python raises (`RuntimeError` for a home it cannot expand, `OSError` for a path the system
     /// refuses to resolve).

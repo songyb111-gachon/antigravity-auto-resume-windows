@@ -344,7 +344,8 @@ impl Control {
         {
             return local;
         }
-        let Some(version) = usable_version(view) else {
+        let named = self.reported(view).map(|(version, _)| version);
+        let Some(version) = named.or_else(|| usable_version(view)) else {
             return Worked::unavailable();
         };
         let advanced = !self.paths.owned_advanced_files().is_empty();
