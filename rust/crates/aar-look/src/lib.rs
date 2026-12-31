@@ -15,7 +15,6 @@ pub use mark::{
     icon_ring_colour, icon_rounded_square, icon_samples, icon_tile_rim, tray_frame,
 };
 pub use tokens::{
-    BRAND, CLASSIC_DARK, CLASSIC_DARK_DIFF, CLASSIC_LIGHT, CLASSIC_LIGHT_DIFF, DARK, DARK_DIFF,
-    Design, EDITION_INK, LIGHT, LIGHT_DIFF, PLAIN_DARK, PLAIN_DARK_DIFF, PLAIN_LIGHT,
-    PLAIN_LIGHT_DIFF, RAMP, Theme, diff, palette, rgb, token,
+    BRAND, CLASSIC_DARK, CLASSIC_LIGHT, DARK, Design, EDITION_INK, LIGHT, PLAIN_DARK, PLAIN_LIGHT,
+    RAMP, Theme, palette, rgb, token,
 };

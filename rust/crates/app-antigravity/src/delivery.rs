@@ -293,7 +293,7 @@ pub fn parse_rows(rows: &[Option<Value>], stable: bool) -> Option<Transcript> {
                 content_complete: trust
                     && row["content"]
                         .as_str()
-                        .is_some_and(|s| !s.trim().is_empty()),
+                        .is_some_and(|s| !crate::text::strip(s).is_empty()),
                 status: status.clone(),
                 markers: markers.clone(),
             });

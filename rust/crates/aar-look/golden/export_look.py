@@ -1,6 +1,7 @@
 """Export Antigravity Auto Resume's tokens and mark pixel digests from Python (`brand/`, `ui/tray/motion.py`)."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +17,21 @@ from antigravity_auto_resume.ui.tray import motion
 OUT = Path(__file__).resolve().parents[1] / "tests" / "golden" / "look.json"
 
 
+def constant(path, name):
+    """A build script's constant, read without running the script."""
+    for node in ast.parse((root / path).read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == [name]:
+            return ast.literal_eval(node.value)
+    raise SystemExit(f"{path} has no {name}")
+
+
+SIZES = {
+    "ico": constant("assets/make_icon.py", "SIZES"),
+    "tray": constant("assets/make_icon.py", "FRAME_SIZES"),
+    "taskbar": constant("build/make_brand.py", "MARK_SIZES"),
+}
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -29,7 +45,7 @@ def export():
 
     # Mark static renders: all .ico sizes (16..256), light logo (512, rim=0.0), dark logo (512, rim=0.012).
     static_renders = []
-    for size in (16, 20, 24, 32, 40, 48, 64, 128, 256):
+    for size in SIZES["ico"]:
         pixels = brand.icon_render(size, 0.0)
         static_renders.append({"size": size, "rim": 0.0, "bytes": len(pixels), "sha256": digest(pixels)})
     for rim in (0.0, 0.012):
@@ -44,8 +60,12 @@ def export():
     # Also includes a special-day body override (no slate rim when body is set).
     frame_specs = [
         {"size": 16, "fine": 4, "body": None, "positions": [0, 1, 24, 48, 72, 95]},
-        {"size": 20, "fine": 1, "body": None, "positions": [0, 6, 12, 18, 23]},
-        {"size": 24, "fine": 1, "body": None, "positions": [0, 5, 11, 17, 23]},
+        {"size": 20, "fine": 4, "body": None, "positions": [0, 6, 35, 61, 95]},
+        {"size": 24, "fine": 4, "body": None, "positions": [0, 5, 42, 71, 95]},
+        {"size": 32, "fine": 4, "body": None, "positions": [0, 3, 50, 77, 95]},
+        # A tray asks for the size its display scale gives, which need not be one of the usual ones.
+        {"size": 17, "fine": 4, "body": None, "positions": [0, 41]},
+        {"size": 28, "fine": 4, "body": None, "positions": [0, 41]},
         {"size": 32, "fine": 1, "body": None, "positions": [0, 4, 12, 20, 23]},
         {"size": 40, "fine": 1, "body": None, "positions": [0, 8, 16]},
         {"size": 48, "fine": 1, "body": None, "positions": [0, 12, 23]},
@@ -107,6 +127,8 @@ def export():
             "mark": brand.ICON_MARK,
             "accent": brand.ICON_ACCENT,
         },
+        "sizes": SIZES,
+        "tray_fine": motion.ICON_MOTION["tray_fine"],
         "ring_stops": [[pos, colour] for pos, colour in brand.ICON_RING_STOPS],
         "palettes": palettes,
         "ring_samples": ring_samples,

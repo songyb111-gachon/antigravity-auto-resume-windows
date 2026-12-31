@@ -3,9 +3,10 @@
 
 use aar_look::{
     BRAND, Design, EDITION_INK, ICO_SIZES, ICON_ACCENT, ICON_BOTTOM, ICON_MARK, ICON_RIM,
-    ICON_RING_STOPS, ICON_TOP, IconFrames, IconState, LOGO_RIM, LOGO_SIZE, RAMP, Samples, Theme,
-    diff, icon_head_colour, icon_level_colour, icon_position_angle, icon_render, icon_ring_colour,
-    icon_samples, icon_tile_rim, palette, rgb, token, tray_frame,
+    ICON_RING_STOPS, ICON_TOP, IconFrames, IconState, LOGO_RIM, LOGO_SIZE, RAMP, Samples,
+    TASKBAR_SIZES, TRAY_FINE, TRAY_SIZES, Theme, icon_head_colour, icon_level_colour,
+    icon_position_angle, icon_render, icon_ring_colour, icon_samples, icon_tile_rim, palette, rgb,
+    token, tray_frame,
 };
 
 // ------------------------------------------------------------------ minimal SHA-256 (std only)
@@ -308,7 +309,7 @@ fn tokens_match_python_exactly() {
                 .collect();
             let got = palette(theme, design);
             assert_eq!(got.as_slice(), expected.as_slice(), "palette {key}");
-            for &(name, value) in diff(theme, design) {
+            for &(name, value) in &expected {
                 assert_eq!(token(theme, design, name), Some(value), "{key}.{name}");
             }
             token_count += got.len();
@@ -344,6 +345,14 @@ fn ring_colours_match_python_exactly() {
 fn static_icon_and_logo_renders_match_python_byte_for_byte() {
     let golden = load_golden();
     let renders = golden.get("static_renders").as_arr();
+    let sizes = |name: &str| -> Vec<i64> {
+        let list = golden.get("sizes").get(name).as_arr();
+        list.iter().map(|size| size.as_i64()).collect()
+    };
+    assert_eq!(sizes("ico"), ICO_SIZES);
+    assert_eq!(sizes("tray"), TRAY_SIZES);
+    assert_eq!(sizes("taskbar"), TASKBAR_SIZES);
+    assert_eq!(golden.get("tray_fine").as_i64(), TRAY_FINE);
     assert_eq!(renders.len(), ICO_SIZES.len() + 2);
     for entry in renders {
         let size = entry.get("size").as_i64();

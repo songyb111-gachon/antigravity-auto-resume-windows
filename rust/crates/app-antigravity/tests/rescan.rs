@@ -3,8 +3,8 @@ mod fixtures;
 use app_antigravity::{
     delivery,
     rescan::{
-        Decision, Evidence, Reason, Record, Retired, StepsRead, TranscriptRead, WaitingRow,
-        is_rescan_eligible, judge, record_markers, scan_order,
+        Decision, Evidence, Reason, Record, Retired, StepsRead, TranscriptRead, judge,
+        record_markers,
     },
     steps::Step,
 };
@@ -145,59 +145,43 @@ fn python_rescan_golden_cases() {
 }
 
 #[test]
-fn waiting_order_matches_python_rescan_pending() {
-    let all = fixtures::read(include_str!("golden/rescan.json"));
-    let ordering = &all["ordering"];
-    let rows: Vec<WaitingRow<'_>> = ordering["rows"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|row| WaitingRow {
-            interruption_id: row["interruption_id"].as_str().unwrap(),
-            conversation: row["thread_id"].as_str().unwrap(),
-            state: row["state"].as_str().unwrap(),
-            detected_at: row["detected_at"].as_f64().unwrap(),
-            cancel_requested: row["cancel_requested"].as_bool().unwrap(),
-            submitted: !row["submitted_at"].is_null(),
-            queued: !row["queue_id"].is_null(),
-        })
-        .collect();
-    let expected: Vec<&str> = ordering["expected_order"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|value| value.as_str().unwrap())
-        .collect();
-    assert_eq!(scan_order(&rows), expected);
-    assert!(is_rescan_eligible(&rows[0]));
-    assert!(!is_rescan_eligible(&rows[3]));
+fn nonfinite_clock_or_deadline_fails_closed() {
+    let steps = [Step {
+        index: 0,
+        step_type: 17,
+    }];
+    let tx = parse_rows(&[], true);
+    for (deadline, monotonic) in [
+        (Some(f64::NAN), Some(1.0)),
+        (Some(10.0), Some(f64::NAN)),
+        (Some(f64::INFINITY), Some(1.0)),
+        (Some(10.0), Some(f64::INFINITY)),
+        (Some(10.0), None),
+    ] {
+        let decision = judge(&Evidence {
+            record: Record {
+                interruption_id: Some(KEY_A),
+                conversation: Some(THREAD),
+                turn_id: None,
+                anchor_step: Some(0),
+                markers: &[],
+            },
+            home_known: Some(true),
+            deadline,
+            monotonic,
+            steps: StepsRead::Read(&steps),
+            transcript: TranscriptRead::Read(&tx),
+            history_settled: Some(true),
+            fresh_throughout: Some(true),
+            valid_interruption: Some(true),
+        });
+        assert_eq!(decision, Decision::Unresolved(Reason::OutOfTime));
+    }
 }
 
 #[test]
-fn sibling_records_of_one_conversation_are_ordered_and_independent() {
+fn sibling_records_of_one_conversation_are_independent() {
     // Two waiting records of one conversation: older at step 1 (KEY_A) and newer at step 5 (KEY_B).
-    let rows = [
-        WaitingRow {
-            interruption_id: KEY_B,
-            conversation: THREAD,
-            state: "waiting_reset",
-            detected_at: 200.0,
-            cancel_requested: false,
-            submitted: false,
-            queued: false,
-        },
-        WaitingRow {
-            interruption_id: KEY_A,
-            conversation: THREAD,
-            state: "waiting_poll",
-            detected_at: 100.0,
-            cancel_requested: false,
-            submitted: false,
-            queued: false,
-        },
-    ];
-    assert_eq!(scan_order(&rows), vec![KEY_A, KEY_B]);
-
     // Step 3 is a person's turn after step 1; step 5 is the newer error stop (no step after 5).
     let steps = [
         Step {
@@ -354,39 +338,4 @@ fn sibling_records_of_one_conversation_are_ordered_and_independent() {
     assert_eq!(a_marked, Decision::Retired(Retired::MarkerInTranscript));
     assert_eq!(Retired::MarkerInTranscript.target_state(), "superseded");
     assert_eq!(b_sibling, Decision::Unresolved(Reason::LaterUserUnproven));
-}
-
-#[test]
-fn nonfinite_clock_or_deadline_fails_closed() {
-    let steps = [Step {
-        index: 0,
-        step_type: 17,
-    }];
-    let tx = parse_rows(&[], true);
-    for (deadline, monotonic) in [
-        (Some(f64::NAN), Some(1.0)),
-        (Some(10.0), Some(f64::NAN)),
-        (Some(f64::INFINITY), Some(1.0)),
-        (Some(10.0), Some(f64::INFINITY)),
-        (Some(10.0), None),
-    ] {
-        let decision = judge(&Evidence {
-            record: Record {
-                interruption_id: Some(KEY_A),
-                conversation: Some(THREAD),
-                turn_id: None,
-                anchor_step: Some(0),
-                markers: &[],
-            },
-            home_known: Some(true),
-            deadline,
-            monotonic,
-            steps: StepsRead::Read(&steps),
-            transcript: TranscriptRead::Read(&tx),
-            history_settled: Some(true),
-            fresh_throughout: Some(true),
-            valid_interruption: Some(true),
-        });
-        assert_eq!(decision, Decision::Unresolved(Reason::OutOfTime));
-    }
 }

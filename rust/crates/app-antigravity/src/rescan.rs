@@ -16,17 +16,6 @@ pub const STEP_TYPE_USER_INPUT: u64 = 14;
 pub const STEP_TYPE_ERROR: u64 = 17;
 /// Same upper bound as `steps::latest_error` so a damaged database cannot exhaust memory.
 const MAX_STEPS: usize = 1_000_000;
-/// Stored states eligible for rescan (`domain/states.py` `WAITING`).
-pub const WAITING_STATES: [&str; 7] = [
-    "waiting_reset",
-    "waiting_poll",
-    "waiting_for_app",
-    "waiting_for_loaded_thread",
-    "waiting_for_usage",
-    "waiting_retry",
-    "waiting_backoff",
-];
-
 /// Why a rescan leaves a waiting Desktop recovery unresolved (`desktop.rescan.reason.*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Reason {
@@ -359,46 +348,4 @@ pub fn judge(evidence: &Evidence<'_>) -> Decision {
         Some(false) => Decision::Unresolved(Reason::LatestTurnChanged),
         None => Decision::Unresolved(Reason::Unreadable),
     }
-}
-
-/// One stored record considered by `control/actions.py` `rescan_pending`.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct WaitingRow<'a> {
-    pub interruption_id: &'a str,
-    pub conversation: &'a str,
-    pub state: &'a str,
-    pub detected_at: f64,
-    pub cancel_requested: bool,
-    pub submitted: bool,
-    pub queued: bool,
-}
-
-/// Whether `state` is one of `domain/states.py` `WAITING`.
-pub fn is_waiting_state(state: &str) -> bool {
-    WAITING_STATES.contains(&state)
-}
-
-/// Whether `rescan_pending` includes `row`: waiting, uncancelled, unsent and unqueued.
-pub fn is_rescan_eligible(row: &WaitingRow<'_>) -> bool {
-    is_waiting_state(row.state) && !row.cancel_requested && !row.submitted && !row.queued
-}
-
-/// Order in which `control/actions.py` `rescan_pending` judges eligible waiting records
-/// (`store/records.py` `all_records`: `ORDER BY detected_at, interruption_id`).
-///
-/// Several records of one conversation are judged independently in this order: retiring one
-/// record writes only `WHERE interruption_id=?` (`store/actions.py` `rescan_apply`) and never
-/// retires, cancels or skips any sibling record of the same conversation.
-pub fn scan_order<'a>(rows: &[WaitingRow<'a>]) -> Vec<&'a str> {
-    let mut eligible: Vec<&WaitingRow<'a>> =
-        rows.iter().filter(|row| is_rescan_eligible(row)).collect();
-    eligible.sort_by(|a, b| {
-        a.detected_at
-            .total_cmp(&b.detected_at)
-            .then_with(|| a.interruption_id.cmp(b.interruption_id))
-    });
-    eligible
-        .into_iter()
-        .map(|row| row.interruption_id)
-        .collect()
 }

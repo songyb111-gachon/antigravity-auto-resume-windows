@@ -1,6 +1,6 @@
 //! Antigravity Auto Resume's colour tokens (`src/antigravity_auto_resume/brand/tokens.py`).
 //!
-//! Only the tokens listed in `*_DIFF`, plus `RAMP` and `BRAND`, differ from the shared core (`car-brand`).
+//! The accents and the status colours, `RAMP` and `BRAND` are this app's own; the rest is the shared core's (`car-brand`).
 
 /// The identity ramp: the app icon's seven ring stops, red -> orange -> yellow -> green -> sky -> blue.
 pub const RAMP: [&str; 7] = [
@@ -50,88 +50,6 @@ impl Design {
         }
     }
 }
-
-/// Tokens in `LIGHT` that differ from `car-brand`'s Codex palette.
-pub const LIGHT_DIFF: [(&str, &str); 10] = [
-    ("accent", "#0151CE"),
-    ("accent_hover", "#0157DC"),
-    ("accent_pressed", "#034BBB"),
-    ("accent_soft", "#DAE8FF"),
-    ("focus", "#2976FD"),
-    ("active", "#00A8E8"),
-    ("success", "#01713A"),
-    ("waiting", "#02648C"),
-    ("warning", "#944E00"),
-    ("danger", "#BD0415"),
-];
-
-/// Tokens in `DARK` that differ from `car-brand`'s Codex palette.
-pub const DARK_DIFF: [(&str, &str); 10] = [
-    ("accent", "#669EFE"),
-    ("accent_hover", "#6DA9FF"),
-    ("accent_pressed", "#5A8CE1"),
-    ("accent_soft", "#1E2C45"),
-    ("focus", "#86B3FF"),
-    ("active", "#3DAFE8"),
-    ("success", "#4CCC7D"),
-    ("waiting", "#34BEFF"),
-    ("warning", "#FF9D4C"),
-    ("danger", "#FF7F73"),
-];
-
-/// Tokens in `CLASSIC_LIGHT` that differ from `car-brand`'s Codex palette.
-pub const CLASSIC_LIGHT_DIFF: [(&str, &str); 10] = [
-    ("accent", "#0151CE"),
-    ("accent_hover", "#0157DC"),
-    ("accent_pressed", "#034BBB"),
-    ("accent_soft", "#E6EEFA"),
-    ("focus", "#0151CE"),
-    ("active", "#00A8E8"),
-    ("success", "#01713A"),
-    ("waiting", "#02648C"),
-    ("warning", "#944E00"),
-    ("danger", "#BD0415"),
-];
-
-/// Tokens in `CLASSIC_DARK` that differ from `car-brand`'s Codex palette.
-pub const CLASSIC_DARK_DIFF: [(&str, &str); 10] = [
-    ("accent", "#669EFE"),
-    ("accent_hover", "#6DA9FF"),
-    ("accent_pressed", "#5A8CE1"),
-    ("accent_soft", "#1E2C45"),
-    ("focus", "#669EFE"),
-    ("active", "#3DAFE8"),
-    ("success", "#4CCC7D"),
-    ("waiting", "#34BEFF"),
-    ("warning", "#FF9D4C"),
-    ("danger", "#FF7F73"),
-];
-
-/// Tokens in `PLAIN_LIGHT` that differ from `car-brand`'s Codex palette (`focus` stays `#1B1B1B`).
-pub const PLAIN_LIGHT_DIFF: [(&str, &str); 9] = [
-    ("accent", "#0151CE"),
-    ("accent_hover", "#0157DC"),
-    ("accent_pressed", "#034BBB"),
-    ("accent_soft", "#DAE8FF"),
-    ("active", "#00A8E8"),
-    ("success", "#01713A"),
-    ("waiting", "#02648C"),
-    ("warning", "#944E00"),
-    ("danger", "#BD0415"),
-];
-
-/// Tokens in `PLAIN_DARK` that differ from `car-brand`'s Codex palette (`focus` stays `#F3F3F3`).
-pub const PLAIN_DARK_DIFF: [(&str, &str); 9] = [
-    ("accent", "#669EFE"),
-    ("accent_hover", "#6DA9FF"),
-    ("accent_pressed", "#5A8CE1"),
-    ("accent_soft", "#1E2C45"),
-    ("active", "#3DAFE8"),
-    ("success", "#4CCC7D"),
-    ("waiting", "#34BEFF"),
-    ("warning", "#FF9D4C"),
-    ("danger", "#FF7F73"),
-];
 
 /// Complete Soft light palette in `brand/tokens.py` key order.
 pub const LIGHT: [(&str, &str); 23] = [
@@ -294,18 +212,6 @@ pub const PLAIN_DARK: [(&str, &str); 23] = [
     ("danger", "#FF7F73"),
     ("paused", "#9AACBF"),
 ];
-
-/// Tokens for `(theme, design)` that differ from `car-brand`'s Codex palette.
-pub const fn diff(theme: Theme, design: Design) -> &'static [(&'static str, &'static str)] {
-    match (theme, design) {
-        (Theme::Light, Design::Soft) => &LIGHT_DIFF,
-        (Theme::Dark, Design::Soft) => &DARK_DIFF,
-        (Theme::Light, Design::Classic) => &CLASSIC_LIGHT_DIFF,
-        (Theme::Dark, Design::Classic) => &CLASSIC_DARK_DIFF,
-        (Theme::Light, Design::Plain) => &PLAIN_LIGHT_DIFF,
-        (Theme::Dark, Design::Plain) => &PLAIN_DARK_DIFF,
-    }
-}
 
 /// Complete 23-token palette for `(theme, design)` (`brand.palette(theme, design)`).
 pub const fn palette(theme: Theme, design: Design) -> &'static [(&'static str, &'static str); 23] {

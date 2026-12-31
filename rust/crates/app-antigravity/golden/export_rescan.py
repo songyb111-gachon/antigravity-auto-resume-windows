@@ -1,4 +1,4 @@
-"""Desktop rescan decisions from Python (`rescan.py`, `control/actions.py`, `locales/en.json`)."""
+"""Desktop rescan decisions from Python (`rescan.py`, `locales/en.json`)."""
 from __future__ import annotations
 
 import json
@@ -15,7 +15,6 @@ from antigravity_auto_resume.antigravity import AntigravitySource, transcript
 from antigravity_auto_resume.antigravity.source import step_turn_id
 from antigravity_auto_resume.antigravity.transcript import TranscriptTooLarge
 from antigravity_auto_resume.domain import ids
-from antigravity_auto_resume.domain.states import WAITING
 from compact import save
 
 THREAD = "00000000-0000-4000-8000-000000000001"
@@ -212,7 +211,8 @@ def build_cases():
     add("thread_none", thread_id=None, turn_id="00000000-0000-4000-8000-000000000099")
     add("thread_empty", thread_id="", turn_id="00000000-0000-4000-8000-000000000099")
     add("thread_not_uuid", thread_id="not-a-uuid", turn_id="00000000-0000-4000-8000-000000000099")
-    add("thread_uppercase_uuid", thread_id=THREAD.upper(), turn_id=step_turn_id(THREAD, 2))
+    lettered = "abcdef00-0000-4000-8000-00000000000a"
+    add("thread_uppercase_uuid", thread_id=lettered.upper(), turn_id=step_turn_id(lettered, 2))
     add("anchor_none", anchor=None, turn_id=step_turn_id(THREAD, 2))
     add("anchor_negative", anchor=-1, turn_id=step_turn_id(THREAD, 0))
     add("anchor_zero_rechecked", anchor=0, steps=((0, 17),), tx_rows=[error_row(0)])
@@ -301,29 +301,6 @@ def build_cases():
     return cases
 
 
-def build_ordering():
-    rows = [
-        {"interruption_id": "d" * 64, "thread_id": THREAD, "state": "waiting_poll", "detected_at": 200.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "b" * 64, "thread_id": THREAD, "state": "waiting_reset", "detected_at": 100.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "a" * 64, "thread_id": THREAD, "state": "waiting_backoff", "detected_at": 100.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "c" * 64, "thread_id": THREAD, "state": "waiting_retry", "detected_at": 150.0, "cancel_requested": True, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "e" * 64, "thread_id": THREAD, "state": "waiting_for_app", "detected_at": 120.0, "cancel_requested": False, "submitted_at": 125.0, "queue_id": None},
-        {"interruption_id": "f" * 64, "thread_id": THREAD, "state": "waiting_for_loaded_thread", "detected_at": 130.0, "cancel_requested": False, "submitted_at": None, "queue_id": "q1"},
-        {"interruption_id": "1" * 64, "thread_id": THREAD, "state": "waiting_for_usage", "detected_at": 110.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "2" * 64, "thread_id": THREAD, "state": "submitting", "detected_at": 50.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "3" * 64, "thread_id": THREAD, "state": "queued", "detected_at": 60.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "4" * 64, "thread_id": THREAD, "state": "superseded_by_user", "detected_at": 70.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-        {"interruption_id": "5" * 64, "thread_id": OTHER_THREAD, "state": "waiting_for_app", "detected_at": 100.0, "cancel_requested": False, "submitted_at": None, "queue_id": None},
-    ]
-    ordered = sorted(rows, key=lambda r: (r["detected_at"], r["interruption_id"]))
-    waiting = [
-        r["interruption_id"]
-        for r in ordered
-        if r["state"] in WAITING and not r["cancel_requested"] and r["submitted_at"] is None and r["queue_id"] is None
-    ]
-    return {"rows": rows, "expected_order": waiting}
-
-
 def reason_keys():
     en = json.loads((root / "src/antigravity_auto_resume/locales/en.json").read_text(encoding="utf-8"))
     return sorted(k for k in en if k.startswith("desktop.rescan.reason."))
@@ -333,6 +310,5 @@ if __name__ == "__main__":
     payload = {
         "reason_keys": reason_keys(),
         "cases": build_cases(),
-        "ordering": build_ordering(),
     }
     save("rescan", payload)
