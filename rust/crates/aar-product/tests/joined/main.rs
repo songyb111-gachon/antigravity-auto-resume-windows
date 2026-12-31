@@ -3,6 +3,8 @@
 #[path = "../../../antigravity-io/tests/app/mod.rs"]
 mod app;
 mod evening;
+mod native;
+mod reservation;
 mod parts;
 mod published;
 mod rules;

@@ -69,6 +69,7 @@ pub struct Evening {
     pub talk: RefCell<Talk>,
     pub relay: Cell<Relay>,
     pub beats: Cell<bool>,
+    pub native: Cell<bool>,
     /// The words of every request the relay took.
     pub sent: RefCell<Vec<String>>,
     /// What is left of each pool's 5 hours, as `agy` would say it. None: `agy` gave nothing.
@@ -90,6 +91,7 @@ impl Evening {
             talk: RefCell::new(talk),
             relay: Cell::new(Relay::Sends),
             beats: Cell::new(true),
+            native: Cell::new(false),
             sent: RefCell::default(),
             requests: RefCell::default(),
             other: RefCell::default(),
@@ -120,7 +122,20 @@ impl Evening {
                 pid: 7,
                 started_at: EVENING - 60.,
             };
-            let beat = beat_document(own, self.clock.get() - 1., "1").unwrap();
+            let beat = if self.native.get() {
+                let now = self.clock.get();
+                beat_document(
+                    Identity {
+                        pid: std::process::id().into(),
+                        started_at: now,
+                    },
+                    now,
+                    "1",
+                )
+            } else {
+                beat_document(own, self.clock.get() - 1., "1")
+            }
+            .unwrap();
             std::fs::write(self.files.scene.at("heartbeat.json"), beat.to_string()).unwrap();
         }
     }
@@ -129,7 +144,7 @@ impl Evening {
         let mut talk = self.talk.borrow_mut();
         self.append(&mut talk, words, error);
     }
-    fn append(&self, talk: &mut Talk, words: &str, error: Option<Error>) {
+    pub fn append(&self, talk: &mut Talk, words: &str, error: Option<Error>) {
         let from = talk.steps.len();
         talk.turn(self.clock.get(), words, error);
         self.files
@@ -301,6 +316,15 @@ impl Rig {
         Self::open(evening, "state")
     }
     pub fn open(evening: &Rc<Evening>, directory: &str) -> Self {
+        Self::with_hands(evening, directory, |hands, _| {
+            Box::new(Played(evening.clone(), hands))
+        })
+    }
+    pub fn with_hands(
+        evening: &Rc<Evening>,
+        directory: &str,
+        wrap: impl FnOnce(Box<dyn Hands>, Rc<Store>) -> Box<dyn Hands>,
+    ) -> Self {
         let state: PathBuf = evening.files.scene.root.join(directory);
         std::fs::create_dir_all(&state).expect("a folder");
         let clock = evening.clock.clone();
@@ -320,7 +344,7 @@ impl Rig {
             .set_enabled(true, EVENING - 100.0)
             .expect("switched on");
         let mut parts = evening.parts();
-        parts.hands = Box::new(Played(evening.clone(), parts.hands));
+        parts.hands = wrap(parts.hands, store.clone());
         let (source, backend) = aar_product::joined(parts).unwrap();
         let join = source.0.clone();
         assert!(Rc::ptr_eq(&join, &backend.0));
@@ -339,7 +363,15 @@ impl Rig {
             engine_state: Some(Box::new(|| Ok(Value::from("verified")))),
             plug: Arc::new(Guarded::null()),
             connectivity: Some(Box::new(|| Ok(Value::Null))),
-            home_key: String::new(),
+            home_key: if evening.native.get() {
+                antigravity_io::home::key(
+                    app_antigravity::relay::name::HomeKind::Record,
+                    &evening.files.home(),
+                )
+                .unwrap()
+            } else {
+                String::new()
+            },
             open_store: false,
             once_words: None,
             draw: Box::new(|| 0.0),

@@ -3,6 +3,8 @@
 
 pub mod commands;
 mod compat;
+mod consent;
+pub use consent::DesktopBackend;
 #[cfg(test)]
 mod fixture;
 mod history;
@@ -29,7 +31,7 @@ use app_contract::{
     spec::Edition,
     traits::Application,
 };
-use car_appjoin::{App, AppBackend, AppSource, Join, NotJoined, Parts};
+use car_appjoin::{App, AppSource, Join, NotJoined, Parts};
 use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
@@ -67,9 +69,9 @@ impl Standard {
 }
 
 /// Keep the scan and the launch on the same memory of stops and quota pools.
-pub fn joined(parts: Parts) -> Result<(AppSource, AppBackend), NotJoined> {
+pub fn joined(parts: Parts) -> Result<(AppSource, DesktopBackend), NotJoined> {
     let join = Join::new(parts)?;
-    Ok((AppSource(join.clone()), AppBackend(join)))
+    Ok((AppSource(join.clone()), DesktopBackend(join)))
 }
 
 struct Local {
