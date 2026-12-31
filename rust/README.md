@@ -4,7 +4,7 @@ Antigravity Auto Resume moves from Python to Rust here. The program people run i
 
 | Crate | What it does |
 |---|---|
-| `aar-product` | Standard desktop parts for the shared engine. See [product notes](product/README.md) for the relay measurements still needed. |
+| `aar-product` | Standard desktop parts for the shared engine. See the [product notes](product/README.md). |
 | `app-contract` | The boundary between the shared core and one application: typed facts, answers and tables. Re-exported from `car_machine::app` in `base`. |
 | `app-antigravity` | What there is to know about Antigravity, as pure functions: stops, quota pools, the proof that a message arrived, the relay's rules, the conversations of `agy`. It opens no file. |
 | `antigravity-io` | The files: conversations read, the relay's requests written and answered, the usage reading. |

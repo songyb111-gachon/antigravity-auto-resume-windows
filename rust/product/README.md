@@ -11,16 +11,19 @@ The released relay writes a file and reads a result file. In the boundary
 these are `Publish` and `Answering::reply`. Raw pipe writes, direct CLI
 starts and hook replies have no counterpart here. There is no queue of
 accepted messages to query or withdraw (transport.py:110-112).
-The standard hand refuses even a desktop-visible history explicitly marked
-as CLI. Python can count it as desktop once opened there (source.py:965-970).
-This prevents sending to a CLI conversation in the standard edition.
+A conversation that began in `agy` and was opened in the desktop since is
+the desktop's too (source.py:965-970): its stop was read from the desktop's
+own history. One that is only listed there has none, so nothing is found.
+A request no relay took is withdrawn by our own marker, and the engine is
+told that nothing was sent (relay.py: "withdrawn").
 
 The 30 second expiry and 50 second wait come from relay.py:53-54,245-247
 and transport.py:150-152. Python checks again under consent (transport.py:115-117)
-and dates the request inside it. It supplies neither a maximum age for a
-previous look nor a positive minimum remaining lifetime. Until measured,
-`Join::shut` keeps the production route closed. Only the fake clock tests
-supply those intervals.
+and dates the request inside it. It bounds neither the age of a previous
+look nor what is left of a request. Both bounds in `src/spec.rs` are ours and
+tighter: an older look is made again, a request with less than half its life
+is made again. Before a release the look-only program has to show on real
+conversations that a look takes less than `look_age`, or nothing is sent.
 
 ## Settings
 

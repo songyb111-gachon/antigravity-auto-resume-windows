@@ -348,6 +348,11 @@ impl Request {
         row
     }
 
+    /// What the relay would answer had this come too late. Its own writer says it, once a marker proves that nobody began.
+    pub fn late_answer(&self, at: f64) -> Value {
+        Reply::of(&self.id, &self.document()).document(Outcome::Expired, at)
+    }
+
     /// Read an answer to exactly this request (`relay.request_send`). `None` for one that is missing, damaged, of
     /// another relay run, folder or time: the watcher goes on waiting, and its end stays unclear.
     pub fn read_answer(&self, raw: &[u8]) -> Option<Outcome> {

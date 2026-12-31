@@ -32,22 +32,23 @@ fn report(rig: &Rig) -> Vec<(String, String)> {
 }
 
 #[test]
-fn production_requires_both_missing_measurements() {
-    let evening = Evening::new("shut");
+fn the_one_route_is_the_desktop_relay_and_it_is_open() {
+    let evening = Evening::new("open");
     let parts = evening.parts();
     let [route] = parts.spec.routes else {
         panic!("one desktop route")
     };
     assert_eq!(route.reply_wait.unwrap().as_secs(), 50);
-    assert_eq!(route.look_age, None);
-    assert_eq!(route.time_left, None);
+    // A last look is never older than a request may still live, or a slow one could never be sent.
+    let (age, left) = (route.look_age.unwrap(), route.time_left.unwrap());
+    assert!(age + left <= std::time::Duration::from_secs(30));
     assert_eq!(route.surface.as_str(), "desktop");
     parts.app.with(&mut |app| {
         assert!(app.reader.is_some() && app.activity.is_some());
         assert!(app.sender.is_some() && app.meter.is_some());
     });
     let (source, backend) = aar_product::joined(parts).unwrap();
-    assert_eq!(source.0.shut(), Some("look_age_not_measured"));
+    assert_eq!(source.0.shut(), None);
     assert!(std::rc::Rc::ptr_eq(&source.0, &backend.0));
 }
 
@@ -158,6 +159,34 @@ fn refusal_never_delivers() {
     }
     assert!(!rig.evening.requests.borrow().is_empty());
     assert!(rig.evening.sent.borrow().is_empty());
+}
+
+/// The relay's program can be stuck behind a living heartbeat. The marker is ours, so nothing was sent and nothing will be:
+/// the conversation is still waited for, and continued once when the relay is back (`relay.request_send`: "withdrawn").
+#[test]
+fn a_request_nobody_took_is_taken_back_and_tried_again() {
+    let mut rig = stopped("silent");
+    rig.evening.relay.set(Relay::Silent);
+    at(&mut rig, RESET + 60.);
+    assert_eq!(rig.evening.requests.borrow().len(), 1);
+    assert_eq!(rig.state(), "waiting_retry", "{:?}", report(&rig));
+    let relay = rig.evening.files.scene.root.join("relay");
+    let count = |folder: &str| std::fs::read_dir(relay.join(folder)).unwrap().count();
+    let left = [
+        app_antigravity::relay::document::ROUTED,
+        app_antigravity::relay::document::LEGACY,
+    ];
+    assert!(
+        left.iter()
+            .all(|drop| !relay.join(drop).is_dir() || count(drop) == 0)
+    );
+    assert_eq!(count("claims"), 1, "its name can never be used");
+    rig.evening.relay.set(Relay::Sends);
+    for delta in [180., 300., 600., 1200., 1800., 3600.] {
+        at(&mut rig, RESET + delta);
+    }
+    assert_eq!(rig.evening.sent.borrow().len(), 1, "{:?}", report(&rig));
+    assert_eq!(rig.state(), "recovered");
 }
 
 #[test]
@@ -271,14 +300,36 @@ fn running_turn_is_left_alone() {
     assert!(rig.evening.requests.borrow().is_empty());
 }
 
+/// The desktop lists a conversation of `agy` without its history, and with it once the person opened it there
+/// (`source._counted_elsewhere`). Only the second one can have stopped in the desktop, and it is continued like any other.
 #[test]
-fn a_cli_origin_never_receives_a_desktop_message() {
+fn a_conversation_that_began_in_agy_is_continued_only_where_the_desktop_has_its_history() {
     let mut rig = stopped("cli-origin");
     let mut talk = rig.evening.talk.borrow().clone();
     talk.over = json!({"source":"CORTEX_TRAJECTORY_SOURCE_CLI"});
-    rig.evening
-        .files
-        .put_summary(&rig.evening.files.summaries(), &talk);
+    let files = &rig.evening.files;
+    files.put_summary(&files.summaries(), &talk);
     after(&mut rig);
-    assert!(rig.evening.requests.borrow().is_empty());
+    assert_eq!(rig.evening.sent.borrow().len(), 1, "{:?}", report(&rig));
+
+    let evening = Evening::new("cli-only");
+    let mut only = Talk::stopped(2);
+    only.over = json!({"source":"CORTEX_TRAJECTORY_SOURCE_CLI"});
+    evening.files.put_summary(&evening.files.summaries(), &only);
+    let mut rig = Rig::new(&evening);
+    rig.tick();
+    after(&mut rig);
+    assert_eq!(
+        rig.records().len(),
+        1,
+        "the other conversation's: {:?}",
+        report(&rig)
+    );
+    assert!(
+        evening
+            .requests
+            .borrow()
+            .iter()
+            .all(|to| to == id(1).as_str())
+    );
 }

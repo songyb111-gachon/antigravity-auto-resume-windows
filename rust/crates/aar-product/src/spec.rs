@@ -79,13 +79,15 @@ pub static SPEC: Spec = Spec {
         words: true,
         max_chars: 4096,
         as_argument: true,
-        // transport.py:115-117 checks again under consent. relay.py:245-247
-        // dates the request there. Neither gives an age or a minimum margin.
-        // Keep the route shut until both are measured. The reply timeout is
+        // Bounds of our own, both tighter than the reference, which has none: transport.py:115-117 asks for the relay and an
+        // idle conversation once more under the lock (`Relay::bound` does the same here), relay.py:245-247 dates the
+        // request there, and the relay itself looks twice before it starts anything. An old look is made again, and a request
+        // with less than half its life left is made again; neither says anything of the app, so neither is a measurement.
+        // What is left to see on real conversations: that a look takes less than this, or nothing is ever sent.
+        look_age: Some(Duration::from_secs(10)),
+        time_left: Some(Duration::from_secs(15)),
         // MAX_REQUEST_AGE + SEND_TIMEOUT (relay.py:53-54, transport.py:151).
-        look_age: None,
         reply_wait: Some(Duration::from_secs(50)),
-        time_left: None,
         evidence: &[RELAY],
     }],
     features: &[],

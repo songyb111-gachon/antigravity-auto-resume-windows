@@ -8,9 +8,10 @@ use antigravity_io::{
     relay::Folders,
 };
 use app_antigravity::relay::{
-    MAX_RECORD,
+    MAX_RECORD, Outcome,
     document::{RelayStatus, Request},
     name::HomeKind,
+    watcher::withdraw,
     worker::Created,
 };
 use app_contract::{
@@ -59,17 +60,14 @@ impl Relay {
         let id = claim.make.strip_prefix("claims\\")?;
         let request = Request::read(Some(body), id, self.clock.wall()).ok()?;
         let name = app_antigravity::relay::name::document_file(request.id())?;
-        // The desktop can list agy conversations too. Recheck the origin
-        // and idleness under the guard even when the history was complete.
+        // Asked once more under the lock, as `transport._drop_guard` does. A conversation that began in `agy` is the
+        // desktop's too once it was opened there: its stop was read from the desktop's own history, or there is none.
         let conversation = ConversationId::read(ProductId::Antigravity, request.conversation())?;
         let summary = Summaries::open(&self.home)
             .ok()?
             .one(&conversation)
             .ok()??;
-        if !summary.is_idle()
-            || summary.row.as_ref()?.column("source").as_str()
-                == Some("CORTEX_TRAJECTORY_SOURCE_CLI")
-        {
+        if !summary.is_idle() {
             return None;
         }
         (claim.body.is_empty()
@@ -136,16 +134,25 @@ impl Pending {
             Ok(()) => Did::Done(Box::new(self)),
             Err(NotPublished::Before(_)) => Did::Untouched("request_not_written"),
             Err(NotPublished::AtTheName(_)) => {
-                self.end();
+                let _ = self.end();
                 Did::Unclear("publication_uncertain")
             }
         }
     }
 
-    fn end(&self) {
-        // Only our own exclusive claim proves the relay cannot still take it.
-        if files::make_marker(&self.marker) == Created::Made {
-            let _ = std::fs::remove_file(&self.file);
+    /// Nobody answered: take the request back. Only a marker of our own proves that the relay has not begun and never will.
+    /// Then the engine is told so (`relay.request_send`: "withdrawn"), or the wait for the limit would end as "perhaps sent"
+    /// each time the relay is away. Without it an answer may still have come at the last moment.
+    fn end(&self) -> Option<Reply> {
+        let marker = files::make_marker(&self.marker);
+        let at = self.clock.wall();
+        let removed = marker == Created::Made && std::fs::remove_file(&self.file).is_ok();
+        match withdraw(removed, marker, self.request.created_at(), at) {
+            Outcome::Withdrawn => Some(Reply {
+                bytes: self.request.late_answer(at).to_string().into_bytes(),
+                exit: None,
+            }),
+            _ => self.answered(),
         }
     }
 
@@ -166,8 +173,7 @@ impl Answering for Pending {
             }
             let left = wait.saturating_sub(self.clock.steady().saturating_sub(start));
             if left.is_zero() {
-                self.end();
-                return self.answered();
+                return self.end();
             }
             self.clock.sleep(left.min(Duration::from_millis(100)));
         }

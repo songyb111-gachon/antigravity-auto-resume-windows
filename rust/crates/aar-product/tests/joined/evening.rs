@@ -5,7 +5,6 @@ use antigravity_io::clock::Clock;
 use antigravity_io::meter::Reading;
 use app_antigravity::relay::document::{REQUEST_FORMAT, RESULT_FORMAT};
 use app_contract::ids::Time;
-use app_contract::spec::{RouteSpec, Spec};
 use app_contract::traits::Undo;
 use car_appjoin::hands::{Answering, Did, Hands, Reply};
 use car_appjoin::{Filled, Join};
@@ -55,6 +54,8 @@ pub enum Relay {
     Sends,
     Refuses,
     Expired,
+    /// It is alive and takes nothing: the caller waits for nothing and takes the request back.
+    Silent,
     /// It sends, and the turn stops at the limit once more.
     StopsAgain,
     Fails,
@@ -145,25 +146,6 @@ impl Evening {
     }
 }
 
-// Only the test clock makes both intervals knowable. Never lend this
-// route to the product. All other fields come from the production table.
-fn timed() -> &'static Spec {
-    static TABLE: std::sync::OnceLock<Spec> = std::sync::OnceLock::new();
-    TABLE.get_or_init(|| {
-        let spec = aar_product::SPEC;
-        let made_up = Some(Duration::from_secs(5));
-        let route = RouteSpec {
-            look_age: made_up,
-            time_left: made_up,
-            ..spec.routes[0].clone()
-        };
-        Spec {
-            routes: Box::leak(Box::new([route])),
-            ..spec
-        }
-    })
-}
-
 struct Interrupted(PathBuf);
 impl Answering for Interrupted {
     fn reply(self: Box<Self>, _: Duration) -> Option<Reply> {
@@ -195,6 +177,10 @@ impl Hands for Played {
         else {
             return did;
         };
+        if self.0.relay.get() == Relay::Silent {
+            self.0.requests.borrow_mut().push("left alone".into());
+            return did;
+        }
         let root = self.0.files.scene.root.join("relay");
         let raw = std::fs::read(root.join(file)).expect("the request is whole");
         let row: serde_json::Value = serde_json::from_slice(&raw).expect("a request");
@@ -330,7 +316,6 @@ impl Rig {
             .set_enabled(true, EVENING - 100.0)
             .expect("switched on");
         let mut parts = evening.parts();
-        parts.spec = timed();
         parts.hands = Box::new(Played(evening.clone(), parts.hands));
         let (source, backend) = aar_product::joined(parts).unwrap();
         let join = source.0.clone();

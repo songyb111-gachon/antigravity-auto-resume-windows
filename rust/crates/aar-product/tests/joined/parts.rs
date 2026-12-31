@@ -136,7 +136,35 @@ fn claims_and_foreign_receipts_cannot_be_reused() {
     row["finished_at"] = json!(now + 1.);
     row["relay_identity"] = json!([8, EVENING - 60.0]);
     fs::write(files.scene.at(&answer_at), row.to_string()).unwrap();
-    assert!(waiting.reply(Duration::ZERO).is_none());
+    // Another relay's "sent" is nobody's answer here. What comes back is our own word, by our own marker: nobody began.
+    let end = waiting.reply(Duration::ZERO).expect("taken back");
+    let end: serde_json::Value = serde_json::from_slice(&end.bytes).unwrap();
+    assert_eq!(
+        (&end["outcome"], &end["relay_identity"]),
+        (&json!("expired"), &json!([7, EVENING - 60.0]))
+    );
     assert!(!files.scene.at(&file).exists());
     assert!(files.scene.at(&format!("claims\\{name}")).exists());
+
+    // Where the marker is not ours a relay may have begun, and that is not called "nothing was sent".
+    let other = "fedcba9876543210fedcba9876543210";
+    row["format"] = json!(REQUEST_FORMAT);
+    row["request_id"] = json!(other);
+    row["relay_identity"] = json!([7, EVENING - 60.0]);
+    for key in ["outcome", "finished_at"] {
+        row.as_object_mut().unwrap().remove(key);
+    }
+    let Did::Done(waiting) = parts.hands.act(&Filled::Publish {
+        file: file.replace(name, other),
+        answer_at: answer_at.replace(name, other),
+        claim: Claim {
+            make: format!("claims\\{other}"),
+            body: Vec::new(),
+        },
+        body: row.to_string().into_bytes(),
+    }) else {
+        panic!("published")
+    };
+    fs::write(files.scene.at(&format!("claims\\{other}")), []).unwrap();
+    assert!(waiting.reply(Duration::ZERO).is_none());
 }
