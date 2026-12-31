@@ -1,6 +1,7 @@
 //! Usage from the output of `agy`, as bytes, and from the stops the conversations themselves tell of.
 mod app;
 mod world;
+use antigravity_io::data::kept::Kept;
 use antigravity_io::meter::{Gauge, Reading};
 use app::*;
 use app_antigravity::quota::QuotaReason;
@@ -270,4 +271,47 @@ fn an_error_nobody_can_read_hides_only_the_stops_it_may_be_newer_than() {
         .execute("UPDATE steps SET metadata = NULL WHERE idx = 3", [])
         .unwrap();
     assert!(!whole(&ask(&app, None, "gemini")));
+}
+
+/// What was read once is not read again, and nothing that was written since is missed: with rows in the log, after the app
+/// closed its file, and where a conversation is gone from the list.
+#[test]
+fn a_stop_from_after_the_last_look_is_seen_whatever_is_kept() {
+    let app = App::new("kept");
+    let pool = QuotaKey {
+        owner: Answer::of(None, "not_said"),
+        pool: PoolId::lit("gemini"),
+    };
+    let limit = |reset| Some(Error::Limit(GEMINI, reset));
+    let mut talk = Talk::new(1, &[(EVENING, limit(EVENING + 600.0))]);
+    app.write(&talk);
+    app.write(&Talk::new(2, &[(EVENING - 60.0, None)]));
+    let kept = Kept::default();
+    let desktop = app.desktop();
+    let ask = |kept: &Kept| {
+        let gauge = Gauge::new(&desktop, None).with_kept(kept);
+        reset(&gauge.usage(&scope(), &pool).expect("an answer"))
+    };
+    let at = |seconds| Some(Reset::At(time(seconds)));
+    assert_eq!(ask(&kept), at(EVENING + 600.0));
+    let held = format!("{kept:?}");
+    assert_eq!(ask(&kept), at(EVENING + 600.0));
+    assert_eq!(format!("{kept:?}"), held);
+    // The app has the file open: its new rows stand in the log only.
+    let open = app.steps(&talk.id);
+    let more = talk.steps.len();
+    talk.turn(EVENING + 60.0, "Again.", limit(EVENING + 1200.0));
+    app.put_steps(&open, &talk.steps[more..]);
+    assert_eq!(ask(&kept), at(EVENING + 1200.0));
+    assert_ne!(format!("{kept:?}"), held);
+    drop(open);
+    assert_eq!(ask(&kept), at(EVENING + 1200.0));
+    let list = app.summaries();
+    list.execute(
+        "DELETE FROM conversation_summaries WHERE conversation_id = ?",
+        [talk.id.as_str()],
+    )
+    .unwrap();
+    assert_eq!(ask(&kept), None);
+    assert!(!format!("{kept:?}").contains(talk.id.as_str()));
 }

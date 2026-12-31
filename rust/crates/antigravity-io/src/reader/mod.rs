@@ -111,6 +111,12 @@ impl<'a> Desktop<'a> {
         let root = self.relay_root.as_deref()?;
         Some(relay::status_in(root, || self.clock.wall()))
     }
+    /// Whether the app runs and since when, by its processes and its relay.
+    pub(crate) fn desktop_state(&self) -> listing::Desktop {
+        let started = self.relay_run().map(|run| run.started_at);
+        let processes = self.desktop_processes.as_ref().and_then(|reader| reader());
+        listing::Desktop::read(processes.as_deref(), started)
+    }
     fn relay_process(&self) -> Option<ProcessStamp> {
         let Some(RelayStatus::On(beat)) = self.relay_status() else {
             return None;
@@ -268,6 +274,8 @@ impl Reader for Desktop<'_> {
         let summaries = self.summaries()?;
         let (all, whole) = summaries.all().map_err(told)?;
         let mut items = Vec::new();
+        let state = std::cell::OnceCell::new();
+        let state = || *state.get_or_init(|| self.desktop_state());
         for one in &all {
             let elsewhere = one.row.as_ref().is_some_and(|row| {
                 let there = transcript::is_present(&self.home, &one.id);
@@ -279,7 +287,7 @@ impl Reader for Desktop<'_> {
             let picture = self.look(&summaries, &one.id, Need::ForAStop);
             let conversation = self.conversation(&one.id)?;
             let look = match &one.row {
-                Some(_) => stop::look(&conversation, &picture, since, now),
+                Some(_) => stop::seen(&conversation, &picture, since, now, Some(&state)),
                 None => Some(Look::Unread(ReadFault::new(
                     FaultKind::Malformed,
                     word(Fault::Malformed),

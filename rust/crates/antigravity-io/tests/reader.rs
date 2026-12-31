@@ -123,6 +123,78 @@ fn what_stands_well_gives_nothing_and_what_runs_is_running() {
     assert!(running.moved_at.holds(|at| *at == time(EVENING + 61.0)));
 }
 
+/// When a turn moved last is said only where a person may be told that it does not move (`source.stalled_turns`).
+#[test]
+fn a_turn_stands_still_only_while_the_open_app_moves_nothing() {
+    let app = App::new("still");
+    let made = |number, over: serde_json::Value| {
+        let mut talk = Talk::new(number, &[(EVENING, None)]);
+        talk.push(14, EVENING + 60.0, "And now?", None);
+        talk.push(15, EVENING + 61.0, "", None);
+        talk.steps[3].status = 2;
+        talk.over = over;
+        app.write(&talk);
+        talk
+    };
+    let running = "CASCADE_RUN_STATUS_RUNNING";
+    let moved = |talk: &Talk| match look(&app, talk) {
+        Some(Look::Running(turn)) => turn.moved_at,
+        other => panic!("{other:?}"),
+    };
+    let still = made(1, json!({"status": running}));
+    assert!(moved(&still).holds(|at| *at == time(EVENING + 61.0)));
+    // The list was written later than the newest step: something moves.
+    let later = made(
+        2,
+        json!({"status": running, "last_modified_time": iso(EVENING + 90.0)}),
+    );
+    assert!(moved(&later).holds(|at| *at == time(EVENING + 90.0)));
+    // The app takes these up again by itself, or they were ended.
+    let cut = made(3, json!({"status": running, "killed": 1}));
+    assert!(moved(&cut).why_unknown().is_some());
+    // It is counted from the app's start at the earliest.
+    let beat = app.scene.at("heartbeat.json");
+    let began = |at: f64| {
+        let said = fs::read_to_string(&beat).unwrap();
+        let mut said: serde_json::Value = serde_json::from_str(&said).unwrap();
+        said["started_at"] = json!(at);
+        fs::write(&beat, said.to_string()).unwrap();
+    };
+    began(EVENING + 65.0);
+    assert!(moved(&still).holds(|at| *at == time(EVENING + 65.0)));
+    // A turn from before that start is the app's own to take up.
+    began(EVENING + 67.0);
+    assert!(moved(&still).why_unknown().is_some());
+    fs::remove_file(&beat).unwrap();
+    assert!(moved(&still).why_unknown().is_some(), "the app is closed");
+}
+
+#[test]
+fn a_failure_a_person_has_to_see_to_is_told_with_its_kind() {
+    let app = App::new("person");
+    let made = |number, code| {
+        let talk = Talk::new(
+            number,
+            &[(EVENING, None), (EVENING + 60.0, Some(Error::Code(code)))],
+        );
+        app.write(&talk);
+        match look(&app, &talk) {
+            Some(Look::Failure(failure)) => {
+                assert_eq!(failure.occurrence.anchor(), anchor(&talk.id, 3));
+                assert!(failure.occurrence.stopped_at().why_unknown().is_none());
+                let code = failure.code.map(|code| code.as_str().to_owned());
+                (failure.category.as_str().to_owned(), code)
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(made(1, 401), ("terminal_auth".into(), None));
+    assert_eq!(made(2, 7), ("terminal_permission".into(), None));
+    let (kind, code) = made(3, 418);
+    assert_eq!(kind, "unknown");
+    assert!(code.is_some_and(|code| code.contains("418")));
+}
+
 #[test]
 fn a_stop_that_is_over_is_passed_over() {
     let app = App::new("over");

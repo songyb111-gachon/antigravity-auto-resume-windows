@@ -4,6 +4,7 @@
 //! * [`db`] - one read-only connection, and its faults.
 //! * [`summaries`] - the list of conversations.
 //! * [`steps`] - one conversation's steps.
+//! * [`kept`] - the used-up limits of all of them.
 //! * [`transcript`] - its transcript.
 //! * [`picture`] - the three together, and whether they are of one moment.
 use crate::files::Fault;
@@ -15,6 +16,7 @@ use std::path::{Path, PathBuf};
 pub mod db;
 pub mod git;
 pub mod json;
+pub mod kept;
 pub mod picture;
 pub mod settings;
 pub mod steps;

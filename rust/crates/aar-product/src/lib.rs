@@ -10,15 +10,16 @@ mod fixture;
 mod history;
 mod maker;
 mod parts;
+mod quota;
 mod relay;
 mod rules;
 mod spec;
 mod watch;
 
-use antigravity_cli::{Glance, Program, QuotaReader};
+use antigravity_cli::Glance;
 use antigravity_io::{
     clock::{Clock, SystemClock},
-    data::Home,
+    data::{Home, kept::Kept},
     files::Fault,
     home,
     meter::{Gauge, Reading},
@@ -38,6 +39,7 @@ use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
 pub use parts::Antigravity;
+pub use quota::Finder;
 pub use spec::SPEC;
 
 // Refuse a build of these parts with another product's settings and store.
@@ -47,17 +49,19 @@ const _: () = assert!(matches!(
 ));
 
 pub struct Standard {
-    quota: Rc<QuotaReader<'static>>,
+    quota: Rc<quota::Quota>,
 }
 
 impl Standard {
-    pub fn new(program: Arc<Program>) -> Self {
+    /// `find` gives the approved quota program where one is installed.
+    pub fn new(find: quota::Finder) -> Self {
         Self {
-            quota: Rc::new(QuotaReader::new(program, &SystemClock)),
+            quota: Rc::new(quota::Quota::new(find)),
         }
     }
 
-    pub fn newest(&self) -> Glance {
+    /// `None` while there is no `agy` to ask.
+    pub fn newest(&self) -> Option<Glance> {
         self.quota.newest()
     }
 
@@ -75,7 +79,7 @@ impl Standard {
         last: relay::Last,
     ) -> Result<Parts, Fault> {
         let quota = self.quota.clone();
-        let reading = move |now, since| Some(quota.read_since(since).fresh(now, since).0);
+        let reading = move |now, since| Some(quota.read(now, since));
         bind(desktop, product, Arc::new(SystemClock), reading, last)
     }
 }
@@ -97,8 +101,12 @@ struct Local {
     reading: Held,
     notes: Notes,
     errors: rules::FirstAsked,
+    limits: Kept,
+    starts: Starts,
 }
 
+/// When each process of the app began, in Windows' own count; `None` where that cannot be read.
+type Starts = fn() -> Option<Vec<Option<u64>>>;
 fn starts() -> Option<Vec<Option<u64>>> {
     Snapshot::take().as_ref().map(desktop_starts)
 }
@@ -122,7 +130,7 @@ impl App for Local {
         let desktop = Desktop::new(self.scope.clone(), self.home.clone(), self.clock.as_ref())
             .with_notes(&self.notes)
             .with_relay(self.relay.clone())
-            .with_desktop_processes(&starts);
+            .with_desktop_processes(&self.starts);
         let gauge = Asked {
             desktop: &desktop,
             local: self,
@@ -153,26 +161,40 @@ impl Meter for Asked<'_> {
         let stop = last.as_ref().and_then(|note| note.stop.clone());
         let since = local.errors.since(last, now);
         let reading = (local.reading)(now, since);
-        let mut usage = Gauge::new(self.desktop, reading).usage(scope, quota)?;
+        let gauge = Gauge::new(self.desktop, reading).with_kept(&local.limits);
+        let mut usage = gauge.usage(scope, quota)?;
         rules::unread(&mut usage, stop.as_ref(), now);
         Ok(usage)
     }
 }
 
-/// Bind a single desktop home and a snapshot of usage. There is no CLI sender.
+/// Bind a single desktop home, a snapshot of usage and of the app's processes. There is no CLI sender.
 pub fn desktop_parts(
     desktop: &Path,
     product: &Path,
     clock: Arc<dyn Clock>,
+    starts: Starts,
     reading: impl Fn(Time, Option<Time>) -> Option<Reading> + 'static,
 ) -> Result<Parts, Fault> {
-    bind(desktop, product, clock, reading, relay::Last::default())
+    let last = relay::Last::default();
+    bound(desktop, product, clock, starts, reading, last)
 }
 
 fn bind(
     desktop: &Path,
     product: &Path,
     clock: Arc<dyn Clock>,
+    reading: impl Fn(Time, Option<Time>) -> Option<Reading> + 'static,
+    last: relay::Last,
+) -> Result<Parts, Fault> {
+    bound(desktop, product, clock, starts, reading, last)
+}
+
+fn bound(
+    desktop: &Path,
+    product: &Path,
+    clock: Arc<dyn Clock>,
+    starts: Starts,
     reading: impl Fn(Time, Option<Time>) -> Option<Reading> + 'static,
     last: relay::Last,
 ) -> Result<Parts, Fault> {
@@ -198,6 +220,8 @@ fn bind(
             reading: Box::new(reading),
             notes: Notes::default(),
             errors: rules::FirstAsked::default(),
+            limits: Kept::default(),
+            starts,
         }),
         hands: Box::new(hands),
         clock: Box::new(move || clock.wall()),

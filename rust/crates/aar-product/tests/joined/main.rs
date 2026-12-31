@@ -4,6 +4,7 @@
 mod app;
 mod evening;
 mod native;
+mod notices;
 mod parts;
 mod published;
 mod reservation;
