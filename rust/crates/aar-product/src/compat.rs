@@ -1,18 +1,24 @@
 //! The window and the command line ask for the same desktop facts. Only a
 //! private, local answer can include the home and the heartbeat identity.
-use crate::{Antigravity, parts::running, starts};
+use crate::{Antigravity, commands, parts::running, starts};
 use antigravity_cli::Program;
 use antigravity_io::{
     compat::{self, Reports},
     data::Home,
     relay::status_in,
 };
-use app_antigravity::{readiness::compat::Executable, relay::document::RelayStatus};
+use app_antigravity::{
+    readiness::compat::{Executable, Verdict},
+    relay::document::RelayStatus,
+};
 use car_control::{
     host::Raised,
-    parts::{Compatibility, Installed, Parts},
+    parts::{Compatibility, Installed, Parts, Reported},
 };
-use car_machine::json::{Map, Str, Value};
+use car_machine::{
+    json::{Map, Str, Value},
+    pyval,
+};
 use host_proc::{
     Snapshot,
     antigravity::{Choice, Installation, discover_held},
@@ -122,8 +128,14 @@ impl Desktop {
         (!self.unsure).then_some(self.source == Executable::Running)
     }
 
-    pub fn read(state: &Path, home: &str, named: Option<&str>, now: f64) -> Self {
-        let choice = discover();
+    /// `choice` is what [`discover`] found, or what [`Antigravity::app_here`] did.
+    pub fn read(
+        choice: Option<Choice>,
+        state: &Path,
+        home: &str,
+        named: Option<&str>,
+        now: f64,
+    ) -> Self {
         let source = choice
             .as_ref()
             .and_then(installed)
@@ -138,6 +150,17 @@ impl Desktop {
             source,
             agy: located(state, named),
         }
+    }
+
+    /// What every reader may see of it in the status (the published `_status` of the tool server), with the two words
+    /// the shared window and the checkup look for: the relay as a person can act on it, and whether `agy` is there.
+    /// What others reported stays with the compatibility view.
+    pub fn shown(&self, root: &str, state: &Path) -> Option<Map> {
+        let view = self.view(root, state, false);
+        let mut shown = summary(&view)?;
+        shown.insert("relay_word".into(), commands::relay(self).into());
+        shown.insert("quota_found".into(), self.agy.into());
+        Some(shown)
     }
 
     pub fn view(&self, root: &str, state: &Path, private: bool) -> Value {
@@ -206,7 +229,11 @@ impl Desktop {
 impl Compatibility for Antigravity {
     fn view(&self, at: &Installed<'_>, state: &Path, _: &Map) -> Value {
         // Diagnostics exports this call directly, without a redaction pass.
-        Desktop::read(state, &self.home(), None, at.now).view(at.project_root, state, false)
+        Desktop::read(self.app_here(), state, &self.home(), None, at.now).view(
+            at.project_root,
+            state,
+            false,
+        )
     }
 
     fn live(
@@ -217,7 +244,13 @@ impl Compatibility for Antigravity {
         _: &Value,
     ) -> Result<Value, Raised> {
         // This argument is a legacy codex_exe setting. Only the CLI can name agy.
-        Ok(Desktop::read(state, home, None, at.now).view(at.project_root, state, true))
+        Ok(
+            Desktop::read(self.app_here(), state, home, None, at.now).view(
+                at.project_root,
+                state,
+                true,
+            ),
+        )
     }
 
     fn import(
@@ -251,35 +284,53 @@ impl Compatibility for Antigravity {
         ]))
     }
 
-    fn summary(&self, view: &Value) -> Option<Value> {
-        let Value::Object(map) = view else {
-            return None;
-        };
-        let mut out = Map::new();
-        for key in [
-            "home_found",
-            "relay",
-            "relay_reachable",
-            "app",
-            "version",
-            "agy_found",
-            "version_source",
-            "compatibility",
-        ] {
-            out.insert(key.into(), map.get(key)?.clone());
-        }
-        let Value::Object(details) = map.get("compatibility_data")? else {
-            return None;
-        };
-        out.insert(
-            "compatibility_data".into(),
-            object([
-                ("source", details.get("source")?.clone()),
-                ("sequence", details.get("sequence")?.clone()),
-            ]),
-        );
-        Some(Value::Object(out))
+    /// The Desktop's own file version, and what the compatibility word speaks for: the app being there, nothing of the
+    /// relay or of a conversation (`ownreport/reading.py` `current_engine`).
+    fn reported(&self, view: &Value) -> Option<Reported> {
+        let said = |key| pyval::get(view, key).ok().and_then(pyval::text);
+        let passed = said("compatibility")
+            .and_then(Verdict::named)
+            .is_some_and(Verdict::passes);
+        Some(Reported {
+            version: said("version")?.to_owned(),
+            checked: passed.then_some("engine_present").into_iter().collect(),
+        })
     }
+
+    fn summary(&self, view: &Value) -> Option<Value> {
+        summary(view).map(Value::Object)
+    }
+}
+
+/// The fields every reader may see. None where the view is not one of ours.
+fn summary(view: &Value) -> Option<Map> {
+    let Value::Object(map) = view else {
+        return None;
+    };
+    let mut out = Map::new();
+    for key in [
+        "home_found",
+        "relay",
+        "relay_reachable",
+        "app",
+        "version",
+        "agy_found",
+        "version_source",
+        "compatibility",
+    ] {
+        out.insert(key.into(), map.get(key)?.clone());
+    }
+    let Value::Object(details) = map.get("compatibility_data")? else {
+        return None;
+    };
+    out.insert(
+        "compatibility_data".into(),
+        object([
+            ("source", details.get("source")?.clone()),
+            ("sequence", details.get("sequence")?.clone()),
+        ]),
+    );
+    Some(out)
 }
 
 #[cfg(test)]
@@ -345,6 +396,49 @@ mod tests {
         let scratch = setup("view");
         let view = running(&scratch.0).view(scratch.0.to_str().unwrap(), &scratch.0, false);
         assert_eq!(view, expected("view"));
+    }
+
+    #[test]
+    fn shown_in_the_status() {
+        let scratch = setup("shown");
+        let root = scratch.0.to_str().unwrap();
+        let mut desktop = running(&scratch.0);
+        desktop.agy = false;
+        let mut shown = desktop.shown(root, &scratch.0).unwrap();
+        assert_eq!(shown.shift_remove("relay_word"), Some("on".into()));
+        assert_eq!(shown.shift_remove("quota_found"), Some(false.into()));
+        // The published nine fields: no folder, no process, no counts of other people's reports.
+        desktop.agy = true;
+        let mut wanted = expected("summary").into_object().unwrap();
+        assert_eq!(
+            wanted.insert("agy_found".into(), false.into()),
+            Some(true.into())
+        );
+        assert_eq!(shown, wanted);
+        desktop.relay = Some(RelayStatus::Off);
+        let shown = desktop.shown(root, &scratch.0).unwrap();
+        assert_eq!(shown["relay"], "off".into());
+        assert_eq!(shown["relay_word"], "no_answer".into());
+    }
+
+    #[test]
+    fn a_report_names_the_version_and_what_was_checked() {
+        let said = |version: Value, word: &str| {
+            let view = object([("version", version), ("compatibility", word.into())]);
+            let said = Antigravity::default().reported(&view)?;
+            Some((said.version, said.checked))
+        };
+        for word in ["VERIFIED", "CHECKED", "COMPATIBLE"] {
+            let wanted = Some(("2.3.4".to_owned(), vec!["engine_present"]));
+            assert_eq!(said("2.3.4".into(), word), wanted);
+        }
+        for word in ["FAILED_HERE", "INCOMPATIBLE", "UNKNOWN", "verified", ""] {
+            assert_eq!(
+                said("2.3.4".into(), word),
+                Some(("2.3.4".to_owned(), vec![]))
+            );
+        }
+        assert_eq!(said(Value::Null, "VERIFIED"), None);
     }
 
     #[test]

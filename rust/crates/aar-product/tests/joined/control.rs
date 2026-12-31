@@ -13,14 +13,19 @@ use car_machine::{
 };
 use car_policy::plug::Guarded;
 use car_watcher::{checkhost::WatcherHost, join::engine::Words, parts::AppParts};
-use std::{rc::Rc, sync::Arc};
+use std::{path::Path, rc::Rc, sync::Arc};
 
 /// The published product keeps its state in this folder of its own.
 const CONFIG: &str = "config";
 
 fn control(evening: &Rc<Evening>) -> Control {
-    let root = evening.files.scene.root.to_str().unwrap();
-    let product = Arc::new(Antigravity::keeping_data_in(&evening.files.home()));
+    control_at(&evening.files.scene.root, &evening.files.home())
+}
+
+/// The product installed in `root`, over the Antigravity folder `desktop`.
+pub fn control_at(root: &Path, desktop: &Path) -> Control {
+    let root = root.to_str().unwrap();
+    let product = Arc::new(Antigravity::keeping_data_in(desktop));
     let host = SystemHost::for_app(root, product.clone());
     let plug = Arc::new(Guarded::null());
     let host = WatcherHost::system(Arc::new(host), plug.clone(), root)
@@ -29,7 +34,7 @@ fn control(evening: &Rc<Evening>) -> Control {
     Control::new(paths, Arc::new(host), plug)
 }
 
-fn field<'a>(value: &'a Value, name: &str) -> &'a Value {
+pub fn field<'a>(value: &'a Value, name: &str) -> &'a Value {
     pyval::get(value, name).unwrap()
 }
 
@@ -53,7 +58,6 @@ fn rescan_is_judged_by_this_products_rules() {
 
 /// The continuation was delivered: 0.1.4 counts it so (`store/actions.py` `rescan_apply`) and says nothing of a person.
 #[test]
-#[ignore = "the shared store writes every retired record as a person's newer work"]
 fn rescan_of_a_marker_that_arrived_is_a_delivery() {
     rescanned("control-delivered", "", "superseded");
 }
@@ -170,6 +174,126 @@ fn a_checkup_that_could_not_look_says_so() {
         .unwrap();
     drop(list);
     assert_eq!(summary(), "unknown", "it was {before}");
+}
+
+/// The plugin beside Antigravity's folder: whose it is, and a sentence of this product for each thing wrong with it.
+#[test]
+fn the_plugins_copy_is_told_in_this_products_words() {
+    let scene = crate::world::Scene::new("control-plugin");
+    let product = scene.root.join("product");
+    std::fs::create_dir_all(&product).unwrap();
+    let control = control_at(&product, &scene.root.join("gemini/antigravity"));
+    let folder = scene
+        .root
+        .join("gemini/config/plugins/antigravity-auto-resume");
+    let told = |edition: Option<&str>, home: &Path| {
+        if let Some(edition) = edition {
+            let relay = folder.join("sidecars/relay");
+            std::fs::create_dir_all(&relay).unwrap();
+            let name = r#"{"name":"antigravity-auto-resume"}"#;
+            std::fs::write(folder.join("plugin.json"), name).unwrap();
+            let env = serde_json::json!({"env": {"ANTIGRAVITY_AUTO_RESUME_RELAY_EDITION": edition,
+                "ANTIGRAVITY_AUTO_RESUME_RELAY_HOME": home}});
+            std::fs::write(relay.join("sidecar.json"), env.to_string()).unwrap();
+        }
+        let copy = control.plugin_copy();
+        assert_eq!(field(&copy, "installed"), &"standard".into());
+        let reason = pyval::get(&copy, "reason").ok().and_then(pyval::text);
+        if let Some(reason) = reason {
+            let key = format!("diag.plugin_copy.{reason}");
+            assert!(car_words::l10n::text(&key, "en", &[]).is_some(), "{key}");
+        }
+        let word = |name| field(&copy, name).clone();
+        let reason = reason.map(str::to_owned);
+        (word("state"), word("copy"), word("matches"), reason)
+    };
+    let said = |state: &str, copy: Value, matches: bool, reason: Option<&str>| {
+        let reason = reason.map(str::to_owned);
+        (state.into(), copy, matches.into(), reason)
+    };
+    assert_eq!(
+        told(None, &product),
+        said("missing", Value::Null, false, Some("missing"))
+    );
+    assert_eq!(
+        told(Some("standard"), &product),
+        said("present", "standard".into(), true, None)
+    );
+    assert_eq!(
+        told(Some("advanced"), &product),
+        said("present", "advanced".into(), false, Some("mismatch"))
+    );
+    let other = said(
+        "other_installation",
+        "standard".into(),
+        false,
+        Some("other_installation"),
+    );
+    assert_eq!(told(Some("standard"), &scene.root), other);
+    assert_eq!(
+        told(Some("third"), &product),
+        said("unreadable", Value::Null, false, Some("unreadable"))
+    );
+}
+
+/// The status and the checkup show the relay, and never where the conversations lie.
+#[test]
+fn the_desktop_is_shown_in_the_status() {
+    let evening = Evening::new("control-desktop");
+    drop(Rig::open(&evening, CONFIG));
+    let control = control(&evening);
+    let relay = Path::new(&control.paths.home).join(product_names::RELAY_DIR);
+    std::fs::create_dir_all(&relay).unwrap();
+    let now = car_watcher::clock::wall().floor();
+    let own = app_antigravity::relay::document::Identity {
+        pid: 7,
+        started_at: now - 60.,
+    };
+    let beat = app_antigravity::relay::document::beat_document(own, now, "1").unwrap();
+    std::fs::write(relay.join("heartbeat.json"), beat.to_string()).unwrap();
+    let status = control.get_status().unwrap();
+    let Value::Object(desktop) = field(&status, "desktop") else {
+        panic!("{status:?}")
+    };
+    for (name, value) in [
+        ("home_found", Value::Bool(true)),
+        ("relay_word", "on".into()),
+        ("version", Value::Null),
+    ] {
+        assert_eq!(desktop[name], value, "{name}");
+    }
+    for name in ["home", "identity", "reported"] {
+        assert!(!desktop.contains_key(name), "{name}");
+    }
+    let checked = control.host.checkup(&evening.files.scene.root).unwrap();
+    let Value::Array(lines) = field(&checked, "lines") else {
+        panic!("{checked:?}")
+    };
+    // The checkup speaks the language of the PC it runs on.
+    let agy = desktop["quota_found"] == Value::Bool(true);
+    let wanted = |locale: &&str| {
+        let word = |key: &str| car_words::l10n::text(key, locale, &[]).unwrap();
+        let fields = [
+            ("version", word("check.unknown")),
+            ("relay", word("desktop.relay.on")),
+            (
+                "quota",
+                word(if agy {
+                    "check.found"
+                } else {
+                    "check.not_found"
+                }),
+            ),
+        ];
+        car_words::l10n::text("check.desktop", locale, &fields).unwrap()
+    };
+    let said: Vec<String> = car_words::l10n::LOCALES.iter().map(wanted).collect();
+    assert!(
+        lines
+            .iter()
+            .any(|line| said.iter().any(|said| pyval::text(line) == Some(said))),
+        "{lines:?}"
+    );
 }
 
 /// Messages for one time, left behind by recoveries that ended, make room for the next one. The main folder has a key here,

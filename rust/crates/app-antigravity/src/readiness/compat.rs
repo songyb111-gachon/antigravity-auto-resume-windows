@@ -32,6 +32,10 @@ impl Verdict {
             Self::Unknown => "UNKNOWN",
         }
     }
+    /// Whether this product's own look at the version passed (`ownreport/evidence.py` PASSING_WORDS).
+    pub fn passes(self) -> bool {
+        matches!(self, Self::Verified | Self::Checked | Self::Compatible)
+    }
     /// The word of the engine's gate and of the heartbeat.
     pub fn gate_word(self) -> &'static str {
         match self {
@@ -44,6 +48,10 @@ impl Verdict {
         }
     }
     fn read(word: &Value) -> Option<Self> {
+        Self::named(word.as_str()?)
+    }
+    /// The verdict a word of the data stands for.
+    pub fn named(word: &str) -> Option<Self> {
         [
             Self::Verified,
             Self::Checked,
@@ -53,7 +61,7 @@ impl Verdict {
             Self::Unknown,
         ]
         .into_iter()
-        .find(|v| word.as_str() == Some(v.as_str()))
+        .find(|v| word == v.as_str())
     }
 }
 /// Whether a version is spelled as the app's own file version is: three numbers, or four with the last not zero, of

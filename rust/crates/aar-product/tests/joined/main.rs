@@ -8,6 +8,7 @@ mod native;
 mod notices;
 mod parts;
 mod published;
+mod report;
 mod rescan;
 mod reservation;
 mod rules;

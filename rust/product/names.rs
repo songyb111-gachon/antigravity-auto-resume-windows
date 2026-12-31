@@ -154,6 +154,13 @@ macro_rules! adapt {
             report_version REPORT_VERSION = "antigravity_version";
             report_engine REPORT_ENGINE = "desktop";
             report_written_reset REPORT_WRITTEN_RESET = "yes";
+            report_version_form REPORT_VERSION_FORM = "bare";
+            report_log_line REPORT_LOG_LINE = "compatibility: @WORD@ for Desktop @VERSION@ (";
+            report_log_passes REPORT_LOG_PASSES = "VERIFIED CHECKED COMPATIBLE";
+            report_log_covers REPORT_LOG_COVERS = "engine_present";
+            report_source REPORT_SOURCE = "desktop_view";
+            // Our own marker in the conversation: the continuation was delivered, and no person took over.
+            rescan_arrived RESCAN_ARRIVED = "marker_in_transcript";
             // The settings page: crates/aar-product/assets/panel/REGISTRATION.md.
             panel_script PANEL_SCRIPT = "../../../../../../../crates/aar-product/assets/panel/panel.js";
             panel_style PANEL_STYLE = "../../../../../../../crates/aar-product/assets/panel/panel.css";

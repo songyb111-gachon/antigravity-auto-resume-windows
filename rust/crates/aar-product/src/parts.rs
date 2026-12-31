@@ -1,14 +1,26 @@
 //! One desktop. Labels are local display data, never a way to find a recipient.
-use crate::starts;
+use crate::{
+    compat::{self, Desktop},
+    starts,
+};
 use antigravity_io::{
     data::{Home, summaries::Summaries},
     home,
+    relay::plugin,
 };
-use app_antigravity::{listing, relay::name::HomeKind, task::row_project_key};
+use app_antigravity::{
+    listing,
+    readiness::plugin::{Edition, PluginCopy},
+    relay::name::HomeKind,
+    task::row_project_key,
+};
 use app_contract::ids::{ConversationId, ProductId};
+use car_config::Paths;
 use car_control::parts::{Compatibility, Names, Parts};
 use car_machine::json::{Map, Value};
 use car_policy::settings::os::Os;
+use car_watcher::clock::wall;
+use host_proc::antigravity::Choice;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -49,12 +61,16 @@ impl Antigravity {
             ..Self::default()
         }
     }
-    /// The same product over another folder than this account's.
+    /// The same product over another folder than this account's. It takes no look at the Antigravity on this PC, whose
+    /// folder that is not.
     pub fn keeping_data_in(home: &Path) -> Self {
         Self {
             home: Some(home.to_owned()),
             ..Self::default()
         }
+    }
+    pub(crate) fn app_here(&self) -> Option<Choice> {
+        self.home.is_none().then(compat::discover).flatten()
     }
 }
 
@@ -121,6 +137,42 @@ impl Parts for Antigravity {
     }
     fn compatibility(&self) -> Option<&dyn Compatibility> {
         Some(self)
+    }
+    fn desktop(&self, home: &str, paths: &Paths) -> Option<Map> {
+        let state = Path::new(&paths.state_dir);
+        let found = Desktop::read(self.app_here(), state, home, None, wall());
+        found.shown(paths.project_root()?.to_str()?, state)
+    }
+    fn plugin_copy(&self, home: &str, installed: &str, paths: &Paths) -> Option<Value> {
+        let edition = match installed {
+            "advanced" => Edition::Advanced,
+            _ => Edition::Standard,
+        };
+        let home = Some(Path::new(home)).filter(|home| home.is_absolute());
+        let copy = plugin::plugin_copy(home, Path::new(&paths.home), edition);
+        let (word, matches) = match copy {
+            PluginCopy::Present { edition, matches } => (Some(edition), matches),
+            PluginCopy::OtherInstallation(edition) => (Some(edition), false),
+            PluginCopy::Missing | PluginCopy::Unreadable => (None, false),
+        };
+        let mut said = Map::from_iter([
+            ("installed".into(), installed.into()),
+            (
+                "copy".into(),
+                word.map_or(Value::Null, |word| word.as_str().into()),
+            ),
+            ("matches".into(), matches.into()),
+            ("state".into(), copy.as_str().into()),
+        ]);
+        if !matches {
+            // The window's sentence for it (`diag.plugin_copy.<reason>`).
+            let reason = match copy {
+                PluginCopy::Present { .. } => "mismatch",
+                _ => copy.as_str(),
+            };
+            said.insert("reason".into(), reason.into());
+        }
+        Some(Value::Object(said))
     }
     fn app_running(&self) -> Option<bool> {
         running(starts().as_deref())

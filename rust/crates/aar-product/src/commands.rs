@@ -37,7 +37,13 @@ const NO_AGY: &str = "Without agy, tasks stopped by temporary errors (rate limit
 const NO_HISTORY: &str = "conversations are there, but the list of them is missing";
 
 fn read(app: &CommandApp<'_>) -> Desktop {
-    Desktop::read(app.state_dir, app.home, app.engine, wall())
+    Desktop::read(
+        compat::discover(),
+        app.state_dir,
+        app.home,
+        app.engine,
+        wall(),
+    )
 }
 
 fn waited(desktop: &mut Desktop, clock: &dyn Clock, mut look: impl FnMut() -> Option<RelayStatus>) {
@@ -59,7 +65,8 @@ fn doctor(app: &CommandApp<'_>) -> Desktop {
     found
 }
 
-fn relay(desktop: &Desktop) -> &'static str {
+/// What a person is told of the relay (`compat/views.py` `relay_word`).
+pub(crate) fn relay(desktop: &Desktop) -> &'static str {
     // "none" is a version source in views.py, distinct from a missing key.
     desktop.relay.as_ref().map_or("unknown", |status| {
         relay_word(status, desktop.runs()).as_str()
