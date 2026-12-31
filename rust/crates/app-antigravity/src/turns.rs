@@ -4,7 +4,7 @@ use crate::{
     errors::{Category, Pool, error_shape},
     listing::{Row, projection_agrees},
     passed::{self, Around, ErrorStep, Skip},
-    step_id::{is_uuid, step_turn_id},
+    step_id::step_turn_id,
     steps::is_idle_status,
 };
 use std::collections::BTreeSet;
@@ -284,78 +284,25 @@ impl Turns {
 
     /// Only records of this conversation may supply a continuation.
     pub fn end_of(&self, first: &str, records: &[Interruption<'_>]) -> End {
-        let mut turn = first;
-        let mut parent = None;
-        let mut seen = BTreeSet::new();
-        let latest = self.latest();
-        for _ in 0..12 {
-            let Some(aliases) = self.error_turns(turn) else {
-                return Unknown;
-            };
-            let newer = latest
-                .as_ref()
-                .map(|t| t.turn_id.as_str())
-                .filter(|id| *id != turn && is_uuid(id));
-            let own = records.iter().filter(|r| r.thread == self.row.conversation);
-            let earliest = |a: &&Interruption<'_>, b: &&Interruption<'_>| {
-                a.detected_at.total_cmp(&b.detected_at).then(a.id.cmp(b.id))
-            };
-            let record = own
-                .clone()
-                .filter(|r| r.turn == turn || aliases.contains(r.turn))
-                .min_by(earliest)
-                .or_else(|| {
-                    own.filter(|r| parent.is_some() && r.parent == parent)
-                        .min_by(earliest)
-                });
-            if let Some(r) = record {
-                if !seen.insert(r.id) {
-                    return Unknown;
-                }
-                match r.state {
-                    "submission_unknown" | "outcome_unverified" => return Unknown,
-                    "recovered" | "resumed" | "handed_over" | "recovery_turn_failed"
-                        if matches!(r.state, "recovered" | "resumed")
-                            || r.recovery.is_some_and(|id| !id.is_empty()) =>
-                    {
-                        let Some(next) = r.recovery.filter(|id| is_uuid(id)) else {
-                            return Running;
-                        };
-                        turn = next;
-                        parent = Some(r.id);
-                        continue;
-                    }
-                    "superseded" | "superseded_by_user" => {
-                        if let Some(next) = newer {
-                            turn = next;
-                            parent = Some(r.id);
-                            continue;
-                        }
-                    }
-                    "cancelled"
-                    | "failed"
-                    | "terminal_failure"
-                    | "retry_budget_exhausted"
-                    | "no_progress_exhausted"
-                    | "completed_no_progress"
-                    | "handed_over"
-                    | "recovery_turn_failed"
-                    | "stopped_by_user" => {}
-                    _ => return Running,
-                }
-            }
-            match self.status(turn) {
-                Unknown => {
-                    let Some(next) = newer else { return Unknown };
-                    turn = next;
-                    parent = None;
-                }
-                Completed if record.is_some() => return Failed,
-                Failed if record.is_none() && self.pending_failure(turn) => return Running,
-                end => return end,
-            }
-        }
-        Unknown
+        crate::power::end_of(&self.row.conversation, first, records, self)
+    }
+}
+
+impl crate::power::TaskTurns for Turns {
+    fn ordinal(&self, turn: &str) -> Option<u64> {
+        self.index(turn)
+    }
+    fn status(&self, turn: &str) -> End {
+        self.status(turn)
+    }
+    fn error_turns(&self, turn: &str) -> Option<BTreeSet<String>> {
+        self.error_turns(turn)
+    }
+    fn latest(&self) -> Option<(String, u64)> {
+        self.latest().map(|latest| (latest.turn_id, latest.ordinal))
+    }
+    fn pending_failure(&self, turn: &str) -> Option<bool> {
+        Some(self.pending_failure(turn))
     }
 }
 
