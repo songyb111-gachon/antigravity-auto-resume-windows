@@ -1,5 +1,8 @@
 # Settings page registration
 
+The rows `panel_*` and `mcp_*` of `rust/product/names.rs` give the shared engine what is listed here
+(`tests/joined/control.rs`, `the_settings_page_is_offered_to_antigravity`).
+
 Python paths start at `src/antigravity_auto_resume/mcp`. Rust paths start at
 `rust/base/src/rust/crates/car-control/src/mcp` unless a crate is named.
 Only `open_settings` opens the page. Both versions accept an empty object, reject extra properties,

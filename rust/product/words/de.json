@@ -127,7 +127,7 @@
  "rescan.read_limited": "Nutzung um {time} gelesen: weiterhin begrenzt. Die Wiederherstellungen warten auf die von Antigravity angegebene Zurücksetzung.",
  "msg.toast_account_changed": "Ein anderes Google-Konto ist angemeldet",
  "why.account_changed": "Nachdem sie angehalten hat, wurde ein anderes Google-Konto angemeldet: Es wird nichts gesendet, bis Sie sie fortfahren lassen.",
- "check.desktop": "Antigravity Desktop {version}, Relay {relay}, Kontingent-CLI (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, Relay {relay}, Kontingent-CLI (agy) {quota}.",
  "check.desktop_history_written": "{home}: Unterhaltungsindex geschrieben {history}.",
  "check.desktop_history": "Antigravity-Unterhaltungsverlauf",
  "check.desktop_home": "Antigravity-Unterhaltungsordner",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Auch die zum Wechseln gespeicherten Konten löschen",
  "installer.options.saved_accounts": "Die zum Wechseln gespeicherten Konten bleiben auf diesem PC, versiegelt für diesen Windows-Benutzer, und die Edition Standard nutzt sie nicht.",
  "installer.uninstall.saved_accounts": "Wenn angehakt, werden auch die zum Wechseln gespeicherten Konten gelöscht, samt ihren Anmeldungen.",
- "msg.toast_switch_not_finished_body": "Öffnen Sie Antigravity und prüfen Sie, welches Google-Konto angemeldet ist. Die Wiederherstellung wartet auf das früheste Zurücksetzen, wie ohne Wechsel. Bis dahin wird nichts gesendet."
+ "msg.toast_switch_not_finished_body": "Öffnen Sie Antigravity und prüfen Sie, welches Google-Konto angemeldet ist. Die Wiederherstellung wartet auf das früheste Zurücksetzen, wie ohne Wechsel. Bis dahin wird nichts gesendet.",
+ "diag.relay": "Desktop-Relay",
+ "overview.relay": "Desktop-Relay",
+ "diag.plugin_copy.missing": "Die Kopie des Antigravity-Plugins fehlt.",
+ "diag.plugin_copy.other_installation": "Das Antigravity-Plugin verweist auf eine andere Installation.",
+ "diag.plugin_copy.mismatch": "Die Kopie des Antigravity-Plugins gehört zu einer anderen Edition.",
+ "diag.plugin_copy.unreadable": "Die Edition der Kopie des Antigravity-Plugins konnte nicht gelesen werden."
 }

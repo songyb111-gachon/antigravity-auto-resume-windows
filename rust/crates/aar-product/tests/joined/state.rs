@@ -366,9 +366,9 @@ fn edit_drops_what_no_version_wrote() {
     assert_eq!(saved.get("reduce_motion"), Some(&Value::Bool(true)));
 }
 
+/// The core adds its table of open reservations and nothing else. `state_across_releases` has 0.1.4 open such a file again.
 #[test]
-#[ignore = "the shared core: the index of open reservations is written for every product until its next branch"]
-fn opening_preserves_schema() {
+fn opening_adds_one_table() {
     let scene = Scene::new("schema");
     let dump = include_str!("../../../../fixtures/published/v0.1.4/home-config/state.sql");
     let file = scene.root.join("state.sqlite");
@@ -381,7 +381,13 @@ fn opening_preserves_schema() {
     let before = schema(&db);
     drop(db);
     drop(open(&scene.root));
-    assert_eq!(schema(&rusqlite::Connection::open(file).unwrap()), before);
+    let mut after = schema(&rusqlite::Connection::open(file).unwrap());
+    let added = after
+        .extract_if(.., |row| !before.contains(row))
+        .collect::<Vec<_>>();
+    assert_eq!(after, before);
+    assert_eq!(added.len(), 1);
+    assert_eq!(text(&added[0], "name"), "sqlite5_one_open_reservation");
 }
 
 #[test]

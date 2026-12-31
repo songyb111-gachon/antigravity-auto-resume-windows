@@ -127,7 +127,7 @@
  "rescan.read_limited": "Utilizzo letto alle {time}: ancora limitato. Attendono il ripristino indicato da Antigravity.",
  "msg.toast_account_changed": "Ha effettuato l'accesso un altro account Google",
  "why.account_changed": "Dopo che si è fermata ha effettuato l'accesso un altro account Google: non viene inviato nulla finché non la lasci continuare.",
- "check.desktop": "Antigravity Desktop {version}, relay {relay}, CLI della quota (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relay {relay}, CLI della quota (agy) {quota}.",
  "check.desktop_history_written": "{home}: indice delle conversazioni scritto {history}.",
  "check.desktop_history": "Cronologia delle conversazioni di Antigravity",
  "check.desktop_home": "Cartella delle conversazioni di Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Elimina anche gli account salvati per il cambio",
  "installer.options.saved_accounts": "Gli account salvati per il cambio restano su questo PC, sigillati per questo utente di Windows, e l'edizione Standard non li usa.",
  "installer.uninstall.saved_accounts": "Se selezionato, vengono eliminati anche gli account salvati per il cambio, con i loro accessi.",
- "msg.toast_switch_not_finished_body": "Apri Antigravity e controlla quale account Google ha effettuato l'accesso. Il recupero attende il ripristino più vicino, come senza cambio. Nulla viene inviato fino ad allora."
+ "msg.toast_switch_not_finished_body": "Apri Antigravity e controlla quale account Google ha effettuato l'accesso. Il recupero attende il ripristino più vicino, come senza cambio. Nulla viene inviato fino ad allora.",
+ "diag.relay": "Relay di Desktop",
+ "overview.relay": "Relay di Desktop",
+ "diag.plugin_copy.missing": "Manca la copia del plugin di Antigravity.",
+ "diag.plugin_copy.other_installation": "Il plugin di Antigravity punta a un’altra installazione.",
+ "diag.plugin_copy.mismatch": "La copia del plugin di Antigravity appartiene a un’altra edizione.",
+ "diag.plugin_copy.unreadable": "Impossibile leggere l’edizione della copia del plugin di Antigravity."
 }

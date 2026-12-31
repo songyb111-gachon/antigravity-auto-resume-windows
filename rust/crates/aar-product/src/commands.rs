@@ -20,12 +20,12 @@ use app_antigravity::{
     },
     relay::document::RelayStatus,
 };
-use car_machine::json::Value;
+use car_machine::{json::Value, pyval};
 use car_policy::plug::Guarded;
 use car_watcher::{
     cliengine::{Found, Pairing, Refusal},
     clock::{LogClock, wall},
-    parts::{CommandApp, CommandLine},
+    parts::{CommandApp, CommandLine, Lines, Report},
 };
 use std::{path::Path, time::Duration};
 
@@ -110,22 +110,21 @@ fn safety(guard: CreditGuard) -> &'static str {
     }
 }
 
-/// A local line and the problem doctor counts against it, if any.
-pub type Check = (String, Option<String>);
+/// What an import came to (`cmd_compat`).
+fn imported(result: &Value) -> String {
+    let word = |key| car_machine::pytext::py_str(pyval::get(result, key).unwrap_or(&Value::Null));
+    if pyval::get(result, "imported") == Ok(&Value::Bool(true)) {
+        format!("imported compatibility data #{}", word("sequence"))
+    } else {
+        format!(
+            "refused: {}; the compatibility data was left as it was",
+            word("reason")
+        )
+    }
+}
 
 /// The four Desktop checks of commands/status.py, in progress order.
-/// CommandLine has no callback for whole lines or their failure text.
-pub fn desktop_lines(app: &CommandApp<'_>, wait: bool) -> Vec<Check> {
-    let found = if wait { doctor(app) } else { read(app) };
-    lines(app, &found)
-}
-
-/// Doctor's sixth check, after the watcher mutex.
-pub fn credit_safety() -> String {
-    format!("credit safety    : {}", safety(CreditGuard::AfterResetOnly))
-}
-
-fn lines(app: &CommandApp<'_>, found: &Desktop) -> Vec<Check> {
+fn lines(app: &CommandApp<'_>, found: &Desktop) -> Lines {
     let home = found.home.as_deref().and_then(Path::to_str);
     let line = format!("Antigravity home : {}", home.unwrap_or("unavailable"));
     let mut out = vec![(line.clone(), home.is_none().then_some(line))];
@@ -214,6 +213,19 @@ fn backend(found: &Desktop) -> Result<Found, Refusal> {
 }
 
 impl CommandLine for Antigravity {
+    fn lines(&self, app: &CommandApp<'_>, report: Report<'_>) -> Option<Lines> {
+        let said = |line| Some(vec![(line, None)]);
+        match report {
+            // The view the core has read names neither the folder nor the relay's process, and Python reads once more too.
+            Report::Status | Report::Compatibility(_) => Some(lines(app, &read(app))),
+            Report::Doctor => Some(lines(app, &doctor(app))),
+            Report::CreditSafety => said(format!(
+                "credit safety    : {}",
+                safety(CreditGuard::AfterResetOnly)
+            )),
+            Report::Import(result) => said(imported(result)),
+        }
+    }
     fn backend(&self, app: &CommandApp<'_>, _: &Guarded) -> (Result<Found, Refusal>, Vec<String>) {
         (backend(&read(app)), vec![])
     }
@@ -417,11 +429,44 @@ mod tests {
     }
 
     #[test]
-    fn credit_guard() {
+    fn the_core_is_given_whole_lines() {
+        let dir = Scratch::new("reports");
+        let app = app(&dir);
+        let product = Antigravity::default();
+        fn said(product: &Antigravity, app: &CommandApp<'_>, report: Report<'_>) -> Lines {
+            product.commands().unwrap().lines(app, report).unwrap()
+        }
+        let ask = |report: Report<'_>| said(&product, &app, report);
+        let status = ask(Report::Status);
+        assert_eq!(status.len(), 4);
+        assert!(status[0].0.starts_with("Antigravity home : "));
+        assert_eq!(ask(Report::Compatibility(&Value::Null)), status);
         assert_eq!(
-            credit_safety(),
-            "credit safety    : after the recorded quota reset"
+            ask(Report::CreditSafety),
+            [(
+                "credit safety    : after the recorded quota reset".into(),
+                None
+            )]
         );
+        let import = |result: &str| {
+            let result = car_machine::json::from_str(result).unwrap();
+            ask(Report::Import(&result)).swap_remove(0)
+        };
+        assert_eq!(
+            import(r#"{"imported":true,"reason":null,"sequence":7}"#),
+            ("imported compatibility data #7".into(), None)
+        );
+        assert_eq!(
+            import(r#"{"imported":false,"reason":"rollback","sequence":null}"#),
+            (
+                "refused: rollback; the compatibility data was left as it was".into(),
+                None
+            )
+        );
+    }
+
+    #[test]
+    fn credit_guard() {
         assert_eq!(
             safety(CreditGuard::RunSetting { works: false }),
             "unknown; recovery waits"

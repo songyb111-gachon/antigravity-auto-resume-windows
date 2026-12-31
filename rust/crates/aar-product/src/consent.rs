@@ -43,6 +43,9 @@ impl Backend for DesktopBackend {
     fn usage_image(&self) -> Option<UsageImage> {
         self.app().usage_image()
     }
+    fn as_argument(&self) -> bool {
+        self.app().as_argument()
+    }
     fn usage(&self) -> Py<Value> {
         self.app().usage()
     }

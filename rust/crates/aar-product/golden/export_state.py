@@ -137,9 +137,8 @@ def run(root):
             claims = sorted((r["thread_id"], "core", r["interruption_id"], 0) for r in old["records"]
                             if r["state"] in ("submitting", "queued", "withdrawn_unconfirmed")
                             or (r["state"] == "submission_unknown" and r["queue_id"] is not None))
-            if len(lines) != len(keep):
-                assert len(lines) - len(keep) == 1 + len(claims)
-                assert db.execute("SELECT * FROM sqlite5_one_open_reservation ORDER BY thread_id").fetchall() == claims
+            assert len(lines) - len(keep) == 1 + len(claims)
+            assert db.execute("SELECT * FROM sqlite5_one_open_reservation ORDER BY thread_id").fetchall() == claims
         with closing(Store(directory, migrate=False, check=True)) as store:
             assert snapshot(store) == old, tag
         assert json.loads((directory / "settings.json").read_text(encoding="utf-8"))["config_version"] == 2

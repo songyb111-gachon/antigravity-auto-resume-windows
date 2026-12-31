@@ -110,7 +110,6 @@ fn a_message_tried_again_that_stops_again_is_one_wait() {
 
 /// The same with the key the shipped engine has.
 #[test]
-#[ignore = "the shared store's `owns_record` takes two attempts of one turn for one stop told by two watchers"]
 fn a_message_tried_again_is_one_wait_with_the_folders_key() {
     tried_again(false);
 }

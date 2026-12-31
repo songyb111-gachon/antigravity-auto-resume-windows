@@ -127,7 +127,7 @@
  "rescan.read_limited": "Uso leído a las {time}: sigue limitado. Esperan al restablecimiento que dio Antigravity.",
  "msg.toast_account_changed": "Hay otra cuenta de Google con la sesión iniciada",
  "why.account_changed": "Después de que se detuvo, se inició sesión con otra cuenta de Google: no se envía nada hasta que la dejes continuar.",
- "check.desktop": "Antigravity Desktop {version}, relé {relay}, CLI de cuota (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relé {relay}, CLI de cuota (agy) {quota}.",
  "check.desktop_history_written": "{home}: índice de conversaciones escrito {history}.",
  "check.desktop_history": "Historial de conversaciones de Antigravity",
  "check.desktop_home": "Carpeta de conversaciones de Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Eliminar también las cuentas guardadas para cambiar",
  "installer.options.saved_accounts": "Las cuentas guardadas para cambiar permanecen en este PC, selladas para este usuario de Windows, y la edición Estándar no las usa.",
  "installer.uninstall.saved_accounts": "Si se marca, también se eliminan las cuentas guardadas para cambiar, con sus inicios de sesión.",
- "msg.toast_switch_not_finished_body": "Abre Antigravity y comprueba qué cuenta de Google tiene la sesión iniciada. La recuperación espera al restablecimiento más próximo, como sin cambio de cuenta. No se envía nada hasta entonces."
+ "msg.toast_switch_not_finished_body": "Abre Antigravity y comprueba qué cuenta de Google tiene la sesión iniciada. La recuperación espera al restablecimiento más próximo, como sin cambio de cuenta. No se envía nada hasta entonces.",
+ "diag.relay": "Relé de Desktop",
+ "overview.relay": "Relé de Desktop",
+ "diag.plugin_copy.missing": "Falta la copia del complemento de Antigravity.",
+ "diag.plugin_copy.other_installation": "El complemento de Antigravity apunta a otra instalación.",
+ "diag.plugin_copy.mismatch": "La copia del complemento de Antigravity es de otra edición.",
+ "diag.plugin_copy.unreadable": "No se pudo leer la edición de la copia del complemento de Antigravity."
 }

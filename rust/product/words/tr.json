@@ -127,7 +127,7 @@
  "rescan.read_limited": "Kullanım {time} itibarıyla okundu: hâlâ sınırlı. Antigravity'nin verdiği sıfırlamayı beklerler.",
  "msg.toast_account_changed": "Başka bir Google hesabıyla oturum açıldı",
  "why.account_changed": "Durduktan sonra başka bir Google hesabıyla oturum açıldı: siz devam etmesine izin verene kadar hiçbir şey gönderilmez.",
- "check.desktop": "Antigravity Desktop {version}, aktarıcı {relay}, kota CLI (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, aktarıcı {relay}, kota CLI (agy) {quota}.",
  "check.desktop_history_written": "{home}: sohbet dizini {history} yazıldı.",
  "check.desktop_history": "Antigravity sohbet geçmişi",
  "check.desktop_home": "Antigravity sohbet klasörü",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Geçiş için kaydedilen hesapları da sil",
  "installer.options.saved_accounts": "Geçiş için kaydettiğiniz hesaplar bu bilgisayarda kalır, bu Windows kullanıcısı için mühürlüdür; Standart sürüm bunları kullanmaz.",
  "installer.uninstall.saved_accounts": "İşaretliyse, geçiş için kaydettiğiniz hesaplar da oturum açma bilgileriyle birlikte silinir.",
- "msg.toast_switch_not_finished_body": "Antigravity'yi açın ve hangi Google hesabının oturum açtığını kontrol edin. Kurtarma, geçiş olmadan olduğu gibi en erken sıfırlamayı bekler. O zamana kadar hiçbir şey gönderilmez."
+ "msg.toast_switch_not_finished_body": "Antigravity'yi açın ve hangi Google hesabının oturum açtığını kontrol edin. Kurtarma, geçiş olmadan olduğu gibi en erken sıfırlamayı bekler. O zamana kadar hiçbir şey gönderilmez.",
+ "diag.relay": "Desktop aktarıcısı",
+ "overview.relay": "Desktop aktarıcısı",
+ "diag.plugin_copy.missing": "Antigravity eklentisinin kopyası eksik.",
+ "diag.plugin_copy.other_installation": "Antigravity eklentisi başka bir kurulumu gösteriyor.",
+ "diag.plugin_copy.mismatch": "Antigravity eklentisinin kopyası başka bir sürüm türüne ait.",
+ "diag.plugin_copy.unreadable": "Antigravity eklentisinin kopyasının sürüm türü okunamadı."
 }

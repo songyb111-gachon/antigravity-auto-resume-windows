@@ -1,6 +1,8 @@
 //! Reading for Checkup and Rescan cannot create a relay directory or acquire
 //! a sending backend. The watcher gets its own, separately bound join.
-use crate::{Antigravity, SPEC, compat, history::History, maker::Maker, rules::RULES};
+use crate::{
+    Antigravity, SPEC, compat, history::History, maker::Maker, rescan::DesktopJudge, rules::RULES,
+};
 use antigravity_io::{
     clock::SystemClock,
     data::Home,
@@ -19,7 +21,10 @@ use car_appjoin::{
     App, AppSource, Filled, Join, Parts, Rules,
     hands::{Did, Hands},
 };
-use car_control::host::Host;
+use car_control::{
+    Control,
+    host::{Host, Judge, Raised},
+};
 use car_watcher::{
     app::EngineMaker,
     clock::wall,
@@ -73,11 +78,15 @@ impl AppParts for Antigravity {
         Box::new(Maker::new(self))
     }
 
-    /// The one key a record of this folder carries (`rescan.sources_for`). None where the folder cannot be named.
-    fn primary_record_keys(&self, home: &str) -> Vec<String> {
-        home::key(HomeKind::Record, Path::new(home))
-            .into_iter()
-            .collect()
+    /// A folder that cannot be read is said to be so, never that nothing was found in it (`checkup._from`).
+    fn partial_checkup(&self) -> bool {
+        true
+    }
+
+    fn rescan_judge(&self, control: &Control, now: f64) -> Option<Result<Box<dyn Judge>, Raised>> {
+        let host = control.host.clone();
+        let desktop = host.codex_home();
+        Some(Ok(Box::new(DesktopJudge::new(host, &desktop, now))))
     }
 
     fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {

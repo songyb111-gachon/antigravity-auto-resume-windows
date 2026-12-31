@@ -127,7 +127,7 @@
  "rescan.read_limited": "Đã đọc mức sử dụng lúc {time}: vẫn bị giới hạn. Chúng chờ lần đặt lại mà Antigravity đã báo.",
  "msg.toast_account_changed": "Một tài khoản Google khác đang đăng nhập",
  "why.account_changed": "Một tài khoản Google khác đã đăng nhập sau khi nó dừng: không gửi gì cho đến khi bạn cho phép tiếp tục.",
- "check.desktop": "Antigravity Desktop {version}, bộ chuyển tiếp {relay}, CLI hạn mức (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, bộ chuyển tiếp {relay}, CLI hạn mức (agy) {quota}.",
  "check.desktop_history_written": "{home}: chỉ mục cuộc trò chuyện được ghi {history}.",
  "check.desktop_history": "Lịch sử cuộc trò chuyện của Antigravity",
  "check.desktop_home": "Thư mục cuộc trò chuyện của Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Xóa luôn các tài khoản đã lưu để chuyển đổi",
  "installer.options.saved_accounts": "Các tài khoản đã lưu để chuyển đổi vẫn ở lại PC này, được niêm phong cho người dùng Windows này, và phiên bản Tiêu chuẩn không dùng chúng.",
  "installer.uninstall.saved_accounts": "Nếu chọn, các tài khoản đã lưu để chuyển đổi cũng bị xóa, cùng thông tin đăng nhập của chúng.",
- "msg.toast_switch_not_finished_body": "Mở Antigravity và kiểm tra tài khoản Google nào đang đăng nhập. Việc khôi phục chờ lần đặt lại sớm nhất, như khi không chuyển. Không có gì được gửi cho đến lúc đó."
+ "msg.toast_switch_not_finished_body": "Mở Antigravity và kiểm tra tài khoản Google nào đang đăng nhập. Việc khôi phục chờ lần đặt lại sớm nhất, như khi không chuyển. Không có gì được gửi cho đến lúc đó.",
+ "diag.relay": "Bộ chuyển tiếp Desktop",
+ "overview.relay": "Bộ chuyển tiếp Desktop",
+ "diag.plugin_copy.missing": "Thiếu bản sao tiện ích Antigravity.",
+ "diag.plugin_copy.other_installation": "Tiện ích Antigravity trỏ đến một bản cài đặt khác.",
+ "diag.plugin_copy.mismatch": "Bản sao tiện ích Antigravity thuộc một ấn bản khác.",
+ "diag.plugin_copy.unreadable": "Không đọc được ấn bản của bản sao tiện ích Antigravity."
 }

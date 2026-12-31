@@ -295,6 +295,7 @@ fn notifications(bound: &Bound) -> Toasts {
         }),
         Arc::new(move |line| log.info(line)),
     )
+    .tracked(&bound.pending)
 }
 
 impl EngineMaker for Maker {
@@ -528,6 +529,8 @@ mod tests {
             engine.home_key,
             antigravity_io::home::key(HomeKind::Record, &folder).unwrap()
         );
+        // Only the main folder's engine clears the file of one-time messages.
+        assert_eq!(engine.default_home_key, engine.home_key);
         // Rescan looks for the records of a folder by the key this engine writes into them.
         assert_eq!(
             product.primary_record_keys(folder.to_str().unwrap()),

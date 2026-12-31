@@ -127,7 +127,7 @@
  "rescan.read_limited": "Utilisation lue à {time} : toujours limitée. Elles attendent la réinitialisation donnée par Antigravity.",
  "msg.toast_account_changed": "Un autre compte Google est connecté",
  "why.account_changed": "Un autre compte Google s'est connecté après son arrêt : rien n'est envoyé tant que vous ne la laissez pas continuer.",
- "check.desktop": "Antigravity Desktop {version}, relais {relay}, interface de quota (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relais {relay}, interface de quota (agy) {quota}.",
  "check.desktop_history_written": "{home} : index des conversations écrit {history}.",
  "check.desktop_history": "Historique des conversations Antigravity",
  "check.desktop_home": "Dossier des conversations Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Supprimer aussi les comptes enregistrés pour basculer",
  "installer.options.saved_accounts": "Les comptes enregistrés pour basculer restent sur ce PC, scellés pour cet utilisateur Windows, et l'édition Standard ne les utilise pas.",
  "installer.uninstall.saved_accounts": "Si la case est cochée, les comptes enregistrés pour basculer sont aussi supprimés, avec leurs connexions.",
- "msg.toast_switch_not_finished_body": "Ouvrez Antigravity et vérifiez quel compte Google est connecté. La récupération attend la réinitialisation la plus proche, comme sans changement. Rien n'est envoyé d'ici là."
+ "msg.toast_switch_not_finished_body": "Ouvrez Antigravity et vérifiez quel compte Google est connecté. La récupération attend la réinitialisation la plus proche, comme sans changement. Rien n'est envoyé d'ici là.",
+ "diag.relay": "Relais Desktop",
+ "overview.relay": "Relais Desktop",
+ "diag.plugin_copy.missing": "La copie du module Antigravity est manquante.",
+ "diag.plugin_copy.other_installation": "Le module Antigravity pointe vers une autre installation.",
+ "diag.plugin_copy.mismatch": "La copie du module Antigravity provient d’une autre édition.",
+ "diag.plugin_copy.unreadable": "Impossible de lire l’édition de la copie du module Antigravity."
 }

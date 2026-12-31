@@ -127,7 +127,7 @@
  "rescan.read_limited": "Penggunaan dibaca pukul {time}: masih dibatasi. Pemulihan menunggu reset yang diberikan Antigravity.",
  "msg.toast_account_changed": "Akun Google lain sedang masuk",
  "why.account_changed": "Akun Google lain masuk setelah tugas ini berhenti: tidak ada yang dikirim sampai Anda mengizinkannya berlanjut.",
- "check.desktop": "Antigravity Desktop {version}, relai {relay}, CLI kuota (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relai {relay}, CLI kuota (agy) {quota}.",
  "check.desktop_history_written": "{home}: indeks percakapan ditulis {history}.",
  "check.desktop_history": "Riwayat percakapan Antigravity",
  "check.desktop_home": "Folder percakapan Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Hapus juga akun yang disimpan untuk berpindah",
  "installer.options.saved_accounts": "Akun yang disimpan untuk berpindah tetap ada di PC ini, disegel untuk pengguna Windows ini, dan edisi Standar tidak memakainya.",
  "installer.uninstall.saved_accounts": "Jika dicentang, akun yang disimpan untuk berpindah juga dihapus, beserta info masuknya.",
- "msg.toast_switch_not_finished_body": "Buka Antigravity dan periksa akun Google mana yang sedang masuk. Pemulihan menunggu reset paling awal, seperti tanpa peralihan. Tidak ada yang dikirim sampai saat itu."
+ "msg.toast_switch_not_finished_body": "Buka Antigravity dan periksa akun Google mana yang sedang masuk. Pemulihan menunggu reset paling awal, seperti tanpa peralihan. Tidak ada yang dikirim sampai saat itu.",
+ "diag.relay": "Relai Desktop",
+ "overview.relay": "Relai Desktop",
+ "diag.plugin_copy.missing": "Salinan plugin Antigravity tidak ada.",
+ "diag.plugin_copy.other_installation": "Plugin Antigravity mengarah ke instalasi lain.",
+ "diag.plugin_copy.mismatch": "Salinan plugin Antigravity berasal dari edisi yang berbeda.",
+ "diag.plugin_copy.unreadable": "Edisi salinan plugin Antigravity tidak dapat dibaca."
 }

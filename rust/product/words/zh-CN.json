@@ -127,7 +127,7 @@
  "rescan.read_limited": "{time} 读取了用量：仍受限制。它们会等到 Antigravity 给出的重置时间。",
  "msg.toast_account_changed": "已登录另一个 Google 账户",
  "why.account_changed": "它停止后登录了另一个 Google 账户：在你允许它继续之前，不会发送任何内容。",
- "check.desktop": "Antigravity Desktop {version}，中继 {relay}，配额 CLI (agy) {agy}。",
+ "check.desktop": "Antigravity Desktop {version}，中继 {relay}，配额 CLI (agy) {quota}。",
  "check.desktop_history_written": "{home}：对话索引写入于 {history}。",
  "check.desktop_history": "Antigravity 对话历史",
  "check.desktop_home": "Antigravity 对话文件夹",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "同时删除为切换而保存的账户",
  "installer.options.saved_accounts": "为切换而保存的账户会保留在此电脑上，并已针对此 Windows 用户加密；标准版不会使用它们。",
  "installer.uninstall.saved_accounts": "勾选后，为切换而保存的账户及其登录信息也会一并删除。",
- "msg.toast_switch_not_finished_body": "请打开 Antigravity，查看当前登录的是哪个 Google 账户。恢复会等待最早的重置，与不切换时一样。在此之前不会发送任何内容。"
+ "msg.toast_switch_not_finished_body": "请打开 Antigravity，查看当前登录的是哪个 Google 账户。恢复会等待最早的重置，与不切换时一样。在此之前不会发送任何内容。",
+ "diag.relay": "Desktop 中继",
+ "overview.relay": "Desktop 中继",
+ "diag.plugin_copy.missing": "缺少 Antigravity 插件副本。",
+ "diag.plugin_copy.other_installation": "Antigravity 插件指向另一处安装。",
+ "diag.plugin_copy.mismatch": "Antigravity 插件副本来自其他版本类型。",
+ "diag.plugin_copy.unreadable": "无法读取 Antigravity 插件副本的版本类型。"
 }

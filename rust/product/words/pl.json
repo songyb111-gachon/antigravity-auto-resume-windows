@@ -127,7 +127,7 @@
  "rescan.read_limited": "Użycie odczytane o {time}: nadal ograniczone. Czekają na odnowienie limitu w czasie podanym przez Antigravity.",
  "msg.toast_account_changed": "Zalogowano inne konto Google",
  "why.account_changed": "Po zatrzymaniu zalogowano inne konto Google: nic nie zostanie wysłane, dopóki nie pozwolisz kontynuować.",
- "check.desktop": "Antigravity Desktop {version}, przekaźnik {relay}, CLI limitów (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, przekaźnik {relay}, CLI limitów (agy) {quota}.",
  "check.desktop_history_written": "{home}: indeks rozmów zapisano {history}.",
  "check.desktop_history": "Historia rozmów Antigravity",
  "check.desktop_home": "Folder rozmów Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Usuń także konta zapisane do przełączania",
  "installer.options.saved_accounts": "Konta zapisane do przełączania pozostają na tym komputerze, zapieczętowane dla tego użytkownika Windows, a edycja standardowa ich nie używa.",
  "installer.uninstall.saved_accounts": "Po zaznaczeniu usuwane są też konta zapisane do przełączania, razem z ich danymi logowania.",
- "msg.toast_switch_not_finished_body": "Otwórz Antigravity i sprawdź, które konto Google jest zalogowane. Odzyskiwanie czeka na najbliższe odnowienie limitu, jak bez przełączenia. Do tego czasu nic nie zostanie wysłane."
+ "msg.toast_switch_not_finished_body": "Otwórz Antigravity i sprawdź, które konto Google jest zalogowane. Odzyskiwanie czeka na najbliższe odnowienie limitu, jak bez przełączenia. Do tego czasu nic nie zostanie wysłane.",
+ "diag.relay": "Przekaźnik Desktopu",
+ "overview.relay": "Przekaźnik Desktopu",
+ "diag.plugin_copy.missing": "Brakuje kopii wtyczki Antigravity.",
+ "diag.plugin_copy.other_installation": "Wtyczka Antigravity wskazuje na inną instalację.",
+ "diag.plugin_copy.mismatch": "Kopia wtyczki Antigravity pochodzi z innej edycji.",
+ "diag.plugin_copy.unreadable": "Nie udało się odczytać edycji kopii wtyczki Antigravity."
 }

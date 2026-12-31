@@ -127,7 +127,7 @@
  "rescan.read_limited": "Využití přečteno v {time}: stále omezeno. Čekají na obnovení limitu, které Antigravity uvedl.",
  "msg.toast_account_changed": "Je přihlášen jiný účet Google",
  "why.account_changed": "Po jejím zastavení se přihlásil jiný účet Google: nic se neodešle, dokud jí nedovolíte pokračovat.",
- "check.desktop": "Antigravity Desktop {version}, přenosová služba {relay}, CLI pro kvótu (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, přenosová služba {relay}, CLI pro kvótu (agy) {quota}.",
  "check.desktop_history_written": "{home}: index konverzací zapsán {history}.",
  "check.desktop_history": "Historie konverzací Antigravity",
  "check.desktop_home": "Složka konverzací Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Odstranit také účty uložené pro přepínání",
  "installer.options.saved_accounts": "Účty uložené pro přepínání zůstanou v tomto počítači, zapečetěné pro tohoto uživatele Windows, a standardní edice je nepoužívá.",
  "installer.uninstall.saved_accounts": "Pokud je zaškrtnuto, odstraní se také účty uložené pro přepínání, včetně jejich přihlášení.",
- "msg.toast_switch_not_finished_body": "Otevřete Antigravity a zkontrolujte, který účet Google je přihlášen. Obnovení čeká na nejbližší obnovení limitu, stejně jako bez přepnutí. Do té doby se nic neodešle."
+ "msg.toast_switch_not_finished_body": "Otevřete Antigravity a zkontrolujte, který účet Google je přihlášen. Obnovení čeká na nejbližší obnovení limitu, stejně jako bez přepnutí. Do té doby se nic neodešle.",
+ "diag.relay": "Přenosová služba Desktopu",
+ "overview.relay": "Přenosová služba Desktopu",
+ "diag.plugin_copy.missing": "Kopie pluginu Antigravity chybí.",
+ "diag.plugin_copy.other_installation": "Plugin Antigravity odkazuje na jinou instalaci.",
+ "diag.plugin_copy.mismatch": "Kopie pluginu Antigravity je z jiné edice.",
+ "diag.plugin_copy.unreadable": "Edici kopie pluginu Antigravity se nepodařilo přečíst."
 }

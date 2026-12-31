@@ -17,10 +17,19 @@ fn told(rig: &Rig) -> usize {
 }
 
 #[test]
-#[ignore = "the core gives the row of such a failure no record id, so its notice is refused (`car-appjoin/src/stops.rs`)"]
 fn a_sign_in_that_ran_out_is_told_once_and_never_continued() {
-    let evening = Evening::new("auth");
-    let failed = Some(Error::Code(401));
+    told_once("auth", 401);
+}
+
+/// Codex's engine has no such reason, and a store that did not know it would open for nobody.
+#[test]
+fn a_missing_permission_is_told_once_and_never_continued() {
+    told_once("permission", 7);
+}
+
+fn told_once(name: &str, code: u64) {
+    let evening = Evening::new(name);
+    let failed = Some(Error::Code(code));
     let talk = Talk::new(3, &[(EVENING - 900., None), (EVENING + 5., failed)]);
     evening.files.write(&talk);
     evening.other.replace(Some(talk));

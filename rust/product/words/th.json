@@ -127,7 +127,7 @@
  "rescan.read_limited": "อ่านการใช้งานเมื่อ {time}: ยังถูกจำกัดอยู่ จะรอการรีเซ็ตตามที่ Antigravity ระบุ",
  "msg.toast_account_changed": "มีบัญชี Google อื่นลงชื่อเข้าใช้อยู่",
  "why.account_changed": "มีบัญชี Google อื่นลงชื่อเข้าใช้หลังจากที่งานหยุด: จะไม่มีสิ่งใดถูกส่งจนกว่าคุณจะอนุญาตให้ดำเนินต่อ",
- "check.desktop": "Antigravity Desktop {version}, ตัวส่งต่อ {relay}, CLI โควตา (agy) {agy}",
+ "check.desktop": "Antigravity Desktop {version}, ตัวส่งต่อ {relay}, CLI โควตา (agy) {quota}",
  "check.desktop_history_written": "{home}: บันทึกดัชนีการสนทนาเมื่อ {history}",
  "check.desktop_history": "ประวัติการสนทนาของ Antigravity",
  "check.desktop_home": "โฟลเดอร์การสนทนาของ Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "ลบบัญชีที่คุณบันทึกไว้สำหรับการสลับด้วย",
  "installer.options.saved_accounts": "บัญชีที่คุณบันทึกไว้สำหรับการสลับจะยังอยู่บนพีซีเครื่องนี้ โดยถูกปิดผนึกไว้สำหรับผู้ใช้ Windows นี้ และรุ่นมาตรฐานไม่ได้ใช้บัญชีเหล่านี้",
  "installer.uninstall.saved_accounts": "เมื่อเลือกไว้ บัญชีที่คุณบันทึกไว้สำหรับการสลับจะถูกลบด้วย พร้อมกับการลงชื่อเข้าใช้ของบัญชีเหล่านั้น",
- "msg.toast_switch_not_finished_body": "เปิด Antigravity แล้วตรวจสอบว่าบัญชี Google ใดลงชื่อเข้าใช้อยู่ การกู้คืนจะรอการรีเซ็ตที่เร็วที่สุด เช่นเดียวกับเมื่อไม่มีการสลับ จะไม่มีสิ่งใดถูกส่งจนกว่าจะถึงเวลานั้น"
+ "msg.toast_switch_not_finished_body": "เปิด Antigravity แล้วตรวจสอบว่าบัญชี Google ใดลงชื่อเข้าใช้อยู่ การกู้คืนจะรอการรีเซ็ตที่เร็วที่สุด เช่นเดียวกับเมื่อไม่มีการสลับ จะไม่มีสิ่งใดถูกส่งจนกว่าจะถึงเวลานั้น",
+ "diag.relay": "ตัวส่งต่อของ Desktop",
+ "overview.relay": "ตัวส่งต่อของ Desktop",
+ "diag.plugin_copy.missing": "ไม่พบสำเนาปลั๊กอิน Antigravity",
+ "diag.plugin_copy.other_installation": "ปลั๊กอิน Antigravity ชี้ไปยังการติดตั้งอื่น",
+ "diag.plugin_copy.mismatch": "สำเนาปลั๊กอิน Antigravity เป็นคนละรุ่น",
+ "diag.plugin_copy.unreadable": "อ่านรุ่นของสำเนาปลั๊กอิน Antigravity ไม่ได้"
 }

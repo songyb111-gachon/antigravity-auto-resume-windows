@@ -127,7 +127,7 @@
  "rescan.read_limited": "Використання прочитано о {time}: досі обмежене. Відновлення чекають скидання, яке назвав Antigravity.",
  "msg.toast_account_changed": "Виконано вхід в інший обліковий запис Google",
  "why.account_changed": "Після зупинки виконано вхід в інший обліковий запис Google: нічого не надсилається, доки ви не дозволите продовжити.",
- "check.desktop": "Antigravity Desktop {version}, ретранслятор {relay}, CLI квоти (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, ретранслятор {relay}, CLI квоти (agy) {quota}.",
  "check.desktop_history_written": "{home}: індекс розмов записано {history}.",
  "check.desktop_history": "Історія розмов Antigravity",
  "check.desktop_home": "Папка розмов Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Також видалити збережені для перемикання облікові записи",
  "installer.options.saved_accounts": "Збережені для перемикання облікові записи залишаються на цьому ПК, запечатані для цього користувача Windows; стандартна редакція їх не використовує.",
  "installer.uninstall.saved_accounts": "Якщо позначено, також видаляються збережені для перемикання облікові записи разом з їхніми даними входу.",
- "msg.toast_switch_not_finished_body": "Відкрийте Antigravity і перевірте, у який обліковий запис Google виконано вхід. Відновлення чекає найближчого скидання, як і без перемикання. До того часу нічого не надсилається."
+ "msg.toast_switch_not_finished_body": "Відкрийте Antigravity і перевірте, у який обліковий запис Google виконано вхід. Відновлення чекає найближчого скидання, як і без перемикання. До того часу нічого не надсилається.",
+ "diag.relay": "Ретранслятор Desktop",
+ "overview.relay": "Ретранслятор Desktop",
+ "diag.plugin_copy.missing": "Копія плагіна Antigravity відсутня.",
+ "diag.plugin_copy.other_installation": "Плагін Antigravity вказує на іншу інсталяцію.",
+ "diag.plugin_copy.mismatch": "Копія плагіна Antigravity належить до іншої редакції.",
+ "diag.plugin_copy.unreadable": "Не вдалося прочитати редакцію копії плагіна Antigravity."
 }

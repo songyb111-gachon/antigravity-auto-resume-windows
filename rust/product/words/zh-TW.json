@@ -127,7 +127,7 @@
  "rescan.read_limited": "{time} 讀取了使用量：仍受限制。它們會等到 Antigravity 給出的重設時間。",
  "msg.toast_account_changed": "已登入另一個 Google 帳戶",
  "why.account_changed": "它停止後登入了另一個 Google 帳戶：在您允許它接續之前，不會傳送任何內容。",
- "check.desktop": "Antigravity Desktop {version}，中繼 {relay}，配額 CLI (agy) {agy}。",
+ "check.desktop": "Antigravity Desktop {version}，中繼 {relay}，配額 CLI (agy) {quota}。",
  "check.desktop_history_written": "{home}：對話索引寫入於 {history}。",
  "check.desktop_history": "Antigravity 對話歷史",
  "check.desktop_home": "Antigravity 對話資料夾",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "同時刪除為切換而儲存的帳戶",
  "installer.options.saved_accounts": "為切換而儲存的帳戶會保留在這台電腦上，並已針對此 Windows 使用者加密；標準版不會使用它們。",
  "installer.uninstall.saved_accounts": "勾選後，為切換而儲存的帳戶及其登入資訊也會一併刪除。",
- "msg.toast_switch_not_finished_body": "請開啟 Antigravity，查看目前登入的是哪個 Google 帳戶。復原會等待最早的重設，與不切換時相同。在此之前不會傳送任何內容。"
+ "msg.toast_switch_not_finished_body": "請開啟 Antigravity，查看目前登入的是哪個 Google 帳戶。復原會等待最早的重設，與不切換時相同。在此之前不會傳送任何內容。",
+ "diag.relay": "Desktop 中繼",
+ "overview.relay": "Desktop 中繼",
+ "diag.plugin_copy.missing": "缺少 Antigravity 外掛副本。",
+ "diag.plugin_copy.other_installation": "Antigravity 外掛指向另一處安裝。",
+ "diag.plugin_copy.mismatch": "Antigravity 外掛副本屬於不同的版本類型。",
+ "diag.plugin_copy.unreadable": "無法讀取 Antigravity 外掛副本的版本類型。"
 }

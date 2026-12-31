@@ -4,7 +4,21 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Other words on purpose: the native app brings no Python, so it does not say that none is needed.
-const OTHER: [&str; 1] = ["msg.not_installed_hint"];
+/// And the shared engine fills in the quota program's word under a name of its own.
+const OTHER: [&str; 2] = ["check.desktop", "msg.not_installed_hint"];
+
+/// Words the shared window asks for under its own names, and the published ones they say.
+const SAME: [(&str, &str); 6] = [
+    ("diag.plugin_copy.mismatch", "desktop.plugin.mismatch"),
+    ("diag.plugin_copy.missing", "desktop.plugin.missing"),
+    (
+        "diag.plugin_copy.other_installation",
+        "desktop.plugin.other_installation",
+    ),
+    ("diag.plugin_copy.unreadable", "desktop.plugin.unreadable"),
+    ("diag.relay", "desktop.relay"),
+    ("overview.relay", "desktop.relay"),
+];
 
 /// Codex's own words for these are wrong here, whatever the language.
 const OURS: [&str; 10] = [
@@ -50,5 +64,13 @@ fn every_language_has_this_products_own_words() {
         for key in OURS {
             assert_eq!(ours[&key.to_owned()], &published[key], "{locale} {key}");
         }
+        for (key, from) in SAME {
+            assert_eq!(ours[&key.to_owned()], &published[from], "{locale} {key}");
+        }
+        assert_eq!(
+            ours[&"check.desktop".to_owned()],
+            &published["check.desktop"].replace("{agy}", "{quota}"),
+            "{locale}"
+        );
     }
 }

@@ -127,7 +127,7 @@
  "rescan.read_limited": "Использование прочитано в {time}: всё ещё ограничено. Восстановления ждут сброса, который назвал Antigravity.",
  "msg.toast_account_changed": "Выполнен вход в другую учётную запись Google",
  "why.account_changed": "После остановки был выполнен вход в другую учётную запись Google: ничего не отправляется, пока вы не разрешите продолжить.",
- "check.desktop": "Antigravity Desktop {version}, ретранслятор {relay}, CLI квоты (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, ретранслятор {relay}, CLI квоты (agy) {quota}.",
  "check.desktop_history_written": "{home}: индекс бесед записан {history}.",
  "check.desktop_history": "История бесед Antigravity",
  "check.desktop_home": "Папка бесед Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Также удалить сохранённые для переключения учётные записи",
  "installer.options.saved_accounts": "Сохранённые для переключения учётные записи остаются на этом компьютере, запечатанные для этого пользователя Windows; стандартная редакция их не использует.",
  "installer.uninstall.saved_accounts": "Если отмечено, также удаляются сохранённые для переключения учётные записи вместе с их данными входа.",
- "msg.toast_switch_not_finished_body": "Откройте Antigravity и проверьте, в какую учётную запись Google выполнен вход. Восстановление ждёт ближайшего сброса, как и без переключения. До тех пор ничего не отправляется."
+ "msg.toast_switch_not_finished_body": "Откройте Antigravity и проверьте, в какую учётную запись Google выполнен вход. Восстановление ждёт ближайшего сброса, как и без переключения. До тех пор ничего не отправляется.",
+ "diag.relay": "Ретранслятор Desktop",
+ "overview.relay": "Ретранслятор Desktop",
+ "diag.plugin_copy.missing": "Копия плагина Antigravity отсутствует.",
+ "diag.plugin_copy.other_installation": "Плагин Antigravity указывает на другую установку.",
+ "diag.plugin_copy.mismatch": "Копия плагина Antigravity относится к другой редакции.",
+ "diag.plugin_copy.unreadable": "Не удалось прочитать редакцию копии плагина Antigravity."
 }

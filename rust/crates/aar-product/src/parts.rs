@@ -1,7 +1,10 @@
 //! One desktop. Labels are local display data, never a way to find a recipient.
 use crate::starts;
-use antigravity_io::data::{Home, summaries::Summaries};
-use app_antigravity::{listing, task::row_project_key};
+use antigravity_io::{
+    data::{Home, summaries::Summaries},
+    home,
+};
+use app_antigravity::{listing, relay::name::HomeKind, task::row_project_key};
 use app_contract::ids::{ConversationId, ProductId};
 use car_control::parts::{Compatibility, Names, Parts};
 use car_machine::json::{Map, Value};
@@ -16,6 +19,8 @@ use std::{
 pub struct Antigravity {
     pub(crate) program: Option<crate::Finder>,
     pub(crate) updated: Updated,
+    /// Where Antigravity keeps its data. None: where this account has it.
+    home: Option<PathBuf>,
 }
 
 /// The version this product was updated from while Antigravity still runs its old relay. The watcher's look sets it and
@@ -41,6 +46,13 @@ impl Antigravity {
     pub fn with_quota(find: crate::Finder) -> Self {
         Self {
             program: Some(find),
+            ..Self::default()
+        }
+    }
+    /// The same product over another folder than this account's.
+    pub fn keeping_data_in(home: &Path) -> Self {
+        Self {
+            home: Some(home.to_owned()),
             ..Self::default()
         }
     }
@@ -87,9 +99,17 @@ impl Parts for Antigravity {
         car_brand::names::THIS.id
     }
     fn home(&self) -> String {
-        desktop_home()
+        self.home
+            .clone()
+            .or_else(desktop_home)
             .and_then(|path| path.into_os_string().into_string().ok())
             .unwrap_or_default()
+    }
+    /// The one key a record of this folder carries, the main one's too (`rescan.sources_for`). None of it where the
+    /// folder cannot be named.
+    fn record_keys(&self, home: &str, _: bool) -> Option<Vec<String>> {
+        let key = home::key(HomeKind::Record, Path::new(home));
+        Some(key.into_iter().collect())
     }
     fn names(
         &self,
@@ -125,6 +145,9 @@ struct Labels(Home);
 impl Names for Labels {
     fn identities(&self, threads: &[&str]) -> BTreeMap<String, Map> {
         let mut out = BTreeMap::new();
+        if threads.is_empty() {
+            return out;
+        }
         let Ok((rows, _)) = Summaries::open(&self.0).and_then(|db| db.all()) else {
             return out;
         };

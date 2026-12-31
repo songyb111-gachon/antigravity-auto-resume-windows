@@ -144,6 +144,27 @@ macro_rules! adapt {
             handover_alias HANDOVER_ALIAS = "-Force";
             plugin_order PLUGIN_ORDER = "before";
             setup_part SETUP_PART = "../../../../../product/setup.json";
+            // What this product does otherwise than Codex's, each as 0.1.4 does it.
+            capacity_retry_after CAPACITY_RETRY_AFTER = "yes";
+            forced_ordinary_cap FORCED_ORDINARY_CAP = "yes";
+            retry_busy_ledger RETRY_BUSY_LEDGER = "yes";
+            extra_notices EXTRA_NOTICES = "terminal_permission=terminal_policy";
+            extra_reasons EXTRA_REASONS = "engine_incompatible";
+            extra_skips EXTRA_SKIPS = "interrupted_app_resumes conversation_not_idle not_fully_idle background_tasks termination_not_error projection_stale";
+            report_version REPORT_VERSION = "antigravity_version";
+            report_engine REPORT_ENGINE = "desktop";
+            report_written_reset REPORT_WRITTEN_RESET = "yes";
+            // The settings page: crates/aar-product/assets/panel/REGISTRATION.md.
+            panel_script PANEL_SCRIPT = "../../../../../../../crates/aar-product/assets/panel/panel.js";
+            panel_style PANEL_STYLE = "../../../../../../../crates/aar-product/assets/panel/panel.css";
+            panel_mime PANEL_MIME = "text/html;profile=mcp-app";
+            panel_tool_meta PANEL_TOOL_META = "{\"ui\":{\"resourceUri\":\"@URI@\"},\"com.google.antigravity/ui\":{\"entrypoints\":[{\"type\":\"aux_pane\",\"title\":\"Auto Resume\"},{\"type\":\"global\",\"title\":\"Auto Resume\"}]}}";
+            panel_result_meta PANEL_RESULT_META = "null";
+            panel_resource_meta PANEL_RESOURCE_META = "null";
+            // Antigravity ends what its plugins start, so the tool server starts the watcher outside that tree.
+            mcp_apart MCP_APART = "yes";
+            mcp_end_key MCP_END_KEY = "ends_with_antigravity";
+            mcp_summary_only MCP_SUMMARY_ONLY = "yes";
         }
     };
     // The published row is the Python program's file. The core starts its own.

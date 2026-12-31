@@ -127,7 +127,7 @@
  "rescan.read_limited": "Uso lido às {time}: ainda limitado. Elas esperam a redefinição que o Antigravity informou.",
  "msg.toast_account_changed": "Outra conta Google está conectada",
  "why.account_changed": "Outra conta Google foi conectada depois que ela parou: nada é enviado até você deixá-la continuar.",
- "check.desktop": "Antigravity Desktop {version}, relé {relay}, CLI de cota (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relé {relay}, CLI de cota (agy) {quota}.",
  "check.desktop_history_written": "{home}: índice de conversas gravado {history}.",
  "check.desktop_history": "Histórico de conversas do Antigravity",
  "check.desktop_home": "Pasta de conversas do Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Excluir também as contas salvas para alternar",
  "installer.options.saved_accounts": "As contas salvas para alternar ficam neste PC, lacradas para este usuário do Windows, e a edição Padrão não as usa.",
  "installer.uninstall.saved_accounts": "Se marcado, as contas salvas para alternar também são excluídas, com seus logins.",
- "msg.toast_switch_not_finished_body": "Abra o Antigravity e verifique qual conta Google está conectada. A recuperação aguarda a redefinição mais próxima, como sem troca. Nada é enviado até lá."
+ "msg.toast_switch_not_finished_body": "Abra o Antigravity e verifique qual conta Google está conectada. A recuperação aguarda a redefinição mais próxima, como sem troca. Nada é enviado até lá.",
+ "diag.relay": "Relé do Desktop",
+ "overview.relay": "Relé do Desktop",
+ "diag.plugin_copy.missing": "A cópia do plug-in do Antigravity está ausente.",
+ "diag.plugin_copy.other_installation": "O plug-in do Antigravity aponta para outra instalação.",
+ "diag.plugin_copy.mismatch": "A cópia do plug-in do Antigravity é de outra edição.",
+ "diag.plugin_copy.unreadable": "Não foi possível ler a edição da cópia do plug-in do Antigravity."
 }

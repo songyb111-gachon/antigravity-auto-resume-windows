@@ -127,7 +127,7 @@
  "rescan.read_limited": "{time} に使用量を読みました：まだ制限中。Antigravity が示したリセットまで待ちます。",
  "msg.toast_account_changed": "別の Google アカウントでサインインしています",
  "why.account_changed": "止まった後に別の Google アカウントでサインインされました。続行を許可するまで何も送信されません。",
- "check.desktop": "Antigravity Desktop {version}、リレー {relay}、クォータ CLI (agy) {agy}。",
+ "check.desktop": "Antigravity Desktop {version}、リレー {relay}、クォータ CLI (agy) {quota}。",
  "check.desktop_history_written": "{home}：会話インデックスの書き込み {history}。",
  "check.desktop_history": "Antigravity の会話履歴",
  "check.desktop_home": "Antigravity の会話フォルダー",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "切り替え用に保存したアカウントも削除する",
  "installer.options.saved_accounts": "切り替え用に保存したアカウントはこの PC に残り、この Windows ユーザー用に暗号化されたままです。スタンダード版はそれらを使いません。",
  "installer.uninstall.saved_accounts": "チェックを入れると、切り替え用に保存したアカウントもサインイン情報ごと削除されます。",
- "msg.toast_switch_not_finished_body": "Antigravity を開き、どの Google アカウントでサインインしているか確認してください。切り替えないときと同じく、復旧は最も早いリセットを待ちます。それまで何も送信されません。"
+ "msg.toast_switch_not_finished_body": "Antigravity を開き、どの Google アカウントでサインインしているか確認してください。切り替えないときと同じく、復旧は最も早いリセットを待ちます。それまで何も送信されません。",
+ "diag.relay": "Desktop リレー",
+ "overview.relay": "Desktop リレー",
+ "diag.plugin_copy.missing": "Antigravity プラグインのコピーがありません。",
+ "diag.plugin_copy.other_installation": "Antigravity プラグインが別のインストール先を参照しています。",
+ "diag.plugin_copy.mismatch": "Antigravity プラグインのコピーは別のエディションのものです。",
+ "diag.plugin_copy.unreadable": "Antigravity プラグインのコピーのエディションを読み取れませんでした。"
 }

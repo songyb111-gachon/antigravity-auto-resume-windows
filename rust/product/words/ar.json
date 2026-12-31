@@ -127,7 +127,7 @@
  "rescan.read_limited": "قُرئ الاستخدام عند {time}: لا يزال محدودًا. تنتظر إعادة التعيين التي ذكرها Antigravity.",
  "msg.toast_account_changed": "تم تسجيل الدخول بحساب Google آخر",
  "why.account_changed": "سُجّل الدخول بحساب Google آخر بعد أن توقفت: لا يُرسل شيء حتى تسمح لها بالمتابعة.",
- "check.desktop": "Antigravity Desktop {version}، المرحّل {relay}، واجهة أوامر الحصة (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}، المرحّل {relay}، واجهة أوامر الحصة (agy) {quota}.",
  "check.desktop_history_written": "{home}: كُتب فهرس المحادثات {history}.",
  "check.desktop_history": "سجل محادثات Antigravity",
  "check.desktop_home": "مجلد محادثات Antigravity",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "احذف أيضًا الحسابات المحفوظة للتبديل",
  "installer.options.saved_accounts": "تبقى الحسابات المحفوظة للتبديل على هذا الكمبيوتر، محمية لمستخدم Windows هذا، ولا يستخدمها الإصدار القياسي.",
  "installer.uninstall.saved_accounts": "عند تحديده، تُحذف أيضًا الحسابات المحفوظة للتبديل، مع بيانات تسجيل الدخول الخاصة بها.",
- "msg.toast_switch_not_finished_body": "افتح Antigravity وتحقق من حساب Google الذي سُجِّل الدخول به. تنتظر الاستعادة أقرب إعادة تعيين، كما لو لم يحدث تبديل. لا يُرسل شيء حتى ذلك الحين."
+ "msg.toast_switch_not_finished_body": "افتح Antigravity وتحقق من حساب Google الذي سُجِّل الدخول به. تنتظر الاستعادة أقرب إعادة تعيين، كما لو لم يحدث تبديل. لا يُرسل شيء حتى ذلك الحين.",
+ "diag.relay": "مرحّل Desktop",
+ "overview.relay": "مرحّل Desktop",
+ "diag.plugin_copy.missing": "نسخة إضافة Antigravity مفقودة.",
+ "diag.plugin_copy.other_installation": "تشير إضافة Antigravity إلى تثبيت آخر.",
+ "diag.plugin_copy.mismatch": "نسخة إضافة Antigravity من إصدار مختلف.",
+ "diag.plugin_copy.unreadable": "تعذّرت قراءة إصدار نسخة إضافة Antigravity."
 }

@@ -127,7 +127,7 @@
  "rescan.read_limited": "Usage read at {time}: still limited. They wait for the reset Antigravity gave.",
  "msg.toast_account_changed": "Another Google account is signed in",
  "why.account_changed": "Another Google account was signed in after it stopped: nothing is sent until you let it continue.",
- "check.desktop": "Antigravity Desktop {version}, relay {relay}, quota CLI (agy) {agy}.",
+ "check.desktop": "Antigravity Desktop {version}, relay {relay}, quota CLI (agy) {quota}.",
  "check.desktop_history_written": "{home}: conversation index written {history}.",
  "check.desktop_history": "Antigravity conversation history",
  "check.desktop_home": "The Antigravity conversation folder",
@@ -191,5 +191,11 @@
  "installer.options.delete_saved_accounts": "Also delete the accounts you saved for switching",
  "installer.options.saved_accounts": "The accounts you saved for switching stay on this PC, sealed for this Windows user, and the standard edition does not use them.",
  "installer.uninstall.saved_accounts": "Ticked, the accounts you saved for switching are deleted too, with their sign-ins.",
- "msg.toast_switch_not_finished_body": "Open Antigravity and check which Google account is signed in. Recovery waits for the earliest reset, as it would with no switch. Nothing is sent until then."
+ "msg.toast_switch_not_finished_body": "Open Antigravity and check which Google account is signed in. Recovery waits for the earliest reset, as it would with no switch. Nothing is sent until then.",
+ "diag.relay": "Desktop relay",
+ "overview.relay": "Desktop relay",
+ "diag.plugin_copy.missing": "The Antigravity plugin copy is missing.",
+ "diag.plugin_copy.other_installation": "The Antigravity plugin points to another installation.",
+ "diag.plugin_copy.mismatch": "The Antigravity plugin copy is from a different edition.",
+ "diag.plugin_copy.unreadable": "The Antigravity plugin copy's edition could not be read."
 }
