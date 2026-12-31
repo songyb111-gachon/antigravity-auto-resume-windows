@@ -26,5 +26,6 @@ car-words = { path = "../../base/src/rust/crates/car-words" }
 serde_json.workspace = true
 
 [dev-dependencies]
+antigravity-plugin = { path = "../antigravity-plugin" }
 car-scheduler.workspace = true
 rusqlite.workspace = true

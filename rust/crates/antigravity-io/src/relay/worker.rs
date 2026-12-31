@@ -11,9 +11,11 @@ use app_antigravity::relay::{
     worker::{ChildEnd, Evidence, Host, Launch, Place, Ready, Taken, may_take},
 };
 use std::fs;
-use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+
+/// Starting is inside consent. Only the wait can escape it.
+pub type Wait = Box<dyn FnOnce(&dyn Clock) -> ChildEnd>;
 
 /// How often the relay looks into the drop (`relay.POLL_INTERVAL`).
 const LOOK: Duration = Duration::from_millis(100);
@@ -66,6 +68,10 @@ impl Asked {
 pub trait Ground: Sync {
     /// The program that hands a message over. `None` where the app gave none.
     fn launcher(&self) -> Option<Launcher>;
+    fn start(&self, launcher: &Launcher, launch: &Launch) -> Option<Wait> {
+        let mut child = launcher.start(launch)?;
+        Some(Box::new(move |clock| child::wait(&mut child, clock)))
+    }
     /// Under the same write lock, compare the reservation (including absence of a model)
     /// and recheck the requested pool, policy, paid use and current listing.
     fn model_permitted(&self, asked: &Asked) -> Option<bool>;
@@ -247,8 +253,8 @@ impl<'a> Relay<'a> {
             }
         });
         (self.told)(Step::Unlocked);
-        let (launch, mut child) = end?;
-        let ended = child::wait(&mut child, self.clock);
+        let (launch, wait) = end?;
+        let ended = wait(self.clock);
         (self.told)(Step::ChildEnded);
         Ok(launch.ended(ended, in_order))
     }
@@ -261,7 +267,7 @@ impl<'a> Relay<'a> {
         evidence: &Evidence<'_>,
         asked: &Asked,
         launcher: &Launcher,
-    ) -> Result<(Launch, Child), Outcome> {
+    ) -> Result<(Launch, Wait), Outcome> {
         let permitted = ready.permit(evidence)?;
         let marker = files::make_marker(&self.folders.claims.join(permitted.marker_file()));
         let attempted = permitted.attempt(marker)?;
@@ -288,7 +294,7 @@ impl<'a> Relay<'a> {
             }
             attempted.last_check_with_model(last, place, host, model_permitted)
         })?;
-        match launcher.start(&launch) {
+        match self.ground.start(launcher, &launch) {
             Some(child) => {
                 (self.told)(Step::Started);
                 Ok((launch, child))

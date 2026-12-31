@@ -105,6 +105,23 @@ pub(crate) fn parents(path: &Path, create: bool) -> Result<Vec<File>, Fault> {
     Ok(held)
 }
 
+/// Keep the existing state file and its parents in place while SQLite
+/// opens the same name. Nobody gets to supply a link or an empty file.
+pub fn pin_database(path: &Path) -> Result<Vec<File>, Fault> {
+    let mut held = parents(path, false)?;
+    let file = OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .custom_flags(OPEN_LINK_ITSELF)
+        .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || is_link(&meta) || meta.len() == 0 {
+        return Err(Fault::NotPlain);
+    }
+    held.push(file);
+    Ok(held)
+}
+
 /// Write a setting or a memory that outlives a power cut: a unique file beside the target, flushed before the single
 /// rename (`write_json_atomic`). [`write_whole`] is for the relay's short-lived files.
 pub(crate) fn keep_json(path: &Path, document: &[u8]) -> Result<(), Fault> {

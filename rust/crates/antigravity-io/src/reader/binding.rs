@@ -19,6 +19,31 @@ pub struct MessageClaimBinding {
 }
 
 impl Desktop<'_> {
+    /// The stop and absence of this marker must come from one settled picture.
+    pub fn unmarked_stop(
+        &self,
+        id: &app_contract::ids::ConversationId,
+        marker: &str,
+    ) -> Option<app_antigravity::passed::Record> {
+        use app_contract::{error::Answer, evidence::Copies};
+        let picture = self.look(&self.summaries().ok()?, id, Need::Everything);
+        let proof = super::history::counts(&picture, marker).ok()?;
+        if !matches!(proof.copies, Answer::Known(Copies::None))
+            || picture
+                .transcript
+                .as_ref()
+                .ok()?
+                .as_ref()?
+                .parsed
+                .markers
+                .iter()
+                .any(|m| m == marker)
+        {
+            return None;
+        }
+        super::stop::standing(id, &picture, self.now().ok()?)
+    }
+
     /// Return `{blocked_pool, relay_binding}` matching Python's `AntigravitySource.message_claim_binding`,
     /// or `None` whenever the conversation is not idle, behind, unreadable, or still blocked by an unlifted limit.
     pub fn message_claim_binding(

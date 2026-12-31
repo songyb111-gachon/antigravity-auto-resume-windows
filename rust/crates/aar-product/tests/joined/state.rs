@@ -32,7 +32,14 @@ fn reference(root: &Path) -> Reference {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let repo = here.ancestors().nth(3).unwrap();
     let mut cmd = Command::new("python");
-    for name in ["USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "TMP", "TEMP"] {
+    for name in [
+        "USERPROFILE",
+        "HOME",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "TMP",
+        "TEMP",
+    ] {
         cmd.env(name, root);
     }
     let sources = std::env::join_paths([repo.join("src"), repo.join("advanced/src")]).unwrap();
@@ -47,13 +54,18 @@ fn reference(root: &Path) -> Reference {
         .stdout(Stdio::piped());
     let mut child = Reference(cmd.spawn().unwrap());
     let mut line = String::new();
-    BufReader::new(child.0.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    BufReader::new(child.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
     assert_eq!(line.trim(), "ready");
     child
 }
 
 fn read(path: &Path) -> Map {
-    json::from_slice(&fs::read(path).unwrap()).unwrap().into_object().unwrap()
+    json::from_slice(&fs::read(path).unwrap())
+        .unwrap()
+        .into_object()
+        .unwrap()
 }
 
 fn open(dir: &Path) -> Store {
@@ -84,28 +96,48 @@ fn compare(store: &Store, golden: &Map) {
         ("events", store.events(None, None, 500).unwrap()),
         ("notices", notices),
     ] {
-        let Value::Array(expected) = &golden[name] else { panic!("{name}") };
+        let Value::Array(expected) = &golden[name] else {
+            panic!("{name}")
+        };
         assert_eq!(actual.len(), expected.len(), "{name}");
         for (row, want) in actual.into_iter().zip(expected) {
             if name == "records" {
                 let id = text(&row, "interruption_id");
                 let thread = text(&row, "thread_id");
                 assert_eq!(store.get(&id).unwrap().as_ref(), Some(&row));
-                let Value::Object(claims) = &golden["claims"] else { panic!() };
-                assert_eq!(claims[thread.as_str()], Value::Array(vec![
-                    Value::Array(store.recent_claims(&thread, 0.).unwrap()),
-                    car_store::value::int(store.recent_claim_count(&thread, 0.).unwrap()),
-                    Value::Bool(store.thread_enabled(&thread).unwrap()),
-                ]), "{id}");
+                let Value::Object(claims) = &golden["claims"] else {
+                    panic!()
+                };
+                assert_eq!(
+                    claims[thread.as_str()],
+                    Value::Array(vec![
+                        Value::Array(store.recent_claims(&thread, 0.).unwrap()),
+                        car_store::value::int(store.recent_claim_count(&thread, 0.).unwrap()),
+                        Value::Bool(store.thread_enabled(&thread).unwrap()),
+                    ]),
+                    "{id}"
+                );
             }
             assert_eq!(&Value::Object(row), want, "{name}");
         }
     }
-    assert_eq!(Value::Object(store.usage_checks_asked(NOW).unwrap()), golden["usage"]);
+    assert_eq!(
+        Value::Object(store.usage_checks_asked(NOW).unwrap()),
+        golden["usage"]
+    );
     assert_eq!(Value::Object(store.settings().unwrap()), golden["settings"]);
-    assert_eq!(Value::Object(store.thread_tiers().unwrap()), golden["tiers"]);
-    assert_eq!(Value::Array(store.disabled_threads().unwrap()), golden["disabled"]);
-    let status = store.watcher_status().unwrap().map_or(Value::Null, Value::Object);
+    assert_eq!(
+        Value::Object(store.thread_tiers().unwrap()),
+        golden["tiers"]
+    );
+    assert_eq!(
+        Value::Array(store.disabled_threads().unwrap()),
+        golden["disabled"]
+    );
+    let status = store
+        .watcher_status()
+        .unwrap()
+        .map_or(Value::Null, Value::Object);
     assert_eq!(status, golden["watcher"]);
 }
 
@@ -144,19 +176,32 @@ fn preferences(path: &Path, golden: &Map) -> Map {
         r#"[{"DisableStatusFile":[1,4],"MaxRecoveryAttempts":[2,4]},{"ForceObserveOnly":[1,4]}]"#,
     ).unwrap());
     compare_settings(&managed::clamp(&values, &policy), &golden["managed"]);
-    assert_eq!(Value::Array(policy.codes().into_iter().map(Value::from).collect()), golden["codes"]);
-    let Value::Object(stays) = &golden["stays"] else { panic!() };
+    assert_eq!(
+        Value::Array(policy.codes().into_iter().map(Value::from).collect()),
+        golden["codes"]
+    );
+    let Value::Object(stays) = &golden["stays"] else {
+        panic!()
+    };
     let all = Value::Object(values.clone());
     for (event, expected) in stays {
-        assert_eq!(Value::Bool(notice_kinds::stays(event.as_str().unwrap(), &all)), *expected);
+        assert_eq!(
+            Value::Bool(notice_kinds::stays(event.as_str().unwrap(), &all)),
+            *expected
+        );
     }
     assert_eq!(fs::read(path).unwrap(), before);
     values
 }
 
 fn rollback(store: &Store, root: &Path) {
-    let stops: Vec<Row> = json::from_slice(&fs::read(root.join("stops.json")).unwrap()).unwrap()
-        .into_array().unwrap().into_iter().map(|v| v.into_object().unwrap()).collect();
+    let stops: Vec<Row> = json::from_slice(&fs::read(root.join("stops.json")).unwrap())
+        .unwrap()
+        .into_array()
+        .unwrap()
+        .into_iter()
+        .map(|v| v.into_object().unwrap())
+        .collect();
     for (i, stop) in stops.iter().enumerate() {
         let mut options = Register::default();
         if i == 0 {
@@ -166,27 +211,62 @@ fn rollback(store: &Store, root: &Path) {
     }
     let id = text(&stops[0], "interruption_id");
     assert!(store.reserve(&id, NOW + 100., &Claim::default()).unwrap());
-    let delivery = Correlate { status: Value::from("inProgress"), ..Default::default() };
-    assert!(store.correlate(&id, "33333333-3333-4333-8333-000000000091", NOW + 110., &delivery).unwrap());
+    let delivery = Correlate {
+        status: Value::from("inProgress"),
+        ..Default::default()
+    };
+    assert!(
+        store
+            .correlate(
+                &id,
+                "33333333-3333-4333-8333-000000000091",
+                NOW + 110.,
+                &delivery
+            )
+            .unwrap()
+    );
     for (time, changes) in [
-        (120., r#"{"state":"turn_completed","recovery_turn_status":"completed"}"#),
+        (
+            120.,
+            r#"{"state":"turn_completed","recovery_turn_status":"completed"}"#,
+        ),
         (130., r#"{"state":"recovered","outcome_at":1767000530.0}"#),
     ] {
         let changes = json::from_str(changes).unwrap().into_object().unwrap();
-        store.update(&id, &changes, &Update { at: Some(NOW + time), ..Default::default() }).unwrap();
+        store
+            .update(
+                &id,
+                &changes,
+                &Update {
+                    at: Some(NOW + time),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
     }
     store.set_enabled(false, NOW + 140.).unwrap();
     assert_eq!(store.settings().unwrap()["enabled"], Value::Bool(false));
     store.set_enabled(true, NOW + 150.).unwrap();
     store.hide_history(NOW + 160., "gui").unwrap();
     let cancel = text(&stops[1], "interruption_id");
-    store.cancel_interruption(&cancel, NOW + 170., "gui").unwrap().unwrap();
+    store
+        .cancel_interruption(&cancel, NOW + 170., "gui")
+        .unwrap()
+        .unwrap();
     let recovered = store.get(&id).unwrap().unwrap();
     assert_eq!(recovered["history_hidden_at"], Value::Float(NOW + 160.));
     assert_eq!(text(&recovered, "state"), "recovered");
     let thread = text(&stops[0], "thread_id");
-    assert!(store.raise_notice(&id, &thread, "terminal_auth", NOW + 180.).unwrap());
-    assert!(!store.raise_notice(&id, &thread, "terminal_auth", NOW + 181.).unwrap());
+    assert!(
+        store
+            .raise_notice(&id, &thread, "terminal_auth", NOW + 180.)
+            .unwrap()
+    );
+    assert!(
+        !store
+            .raise_notice(&id, &thread, "terminal_auth", NOW + 181.)
+            .unwrap()
+    );
 }
 
 fn folders(root: &Path) -> Vec<PathBuf> {
@@ -222,17 +302,26 @@ fn state_across_releases() {
             &read(&root.join(format!("{tag}-notices.json"))),
         );
         let mut expected = values.clone();
-        expected.insert("notices_stay".into(), json::from_str(r#"["failed","needs_you"]"#).unwrap());
+        expected.insert(
+            "notices_stay".into(),
+            json::from_str(r#"["failed","needs_you"]"#).unwrap(),
+        );
         assert_eq!(edited, expected);
         let new = Value::Bool(values["reduce_motion"] == Value::Bool(false));
         values.insert("reduce_motion".into(), new.clone());
         let mut change = Map::new();
         change.insert("reduce_motion".into(), new);
-        assert_eq!(settings::update(&Paths, &path, &Value::Object(change)).unwrap(), values);
+        assert_eq!(
+            settings::update(&Paths, &path, &Value::Object(change)).unwrap(),
+            values
+        );
         saved.push((tag, values));
         assert_eq!(folders(&home), before);
         if let Some(before) = bytes {
-            assert!(fs::read(advanced).unwrap() == before, "{tag} advanced store changed");
+            assert!(
+                fs::read(advanced).unwrap() == before,
+                "{tag} advanced store changed"
+            );
         } else {
             assert!(!advanced.try_exists().unwrap());
         }
@@ -266,8 +355,16 @@ fn edit_keeps_unknown_preferences() {
     let scene = Scene::new("unknown");
     let path = scene.root.join("settings.json");
     fs::write(&path, br#"{"config_version":2,"future":{"enabled":false}}"#).unwrap();
-    settings::update(&Paths, &path, &json::from_str(r#"{"reduce_motion":true}"#).unwrap()).unwrap();
-    assert_eq!(read(&path).get("future"), Some(&json::from_str(r#"{"enabled":false}"#).unwrap()));
+    settings::update(
+        &Paths,
+        &path,
+        &json::from_str(r#"{"reduce_motion":true}"#).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        read(&path).get("future"),
+        Some(&json::from_str(r#"{"enabled":false}"#).unwrap())
+    );
 }
 
 #[test]
@@ -277,9 +374,11 @@ fn opening_preserves_schema() {
     let dump = include_str!("../../../../fixtures/published/v0.1.4/home-config/state.sql");
     let file = scene.root.join("state.sqlite");
     let db = rusqlite::Connection::open(&file).unwrap();
-    db.execute_batch(&dump.replace("-- PRAGMA ", "PRAGMA ")).unwrap();
-    let schema = |db: &rusqlite::Connection| car_store::value::rows(
-        db, "SELECT name FROM sqlite_master ORDER BY name", &[]).unwrap();
+    db.execute_batch(&dump.replace("-- PRAGMA ", "PRAGMA "))
+        .unwrap();
+    let schema = |db: &rusqlite::Connection| {
+        car_store::value::rows(db, "SELECT name FROM sqlite_master ORDER BY name", &[]).unwrap()
+    };
     let before = schema(&db);
     drop(db);
     drop(open(&scene.root));
@@ -295,7 +394,12 @@ fn edit_keeps_014_recovery_choices() {
         "custom_message_network_transient":"Check first","custom_message_stream_interrupted":"Check again"}"#;
     fs::write(&path, raw).unwrap();
     let old = read(&path);
-    settings::update(&Paths, &path, &json::from_str(r#"{"reduce_motion":true}"#).unwrap()).unwrap();
+    settings::update(
+        &Paths,
+        &path,
+        &json::from_str(r#"{"reduce_motion":true}"#).unwrap(),
+    )
+    .unwrap();
     let saved = read(&path);
     for (key, value) in old {
         assert_eq!(saved.get(&key), Some(&value), "{key:?}");
@@ -308,13 +412,20 @@ fn damaged_config_loads_silently() {
     use settings::config::{self, ConfigFailure, Home};
     struct Sample(PathBuf);
     impl Home for Sample {
-        fn settings_file(&self) -> PathBuf { self.0.clone() }
-        fn ensure(&self) -> Result<(), ConfigFailure> { Ok(()) }
+        fn settings_file(&self) -> PathBuf {
+            self.0.clone()
+        }
+        fn ensure(&self) -> Result<(), ConfigFailure> {
+            Ok(())
+        }
     }
     let scene = Scene::new("config-load");
     let path = scene.root.join("settings.json");
     fs::write(&path, b"{").unwrap();
-    assert_eq!(config::load_settings(&Paths, &Sample(path)), Ok(settings::defaults()));
+    assert_eq!(
+        config::load_settings(&Paths, &Sample(path)),
+        Ok(settings::defaults())
+    );
 }
 
 #[test]

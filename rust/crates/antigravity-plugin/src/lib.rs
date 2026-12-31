@@ -9,6 +9,7 @@ pub mod holders;
 pub mod payload;
 mod published;
 pub mod remove;
+pub mod reservation;
 mod stop;
 #[allow(unsafe_code)]
 mod win;
@@ -109,12 +110,17 @@ impl Ground for Site<'_> {
 /// The source argument of the Python sidecar remains valid and is never loaded.
 pub fn sidecar(store: &dyn Store) -> u8 {
     win::listen();
-    serve(store, &STOP_SIGNAL)
+    serve(Some(store), &STOP_SIGNAL)
+}
+
+pub fn native_sidecar() -> u8 {
+    win::listen();
+    serve(None, &STOP_SIGNAL)
 }
 
 static STOP_SIGNAL: AtomicBool = AtomicBool::new(false);
 
-fn serve(store: &dyn Store, stop: &AtomicBool) -> u8 {
+fn serve(store: Option<&dyn Store>, stop: &AtomicBool) -> u8 {
     let Some(root) = folder(HOME)
         .or_else(|| folder(RELAY_HOME))
         .and_then(|p| product(&p))
@@ -125,11 +131,18 @@ fn serve(store: &dyn Store, stop: &AtomicBool) -> u8 {
         return 1;
     };
     let tree = desktop::Tree::bind();
+    let data = desktop::data();
+    let native = reservation::Native::new(
+        &root,
+        data.as_deref(),
+        env::var(EDITION).as_deref() == Ok("standard"),
+        &SystemClock,
+    );
     let site = Site {
         supplied: tree.as_ref().and_then(|_| agentapi::wrapper()),
         tree,
-        data: desktop::data(),
-        store,
+        data,
+        store: store.unwrap_or(&native),
     };
     Relay::new(&folders, &site, &SystemClock, payload::version(), stop).serve();
     0

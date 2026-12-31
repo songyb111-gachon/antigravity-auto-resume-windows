@@ -14,5 +14,7 @@ host-proc = { path = "../host-proc" }
 plug-inst = { path = "../plug-inst" }
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Environment", "Win32_Security_Cryptography"] }
 
-[dev-dependencies]
+car-machine.workspace = true
+car-store.workspace = true
+product-names.workspace = true
 rusqlite.workspace = true

@@ -3,14 +3,16 @@
 #[path = "../../../antigravity-io/tests/app/mod.rs"]
 mod app;
 mod evening;
+mod native;
 mod parts;
 mod published;
+mod reservation;
 mod rules;
 mod scenes;
+mod state;
 #[path = "../../../../base/src/rust/crates/car-watcher/src/join/store.rs"]
 #[allow(dead_code)]
 mod store;
-mod state;
 mod tick;
 mod upgrade;
 #[path = "../../../antigravity-io/tests/world/mod.rs"]

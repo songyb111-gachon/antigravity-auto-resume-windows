@@ -81,7 +81,12 @@ fn upgrade_evening() {
     assert!(!rig.store.thread_enabled(id(7).as_str()).unwrap());
     for n in 1..=8 {
         let (before, after) = (row(&old, n), row(&end, n));
-        for field in ["interruption_id", "marker", "conversation_pool", "blocked_pool"] {
+        for field in [
+            "interruption_id",
+            "marker",
+            "conversation_pool",
+            "blocked_pool",
+        ] {
             assert_eq!(before[field], after[field], "{n} {field}");
         }
         let state = match n {
@@ -98,7 +103,13 @@ fn upgrade_evening() {
         if matches!(n, 1 | 2 | 8) {
             assert_eq!(after["attempt_count"], car_store::value::int(1));
             let marker = text(before, "marker");
-            assert!(evening.sent.borrow().iter().any(|words| words.contains(&marker)));
+            assert!(
+                evening
+                    .sent
+                    .borrow()
+                    .iter()
+                    .any(|words| words.contains(&marker))
+            );
         }
         if state == "recovered" {
             assert_eq!(text(after, "recovery_turn_id"), event(&id(n), 4).as_str());
