@@ -104,3 +104,7 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - `antigravity_io::relay::plugin::plugin_copy` rejects paths containing `..` as unreadable (`forbidden::is_forbidden`), checks local bound paths via `bound_home`, and compares product directories by Windows `FileId`. It never returns a looser answer than Python.
 - `antigravity_io::relay::seen::read_relay_seen` rejects duplicate JSON keys and nonfinite JSON numbers (`NaN`/`Infinity`) at the document boundary where Python's `json.loads` accepts them; `write_relay_seen` pins every parent directory against non-local links and refuses a link or directory at the target before replacing it atomically. Valid documents match Python's `write_json_atomic` output byte for byte.
 - `doctor` says that Antigravity seems to run where Windows does not say which program it is, and counts that as a problem. Python calls it closed.
+
+## Rescan
+
+- `rescan::judge` stays unresolved (`projection_stale`) when the cross-file read did not stand still (`history_settled != Some(true)`) or when an incomplete transcript is paired with a fresh summary flag, rejects duplicate or oversized (> 1,000,000) database step indices as `unreadable`, and fails closed to `out_of_time` if an active deadline has a missing or non-finite clock (5 stricter projections in `rescan.json`). Python's `_desktop_judge` does not check cross-file stability, ignores duplicate step indices, and lets IEEE `NaN > deadline` evaluate false.
