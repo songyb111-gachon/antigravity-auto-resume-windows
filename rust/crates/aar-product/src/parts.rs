@@ -14,7 +14,7 @@ use std::{
 
 #[derive(Default)]
 pub struct Antigravity {
-    pub(crate) program: Option<Arc<antigravity_cli::Program>>,
+    pub(crate) program: Option<crate::Finder>,
     pub(crate) updated: Updated,
 }
 
@@ -36,11 +36,11 @@ impl Updated {
 }
 
 impl Antigravity {
-    /// The caller supplies the approved quota program. Finding a file
-    /// for display alone never authorizes running it.
-    pub fn with_quota(program: Arc<antigravity_cli::Program>) -> Self {
+    /// The caller supplies the approved quota program, and is asked again while there is none. Finding a file for display
+    /// alone never authorizes running it.
+    pub fn with_quota(find: crate::Finder) -> Self {
         Self {
-            program: Some(program),
+            program: Some(find),
             ..Self::default()
         }
     }

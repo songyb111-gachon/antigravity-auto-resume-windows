@@ -180,6 +180,8 @@ impl Evening {
             &self.files.home(),
             &self.files.scene.root,
             self.clock.clone(),
+            // The app of this PC is not asked for: only the relay's own word says that one runs.
+            || Some(Vec::new()),
             move |_, _| held.reading(),
         )
         .unwrap()

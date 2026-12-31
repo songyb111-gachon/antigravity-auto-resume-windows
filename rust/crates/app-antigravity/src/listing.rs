@@ -332,17 +332,25 @@ pub struct Stalled {
     pub turn_id: String,
     pub moved_at: f64,
 }
-/// Whether a listed conversation stands still in the middle of a turn (`AntigravitySource.stalled_turns`). One that the
-/// app itself takes up again after a start is none.
+/// Whether a listed conversation stands still in the middle of a turn (`AntigravitySource.stalled_turns`).
 pub fn stalled(
     row: &Row,
     step: Option<&LatestStep>,
     desktop: Desktop,
     window: StallWindow,
 ) -> Option<Stalled> {
+    halfway(row, step, desktop).filter(|turn| {
+        window.tells(desktop)
+            && turn.moved_at >= window.since
+            && window.now - turn.moved_at >= window.quiet_seconds
+    })
+}
+/// The turn a listed conversation is in the middle of, and when it moved last, for a caller that judges how long that is.
+/// One that the app itself takes up again after a start is none, and with the app closed there is none.
+pub fn halfway(row: &Row, step: Option<&LatestStep>, desktop: Desktop) -> Option<Stalled> {
     let app_started = desktop.started_at?;
     let facts = &row.summary;
-    if !window.tells(desktop)
+    if desktop.running != Some(true)
         || row.killed != Some(false)
         || facts.cut_off
         || facts.summary_unreadable
@@ -360,10 +368,7 @@ pub fn stalled(
         .flatten()
         .reduce(f64::max)?;
     let moved = row.modified_at().map_or(stepped, |at| at.max(stepped));
-    if moved < app_started - STALL_START_SKEW
-        || moved < window.since
-        || window.now - moved < window.quiet_seconds
-    {
+    if moved < app_started - STALL_START_SKEW {
         return None;
     }
     let turn = step.user_index.or(step.index)?;

@@ -63,6 +63,8 @@ pub enum Error {
     /// (model, reset)
     Limit(&'static str, f64),
     Server(&'static str),
+    /// Any other answer of the server, by its number alone.
+    Code(u64),
 }
 #[derive(Debug, Clone)]
 pub struct Entry {
@@ -95,6 +97,13 @@ impl Entry {
                 ]
                 .concat()
             }
+            Error::Code(code) => [
+                bytes(1, b"Refused."),
+                bytes(6, step.as_bytes()),
+                int(7, code),
+                details(json!([])),
+            ]
+            .concat(),
             Error::Server(model) => [
                 bytes(1, b"Overloaded."),
                 bytes(6, step.as_bytes()),

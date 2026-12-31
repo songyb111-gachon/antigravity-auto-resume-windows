@@ -78,6 +78,10 @@ impl Db {
         }
         side("-shm")?.map(|_| true).ok_or(Fault::Busy)
     }
+    /// The state of a database that nobody has rows for in a log beside it; `None` where that cannot be said.
+    pub(super) fn still(path: &Path) -> Option<files::Stamp> {
+        Self::stamp(path).ok()
+    }
     fn stamp(path: &Path) -> Result<files::Stamp, Fault> {
         if Self::live(path)? {
             return Err(Fault::Changed);

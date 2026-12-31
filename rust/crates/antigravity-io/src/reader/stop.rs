@@ -5,14 +5,21 @@ use crate::data::steps::{self as data, Steps};
 use crate::files::Fault;
 use app_antigravity::delivery::Transcript;
 use app_antigravity::errors::Category;
-use app_antigravity::listing::Row;
+use app_antigravity::listing::{self, Desktop, Row};
 use app_antigravity::passed::window::is_brought;
-use app_antigravity::passed::{Around, ErrorStep, Judged, Record, Skip, judge};
+use app_antigravity::passed::{self as rules, Around, ErrorStep, Judged, Record, Skip, judge};
 use app_antigravity::steps::{LatestError, StepOccurrence};
 use app_contract::error::{Answer, FaultKind, ReadFault, Reason};
 use app_contract::evidence::{Conversation, Failure, Look, Occurrence, PassedOver, Running};
-use app_contract::ids::{CategoryId, ConversationId, Time};
+use app_contract::ids::{CategoryId, ConversationId, NativeCode, Time};
 
+const NEEDS_PERSON: [Category; 5] = [
+    Category::TerminalPermission,
+    Category::TerminalPolicy,
+    Category::TerminalInvalid,
+    Category::TerminalAuth,
+    Category::TerminalFailure,
+];
 /// How a step stands while its turn goes on: RUNNING, GENERATING and WAITING of the app's step statuses.
 const GOES_ON: [u64; 3] = [2, 8, 9];
 
@@ -73,12 +80,24 @@ pub(super) fn newest(id: &ConversationId, picture: &Picture, now: Time) -> Optio
     )
 }
 
-/// `None` where nothing is wrong with the conversation.
+/// `None` where nothing is wrong with the conversation. Of `agy`'s conversations only the stops that are recovered are
+/// told, and none is said to stand still (`CliSource`).
 pub fn look(
     conversation: &Conversation,
     picture: &Picture,
     since: Time,
     now: Time,
+) -> Option<Look> {
+    seen(conversation, picture, since, now, None)
+}
+
+/// The same for the app's own, with what a person has to see to. `desktop` is asked only where a turn goes on.
+pub(super) fn seen(
+    conversation: &Conversation,
+    picture: &Picture,
+    since: Time,
+    now: Time,
+    desktop: Option<&dyn Fn() -> Desktop>,
 ) -> Option<Look> {
     let id = conversation.id();
     let steps = match &picture.steps {
@@ -91,7 +110,7 @@ pub fn look(
         LatestError::Unknown => {
             return unread(FaultKind::Undetermined, "steps_have_no_order");
         }
-        LatestError::NoError => return running(id, steps),
+        LatestError::NoError => return running(id, steps, picture, desktop),
         LatestError::Found(found) => found,
     };
     let transcript = match &picture.transcript {
@@ -111,7 +130,8 @@ pub fn look(
     };
     if judged.later {
         // It went on after an error, and may be going on now.
-        return running(id, steps).or_else(|| passed(id, &judged, Skip::NewerTurn.as_str()));
+        return running(id, steps, picture, desktop)
+            .or_else(|| passed(id, &judged, Skip::NewerTurn.as_str()));
     }
     if !picture.settled {
         return Some(Look::Unread(told(Fault::Changed)));
@@ -141,8 +161,43 @@ pub fn look(
             Some(one) if !one.complete => unread(FaultKind::Undetermined, "transcript_incomplete"),
             Some(_) => unread(FaultKind::Undetermined, why.skip.as_str()),
         },
-        Err(why) => passed(id, &judged, why.skip.as_str()),
+        // Never sent for: the core tells a person of the kinds they asked for, and passes over the others.
+        Err(why) => match desktop.and_then(|_| told_of(conversation, &judged)) {
+            Some(failure) => Some(Look::Failure(Box::new(failure))),
+            None => passed(id, &judged, why.skip.as_str()),
+        },
     }
+}
+
+/// A failure a person may have to see to (`source._decorate_failure`): signing in again, a rule, a permission, or an error
+/// this version does not know, with its code. One of their own making is none.
+fn told_of(conversation: &Conversation, judged: &Judged) -> Option<Failure> {
+    let category = judged.category?;
+    rules::told(judged, &NEEDS_PERSON, true)?;
+    let id = conversation.id();
+    let occurrence = Occurrence::new(
+        conversation.clone(),
+        event(id, judged.step_index)?,
+        Answer::of(None, "not_read"),
+        position(id, judged.step_index)?,
+        time(judged.identity_at)?,
+        Answer::of(time(judged.completed_at), "not_said"),
+    )?;
+    let said = |why| Answer::of(None, why);
+    Some(Failure {
+        occurrence,
+        category: CategoryId::read(category.as_str())?,
+        code: judged.unknown_code.as_deref().and_then(NativeCode::read),
+        retry_after: None,
+        reset: Answer::of(None, "no_reset"),
+        window: Answer::of(None, "window_not_said"),
+        blocked_pool: said("not_read"),
+        conversation_pool: said("not_read"),
+        progress: Answer::of(None, "progress_unknown"),
+        uncertain: false,
+        started_at: Answer::of(None, "not_said"),
+        usage_then: Answer::of(None, "not_written_by_the_app"),
+    })
 }
 
 fn stopped(
@@ -181,7 +236,12 @@ fn passed(id: &ConversationId, judged: &Judged, why: &'static str) -> Option<Loo
 }
 
 /// The turn that goes on, by the newest step's own word.
-fn running(id: &ConversationId, steps: &Steps) -> Option<Look> {
+fn running(
+    id: &ConversationId,
+    steps: &Steps,
+    picture: &Picture,
+    desktop: Option<&dyn Fn() -> Desktop>,
+) -> Option<Look> {
     let newest = steps.newest.as_ref()?;
     if !newest
         .status
@@ -189,18 +249,21 @@ fn running(id: &ConversationId, steps: &Steps) -> Option<Look> {
     {
         return None;
     }
-    let times = &newest.times;
-    let moved = [times.created_at, times.started_at, times.completed_at];
-    let Some(turn) = newest.user_index.and_then(|user| turn(id, user)) else {
+    let Some(turn) = (newest.user_index.or(newest.index)).and_then(|user| turn(id, user)) else {
         return unread(FaultKind::Undetermined, word(Fault::Malformed));
     };
+    let row = picture.summary.as_ref().ok().and_then(Option::as_ref);
+    // The core tells a turn that has not moved for so long. Counted from the app's start at the earliest: before it had
+    // been open for as long, nothing could have moved (`source.stalled_turns`).
+    let still = row.and_then(|one| one.row.as_deref()).and_then(|row| {
+        let desktop = desktop?();
+        let turn = listing::halfway(row, Some(newest), desktop)?;
+        Some(turn.moved_at.max(desktop.started_at?))
+    });
     Some(Look::Running(Box::new(Running {
         turn,
         // The turn began with its message, whose own time only the transcript has.
         started_at: Answer::of(None, "not_read"),
-        moved_at: Answer::of(
-            time(moved.into_iter().flatten().reduce(f64::max)),
-            "not_said",
-        ),
+        moved_at: Answer::of(time(still), "nobody_waits_for_it"),
     })))
 }

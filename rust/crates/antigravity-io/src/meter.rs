@@ -1,6 +1,6 @@
 //! What is left, from two observations that stay two: what `agy` answered, as bytes the caller brings, and the newest stop
 //! of each pool, from the conversations' own error steps. Nothing here starts `agy`.
-use crate::data::steps::{Conversation, Limit};
+use crate::data::{kept::Kept, steps::Limit};
 use crate::files::Fault;
 use crate::reader::Desktop;
 use crate::reader::words::{pool_named, told, word};
@@ -60,10 +60,20 @@ impl Reading {
 pub struct Gauge<'a> {
     desktop: &'a Desktop<'a>,
     reading: Option<Reading>,
+    kept: Option<&'a Kept>,
 }
 impl<'a> Gauge<'a> {
     pub fn new(desktop: &'a Desktop<'a>, reading: Option<Reading>) -> Self {
-        Self { desktop, reading }
+        Self {
+            desktop,
+            reading,
+            kept: None,
+        }
+    }
+    /// With what the caller holds from one look to the next.
+    pub fn with_kept(mut self, kept: &'a Kept) -> Self {
+        self.kept = Some(kept);
+        self
     }
 
     /// The newest stops of `pool` over all conversations, a subagent's too: they spend the same. One that cannot be read
@@ -78,8 +88,11 @@ impl<'a> Gauge<'a> {
         }
         let mut stops: Vec<Limit> = Vec::new();
         let mut hidden = Vec::new();
+        let none = Kept::default();
+        let kept = self.kept.unwrap_or(&none);
+        kept.only(all.iter().map(|one| &one.id));
         for one in &all {
-            match Conversation::open(home, &one.id).and_then(|open| open.stops()) {
+            match kept.stops(home, &one.id) {
                 Ok(found) => {
                     let (stop, behind) = found.of(pool);
                     hidden.extend(behind.map(|errors| (errors, stop)));

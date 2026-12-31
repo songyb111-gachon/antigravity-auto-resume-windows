@@ -29,7 +29,8 @@ fn the_meter_answers_from_the_last_reading_and_only_its_question_starts_another(
     let looks = AtomicUsize::new(0);
     let trust = move |_: &_, _: &_| looks.fetch_add(1, Ordering::Relaxed) == 0;
     let program = Arc::new(Program::named(&fake, root, root, trust).unwrap());
-    let standard = aar_product::Standard::new(program.clone());
+    let found = program.clone();
+    let standard = aar_product::Standard::new(Arc::new(move || Some(found.clone())));
     let parts = standard.parts(&files.home(), root).unwrap();
     let check = || {
         let mut seen = None;
@@ -45,12 +46,11 @@ fn the_meter_answers_from_the_last_reading_and_only_its_question_starts_another(
     };
     // Who looks at a conversation or at what runs asks nothing about the quota.
     parts.app.with(&mut |app| assert!(app.meter.is_some()));
-    let glance = standard.newest();
-    assert!(!glance.refreshing && glance.trouble.is_none());
-    // The engine asked: `agy` is to be read, beside the look and not in it.
-    assert!(matches!(check(), Answer::Unknown(_)));
+    assert!(standard.newest().is_none(), "nobody looked for it");
     let begun = Instant::now();
-    while standard.newest().trouble.is_none() {
+    // The engine asks: `agy` is to be found and read, beside the look and not in it.
+    while standard.newest().is_none_or(|seen| seen.trouble.is_none()) {
+        assert!(matches!(check(), Answer::Unknown(_)));
         assert!(begun.elapsed() < Duration::from_secs(20));
         std::thread::sleep(Duration::from_millis(5));
     }

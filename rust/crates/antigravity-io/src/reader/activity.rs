@@ -9,7 +9,7 @@ use crate::data::summaries::MAX_CONVERSATIONS;
 use crate::data::transcript;
 use crate::files::{self, Fault, Sharing};
 use crate::relay::MAX_NAMES;
-use app_antigravity::listing::{self, Desktop as DesktopState, Row, projection_agrees};
+use app_antigravity::listing::{self, Row, projection_agrees};
 use app_antigravity::relay::MAX_RECORD;
 use app_antigravity::relay::document::{LEGACY, ROUTED};
 use app_antigravity::relay::name::is_request_id;
@@ -250,10 +250,7 @@ impl ActivityReader for Desktop<'_> {
         if !is_activity_epoch(booted) {
             return Ok(unknown_activity("boot_time_unknown"));
         }
-        let relay_started = self.relay_run().map(|id| id.started_at);
-        let processes = self.desktop_processes.as_ref().and_then(|reader| reader());
-        let state = DesktopState::read(processes.as_deref(), relay_started);
-        let running = match state.running {
+        let running = match self.desktop_state().running {
             Some(false) => Answer::Known(0),
             Some(true) => {
                 if summaries
