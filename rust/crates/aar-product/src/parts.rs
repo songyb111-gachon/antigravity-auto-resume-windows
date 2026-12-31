@@ -62,6 +62,8 @@ fn desktop_home() -> Option<PathBuf> {
 }
 
 impl Parts for Antigravity {
+    // The core asks for the product's word here, not for the name of its app.
+    #[expect(clippy::misnamed_getters)]
     fn app(&self) -> &'static str {
         car_brand::names::THIS.id
     }
