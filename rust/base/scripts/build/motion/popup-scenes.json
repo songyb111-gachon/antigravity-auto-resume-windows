@@ -1,0 +1,11 @@
+[
+  {"id": "T0", "steps": [{"hold": 500}]},
+  {"id": "T1", "steps": [{"move": "tray.icon", "frames": 28, "step": 16}]},
+  {"id": "T2", "steps": [{"hold": 400}, {"tip": "show", "frames": 10, "step": 16}, {"hold": 1300}]},
+  {"id": "T3", "steps": [{"press": "tray.icon", "frames": 6, "step": 16}, {"popup": "open", "frames": 10, "step": 16}, {"hold": 1000}]},
+  {"id": "P1", "steps": [{"move": "popup.switch.1", "frames": 28, "step": 16}, {"hold": 150}, {"press": "popup.switch.1", "frames": 6, "step": 16}, {"ask": 1, "frames": 3, "step": 33}, {"switch": 1, "to": "off", "frames": 5, "step": 33}, {"hold": 1200}]},
+  {"id": "P2", "steps": [{"press": "popup.switch.1", "frames": 6, "step": 16}, {"ask": 1, "frames": 3, "step": 33}, {"switch": 1, "to": "on", "frames": 5, "step": 33}, {"hold": 700}]},
+  {"id": "P3", "steps": [{"move": "popup.switch.2", "frames": 28, "step": 16}, {"hold": 150}, {"press": "popup.switch.2", "frames": 6, "step": 16}, {"ask": 2, "frames": 3, "step": 33}, {"switch": 2, "to": "off", "frames": 5, "step": 33}, {"hold": 1200}]},
+  {"id": "P4", "steps": [{"press": "popup.switch.2", "frames": 6, "step": 16}, {"ask": 2, "frames": 3, "step": 33}, {"switch": 2, "to": "on", "frames": 5, "step": 33}, {"hold": 550}]},
+  {"id": "P5", "steps": [{"move": {"at": [420, 933]}, "frames": 28, "step": 16}, {"hold": 150}, {"press": {"at": [420, 933]}, "frames": 6, "step": 16}, {"hold": 400}, {"move": {"at": [856, 760]}, "frames": 28, "step": 16}, {"hold": 1308}]}
+]

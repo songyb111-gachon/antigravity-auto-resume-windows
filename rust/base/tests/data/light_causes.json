@@ -1,0 +1,18 @@
+{
+  "a row held for a watcher that stopped ticking after the status was read": "status.not_responding",
+  "a row held for an incompatible engine the status does not yet say": "overlay.compatibility_blocked",
+  "one held for a person (v0.6.20, was waiting): nothing is sent until they let it continue, so it asks for them": "popup.held",
+  "one held for a person and one that has come due: the person first": "popup.held",
+  "one held for a person, an older watcher owning the state: that cause first": "diag.upgrade_pending",
+  "one held for a person, and a failure nobody has seen: the icon's red first, the headers still ask for the person": "popup.held",
+  "one held for a person, and one in Codex": "popup.held",
+  "one held for a person, and paused: the person is still wanted": "popup.held",
+  "one waiting because the Codex app runs and no server of its could be matched": "overlay.app_server_unmatched",
+  "one waiting while the watcher's own judge found that recovery cannot work here": "overlay.codex_changed",
+  "running, an engine that failed its checks here": "overlay.compatibility_failed_here",
+  "running, an incompatible engine": "overlay.compatibility_blocked",
+  "running, an older watcher still owns the state": "diag.upgrade_pending",
+  "running, not ticking": "status.not_responding",
+  "running, not ticking, and paused": "status.not_responding",
+  "the watcher's own judge found that recovery cannot work here, with nothing pending": "overlay.codex_changed"
+}

@@ -1,0 +1,13 @@
+{
+  "version": "0.167.0-alpha.4.1",
+  "evidence": "docs/evidence/compat/codex-cli-0.167.0-alpha.4.1.json",
+  "required": {
+    "version": "ok",
+    "help.exit": 0,
+    "help.stream": "stdout",
+    "help.thread": "ok",
+    "help.message": "ok",
+    "schema": "ok",
+    "handshake": "ok"
+  }
+}

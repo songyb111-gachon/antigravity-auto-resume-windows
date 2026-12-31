@@ -1,0 +1,85 @@
+//! The ordinary case: it has to go through, or a refusal would be all that is tested.
+
+use crate::rig::{Rig, text};
+use crate::world::*;
+use car_machine::app::evidence::TurnOutcome;
+
+const HOUR: f64 = 3_600.0;
+
+#[test]
+fn a_used_up_limit_is_waited_for_and_continued_once() {
+    let world = World::new(&ONE);
+    let thread = world.stopped(1, "plan");
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    assert_eq!(rig.records().len(), 1, "{:?}", rig.log.borrow());
+    assert_eq!(rig.state(0), "waiting_reset");
+    rig.run(RESET - 1.0, 60.0);
+    assert_eq!(world.sent(), 0, "before the reset nothing is sent");
+    rig.run(RESET + 300.0, 15.0);
+    assert_eq!(world.sent(), 1, "{:?}", rig.log.borrow());
+    let (_, act) = world.acts.borrow()[0].clone();
+    assert!(act.starts_with(&format!("{thread} ")), "{act}");
+    let record = rig.records().remove(0);
+    assert!(act.ends_with(&text(&record, "marker")), "{act}");
+    world.pass(20.0);
+    world.end(
+        &thread,
+        TurnOutcome::Completed,
+        world.clock.get(),
+        None,
+        true,
+    );
+    rig.run(RESET + 2.0 * HOUR, 60.0);
+    assert_eq!(rig.state(0), "recovered", "{:?}", rig.log.borrow());
+    rig.run(RESET + 12.0 * HOUR, 600.0);
+    assert_eq!((world.sent(), rig.records().len()), (1, 1));
+}
+
+/// Antigravity never says "this turn did nothing": only "it did something", or nothing at all.
+#[test]
+fn a_turn_that_does_not_say_what_it_did_is_continued_once_and_not_called_recovered() {
+    let world = World::new(&ONE);
+    let thread = world.stopped(1, "plan");
+    world.blank.borrow_mut().insert("progress");
+    let mut rig = Rig::new(&world);
+    rig.run(RESET + 300.0, 30.0);
+    let log = format!("{:?}", rig.log.borrow());
+    assert_eq!((world.sent(), rig.records().len()), (1, 1), "{log}");
+    let now = world.clock.get();
+    let again = RESET + 5.0 * HOUR;
+    world.pools.borrow_mut().get_mut("plan").unwrap().reset = again;
+    world.end(&thread, TurnOutcome::Failed, now, Some(again), false);
+    rig.run(again + HOUR, 600.0);
+    assert_eq!(world.sent(), 1);
+    rig.run(again + 48.0 * HOUR, HOUR);
+    let log = format!("{:?}", rig.log.borrow());
+    assert_eq!((world.sent(), rig.records().len()), (1, 1), "{log}");
+    assert_eq!(rig.state(0), "outcome_unverified", "{log}");
+}
+
+#[test]
+fn only_a_conversation_whose_kind_is_known_and_watched_is_taken_up() {
+    for (kind, taken) in [
+        (Some("persons"), 1),
+        (Some("command_line"), 0),
+        (Some("subagent"), 0),
+        (None, 0),
+    ] {
+        let world = World::new(&ONE);
+        let thread = world.stopped(1, "plan");
+        match kind {
+            Some(kind) => world.with(&thread, |talk| talk.kind = kind),
+            None => {
+                world.blank.borrow_mut().insert("kind");
+            }
+        }
+        let mut rig = Rig::new(&world);
+        rig.run(RESET + HOUR, 300.0);
+        assert_eq!(
+            (rig.records().len(), world.sent()),
+            (taken, taken),
+            "{kind:?}"
+        );
+    }
+}

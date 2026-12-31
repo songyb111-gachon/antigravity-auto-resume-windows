@@ -1,0 +1,172 @@
+//! InstallerProgress. Order is significant: the earlier "Installing"
+//! matches "Installing program files" too. Never sort or take longest prefix.
+use crate::{Flow, Mode};
+use car_ui::controls::step::Stage;
+pub const VARIABLE: &str = car_brand::names::ENV_PROGRESS_LINES;
+pub type Milestone = (&'static str, f64, &'static str);
+pub fn milestones(mode: Mode) -> &'static [Milestone] {
+    match mode {
+        Mode::Install => &[
+            ("edition: ", 0.27, "codex"),
+            ("[ok] Found Codex", 0.30, "prepare"),
+            ("Installing program files", 0.33, "prepare"),
+            ("Updating program files", 0.33, "prepare"),
+            ("Stopping the running watcher", 0.40, "watcher"),
+            ("Closing the Dashboard", 0.45, "dashboard"),
+            ("Copying the program files into place", 0.50, "files"),
+            ("[ok] Bundled Python", 0.60, "plugin"),
+            ("[ok] The program files are in place", 0.60, "plugin"),
+            ("Registering the Codex plugin", 0.62, "plugin"),
+            ("Setting up the watcher", 0.78, "setup"),
+            ("Checking the installation", 0.92, "check"),
+        ],
+        Mode::Update => &[
+            ("Asking github.com which release is newest", 0.05, "ask"),
+            (
+                "Asking api.github.com for this repository's list of releases",
+                0.05,
+                "ask",
+            ),
+            (
+                "Asking api.github.com for this repository's whole list of releases",
+                0.05,
+                "ask",
+            ),
+            ("Downloading v", 0.10, "download"),
+            ("SHA-256 ", 0.25, "verify"),
+            ("[ok] SHA-256", 0.25, "verify"),
+            ("[ok] Archive contents verified", 0.30, "verify"),
+            ("Installing", 0.35, "prepare"),
+            ("[ok] Found Codex", 0.40, "prepare"),
+            ("Updating program files", 0.45, "prepare"),
+            ("Installing program files", 0.45, "prepare"),
+            ("Stopping the running watcher", 0.50, "watcher"),
+            ("Closing the Dashboard", 0.53, "dashboard"),
+            ("Copying the program files into place", 0.57, "files"),
+            ("[ok] Bundled Python", 0.65, "plugin"),
+            ("[ok] The program files are in place", 0.65, "plugin"),
+            ("Registering the Codex plugin", 0.68, "plugin"),
+            ("Setting up the watcher", 0.80, "setup"),
+            ("Checking the installation", 0.92, "check"),
+        ],
+        Mode::Uninstall => &[
+            ("Closing the Dashboard", 0.05, "dashboard"),
+            ("Removing the watcher, autostart", 0.15, "unregister"),
+            ("Asking Codex which plugins it has", 0.30, "codex_wait"),
+            ("Removing the Codex plugin", 0.40, "remove_plugin"),
+            ("The Codex plugin is not installed", 0.40, "remove_plugin"),
+            ("Removing the marketplace", 0.50, "remove_plugin"),
+            ("Removing program files", 0.60, "remove_files"),
+            ("Releasing the files", 0.70, "remove_files"),
+            ("Removed", 0.95, "finishing"),
+        ],
+    }
+}
+pub fn counted(line: &str) -> Option<(&str, i32, i32)> {
+    let (step, pair) = line.trim().strip_prefix("progress: ")?.split_once(' ')?;
+    let (d, t) = pair.split_once('/')?;
+    if step.is_empty()
+        || !step.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
+        || !d.bytes().chain(t.bytes()).all(|c| c.is_ascii_digit())
+    {
+        return None;
+    }
+    let (done, total) = (d.parse().ok()?, t.parse().ok()?);
+    (total > 0 && done <= total).then_some((step, done, total))
+}
+#[derive(Debug, Clone)]
+pub struct Progress {
+    pub step: &'static str,
+    pub at: f64,
+    reached: f64,
+    visited: Vec<&'static str>,
+}
+impl Progress {
+    pub fn new(f: &Flow) -> Self {
+        let mut p = Self {
+            step: "starting",
+            at: 0.,
+            reached: 0.,
+            visited: vec![],
+        };
+        if f.relay {
+            for &(_, at, step) in milestones(f.mode) {
+                if step == "prepare" {
+                    break;
+                }
+                p.visit(step, at);
+            }
+            p.visit("prepare", p.reached);
+        }
+        p
+    }
+    fn visit(&mut self, step: &'static str, at: f64) {
+        self.at = self.at.max(at);
+        self.reached = self.reached.max(at);
+        self.step = step;
+        if !self.visited.contains(&step) {
+            self.visited.push(step)
+        }
+    }
+    pub fn unpack(&mut self, share: f64) {
+        let place = 0.25 * ((share * 1000.).round_ties_even() / 1000.).clamp(0., 1.);
+        if place > self.at {
+            self.visit("unpack", place)
+        }
+    }
+    /// True for a machine count (including a count for another step): omit
+    /// from both logs. A malformed count is an ordinary line.
+    pub fn line(&mut self, mode: Mode, line: &str) -> bool {
+        let table = milestones(mode);
+        if let Some((key, done, total)) = counted(line) {
+            if key == self.step {
+                let next = table
+                    .iter()
+                    .map(|m| m.1)
+                    .find(|p| *p > self.reached)
+                    .unwrap_or(1.);
+                let share = f64::from(done) / f64::from(total);
+                self.at = self
+                    .at
+                    .max((self.reached + (next - self.reached) * share).min(0.99));
+            }
+            return true;
+        }
+        let said = line.trim();
+        if let Some(&(_, at, step)) = table.iter().find(|m| said.starts_with(m.0)) {
+            let pos = |key: &str| table.iter().position(|m| m.2 == key);
+            // A setup uninstall can be a quarter done unpacking already.
+            if at > self.reached || pos(step) > pos(self.step) {
+                self.visit(step, at)
+            }
+        }
+        false
+    }
+    pub fn listed(&self, f: &Flow) -> Vec<(&'static str, Stage)> {
+        let mut keys = vec![];
+        if f.unpacks || f.mode == Mode::Install {
+            keys.push("unpack")
+        }
+        for &(_, _, key) in milestones(f.mode) {
+            if !keys.contains(&key) {
+                keys.push(key)
+            }
+        }
+        let at = keys.iter().position(|k| *k == self.step);
+        keys.into_iter()
+            .enumerate()
+            .filter_map(|(i, k)| {
+                let visited = self.visited.contains(&k);
+                let skip =
+                    f.mode == Mode::Install && !f.upgrade() && matches!(k, "watcher" | "dashboard");
+                let stage = match at {
+                    Some(n) if i == n => Stage::Now,
+                    Some(n) if i < n => visited.then_some(Stage::Done)?,
+                    _ if skip && !visited => return None,
+                    _ => Stage::Todo,
+                };
+                Some((k, stage))
+            })
+            .collect()
+    }
+}

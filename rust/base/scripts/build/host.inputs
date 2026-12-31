@@ -1,0 +1,6 @@
+@shared
+crate src/rust/crates/car-policy
+crate src/rust/crates/car-surface
+crate src/rust/crates/car-tray
+src/rust/crates/car-bin/host.manifest
+scripts/build/surface_render.py

@@ -1,0 +1,27 @@
+# file	text	why it stays spelled
+src/rust/crates/car-brand/**	*	the drawing library's generated C# source names its own Python origin
+src/rust/crates/car-codex/**	codex	Codex's adapter speaks the app's own words; a sister brings an adapter of its own
+src/rust/crates/car-codex/**	codex.exe	Codex's adapter: the app's program
+src/rust/crates/car-codex/**	codex-cli *	Codex's adapter: the engine's version line
+src/rust/crates/car-codex/**	OpenAI.Codex_*	Codex's adapter: the app's package
+src/rust/crates/car-codex/**	CODEX_HOME	Codex's adapter: the app's own variable
+src/rust/crates/car-codex/**	CAR_APPROVED_WORDS	a place holder inside one plan, never outside this process
+src/rust/crates/car-codex/src/app/tables.rs	*	the Codex product's own description for the boundary
+src/advanced/rust/crates/car-adv-codex/**	codex	Codex's adapter speaks the app's own words
+src/rust/crates/car-policy/src/classify/codex.rs	*	Codex's own table of errors
+src/rust/crates/car-machine/src/app/ids.rs	*	all four products' slugs and markers side by side
+src/rust/crates/car-*/src/**	codex	a wire word, a usage bucket or a product id, never a name shown or created
+src/advanced/rust/crates/car-*/src/**	codex	a wire word, a usage bucket or a surface id, never a name shown or created
+src/rust/crates/car-machine/src/vocab_gen.rs	OpenAI.Codex_*	the watched app's package
+src/rust/crates/car-machine/src/domain/ids.rs	OpenAI.Codex_*	the watched app's package
+src/advanced/rust/crates/car-adv/src/measure_history.rs	Codex Desktop	a word the app writes into its history
+src/rust/crates/car-host/src/abi*	car_*	exported by name from the core library; every product's host loads these
+src/rust/crates/car-platform/src/ui/core_dll.rs	car_*	looked up by name in the core library
+src/rust/crates/car-tray/src/start.rs	car_start *	names the export that failed
+src/rust/crates/car-platform/src/startup.rs	app\src\auto_resume.py	a registration of the Python versions, recognised so that it can be replaced
+src/rust/crates/car-window/src/app/pill_tests.rs	*	test code beside the shipped files
+src/rust/crates/car-control/src/mcp/panel_names.rs	__CODEX_AUTO_RESUME	how the shared script file spells it; replaced when the page is made
+src/rust/crates/car-bin/cargo_name.rs	*	cargo's names of the programs, as Cargo.toml has them; no built program holds this file
+src/rust/crates/car-bin/window_resource.rs	name="CodexAutoResume.	the manifest files' own spelling, replaced where the resource is made
+src/rust/crates/car-words/build*.rs	Codex Auto Resume	the catalogs are written with this name; it is what another product's name takes the place of
+src/rust/crates/car-words/build_support.rs	codex	the words that tell a sentence speaks of the app itself

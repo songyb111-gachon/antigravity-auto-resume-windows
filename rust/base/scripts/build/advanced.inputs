@@ -1,0 +1,8 @@
+src/advanced/rust/Cargo.toml
+src/advanced/rust/Cargo.lock
+src/advanced/rust/rust-toolchain.toml
+src/advanced/rust/.cargo/config.toml
+src/advanced/rust/tools/rustflags.sh
+src/advanced/rust/tools/metaseed.rs
+crate src/advanced/rust/crates/car-adv-window
+src/advanced/rust/crates/car-adv-window/examples/advanced_job.rs

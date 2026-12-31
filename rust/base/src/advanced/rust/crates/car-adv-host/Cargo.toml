@@ -1,0 +1,43 @@
+[package]
+name = "car-adv-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "car_core"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The panic test (P6-DESIGN 1.3, D15) over this edition's exports, as car-host's feature of that name: CAR_CORE_PANIC
+# names an export, `tick` or `worker` to panic once there. Never in a shipped build: tests/panic_feature.rs reads the
+# release DLL for the variable's name.
+panic-test = ["car_host_lib/panic-test"]
+# Seat advmem: the soak's memory probe over this edition, as car-host's feature of that name (CAR_SOAK_PROBE). Built only as
+# `cargo build --release --locked -p car-adv-host --features soak-probe --target-dir <a folder of its own>` for
+# tests/rustdiff/soak.py --edition advanced --probe; never in a shipped build: tests/panic_feature.rs reads the release
+# DLL for the variable.
+soak-probe = ["car-adv/soak-probe", "car_host_lib/soak-probe"]
+
+[dependencies]
+car-adv = { path = "../car-adv" }
+# The advanced plug's type (`car_policy::plug::Plug`) and the `Guarded` its factory hands car-host's exports.
+car-policy = { path = "../../../../rust/crates/car-policy" }
+# Integration 14: the reader of Windows' preferred UI languages the plug's cards use (car-platform's, as the standard core's).
+car-platform = { path = "../../../../rust/crates/car-platform" }
+# P6 step 0: without car-host's own (standard) exports; this crate makes the six over the advanced plug
+# (`car_host_lib::export_core!(...)`, S6.2b/S7.3d).
+car_host_lib = { package = "car-host", path = "../../../../rust/crates/car-host", default-features = false }
+
+[build-dependencies]
+# The version resource is made from .codex-plugin/plugin.json (car-bin version_resource.rs, Integration 16).
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# The integration tests' requests and replies (tests/common, a copy of car-host's), written and read by car-machine's
+# JSON as the core's own.
+car-machine = { path = "../../../../rust/crates/car-machine" }

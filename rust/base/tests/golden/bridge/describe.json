@@ -1,0 +1,2049 @@
+{
+  "command": "describe",
+  "cases": [
+    {
+      "case": "the settings schema the Settings page is built from",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "schema": [
+          {
+            "name": "max_recovery_attempts",
+            "default": 4,
+            "type": "integer",
+            "min": 1,
+            "max": 20,
+            "high": 8,
+            "group": "limits"
+          },
+          {
+            "name": "max_no_progress",
+            "default": 3,
+            "type": "integer",
+            "min": 1,
+            "max": 10,
+            "high": 5,
+            "group": "limits"
+          },
+          {
+            "name": "max_chain_continuations",
+            "default": 6,
+            "type": "integer",
+            "min": 1,
+            "max": 10,
+            "high": 8,
+            "group": "limits"
+          },
+          {
+            "name": "retry_timing",
+            "default": "normal",
+            "type": "string",
+            "choices": [
+              "conservative",
+              "normal",
+              "aggressive",
+              "custom"
+            ],
+            "waits": {
+              "conservative": [
+                15,
+                915,
+                915,
+                915,
+                915
+              ],
+              "normal": [
+                5,
+                905,
+                905,
+                905,
+                905
+              ],
+              "aggressive": [
+                3,
+                903,
+                903,
+                903,
+                903
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "detection_lookback_hours",
+            "default": 6.0,
+            "type": "number",
+            "min": 0.0,
+            "max": 168.0,
+            "group": "advanced"
+          },
+          {
+            "name": "notifications",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": true
+          },
+          {
+            "name": "show_tray",
+            "default": true,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "notification_card",
+            "default": true,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "theme",
+            "default": "system",
+            "type": "string",
+            "choices": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "panel_theme",
+            "default": "same",
+            "type": "string",
+            "choices": [
+              "same",
+              "system",
+              "light",
+              "dark"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "design",
+            "default": "soft",
+            "type": "string",
+            "choices": [
+              "soft",
+              "classic",
+              "plain"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "reduce_motion",
+            "default": false,
+            "type": "boolean",
+            "group": "appearance"
+          },
+          {
+            "name": "codex_exe",
+            "default": null,
+            "type": "string",
+            "group": "advanced"
+          },
+          {
+            "name": "recover_usage_limit",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "usage_limit"
+          },
+          {
+            "name": "recover_network_transient",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "network_transient"
+          },
+          {
+            "name": "recover_timeout",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "timeout"
+          },
+          {
+            "name": "recover_rate_limit_transient",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "rate_limit_transient"
+          },
+          {
+            "name": "recover_server_5xx",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "server_5xx"
+          },
+          {
+            "name": "recover_stream_interrupted",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "stream_interrupted"
+          },
+          {
+            "name": "notify_interruption",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_starting",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_result",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_stopped",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you",
+            "default": false,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_invalid",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_policy",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_auth",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_failure",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "stall_after",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "m10",
+              "m15",
+              "m30",
+              "h1",
+              "h2"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 300,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "needs_you_sound",
+            "default": false,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "interface_language",
+            "default": "system",
+            "type": "string",
+            "choices": [
+              "system",
+              "en",
+              "ko",
+              "ja",
+              "zh-CN",
+              "zh-TW",
+              "es",
+              "de",
+              "fr",
+              "pt-BR",
+              "ru",
+              "it",
+              "tr",
+              "pl",
+              "uk",
+              "vi",
+              "id",
+              "ar",
+              "he",
+              "fa",
+              "cs",
+              "hu",
+              "th"
+            ],
+            "group": "general"
+          },
+          {
+            "name": "continuation_language",
+            "default": "follow",
+            "type": "string",
+            "choices": [
+              "follow",
+              "en",
+              "ko",
+              "ja",
+              "zh-CN",
+              "zh-TW",
+              "es",
+              "de",
+              "fr",
+              "pt-BR",
+              "ru",
+              "it",
+              "tr",
+              "pl",
+              "uk",
+              "vi",
+              "id",
+              "ar",
+              "he",
+              "fa",
+              "cs",
+              "hu",
+              "th"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "continuation_style",
+            "default": "standard",
+            "type": "string",
+            "choices": [
+              "minimal",
+              "standard",
+              "detailed",
+              "custom"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "custom_message_mode",
+            "default": "global",
+            "type": "string",
+            "choices": [
+              "global",
+              "per_reason"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "custom_message",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000
+          },
+          {
+            "name": "custom_message_usage_limit",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "usage_limit"
+          },
+          {
+            "name": "custom_message_rate_limit_transient",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "rate_limit_transient"
+          },
+          {
+            "name": "custom_message_network_transient",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "network_transient"
+          },
+          {
+            "name": "custom_message_timeout",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "timeout"
+          },
+          {
+            "name": "custom_message_server_5xx",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "server_5xx"
+          },
+          {
+            "name": "custom_message_stream_interrupted",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "stream_interrupted"
+          },
+          {
+            "name": "quiet_hours_start",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "00:00",
+              "00:30",
+              "01:00",
+              "01:30",
+              "02:00",
+              "02:30",
+              "03:00",
+              "03:30",
+              "04:00",
+              "04:30",
+              "05:00",
+              "05:30",
+              "06:00",
+              "06:30",
+              "07:00",
+              "07:30",
+              "08:00",
+              "08:30",
+              "09:00",
+              "09:30",
+              "10:00",
+              "10:30",
+              "11:00",
+              "11:30",
+              "12:00",
+              "12:30",
+              "13:00",
+              "13:30",
+              "14:00",
+              "14:30",
+              "15:00",
+              "15:30",
+              "16:00",
+              "16:30",
+              "17:00",
+              "17:30",
+              "18:00",
+              "18:30",
+              "19:00",
+              "19:30",
+              "20:00",
+              "20:30",
+              "21:00",
+              "21:30",
+              "22:00",
+              "22:30",
+              "23:00",
+              "23:30"
+            ],
+            "custom": {
+              "kind": "clock",
+              "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+            },
+            "group": "limits"
+          },
+          {
+            "name": "quiet_hours_end",
+            "default": "07:00",
+            "type": "string",
+            "choices": [
+              "00:00",
+              "00:30",
+              "01:00",
+              "01:30",
+              "02:00",
+              "02:30",
+              "03:00",
+              "03:30",
+              "04:00",
+              "04:30",
+              "05:00",
+              "05:30",
+              "06:00",
+              "06:30",
+              "07:00",
+              "07:30",
+              "08:00",
+              "08:30",
+              "09:00",
+              "09:30",
+              "10:00",
+              "10:30",
+              "11:00",
+              "11:30",
+              "12:00",
+              "12:30",
+              "13:00",
+              "13:30",
+              "14:00",
+              "14:30",
+              "15:00",
+              "15:30",
+              "16:00",
+              "16:30",
+              "17:00",
+              "17:30",
+              "18:00",
+              "18:30",
+              "19:00",
+              "19:30",
+              "20:00",
+              "20:30",
+              "21:00",
+              "21:30",
+              "22:00",
+              "22:30",
+              "23:00",
+              "23:30"
+            ],
+            "custom": {
+              "kind": "clock",
+              "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+            },
+            "group": "limits"
+          },
+          {
+            "name": "quiet_hours_days",
+            "default": "every_day",
+            "type": "string",
+            "choices": [
+              "every_day",
+              "weekdays",
+              "weekends"
+            ],
+            "custom": {
+              "kind": "days",
+              "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$",
+              "days": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "named": {
+                "every_day": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "weekdays": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri"
+                ],
+                "weekends": [
+                  "sat",
+                  "sun"
+                ]
+              }
+            },
+            "group": "limits"
+          },
+          {
+            "name": "default_tier",
+            "default": "automatic",
+            "type": "string",
+            "choices": [
+              "automatic",
+              "objection_window",
+              "ask_first",
+              "notify_only"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "objection_minutes",
+            "default": 5,
+            "type": "integer",
+            "min": 1,
+            "max": 60,
+            "group": "limits"
+          },
+          {
+            "name": "observe_only",
+            "default": false,
+            "type": "boolean",
+            "group": "recovery"
+          },
+          {
+            "name": "new_conversation_policy",
+            "default": "resume",
+            "type": "string",
+            "choices": [
+              "resume",
+              "notify_only"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "project_policy",
+            "default": "every",
+            "type": "string",
+            "choices": [
+              "every",
+              "only_listed",
+              "except_listed"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_1",
+            "default": "s5",
+            "type": "string",
+            "choices": [
+              "s5",
+              "s15",
+              "s30",
+              "m1",
+              "m2",
+              "m5",
+              "m10",
+              "m15",
+              "m30",
+              "h1",
+              "h2"
+            ],
+            "seconds": {
+              "s5": 5,
+              "s15": 15,
+              "s30": 30,
+              "m1": 60,
+              "m2": 120,
+              "m5": 300,
+              "m10": 600,
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 5,
+              "max": 7200,
+              "units": [
+                "s",
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_2",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_3",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_4",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_5",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_jitter",
+            "default": false,
+            "type": "boolean",
+            "group": "limits"
+          },
+          {
+            "name": "chain_time_ceiling",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "h1",
+              "h3",
+              "h6",
+              "h12",
+              "h24"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "task_changed_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "hold",
+              "tell"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "context_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "show",
+              "above_100k",
+              "above_250k",
+              "above_500k",
+              "above_1m"
+            ],
+            "custom": {
+              "kind": "count",
+              "pattern": "^above_[1-9][0-9]*(k|m)?$",
+              "min": 10000,
+              "max": 10000000,
+              "units": [
+                "k",
+                "m"
+              ],
+              "prefix": "above_",
+              "label": "own.hold_above"
+            },
+            "group": "limits"
+          },
+          {
+            "name": "ask_after_sleep_minutes",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6",
+              "h12"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 300,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "wait_for_network",
+            "default": false,
+            "type": "boolean",
+            "group": "limits"
+          },
+          {
+            "name": "keep_awake",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "on_ac",
+              "always"
+            ],
+            "group": "windows"
+          },
+          {
+            "name": "keep_awake_hours",
+            "default": "h6",
+            "type": "string",
+            "choices": [
+              "h1",
+              "h2",
+              "h3",
+              "h6",
+              "h12",
+              "h24",
+              "unlimited"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "windows"
+          },
+          {
+            "name": "memory_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "warn",
+              "stop"
+            ],
+            "group": "windows"
+          },
+          {
+            "name": "memory_guard_limit",
+            "default": "mb1024",
+            "type": "string",
+            "choices": [
+              "mb256",
+              "mb512",
+              "mb768",
+              "mb1024",
+              "mb1536",
+              "mb2048"
+            ],
+            "custom": {
+              "kind": "count",
+              "pattern": "^mb[1-9][0-9]*$",
+              "min": 128,
+              "max": 16384,
+              "units": [
+                ""
+              ],
+              "prefix": "mb",
+              "amount": "own.mb"
+            },
+            "group": "windows"
+          },
+          {
+            "name": "status_file",
+            "default": false,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "notices_stay",
+            "default": [],
+            "type": "array",
+            "group": "windows",
+            "kinds": [
+              "interruption",
+              "starting",
+              "resumed",
+              "failed",
+              "stopped",
+              "cancelled",
+              "needs_you",
+              "after_sleep",
+              "memory",
+              "power"
+            ],
+            "keys": {
+              "interruption": "field.notify_interruption",
+              "starting": "field.notify_starting",
+              "resumed": "msg.toast_resumed_title",
+              "failed": "msg.toast_failed_title",
+              "stopped": "field.notify_stopped",
+              "cancelled": "msg.toast_cancelled_title",
+              "needs_you": "field.notify_needs_you",
+              "after_sleep": "stay.after_sleep",
+              "memory": "msg.toast_memory_warning",
+              "power": "power.title"
+            },
+            "labels": {}
+          }
+        ]
+      }
+    },
+    {
+      "case": "greyed where an administrator's policy key decides",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "schema": [
+          {
+            "name": "max_recovery_attempts",
+            "default": 4,
+            "type": "integer",
+            "min": 1,
+            "max": 20,
+            "high": 8,
+            "group": "limits",
+            "managed": true,
+            "ceiling": 2
+          },
+          {
+            "name": "max_no_progress",
+            "default": 3,
+            "type": "integer",
+            "min": 1,
+            "max": 10,
+            "high": 5,
+            "group": "limits"
+          },
+          {
+            "name": "max_chain_continuations",
+            "default": 6,
+            "type": "integer",
+            "min": 1,
+            "max": 10,
+            "high": 8,
+            "group": "limits"
+          },
+          {
+            "name": "retry_timing",
+            "default": "normal",
+            "type": "string",
+            "choices": [
+              "conservative",
+              "normal",
+              "aggressive",
+              "custom"
+            ],
+            "waits": {
+              "conservative": [
+                15,
+                915,
+                915,
+                915,
+                915
+              ],
+              "normal": [
+                5,
+                905,
+                905,
+                905,
+                905
+              ],
+              "aggressive": [
+                3,
+                903,
+                903,
+                903,
+                903
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "detection_lookback_hours",
+            "default": 6.0,
+            "type": "number",
+            "min": 0.0,
+            "max": 168.0,
+            "group": "advanced"
+          },
+          {
+            "name": "notifications",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": true
+          },
+          {
+            "name": "show_tray",
+            "default": true,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "notification_card",
+            "default": true,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "theme",
+            "default": "system",
+            "type": "string",
+            "choices": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "panel_theme",
+            "default": "same",
+            "type": "string",
+            "choices": [
+              "same",
+              "system",
+              "light",
+              "dark"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "design",
+            "default": "soft",
+            "type": "string",
+            "choices": [
+              "soft",
+              "classic",
+              "plain"
+            ],
+            "group": "appearance"
+          },
+          {
+            "name": "reduce_motion",
+            "default": false,
+            "type": "boolean",
+            "group": "appearance"
+          },
+          {
+            "name": "codex_exe",
+            "default": null,
+            "type": "string",
+            "group": "advanced"
+          },
+          {
+            "name": "recover_usage_limit",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "usage_limit"
+          },
+          {
+            "name": "recover_network_transient",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "network_transient"
+          },
+          {
+            "name": "recover_timeout",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "timeout"
+          },
+          {
+            "name": "recover_rate_limit_transient",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "rate_limit_transient"
+          },
+          {
+            "name": "recover_server_5xx",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "server_5xx"
+          },
+          {
+            "name": "recover_stream_interrupted",
+            "default": true,
+            "type": "boolean",
+            "group": "recovery",
+            "category": "stream_interrupted"
+          },
+          {
+            "name": "notify_interruption",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_starting",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_result",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_stopped",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you",
+            "default": false,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_invalid",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_policy",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_auth",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "notify_needs_you_failure",
+            "default": true,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "stall_after",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "m10",
+              "m15",
+              "m30",
+              "h1",
+              "h2"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 300,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "needs_you_sound",
+            "default": false,
+            "type": "boolean",
+            "group": "notifications",
+            "master": false
+          },
+          {
+            "name": "interface_language",
+            "default": "system",
+            "type": "string",
+            "choices": [
+              "system",
+              "en",
+              "ko",
+              "ja",
+              "zh-CN",
+              "zh-TW",
+              "es",
+              "de",
+              "fr",
+              "pt-BR",
+              "ru",
+              "it",
+              "tr",
+              "pl",
+              "uk",
+              "vi",
+              "id",
+              "ar",
+              "he",
+              "fa",
+              "cs",
+              "hu",
+              "th"
+            ],
+            "group": "general"
+          },
+          {
+            "name": "continuation_language",
+            "default": "follow",
+            "type": "string",
+            "choices": [
+              "follow",
+              "en",
+              "ko",
+              "ja",
+              "zh-CN",
+              "zh-TW",
+              "es",
+              "de",
+              "fr",
+              "pt-BR",
+              "ru",
+              "it",
+              "tr",
+              "pl",
+              "uk",
+              "vi",
+              "id",
+              "ar",
+              "he",
+              "fa",
+              "cs",
+              "hu",
+              "th"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "continuation_style",
+            "default": "standard",
+            "type": "string",
+            "choices": [
+              "minimal",
+              "standard",
+              "detailed",
+              "custom"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "custom_message_mode",
+            "default": "global",
+            "type": "string",
+            "choices": [
+              "global",
+              "per_reason"
+            ],
+            "group": "continuation"
+          },
+          {
+            "name": "custom_message",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000
+          },
+          {
+            "name": "custom_message_usage_limit",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "usage_limit"
+          },
+          {
+            "name": "custom_message_rate_limit_transient",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "rate_limit_transient"
+          },
+          {
+            "name": "custom_message_network_transient",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "network_transient"
+          },
+          {
+            "name": "custom_message_timeout",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "timeout"
+          },
+          {
+            "name": "custom_message_server_5xx",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "server_5xx"
+          },
+          {
+            "name": "custom_message_stream_interrupted",
+            "default": null,
+            "type": "string",
+            "group": "continuation",
+            "multiline": true,
+            "max_length": 2000,
+            "category": "stream_interrupted"
+          },
+          {
+            "name": "quiet_hours_start",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "00:00",
+              "00:30",
+              "01:00",
+              "01:30",
+              "02:00",
+              "02:30",
+              "03:00",
+              "03:30",
+              "04:00",
+              "04:30",
+              "05:00",
+              "05:30",
+              "06:00",
+              "06:30",
+              "07:00",
+              "07:30",
+              "08:00",
+              "08:30",
+              "09:00",
+              "09:30",
+              "10:00",
+              "10:30",
+              "11:00",
+              "11:30",
+              "12:00",
+              "12:30",
+              "13:00",
+              "13:30",
+              "14:00",
+              "14:30",
+              "15:00",
+              "15:30",
+              "16:00",
+              "16:30",
+              "17:00",
+              "17:30",
+              "18:00",
+              "18:30",
+              "19:00",
+              "19:30",
+              "20:00",
+              "20:30",
+              "21:00",
+              "21:30",
+              "22:00",
+              "22:30",
+              "23:00",
+              "23:30"
+            ],
+            "custom": {
+              "kind": "clock",
+              "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+            },
+            "group": "limits",
+            "managed": true
+          },
+          {
+            "name": "quiet_hours_end",
+            "default": "07:00",
+            "type": "string",
+            "choices": [
+              "00:00",
+              "00:30",
+              "01:00",
+              "01:30",
+              "02:00",
+              "02:30",
+              "03:00",
+              "03:30",
+              "04:00",
+              "04:30",
+              "05:00",
+              "05:30",
+              "06:00",
+              "06:30",
+              "07:00",
+              "07:30",
+              "08:00",
+              "08:30",
+              "09:00",
+              "09:30",
+              "10:00",
+              "10:30",
+              "11:00",
+              "11:30",
+              "12:00",
+              "12:30",
+              "13:00",
+              "13:30",
+              "14:00",
+              "14:30",
+              "15:00",
+              "15:30",
+              "16:00",
+              "16:30",
+              "17:00",
+              "17:30",
+              "18:00",
+              "18:30",
+              "19:00",
+              "19:30",
+              "20:00",
+              "20:30",
+              "21:00",
+              "21:30",
+              "22:00",
+              "22:30",
+              "23:00",
+              "23:30"
+            ],
+            "custom": {
+              "kind": "clock",
+              "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+            },
+            "group": "limits",
+            "managed": true
+          },
+          {
+            "name": "quiet_hours_days",
+            "default": "every_day",
+            "type": "string",
+            "choices": [
+              "every_day",
+              "weekdays",
+              "weekends"
+            ],
+            "custom": {
+              "kind": "days",
+              "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$",
+              "days": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "named": {
+                "every_day": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "weekdays": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri"
+                ],
+                "weekends": [
+                  "sat",
+                  "sun"
+                ]
+              }
+            },
+            "group": "limits",
+            "managed": true
+          },
+          {
+            "name": "default_tier",
+            "default": "automatic",
+            "type": "string",
+            "choices": [
+              "automatic",
+              "objection_window",
+              "ask_first",
+              "notify_only"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "objection_minutes",
+            "default": 5,
+            "type": "integer",
+            "min": 1,
+            "max": 60,
+            "group": "limits"
+          },
+          {
+            "name": "observe_only",
+            "default": false,
+            "type": "boolean",
+            "group": "recovery",
+            "managed": true
+          },
+          {
+            "name": "new_conversation_policy",
+            "default": "resume",
+            "type": "string",
+            "choices": [
+              "resume",
+              "notify_only"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "project_policy",
+            "default": "every",
+            "type": "string",
+            "choices": [
+              "every",
+              "only_listed",
+              "except_listed"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_1",
+            "default": "s5",
+            "type": "string",
+            "choices": [
+              "s5",
+              "s15",
+              "s30",
+              "m1",
+              "m2",
+              "m5",
+              "m10",
+              "m15",
+              "m30",
+              "h1",
+              "h2"
+            ],
+            "seconds": {
+              "s5": 5,
+              "s15": 15,
+              "s30": 30,
+              "m1": 60,
+              "m2": 120,
+              "m5": 300,
+              "m10": 600,
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 5,
+              "max": 7200,
+              "units": [
+                "s",
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_2",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_3",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_4",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_wait_5",
+            "default": "m15",
+            "type": "string",
+            "choices": [
+              "m15",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6"
+            ],
+            "seconds": {
+              "m15": 900,
+              "m30": 1800,
+              "h1": 3600,
+              "h2": 7200,
+              "h3": 10800,
+              "h6": 21600
+            },
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 21600,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "retry_jitter",
+            "default": false,
+            "type": "boolean",
+            "group": "limits"
+          },
+          {
+            "name": "chain_time_ceiling",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "h1",
+              "h3",
+              "h6",
+              "h12",
+              "h24"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "task_changed_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "hold",
+              "tell"
+            ],
+            "group": "limits"
+          },
+          {
+            "name": "context_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "show",
+              "above_100k",
+              "above_250k",
+              "above_500k",
+              "above_1m"
+            ],
+            "custom": {
+              "kind": "count",
+              "pattern": "^above_[1-9][0-9]*(k|m)?$",
+              "min": 10000,
+              "max": 10000000,
+              "units": [
+                "k",
+                "m"
+              ],
+              "prefix": "above_",
+              "label": "own.hold_above"
+            },
+            "group": "limits"
+          },
+          {
+            "name": "ask_after_sleep_minutes",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "m30",
+              "h1",
+              "h2",
+              "h3",
+              "h6",
+              "h12"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 300,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "limits"
+          },
+          {
+            "name": "wait_for_network",
+            "default": false,
+            "type": "boolean",
+            "group": "limits"
+          },
+          {
+            "name": "keep_awake",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "on_ac",
+              "always"
+            ],
+            "group": "windows"
+          },
+          {
+            "name": "keep_awake_hours",
+            "default": "h6",
+            "type": "string",
+            "choices": [
+              "h1",
+              "h2",
+              "h3",
+              "h6",
+              "h12",
+              "h24",
+              "unlimited"
+            ],
+            "custom": {
+              "kind": "duration",
+              "pattern": "^[smh][1-9][0-9]*$",
+              "min": 900,
+              "max": 604800,
+              "units": [
+                "m",
+                "h"
+              ]
+            },
+            "group": "windows"
+          },
+          {
+            "name": "memory_guard",
+            "default": "off",
+            "type": "string",
+            "choices": [
+              "off",
+              "warn",
+              "stop"
+            ],
+            "group": "windows"
+          },
+          {
+            "name": "memory_guard_limit",
+            "default": "mb1024",
+            "type": "string",
+            "choices": [
+              "mb256",
+              "mb512",
+              "mb768",
+              "mb1024",
+              "mb1536",
+              "mb2048"
+            ],
+            "custom": {
+              "kind": "count",
+              "pattern": "^mb[1-9][0-9]*$",
+              "min": 128,
+              "max": 16384,
+              "units": [
+                ""
+              ],
+              "prefix": "mb",
+              "amount": "own.mb"
+            },
+            "group": "windows"
+          },
+          {
+            "name": "status_file",
+            "default": false,
+            "type": "boolean",
+            "group": "windows"
+          },
+          {
+            "name": "notices_stay",
+            "default": [],
+            "type": "array",
+            "group": "windows",
+            "kinds": [
+              "interruption",
+              "starting",
+              "resumed",
+              "failed",
+              "stopped",
+              "cancelled",
+              "needs_you",
+              "after_sleep",
+              "memory",
+              "power"
+            ],
+            "keys": {
+              "interruption": "field.notify_interruption",
+              "starting": "field.notify_starting",
+              "resumed": "msg.toast_resumed_title",
+              "failed": "msg.toast_failed_title",
+              "stopped": "field.notify_stopped",
+              "cancelled": "msg.toast_cancelled_title",
+              "needs_you": "field.notify_needs_you",
+              "after_sleep": "stay.after_sleep",
+              "memory": "msg.toast_memory_warning",
+              "power": "power.title"
+            },
+            "labels": {}
+          }
+        ]
+      }
+    }
+  ]
+}

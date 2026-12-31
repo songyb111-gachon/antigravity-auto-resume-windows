@@ -1,0 +1,8 @@
+// Build scripts and lower layers have no dependency on either exporter.
+// Keep this an expression so even const initializers can select one field without runtime lookup.
+{
+    #[allow(dead_code, clippy::duplicate_mod)] // each place reads it for itself
+    #[path = "names.rs"]
+    mod names;
+    names::THIS
+}

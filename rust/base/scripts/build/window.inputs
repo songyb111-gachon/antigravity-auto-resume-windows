@@ -1,0 +1,10 @@
+@shared
+crate src/rust/crates/car-installer
+src/rust/crates/car-installer/setup.manifest
+crate src/rust/crates/car-window
+crate src/rust/crates/car-policy
+crate src/rust/crates/car-surface
+src/rust/crates/car-window/examples/dashboard_job/main.rs
+src/rust/crates/car-window/examples/dashboard_job/driver.rs
+src/rust/crates/car-window/examples/dashboard_job/canned.rs
+src/rust/crates/car-bin/app.manifest

@@ -1,0 +1,25 @@
+{
+  "about": "What our own programs say where Windows would not start one of them, or where one ended without its answer (issue #80, v0.6.28): one text, said by install.ps1 (Get-StartRefusal, Get-NoAnswer, Write-StartRefusal), the bootstrap (its short form), the setup program (car-bin answers.rs) and the Dashboard and the one-file Setup (car-installer, the_setup_and_dashboard_quote_the_shared_refusal_table). Every one of them is held to this table: tests/test_setup_answers.py and car-bin's own test. came_with is a file the watcher runs from that the archive does not carry whole (Write-MissingWatcherFile). The keys of not_started are Windows' errors; none is a start that failed without one.",
+  "not_started": {
+    "225": "A security program on this PC stopped or removed codex-auto-resume.exe (Windows error 225).",
+    "226": "A security program on this PC stopped or removed codex-auto-resume.exe (Windows error 226).",
+    "1260": "A security program on this PC, or a policy set on it, stopped or removed codex-auto-resume.exe (Windows error 1260).",
+    "4551": "A security program on this PC, or a policy set on it, stopped or removed codex-auto-resume.exe (Windows error 4551).",
+    "2": "A security program on this PC may have stopped or removed codex-auto-resume.exe: the file was there and is gone.",
+    "3": "A security program on this PC may have stopped or removed codex-auto-resume.exe: the file was there and is gone.",
+    "5": "A security program on this PC may have stopped or removed codex-auto-resume.exe: Windows did not allow it to start (access denied).",
+    "193": "A security program on this PC may have stopped or removed codex-auto-resume.exe: Windows could not start it (error 193).",
+    "none": "A security program on this PC may have stopped or removed codex-auto-resume.exe: Windows could not start it."
+  },
+  "no_answer": {
+    "3": "A security program on this PC may have stopped or removed codex-auto-resume.exe: it ended without an answer (exit code 3).",
+    "-1073741819": "A security program on this PC may have stopped or removed codex-auto-resume.exe: it ended without an answer (exit code -1073741819)."
+  },
+  "came_with": "A security program on this PC may have stopped or removed codex-auto-resume.exe: this installer came with it, and it is missing or not a whole file.",
+  "nothing_installed": "       Nothing was installed or changed.",
+  "nothing_changed": "       Nothing was changed: the version installed here is as it was and goes on.",
+  "more": [
+    "       Nothing we build is signed, which some security programs take as a reason to stop it. Read more under",
+    "       \"Code signing\" in docs/VERIFY.md: https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/VERIFY.md#code-signing"
+  ]
+}

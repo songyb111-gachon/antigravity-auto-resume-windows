@@ -1,0 +1,376 @@
+{
+  "advanced-account": {
+    "done": true,
+    "refusal": null,
+    "present": true,
+    "plan": "enterprise",
+    "kind": "chatgpt",
+    "mask": "s•••@e•••.com",
+    "button": true,
+    "switch": "signed_in",
+    "restart": "not_ended",
+    "busy": [
+      "turn_running"
+    ]
+  },
+  "advanced-fleet": {
+    "done": true,
+    "refusal": null,
+    "state": "armed",
+    "alias": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "folder": "C:\\Sync\\shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-shared-folder-",
+    "stand": "ok",
+    "ignored": 16,
+    "peers": [
+      {
+        "alias": "W0W0W0W0W0W0W0W0W0W0",
+        "watcher": "running",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W1W1W1W1W1W1W1W1W1W1",
+        "watcher": "running",
+        "recovery": "paused",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W2W2W2W2W2W2W2W2W2W2",
+        "watcher": "running",
+        "recovery": "observe_only",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W3W3W3W3W3W3W3W3W3W3",
+        "watcher": "stopped",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W4W4W4W4W4W4W4W4W4W4",
+        "watcher": "running",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "clock",
+        "written_at": null,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W5W5W5W5W5W5W5W5W5W5",
+        "watcher": "running",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "old",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W6W6W6W6W6W6W6W6W6W6",
+        "watcher": "running",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      },
+      {
+        "alias": "W7W7W7W7W7W7W7W7W7W7",
+        "watcher": "running",
+        "recovery": "on",
+        "pending": 100000,
+        "seen": "fresh",
+        "written_at": 1799999940,
+        "next_check_at": 1800000600
+      }
+    ]
+  },
+  "advanced-accounts": {
+    "done": true,
+    "refusal": null,
+    "store": "not_file",
+    "add_state": "not_added",
+    "offered": true,
+    "standing": true,
+    "switch_state": "not_put_back",
+    "switch_mask": "s•••@e•••.com",
+    "switched_at": null,
+    "read_at": 1799999280,
+    "candidate": "s•••@e•••.com",
+    "candidate_state": "found",
+    "read_state": "reading",
+    "read_done": 2,
+    "read_of": 3,
+    "read_next_at": 1800000599,
+    "profiles": [
+      {
+        "id": "0000000000000000",
+        "mask": "s•••@e•••.com",
+        "plan": "enterprise",
+        "state": "needs_sign_in",
+        "in_use": false,
+        "unread": false,
+        "read_at": 1799999280,
+        "five_hour": {
+          "used": 100.0,
+          "resets_at": 1800004200
+        },
+        "weekly": {
+          "used": 48.0,
+          "resets_at": 1800259200
+        }
+      },
+      {
+        "id": "0000000000000001",
+        "mask": "s•••@e•••.com",
+        "plan": "plus",
+        "state": "exhausted",
+        "in_use": false,
+        "unread": true,
+        "read_at": 1799999280,
+        "five_hour": {
+          "used": 100.0,
+          "resets_at": 1800004200
+        },
+        "weekly": {
+          "used": 48.0,
+          "resets_at": 1800259200
+        }
+      },
+      {
+        "id": "0000000000000002",
+        "mask": "s•••@e•••.com",
+        "plan": "pro",
+        "state": "ready",
+        "in_use": true,
+        "unread": false,
+        "read_at": 1799999280,
+        "five_hour": {
+          "used": 92.0,
+          "resets_at": 1800004200
+        },
+        "weekly": {
+          "used": 48.0,
+          "resets_at": 1800259200
+        }
+      },
+      {
+        "id": "0000000000000003",
+        "mask": "s•••@e•••.com",
+        "plan": "other",
+        "state": "damaged",
+        "in_use": false,
+        "unread": false,
+        "read_at": null,
+        "five_hour": null,
+        "weekly": null
+      }
+    ]
+  },
+  "advanced-analytics": {
+    "done": true,
+    "refusal": null,
+    "days": 90,
+    "choices": [
+      7,
+      30,
+      90
+    ],
+    "route": "per_day",
+    "measured": null,
+    "behind": true,
+    "last_ingest": 1799999400,
+    "more": 0,
+    "paces": [
+      {
+        "bucket": "codex",
+        "minutes": 300,
+        "used": 87.5,
+        "reset_at": 1800014400,
+        "change_hour": 12.5,
+        "eta": 1800003600,
+        "enough": true
+      },
+      {
+        "bucket": "codex",
+        "minutes": 10080,
+        "used": 43.0,
+        "reset_at": 1800432000,
+        "change_hour": -0.5,
+        "eta": null,
+        "enough": false
+      }
+    ],
+    "projects": [
+      {
+        "input": 9876543210.0,
+        "cached": 8765432109.0,
+        "output": 765432109.0,
+        "reasoning": 65432109.0,
+        "turns": 98765.0,
+        "key": "aaaaaaaaaaaaaaaa",
+        "label": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP…",
+        "lifetime": 123456789.0,
+        "conversations": [
+          {
+            "input": 9876543210.0,
+            "cached": 8765432109.0,
+            "output": 765432109.0,
+            "reasoning": 65432109.0,
+            "turns": 98765.0,
+            "thread_id": "12345678-abcd-1111-2222-123456789abc",
+            "label": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL…",
+            "lifetime": null
+          }
+        ],
+        "more": 0
+      },
+      {
+        "key": "bbbbbbbbbbbbbbbb",
+        "label": null,
+        "input": 0.0,
+        "cached": 0.0,
+        "output": 0.0,
+        "reasoning": 0.0,
+        "turns": 0.0,
+        "lifetime": 987654321.0,
+        "conversations": [],
+        "more": 0
+      }
+    ],
+    "total": {
+      "input": 9876543210.0,
+      "cached": 8765432109.0,
+      "output": 765432109.0,
+      "reasoning": 65432109.0,
+      "turns": 98765.0,
+      "lifetime": 1111111110.0
+    }
+  },
+  "reports": [
+    {
+      "state": "armed",
+      "built": {
+        "done": true,
+        "job": "j1",
+        "status": "built",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 54,
+        "text": "{\n  \"format\": \"codex-auto-resume-compat-evidence/1\"\n}\n",
+        "codex_version": "codex-cli 0.158.0",
+        "records": 12,
+        "verdict": "PASS",
+        "left_out": {
+          "hidden": 1,
+          "another_route": 0,
+          "beyond_reach": 0,
+          "elsewhere": 3,
+          "unplaced": {}
+        },
+        "login": "ExampleUser",
+        "file_name": "codex-cli-0.158.0.json",
+        "branch": "compat-report/codex-cli-0.158.0"
+      },
+      "checked": {
+        "done": true,
+        "job": "j2",
+        "status": "checked",
+        "gh": "C:\\Program Files\\GitHub CLI\\gh.exe",
+        "who": "ExampleUser",
+        "writes": [
+          {
+            "kind": "fork_new",
+            "name": "ExampleUser/codex-auto-resume-windows"
+          },
+          {
+            "kind": "branch_new",
+            "name": "compat-report/codex-cli-0.158.0"
+          },
+          {
+            "kind": "file",
+            "name": "docs/evidence/community/ExampleUser/codex-cli-0.158.0.json"
+          },
+          {
+            "kind": "pr",
+            "name": "songyb111-gachon/codex-auto-resume-windows"
+          }
+        ],
+        "interrupted": true
+      },
+      "last": {
+        "done": true,
+        "job": "j3",
+        "status": "partial",
+        "written": [
+          {
+            "kind": "fork_new",
+            "name": "ExampleUser/codex-auto-resume-windows"
+          },
+          {
+            "kind": "branch_new",
+            "name": "compat-report/codex-cli-0.158.0"
+          }
+        ],
+        "refusal": "paused"
+      },
+      "login": "ExampleUser",
+      "word": "send",
+      "job": "send"
+    },
+    {
+      "state": "armed",
+      "built": {
+        "done": true,
+        "job": "j1",
+        "status": "built",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 54,
+        "text": "{\n  \"format\": \"codex-auto-resume-compat-evidence/1\"\n}\n",
+        "codex_version": "codex-cli 0.158.0",
+        "records": 12,
+        "verdict": "PASS",
+        "left_out": {
+          "hidden": 1,
+          "another_route": 0,
+          "beyond_reach": 0,
+          "elsewhere": 3,
+          "unplaced": {}
+        },
+        "login": "ExampleUser",
+        "file_name": "codex-cli-0.158.0.json",
+        "branch": "compat-report/codex-cli-0.158.0"
+      },
+      "checked": {
+        "done": true,
+        "job": "j2",
+        "status": "web",
+        "why": "gh_other_login",
+        "login": "ExampleUser",
+        "who": "SomeoneElse",
+        "branch": "compat-report/codex-cli-0.158.0",
+        "target": "docs/evidence/community/ExampleUser/codex-cli-0.158.0.json",
+        "file_name": "codex-cli-0.158.0.json",
+        "project_page": "https://github.com/songyb111-gachon/codex-auto-resume-windows"
+      },
+      "last": {
+        "done": true,
+        "job": "j3",
+        "status": "sent",
+        "url": "https://github.com/songyb111-gachon/codex-auto-resume-windows/pull/42",
+        "already": false
+      },
+      "job": "check"
+    }
+  ]
+}

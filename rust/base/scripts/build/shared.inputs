@@ -1,0 +1,14 @@
+.codex-plugin/plugin.json
+assets/codex-auto-resume.ico
+src/rust/Cargo.toml
+src/rust/Cargo.lock
+src/rust/.cargo/config.toml
+src/rust/rust-toolchain.toml
+src/rust/tools/rustflags.sh
+src/rust/crates/car-bin/window_resource.rs
+crate src/rust/crates/car-brand
+crate src/rust/crates/car-machine
+crate src/rust/crates/car-platform
+crate src/rust/crates/car-ui
+crate src/rust/crates/car-words
+src/rust/crates/car-words/locales/*.json

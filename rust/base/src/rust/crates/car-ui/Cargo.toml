@@ -1,0 +1,21 @@
+[package]
+name = "car-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The parts every window of this product is drawn with: theme, shapes, shadows, layout, scrolling and the one animation clock. No unsafe code and no Windows call (v0.6.29)."
+
+[dependencies]
+car-brand = { path = "../car-brand" }
+car-platform = { path = "../car-platform", features = ["ui"] }
+car-words = { path = "../car-words" }
+# The render jobs are JSON (`render_job`); the workspace already builds it for car-platform and car-words.
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+# A window that is never shown and a UI Automation client in a second process, for tests/access.rs.
+[dev-dependencies]
+car-platform = { path = "../car-platform", features = ["access-probe"] }
+
+[lints]
+workspace = true

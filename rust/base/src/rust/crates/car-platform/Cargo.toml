@@ -1,0 +1,129 @@
+[package]
+name = "car-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Windows layer: object names, command lines, process starting, registry and shortcut writers, kernel facts."
+
+[lints]
+workspace = true
+
+[features]
+# Seat instfix (review install2 H1): the proof core's registry - `WinRegistry::current_user()` over the scratch hive
+# CAR_PROOF_REGISTRY_HIVE names, never HKCU or HKLM (registry.rs `proof`). Only the proof build turns it on, with
+# CAR_PROOF_REGISTRY_BUILD=1 and a target folder of its own (tests/test_rust_instfix.py); a shipped build never has it.
+proof-registry = []
+# Seat soakmem: the soak's memory probe (`memprobe`: this process's address space, beside `ownnumbers`' heaps), only for the probe core the soak builds in a
+# target folder of its own; a shipped build never has it (car-host's `abi_exports` reads the release DLL).
+soak-probe = []
+# v0.6.29: the soak's watcher host (tests/rustdiff/soak.py --host-exe): its icon is given to the shell hidden, so
+# nothing shows on the PC the soak runs on, the frames drawn are counted into CAR_SOAK_PROBE, and CAR_SOAK_KEEP_ICONS plants
+# the leak the soak must find. Turned on by car-tray's feature `soak` alone; a shipped build never has it (rust_release.py refuses the variable).
+soak-tray = ["ui"]
+# v0.6.29 window step W0b: the drawing layer (`ui`: Direct2D, DirectWrite, WIC and the D3D11 swap chain) the Rust windows
+# stand on. Off by default: only car-ui turns it on, so hook, bridge, watcher core and setup core name none of it
+# (car-bin's tests/headless_imports.rs reads their import tables).
+# W0e: `ui::access`, the UI Automation providers, is part of it.
+ui = [
+    "windows/Win32_UI_Shell_Common",
+    "dep:windows-core",
+    "dep:windows-numerics",
+    "windows/Win32_Graphics_Direct2D",
+    "windows/Win32_Graphics_Direct2D_Common",
+    "windows/Win32_Graphics_Direct3D",
+    "windows/Win32_Graphics_Direct3D11",
+    "windows/Win32_Graphics_DirectComposition",
+    "windows/Win32_Graphics_DirectWrite",
+    "windows/Win32_Graphics_Dwm",
+    "windows/Win32_Graphics_Dxgi",
+    "windows/Win32_Graphics_Dxgi_Common",
+    "windows/Win32_Graphics_Imaging",
+    "windows/Win32_System_Ole",
+    "windows/Win32_System_SystemServices",
+    "windows/Win32_System_Wmi",
+    "windows/Win32_UI_Accessibility",
+    "windows/Win32_UI_Controls",
+    "windows/Win32_UI_HiDpi",
+]
+# Step W0e: windows that are never shown and a UI Automation client, for the tests that read a tree from a second process
+# (`ui::access::probe`). Only a crate's dev-dependencies turn it on; a shipped build never has it.
+access-probe = ["ui"]
+# Seat repwin: the repeat checks' desktop of their own, where the product's windows are really shown and nobody sees them, what
+# they read of the PC set by the test, and what the process holds (`ui::elsewhere`). Only a crate's dev-dependencies turn it
+# on; a shipped build never has it.
+repeat-probe = ["access-probe", "soak-probe"]
+
+[dependencies]
+car-machine = { path = "../car-machine" }
+# D3: the typed `windows` crate, every Windows call of the core inside this crate. Features are the namespaces the
+# modules use, nothing more (a feature is compile time; the code it brings in is what the linker keeps).
+windows = { version = "0.62", features = [
+    "ApplicationModel",
+    "Data_Xml_Dom",
+    "Management_Deployment",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Networking_NetworkListManager",
+    "Win32_Networking_WinHttp",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Credentials",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ProcessSnapshotting",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_RestartManager",
+    "Win32_System_Shutdown",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Reads the installed manifest's display name (`addremove::display_name`); the workspace already builds it for
+# car-machine and the harness.
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+# The advanced courier's SMTP TLS (`tls`, seat S7.3b; the maintainer's Q4 (a)): the system's Schannel through the `schannel`
+# crate (MIT), never TLS written by hand. Only the advanced edition calls it; the standard binaries link none of it.
+schannel = "0.1.26"
+
+# `ui` only: the point and matrix types Direct2D's calls take (the `windows` crate names them from this crate of its own and
+# does not re-export it; it was in the lock already as that crate's dependency).
+windows-numerics = { version = "0.3", optional = true }
+
+# `ui` only: `#[implement]`, which makes a type of ours a COM object (the UI Automation providers), writes this crate's name.
+# In the lock already: the `windows` crate stands on it.
+windows-core = { version = "0.62", optional = true }
+
+[dev-dependencies]
+# The tests of `ui`'s edge ask the brand's own shape for the corner, and hold the picture to the C# window's bytes.
+car-brand = { path = "../car-brand" }

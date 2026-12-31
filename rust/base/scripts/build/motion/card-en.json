@@ -1,0 +1,43 @@
+{
+  "format": "car-motion/1",
+  "name": "card-en",
+  "combine_ms": [1716, 1782, 1863, 1914, 1980, 2079, 4026, 4071, 4092, 4125, 10575, 10593, 10758, 10791, 12837, 12885, 12903],
+  "output": "docs/images/notification-card-motion.png",
+  "locale": "en",
+  "scenes_from": "card-scenes.json",
+  "values": {},
+  "canvas": {
+    "size": [
+      776,
+      578
+    ],
+    "transparent": true,
+    "theme": "light",
+    "design": "soft"
+  },
+  "taskbar": {
+    "top": 482,
+    "height": 96,
+    "colour": "#EEF0F3",
+    "edge": 748,
+    "icon": {
+      "size": 32,
+      "right": 48,
+      "state": "watching"
+    }
+  },
+  "card": {
+    "scale": 2.0,
+    "locale": "en"
+  },
+  "pointer": null,
+  "ripple_step": 16,
+  "length": [
+    13200,
+    13200
+  ],
+  "budget": {
+    "cap": 4000000
+  },
+  "light_step_ms": 33
+}

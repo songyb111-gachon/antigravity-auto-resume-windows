@@ -1,0 +1,364 @@
+RATE_LIMIT_EXCEEDED	2		unknown	3
+SAMPLE_NEW_REASON	599		unknown	1
+-	413		terminal_invalid	5
+PREPAID_BALANCE_EXHAUSTED	600		terminal_policy	2
+TOS_VIOLATION	3	verify	terminal_permission	1
+MODEL_NOT_FOUND	3	verify	terminal_permission	1
+-	10		terminal_failure	8
+-	600	long	unknown	3
+PREFILL_QUEUE_OVERLOADED	401		terminal_auth	2
+-	413	long	terminal_invalid	4
+QUOTA_EXHAUSTED	429		usage_limit	33
+-	8		rate_limit_transient	9
+TOS_VIOLATION	10	verify	terminal_permission	1
+QUOTA_EXHAUSTED	4	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	12		terminal_policy	1
+PREFILL_QUEUE_OVERLOADED	4		server_5xx	1
+PREPAID_BALANCE_EXHAUSTED	599		terminal_policy	2
+-	403		unknown	11
+PREPAID_BALANCE_EXHAUSTED	10		terminal_policy	3
+-	12		terminal_invalid	5
+MODEL_CAPACITY_EXHAUSTED	13	verify	terminal_permission	1
+RATE_LIMIT_EXCEEDED	14		unknown	3
+-	16		terminal_auth	4
+PREPAID_BALANCE_EXHAUSTED	403	verify	terminal_policy	2
+-	403	long	unknown	1
+MODEL_CAPACITY_EXHAUSTED	403		terminal_permission	3
+-	11	long	terminal_invalid	1
+RATE_LIMIT_EXCEEDED	1000000		unknown	2
+-	9		terminal_invalid	5
+QUOTA_EXHAUSTED	2		unknown	2
+-	15		terminal_failure	13
+INSUFFICIENT_G1_CREDITS_BALANCE	4		terminal_policy	3
+SAMPLE_NEW_REASON	5		unknown	1
+QUOTA_EXHAUSTED	429	verify	terminal_permission	12
+RATE_LIMIT_EXCEEDED	413		unknown	2
+-	13		server_5xx	4
+QUOTA_EXHAUSTED	6		unknown	3
+RATE_LIMIT_EXCEEDED	422		unknown	2
+QUOTA_EXHAUSTED	14		unknown	3
+QUOTA_EXHAUSTED	4		unknown	3
+NON_RETRYABLE_QUOTA_EXCEEDED	3		terminal_failure	2
+-	503		server_5xx	5
+RATE_LIMIT_EXCEEDED	2	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	599		terminal_failure	1
+INSUFFICIENT_G1_CREDITS_BALANCE	15		terminal_policy	2
+TURN_BUDGET_EXCEEDED	429		terminal_failure	2
+TURN_BUDGET_EXCEEDED	401		terminal_auth	2
+-	599		server_5xx	7
+NON_RETRYABLE_QUOTA_EXCEEDED	5		terminal_failure	2
+QUOTA_EXHAUSTED	1000000	verify	terminal_permission	1
+RATE_LIMIT_EXCEEDED	5		unknown	2
+-	4		timeout	7
+PREPAID_BALANCE_EXHAUSTED	401		terminal_policy	4
+RATE_LIMIT_EXCEEDED	13		unknown	3
+-	7		terminal_permission	6
+INSUFFICIENT_G1_CREDITS_BALANCE	-		terminal_policy	1
+QUOTA_EXHAUSTED	600		unknown	1
+VALIDATION_REQUIRED	600	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	6		terminal_policy	1
+VALIDATION_REQUIRED	400		terminal_permission	1
+MODEL_NOT_FOUND	404		terminal_invalid	2
+-	429		unknown	5
+RATE_LIMIT_EXCEEDED	9		unknown	2
+-	5		terminal_invalid	8
+PREPAID_BALANCE_EXHAUSTED	500		terminal_policy	2
+PREFILL_QUEUE_OVERLOADED	14		server_5xx	1
+NON_RETRYABLE_QUOTA_EXCEEDED	14		terminal_failure	2
+TOS_VIOLATION	16		terminal_permission	2
+-	401		terminal_auth	3
+VALIDATION_REQUIRED	1		terminal_permission	2
+NON_RETRYABLE_QUOTA_EXCEEDED	404		terminal_failure	1
+-	4	long	unknown	1
+QUOTA_EXHAUSTED	5		unknown	2
+VALIDATION_REQUIRED	401		terminal_permission	1
+TURN_BUDGET_EXCEEDED	600		terminal_failure	2
+MODEL_NOT_FOUND	503		terminal_invalid	1
+-	401	long	terminal_auth	1
+MODEL_CAPACITY_EXHAUSTED	401		terminal_auth	2
+MODEL_NOT_FOUND	600		terminal_invalid	1
+VALIDATION_REQUIRED	1000000		terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	599		terminal_policy	2
+RATE_LIMIT_EXCEEDED	599		unknown	3
+VALIDATION_REQUIRED	-		terminal_permission	3
+TOS_VIOLATION	429		terminal_permission	2
+PREPAID_BALANCE_EXHAUSTED	6		terminal_policy	1
+-	400		terminal_invalid	7
+INSUFFICIENT_G1_CREDITS_BALANCE	16		terminal_policy	5
+-	422		terminal_invalid	5
+-	6		terminal_failure	2
+-	429	long	unknown	5
+QUOTA_EXHAUSTED	422		unknown	2
+-	3		terminal_invalid	9
+VALIDATION_REQUIRED	429		terminal_permission	2
+PREPAID_BALANCE_EXHAUSTED	15		terminal_policy	1
+MODEL_CAPACITY_EXHAUSTED	11		server_5xx	1
+-	10	long	terminal_failure	2
+PREFILL_QUEUE_OVERLOADED	404		server_5xx	3
+-	1		terminal_user	7
+RATE_LIMIT_EXCEEDED	600		unknown	1
+SAMPLE_NEW_REASON	413		unknown	3
+MODEL_CAPACITY_EXHAUSTED	10		server_5xx	1
+MODEL_CAPACITY_EXHAUSTED	400		server_5xx	1
+-	1	long	terminal_user	1
+PREFILL_QUEUE_OVERLOADED	413		server_5xx	1
+-	500		server_5xx	5
+SAMPLE_NEW_REASON	14	verify	terminal_permission	1
+PREFILL_QUEUE_OVERLOADED	3		server_5xx	2
+-	1000000		unknown	8
+MODEL_NOT_FOUND	429		terminal_invalid	3
+MODEL_CAPACITY_EXHAUSTED	500		server_5xx	1
+QUOTA_EXHAUSTED	413		unknown	1
+MODEL_CAPACITY_EXHAUSTED	429		server_5xx	1
+MODEL_CAPACITY_EXHAUSTED	599		server_5xx	2
+MODEL_NOT_FOUND	403		terminal_invalid	1
+VALIDATION_REQUIRED	599		terminal_permission	1
+QUOTA_EXHAUSTED	11	verify	terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	16		terminal_policy	1
+TURN_BUDGET_EXCEEDED	11		terminal_failure	2
+TOS_VIOLATION	5		terminal_permission	3
+PREFILL_QUEUE_OVERLOADED	400	verify	terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	503		terminal_policy	1
+-	1000000	long	unknown	6
+QUOTA_EXHAUSTED	-		unknown	2
+INSUFFICIENT_G1_CREDITS_BALANCE	422		terminal_policy	2
+NON_RETRYABLE_QUOTA_EXCEEDED	7		terminal_permission	2
+PREFILL_QUEUE_OVERLOADED	10		server_5xx	1
+PREPAID_BALANCE_EXHAUSTED	-		terminal_policy	3
+-	-		unknown	8
+QUOTA_EXHAUSTED	400		unknown	1
+-	11		terminal_invalid	7
+NON_RETRYABLE_QUOTA_EXCEEDED	500		terminal_failure	2
+PREFILL_QUEUE_OVERLOADED	403	verify	terminal_permission	1
+MODEL_CAPACITY_EXHAUSTED	1000000		server_5xx	3
+VALIDATION_REQUIRED	413		terminal_permission	2
+QUOTA_EXHAUSTED	503		unknown	3
+MODEL_NOT_FOUND	8	verify	terminal_permission	1
+PREFILL_QUEUE_OVERLOADED	-		server_5xx	3
+NON_RETRYABLE_QUOTA_EXCEEDED	429		terminal_failure	2
+TOS_VIOLATION	400		terminal_permission	3
+PREFILL_QUEUE_OVERLOADED	500		server_5xx	2
+TOS_VIOLATION	-		terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	2		terminal_policy	2
+INSUFFICIENT_G1_CREDITS_BALANCE	600		terminal_policy	6
+MODEL_NOT_FOUND	2		terminal_invalid	2
+-	404		terminal_invalid	9
+PREFILL_QUEUE_OVERLOADED	2	verify	terminal_permission	1
+PREFILL_QUEUE_OVERLOADED	8		server_5xx	1
+RATE_LIMIT_EXCEEDED	-		unknown	1
+SAMPLE_NEW_REASON	13		unknown	1
+PREFILL_QUEUE_OVERLOADED	12		server_5xx	2
+NON_RETRYABLE_QUOTA_EXCEEDED	16		terminal_auth	1
+SAMPLE_NEW_REASON	6	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	5		terminal_policy	2
+PREPAID_BALANCE_EXHAUSTED	413		terminal_policy	2
+PREPAID_BALANCE_EXHAUSTED	400		terminal_policy	2
+TURN_BUDGET_EXCEEDED	10		terminal_failure	1
+PREFILL_QUEUE_OVERLOADED	7		terminal_permission	4
+PREFILL_QUEUE_OVERLOADED	11	verify	terminal_permission	1
+NON_RETRYABLE_QUOTA_EXCEEDED	10		terminal_failure	3
+QUOTA_EXHAUSTED	16		terminal_auth	2
+NON_RETRYABLE_QUOTA_EXCEEDED	9		terminal_failure	2
+RATE_LIMIT_EXCEEDED	403	verify	terminal_permission	1
+VALIDATION_REQUIRED	16		terminal_permission	2
+PREPAID_BALANCE_EXHAUSTED	1		terminal_policy	2
+RATE_LIMIT_EXCEEDED	11		unknown	3
+SAMPLE_NEW_REASON	1	verify	terminal_permission	1
+QUOTA_EXHAUSTED	15		unknown	1
+INSUFFICIENT_G1_CREDITS_BALANCE	14		terminal_policy	3
+RATE_LIMIT_EXCEEDED	400		unknown	3
+INSUFFICIENT_G1_CREDITS_BALANCE	404		terminal_policy	3
+PREPAID_BALANCE_EXHAUSTED	13		terminal_policy	2
+PREPAID_BALANCE_EXHAUSTED	10	verify	terminal_policy	3
+PREFILL_QUEUE_OVERLOADED	11		server_5xx	1
+VALIDATION_REQUIRED	7		terminal_permission	1
+MODEL_NOT_FOUND	7		terminal_permission	1
+NON_RETRYABLE_QUOTA_EXCEEDED	599		terminal_failure	3
+MODEL_NOT_FOUND	422		terminal_invalid	2
+SAMPLE_NEW_REASON	10		unknown	2
+MODEL_CAPACITY_EXHAUSTED	1	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	3		terminal_failure	1
+RATE_LIMIT_EXCEEDED	6		unknown	3
+-	2		unknown	5
+NON_RETRYABLE_QUOTA_EXCEEDED	4		terminal_failure	1
+MODEL_CAPACITY_EXHAUSTED	599	verify	terminal_permission	1
+QUOTA_EXHAUSTED	10		unknown	4
+MODEL_CAPACITY_EXHAUSTED	4		server_5xx	2
+-	600		unknown	5
+MODEL_NOT_FOUND	1		terminal_invalid	2
+PREPAID_BALANCE_EXHAUSTED	422		terminal_policy	1
+INSUFFICIENT_G1_CREDITS_BALANCE	2		terminal_policy	2
+PREPAID_BALANCE_EXHAUSTED	14		terminal_policy	1
+-	13	long	unknown	1
+PREPAID_BALANCE_EXHAUSTED	1000000	verify	terminal_policy	1
+VALIDATION_REQUIRED	403		terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	1000000		terminal_policy	1
+MODEL_NOT_FOUND	1	verify	terminal_permission	1
+VALIDATION_REQUIRED	10		terminal_permission	3
+TOS_VIOLATION	413		terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	403		terminal_policy	2
+TOS_VIOLATION	403	verify	terminal_permission	2
+MODEL_CAPACITY_EXHAUSTED	14	verify	terminal_permission	2
+QUOTA_EXHAUSTED	401		terminal_auth	1
+RATE_LIMIT_EXCEEDED	7		terminal_permission	1
+-	16	long	terminal_auth	2
+RATE_LIMIT_EXCEEDED	8		rate_limit_transient	2
+MODEL_CAPACITY_EXHAUSTED	1000000	verify	terminal_permission	1
+-	14		server_5xx	7
+PREPAID_BALANCE_EXHAUSTED	3		terminal_policy	2
+NON_RETRYABLE_QUOTA_EXCEEDED	13		terminal_failure	1
+TURN_BUDGET_EXCEEDED	400		terminal_failure	1
+MODEL_NOT_FOUND	404	verify	terminal_permission	1
+MODEL_NOT_FOUND	-		terminal_invalid	1
+SAMPLE_NEW_REASON	2		unknown	3
+TOS_VIOLATION	599		terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	11		terminal_policy	3
+-	5	long	terminal_invalid	4
+NON_RETRYABLE_QUOTA_EXCEEDED	1	verify	terminal_permission	2
+TOS_VIOLATION	503		terminal_permission	2
+VALIDATION_REQUIRED	4		terminal_permission	1
+VALIDATION_REQUIRED	8	verify	terminal_permission	1
+MODEL_NOT_FOUND	401		terminal_auth	4
+TOS_VIOLATION	15	verify	terminal_permission	1
+-	404	long	terminal_invalid	1
+NON_RETRYABLE_QUOTA_EXCEEDED	15		terminal_failure	2
+QUOTA_EXHAUSTED	9		unknown	3
+SAMPLE_NEW_REASON	-		unknown	2
+TOS_VIOLATION	10		terminal_permission	2
+MODEL_NOT_FOUND	13		terminal_invalid	2
+QUOTA_EXHAUSTED	500	verify	terminal_permission	1
+NON_RETRYABLE_QUOTA_EXCEEDED	422	verify	terminal_permission	1
+QUOTA_EXHAUSTED	1000000		unknown	3
+INSUFFICIENT_G1_CREDITS_BALANCE	500		terminal_policy	1
+MODEL_CAPACITY_EXHAUSTED	400	verify	terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	8	verify	terminal_policy	1
+PREFILL_QUEUE_OVERLOADED	6		server_5xx	1
+RATE_LIMIT_EXCEEDED	4		unknown	2
+MODEL_CAPACITY_EXHAUSTED	10	verify	terminal_permission	1
+MODEL_CAPACITY_EXHAUSTED	7		terminal_permission	1
+MODEL_NOT_FOUND	5		terminal_invalid	1
+TURN_BUDGET_EXCEEDED	1		terminal_failure	1
+TOS_VIOLATION	3		terminal_permission	2
+TOS_VIOLATION	11		terminal_permission	1
+-	3	long	terminal_invalid	1
+QUOTA_EXHAUSTED	-	verify	terminal_permission	1
+MODEL_CAPACITY_EXHAUSTED	16		terminal_auth	5
+SAMPLE_NEW_REASON	429		unknown	1
+RATE_LIMIT_EXCEEDED	503		unknown	2
+-	500	long	unknown	1
+TOS_VIOLATION	1		terminal_permission	1
+SAMPLE_NEW_REASON	500		unknown	1
+INSUFFICIENT_G1_CREDITS_BALANCE	403		terminal_policy	3
+-	12	long	terminal_invalid	1
+SAMPLE_NEW_REASON	15	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	1		terminal_policy	1
+-	422	long	terminal_invalid	1
+PREFILL_QUEUE_OVERLOADED	400		server_5xx	4
+TURN_BUDGET_EXCEEDED	404		terminal_failure	1
+INSUFFICIENT_G1_CREDITS_BALANCE	14	verify	terminal_policy	1
+-	400	long	terminal_invalid	1
+SAMPLE_NEW_REASON	403		unknown	2
+PREPAID_BALANCE_EXHAUSTED	1000000		terminal_policy	1
+RATE_LIMIT_EXCEEDED	11	verify	terminal_permission	1
+MODEL_CAPACITY_EXHAUSTED	15		server_5xx	2
+PREFILL_QUEUE_OVERLOADED	15		server_5xx	1
+MODEL_CAPACITY_EXHAUSTED	-		server_5xx	1
+QUOTA_EXHAUSTED	7		terminal_permission	2
+NON_RETRYABLE_QUOTA_EXCEEDED	422		terminal_failure	2
+SAMPLE_NEW_REASON	1000000		unknown	2
+MODEL_CAPACITY_EXHAUSTED	503		server_5xx	2
+RATE_LIMIT_EXCEEDED	15	verify	terminal_permission	1
+-	6	long	terminal_failure	2
+PREFILL_QUEUE_OVERLOADED	600	verify	terminal_permission	1
+PREPAID_BALANCE_EXHAUSTED	9		terminal_policy	1
+SAMPLE_NEW_REASON	8		unknown	1
+MODEL_NOT_FOUND	11		terminal_invalid	1
+PREFILL_QUEUE_OVERLOADED	9	verify	terminal_permission	1
+-	7	long	terminal_permission	2
+MODEL_CAPACITY_EXHAUSTED	13		server_5xx	1
+MODEL_NOT_FOUND	15		terminal_invalid	1
+NON_RETRYABLE_QUOTA_EXCEEDED	6	verify	terminal_permission	1
+PREFILL_QUEUE_OVERLOADED	13		server_5xx	1
+TOS_VIOLATION	14		terminal_permission	1
+QUOTA_EXHAUSTED	403	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	403		terminal_failure	2
+NON_RETRYABLE_QUOTA_EXCEEDED	12		terminal_failure	1
+VALIDATION_REQUIRED	2		terminal_permission	2
+-	9	long	terminal_invalid	1
+MODEL_NOT_FOUND	500		terminal_invalid	1
+INSUFFICIENT_G1_CREDITS_BALANCE	413		terminal_policy	2
+VALIDATION_REQUIRED	16	verify	terminal_permission	1
+RATE_LIMIT_EXCEEDED	404		unknown	2
+TOS_VIOLATION	2		terminal_permission	1
+VALIDATION_REQUIRED	500		terminal_permission	1
+TURN_BUDGET_EXCEEDED	600	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	9		terminal_failure	1
+TOS_VIOLATION	12		terminal_permission	1
+-	503	long	unknown	1
+MODEL_NOT_FOUND	8		terminal_invalid	1
+QUOTA_EXHAUSTED	3	verify	terminal_permission	1
+VALIDATION_REQUIRED	9		terminal_permission	2
+PREFILL_QUEUE_OVERLOADED	5		server_5xx	2
+MODEL_CAPACITY_EXHAUSTED	6		server_5xx	2
+SAMPLE_NEW_REASON	600		unknown	2
+PREPAID_BALANCE_EXHAUSTED	413	verify	terminal_policy	2
+NON_RETRYABLE_QUOTA_EXCEEDED	8		terminal_failure	1
+MODEL_CAPACITY_EXHAUSTED	2		server_5xx	2
+MODEL_NOT_FOUND	14		terminal_invalid	1
+VALIDATION_REQUIRED	12		terminal_permission	1
+TURN_BUDGET_EXCEEDED	3	verify	terminal_permission	1
+NON_RETRYABLE_QUOTA_EXCEEDED	14	verify	terminal_permission	1
+NON_RETRYABLE_QUOTA_EXCEEDED	1		terminal_failure	3
+SAMPLE_NEW_REASON	500	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	4		terminal_failure	1
+MODEL_NOT_FOUND	599	verify	terminal_permission	1
+SAMPLE_NEW_REASON	14		unknown	1
+-	14	long	unknown	2
+NON_RETRYABLE_QUOTA_EXCEEDED	1000000		terminal_failure	1
+PREPAID_BALANCE_EXHAUSTED	7		terminal_policy	2
+VALIDATION_REQUIRED	8		terminal_permission	2
+NON_RETRYABLE_QUOTA_EXCEEDED	2		terminal_failure	3
+TOS_VIOLATION	404		terminal_permission	1
+RATE_LIMIT_EXCEEDED	1		unknown	1
+MODEL_CAPACITY_EXHAUSTED	4	verify	terminal_permission	1
+VALIDATION_REQUIRED	5		terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	1	verify	terminal_policy	1
+PREPAID_BALANCE_EXHAUSTED	4		terminal_policy	1
+TURN_BUDGET_EXCEEDED	599	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	429		terminal_policy	3
+INSUFFICIENT_G1_CREDITS_BALANCE	8		terminal_policy	1
+QUOTA_EXHAUSTED	11		unknown	1
+TURN_BUDGET_EXCEEDED	14		terminal_failure	2
+SAMPLE_NEW_REASON	401		terminal_auth	2
+MODEL_CAPACITY_EXHAUSTED	1		server_5xx	1
+RATE_LIMIT_EXCEEDED	1	verify	terminal_permission	1
+TURN_BUDGET_EXCEEDED	12		terminal_failure	1
+TURN_BUDGET_EXCEEDED	16		terminal_auth	2
+QUOTA_EXHAUSTED	7	verify	terminal_permission	1
+QUOTA_EXHAUSTED	429	long	usage_limit	1
+SAMPLE_NEW_REASON	400		unknown	1
+MODEL_NOT_FOUND	12		terminal_invalid	2
+TURN_BUDGET_EXCEEDED	6		terminal_failure	1
+TOS_VIOLATION	401	verify	terminal_permission	1
+QUOTA_EXHAUSTED	429	verify,long	terminal_permission	1
+QUOTA_EXHAUSTED	422	verify	terminal_permission	1
+VALIDATION_REQUIRED	600		terminal_permission	1
+TOS_VIOLATION	6	verify	terminal_permission	1
+-	-	long	unknown	2
+TURN_BUDGET_EXCEEDED	5		terminal_failure	2
+-	2	long	unknown	1
+VALIDATION_REQUIRED	13		terminal_permission	1
+TOS_VIOLATION	9		terminal_permission	1
+SAMPLE_NEW_REASON	9		unknown	1
+-	599	long	unknown	1
+TURN_BUDGET_EXCEEDED	422		terminal_failure	1
+TOS_VIOLATION	6		terminal_permission	1
+TURN_BUDGET_EXCEEDED	500		terminal_failure	1
+PREPAID_BALANCE_EXHAUSTED	11		terminal_policy	1
+TURN_BUDGET_EXCEEDED	4	verify	terminal_permission	1
+QUOTA_EXHAUSTED	404		unknown	1
+INSUFFICIENT_G1_CREDITS_BALANCE	400		terminal_policy	1
+QUOTA_EXHAUSTED	1	verify	terminal_permission	1
+INSUFFICIENT_G1_CREDITS_BALANCE	11	verify	terminal_policy	1
+MODEL_NOT_FOUND	1000000		terminal_invalid	1
+RATE_LIMIT_EXCEEDED	429		rate_limit_transient	1

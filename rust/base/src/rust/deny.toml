@@ -1,0 +1,53 @@
+# cargo-deny (D7: blocking from the first commit). PLAN.md section 3. Run from this folder:
+#     cargo deny --locked check
+# The other workspace keeps a copy of this very file (tools/check_groundwork.py holds the two to each other).
+#
+# cargo-vet blocks from v0.6.29 (D7): supply-chain/ beside this file says who audited each third-party crate, or names it as
+# taken unaudited, and rust.yml's `cargo vet` fails on one that is neither. docs/DEVELOPMENT.md says what to do with a new one.
+
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+# An advisory is listed here only with the maintainer's reason beside it. None yet.
+ignore = []
+
+[licenses]
+version = 2
+# The product is MIT (LICENSE). Only licences an MIT project can ship as a binary, as PLAN.md section 3 lists them.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Our own crates name each other by path with no version.
+allow-wildcard-paths = true
+# PLAN.md section 3: no async runtime, no OpenSSL (Schannel and WinHTTP are the system's), no HTTP client crate, no Python bridge.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+    { name = "openssl-src" },
+    { name = "openssl-probe" },
+    { name = "native-tls" },
+    { name = "tokio" },
+    { name = "reqwest" },
+    { name = "pyo3" },
+]
+
+[sources]
+# crates.io only (D6): no other registry, no git dependency.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

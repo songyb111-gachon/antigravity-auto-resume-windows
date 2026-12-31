@@ -1,0 +1,140 @@
+{
+  "about": "Main session only. Observe the shipped native windows. Source names identify the original assertions.",
+  "cases": [
+    {
+      "source": "tests/test_gui_v0624_dialog_card.py",
+      "case": "DialogCardTests.test_the_veil_is_on_before_the_dialog_is_seen",
+      "observe": "Open in light and dark, with and without system and application motion. The veil is present by the first frame, initially clear for a fade and full otherwise. The entire dialog has painted."
+    },
+    {
+      "source": "tests/test_gui_v0624_dialog_card.py",
+      "case": "DialogCardTests.test_a_dialog_fades_in_from_clear_once_painted_and_only_where_motion_is_allowed",
+      "observe": "Check normal, region, dark and delayed painting. Start at alpha 0–40, rise monotonically to opaque in 80–460 ms and clear layering. Either motion override starts opaque."
+    },
+    {
+      "source": "tests/test_gui_v0624_dialog_card.py",
+      "case": "DialogCardTests.test_a_dialog_slow_to_paint_still_fades_from_near_clear",
+      "observe": "Delay initial paint. First nonzero alpha is at most 65% and at least 50 ms of fade remains."
+    },
+    {
+      "source": "tests/test_gui_v0624_dialog_corner.py",
+      "case": "ScreenTests.test_the_companion_is_held_off_with_the_dialog_and_fades_in_with_it",
+      "observe": "Watch the edge and shadow from before reveal. Neither appears early. Edge alpha matches the dialog throughout, starts below 128 and rises to 255 without reversal."
+    },
+    {
+      "source": "tests/test_gui_v0624_dialog_corner.py",
+      "case": "ScreenTests.test_with_motion_reduced_the_companion_is_opaque_as_soon_as_the_dialog_is_seen",
+      "observe": "Reduce motion. The edge appears with the first visible dialog frame at alpha 255 and stays there."
+    },
+    {
+      "source": "tests/test_gui_v0626_window_fixes.py",
+      "case": "WindowTests.test_a_waiting_window_keeps_windows_size_arrows_and_waits_elsewhere",
+      "observe": "During a wait check horizontal, vertical and both diagonal sizing cursors on the borders. Client, caption and disabled hits show wait."
+    },
+    {
+      "source": "tests/test_gui_v0626_window_fixes.py",
+      "case": "WindowTests.test_a_wait_that_ended_gives_the_cursor_back_at_once",
+      "observe": "End the wait without moving the pointer. The default pointer returns immediately."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_the_session_is_windows_own_answer_read_where_windows_writes_it",
+      "observe": "Compare locked and disconnected sessions against the Windows session state. The button stops moving in either case."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_there_are_frames_for_each_ico_entry_the_big_icon_is_up_to_300_percent_and_for_no_other_size",
+      "observe": "Check the icon chosen at each display scale. At 175% use 48 pixels, at 225–300% use 64. From 350% keep the original large icon without animation."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_the_big_icon_is_windows_own_size_and_there_are_frames_for_it",
+      "observe": "Check both original handles and pixels before state arrives. Native size matches Windows and the large icon stays at rest."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_watching_breathes_and_sweeps_on_the_big_icon_and_the_small_icon_never_changes",
+      "observe": "Watch a full breath and sweep. At least 12 breath frames and 20 turn frames match tray pixels. Return to the original icon at rest. Small icon pixels never change."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_the_frame_timer_moves_it_by_itself",
+      "observe": "Leave the window idle. Observe at least five timer-driven changes without input."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_recovering_keeps_sweeping",
+      "observe": "During recovery check a continuing sweep with at least 12 frames at the tray turn interval."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_paused_and_stopped_are_grey_and_still_with_no_timer",
+      "observe": "Pause and stop. Both use the same static grey with no active timer."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_a_failure_sweeps_on_the_big_icon_twice_as_quickly_as_recovering",
+      "observe": "Compare failure and recovery. Failure sweeps twice as fast and still changes after 1.4 seconds."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_attention_breathes_slowly_for_as_long_as_it_lasts",
+      "observe": "Keep attention active beyond 1.4 seconds. Check repeated slow breathing with at least four distinct late frames."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_each_reason_holds_it_still_and_it_moves_again_when_the_reason_goes",
+      "observe": "Toggle reduced motion, Windows animation, high contrast, saver, lock and hiding separately. Each stops motion. Releasing each restores at least three distinct frames."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_with_motion_reduced_every_state_is_its_colour_at_rest",
+      "observe": "Reduce motion across every state. Check each resting colour, original icon for watching and recovering, and unchanged small pixels."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_hundreds_of_frames_hold_the_gdi_and_user_objects_level",
+      "observe": "Count GDI and USER objects early, midway and late over hundreds of frames. Each count stays within one of early. Early minus released is at most six."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_a_shutdown_called_off_leaves_the_button_following_the_window",
+      "observe": "Cancel a simulated end-session query with both reason flags. The window stays open, animates, pauses to grey and resumes recovery."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_closing_stops_the_timer_and_leaves_the_window_its_own_icons_and_nothing_of_the_mark_s",
+      "observe": "Close the window. Both original icons return, copies are released, the timer never restarts and both resource counts return to baseline or lower."
+    },
+    {
+      "source": "tests/test_gui_v065_taskbar.py",
+      "case": "TaskbarMarkTests.test_what_the_window_reads_tells_the_mark_the_tray_icon_s_state_for_that_watcher",
+      "observe": "Replay the watcher snapshots. Check the header light separately from the button and compare the large icon with the corresponding tray state. Layout probes have no button animation."
+    },
+    {
+      "source": "src/advanced/tests/test_advanced_editor_opens.py",
+      "case": "EditorOpensTests.test_print_the_opening_times",
+      "observe": "Add 60 distinct history conversations to the fullest lists. Alternate Timeline and editor four times, including the cold open. Record press to built, shown, first seen and opaque for both, fade state and pointer lead."
+    },
+    {
+      "source": "src/advanced/tests/test_advanced_editor_opens.py",
+      "case": "EditorOpensTests.test_it_is_on_the_screen_within_its_budget_of_the_press",
+      "observe": "Time the same four editor opens through first visible paint. All four times must be positive. The median of the two middle times must be at most 2200 ms."
+    },
+    {
+      "source": "src/advanced/tests/test_advanced_editor_opens.py",
+      "case": "EditorOpensTests.test_the_press_shows_at_once_that_it_was_taken",
+      "observe": "Wait cursor immediately on press over owner, caption and editor title until visible. With fading, no arrow while alpha is zero. Restore the pointer at the first nonzero frame in all three places."
+    },
+    {
+      "source": "tests/test_gui_raise_without_focus.py",
+      "case": "RaiseWithoutFocusTests.test_it_stands_above_the_window_it_was_under",
+      "observe": "Place another normal window over the dashboard. Deny activation, request a raise and verify the dashboard moves above it."
+    },
+    {
+      "source": "tests/test_gui_raise_without_focus.py",
+      "case": "RaiseWithoutFocusTests.test_the_foreground_stays_where_it_was_and_it_does_not_stay_topmost",
+      "observe": "Keep typing in the foreground window through the raise. Verify it retains focus and the raised window does not retain the topmost style."
+    }
+  ]
+}

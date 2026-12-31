@@ -1,0 +1,28 @@
+[package]
+name = "car-legacy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "car_legacy"
+path = "src/lib.rs"
+
+[[bin]]
+name = "python"
+path = "src/bin/python.rs"
+
+[[bin]]
+name = "pythonw"
+path = "src/bin/pythonw.rs"
+
+[dependencies]
+car-platform = { path = "../car-platform" }
+
+[build-dependencies]
+# The version resource is made from .codex-plugin/plugin.json (car-bin version_resource.rs, Integration 16).
+serde_json = { version = "1", default-features = false, features = ["std"] }

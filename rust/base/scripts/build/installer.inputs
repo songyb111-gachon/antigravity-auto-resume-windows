@@ -1,0 +1,4 @@
+@shared
+crate src/rust/crates/car-installer
+src/rust/crates/car-installer/setup.manifest
+src/rust/crates/car-installer/examples/installer_job.rs

@@ -1,0 +1,22 @@
+[package]
+name = "car-appjoin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "One adapter: the engine and the scheduler run any app that implements the boundary car_machine::app."
+
+[lints]
+workspace = true
+
+[dependencies]
+car-engine = { path = "../car-engine" }
+car-machine = { path = "../car-machine" }
+# `hands` alone: a program is started by car-platform's one starter, without a window.
+car-platform = { path = "../car-platform" }
+car-scheduler = { path = "../car-scheduler" }
+
+[dev-dependencies]
+# The tick tests keep their records in a real store file; its adapter is car-watcher's join/store.rs, read by path.
+car-policy = { path = "../car-policy" }
+car-store = { path = "../car-store" }

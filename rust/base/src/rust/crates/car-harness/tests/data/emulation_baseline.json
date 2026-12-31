@@ -1,0 +1,44 @@
+{
+  "status": "PROVISIONAL",
+  "base": "36b0f2c1398230768de160ca23455c4f43f6240c",
+  "note": "Lines of src/ per shipped crate (RUSTIFY-DESIGN 3.3). A count may fall; it may not grow past this file. Written only by `car-harness ratchet --write-baseline --base <commit>`.",
+  "tokens": ["TypeError", "Raised", "Py<", "unsafe"],
+  "workspaces": {
+    "standard": {
+      "car-bin": {"TypeError": 4, "Raised": 37, "Py<": 0, "unsafe": 0},
+      "car-brand": {"TypeError": 0, "Raised": 1, "Py<": 99, "unsafe": 2},
+      "car-codex": {"TypeError": 16, "Raised": 10, "Py<": 49, "unsafe": 0},
+      "car-config": {"TypeError": 0, "Raised": 0, "Py<": 4, "unsafe": 0},
+      "car-control": {"TypeError": 5, "Raised": 110, "Py<": 10, "unsafe": 0},
+      "car-engine": {"TypeError": 15, "Raised": 0, "Py<": 261, "unsafe": 0},
+      "car-host": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 53},
+      "car-installer": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 0},
+      "car-legacy": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 0},
+      "car-machine": {"TypeError": 12, "Raised": 4, "Py<": 43, "unsafe": 0},
+      "car-platform": {"TypeError": 0, "Raised": 3, "Py<": 4, "unsafe": 733},
+      "car-policy": {"TypeError": 18, "Raised": 15, "Py<": 85, "unsafe": 0},
+      "car-scheduler": {"TypeError": 1, "Raised": 0, "Py<": 35, "unsafe": 0},
+      "car-store": {"TypeError": 2, "Raised": 0, "Py<": 1, "unsafe": 12},
+      "car-surface": {"TypeError": 11, "Raised": 43, "Py<": 124, "unsafe": 0},
+      "car-tray": {"TypeError": 0, "Raised": 3, "Py<": 0, "unsafe": 0},
+      "car-ui": {"TypeError": 0, "Raised": 14, "Py<": 1, "unsafe": 0},
+      "car-watcher": {"TypeError": 9, "Raised": 94, "Py<": 100, "unsafe": 17},
+      "car-window": {"TypeError": 0, "Raised": 1, "Py<": 0, "unsafe": 0},
+      "car-words": {"TypeError": 5, "Raised": 0, "Py<": 7, "unsafe": 0}
+    },
+    "advanced": {
+      "car-adv": {"TypeError": 42, "Raised": 677, "Py<": 50, "unsafe": 0},
+      "car-adv-bin": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 0},
+      "car-adv-codex": {"TypeError": 10, "Raised": 107, "Py<": 14, "unsafe": 0},
+      "car-adv-control": {"TypeError": 8, "Raised": 22, "Py<": 0, "unsafe": 0},
+      "car-adv-courier": {"TypeError": 7, "Raised": 50, "Py<": 0, "unsafe": 1},
+      "car-adv-hook": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 0},
+      "car-adv-host": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 3},
+      "car-adv-machine": {"TypeError": 0, "Raised": 5, "Py<": 0, "unsafe": 0},
+      "car-adv-platform": {"TypeError": 0, "Raised": 15, "Py<": 0, "unsafe": 0},
+      "car-adv-policy": {"TypeError": 0, "Raised": 1, "Py<": 0, "unsafe": 0},
+      "car-adv-store": {"TypeError": 13, "Raised": 2, "Py<": 0, "unsafe": 0},
+      "car-adv-window": {"TypeError": 0, "Raised": 0, "Py<": 0, "unsafe": 0}
+    }
+  }
+}

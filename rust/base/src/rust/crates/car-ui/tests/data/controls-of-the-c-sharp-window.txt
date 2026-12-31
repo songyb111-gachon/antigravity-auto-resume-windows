@@ -1,0 +1,1098 @@
+soft-light-100	button-plain-s-rest	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb f5f7fa d9e2eb f8fafc fbfcfe*27 e2e9f0 e6ebf2 eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc eaeff4 e2e9f0 fbfcfe*52
+soft-light-100	button-plain-s-hot	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb f4f6f9 d9e1ea f4f6f9 f6f8fb*27 e1e7ee e4eaf1 eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc e8eef4 e1e7ee f6f8fb*52
+soft-light-100	button-plain-s-down	112	34	5	4	f6f8fb*13 eef3f8 d5dee8 d6dee7 d7dfe9 d8e0ea dae2ea dae1eb dbe3eb dde3ec dde4ed dee4ee dfe5ed*2 dee5ed dee5ee*8 dfe6ed dfe6ee e0e6ee*2 e1e6ee e1e6ef e1e7ee*2 d9e1ea e2e9f0 f6f8fb*13	f6f8fb*14 e2e9f0 d6dfe8 d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce2ec dce3ec dde4ed*43
+soft-light-100	button-plain-s-off	112	34	5	4	f6f8fb*13 f3f6f9 d9e1ea f4f6f9 f6f8fb*27 e1e7ee e8edf4 f6f8fb*13	f6f8fb*14 e8eef4 e1e7ee f6f8fb*52
+soft-light-100	button-primary-s-rest	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb b4c9e7 1357b8 1257b8*29 5989cb eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc 598acc 1257b8*53
+soft-light-100	button-primary-s-hot	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb b4cbeb 145dc5 135dc5*29 5a8dd4 eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc 5a8ed6 135dc5*53
+soft-light-100	button-primary-s-down	112	34	5	4	f6f8fb*13 b4c8e3 1754a9 4e7ab7 4877b7 4071b5 396cb2 3367b0 2e63ae 2960ad 275ead 255dad 235cac 225bac 215aab 205aac*6 215bac 225bac 255dac 2860ad 2d64af 3568b2 3f70b6 4b79b9 5984be 678ec3 1f5aab 5d87c3 f6f8fb*13	f6f8fb*14 5984c1 235dac 517cb9 4877b7 4172b4 3c6db4 376ab2 3367b1 3065af 2e63af 2b62ae 2a62ae 2961ae*2 2960ad*40
+soft-light-100	button-primary-s-off	112	34	5	4	f6f8fb*13 f3f6f9 d9e1ea f4f6f9 f6f8fb*27 e1e7ee e8edf4 f6f8fb*13	f6f8fb*14 e8eef4 e1e7ee f6f8fb*52
+soft-light-100	button-danger-s-rest	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb f5f7fa d9e2eb f8fafc fbfcfe*27 e2e9f0 e6ebf2 eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc eaeff4 e2e9f0 fbfcfe*52
+soft-light-100	button-danger-s-hot	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*3 f8f9fb f4f6f9 d9e1ea f4f6f9 f6f8fb*27 e1e7ee e4eaf1 eceff5 eef2f6 f1f3f7 f2f4f8 f3f5f9 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc f8fafc*2 f9fafc*2 f8fafc e8eef4 e1e7ee f6f8fb*52
+soft-light-100	button-danger-s-down	112	34	5	4	f6f8fb*13 eef3f8 d5dee8 d6dee7 d7dfe9 d8e0ea dae2ea dae1eb dbe3eb dde3ec dde4ed dee4ee dfe5ed*2 dee5ed dee5ee*8 dfe6ed dfe6ee e0e6ee*2 e1e6ee e1e6ef e1e7ee*2 d9e1ea e2e9f0 f6f8fb*13	f6f8fb*14 e2e9f0 d6dfe8 d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce2ec dce3ec dde4ed*43
+soft-light-100	button-danger-s-off	112	34	5	4	f6f8fb*13 f3f6f9 d9e1ea f4f6f9 f6f8fb*27 e1e7ee e8edf4 f6f8fb*13	f6f8fb*14 e8eef4 e1e7ee f6f8fb*52
+soft-light-100	switch-off-rest	95	28	20	14	f6f8fb*15 d3dce7 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef e1e7ef e2e8f0*5 e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 d3dce7 f6f8fb*15	f6f8fb*12 d4dde8 d9e0ea dae1eb 647486 536477*14 57687b e2e8f0*11 e3e9f0 e3e9f1 e4eaf1 e4eaf2 e5eaf1 e7ecf2 e8ecf2 e8edf3 e8ecf3 d3dce7
+soft-light-100	switch-off-hot	95	28	20	14	f6f8fb*15 d3dce7 e6ebf1 e9edf3 ebeff5 eff2f6 f1f4f8 f3f5f9 f4f7fa f5f7fa f6f8fb*6 f7f8fb f7f9fb f6f8fb f6f9fb f6f7fa f3f5f9 d3dce7 f6f8fb*15	f6f8fb*12 d6dee9 e3e9f0 e8ecf2 667687 536477*14 58697b f6f8fb*13 f7f8fb f6f9fb f6f8fb*2 f5f7fa f4f6f9 f3f5f9 d3dce7
+soft-light-100	switch-off-down	95	28	20	14	f6f8fb*15 d3dce7 e6ebf1 e9edf3 ebeff5 eff2f6 8592a0 536477*10 687787 eceef2 f6f9fb f6f7fa f3f5f9 d3dce7 f6f8fb*15	f6f8fb*12 d6dee9 e3e9f0 e8ecf2 667687 536477*18 58697b f6f8fb*9 f7f8fb f6f9fb f6f8fb*2 f5f7fa f4f6f9 f3f5f9 d3dce7
+soft-light-100	switch-off-off	95	28	20	14	f6f8fb*15 e4eaf1 ecf0f6*20 e4eaf1 f6f8fb*15	f6f8fb*12 e5ebf1 ebeff6 ecf0f6 aeb6c1 a4aeb9*14 a6b1bb ecf0f6*20 e4eaf1
+soft-light-100	switch-off-half	95	28	20	14	f6f8fb*15 4279c3 759cd1 769cd1 9dadc0 a9b2bb*15 7da2d5 7ca2d5 4279c3 f6f8fb*15	f6f8fb*12 4c7fc5 7099d0 769cd1 769dd2 779dd2 789ed3 789fd3 799fd3 79a0d3 799fd3 79a0d4 7aa0d4 a3b0bf a9b2bb*14 a8b1bc 7aa0d4*4 7ba1d4 7ba1d5 7ba1d4 7ca2d5 7da2d5*3 4279c3
+soft-light-100	switch-on-rest	95	28	20	14	f6f8fb*15 1257b8*22 f6f8fb*15	f6f8fb*12 1459b9 1257b8*20 e1eaf6 ffffff*14 f8fafd 1257b8*3
+soft-light-100	switch-on-hot	95	28	20	14	f6f8fb*15 135dc5*22 f6f8fb*15	f6f8fb*12 155ec6 135dc4 135dc5*19 e1ebf8 ffffff*14 f8fafd 135dc5*3
+soft-light-100	switch-on-down	95	28	20	14	f6f8fb*15 135dc5*4 4e86d4 ffffff*12 90b3e4 135dc5*4 f6f8fb*15	f6f8fb*12 155ec6 135dc4 135dc5*15 e1ebf8 ffffff*18 f8fafd 135dc5*3
+soft-light-100	switch-on-off	95	28	20	14	f6f8fb*15 84a8da*22 f6f8fb*15	f6f8fb*12 85a8db 84a8d9 84a8da*19 ecf2f8 fafcfd*14 f6f9fc 84a8da*3
+soft-light-100	check-off-rest	74	24	9	12	f6f8fb*15 536477 dae0ea dae2eb dde3ec dee5ee dfe6ed e1e6ef e2e7ef e3e8ef e2e8f0 e3e9f1 e3eaf1 e5eaf1 e6ebf2 e8ecf3 e8edf3 e8ecf2 536477 f6f8fb*15	f6f8fb*12 536477 dae0ea dae2eb dde3ec dee5ee dfe6ed e1e6ef e2e7ef e3e8ef e2e8f0 e3e9f1 e3eaf1 e5eaf1 e6ebf2 e8ecf3 e8edf3 e8ecf2 536477
+soft-light-100	check-off-hot	74	24	9	12	f6f8fb*15 536477 f1f3f8*3 f1f4f9 f2f4f8 f2f4f9*4 f2f5f9*2 f3f5f9*2 f3f5fa*2 f3f5f9 536477 f6f8fb*15	f6f8fb*12 536477 f1f3f8*3 f1f4f9 f2f4f8 f2f4f9*4 f2f5f9*2 f3f5f9*2 f3f5fa*2 f3f5f9 536477
+soft-light-100	check-off-down	74	24	9	12	f6f8fb*15 536477 bacce8*3 bacde9 bacde8 bacde9*4 bacee9*2 bbcee9*5 536477 f6f8fb*15	f6f8fb*12 536477 bacce8*3 bacde9 bacde8 bacde9*4 bacee9*2 bbcee9*5 536477
+soft-light-100	check-off-off	74	24	9	12	f6f8fb*15 d3dce7 f6f8fb*16 d3dce7 f6f8fb*15	f6f8fb*12 d3dce7 f6f8fb*16 d3dce7
+soft-light-100	check-off-half	74	24	9	12	f6f8fb*15 325e97 769cd1 769dd1 779dd2 789ed3 789fd2 799fd3 7a9fd3 7aa0d3 7aa0d4 93b2dc acc4e4 7ba1d4 7ca1d5 7da2d5*3 325e97 f6f8fb*15	f6f8fb*12 325e97 769cd1 769dd1 7ba0d3 eaf0f8 ffffff cddbee 7a9fd3 87a9d7 7aa0d4*2 7aa1d4 7ba1d4 7ca1d5 7da2d5*3 325e97
+soft-light-100	check-on-rest	74	24	9	12	f6f8fb*15 1257b8*8 89abdc ffffff*2 6b96d3 1257b8*6 f6f8fb*15	f6f8fb*12 1257b8*3 195cba dae5f4 ffffff a6c0e4 1257b8 89abdc ffffff*2 6b96d3 1257b8*6
+soft-light-100	check-on-hot	74	24	9	12	f6f8fb*15 1257b8 135bc3*7 89ade1 ffffff*2 6c99da 135bc3*5 1257b8 f6f8fb*15	f6f8fb*12 1257b8 135bc3*2 1a60c5 dae5f6 ffffff a6c1e8 135bc3 89ade1 ffffff*2 6c99da 135bc3*5 1257b8
+soft-light-100	check-on-down	74	24	9	12	f6f8fb*15 1257b8 1250a7*7 89a8d3 ffffff*2 6b92c8 1250a7*5 1257b8 f6f8fb*15	f6f8fb*12 1257b8 1250a7*2 1955aa dae4f1 ffffff a6bdde 1250a7 89a8d3 ffffff*2 6b92c8 1250a7*5 1257b8
+soft-light-100	check-on-off	74	24	9	12	f6f8fb*15 d3dce7 f6f8fb*7 a5aeb9 536477*2 b8c1ca f6f8fb*5 d3dce7 f6f8fb*15	f6f8fb*12 d3dce7 f6f8fb*2 f1f3f7 6d7b8b 536477 919ca8 f6f8fb a5aeb9 536477*2 b8c1ca f6f8fb*5 d3dce7
+soft-light-100	link-rest	86	21	-5	10	f6f8fb*45	
+soft-light-100	link-hot	86	21	-5	10	f6f8fb*29 1257b8 f6f8fb*15	
+soft-light-100	link-down	86	21	-5	10	f6f8fb*29 1250a7 f6f8fb*15	
+soft-light-100	choice-off-rest	300	56	8	20	f6f8fb*6 f7f9fb f7f9fc f7fafc f8f9fb f8f9fc f7f9fb e7ebf1 e6ecf3 fbfcfe*52 eff3f7 dde4ed e9edf3 ecf0f5 eef2f7 f1f4f7 f2f5f9 f4f6fa f5f7fa f5f8fb f6f8fb*4	f6f8fb*5 f7f8fb f7f9fb f7f9fc f8f9fb f7f9fc f7f9fb f6f7f9 d3dce7 fbfcfe*13 637384 ebedf1 fbfcfe*14 536477 fbfcfe*3
+soft-light-100	choice-off-hot	300	56	8	20	f6f8fb*6 f7f9fb f7f9fc f7fafc f8f9fb f8f9fc f7f9fb e5eaf1 e4eaf1 f6f8fb*52 ecf0f5 dde3ec e9edf3 ecf0f5 eef2f7 f1f4f7 f2f5f9 f4f6fa f5f7fa f5f8fb f6f8fb*4	f6f8fb*5 f7f8fb f7f9fb f7f9fc f8f9fb f7f9fc f7f9fb f6f7f9 d3dce7 f6f8fb*13 627284 e7eaee f6f8fb*14 536477 f6f8fb*3
+soft-light-100	choice-on-rest	300	56	8	20	f6f8fb*12 85a8d8 7198d1 d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*34 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 a9bfe0 4f82c9 f6f8fb*12	f6f8fb*12 1257b8 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef e1e7ef e2e8f0*5 2565be cfdaea e2e8f0*2 8dacd9 1257b8*7 7aa0d4 e2e8f0*3 1257b8 e2e8f0*3
+soft-light-100	choice-on-hot	300	56	8	20	f6f8fb*12 85a8d8 7198d1 d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*34 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 a9bfe0 4f82c9 f6f8fb*12	f6f8fb*12 1257b8 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef e1e7ef e2e8f0*5 2565be cfdaea e2e8f0*2 8dacd9 1257b8*7 7aa0d4 e2e8f0*3 1257b8 e2e8f0*3
+soft-light-100	number-rest	88	35	5	6	f6f8fb*13 ecf1f6 d6dee8 d6dee7 d7dfe9 d8e0ea dae2ea dae1eb dbe3eb dde3ec dde4ed dee4ee dfe5ed*2 dee5ed dee5ee*9 dfe6ed dfe6ee e0e6ee*2 e1e6ee e1e6ef e1e7ee*2 d9e2eb e2e7ef f6f8fb*13	f6f8fb*13 d8e0e9 d7dfe9 d8dfe9*2 dae2ea dbe2ec dce3ec dde4ed dee4ed dee5ee dfe6ee e0e6ee e0e6ef dfe6ef e0e6ef*29
+soft-light-100	step-Number	24	24	4	12	f6f8fb*14 f1f5fb ddeaf9 dce8f8*17 edf2f9 f6f8fb*14	
+soft-light-100	step-Done	18	18	11	9	f6f8fb*12 84a8d9 1257b8*5 89abdc ffffff*2 6b96d3 1257b8*7 618fd0 f6f8fb*12	
+soft-light-100	step-Now	18	18	11	9	f6f8fb*12 99b6e0 1257b8 618fd0 f6f8fb*2 e8edf7 2f6bc0 1257b8*4 195cba c4d5ec f6f8fb*2 a7c0e3 1257b8 4c7fc9 f6f8fb*12	
+soft-light-100	step-Todo	18	18	11	9	f6f8fb*12 e8ecf3 d3dce7 dfe6ef f6f8fb*12 eaeef3 d3dce7 dce3ec f6f8fb*12	
+soft-light-100	bar-0	200	10	100	5	f6f8fb*12 d3dce7 d9e0ea dbe2eb dde3ec dfe6ef e3e9ef e5eaf1 e6ebf2 e8ecf2 d3dce7 f6f8fb*12	f6f8fb*12 d6dee8 dae1ea dae2ea dde3ec dde4ec dfe5ee e0e7ee e1e7ef e2e8ee e2e8ef*2 e3e9ef*89
+soft-light-100	bar-1	200	10	100	5	f6f8fb*12 d3dce7 d9e0ea dbe2eb dde3ec dfe6ef e3e9ef e5eaf1 e6ebf2 e8ecf2 d3dce7 f6f8fb*12	f6f8fb*12 86a6d4 1257b8*9 7aa0d3 e3e9ef*89
+soft-light-100	bar-40	200	10	100	5	f6f8fb*12 d3dce7 d9e0ea dbe2eb dde3ec dfe6ef e3e9ef e5eaf1 e6ebf2 e8ecf2 d3dce7 f6f8fb*12	f6f8fb*12 86a6d4 1257b8*79 7aa0d3 e3e9ef*19
+soft-light-100	bar-100	200	10	100	5	f6f8fb*12 729acf 1257b8*9 f6f8fb*12	f6f8fb*12 86a6d4 1257b8*99
+soft-light-100	light-monitoring-0	16	16	8	8	f6f8fb*12 e7f3f8 b8e7f1 b2e5f0 2fc2db 06b6d4*9 b2e5f0 b8e7f1 e2f3f7 f6f8fb*12	f6f8fb*12 e5f4f8 b8e7f1 b2e5f0 1abbd8 06b6d4*4
+soft-light-100	light-monitoring-550	16	16	8	8	f6f8fb*13 d3eff6 c2eaf2 39c4dc 0eb8d5*9 c2eaf2 d3eff6 f6f8fb*13	f6f8fb*13 d3eff6 c2eaf2 22bdd9 0eb8d5*4
+soft-light-100	light-monitoring-1100	16	16	8	8	f6f8fb*14 eff6fa 58cce1 29c0da*8 2ac0da ecf5f9 f6f8fb*14	f6f8fb*14 eef6fa 41c6de 29c0da*4
+soft-light-100	light-monitoring-2200	16	16	8	8	f6f8fb*15 86d9e8 62cfe2*9 f6f8fb*15	f6f8fb*15 75d5e6 62cfe2*4
+soft-light-100	light-checking-0	16	16	8	8	f6f8fb*15 43c7de 06b6d4*9 f6f8fb*2 93ddeb f6f8fb*12	f6f8fb*15 24bed9 06b6d4*4
+soft-light-100	light-checking-550	16	16	8	8	f6f8fb*15 43c7de 06b6d4*9 f6f8fb*15	f6f8fb*12 72d4e5 f6f8fb*2 24bed9 06b6d4*4
+soft-light-100	light-checking-1100	16	16	8	8	f6f8fb*12 72d4e5 f2f7fb f6f8fb 43c7de 06b6d4*9 f6f8fb*15	f6f8fb*15 24bed9 06b6d4*4
+soft-light-100	light-checking-2200	16	16	8	8	f6f8fb*15 43c7de 06b6d4*9 f6f8fb*15	f6f8fb*12 72d4e5 f2f7fb f6f8fb 24bed9 06b6d4*4
+soft-light-100	light-attention-0	16	16	8	8	f6f8fb*12 f1eceb e5cebc e4c9b6 bf6e32 b45309*9 e4c9b6 e5cebc f0eae6 f6f8fb*12	f6f8fb*12 f1ece9 e5cebc e4c9b6 ba611d b45309*4
+soft-light-100	light-attention-550	16	16	8	8	f6f8fb*13 e9d7cc e6d1c1 c17338 b5570e*9 e6d1c1 e7d4c6 f6f8fb*13	f6f8fb*13 e9d7cc e6d1c1 bb6523 b5570e*4
+soft-light-100	light-attention-1100	16	16	8	8	f6f8fb*14 ede2db c7814d ba611e*8 ba621f ede2db f6f8fb*14	f6f8fb*14 ede2db c07135 ba611e*4
+soft-light-100	light-attention-2200	16	16	8	8	f6f8fb*15 d5a481 c98857*9 f6f8fb*15	f6f8fb*15 ce966b c98857*4
+soft-light-100	light-failed-0	16	16	8	8	f6f8fb*12 f1e9ec e5c1c0 e4bbba bf463e b42318*9 e4bbba e5c1c0 f0e6e7 f6f8fb*12	f6f8fb*12 f1e9ea e5c1c0 e4bbba ba352b b42318*4
+soft-light-100	light-failed-550	16	16	8	8	f6f8fb*15 d79490 cd726d*9 f6f8fb*15	f6f8fb*15 d2837e cd726d*4
+soft-light-100	light-failed-1100	16	16	8	8	f6f8fb*13 e8c9c8 e5c3c2 bf4a42 b4261c*9 e5c3c2 e7c8c8 f3f1f4 f6f8fb*12	f6f8fb*13 e8c9c8 e5c3c2 ba382f b4261c*4
+soft-light-100	light-failed-2200	16	16	8	8	f6f8fb*13 f2eef1 ead5d6 c55852 b83026*9 ebd4d5 f2eaec f6f8fb*13	f6f8fb*13 f2eef0 ead5d6 be443b b83026*4
+soft-light-100	light-paused-0	16	16	8	8	f6f8fb*15 7e8a9b 55657a*9 f6f8fb*15	f6f8fb*15 69778a 55657a*4
+soft-light-100	light-paused-550	16	16	8	8	f6f8fb*15 7e8a9b 55657a*9 f6f8fb*15	f6f8fb*15 69778a 55657a*4
+soft-light-100	light-paused-1100	16	16	8	8	f6f8fb*15 7e8a9b 55657a*9 f6f8fb*15	f6f8fb*15 69778a 55657a*4
+soft-light-100	light-paused-2200	16	16	8	8	f6f8fb*15 7e8a9b 55657a*9 f6f8fb*15	f6f8fb*15 69778a 55657a*4
+soft-light-100	light-idle-0	16	16	8	8	f6f8fb*15 adb8c9 94a3b8*9 f6f8fb*15	f6f8fb*15 a1aec0 94a3b8*4
+soft-light-100	light-idle-550	16	16	8	8	f6f8fb*15 adb8c9 94a3b8*9 f6f8fb*15	f6f8fb*15 a1aec0 94a3b8*4
+soft-light-100	light-idle-1100	16	16	8	8	f6f8fb*15 adb8c9 94a3b8*9 f6f8fb*15	f6f8fb*15 a1aec0 94a3b8*4
+soft-light-100	light-idle-2200	16	16	8	8	f6f8fb*15 adb8c9 94a3b8*9 f6f8fb*15	f6f8fb*15 a1aec0 94a3b8*4
+soft-light-100	sweep-300	40	40	20	20	f6f8fb*19 7ed7e7 06b6d4 e0f2f7 f6f8fb*2 e7f3f8 b8e7f1 b2e5f0 2fc2db 06b6d4*9 b2e5f0 b8e7f1 e2f3f7 f6f8fb*3 43c7de 06b6d4 f6f8fb*19	f6f8fb*19 59cde2 06b6d4 eef6fa f6f8fb*2 e5f4f8 b8e7f1 b2e5f0 1abbd8 06b6d4*4
+soft-light-100	sweep-900	40	40	20	20	f6f8fb*17 d0edf6 b4e9f3 d8f2f9 cdf0f6 e1f5fa edf7fb f6f8fb e7f3f8 b8e7f1 b2e5f0 2fc2db 06b6d4*9 b2e5f0 b8e7f1 e2f3f7 f6f8fb*3 e3f3f7 dcf1f6 e0f2f7 b3e6f0 f6f8fb*17	f6f8fb*17 ccecf5 c6ebf4 e6f3f8 dcf1f6 f5f8fb f6f8fb*2 e5f4f8 b8e7f1 b2e5f0 1abbd8 06b6d4*4
+soft-light-100	sweep-1200	40	40	20	20	f6f8fb*13 f1f7fa e7f3f8 f6f8fb e4f3f7 bfe9f2 f6f8fb*6 e7f3f8 b8e7f1 b2e5f0 2fc2db 06b6d4*9 b2e5f0 b8e7f1 e2f3f7 f6f8fb*6 ddf1f6 c6ebf4 f6f8fb ebf5f9*2 f6f8fb*13	f6f8fb*13 f0f6fa e8f4f8 f6f8fb d8f0f6 cbecf5 f6f8fb*6 e5f4f8 b8e7f1 b2e5f0 1abbd8 06b6d4*4
+soft-light-100	button-plain-s-ring	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc 6ea4ea 2f7de1 87b4ee f8f9fb f5f7fa d9e2eb f8fafc fbfcfe*27 e2e9f0 e6ebf2 eceff5 cadbf2 2f7de1 3681e2 e0eaf7 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc d2e2f7 2f7de1 3681e2 e6eef9 f8fafc eaeff4 e2e9f0 fbfcfe*52
+soft-light-100	button-primary-s-ring	112	34	5	4	f6f8fb*6 f7f8fb f7f9fb f8f9fc 6ea4ea 2f7de1 87b4ee f8f9fb b4c9e7 1357b8 1257b8*29 5989cb eceff5 cadbf2 2f7de1 3681e2 e0eaf7 f4f7fa f5f7fa f5f8fb f6f8fb*5	f6f8fb*6 f7f8fb f7f9fb f8f9fc d2e2f7 2f7de1 3681e2 e6eef9 f8fafc 598acc 1257b8*53
+soft-light-100	link-ring	86	21	-5	10	f6f8fb*11 c4d9f4 2f7de1 5b98e7 f6f8fb*15 1257b8 f6f8fb*2 93bbee 2f7de1 93bbee f6f8fb*10	
+soft-light-100	tab-off-rest	102	41	12	8	f6f8fb*65	f6f8fb*63
+soft-light-100	tab-off-hot	102	41	12	8	f6f8fb*16 e6ebf1 e6ecf3 fbfcfe*29 eff3f7 dfe5ee f6f8fb*16	f6f8fb*18 e9ecf3 e3eaf1 fbfcfe*43
+soft-light-100	tab-off-down	102	41	12	8	f6f8fb*16 e0e6ee dae2ec e2e8f0*29 dde4ed dae1eb f6f8fb*16	f6f8fb*18 e2e7f0 d9e2eb e2e8f0*43
+soft-light-100	tab-off-ring	102	41	12	8	f6f8fb*12 93bbee 2f7de1 93bbee f6f8fb*35 dde9f8 2f7de1 4288e4 f6f8fb*12	f6f8fb*13 caddf5 2f7de1 4288e4 eaf0f9 f6f8fb*46
+soft-light-100	tab-on-rest	102	41	12	8	f6f8fb*16 e7ecf3 dfe5ef d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*11 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 e4e8f0 e4eaf2 f6f8fb*16	f6f8fb*18 e8ecf4 dfe6ef d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*34
+soft-light-100	tab-on-hot	102	41	12	8	f6f8fb*16 e7ecf3 dfe5ef d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*11 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 e4e8f0 e4eaf2 f6f8fb*16	f6f8fb*18 e8ecf4 dfe6ef d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*34
+soft-light-100	tab-on-down	102	41	12	8	f6f8fb*16 e7ecf3 dfe5ef d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*11 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 e4e8f0 e4eaf2 f6f8fb*16	f6f8fb*18 e8ecf4 dfe6ef d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*34
+soft-light-100	tab-on-ring	102	41	12	8	f6f8fb*12 93bbee 2f7de1 93bbee f6f8fb e7ecf3 dfe5ef d8e0e9 d9e0ea dae1eb dbe3eb dde4ed dee5ed e0e6ee e0e6ef e1e7ef e1e8ef e2e7ef e1e7ef*11 e3e8ef e2e9f0 e3e9f0 e4e9f1 e4eaf1 e5eaf1*2 e4e8f0 e4eaf2 f6f8fb dde9f8 2f7de1 4288e4 f6f8fb*12	f6f8fb*13 caddf5 2f7de1 4288e4 eaf0f9 f6f8fb e8ecf4 dfe6ef d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*34
+soft-light-100	section-off-rest	230	40	8	8	f6f8fb*64	f6f8fb*127
+soft-light-100	section-off-hot	230	40	8	8	f6f8fb*18 e8edf3 e5ebf2 fbfcfe*24 f1f4f8 dde4ec f7f8fb f6f8fb*17	f6f8fb*18 e8edf3 e5ebf2 fbfcfe*107
+soft-light-100	section-off-down	230	40	8	8	f6f8fb*18 e0e7ee dae2eb e2e8f0*24 dee5ee d8e0ea f5f7fa f6f8fb*17	f6f8fb*18 e0e7ee dae2eb e2e8f0*107
+soft-light-100	section-off-ring	230	40	8	8	f6f8fb*13 d6e5f7 2f7de1 3b85e3 e3edf8 f6f8fb*31 74a8eb 2f7de1 8db7ee f6f8fb*13	f6f8fb*13 d1e0f6 2f7de1 4288e4 e3edf8 f6f8fb*110
+soft-light-100	section-on-rest	230	40	8	8	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*4 dee4ed*2 dee5ed dde5ed dde5ee dee5ee dee5ed dfe6ee dfe5ed e0e6ee dfe5ee e2e7ef e4e9f1 f5f7fa f6f8fb*17	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*98
+soft-light-100	section-on-hot	230	40	8	8	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*4 dee4ed*2 dee5ed dde5ed dde5ee dee5ee dee5ed dfe6ee dfe5ed e0e6ee dfe5ee e2e7ef e4e9f1 f5f7fa f6f8fb*17	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*98
+soft-light-100	section-on-down	230	40	8	8	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*4 dee4ed*2 dee5ed dde5ed dde5ee dee5ee dee5ed dfe6ee dfe5ed e0e6ee dfe5ee e2e7ef e4e9f1 f5f7fa f6f8fb*17	f6f8fb*18 e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*98
+soft-light-100	section-on-ring	230	40	8	8	f6f8fb*13 d6e5f7 2f7de1 3b85e3 e3edf8 f6f8fb e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*4 dee4ed*2 dee5ed dde5ed dde5ee dee5ee dee5ed dfe6ee dfe5ed e0e6ee dfe5ee e2e7ef e4e9f1 f5f7fa f6f8fb 74a8eb 2f7de1 8db7ee f6f8fb*13	f6f8fb*13 d1e0f6 2f7de1 4288e4 e3edf8 f6f8fb e7edf2 dfe6ee d7dee8 d7dfe9 d8dfe9 d9e1ea dae1eb dce2ec dce3eb dce3ec*2 dde4ed*98
+soft-light-100	pill	65	23	7	3	f6f8fb*6 f7f9fb f7f9fc f8fafc f8f9fb f8fafc f8fafb f5f7f9 d7dfe9 fafbfd fbfcfe*18 dfe5ee e7ecf2 ebeff5 eef1f6 f0f3f7 f2f4f8 f3f6f9 f4f7fa f5f7fa f6f8fb*5	f6f8fb*7 f7f9fb f7f9fc f8f9fc f9fafc f8fafc f9fafc*2 f8fafc eaeff4 dae2ec f2f5f9 fbfcfe*27
+soft-light-100	pill-advanced	65	23	7	3	f6f8fb*6 f7f9fb f7f9fc f8fafc f8f9fb f8fafc f8fafb f5f7f9 d7dfe9 fafbfd fbfcfe*18 dfe5ee e7ecf2 ebeff5 eef1f6 f0f3f7 f2f4f8 f3f6f9 f4f7fa f5f7fa f6f8fb*5	f6f8fb*7 f7f9fb f7f9fc f8f9fc f9fafc f8fafc f9fafc*2 f8fafc eaeff4 dae2ec f2f5f9 fbfcfe*27
+soft-light-100	icon-minimise-rest	34	26	17	13	f6f8fb*25 536477 f6f8fb*24	f6f8fb*24 7c8998 536477*4
+soft-light-100	icon-minimise-hot	34	26	17	13	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef e1e7ef e2e8f0*4 0f1b2d e2e8f0*4 e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 e2e8f0 f6f8fb*12	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e 0f1b2d*4
+soft-light-100	icon-minimise-down	34	26	17	13	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef e1e7ef e2e8f0*4 0f1b2d e2e8f0*4 e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 d3dce7 f6f8fb*12	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e 0f1b2d*4
+soft-light-100	icon-minimise-off	34	26	17	13	f6f8fb*25 b0b8c2 f6f8fb*24	f6f8fb*24 c1c7cf b0b8c2*4
+soft-light-100	icon-maximise-rest	34	26	17	13	f6f8fb*20 7c8998 cdd3da f6f8fb*7 536477 f6f8fb*20	f6f8fb*24 7c8998 cdd3da f6f8fb*3
+soft-light-100	icon-maximise-hot	34	26	17	13	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef 434e5e adb5bf e2e8f0*7 0f1b2d e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 e2e8f0 f6f8fb*12	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e adb5bf e2e8f0*3
+soft-light-100	icon-maximise-down	34	26	17	13	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef 434e5e adb5bf e2e8f0*7 0f1b2d e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 d3dce7 f6f8fb*12	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e adb5bf e2e8f0*3
+soft-light-100	icon-maximise-off	34	26	17	13	f6f8fb*20 c1c7cf e4e8ec f6f8fb*7 b0b8c2 f6f8fb*20	f6f8fb*24 c1c7cf e4e8ec f6f8fb*3
+soft-light-100	icon-restore-rest	34	26	17	13	f6f8fb*20 7c8998 cdd3da 536477 f6f8fb*6 536477 f6f8fb*20	f6f8fb*24 7c8998 cdd3da f6f8fb*3
+soft-light-100	icon-restore-hot	34	26	17	13	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef 434e5e adb5bf 0f1b2d e2e8f0*6 0f1b2d e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 e2e8f0 f6f8fb*12	f6f8fb*12 e2e8f0 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e adb5bf e2e8f0*3
+soft-light-100	icon-restore-down	34	26	17	13	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3eb dde4ed dee5ee e0e6ef e1e8ef 434e5e adb5bf 0f1b2d e2e8f0*6 0f1b2d e3e9f0 e4e9f1 e5eaf2 e5ebf1 e7ecf2 e8ecf3 e7ecf3 d3dce7 f6f8fb*12	f6f8fb*12 d3dce7 d9e0ea dae1eb dce3ec dde4ed dee5ee e0e6ef e1e7ef*2 e2e8f0*3 444e5e adb5bf e2e8f0*3
+soft-light-100	icon-restore-off	34	26	17	13	f6f8fb*20 c1c7cf e4e8ec b0b8c2 f6f8fb*6 b0b8c2 f6f8fb*20	f6f8fb*24 c1c7cf e4e8ec f6f8fb*3
+soft-light-100	icon-close-rest	34	26	17	13	f6f8fb*23 eceef2 798796 758291 d8dce2 f6f8fb*23	f6f8fb*27 eceef2 748292
+soft-light-100	icon-close-hot	34	26	17	13	f6f8fb*12 b42318*11 b93126 edcbc9 f0d2d0 c24c43 b42318*11 f6f8fb*12	f6f8fb*12 b42318*15 b93126 f0d2d0
+soft-light-100	icon-close-down	34	26	17	13	f6f8fb*12 9b221b*11 a13029 e7cbc9 ebd2d1 ae4c46 9b221b*11 f6f8fb*12	f6f8fb*12 9b221b*15 a13029 ebd2d1
+soft-light-100	icon-close-off	34	26	17	13	f6f8fb*23 f1f4f7 bec5cd b8bfc8 e9ecf0 f6f8fb*23	f6f8fb*27 f1f4f7 b8bfc8
+soft-light-100	meter-none	120	8	60	4	f6f8fb*12 d3dce7 dbe2eb dde4ec dfe6ee e2e9ef e4e9f0 d3dce7 f6f8fb*13	f6f8fb*12 d8e0ea dbe2ec dde2eb dde3ec dee5ed dfe6ee e1e6ef e2e7ee e2e8ef*5 e2e9ef*47
+soft-light-100	meter-0	120	8	60	4	f6f8fb*12 d3dce7 1257b8*5 d3dce7 f6f8fb*13	f6f8fb*12 d8e0ea 2867bf 1257b9 1257b8*57
+soft-light-100	meter-55	120	8	60	4	f6f8fb*12 d3dce7 dbe2eb dde4ec dfe6ee e2e9ef e4e9f0 d3dce7 f6f8fb*13	f6f8fb*12 d8e0ea 2867bf 1257b9 1257b8*50 195dba e2e9ef*6
+soft-light-100	meter-95	120	8	60	4	f6f8fb*12 9a4a06 dbe2eb dde4ec dfe6ee e2e9ef e4e9f0 9a4a06 f6f8fb*13	f6f8fb*12 ae7342 a05819 9a4a06*4 9d500e e2e7ee e2e8ef*5 e2e9ef*47
+soft-light-100	meter-100	120	8	60	4	f6f8fb*12 9a4a06 dbe2eb dde4ec dfe6ee e2e9ef e4e9f0 9a4a06 f6f8fb*13	f6f8fb*12 ae7342 cdbeb4 dde2eb dde3ec dee5ed dfe6ee e1e6ef e2e7ee e2e8ef*5 e2e9ef*47
+soft-light-100	chip	64	21	5	3	f6f8fb*13 ebf2f3 dbe8e5*17 e6eeed f6f8fb*13	f6f8fb*14 f4f7f8 dfeae7 dbe8e5*28
+soft-light-150	button-plain-s-rest	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc e3e9f1 ebeef4 fbfcfe*43 f6f8fb d9e1eb ebeff4 eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc eff2f6 dfe5ee fafbfd fbfcfe*78
+soft-light-150	button-plain-s-hot	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc e1e9f0 e8ecf3 f6f8fb*43 f1f5f9 d8e1ea eaeff4 eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc eef2f5 dde4ed f5f7fa f6f8fb*78
+soft-light-150	button-plain-s-down	168	51	8	6	f6f8fb*20 dce4ed d6dee9 d6dee8 d8dee9 d7e0ea d9e0ea d9e1ea dae1eb dbe2ec dbe3eb dce3ec dde4ed*2 dee4ed dfe5ed dee5ee dfe6ee*4 dfe5ee*4 e0e6ee*5 dfe5ee*4 e0e6ee*2 e0e7ee e0e7ef e0e6ef e0e7ee e0e7ef e1e7ee e2e7ef e1e7ef e1e8ef e2e8ef e0e6ef d6dfe9 f4f6f9 f6f8fb*19	f6f8fb*21 e9edf3 d6dfe9 d6dee8 d7dee8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae2eb dce2ec dce3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*60
+soft-light-150	button-plain-s-off	168	51	8	6	f6f8fb*20 e1e9f0 e8ecf3 f6f8fb*43 f1f5f9 d9e1ea f5f7fa f6f8fb*19	f6f8fb*21 edf1f5 dde4ed f5f7fa f6f8fb*78
+soft-light-150	button-primary-s-rest	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc 336ec2 1257b8*45 1559b9 d6e1ef eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc 89aada 1258b8 1257b8*79
+soft-light-150	button-primary-s-hot	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc 3373cd 135dc5*45 165fc6 d6e2ef eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc 89ade0 135dc6 135dc5*79
+soft-light-150	button-primary-s-down	168	51	8	6	f6f8fb*20 3369b3 3267b0 527db9 4c78b8 4474b6 3f70b4 3a6cb3 3669b2 3065b0 2e63ae 2960ae 285ead 255dac 225bab 215bab 205aab*2 1f59aa 1e59aa*2 1d58aa*4 1d58a9*4 1e58aa*3 1f59aa*2 215aac 225bac 245dad 2960ae 2c63b0 3367b1 396cb4 4172b6 4a78ba 537fbd 5d87c0 688ec4 537ebe 1553a8 e2e9f2 f6f8fb*19	f6f8fb*21 88a6d2 1a57aa 527eba 507bb9 4a78b7 4474b6 4070b4 3c6eb3 386bb2 3569b1 3367b1 3066b0 2e64af 2d63ae 2b62ae 2a62ae 2961ae 2960ad*2 2860ad*62
+soft-light-150	button-primary-s-off	168	51	8	6	f6f8fb*20 e1e9f0 e8ecf3 f6f8fb*43 f1f5f9 d9e1ea f5f7fa f6f8fb*19	f6f8fb*21 edf1f5 dde4ed f5f7fa f6f8fb*78
+soft-light-150	button-danger-s-rest	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc e3e9f1 ebeef4 fbfcfe*43 f6f8fb d9e1eb ebeff4 eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc eff2f6 dfe5ee fafbfd fbfcfe*78
+soft-light-150	button-danger-s-hot	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f8fafb f8fafc e1e9f0 e8ecf3 f6f8fb*43 f1f5f9 d8e1ea eaeff4 eceff5 edf1f6 eff3f7 f1f3f7 f2f5f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f9fafc*3 f8fafb f8fafc eef2f5 dde4ed f5f7fa f6f8fb*78
+soft-light-150	button-danger-s-down	168	51	8	6	f6f8fb*20 dce4ed d6dee9 d6dee8 d8dee9 d7e0ea d9e0ea d9e1ea dae1eb dbe2ec dbe3eb dce3ec dde4ed*2 dee4ed dfe5ed dee5ee dfe6ee*4 dfe5ee*4 e0e6ee*5 dfe5ee*4 e0e6ee*2 e0e7ee e0e7ef e0e6ef e0e7ee e0e7ef e1e7ee e2e7ef e1e7ef e1e8ef e2e8ef e0e6ef d6dfe9 f4f6f9 f6f8fb*19	f6f8fb*21 e9edf3 d6dfe9 d6dee8 d7dee8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae2eb dce2ec dce3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*60
+soft-light-150	button-danger-s-off	168	51	8	6	f6f8fb*20 e1e9f0 e8ecf3 f6f8fb*43 f1f5f9 d9e1ea f5f7fa f6f8fb*19	f6f8fb*21 edf1f5 dde4ed f5f7fa f6f8fb*78
+soft-light-150	switch-off-rest	144	42	30	21	f6f8fb*22 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*7 e3e9f0 e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 d3dce7 f6f8fb*23	f6f8fb*18 d6dee8 d8e1ea dae0ea dae1ea acb6c3 536477*23 9faab7 e2e8f0*17 e3e9f0 e3e9f1*2 e4eaf1 e5eaf1 e5ebf2 e6ebf1 e7ecf2 e8edf3 e8ecf2 e8edf3 e8ecf2 e7ecf2 d3dce7
+soft-light-150	switch-off-hot	144	42	30	21	f6f8fb*22 d3dce7 e6ebf0 e8ecf2 e9edf3 eceff5 edf1f6 eff3f6 f1f4f7 f3f5f8 f3f5f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*10 f7f9fb f6f9fb f6f8fb f7f8fb f6f8fb f5f7fa f5f7f9 f3f5f8 d3dce7 f6f8fb*23	f6f8fb*18 d8e0e9 e1e9f0 e6ebf2 e8ecf2 b7bdc8 536477*23 a9b2bd f6f8fb*20 f7f8fb f7f9fb f6f9fc f6f8fb f7f8fb f6f8fb f6f7fa f5f7f9 f3f5f8*2 d3dce7
+soft-light-150	switch-off-down	144	42	30	21	f6f8fb*22 d3dce7 e6ebf0 e8ecf2 e9edf3 eceff5 edf1f6 eff3f6 bbc2cb 536477*17 95a1ad f6f8fb f7f8fb f6f8fb f5f7fa f5f7f9 f3f5f8 d3dce7 f6f8fb*23	f6f8fb*18 d8e0e9 e1e9f0 e6ebf2 e8ecf2 b7bdc8 536477*29 a9b2bd f6f8fb*14 f7f8fb f7f9fb f6f9fc f6f8fb f7f8fb f6f8fb f6f7fa f5f7f9 f3f5f8*2 d3dce7
+soft-light-150	switch-off-off	144	42	30	21	f6f8fb*22 e4eaf1 ecf0f6*31 e4eaf1 f6f8fb*23	f6f8fb*18 e6ebf2 ebeff5 ecf0f6*2 d3d9e1 a4aeb9*23 cad1d9 ecf0f6*30 e4eaf1
+soft-light-150	switch-off-half	144	42	30	21	f6f8fb*22 4279c3 759cd1*2 769dd1 83a3cc a9b2bb*23 93a9c8 7da2d5*3 4279c3 f6f8fb*23	f6f8fb*18 5082c7 6f98d0 769cd1*2 769dd1 779dd2 779ed2 789ed2*2 799fd3*3 7a9fd3 799fd3 79a0d4 7aa0d4*3 a2afbf a9b2bb*22 a8b1bc 7aa0d4*7 7ba1d4*2 7ba1d5 7ca1d4 7ca2d5 7da2d5*4 7ca2d5 4279c3
+soft-light-150	switch-on-rest	144	42	30	21	f6f8fb*22 1257b8*33 f6f8fb*23	f6f8fb*18 1659b9 1257b8*30 6491d1 ffffff*23 82a6d9 1257b8*4
+soft-light-150	switch-on-hot	144	42	30	21	f6f8fb*22 135dc5*33 f6f8fb*23	f6f8fb*18 175fc5 135dc5*30 6495d9 ffffff*23 82a9e0 135dc5*4
+soft-light-150	switch-on-down	144	42	30	21	f6f8fb*22 135dc5*6 296cca e9f0fa ffffff*18 4e86d4 135dc5*6 f6f8fb*23	f6f8fb*18 175fc5 135dc5*24 6495d9 ffffff*29 82a9e0 135dc5*4
+soft-light-150	switch-on-off	144	42	30	21	f6f8fb*22 84a8da*33 f6f8fb*23	f6f8fb*18 86a9db 84a8da*30 acc5e6 fafcfd*23 bbcfea 84a8da*4
+soft-light-150	check-off-rest	112	36	14	18	f6f8fb*22 536477 d9e0ea d9e1ea dbe2eb dce2ec dde3ed dee5ed e0e6ed e0e6ee e1e6ef e1e7ef e2e8ef e2e7ef e2e8ef e2e9f0 e2e9f1 e4e9f1 e3eaf1 e4eaf1 e5eaf1 e6ebf1 e7ecf2 e7edf2 e8edf3*2 e9ecf3 536477 f6f8fb*23	f6f8fb*18 536477 d9e0ea d9e1ea dbe2eb dce2ec dde3ed dee5ed e0e6ed e0e6ee e1e6ef e1e7ef e2e8ef e2e7ef e2e8ef e2e9f0 e2e9f1 e4e9f1 e3eaf1 e4eaf1 e5eaf1 e6ebf1 e7ecf2 e7edf2 e8edf3*2 e9ecf3 536477
+soft-light-150	check-off-hot	112	36	14	18	f6f8fb*22 536477 f0f3f8*2 f1f3f8*3 f1f4f8 f2f4f8 f2f4f9*6 f2f5f9*2 f3f5f9 f2f5f9 f3f5f9*5 f3f5fa*2 f4f5fa 536477 f6f8fb*23	f6f8fb*18 536477 f0f3f8*2 f1f3f8*3 f1f4f8 f2f4f8 f2f4f9*6 f2f5f9*2 f3f5f9 f2f5f9 f3f5f9*5 f3f5fa*2 f4f5fa 536477
+soft-light-150	check-off-down	112	36	14	18	f6f8fb*22 536477 b9cce8*2 bacce8*3 bacde8*2 bacde9*6 bacee9*2 bbcee9 bacee9 bbcee9*7 bccee9 536477 f6f8fb*23	f6f8fb*18 536477 b9cce8*2 bacce8*3 bacde8*2 bacde9*6 bacee9*2 bbcee9 bacee9 bbcee9*7 bccee9 536477
+soft-light-150	check-off-off	112	36	14	18	f6f8fb*22 d3dce7 f6f8fb*25 d3dce7 f6f8fb*23	f6f8fb*18 d3dce7 f6f8fb*25 d3dce7
+soft-light-150	check-off-half	112	36	14	18	f6f8fb*22 325e97 759cd1*2 769dd1 779dd2*2 789ed2 799fd2 799fd3*3 7aa0d3 7a9fd3 7aa0d3 7aa0d4*2 a4bee1 7aa1d4 7ba1d4*2 7ca1d4 7ca2d5*2 7da2d5*3 325e97 f6f8fb*23	f6f8fb*18 325e97 759cd1*2 769dd1 779dd2 84a6d6 f7f9fc ffffff*2 f7f9fc 92b1db 7aa0d3 a4bde1 7aa0d3 7aa0d4*2 7ba0d4 7aa1d4 7ba1d4*2 7ca1d4 7ca2d5*2 7da2d5*3 325e97
+soft-light-150	check-on-rest	112	36	14	18	f6f8fb*22 1257b8*12 a6c0e4 ffffff*3 a6c0e4 1257b8*10 f6f8fb*23	f6f8fb*18 1257b8*5 2867bf f0f4fb ffffff*2 f0f4fb 3f77c5 1257b8 a6c0e4 ffffff*3 a6c0e4 1257b8*10
+soft-light-150	check-on-hot	112	36	14	18	f6f8fb*22 1257b8 135bc3*11 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8 f6f8fb*23	f6f8fb*18 1257b8 135bc3*4 296ac9 f0f5fb ffffff*2 f0f5fb 3f7ace 135bc3 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8
+soft-light-150	check-on-down	112	36	14	18	f6f8fb*22 1257b8 1250a7*11 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8 f6f8fb*23	f6f8fb*18 1257b8 1250a7*4 2860af f0f4f9 ffffff*2 f0f4f9 3f71b8 1250a7 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8
+soft-light-150	check-on-off	112	36	14	18	f6f8fb*22 d3dce7 f6f8fb*11 919ca8 536477*3 919ca8 f6f8fb*9 d3dce7 f6f8fb*23	f6f8fb*18 d3dce7 f6f8fb*4 e7eaee 5d6e80 536477*2 5d6e80 d8dce2 f6f8fb 919ca8 536477*3 919ca8 f6f8fb*9 d3dce7
+soft-light-150	link-rest	132	34	-8	17	f6f8fb*70	
+soft-light-150	link-hot	132	34	-8	17	f6f8fb*46 1257b8 f6f8fb*23	
+soft-light-150	link-down	132	34	-8	17	f6f8fb*46 1250a7 f6f8fb*23	
+soft-light-150	choice-off-rest	450	89	12	30	f6f8fb*9 f7f9fb*2 f8f9fc f8fafc f8f9fb f8fafb f8fafc f8fafb f7f9fb f0f3f8 dce3ec fbfcfe*85 e7ecf3 e2e7f0 e9ecf3 ebeef4 ecf1f5 eef1f6 f0f3f7 f2f5f8 f2f5f9 f3f6f9 f4f7fa f5f7fa*2 f6f8fb*7	f6f8fb*8 f7f8fb f7f9fb f7f9fc*2 f7f9fb f8f9fb f8f9fc f6f8fb f6f8fa f5f6fa d3dce7 fbfcfe*19 a2acb7 536477 7d8a99 fbfcfe*21 a2acb7 536477 7d8a99 fbfcfe*4
+soft-light-150	choice-off-hot	450	89	12	30	f6f8fb*9 f7f9fb*2 f8f9fc f8fafc f8f9fb f8fafb f8fafc f8fafb f7f9fb eff2f7 dbe2eb f6f8fb*85 e5eaf1 e1e6ef e9ecf3 ebeef4 ecf1f5 eef1f6 f0f3f7 f2f5f8 f2f5f9 f3f6f9 f4f7fa f5f7fa*2 f6f8fb*7	f6f8fb*8 f7f8fb f7f9fb f7f9fc*2 f7f9fb f8f9fb f8f9fc f6f8fb f6f8fa f5f6fa d3dce7 f6f8fb*19 a0aab5 536477 7c8998 f6f8fb*21 a0aab5 536477 7c8998 f6f8fb*4
+soft-light-150	choice-on-rest	450	89	12	30	f6f8fb*18 c0d1ea 3f76c4 d8dee8 d7e0e9 d8dfe9 d9e1eb dae2eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*58 e2e8ef e3e8f0 e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf2 e5eaf1*2 e5ebf0 e5eaf0 7aa0d4 7fa4d6 f6f8fb*18	f6f8fb*18 1257b8 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*6 749bd3 1257b8 477bc6 e2e8f0*4 8dacd9 1257b8*11 7aa0d4 e2e8f0*4 749bd3 1257b8 477bc6 e2e8f0*4
+soft-light-150	choice-on-hot	450	89	12	30	f6f8fb*18 c0d1ea 3f76c4 d8dee8 d7e0e9 d8dfe9 d9e1eb dae2eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*58 e2e8ef e3e8f0 e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf2 e5eaf1*2 e5ebf0 e5eaf0 7aa0d4 7fa4d6 f6f8fb*18	f6f8fb*18 1257b8 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*6 749bd3 1257b8 477bc6 e2e8f0*4 8dacd9 1257b8*11 7aa0d4 e2e8f0*4 749bd3 1257b8 477bc6 e2e8f0*4
+soft-light-150	number-rest	132	52	8	9	f6f8fb*20 dee5ee d6dee9 d6dee8 d8dee9 d7e0ea d9e0ea d9e1ea dae1eb dbe2ec*2 dce3ec dde4ed*2 dee4ed dfe5ed dee5ee dfe6ee*4 dfe5ee*4 e0e6ee*6 dfe5ee*4 e0e6ee*2 e0e7ee e0e7ef e0e6ef e0e7ee e0e7ef e1e7ee e2e7ef e1e7ef e1e8f0 e2e8ef dee4ee d7dfea f4f6f9 f6f8fb*19	f6f8fb*19 eceff4 d5dee9 d7dee8 d7dfe9 d7dfea d9e0ea d9e1ea dae1eb dbe2ec dce2ec dde4ed dde5ed dee4ed dee5ed dfe6ee dfe5ee e0e6ee e0e6ef dfe6ef e0e6ef*46
+soft-light-150	step-Number	36	36	6	18	f6f8fb*22 e7eff9 dce8f8*26 e1ecf9 f5f7fb f6f8fb*21	
+soft-light-150	step-Done	27	27	16	13	f6f8fb*18 769ed6 1257b8*9 a6c0e4 ffffff*3 a6c0e4 1257b8*11 3d76c5 f6f8fb*18	
+soft-light-150	step-Now	27	27	16	13	f6f8fb*18 84a8d9 1257b8*2 6f99d3 f6f8fb*4 99b6e0 1257b8*9 5285cb f6f8fb*4 afc5e6 1257b8*2 3d76c5 f6f8fb*18	
+soft-light-150	step-Todo	27	27	16	13	f6f8fb*18 e5eaf1 d3dce7*2 e1e8ef f6f8fb*19 ebeff4 d3dce7*2 d9e2eb f6f8fb*18	
+soft-light-150	bar-0	300	15	150	8	f6f8fb*18 d3dce7 d9e0ea dae1ea dbe2eb dde4ec dee5ed e0e5ee e1e8ef e3e8f0 e4eaf1 e6ebf2 e7ecf2 e7ecf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 d8e0ea*2 dae1eb dbe2eb dde3ec dde4ed dee5ed dfe5ed e0e7ee e0e7ef e1e8ee e1e7ef e2e8ef*2 e2e8f0 e3e8f0*135
+soft-light-150	bar-1	300	15	150	8	f6f8fb*18 d3dce7 d9e0ea dae1ea dbe2eb dde4ec dee5ed e0e5ee e1e8ef e3e8f0 e4eaf1 e6ebf2 e7ecf2 e7ecf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 8eadd7 1257b8*14 80a4d5 e3e8f0*134
+soft-light-150	bar-40	300	15	150	8	f6f8fb*18 d3dce7 d9e0ea dae1ea dbe2eb dde4ec dee5ed e0e5ee e1e8ef e3e8f0 e4eaf1 e6ebf2 e7ecf2 e7ecf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 8eadd7 1257b8*119 80a4d5 e3e8f0*29
+soft-light-150	bar-100	300	15	150	8	f6f8fb*18 729acf 1257b8*14 f6f8fb*18	f6f8fb*18 8eadd7 1257b8*149
+soft-light-150	light-monitoring-0	24	24	12	12	f6f8fb*18 e7f3f8 bee9f2 b6e7f1 b2e5ef 80d8e7 06b6d4*14 57cce1 b2e5ef b6e7f1 bee9f2 e2f3f7 f6f8fb*18	f6f8fb*18 e4f4f7 bee9f2 b6e7f1 b2e5ef 6bd2e4 06b6d4*7
+soft-light-150	light-monitoring-550	24	24	12	12	f6f8fb*19 e8f4f9 c7ebf3 c3e9f3 93ddeb 0eb8d5*14 67d1e4 c3e9f3 c6eaf3 e4f3f8 f6f8fb*19	f6f8fb*19 e6f3f9 c7ebf3 c3e9f3 7cd6e7 0eb8d5*7
+soft-light-150	light-monitoring-1100	24	24	12	12	f6f8fb*21 f1f7fa b5e6f0 2ac0da 29c0da*12 2ac0da 87d9e9 f0f7fa f6f8fb*21	f6f8fb*21 f1f7fa 9ee0ec 2ac0da 29c0da*6
+soft-light-150	light-monitoring-2200	24	24	12	12	f6f8fb*22 d0edf5 62cfe2*14 ace4ef f6f8fb*22	f6f8fb*22 bfe9f2 62cfe2*7
+soft-light-150	light-checking-0	24	24	12	12	f6f8fb*22 bae8f1 06b6d4*14 7ed7e7 f6f8fb*2 e9f4f9 72d4e5 f6f8fb*18	f6f8fb*22 9bdfed 06b6d4*7
+soft-light-150	light-checking-550	24	24	12	12	f6f8fb*22 bae8f1 06b6d4*14 7ed7e7 f6f8fb*22	f6f8fb*18 72d4e5 c4eaf3 f6f8fb*2 9bdfed 06b6d4*7
+soft-light-150	light-checking-1100	24	24	12	12	f6f8fb*18 72d4e5 b4e6f0 f6f8fb*2 bae8f1 06b6d4*14 7ed7e7 f6f8fb*22	f6f8fb*22 9bdfed 06b6d4*7
+soft-light-150	light-checking-2200	24	24	12	12	f6f8fb*22 bae8f1 06b6d4*14 7ed7e7 f6f8fb*22	f6f8fb*18 72d4e5 c4eaf3 f6f8fb*2 9bdfed 06b6d4*7
+soft-light-150	light-attention-0	24	24	12	12	f6f8fb*18 f2eceb e7d2c3 e4ccba e3c9b6 d6a683 b45309*14 ca8b5b e3c9b6 e4ccba e7d2c3 f1eae6 f6f8fb*18	f6f8fb*18 f2ebe8 e7d2c3 e4ccba e3c9b6 d0986e b45309*7
+soft-light-150	light-attention-550	24	24	12	12	f6f8fb*19 efe7e1 e8d4c6 e7d2c2 d9af90 b5570e*14 cd9265 e7d2c2 e8d4c6 ede3dc f6f8fb*19	f6f8fb*19 efe7e1 e8d4c6 e7d2c2 d3a07a b5570e*7
+soft-light-150	light-attention-1100	24	24	12	12	f6f8fb*20 f5f4f5 eee4dd e0c2aa ba611e*14 d4a17c eee3dc f4f2f2 f6f8fb*20	f6f8fb*20 f5f4f5 eee4dd d9b193 ba611e*7
+soft-light-150	light-attention-2200	24	24	12	12	f6f8fb*22 ebdcd3 c98857*14 e0c0a9 f6f8fb*22	f6f8fb*22 e4cebd c98857*7
+soft-light-150	light-failed-0	24	24	12	12	f6f8fb*18 f2e9ec e7c7c7 e4bfbe e3bbba d68e8b b42318*14 ca6b64 e3bbba e4bfbe e7c7c7 f1e6e7 f6f8fb*18	f6f8fb*18 f2e8e9 e7c7c7 e4bfbe e3bbba d07c77 b42318*7
+soft-light-150	light-failed-550	24	24	12	12	f6f8fb*22 ebd7d8 cd726d*14 e2b5b4 f6f8fb*22	f6f8fb*22 e6c6c6 cd726d*7
+soft-light-150	light-failed-1100	24	24	12	12	f6f8fb*19 eddcdd e7c7c7 e5c4c3 d89794 b4261c*14 cc716c e5c4c3 e7c7c7 ebd6d7 f6f8fb*19	f6f8fb*19 eddcdd e7c7c7 e5c4c3 d28480 b4261c*7
+soft-light-150	light-failed-2200	24	24	12	12	f6f8fb*20 f1e7e8 ead5d6 dfa9a8 b83026*14 d1817c ead5d6 efe2e3 f6f8fb*20	f6f8fb*20 f1e7e8 ead5d6 d89692 b83026*7
+soft-light-150	light-paused-0	24	24	12	12	f6f8fb*22 cdd3db 55657a*14 a6afba f6f8fb*22	f6f8fb*22 b9c1cb 55657a*7
+soft-light-150	light-paused-550	24	24	12	12	f6f8fb*22 cdd3db 55657a*14 a6afba f6f8fb*22	f6f8fb*22 b9c1cb 55657a*7
+soft-light-150	light-paused-1100	24	24	12	12	f6f8fb*22 cdd3db 55657a*14 a6afba f6f8fb*22	f6f8fb*22 b9c1cb 55657a*7
+soft-light-150	light-paused-2200	24	24	12	12	f6f8fb*22 cdd3db 55657a*14 a6afba f6f8fb*22	f6f8fb*22 b9c1cb 55657a*7
+soft-light-150	light-idle-0	24	24	12	12	f6f8fb*22 dde3ea 94a3b8*14 c5ced9 f6f8fb*22	f6f8fb*22 d1d8e2 94a3b8*7
+soft-light-150	light-idle-550	24	24	12	12	f6f8fb*22 dde3ea 94a3b8*14 c5ced9 f6f8fb*22	f6f8fb*22 d1d8e2 94a3b8*7
+soft-light-150	light-idle-1100	24	24	12	12	f6f8fb*22 dde3ea 94a3b8*14 c5ced9 f6f8fb*22	f6f8fb*22 d1d8e2 94a3b8*7
+soft-light-150	light-idle-2200	24	24	12	12	f6f8fb*22 dde3ea 94a3b8*14 c5ced9 f6f8fb*22	f6f8fb*22 d1d8e2 94a3b8*7
+soft-light-150	sweep-300	60	60	30	30	f6f8fb*29 06b6d4*2 7ed7e7 f6f8fb*4 e7f3f8 bee9f2 b6e7f1 b2e5ef 80d8e7 06b6d4*14 57cce1 b2e5ef b6e7f1 bee9f2 e2f3f7 f6f8fb*4 bae8f1 06b6d4*2 94ddeb f6f8fb*28	f6f8fb*28 e0f2f7 06b6d4*2 7ed7e7 f6f8fb*4 e4f4f7 bee9f2 b6e7f1 b2e5ef 6bd2e4 06b6d4*7
+soft-light-150	sweep-900	60	60	30	30	f6f8fb*26 b0e6f0 93e0ee e4f6fa cdf0f6*2 d8f2f9 e4f6fa e9f7fa f6f8fb*2 e7f3f8 bee9f2 b6e7f1 b2e5ef 80d8e7 06b6d4*14 57cce1 b2e5ef b6e7f1 bee9f2 e2f3f7 f6f8fb*4 eff6fa dcf1f6*2 ebf5f9 c9ecf4 9be0ed e5f3f8 f6f8fb*25	f6f8fb*26 aae3ef a7e2ee f3f7fa dcf1f6*2 e9f4f9 f6f8fb*4 e4f4f7 bee9f2 b6e7f1 b2e5ef 6bd2e4 06b6d4*7
+soft-light-150	sweep-1200	60	60	30	30	f6f8fb*20 ebf5f9 e2f3f7 f1f7fa f6f8fb*2 bfe9f2 e4f3f7 f6f8fb*9 e7f3f8 bee9f2 b6e7f1 b2e5ef 80d8e7 06b6d4*14 57cce1 b2e5ef b6e7f1 bee9f2 e2f3f7 f6f8fb*10 bbe9f2 e8f4f8 f6f8fb*2 e7f3f8 e4f4f7 f6f8fb*20	f6f8fb*20 eaf5f9 e2f3f7 f3f7fa f6f8fb*2 b4e6f0 eff6fa f6f8fb*9 e4f4f7 bee9f2 b6e7f1 b2e5ef 6bd2e4 06b6d4*7
+soft-light-150	button-plain-s-ring	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc c6daf5 2f7de1*2 3681e2 e6eef9 f8fafb f8fafc e3e9f1 ebeef4 fbfcfe*43 f6f8fb d9e1eb ebeff4 eceff5 edf1f6 6ba2e8 2f7de1*2 78aaeb f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc b9d3f3 2f7de1*2 3681e2 e6eef9 f8fafb f8fafc eff2f6 dfe5ee fafbfd fbfcfe*78
+soft-light-150	button-primary-s-ring	168	51	8	6	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc c6daf5 2f7de1*2 3681e2 e6eef9 f8fafb f8fafc 336ec2 1257b8*45 1559b9 d6e1ef eceff5 edf1f6 6ba2e8 2f7de1*2 78aaeb f3f6f9 f4f6fa f5f7fa*2 f5f8fb f6f8fb*8	f6f8fb*10 f7f9fb*2 f7f9fc f8f9fc b9d3f3 2f7de1*2 3681e2 e6eef9 f8fafb f8fafc 89aada 1258b8 1257b8*79
+soft-light-150	link-ring	132	34	-8	17	f6f8fb*17 7aabeb 2f7de1*2 abcaf1 f6f8fb*25 1257b8 f6f8fb*3 2f7de1*3 f6f8fb*17	
+soft-light-150	tab-off-rest	155	59	18	12	f6f8fb*95	f6f8fb*96
+soft-light-150	tab-off-hot	155	59	18	12	f6f8fb*24 edf1f5 dfe5ee fbfcfe*43 e9edf3 e4eaf1 f6f8fb*24	f6f8fb*27 f0f2f7 dde4ed fafbfd fbfcfe*66
+soft-light-150	tab-off-down	155	59	18	12	f6f8fb*24 e8ecf3 d8e0ea e2e8f0*43 dbe2ec dee5ee f6f8fb*24	f6f8fb*27 eaeef5 d7dfe9 e2e8ef e2e8f0*66
+soft-light-150	tab-off-ring	155	59	18	12	f6f8fb*18 abcaf1 2f7de1*2 6da4ea f6f8fb*51 b8d1f2 2f7de1*2 619ce8 f6f8fb*18	f6f8fb*20 b8d1f2 2f7de1*2 3681e2 d6e5f7 f6f8fb*71
+soft-light-150	tab-on-rest	155	59	18	12	f6f8fb*24 edeff6 e1e7f0 d8dfe8 d8e0e9 d8dfe9 d9e1ea dae1eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*16 e2e7ef e3e8ef e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf1 e5eaf1*2 e5ebf0 e5eaf0 e3e9f0 e6ecf3 f6f8fb*24	f6f8fb*27 edf1f7 e1e7f0 d6dee9 d7dfe8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*48
+soft-light-150	tab-on-hot	155	59	18	12	f6f8fb*24 edeff6 e1e7f0 d8dfe8 d8e0e9 d8dfe9 d9e1ea dae1eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*16 e2e7ef e3e8ef e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf1 e5eaf1*2 e5ebf0 e5eaf0 e3e9f0 e6ecf3 f6f8fb*24	f6f8fb*27 edf1f7 e1e7f0 d6dee9 d7dfe8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*48
+soft-light-150	tab-on-down	155	59	18	12	f6f8fb*24 edeff6 e1e7f0 d8dfe8 d8e0e9 d8dfe9 d9e1ea dae1eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*16 e2e7ef e3e8ef e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf1 e5eaf1*2 e5ebf0 e5eaf0 e3e9f0 e6ecf3 f6f8fb*24	f6f8fb*27 edf1f7 e1e7f0 d6dee9 d7dfe8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*48
+soft-light-150	tab-on-ring	155	59	18	12	f6f8fb*18 abcaf1 2f7de1*2 6da4ea f6f8fb*2 edeff6 e1e7f0 d8dfe8 d8e0e9 d8dfe9 d9e1ea dae1eb dbe3eb dce3ec dde5ed dfe5ed dfe6ee e0e6ef*2 e0e7ef e1e7ef e1e8ef e2e7ef e1e7ef*16 e2e7ef e3e8ef e2e9f0 e3e9f0 e3e9ef e4e9f1 e4eaf1 e5eaf1*2 e5ebf0 e5eaf0 e3e9f0 e6ecf3 f6f8fb*2 b8d1f2 2f7de1*2 619ce8 f6f8fb*18	f6f8fb*20 b8d1f2 2f7de1*2 3681e2 d6e5f7 f6f8fb*2 edf1f7 e1e7f0 d6dee9 d7dfe8 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*48
+soft-light-150	section-off-rest	345	60	12	12	f6f8fb*96	f6f8fb*191
+soft-light-150	section-off-hot	345	60	12	12	f6f8fb*27 f1f4f8 dce3ec f8fafc fbfcfe*37 e3eaf1 e9eef4 f6f8fb*27	f6f8fb*27 f1f4f8 dce3ec f8fafc fbfcfe*161
+soft-light-150	section-off-down	345	60	12	12	f6f8fb*27 ebeff4 d7dfe9 e1e7ef e2e8f0*37 d9e2eb e1e7ef f6f8fb*27	f6f8fb*27 ebeff4 d7dfe9 e1e7ef e2e8f0*161
+soft-light-150	section-off-ring	345	60	12	12	f6f8fb*20 caddf5 2f7de1*2 3b85e3 dde9f8 f6f8fb*47 619ce8 2f7de1*2 80afec f6f8fb*20	f6f8fb*20 c4d9f4 2f7de1*2 3b85e3 dde9f8 f6f8fb*166
+soft-light-150	section-on-rest	345	60	12	12	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*4 dee5ed*4 dee5ee*3 dee6ee dee5ed dfe6ee dfe5ee dfe6ee e0e6ee dfe6ee dfe6ed e2e9f0 e7ecf3 f6f8fb*27	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*143
+soft-light-150	section-on-hot	345	60	12	12	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*4 dee5ed*4 dee5ee*3 dee6ee dee5ed dfe6ee dfe5ee dfe6ee e0e6ee dfe6ee dfe6ed e2e9f0 e7ecf3 f6f8fb*27	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*143
+soft-light-150	section-on-down	345	60	12	12	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*4 dee5ed*4 dee5ee*3 dee6ee dee5ed dfe6ee dfe5ee dfe6ee e0e6ee dfe6ee dfe6ed e2e9f0 e7ecf3 f6f8fb*27	f6f8fb*27 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*143
+soft-light-150	section-on-ring	345	60	12	12	f6f8fb*20 caddf5 2f7de1*2 3b85e3 dde9f8 f6f8fb*2 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*4 dee5ed*4 dee5ee*3 dee6ee dee5ed dfe6ee dfe5ee dfe6ee e0e6ee dfe6ee dfe6ed e2e9f0 e7ecf3 f6f8fb*3 619ce8 2f7de1*2 80afec f6f8fb*20	f6f8fb*20 c4d9f4 2f7de1*2 3b85e3 dde9f8 f6f8fb*2 edf1f6 e2e7f0 d7dfe8*2 d8dfe9 d7e0ea d9e0ea d9e1e9 dae1ea dae1eb dce2ec dbe3eb dbe2ec dce3ec*2 dde4ed*6 dde5ed*143
+soft-light-150	pill	101	37	10	4	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*2 f9fafc f8fafc f9fafc f9f9fb f7f9fb d8e0ea f6f8fb fbfcfe*30 dae2ec e8ecf3 ebeef4 ecf0f6 eef2f6 f0f3f6 f1f4f7 f2f4f8 f3f5f9 f4f6fa f4f7fa f5f7fa f5f8fb f6f8fb*8	f6f8fb*11 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f9fbfc f9fafc*2 f8fafc f0f3f8 dae2ec f2f5f9 fbfcfe*42
+soft-light-150	pill-advanced	101	37	10	4	f6f8fb*9 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*2 f9fafc f8fafc f9fafc f9f9fb f7f9fb d8e0ea f6f8fb fbfcfe*30 dae2ec e8ecf3 ebeef4 ecf0f6 eef2f6 f0f3f6 f1f4f7 f2f4f8 f3f5f9 f4f6fa f4f7fa f5f7fa f5f8fb f6f8fb*8	f6f8fb*11 f7f8fb f7f9fb f7f9fc f8f9fc f8fafc*3 f9fafc*2 f9fbfc f9fafc*2 f8fafc f0f3f8 dae2ec f2f5f9 fbfcfe*42
+soft-light-150	icon-minimise-rest	51	39	26	20	f6f8fb*37 a5aeb9 536477 cdd3da f6f8fb*35	f6f8fb*35 f1f3f7 58697b 536477*7
+soft-light-150	icon-minimise-hot	51	39	26	20	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*5 79828f 0f1b2d adb5bf e2e8f0*5 e3e9f0 e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 e2e8f0 f6f8fb*18	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*3 dbe2e9 162134 0f1b2d*7
+soft-light-150	icon-minimise-down	51	39	26	20	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*5 79828f 0f1b2d adb5bf e2e8f0*5 e3e9f0 e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*3 dbe2e9 162134 0f1b2d*7
+soft-light-150	icon-minimise-off	51	39	26	20	f6f8fb*37 d3d9df b0b8c2 e4e8ec f6f8fb*35	f6f8fb*35 f4f6fa b2bac3 b0b8c2*7
+soft-light-150	icon-maximise-rest	51	39	26	20	f6f8fb*30 7c8998 536477 f6f8fb*11 7c8998 536477 cdd3da f6f8fb*29	f6f8fb*36 687787 536477 f6f8fb*6
+soft-light-150	icon-maximise-hot	51	39	26	20	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef 434e5e 0f1b2d e2e8f0*11 444e5e 0f1b2d aeb6bf e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 e2e8f0 f6f8fb*18	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*4 293545 0f1b2d e2e8f0*6
+soft-light-150	icon-maximise-down	51	39	26	20	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef 434e5e 0f1b2d e2e8f0*11 444e5e 0f1b2d aeb6bf e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*4 293545 0f1b2d e2e8f0*6
+soft-light-150	icon-maximise-off	51	39	26	20	f6f8fb*30 c1c7cf b0b8c2 f6f8fb*11 c1c7cf b0b8c2 e4e8ec f6f8fb*29	f6f8fb*36 b9c1ca b0b8c2 f6f8fb*6
+soft-light-150	icon-restore-rest	51	39	26	20	f6f8fb*30 7c8998 536477 cdd3da 536477 7c8998 f6f8fb*8 778494 536477 d8dce2 f6f8fb*29	f6f8fb*36 687787 536477 eceef2 f6f8fb*5
+soft-light-150	icon-restore-hot	51	39	26	20	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef 434e5e 0f1b2d adb5bf 0f1b2d 444e5e e2e8f0*8 3e4858 0f1b2d bbc2cb e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 e2e8f0 f6f8fb*18	f6f8fb*18 e2e8f0 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*4 293545 0f1b2d d5dbe4 e2e8f0*5
+soft-light-150	icon-restore-down	51	39	26	20	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef 434e5e 0f1b2d adb5bf 0f1b2d 444e5e e2e8f0*8 3e4858 0f1b2d bbc2cb e3e9f1 e4e9f1 e4eaf1 e4ebf2 e5eaf1 e6ebf2 e8ebf2 e8ecf2 e8edf3 e8ecf2 d3dce7 f6f8fb*18	f6f8fb*18 d3dce7 d9e0ea d9e1ea dbe2eb dce3ec dde4ec dde5ed dee5ed e0e6ee e0e6ef e1e7ef e2e7ef e1e7ef e1e8f0 e2e8f0*4 293545 0f1b2d d5dbe4 e2e8f0*5
+soft-light-150	icon-restore-off	51	39	26	20	f6f8fb*30 c1c7cf b0b8c2 e4e8ec b0b8c2 c1c7cf f6f8fb*8 bfc6ce b0b8c2 e9ecf0 f6f8fb*29	f6f8fb*36 b9c1ca b0b8c2 f1f4f7 f6f8fb*5
+soft-light-150	icon-close-rest	51	39	26	20	f6f8fb*34 f1f3f7 818e9d 536477 596a7c 536477 687787 e1e6eb f6f8fb*34	f6f8fb*40 f1f3f7 818e9d 536477 566779
+soft-light-150	icon-close-hot	51	39	26	20	f6f8fb*18 b42318*16 b62a1f eac1be ffffff fcf7f7 ffffff f6e3e2 bd3f35 b42318*16 f6f8fb*18	f6f8fb*18 b42318*22 b62a1f eac1be ffffff fefbfb
+soft-light-150	icon-close-down	51	39	26	20	f6f8fb*18 9b221b*16 9e2922 e3c1bf ffffff fbf7f7 ffffff f2e3e2 a83e38 9b221b*16 f6f8fb*18	f6f8fb*18 9b221b*22 9e2922 e3c1bf ffffff fdfbfb
+soft-light-150	icon-close-off	51	39	26	20	f6f8fb*34 f4f6fa c4cad2 afb7c1 9aa4b0 abb3bd b9c1ca edeff3 f6f8fb*34	f6f8fb*40 f4f6fa c4cad2 abb3bd 939eab
+soft-light-150	meter-none	180	12	90	6	f6f8fb*18 d3dce7 dae1ea dbe3eb dde4ec dee5ed e1e7ee e2e8f0 e4e9f0 e4eaf1 e5ebf1 d3dce7 f6f8fb*19	f6f8fb*18 d8e0e9 dae0ea dbe2ea dbe2eb dde3ec dde4ed dee5ec dee5ed dfe6ee e0e7ee e1e7ef e1e8ef e1e8f0 e2e7f0 e2e8f0*76
+soft-light-150	meter-0	180	12	90	6	f6f8fb*18 d3dce7 1257b8*9 d3dce7 f6f8fb*19	f6f8fb*18 d8e0e9 1d5fbb 1257b8*88
+soft-light-150	meter-55	180	12	90	6	f6f8fb*18 d3dce7 dae1ea dbe3eb dde4ec dee5ed e1e7ee e2e8f0 e4e9f0 e4eaf1 e5ebf1 d3dce7 f6f8fb*19	f6f8fb*18 d8e0e9 1d5fbb 1257b8*78 1659b9 e2e8f0*9
+soft-light-150	meter-95	180	12	90	6	f6f8fb*18 9a4a06 dae1ea dbe3eb dde4ec dee5ed e1e7ee e2e8f0 e4e9f0 e4eaf1 e5ebf1 9a4a06 f6f8fb*19	f6f8fb*18 ab6e3a 9d5110 9a4a06*7 9b4d09 e1e7ef e1e8ef e1e8f0 e2e7f0 e2e8f0*76
+soft-light-150	meter-100	180	12	90	6	f6f8fb*18 9a4a06 dae1ea dbe3eb dde4ec dee5ed e1e7ee e2e8f0 e4e9f0 e4eaf1 e5ebf1 9a4a06 f6f8fb*19	f6f8fb*18 ab6e3a cec0b8 dbe2ea dbe2eb dde3ec dde4ed dee5ec dee5ed dfe6ee e0e7ee e1e7ef e1e8ef e1e8f0 e2e7f0 e2e8f0*76
+soft-light-150	chip	98	34	8	4	f6f8fb*20 e9f0f0 dbe8e5*28 e2eceb f6f8fb*20	f6f8fb*23 eff4f5 dceae7 dbe8e5*42
+soft-light-200	button-plain-s-rest	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc e9edf3 d3dce7 d7dfe9 f7f9fc fbfcfe*55 e2e9f0 d3dce7 dbe3eb ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc f2f6f9 d7dfe9 d3dce7 e1e7f0 fbfcfe*104
+soft-light-200	button-plain-s-hot	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc e8ecf3 d3dce7 d6dee9 f3f6f9 f6f8fb*55 e1e7ee d3dce7 dae2eb ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc f1f6f9 d6dee9 d3dce7 dfe6ef f6f8fb*104
+soft-light-200	button-plain-s-down	224	68	10	8	f6f8fb*27 e2e7ef d3dce7 d4dde7 d6dee8*2 d7dfe9*2 d7e0ea d8e0ea d9e1e9 dae2ea dae1eb*2 dbe2ec dce3eb dce2ec dce3ec dde4ed*4 dee4ee dee4ed*3 dfe5ed*17 e0e5ed e0e6ed*2 dfe5ee*2 e0e5ee e0e6ee dfe6ed e0e5ee e0e6ef e0e7ef e0e7ee e1e6ef e1e7ee e1e7ef e1e6ee e1e6ef d9e1ea d3dce7 d8e0e9 f6f8fb*27	f6f8fb*28 eef2f8 d4dde8 d3dce7 d5dee9 d6dee8*2 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce3eb*3 dce2ec dde2ec dde3ec*5 dee3ec*81
+soft-light-200	button-plain-s-off	224	68	10	8	f6f8fb*27 e8ecf3 d3dce7 d6dee9 f3f6f9 f6f8fb*55 e1e7ee d3dce7 dbe2eb f6f8fb*27	f6f8fb*28 f0f5f9 d6dee9 d3dce7 dfe6ef f6f8fb*104
+soft-light-200	button-primary-s-rest	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc 5586cb 1257b8*60 1c5ebb ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc bbcfea 1358b9 1257b8*106
+soft-light-200	button-primary-s-hot	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc 578bd5 135dc5 135dc6 135dc4 135dc5*57 1d64c7 ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc bbd1ee 145ec6 135dc5*106
+soft-light-200	button-primary-s-down	224	68	10	8	f6f8fb*27 5582c0 1250a7 1452a7 4f7cba 517db9 4c7ab8 4877b7 4474b6 4071b5 3d6fb3 3a6cb2 3669b2 3367b0 3166b0 2f64af 2d62af 2b62ae 2961ae 295fad 275ead 255dac 255dad 245cad*2 235bac 235cac*3 225bac*7 235cac*5 245dac*2 265ead 275ead 285fad 2960ae 2b62af 2e64b0 3267b1 3469b2 396cb4 3f70b5 4475b8 4a79b9 527dbc 5882be 5f88c1 668dc3 6d92c6 1f5aab 1250a7 1d59ab f6f8fb*27	f6f8fb*28 bacce5 1352a7 1250a7 255ead 547fbb 517db9 4c7ab8 4877b7 4574b6 4272b5 3f70b4 3c6eb3 3b6db2 396bb1 3569b1 3568b1 3468b1 3266b0 3065af 2f64af 2f64b0 2f63af 2e63af 2d63af*2 2c62ae*2 2c61ae*81
+soft-light-200	button-primary-s-off	224	68	10	8	f6f8fb*27 e8ecf3 d3dce7 d6dee9 f3f6f9 f6f8fb*55 e1e7ee d3dce7 dbe2eb f6f8fb*27	f6f8fb*28 f0f5f9 d6dee9 d3dce7 dfe6ef f6f8fb*104
+soft-light-200	button-danger-s-rest	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc e9edf3 d3dce7 d7dfe9 f7f9fc fbfcfe*55 e2e9f0 d3dce7 dbe3eb ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc f2f6f9 d7dfe9 d3dce7 e1e7f0 fbfcfe*104
+soft-light-200	button-danger-s-hot	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f9f9fb f8fafc e8ecf3 d3dce7 d6dee9 f3f6f9 f6f8fb*55 e1e7ee d3dce7 dae2eb ebeff4 eceff5 ecf1f5 eef2f6 eff3f6 f1f4f7*2 f2f4f8 f2f5f9 f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*3 f8fbfc f9fafc*2 f9fbfc f9fafc f9fafb f8fafc f1f6f9 d6dee9 d3dce7 dfe6ef f6f8fb*104
+soft-light-200	button-danger-s-down	224	68	10	8	f6f8fb*27 e2e7ef d3dce7 d4dde7 d6dee8*2 d7dfe9*2 d7e0ea d8e0ea d9e1e9 dae2ea dae1eb*2 dbe2ec dce3eb dce2ec dce3ec dde4ed*4 dee4ee dee4ed*3 dfe5ed*17 e0e5ed e0e6ed*2 dfe5ee*2 e0e5ee e0e6ee dfe6ed e0e5ee e0e6ef e0e7ef e0e7ee e1e6ef e1e7ee e1e7ef e1e6ee e1e6ef d9e1ea d3dce7 d8e0e9 f6f8fb*27	f6f8fb*28 eef2f8 d4dde8 d3dce7 d5dee9 d6dee8*2 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce3eb*3 dce2ec dde2ec dde3ec*5 dee3ec*81
+soft-light-200	button-danger-s-off	224	68	10	8	f6f8fb*27 e8ecf3 d3dce7 d6dee9 f3f6f9 f6f8fb*55 e1e7ee d3dce7 dbe2eb f6f8fb*27	f6f8fb*28 f0f5f9 d6dee9 d3dce7 dfe6ef f6f8fb*104
+soft-light-200	switch-off-rest	190	56	40	28	f6f8fb*30 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*8 e3e8f0 e3e9f0 e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 d3dce7*2 f6f8fb*30	f6f8fb*24 d4dde8 d3dce7 d8e1e9 d9e0ea dae0ea dae1ea 607082 536477*31 e2e8f0*22 e3e8f0 e3e9f0*2 e3e9f1 e4e9f1 e4eaf1 e5eaf1 e4eaf2 e5eaf1 e6ebf1 e6ebf2 e7ebf2 e7edf2 e8ecf3 e7ecf3*2 e8ebf2 e7ecf2 d4dde8 d3dce7
+soft-light-200	switch-off-hot	190	56	40	28	f6f8fb*30 d3dce7*2 e5ebf0 e7ecf1 e9edf2 eaedf3 ebeff4 ecf0f5 eef1f6 eff3f6 f1f4f7 f2f4f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*12 f7f8fb f7f9fb f6f9fb f6f8fb f7f8fb*2 f6f8fb f5f8fa f5f7fa f4f6f9 f4f6f8 d3dce7*2 f6f8fb*30	f6f8fb*24 d6dee9 d3dce7 e1e9ef e5ebf1 e7ecf1 e8ecf2 617183 536477*31 f6f8fb*27 f7f8fb f7f9fb f6f9fb f6f8fb*2 f7f8fb f6f8fb f5f8fa f6f7fa f4f6f9 f3f5f9 f3f5f8 f3f4f8 d6dee9 d3dce7
+soft-light-200	switch-off-down	190	56	40	28	f6f8fb*30 d3dce7*2 e5ebf0 e7ecf1 e9edf2 eaedf3 ebeff4 ecf0f5 eef1f6 e5eaee 6c7a8b 536477*22 58697b d8dce2 f7f8fb*2 f6f8fb f5f8fa f5f7fa f4f6f9 f4f6f8 d3dce7*2 f6f8fb*30	f6f8fb*24 d6dee9 d3dce7 e1e9ef e5ebf1 e7ecf1 e8ecf2 617183 536477*39 f6f8fb*19 f7f8fb f7f9fb f6f9fb f6f8fb*2 f7f8fb f6f8fb f5f8fa f6f7fa f4f6f9 f3f5f9 f3f5f8 f3f4f8 d6dee9 d3dce7
+soft-light-200	switch-off-off	190	56	40	28	f6f8fb*30 e4eaf1*2 ecf0f6*40 e4eaf1*2 f6f8fb*30	f6f8fb*24 e5ebf1 e4eaf1 ebeff5 ecf0f6*3 abb5bf a4aeb9*31 ecf0f6*40 e5ebf1 e4eaf1
+soft-light-200	switch-off-half	190	56	40	28	f6f8fb*30 4279c3*2 759cd1 769cd1 769dd1 769cd1 9dadc0 a9b2bb*31 7da2d5*4 4279c3*2 f6f8fb*30	f6f8fb*24 4c7fc5 4279c3 6f98cf 759cd1 769cd1*2 769dd1 779dd2 779ed2*2 789ed2*2 789ed3*2 799fd3*3 7a9fd3 799fd3*2 79a0d4 7aa0d4*3 a4b0bd a9b2bb*31 7aa0d4*8 7ba0d4 7ba1d4*2 7ba1d5 7ba1d4 7ca1d4 7ca1d5*2 7ca2d5 7da2d5 7ca2d5*2 7da1d5 7ca2d5 477cc4 4279c3
+soft-light-200	switch-on-rest	190	56	40	28	f6f8fb*30 1257b8*44 f6f8fb*30	f6f8fb*24 1459b9 1257b8*41 e9eff8 ffffff*31 1257b8*6
+soft-light-200	switch-on-hot	190	56	40	28	f6f8fb*30 135dc5*44 f6f8fb*30	f6f8fb*24 155ec6 135dc5*41 e9f0fa ffffff*31 135dc5*4 135dc6 135dc5
+soft-light-200	switch-on-down	190	56	40	28	f6f8fb*30 135dc5*9 9fbde7 ffffff*24 d3e1f4 1a62c7 135dc5*8 f6f8fb*30	f6f8fb*24 155ec6 135dc5*33 e9f0fa ffffff*39 135dc5*4 135dc6 135dc5
+soft-light-200	switch-on-off	190	56	40	28	f6f8fb*30 84a8da*44 f6f8fb*30	f6f8fb*24 85a8db 84a8da*41 eff4fa fafcfd*31 84a8da*4 84a8db 84a8da
+soft-light-200	check-off-rest	148	48	18	24	f6f8fb*30 536477*2 d9e1ea d9e0ea dae1ea dbe2eb dce2ec dce4ec dde4ed dee5ed dfe5ed dfe5ee e0e5ee dfe6ef e0e7ef e2e7ef e2e8ef e3e8ef e2e8ef e2e8f0*2 e3e9f1 e3eaf1 e4e9f0 e4e9f1 e5eaf1 e6ebf1 e6ebf2 e7ecf2 e7edf2 e7ecf3*3 e8ebf3 536477*2 f6f8fb*30	f6f8fb*24 536477*2 d9e1ea d9e0ea dae1ea dbe2eb dce2ec dce4ec dde4ed dee5ed dfe5ed dfe5ee e0e5ee dfe6ef e0e7ef e2e7ef e2e8ef e3e8ef e2e8ef e2e8f0*2 e3e9f1 e3eaf1 e4e9f0 e4e9f1 e5eaf1 e6ebf1 e6ebf2 e7ecf2 e7edf2 e7ecf3*3 e8ebf3 536477*2
+soft-light-200	check-off-hot	148	48	18	24	f6f8fb*30 536477*2 f0f3f8*2 f1f3f8*3 f1f4f8*3 f2f4f8 f2f4f9*10 f2f5f9*2 f3f5f9*7 f3f5fa*4 536477*2 f6f8fb*30	f6f8fb*24 536477*2 f0f3f8*2 f1f3f8*3 f1f4f8*3 f2f4f8 f2f4f9*10 f2f5f9*2 f3f5f9*7 f3f5fa*4 536477*2
+soft-light-200	check-off-down	148	48	18	24	f6f8fb*30 536477*2 b9cce8*2 bacce8*3 bacde8*4 bacde9*10 bacee9*2 bbcee9*11 536477*2 f6f8fb*30	f6f8fb*24 536477*2 b9cce8*2 bacce8*3 bacde8*4 bacde9*10 bacee9*2 bbcee9*11 536477*2
+soft-light-200	check-off-off	148	48	18	24	f6f8fb*30 d3dce7*2 f6f8fb*32 d3dce7*2 f6f8fb*30	f6f8fb*24 d3dce7*2 f6f8fb*32 d3dce7*2
+soft-light-200	check-off-half	148	48	18	24	f6f8fb*30 325e97*2 759cd1*2 769cd1 769dd1 779dd2 779ed2*2 789ed2*2 789ed3 799ed3 789fd3 799fd3 7a9fd3 7aa0d3*3 7aa0d4 82a6d7 e6edf7 eef3fa 8cacd9 7ba0d4 7ba1d4 7ca1d4 7ca1d5 7ca2d5*5 7da1d5 325e97*2 f6f8fb*30	f6f8fb*24 325e97*2 759cd1*2 769cd1 769dd1 779dd2 7ba1d3 d9e4f2 ffffff*3 d9e4f3 7ca2d4 799fd3 7a9fd3 7aa0d3*3 7aa0d4*3 7aa1d4 7ba0d4*2 7ba1d4 7ca1d4 7ca1d5 7ca2d5*5 7da1d5 325e97*2
+soft-light-200	check-on-rest	148	48	18	24	f6f8fb*30 1257b8*17 a6c0e4 ffffff*4 e1eaf6 306cc1 1257b8*12 f6f8fb*30	f6f8fb*24 1257b8*7 195cba bcd0eb ffffff*3 bcd0eb 195cba 1257b8*3 a6c0e4 ffffff*4 e1eaf6 306cc1 1257b8*12
+soft-light-200	check-on-hot	148	48	18	24	f6f8fb*30 1257b8*2 135bc3*15 a6c1e8 ffffff*4 e1eaf7 3170cb 135bc3*10 1257b8*2 f6f8fb*30	f6f8fb*24 1257b8*2 135bc3*5 1a60c5 bcd1ee ffffff*3 bcd1ee 1a60c5 135bc3*3 a6c1e8 ffffff*4 e1eaf7 3170cb 135bc3*10 1257b8*2
+soft-light-200	check-on-down	148	48	18	24	f6f8fb*30 1257b8*2 1250a7*15 a6bdde ffffff*4 e1e9f4 3066b2 1250a7*10 1257b8*2 f6f8fb*30	f6f8fb*24 1257b8*2 1250a7*5 1955aa bccee6 ffffff*3 bccee6 1955aa 1250a7*3 a6bdde ffffff*4 e1e9f4 3066b2 1250a7*10 1257b8*2
+soft-light-200	check-on-off	148	48	18	24	f6f8fb*30 d3dce7*2 f6f8fb*15 919ca8 536477*4 687787 e1e6eb f6f8fb*10 d3dce7*2 f6f8fb*30	f6f8fb*24 d3dce7*2 f6f8fb*5 f1f3f7 818e9d 536477*3 818e9d f1f3f7 f6f8fb*3 919ca8 536477*4 687787 e1e6eb f6f8fb*10 d3dce7*2
+soft-light-200	link-rest	175	44	-10	22	f6f8fb*92	
+soft-light-200	link-hot	175	44	-10	22	f6f8fb*60 1257b8*2 f6f8fb*30	
+soft-light-200	link-down	175	44	-10	22	f6f8fb*60 1250a7*2 f6f8fb*30	
+soft-light-200	choice-off-rest	600	148	16	40	f6f8fb*11 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc f7fafc f8f9fb f8fafc*2 f8f9fc f8f9fb f7f9fb*2 d8e1ea d3dce7 f5f6fa fbfcfe*141 dae2ec d3dce7 e6ebf2 e9ecf3 eaeef4 ebeff4 edf1f5 eff1f6 eff3f6 f1f4f7 f2f4f8 f2f5f9 f3f5f9 f4f6fa f4f7fa f5f7fa*2 f5f8fb f6f8fb*9	f6f8fb*11 f7f8fb f7f9fb f7f9fc*3 f7f9fb f8f9fb f7fafb f7f9fb f7f8fb f6f8fa f5f7fa*2 d3dce7*2 fbfcfe*25 637384 536477*2 e6e9ed fbfcfe*28 637384 536477*2 e6e9ed fbfcfe*5
+soft-light-200	choice-off-hot	600	148	16	40	f6f8fb*11 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc f7fafc f8f9fb f8fafc*2 f8f9fc f8f9fb f7f9fb*2 d8e0e9 d3dce7 f0f3f8 f6f8fb*141 d9e2eb d3dce7 e5eaf1 e9ecf3 eaeef4 ebeff4 edf1f5 eff1f6 eff3f6 f1f4f7 f2f4f8 f2f5f9 f3f5f9 f4f6fa f4f7fa f5f7fa*2 f5f8fb f6f8fb*9	f6f8fb*11 f7f8fb f7f9fb f7f9fc*3 f7f9fb f8f9fb f7fafb f7f9fb f7f8fb f6f8fa f5f7fa*2 d3dce7*2 f6f8fb*25 627284 536477*2 e1e6eb f6f8fb*28 627284 536477*2 e1e6eb f6f8fb*5
+soft-light-200	choice-on-rest	600	148	16	40	f6f8fb*25 2c69bf 1257b8 b8cae1 d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef*2 e2e7ef*3 e1e7ef*100 e2e7ef*2 e3e7ef e2e9ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e5e9f0 e5eaf1 e4ebf0 e5e9f0 e4e9f0 3a73c3 1257b8 bacde8 f6f8fb*24	f6f8fb*24 1257b8*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*8 2565be 1257b8*2 c8d6e9 e2e8f0*5 8dacd9 1257b8*15 7aa0d4 e2e8f0*6 2565be 1257b8*2 c8d6e9 e2e8f0*5
+soft-light-200	choice-on-hot	600	148	16	40	f6f8fb*25 2c69bf 1257b8 b8cae1 d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef*2 e2e7ef*3 e1e7ef*100 e2e7ef*2 e3e7ef e2e9ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e5e9f0 e5eaf1 e4ebf0 e5e9f0 e4e9f0 3a73c3 1257b8 bacde8 f6f8fb*24	f6f8fb*24 1257b8*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*8 2565be 1257b8*2 c8d6e9 e2e8f0*5 8dacd9 1257b8*15 7aa0d4 e2e8f0*6 2565be 1257b8*2 c8d6e9 e2e8f0*5
+soft-light-200	number-rest	176	70	10	12	f6f8fb*27 e2e9f0 d3dce7 d4dde7 d6dee7 d6dee8 d7dfe9*2 d7e0ea d8e0ea d9e1e9 dae2ea dae1eb*2 dbe2ec dce3eb dce2ec dce3ec dde4ed*4 dee4ee dee4ed*3 dfe5ed*19 e0e5ed e0e6ed*2 dfe5ee*2 e0e5ee e0e6ee dfe6ed e0e5ee e0e6ef e0e7ef e0e7ee e1e6ef e1e7ee e1e7ef e1e6ee e1e6ef d9e1eb d3dce7 d8e0e9 f6f8fb*27	f6f8fb*26 dce4ec d3dce7 d6dee9 d7dfe8*2 d8dfe9 d7dfea d8e0ea d9e1e9 dae2ea dae1eb dbe2ec dce3eb dce3ec dde3ec dde4ed*2 dee4ed dfe5ed dee5ed dfe6ee*3 dfe5ee*2 e0e6ee*2 e0e6ef*7 dfe6ef*52
+soft-light-200	step-Number	48	48	8	24	f6f8fb*29 f5f7fb e0eaf8 dce8f8*35 eff3fa f6f8fb*29	
+soft-light-200	step-Done	36	36	22	18	f6f8fb*24 bdd0ea 1257b8*12 a6c0e4 ffffff*4 e1eaf6 306cc1 1257b8*15 7ea3d8 f6f8fb*24	
+soft-light-200	step-Now	36	36	22	18	f6f8fb*24 b6cae8 1257b8*3 2766bf f6f8fb*6 c4d5ec 1257b8*12 7ea3d8 f6f8fb*6 6893d1 1257b8*3 6f99d3 f6f8fb*24	
+soft-light-200	step-Todo	36	36	22	18	f6f8fb*24 ecf0f5 d3dce7*3 d6dee9 f6f8fb*26 e1e7ee d3dce7*3 e1e8ef f6f8fb*24	
+soft-light-200	bar-0	400	20	200	10	f6f8fb*24 d3dce7*2 d9e0ea dae1ea dbe2ea dbe2eb dde4eb dee4ec dee6ee e1e6ee e1e7ef e3e9f0 e5eaf1 e6eaf2 e6ebf2 e7ecf2 e8ecf2 e7ebf2 d3dce7*2 f6f8fb*24	f6f8fb*24 d4dde8 d3dce7 d9e0e9 dae1ea*2 dbe2ea dce2eb dce2ec dce3ed dee4ec dee5ec dfe5ed dfe6ed e0e7ee dfe6ee e0e6ef e1e6ef e1e7ee*2 e2e7ef*2 e1e7ef*179
+soft-light-200	bar-1	400	20	200	10	f6f8fb*24 d3dce7*2 d9e0ea dae1ea dbe2ea dbe2eb dde4eb dee4ec dee6ee e1e6ee e1e7ef e3e9f0 e5eaf1 e6eaf2 e6ebf2 e7ecf2 e8ecf2 e7ebf2 d3dce7*2 f6f8fb*24	f6f8fb*24 85a6d4 1257b8*19 7a9fd3 e1e7ef*179
+soft-light-200	bar-40	400	20	200	10	f6f8fb*24 d3dce7*2 d9e0ea dae1ea dbe2ea dbe2eb dde4eb dee4ec dee6ee e1e6ee e1e7ef e3e9f0 e5eaf1 e6eaf2 e6ebf2 e7ecf2 e8ecf2 e7ebf2 d3dce7*2 f6f8fb*24	f6f8fb*24 85a6d4 1257b8*159 799fd3 e1e7ef*39
+soft-light-200	bar-100	400	20	200	10	f6f8fb*24 729acf 1257b8*19 f6f8fb*24	f6f8fb*24 85a6d4 1257b8*199
+soft-light-200	light-monitoring-0	32	32	16	16	f6f8fb*24 e9f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 2fc2db 06b6d4*19 ade4ef b3e5ef b5e6f0 b9e8f1 cdecf5 e6f3f8 f6f8fb*24	f6f8fb*24 e8f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 15bad6 06b6d4*9
+soft-light-200	light-monitoring-550	32	32	16	16	f6f8fb*26 dcf1f6 c6eaf3 c3e9f3 c1eaf3 3ac5dc 0eb8d5*19 c1eaf3 c3e9f3 c6eaf3 dcf1f6 f2f6fa f6f8fb*25	f6f8fb*26 dcf1f6 c6eaf3 c3e9f3 c1eaf3 1ebdd8 0eb8d5*9
+soft-light-200	light-monitoring-1100	32	32	16	16	f6f8fb*28 f2f6fa e4f4f8 58cde1 2ac0da 29c0da*16 2ac0da*2 e4f4f8 eff6fa f6f8fb*28	f6f8fb*28 f2f7fa e4f4f8 3cc5dc 2ac0da 29c0da*8
+soft-light-200	light-monitoring-2200	32	32	16	16	f6f8fb*30 86d9e8 62cfe2*19 f6f8fb*30	f6f8fb*30 70d3e5 62cfe2*9
+soft-light-200	light-checking-0	32	32	16	16	f6f8fb*30 43c7de 06b6d4*19 f6f8fb*4 b4e6f0 72d4e5 f6f8fb*24	f6f8fb*30 1cbcd8 06b6d4*9
+soft-light-200	light-checking-550	32	32	16	16	f6f8fb*30 43c7de 06b6d4*19 f6f8fb*30	f6f8fb*24 72d4e5 8fdceb f6f8fb*4 1cbcd8 06b6d4*9
+soft-light-200	light-checking-1100	32	32	16	16	f6f8fb*24 72d4e5 87d9e9 f6f8fb*4 43c7de 06b6d4*19 f6f8fb*30	f6f8fb*30 1cbcd8 06b6d4*9
+soft-light-200	light-checking-2200	32	32	16	16	f6f8fb*30 43c7de 06b6d4*19 f6f8fb*30	f6f8fb*24 72d4e5 93ddeb f6f8fb*4 1cbcd8 06b6d4*9
+soft-light-200	light-attention-0	32	32	16	16	f6f8fb*24 f2efef ebdbd2 e5cebd e4cbb9 e4c9b7 e2c5b1 bf6e32 b45309*19 e2c5b1 e4c9b7 e4cbb9 e5cebd ebdbd2 f2eceb f6f8fb*24	f6f8fb*24 f3eeed ebdbd2 e5cebd e4cbb9 e4c9b7 e2c5b1 b85d18 b45309*9
+soft-light-200	light-attention-550	32	32	16	16	f6f8fb*25 f3eeed ebdbd1 e7d4c5 e6d1c2 e6d0bf c07338 b5570e*19 e6d0bf e7d2c2 e7d4c5 ebdbd1 f1ece8 f6f8fb*25	f6f8fb*25 f3eeed ebdbd1 e7d4c5 e6d1c2 e6d0bf ba611d b5570e*9
+soft-light-200	light-attention-1100	32	32	16	16	f6f8fb*27 f3f1f1 eee4dd ede1da c7824d ba611e*18 ba621f ede1da eee4dd f3f1f1 f6f8fb*27	f6f8fb*27 f3f1f1 eee4dd ede1da be6d30 ba611e*9
+soft-light-200	light-attention-2200	32	32	16	16	f6f8fb*30 d5a581 c98857*18 c98958 f6f8fb*30	f6f8fb*30 ce9366 c98857*9
+soft-light-200	light-failed-0	32	32	16	16	f6f8fb*24 f2edf0 ebd3d4 e5c2c1 e4bebd e4bcbb e2b7b5 bf463e b42318*19 e2b7b5 e4bcbb e4bebd e5c2c1 ebd3d4 f2e9ec f6f8fb*24	f6f8fb*24 f3ebee ebd3d4 e5c2c1 e4bebd e4bcbb e2b7b5 b83126 b42318*9
+soft-light-200	light-failed-550	32	32	16	16	f6f8fb*30 d79490 cd726d*19 f6f8fb*30	f6f8fb*30 d07f7a cd726d*9
+soft-light-200	light-failed-1100	32	32	16	16	f6f8fb*25 f0e3e4 e9cdce e6c6c6 e5c4c3 e4c1c0 bf4a42 b4261c*19 e4c1c0 e5c4c3 e6c6c6 e7cac9 f0e3e4 f6f8fb*25	f6f8fb*25 f0e3e4 e9cdce e6c6c6 e5c4c3 e4c1c0 b9332a b4261c*9
+soft-light-200	light-failed-2200	32	32	16	16	f6f8fb*26 f6f7f9 efe1e2 ebd6d7 ebd3d4 c65952 b83026*19 ebd3d4 ebd6d7 efe1e2 f4f1f4 f6f8fb*26	f6f8fb*26 f5f6f8 efe1e2 ebd6d7 ebd3d4 bd3f37 b83026*9
+soft-light-200	light-paused-0	32	32	16	16	f6f8fb*30 7e8a9b 55657a*19 f6f8fb*30	f6f8fb*30 647387 55657a*9
+soft-light-200	light-paused-550	32	32	16	16	f6f8fb*30 7e8a9b 55657a*19 f6f8fb*30	f6f8fb*30 647387 55657a*9
+soft-light-200	light-paused-1100	32	32	16	16	f6f8fb*30 7e8a9b 55657a*19 f6f8fb*30	f6f8fb*30 647387 55657a*9
+soft-light-200	light-paused-2200	32	32	16	16	f6f8fb*30 7e8a9b 55657a*19 f6f8fb*30	f6f8fb*30 647387 55657a*9
+soft-light-200	light-idle-0	32	32	16	16	f6f8fb*30 adb8c9 94a3b8*19 f6f8fb*30	f6f8fb*30 9dabbf 94a3b8*9
+soft-light-200	light-idle-550	32	32	16	16	f6f8fb*30 adb8c9 94a3b8*19 f6f8fb*30	f6f8fb*30 9dabbf 94a3b8*9
+soft-light-200	light-idle-1100	32	32	16	16	f6f8fb*30 adb8c9 94a3b8*19 f6f8fb*30	f6f8fb*30 9dabbf 94a3b8*9
+soft-light-200	light-idle-2200	32	32	16	16	f6f8fb*30 adb8c9 94a3b8*19 f6f8fb*30	f6f8fb*30 9dabbf 94a3b8*9
+soft-light-200	sweep-300	80	80	40	40	f6f8fb*38 bae8f1 06b6d4*3 f6f8fb*6 e9f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 2fc2db 06b6d4*19 ade4ef b3e5ef b5e6f0 b9e8f1 cdecf5 e6f3f8 f6f8fb*6 61cfe3 06b6d4*2 43c7de f6f8fb*38	f6f8fb*38 85d8e8 06b6d4*2 15bbd7 f6f8fb*6 e8f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 15bad6 06b6d4*9
+soft-light-200	sweep-900	80	80	40	40	f6f8fb*34 e8f4f9 97e1ee 93e0ee dcf3fa daf3f9 cdf0f6*3 e4f6fa*2 e6f7fa f6f8fb*3 e9f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 2fc2db 06b6d4*19 ade4ef b3e5ef b5e6f0 b9e8f1 cdecf5 e6f3f8 f6f8fb*6 e6f3f7 dcf1f6*2 e3f3f7 f6f8fb b3e6f0 9be0ed c9ecf4 f6f8fb*34	f6f8fb*34 e2f3f8 9be0ed*2 f3f7fb e9f4f9 dcf1f6*2 def2f7 f6f8fb*6 e8f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 15bad6 06b6d4*9
+soft-light-200	sweep-1200	80	80	40	40	f6f8fb*27 e7f3f8 e2f3f7 ebf5f9 f6f8fb*3 c6ebf4 ade4ef f6f8fb*13 e9f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 2fc2db 06b6d4*19 ade4ef b3e5ef b5e6f0 b9e8f1 cdecf5 e6f3f8 f6f8fb*13 bfe9f2 ade4ef f6f8fb*3 f1f7fa e2f3f7*2 f1f7fa f6f8fb*26	f6f8fb*27 e5f3f8 e2f3f7 eef6f9 f6f8fb*3 c1eaf3 ade4ef f6f8fb*13 e8f4f9 cdecf5 b9e8f1 b5e6f0 b3e5ef ade4ef 15bad6 06b6d4*9
+soft-light-200	button-plain-s-ring	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc b9d3f3 2f7de1*4 e0ebf8 f8fafb f9f9fb f8fafc e9edf3 d3dce7 d7dfe9 f7f9fc fbfcfe*55 e2e9f0 d3dce7 dbe3eb ebeff4 eceff5 ecf1f5 eef2f6 5f9be7 2f7de1*3 73a7ea f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc b2cff2 2f7de1*3 3681e2 e0ecf8 f9fafc f9fafb f8fafc f2f6f9 d7dfe9 d3dce7 e1e7f0 fbfcfe*104
+soft-light-200	button-primary-s-ring	224	68	10	8	f6f8fb*13 f7f9fb*2 f7f9fc*2 f8f9fc b9d3f3 2f7de1*4 e0ebf8 f8fafb f9f9fb f8fafc 5586cb 1257b8*60 1c5ebb ebeff4 eceff5 ecf1f5 eef2f6 5f9be7 2f7de1*3 73a7ea f3f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*11	f6f8fb*13 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc b2cff2 2f7de1*3 3681e2 e0ecf8 f9fafc f9fafb f8fafc bbcfea 1358b9 1257b8*106
+soft-light-200	link-ring	175	44	-10	22	f6f8fb*24 2f7de1*4 f6f8fb*32 1257b8*2 f6f8fb*3 67a0e9 2f7de1*3 b1cdf1 f6f8fb*22	
+soft-light-200	tab-off-rest	198	74	24	16	f6f8fb*122	f6f8fb*123
+soft-light-200	tab-off-hot	198	74	24	16	f6f8fb*32 f4f6fa d3dce7*2 f7f9fc fbfcfe*51 e0e6ef d3dce7 e7ecf2 f6f8fb*32	f6f8fb*36 f4f6f9 d9e2eb d3dce7 e2e9f0 fbfcfe*83
+soft-light-200	tab-off-down	198	74	24	16	f6f8fb*32 f0f4f8 d3dce7*2 e1e7ef e2e8f0*51 d8e0ea d3dce7 e1e7ef f6f8fb*32	f6f8fb*36 f3f6f9 d6dfe9 d3dce7 d9e1ea e2e8f0*83
+soft-light-200	tab-off-ring	198	74	24	16	f6f8fb*24 c4d9f4 2f7de1*3 5495e6 f6f8fb*64 9fc2ef 2f7de1*3 6da4ea f6f8fb*24	f6f8fb*27 86b3ed 2f7de1*3 3681e2 dde9f8 f6f8fb*90
+soft-light-200	tab-on-rest	198	74	24	16	f6f8fb*32 f1f5f9 e2e8f0*2 d8e0ea d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef e2e7ef*3 e1e7ef*12 e2e7ef e3e7ef e3e8ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e4e9f0 e4eaf1 e4ebf0 e5e9f0 e4e9f0 e2e9f0 e2e8f0 e8edf3 f6f8fb*32	f6f8fb*36 f4f7fa e3e9f1 e2e8f0 dfe6ee d7dfe8 d7dee8 d7dee9 d7dfe9 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe3eb dce3ec dce3eb*2 dce2ec dde2ec dde3ec*5 dee3ec*61
+soft-light-200	tab-on-hot	198	74	24	16	f6f8fb*32 f1f5f9 e2e8f0*2 d8e0ea d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef e2e7ef*3 e1e7ef*12 e2e7ef e3e7ef e3e8ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e4e9f0 e4eaf1 e4ebf0 e5e9f0 e4e9f0 e2e9f0 e2e8f0 e8edf3 f6f8fb*32	f6f8fb*36 f4f7fa e3e9f1 e2e8f0 dfe6ee d7dfe8 d7dee8 d7dee9 d7dfe9 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe3eb dce3ec dce3eb*2 dce2ec dde2ec dde3ec*5 dee3ec*61
+soft-light-200	tab-on-down	198	74	24	16	f6f8fb*32 f1f5f9 e2e8f0*2 d8e0ea d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef e2e7ef*3 e1e7ef*12 e2e7ef e3e7ef e3e8ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e4e9f0 e4eaf1 e4ebf0 e5e9f0 e4e9f0 e2e9f0 e2e8f0 e8edf3 f6f8fb*32	f6f8fb*36 f4f7fa e3e9f1 e2e8f0 dfe6ee d7dfe8 d7dee8 d7dee9 d7dfe9 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe3eb dce3ec dce3eb*2 dce2ec dde2ec dde3ec*5 dee3ec*61
+soft-light-200	tab-on-ring	198	74	24	16	f6f8fb*24 c4d9f4 2f7de1*3 5495e6 f6f8fb*3 f1f5f9 e2e8f0*2 d8e0ea d8dfe9 d8e0e9 d8e0ea*2 dae2ea dae1eb dbe2ec*2 dde3ec dde5ed dee4ed dee5ed dfe6ee e0e6ee dfe6ef e0e6ef e0e7ef e1e7ef*2 e1e8ef e2e7ef*3 e1e7ef*12 e2e7ef e3e7ef e3e8ef e2e9f0 e2e8f0 e3e9f0 e3e9ef e3e9f1*2 e4eaf0 e5e9f1 e4e9f0 e4eaf1 e4ebf0 e5e9f0 e4e9f0 e2e9f0 e2e8f0 e8edf3 f6f8fb*3 9fc2ef 2f7de1*3 6da4ea f6f8fb*24	f6f8fb*27 86b3ed 2f7de1*3 3681e2 dde9f8 f6f8fb*3 f4f7fa e3e9f1 e2e8f0 dfe6ee d7dfe8 d7dee8 d7dee9 d7dfe9 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe3eb dce3ec dce3eb*2 dce2ec dde2ec dde3ec*5 dee3ec*61
+soft-light-200	section-off-rest	460	80	16	16	f6f8fb*128	f6f8fb*254
+soft-light-200	section-off-hot	460	80	16	16	f6f8fb*36 f5f6f9 d8e1ea d3dce7 e1e7f0 fbfcfe*48 eef2f6 d3dce7*2 ecf0f5 f6f8fb*36	f6f8fb*36 f5f6f9 d8e1ea d3dce7 e1e7f0 fbfcfe*214
+soft-light-200	section-off-down	460	80	16	16	f6f8fb*36 f3f6f8 d6dee8 d3dce7 d8e0eb e2e8f0*48 dde4ed d3dce7*2 e7ecf2 f6f8fb*36	f6f8fb*36 f3f6f8 d6dee8 d3dce7 d8e0eb e2e8f0*214
+soft-light-200	section-off-ring	460	80	16	16	f6f8fb*27 93bbee 2f7de1*3 3681e2 d6e5f7 f6f8fb*63 619ce8 2f7de1*3 488ce4 f6f8fb*27	f6f8fb*27 86b3ed 2f7de1*3 3681e2 d6e5f7 f6f8fb*221
+soft-light-200	section-on-rest	460	80	16	16	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*4 dee4ec*6 dde4ed*3 dee4ed dee5ed*2 dfe4ed dee4ed dfe5ed dee4ed dfe5ee dfe4ed dee5ed dfe5ed dfe6ed e1e7ee e2e8f0*2 ecf0f5 f6f8fb*36	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*191
+soft-light-200	section-on-hot	460	80	16	16	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*4 dee4ec*6 dde4ed*3 dee4ed dee5ed*2 dfe4ed dee4ed dfe5ed dee4ed dfe5ee dfe4ed dee5ed dfe5ed dfe6ed e1e7ee e2e8f0*2 ecf0f5 f6f8fb*36	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*191
+soft-light-200	section-on-down	460	80	16	16	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*4 dee4ec*6 dde4ed*3 dee4ed dee5ed*2 dfe4ed dee4ed dfe5ed dee4ed dfe5ee dfe4ed dee5ed dfe5ed dfe6ed e1e7ee e2e8f0*2 ecf0f5 f6f8fb*36	f6f8fb*36 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*191
+soft-light-200	section-on-ring	460	80	16	16	f6f8fb*27 93bbee 2f7de1*3 3681e2 d6e5f7 f6f8fb*3 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*4 dee4ec*6 dde4ed*3 dee4ed dee5ed*2 dfe4ed dee4ed dfe5ed dee4ed dfe5ee dfe4ed dee5ed dfe5ed dfe6ed e1e7ee e2e8f0*2 ecf0f5 f6f8fb*4 619ce8 2f7de1*3 488ce4 f6f8fb*27	f6f8fb*27 86b3ed 2f7de1*3 3681e2 d6e5f7 f6f8fb*3 f4f7f9 e3e8f0 e2e8f0 dfe6ef d7dfe8 d7dee8 d7dfe9*2 d7dfea d8dfe9 d9e0ea d9e1e9 dae2ea dbe1ea dae2eb dbe2eb dce3ec dce2eb dce3eb*2 dde2ec dde3ec*6 dee3ec*191
+soft-light-200	pill	132	48	14	6	f6f8fb*12 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f8f9fb f7f9fb dae2ec d3dce7 e7ecf3 fbfcfe*38 f4f6f9 d3dce7*2 e8edf3 eaeef4 ebeff5 ecf1f5 eef2f6 f0f2f6 f0f3f7 f1f4f8 f2f4f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*10	f6f8fb*14 f7f8fb f7f9fb*2 f7f9fc*2 f8f9fc f8fafc f9fafc f8fafc f8fbfc f9fafc*2 fafbfc f9fafc f8fafb f9f9fc f8fafc f1f3f8 d8e1ea d3dce7 d7dfe9 f2f5f9 fbfcfe*54
+soft-light-200	pill-advanced	132	48	14	6	f6f8fb*12 f7f8fb f7f9fb*2 f7f9fc f8f9fc f8fafc*2 f8f9fb f9fafc*3 f8fafb f8f9fb f7f9fb dae2ec d3dce7 e7ecf3 fbfcfe*38 f4f6f9 d3dce7*2 e8edf3 eaeef4 ebeff5 ecf1f5 eef2f6 f0f2f6 f0f3f7 f1f4f8 f2f4f8 f2f5f9 f3f6f9 f4f6fa f5f7fa*3 f5f8fb f6f8fb*10	f6f8fb*14 f7f8fb f7f9fb*2 f7f9fc*2 f8f9fc f8fafc f9fafc f8fafc f8fbfc f9fafc*2 fafbfc f9fafc f8fafb f9f9fc f8fafc f1f3f8 d8e1ea d3dce7 d7dfe9 f2f5f9 fbfcfe*54
+soft-light-200	icon-minimise-rest	68	52	34	26	f6f8fb*49 cdd3da 536477*2 a5aeb9 f6f8fb*47	f6f8fb*47 f1f3f7 6d7b8b 536477*9
+soft-light-200	icon-minimise-hot	68	52	34	26	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*6 adb5bf 0f1b2d*2 79828f e2e8f0*6 e3e8f0 e3e9f0 e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 e2e8f0*2 f6f8fb*24	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*4 dbe2e9 303b4c 0f1b2d*9
+soft-light-200	icon-minimise-down	68	52	34	26	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*6 adb5bf 0f1b2d*2 79828f e2e8f0*6 e3e8f0 e3e9f0 e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 d3dce7*2 f6f8fb*24	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*4 dbe2e9 303b4c 0f1b2d*9
+soft-light-200	icon-minimise-off	68	52	34	26	f6f8fb*49 e4e8ec b0b8c2*2 d3d9df f6f8fb*47	f6f8fb*47 f4f6fa bac2ca b0b8c2*9
+soft-light-200	icon-maximise-rest	68	52	34	26	f6f8fb*40 7c8998 536477 7c8998 f6f8fb*14 a5aeb9 536477*2 cdd3da f6f8fb*39	f6f8fb*48 687787 536477 919ca8 f6f8fb*7
+soft-light-200	icon-maximise-hot	68	52	34	26	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef 434e5e 0f1b2d 434e5e e2e8f0*14 79828f 0f1b2d*2 aeb6bf e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 e2e8f0*2 f6f8fb*24	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*5 293545 0f1b2d 5e6876 e2e8f0*7
+soft-light-200	icon-maximise-down	68	52	34	26	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef 434e5e 0f1b2d 434e5e e2e8f0*14 79828f 0f1b2d*2 aeb6bf e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 d3dce7*2 f6f8fb*24	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*5 293545 0f1b2d 5e6876 e2e8f0*7
+soft-light-200	icon-maximise-off	68	52	34	26	f6f8fb*40 c1c7cf b0b8c2 c1c7cf f6f8fb*14 d3d9df b0b8c2*2 e4e8ec f6f8fb*39	f6f8fb*48 b9c1ca b0b8c2 cad0d7 f6f8fb*7
+soft-light-200	icon-restore-rest	68	52	34	26	f6f8fb*40 7c8998 536477 7c8998 b8c1ca 536477*2 cdd3da f6f8fb*10 a5aeb9 536477*2 cdd3da f6f8fb*39	f6f8fb*48 687787 536477 919ca8 f6f8fb*7
+soft-light-200	icon-restore-hot	68	52	34	26	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef 434e5e 0f1b2d 434e5e 939ba7 0f1b2d*2 adb5bf e2e8f0*10 79828f 0f1b2d*2 aeb6bf e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 e2e8f0*2 f6f8fb*24	f6f8fb*24 e2e8f0*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*5 293545 0f1b2d 5e6876 e2e8f0*7
+soft-light-200	icon-restore-down	68	52	34	26	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee dfe6ef e0e7ef e1e7ef e2e7ef 434e5e 0f1b2d 434e5e 939ba7 0f1b2d*2 adb5bf e2e8f0*10 79828f 0f1b2d*2 aeb6bf e3e9f1*2 e4eaf1 e5eaf1 e4ebf2 e5eaf1 e6ebf2 e7ecf2 e8ebf2 e8edf2 e8edf3*2 e8ecf2 d3dce7*2 f6f8fb*24	f6f8fb*24 d3dce7*2 d8e0ea dae0ea dae2ea dbe1eb dbe3eb dce3eb dee3ec dde4ed dfe5ed dfe6ee e0e6ef e0e7ef e1e7ef e2e7ef e1e7ef*2 e1e8f0 e2e8f0*5 293545 0f1b2d 5e6876 e2e8f0*7
+soft-light-200	icon-restore-off	68	52	34	26	f6f8fb*40 c1c7cf b0b8c2 c1c7cf dce0e6 b0b8c2*2 e4e8ec f6f8fb*10 d3d9df b0b8c2*2 e4e8ec f6f8fb*39	f6f8fb*48 b9c1ca b0b8c2 cad0d7 f6f8fb*7
+soft-light-200	icon-close-rest	68	52	34	26	f6f8fb*47 d8dce2 5b6b7d 536477*3 b8c1ca f6f8fb*47	f6f8fb*55 d8dce2 5a6a7d 536477
+soft-light-200	icon-close-hot	68	52	34	26	f6f8fb*24 b42318*23 c24c43 fcf5f5 ffffff*3 d0766f b42318*23 f6f8fb*24	f6f8fb*24 b42318*31 c24c43 fcf6f6 ffffff
+soft-light-200	icon-close-down	68	52	34	26	f6f8fb*24 9b221b*23 ae4c46 faf5f5 ffffff*3 c17571 9b221b*23 f6f8fb*24	f6f8fb*24 9b221b*31 ae4c46 fbf6f6 ffffff
+soft-light-200	icon-close-off	68	52	34	26	f6f8fb*47 e9ecf0 a9b1bb 8995a2 8894a1 9ca6b2 dce0e6 f6f8fb*47	f6f8fb*55 e9ecf0 a5aeb9 8894a1
+soft-light-200	meter-none	240	16	120	8	f6f8fb*24 d3dce7*2 dae1ea dbe2eb dce2ec dee4ed dee5ed e1e6ee e1e8ef e3e7f0 e4e9f0 e5eaf0*2 d3dce7*2 f6f8fb*25	f6f8fb*24 d8e0e9 d3dce7 d8e0ea dae1ea dbe2ea dbe3eb dce3eb dde2ec dde3ec dee4ed dfe5ed dfe6ed dfe5ed dfe6ee e0e6ee e0e7ee e1e7ef*3 e1e8ef*101
+soft-light-200	meter-0	240	16	120	8	f6f8fb*24 d3dce7*2 1257b8*11 d3dce7*2 f6f8fb*25	f6f8fb*24 d8e0e9 d3dce7 1d5fbb 1257b8*117
+soft-light-200	meter-55	240	16	120	8	f6f8fb*24 d3dce7*2 dae1ea dbe2eb dce2ec dee4ed dee5ed e1e6ee e1e8ef e3e7f0 e4e9f0 e5eaf0*2 d3dce7*2 f6f8fb*25	f6f8fb*24 d8e0e9 d3dce7 1d5fbb 1257b8*104 1459b9 e1e8ef*12
+soft-light-200	meter-95	240	16	120	8	f6f8fb*24 9a4a06*2 dae1ea dbe2eb dce2ec dee4ed dee5ed e1e6ee e1e8ef e3e7f0 e4e9f0 e5eaf0*2 9a4a06*2 f6f8fb*25	f6f8fb*24 ab6e3a 9a4a06 9c5010 9a4a06*10 9a4b08 e0e6ee e0e7ee e1e7ef*3 e1e8ef*101
+soft-light-200	meter-100	240	16	120	8	f6f8fb*24 9a4a06*2 dae1ea dbe2eb dce2ec dee4ed dee5ed e1e6ee e1e8ef e3e7f0 e4e9f0 e5eaf0*2 9a4a06*2 f6f8fb*25	f6f8fb*24 ab6e3a 9a4a06 c8b7ab dae1ea dbe2ea dbe3eb dce3eb dde2ec dde3ec dee4ed dfe5ed dfe6ed dfe5ed dfe6ee e0e6ee e0e7ee e1e7ef*3 e1e8ef*101
+soft-light-200	chip	131	44	10	6	f6f8fb*27 e8f0f0 dbe8e5*36 e1ebea f6f8fb*27	f6f8fb*30 ebf2f3 dbe8e5*59
+soft-dark-150	button-plain-s-rest	168	51	8	6	1b212c*18 1a202b 19202a 273141 27303d 212835*43 232a37 2c3747 131a21 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 1f2734 2a3545 212935 212835*78
+soft-dark-150	button-plain-s-hot	168	51	8	6	1b212c*18 1a202b 19202a 252e3d 222a36 191f29*43 1c222d 2b3645 131921 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 1e2531 283342 19202a 191f29*78
+soft-dark-150	button-plain-s-down	168	51	8	6	1b212c*20 242d3c 1b232d 0e131a 0f151c 11171e 111720 12181f 121820*36 12181f 111720 151b24 2a3544 1a222c 1b212c*19	1b212c*21 1f2631 26303e 0f141a 0e141b 10151d 11171e 11171f*2 12181f 121820*72
+soft-dark-150	button-plain-s-off	168	51	8	6	1b212c*20 252f3e 222a36 191f29*43 1c222d 2b3645 1b222d 1b212c*19	1b212c*21 202833 283342 19202a 191f29*78
+soft-dark-150	button-primary-s-rest	168	51	8	6	1b212c*18 1a202b 19202a 538fd2 5ba2ee 5ca2ee*44 5ba0eb 192432 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 395d88 5ca2ee*80
+soft-dark-150	button-primary-s-hot	168	51	8	6	1b212c*18 1a202b 19202a 579ae0 62acff 62adff*44 61abfc 192534 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 3c6290 62adff*80
+soft-dark-150	button-primary-s-down	168	51	8	6	1b212c*20 4b81bb 4377ae 3a6695 4376ac 4b82be 4e8acb 518ed0 528fd2 5290d3*34 528fd2 518ed0 4e8acb 4c87c5 518fd1 202c3b 1b212c*19	1b212c*21 37577d 4f8acb 396391 3e6ea1 4579b2 4b82be 4d88c8 4f8bcc 508dcf 518ed1 518fd1 528fd2*70
+soft-dark-150	button-primary-s-off	168	51	8	6	1b212c*20 252f3e 222a36 191f29*43 1c222d 2b3645 1b222d 1b212c*19	1b212c*21 202833 283342 19202a 191f29*78
+soft-dark-150	button-danger-s-rest	168	51	8	6	1b212c*18 1a202b 19202a 273141 27303d 212835*43 232a37 2c3747 131a21 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 1f2734 2a3545 212935 212835*78
+soft-dark-150	button-danger-s-hot	168	51	8	6	1b212c*18 1a202b 19202a 252e3d 222a36 191f29*43 1c222d 2b3645 131921 141a23 181d27 19202a 1a202b 1b212c*15	1b212c*18 1b212b 1a202a 191f29 1e2531 283342 19202a 191f29*78
+soft-dark-150	button-danger-s-down	168	51	8	6	1b212c*20 242d3c 1b232d 0e131a 0f151c 11171e 111720 12181f 121820*36 12181f 111720 151b24 2a3544 1a222c 1b212c*19	1b212c*21 1f2631 26303e 0f141a 0e141b 10151d 11171e 11171f*2 12181f 121820*72
+soft-dark-150	button-danger-s-off	168	51	8	6	1b212c*20 252f3e 222a36 191f29*43 1c222d 2b3645 1b222d 1b212c*19	1b212c*21 202833 283342 19202a 191f29*78
+soft-dark-150	switch-off-rest	144	42	30	21	1b212c*22 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*24 12181f 11171f 2e3a4b 1b212c*23	1b212c*18 2a3646 131921 10171e 11171f 414b57 9aacbf*23 525e6b 121820*27 11171f 10171e 0f151c 2e3a4b
+soft-dark-150	switch-off-hot	144	42	30	21	1b212c*22 2e3a4b 11151d 131821 161c25 181d28 191f28 191f29*24 191f28 181d28 2e3a4b 1b212c*23	1b212c*18 2b3747 181e28 171d26 181e28 454f5d 9aacbf*23 556170 191f29*27 181e28 171d26 151a23 2e3a4b
+soft-dark-150	switch-off-down	144	42	30	21	1b212c*22 2e3a4b 11151d 131821 161c25 181d28 191f28 191f29 454f5d 9aacbf*17 657382 191f29*4 191f28 181d28 2e3a4b 1b212c*23	1b212c*18 2b3747 181e28 171d26 181e28 454f5d 9aacbf*29 556170 191f29*21 181e28 171d26 151a23 2e3a4b
+soft-dark-150	switch-off-off	144	42	30	21	1b212c*22 242e3c 161c26*31 242e3c 1b212c*23	1b212c*18 232c3a 181e29 161c26*2 2d3542 5a6676*23 363f4b 161c26*30 242e3c
+soft-dark-150	switch-off-half	144	42	30	21	1b212c*22 5088c5 345983 355a84 365c85 3c5d80 515e6e*23 445d7a 375d87 375d86 365c86 5088c5 1b212c*23	1b212c*18 4c80b8 3a618e 365c86*2 375d87*14 4d5e72 515e6e*22 505e6f 375d87*14 365c86*2 355b85 5088c5
+soft-dark-150	switch-on-rest	144	42	30	21	1b212c*22 5ca2ee*33 1b212c*23	1b212c*18 5ca0eb 5ca2ee*30 3f70a6 08111c*23 355e8b 5ca2ee*4
+soft-dark-150	switch-on-hot	144	42	30	21	1b212c*22 62adff*33 1b212c*23	1b212c*18 61aafc 62adff*30 4377b1 08111c*23 386494 62adff*4
+soft-dark-150	switch-on-down	144	42	30	21	1b212c*22 62adff*6 5a9fea 101f31 08111c*18 4b86c6 62adff*6 1b212c*23	1b212c*18 61aafc 62adff*24 4377b1 08111c*29 386494 62adff*4
+soft-dark-150	switch-on-off	144	42	30	21	1b212c*22 3c628d*33 1b212c*23	1b212c*18 3c618b 3c628d*30 2d4968 121924*23 28405c 3c628d*4
+soft-dark-150	check-off-rest	112	36	14	18	1b212c*22 9aacbf 0d1118 0e131a 10161d 11171f 12181f 121820*18 12181f 11171f 9aacbf 1b212c*23	1b212c*18 9aacbf 0f151b 10171e 12171f 121820*19 12171f 10171e 0f151b 9aacbf
+soft-dark-150	check-off-hot	112	36	14	18	1b212c*22 9aacbf 171c26 171d26 171d27 171e27 181e27*20 171e27 9aacbf 1b212c*23	1b212c*18 9aacbf 171d26 171e27 181e27*21 171e27 171d26 9aacbf
+soft-dark-150	check-off-down	112	36	14	18	1b212c*22 9aacbf 283e58 283f58 283f59*2 293f59*20 283f59 9aacbf 1b212c*23	1b212c*18 9aacbf 283f58 283f59 293f59*21 283f59 283f58 9aacbf
+soft-dark-150	check-off-off	112	36	14	18	1b212c*22 2e3a4b 191f29*25 2e3a4b 1b212c*23	1b212c*18 2e3a4b 191f29*25 2e3a4b
+soft-dark-150	check-off-half	112	36	14	18	1b212c*22 7ba7d6 345983 355a84 365c85 365c86 375d86 375d87*10 294566 375d87*7 375d86 365c86 7ba7d6 1b212c*23	1b212c*18 7ba7d6 355b84 365c86 375c86 375d87 33567d 0b1622 08111c*2 0b1622 2f4e73 375d87 294566 375d87*10 375c86 365c86 355b84 7ba7d6
+soft-dark-150	check-on-rest	112	36	14	18	1b212c*22 5ca2ee*12 28486c 08111c*3 28486c 5ca2ee*10 1b212c*23	1b212c*18 5ca2ee*5 5495db 0e1a29 08111c*2 0e1a29 4d87c6 5ca2ee 28486c 08111c*3 28486c 5ca2ee*10
+soft-dark-150	check-on-hot	112	36	14	18	1b212c*22 5ca2ee 60aafc*11 294b71 08111c*3 294b71 60aafc*9 5ca2ee 1b212c*23	1b212c*18 5ca2ee 60aafc*4 589ce7 0e1b2a 08111c*2 0e1b2a 508dd2 60aafc 294b71 08111c*3 294b71 60aafc*9 5ca2ee
+soft-dark-150	check-on-down	112	36	14	18	1b212c*22 5ca2ee 5290d3*11 244161 08111c*3 244161 5290d3*9 5ca2ee 1b212c*23	1b212c*18 5ca2ee 5290d3*4 4b84c2 0d1927 08111c*2 0d1927 4578b0 5290d3 244161 08111c*3 244161 5290d3*9 5ca2ee
+soft-dark-150	check-on-off	112	36	14	18	1b212c*22 2e3a4b 191f29*11 697886 9aacbf*3 697886 191f29*9 2e3a4b 1b212c*23	1b212c*18 2e3a4b 191f29*4 252c37 92a3b6 9aacbf*2 92a3b6 313945 191f29 697886 9aacbf*3 697886 191f29*9 2e3a4b
+soft-dark-150	link-rest	132	34	-8	17	1b212c*70	
+soft-dark-150	link-hot	132	34	-8	17	1b212c*46 5ca2ee 1b212c*23	
+soft-dark-150	link-down	132	34	-8	17	1b212c*46 5290d3 1b212c*23	
+soft-dark-150	choice-off-rest	450	89	12	30	1b212c*17 1a202b 1f2732 2b3647 212835*85 273140 232c3a 141921 171c25 191f29 1a202b 1b212c*14	1b212c*15 1a202b 181f29 161c25 2e3a4b 212835*19 626e7e 9aacbf 7c8b9c 212835*21 626e7e 9aacbf 7c8b9c 212835*4
+soft-dark-150	choice-off-hot	450	89	12	30	1b212c*17 1a202b 1e2530 293444 191f29*85 232c3a 212a37 141921 171c25 191f29 1a202b 1b212c*14	1b212c*15 1a202b 181f29 161c25 2e3a4b 191f29*19 5e6a78 9aacbf 7a8999 191f29*21 5e6a78 9aacbf 7a8999 191f29*4
+soft-dark-150	choice-on-rest	450	89	12	30	1b212c*18 283b54 4c84c0 0d1218 0f141b 11161d 111720 121820*80 111720 365c87 395f8a 1b212c*18	1b212c*18 5ca2ee 0f151b 10171e 12171f 121820*16 39618d 5ca2ee 4a80bb 121820*4 305074 5ca2ee*11 375d87 121820*4 39618d 5ca2ee 4a80bb 121820*4
+soft-dark-150	choice-on-hot	450	89	12	30	1b212c*18 283b54 4c84c0 0d1218 0f141b 11161d 111720 121820*80 111720 365c87 395f8a 1b212c*18	1b212c*18 5ca2ee 0f151b 10171e 12171f 121820*16 39618d 5ca2ee 4a80bb 121820*4 305074 5ca2ee*11 375d87 121820*4 39618d 5ca2ee 4a80bb 121820*4
+soft-dark-150	number-rest	132	52	8	9	1b212c*20 212a38 1e2633 0e131a 10151c 10171e 111720 12181f 121820*37 12181f 111720 171f28 283240 1a222c 1b212c*19	1b212c*19 1d242f 283342 0e131a 10151c 10171e 11171f 12181f 121820*58
+soft-dark-150	step-Number	36	36	6	18	1b212c*22 1b283b 1b2d45*26 1b2b40 1b212d 1b212c*21	
+soft-dark-150	step-Done	27	27	16	13	1b212c*18 406999 5ca2ee*9 28486c 08111c*3 28486c 5ca2ee*11 508ac9 1b212c*18	
+soft-dark-150	step-Now	27	27	16	13	1b212c*18 3b618d 5ca2ee*2 426d9f 1b212c*4 35567b 5ca2ee*9 4a7db7 1b212c*4 304a68 5ca2ee*2 508ac9 1b212c*18	
+soft-dark-150	step-Todo	27	27	16	13	1b212c*18 242d3c 2e3a4b*2 262f3f 1b212c*19 212935 2e3a4b*2 2a3545 1b212c*18	
+soft-dark-150	bar-0	300	15	150	8	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*6 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 283341 171f28 11161d 11171f 121820*146
+soft-dark-150	bar-1	300	15	150	8	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*6 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 3c5d82 5ca2ee*14 355981 121820*134
+soft-dark-150	bar-40	300	15	150	8	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*6 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 3c5d82 5ca2ee*119 355981 121820*29
+soft-dark-150	bar-100	300	15	150	8	1b212c*18 456e9c 5ca2ee*14 1b212c*18	1b212c*18 3c5d82 5ca2ee*149
+soft-dark-150	light-monitoring-0	24	24	12	12	1b212c*18 1d2b37 214351 224856 224b59 276a7c 35b5cc*14 2c8396 224b59 224856 214351 1e2e3a 1b212c*18	1b212c*18 1e2d39 214351 224856 224b59 2a7789 35b5cc*7
+soft-dark-150	light-monitoring-550	24	24	12	12	1b212c*19 1d2935 203e4b 20404e 265d6e 34b0c7*14 2b798c 20404e 213e4c 1d2c38 1b212c*19	1b212c*19 1d2b37 203e4b 20404e 286b7c 34b0c7*7
+soft-dark-150	light-monitoring-1100	24	24	12	12	1b212c*21 1b242f 224a58 319fb4*14 276676 1b2530 1b212c*21	1b212c*21 1b242f 255867 319fb4*7
+soft-dark-150	light-monitoring-2200	24	24	12	12	1b212c*22 1f3845 2b7d8f*14 244f5d 1b212c*22	1b212c*22 214351 2b7d8f*7
+soft-dark-150	light-checking-0	24	24	12	12	1b212c*22 214654 35b5cc*14 286b7c 1b212c*2 1d2835 297284 1b212c*18	1b212c*22 255968 35b5cc*7
+soft-dark-150	light-checking-550	24	24	12	12	1b212c*22 214654 35b5cc*14 286b7c 1b212c*22	1b212c*18 297284 203f4d 1b212c*2 255968 35b5cc*7
+soft-dark-150	light-checking-1100	24	24	12	12	1b212c*18 297284 234a58 1b212c*2 214654 35b5cc*14 286b7c 1b212c*22	1b212c*22 255968 35b5cc*7
+soft-dark-150	light-checking-2200	24	24	12	12	1b212c*22 214654 35b5cc*14 286b7c 1b212c*22	1b212c*18 297284 203f4d 1b212c*2 255968 35b5cc*7
+soft-dark-150	light-attention-0	24	24	12	12	1b212c*18 27292f 493d36 504137 534438 7c5e41 e09b57*14 9d7249 534438 504137 493d36 2c2b30 1b212c*18	1b212c*18 2a2a30 493d36 504137 534438 8d6845 e09b57*7
+soft-dark-150	light-attention-550	24	24	12	12	1b212c*19 2f2e30 463c35 4a3e37 73573f dc9957*14 966d47 4a3e37 463c35 353131 1b212c*19	1b212c*19 2f2e30 463c35 4a3e37 846243 dc9957*7
+soft-dark-150	light-attention-1100	24	24	12	12	1b212c*20 20242d 343131 5d4a3b ce9153 cf9153*12 ce9153 826243 353131 22262d 1b212c*20	1b212c*20 20242d 343131 6f553e ce9153 cf9153*6
+soft-dark-150	light-attention-2200	24	24	12	12	1b212c*22 3c3534 a07449 a0744a*12 a07449 5e4b3b 1b212c*22	1b212c*22 4d4037 a07449 a0744a*6
+soft-dark-150	light-failed-0	24	24	12	12	1b212c*18 292831 4d383f 553c41 583e42 865354 f2877c*14 a96561 583e42 553c41 4d383f 2e2a33 1b212c*18	1b212c*18 2c2933 4d383f 553c41 583e42 975c5b f2877c*7
+soft-dark-150	light-failed-550	24	24	12	12	1b212c*22 3d3139 a2615e*14 5f4245 1b212c*22	1b212c*22 4e393f a2615e*7
+soft-dark-150	light-failed-1100	24	24	12	12	1b212c*19 372f36 4d383f 503a40 7d5051 ef857b*14 a3625f 503a40 4d383f 3e3239 1b212c*19	1b212c*19 372f36 4d383f 503a40 905958 ef857b*7
+soft-dark-150	light-failed-2200	24	24	12	12	1b212c*20 2d2932 3e3239 6a464a e58077*14 935958 3e3239 312c34 1b212c*20	1b212c*20 2d2932 3e3239 7f5051 e58077*7
+soft-dark-150	light-paused-0	24	24	12	12	1b212c*22 3b4451 9aacbf*14 5a6676 1b212c*22	1b212c*22 4b5663 9aacbf*7
+soft-dark-150	light-paused-550	24	24	12	12	1b212c*22 3b4451 9aacbf*14 5a6676 1b212c*22	1b212c*22 4b5663 9aacbf*7
+soft-dark-150	light-paused-1100	24	24	12	12	1b212c*22 3b4451 9aacbf*14 5a6676 1b212c*22	1b212c*22 4b5663 9aacbf*7
+soft-dark-150	light-paused-2200	24	24	12	12	1b212c*22 3b4451 9aacbf*14 5a6676 1b212c*22	1b212c*22 4b5663 9aacbf*7
+soft-dark-150	light-idle-0	24	24	12	12	1b212c*22 2c3541 5f6e80*14 3d4756 1b212c*22	1b212c*22 353e4b 5f6e80*7
+soft-dark-150	light-idle-550	24	24	12	12	1b212c*22 2c3541 5f6e80*14 3d4756 1b212c*22	1b212c*22 353e4b 5f6e80*7
+soft-dark-150	light-idle-1100	24	24	12	12	1b212c*22 2c3541 5f6e80*14 3d4756 1b212c*22	1b212c*22 353e4b 5f6e80*7
+soft-dark-150	light-idle-2200	24	24	12	12	1b212c*22 2c3541 5f6e80*14 3d4756 1b212c*22	1b212c*22 353e4b 5f6e80*7
+soft-dark-150	sweep-300	60	60	30	30	1b212c*29 35b5cc*2 286b7c 1b212c*4 1d2b37 214351 224856 224b59 276a7c 35b5cc*14 2c8396 224b59 224856 214351 1e2e3a 1b212c*4 214654 35b5cc*2 265e6d 1b212c*28	1b212c*28 1d2f3b 35b5cc*2 286b7c 1b212c*4 1e2d39 214351 224856 224b59 2a7789 35b5cc*7
+soft-dark-150	sweep-900	60	60	30	30	1b212c*26 234f5f 2a6878 213642 244551*2 233d4a 213642 1f303c 1b212c*2 1d2b37 214351 224856 224b59 276a7c 35b5cc*14 2c8396 224b59 224856 214351 1e2e3a 1b212c*4 1c2531 1e313d*2 1c2833 203d4b 255968 1d2c37 1b212c*25	1b212c*26 23505f 245261 1c232d 1e313d*2 1d2935 1b212c*4 1e2d39 214351 224856 224b59 2a7789 35b5cc*7
+soft-dark-150	sweep-1200	60	60	30	30	1b212c*20 1c2833 1d2d39 1b242f 1b212c*2 214251 1d2c39 1b212c*9 1d2b37 214351 224856 224b59 276a7c 35b5cc*14 2c8396 224b59 224856 214351 1e2e3a 1b212c*10 214653 1c2935 1b212c*2 1c2a36 1d2d38 1b212c*20	1b212c*20 1c2834 1d2d39 1c232d 1b212c*2 224a58 1c2531 1b212c*9 1e2d39 214351 224856 224b59 2a7789 35b5cc*7
+soft-dark-150	button-plain-s-ring	168	51	8	6	1b212c*13 33475e 7db6f5*2 7ab1ee 242f3f 1a202b 19202a 273141 27303d 212835*43 232a37 2c3747 131a21 141a23 181d27 5e87b5 7db6f5*2 587eaa 1b212c*13	1b212c*14 3a506b 7db6f5*2 7ab1ee 242f3e 1a202a 191f29 1f2734 2a3545 212935 212835*78
+soft-dark-150	button-primary-s-ring	168	51	8	6	1b212c*13 33475e 7db6f5*2 7ab1ee 242f3f 1a202b 19202a 538fd2 5ba2ee 5ca2ee*44 5ba0eb 192432 141a23 181d27 5e87b5 7db6f5*2 587eaa 1b212c*13	1b212c*14 3a506b 7db6f5*2 7ab1ee 242f3e 1a202a 191f29 395d88 5ca2ee*80
+soft-dark-150	link-ring	132	34	-8	17	1b212c*17 587eaa 7db6f5*2 405977 1b212c*25 5ca2ee 1b212c*3 7db6f5*3 1b212c*17	
+soft-dark-150	tab-off-rest	155	59	18	12	1b212c*95	1b212c*96
+soft-dark-150	tab-off-hot	155	59	18	12	1b212c*24 212937 2a3545 212835*43 272f3f 283140 1b212c*24	1b212c*27 202835 2b3645 212935 212835*66
+soft-dark-150	tab-off-down	155	59	18	12	1b212c*24 1e2632 26313f 121820*43 1e2633 242d3a 1b212c*24	1b212c*27 1d2530 283240 121921 121820*66
+soft-dark-150	tab-off-ring	155	59	18	12	1b212c*18 405977 7db6f5*2 5e87b6 1b212c*51 3a506b 7db6f5*2 6591c3 1b212c*18	1b212c*20 3a506b 7db6f5*2 7ab1ee 2b384b 1b212c*71
+soft-dark-150	tab-on-rest	155	59	18	12	1b212c*24 161d26 11171f 0e1218 0f151c 11161d 11171f 121820*38 11171f 12181f 141a22 1b212c*24	1b212c*27 171d27 12171f 0f1319 0f141b 10151d 10171e 11171f*2 12181f 121820*60
+soft-dark-150	tab-on-hot	155	59	18	12	1b212c*24 161d26 11171f 0e1218 0f151c 11161d 11171f 121820*38 11171f 12181f 141a22 1b212c*24	1b212c*27 171d27 12171f 0f1319 0f141b 10151d 10171e 11171f*2 12181f 121820*60
+soft-dark-150	tab-on-down	155	59	18	12	1b212c*24 161d26 11171f 0e1218 0f151c 11161d 11171f 121820*38 11171f 12181f 141a22 1b212c*24	1b212c*27 171d27 12171f 0f1319 0f141b 10151d 10171e 11171f*2 12181f 121820*60
+soft-dark-150	tab-on-ring	155	59	18	12	1b212c*18 405977 7db6f5*2 5e87b6 1b212c*2 161d26 11171f 0e1218 0f151c 11161d 11171f 121820*38 11171f 12181f 141a22 1b212c*2 3a506b 7db6f5*2 6591c3 1b212c*18	1b212c*20 3a506b 7db6f5*2 7ab1ee 2b384b 1b212c*2 171d27 12171f 0f1319 0f141b 10151d 10171e 11171f*2 12181f 121820*60
+soft-dark-150	section-off-rest	345	60	12	12	1b212c*96	1b212c*191
+soft-dark-150	section-off-hot	345	60	12	12	1b212c*27 1f2734 2b3647 222937 212835*37 283243 252e3b 1b212c*27	1b212c*27 1f2734 2b3647 222937 212835*161
+soft-dark-150	section-off-down	345	60	12	12	1b212c*27 1c232e 283242 141a23 121820*37 222c3a 202834 1b212c*27	1b212c*27 1c232e 283242 141a23 121820*161
+soft-dark-150	section-off-ring	345	60	12	12	1b212c*20 304258 7db6f5*2 77ade9 283445 1b212c*47 6591c3 7db6f5*2 5579a3 1b212c*20	1b212c*20 33475e 7db6f5*2 77ade9 283445 1b212c*166
+soft-dark-150	section-on-rest	345	60	12	12	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 11171e 11171f 12181f 121820*29 12181f 11171f 11171e 121720 141a23 1b212c*27	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 10171e 11171f*2 12181f 121820*155
+soft-dark-150	section-on-hot	345	60	12	12	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 11171e 11171f 12181f 121820*29 12181f 11171f 11171e 121720 141a23 1b212c*27	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 10171e 11171f*2 12181f 121820*155
+soft-dark-150	section-on-down	345	60	12	12	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 11171e 11171f 12181f 121820*29 12181f 11171f 11171e 121720 141a23 1b212c*27	1b212c*27 181e27 12181f 0e1419 0f141b 10151d 10171e 11171f*2 12181f 121820*155
+soft-dark-150	section-on-ring	345	60	12	12	1b212c*20 304258 7db6f5*2 77ade9 283445 1b212c*2 181e27 12181f 0e1419 0f141b 10151d 11171e 11171f 12181f 121820*29 12181f 11171f 11171e 121720 141a23 1b212c*3 6591c3 7db6f5*2 5579a3 1b212c*20	1b212c*20 33475e 7db6f5*2 77ade9 283445 1b212c*2 181e27 12181f 0e1419 0f141b 10151d 10171e 11171f*2 12181f 121820*155
+soft-dark-150	pill	101	37	10	4	1b212c*18 1a202b 191f2b 2c3849 232a37 212835*30 2b3747 19212a 151922 171c26 191f2a 1a202b 1b212c*15	1b212c*21 1b212b 1a202a 19202a 1e2632 2b3747 242c39 212835*42
+soft-dark-150	pill-advanced	101	37	10	4	1b212c*18 1a202b 191f2b 2c3849 232a37 212835*30 2b3747 19212a 151922 171c26 191f2a 1a202b 1b212c*15	1b212c*21 1b212b 1a202a 19202a 1e2632 2b3747 242c39 212835*42
+soft-dark-150	icon-minimise-rest	51	39	26	20	1b212c*37 5a6676 9aacbf 3b4451 1b212c*35	1b212c*35 1f2531 96a8ba 9aacbf*7
+soft-dark-150	icon-minimise-hot	51	39	26	20	1b212c*18 121820 0d1118 0e131a 10161d 11171f 12181f 121820*13 7d838b e8eef6 474e56 121820*14 12181f 11171f 121820 1b212c*18	1b212c*18 121820 0f151b 10171e 12171f 121820*13 181e27 e2e8ef e8eef6*7
+soft-dark-150	icon-minimise-down	51	39	26	20	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*13 7d838b e8eef6 474e56 121820*14 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 2e3a4b 0f151b 10171e 12171f 121820*13 181e27 e2e8ef e8eef6*7
+soft-dark-150	icon-minimise-off	51	39	26	20	1b212c*37 363f4c 515d6b 29303c 1b212c*35	1b212c*35 1d232e 505b69 515d6b*7
+soft-dark-150	icon-maximise-rest	51	39	26	20	1b212c*30 7b899a 9aacbf 1b212c*11 7b899a 9aacbf 3b4451 1b212c*29	1b212c*36 8a9bad 9aacbf 1b212c*6
+soft-dark-150	icon-maximise-hot	51	39	26	20	1b212c*18 121820 0d1118 0e131a 10161d 11171f 12181f 121820*6 b3b9c1 e8eef6 121820*11 b3b9c1 e8eef6 474e56 121820*8 12181f 11171f 121820 1b212c*18	1b212c*18 121820 0f151b 10171e 12171f 121820*14 cdd3db e8eef6 121820*6
+soft-dark-150	icon-maximise-down	51	39	26	20	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*6 b3b9c1 e8eef6 121820*11 b3b9c1 e8eef6 474e56 121820*8 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 2e3a4b 0f151b 10171e 12171f 121820*14 cdd3db e8eef6 121820*6
+soft-dark-150	icon-maximise-off	51	39	26	20	1b212c*30 444e5c 515d6b 1b212c*11 444e5c 515d6b 29303c 1b212c*29	1b212c*36 4b5663 515d6b 1b212c*6
+soft-dark-150	icon-restore-rest	51	39	26	20	1b212c*30 7b899a 9aacbf 3b4451 9aacbf 7b899a 1b212c*8 7e8d9f 9aacbf 333b48 1b212c*29	1b212c*36 8a9bad 9aacbf 232a35 1b212c*5
+soft-dark-150	icon-restore-hot	51	39	26	20	1b212c*18 121820 0d1118 0e131a 10161d 11171f 12181f 121820*6 b3b9c1 e8eef6 474e56 e8eef6 b3b9c1 121820*8 b9bfc7 e8eef6 3b4048 121820*8 12181f 11171f 121820 1b212c*18	1b212c*18 121820 0f151b 10171e 12171f 121820*14 cdd3db e8eef6 20252d 121820*5
+soft-dark-150	icon-restore-down	51	39	26	20	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*6 b3b9c1 e8eef6 474e56 e8eef6 b3b9c1 121820*8 b9bfc7 e8eef6 3b4048 121820*8 12181f 11171f 2e3a4b 1b212c*18	1b212c*18 2e3a4b 0f151b 10171e 12171f 121820*14 cdd3db e8eef6 20252d 121820*5
+soft-dark-150	icon-restore-off	51	39	26	20	1b212c*30 444e5c 515d6b 29303c 515d6b 444e5c 1b212c*8 46505d 515d6b 252c37 1b212c*29	1b212c*36 4b5663 515d6b 1e2530 1b212c*5
+soft-dark-150	icon-close-rest	51	39	26	20	1b212c*34 1f2531 778595 9aacbf 96a8ba 9aacbf 8a9bad 2b333e 1b212c*34	1b212c*40 1f2531 778595 9aacbf 98aabd
+soft-dark-150	icon-close-hot	51	39	26	20	1b212c*18 f2877c*16 ea8479 4a3237 08111c 101520 08111c 252029 d57870 f2877c*16 1b212c*18	1b212c*18 f2877c*22 ea8479 4a3237 08111c 0c131e
+soft-dark-150	icon-close-down	51	39	26	20	1b212c*18 f0968e*16 e8928b 4a363c 08111c 101621 08111c 25222b d38580 f0968e*16 1b212c*18	1b212c*18 f0968e*22 e8928b 4a363c 08111c 0c131e
+soft-dark-150	icon-close-off	51	39	26	20	1b212c*34 1d232e 424c59 525e6c 63707f 55616f 4b5663 222834 1b212c*34	1b212c*40 1d232e 424c59 556170 697786
+soft-dark-150	meter-none	180	12	90	6	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*2 12181f 11171f 2e3a4b 1b212c*19	1b212c*18 293343 161d26 11161e 11171f 12181f 121820*85
+soft-dark-150	meter-0	180	12	90	6	1b212c*18 2e3a4b 5ca2ee*9 2e3a4b 1b212c*19	1b212c*18 293343 589be4 5ca1ee 5ca2ee*87
+soft-dark-150	meter-55	180	12	90	6	1b212c*18 2e3a4b 0d1118 0e131a 10161d 11171f 12181f 121820*2 12181f 11171f 2e3a4b 1b212c*19	1b212c*18 293343 589be4 5ca1ee 5ca2ee*77 5ba0eb 121820*9
+soft-dark-150	meter-95	180	12	90	6	1b212c*18 e8a765 0d1118 0e131a 10161d 11171f 12181f 121820*2 12181f 11171f e8a765 1b212c*19	1b212c*18 ba8857 dfa062 e8a765*7 e5a564 121820*80
+soft-dark-150	meter-100	180	12	90	6	1b212c*18 e8a765 0d1118 0e131a 10161d 11171f 12181f 121820*2 12181f 11171f e8a765 1b212c*19	1b212c*18 ba8857 3f352c 11161e 11171f 12181f 121820*85
+soft-dark-150	chip	98	34	8	4	1b212c*20 1d2930 213335*28 202e33 1b212c*20	1b212c*23 1c262e 213235 213335*42
+soft-contrast-150	button-plain-s-rest	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-plain-s-hot	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-plain-s-down	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-plain-s-off	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-primary-s-rest	168	51	8	6	ffffff*20 248bdb 0078d4*45 047ad5 e8f3fb ffffff*19	ffffff*21 83beea 0078d4*80
+soft-contrast-150	button-primary-s-hot	168	51	8	6	ffffff*20 248bdb 0078d4*45 047ad5 e8f3fb ffffff*19	ffffff*21 83beea 0078d4*80
+soft-contrast-150	button-primary-s-down	168	51	8	6	ffffff*20 248bdb 0078d4*45 047ad5 e8f3fb ffffff*19	ffffff*21 83beea 0078d4*80
+soft-contrast-150	button-primary-s-off	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-danger-s-rest	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-danger-s-hot	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-danger-s-down	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-danger-s-off	168	51	8	6	ffffff*20 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*19	ffffff*21 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	switch-off-rest	144	42	30	21	ffffff*22 646464 ffffff*31 646464 ffffff*23	ffffff*18 787878 ececec ffffff*2 a7a7a7 000000*23 878787 ffffff*30 646464
+soft-contrast-150	switch-off-hot	144	42	30	21	ffffff*22 646464 ffffff*31 646464 ffffff*23	ffffff*18 787878 ececec ffffff*2 a7a7a7 000000*23 878787 ffffff*30 646464
+soft-contrast-150	switch-off-down	144	42	30	21	ffffff*22 646464 ffffff*6 a7a7a7 000000*17 686868 ffffff*6 646464 ffffff*23	ffffff*18 787878 ececec ffffff*2 a7a7a7 000000*29 878787 ffffff*24 646464
+soft-contrast-150	switch-off-off	144	42	30	21	ffffff*22 646464 ffffff*31 646464 ffffff*23	ffffff*18 787878 ececec ffffff*2 a7a7a7 000000*23 878787 ffffff*30 646464
+soft-contrast-150	switch-off-half	144	42	30	21	ffffff*22 1973b8 7fbbe9*3 7faccf 808080*23 7f9db4 7fbbe9*3 1973b8 ffffff*23	ffffff*18 2678b7 6fafdf 7fbbe9*16 808991 808080*22 808283 7fbbe9*17 1973b8
+soft-contrast-150	switch-on-rest	144	42	30	21	ffffff*22 0078d4*33 ffffff*23	ffffff*18 047ad5 0078d4*30 58a7e3 ffffff*23 78b8e8 0078d4*4
+soft-contrast-150	switch-on-hot	144	42	30	21	ffffff*22 0078d4*33 ffffff*23	ffffff*18 047ad5 0078d4*30 58a7e3 ffffff*23 78b8e8 0078d4*4
+soft-contrast-150	switch-on-down	144	42	30	21	ffffff*22 0078d4*6 1885d8 e7f2fb ffffff*18 409adf 0078d4*6 ffffff*23	ffffff*18 047ad5 0078d4*24 58a7e3 ffffff*29 78b8e8 0078d4*4
+soft-contrast-150	switch-on-off	144	42	30	21	ffffff*22 0078d4*33 ffffff*23	ffffff*18 047ad5 0078d4*30 58a7e3 ffffff*23 78b8e8 0078d4*4
+soft-contrast-150	check-off-rest	112	36	14	18	ffffff*22 000000 ffffff*25 000000 ffffff*23	ffffff*18 000000 ffffff*25 000000
+soft-contrast-150	check-off-hot	112	36	14	18	ffffff*22 000000 ffffff*25 000000 ffffff*23	ffffff*18 000000 ffffff*25 000000
+soft-contrast-150	check-off-down	112	36	14	18	ffffff*22 000000 ffffff*25 000000 ffffff*23	ffffff*18 000000 ffffff*25 000000
+soft-contrast-150	check-off-off	112	36	14	18	ffffff*22 6d6d6d ffffff*25 6d6d6d ffffff*23	ffffff*18 6d6d6d ffffff*25 6d6d6d
+soft-contrast-150	check-off-half	112	36	14	18	ffffff*22 0078d4*12 9fccef ffffff*3 9fccef 0078d4*10 ffffff*23	ffffff*18 0078d4*5 1885d8 eff7fc ffffff*2 eff7fc 3091dc 0078d4 9fccef ffffff*3 9fccef 0078d4*10
+soft-contrast-150	check-on-rest	112	36	14	18	ffffff*22 0078d4*12 9fccef ffffff*3 9fccef 0078d4*10 ffffff*23	ffffff*18 0078d4*5 1885d8 eff7fc ffffff*2 eff7fc 3091dc 0078d4 9fccef ffffff*3 9fccef 0078d4*10
+soft-contrast-150	check-on-hot	112	36	14	18	ffffff*22 0078d4*12 9fccef ffffff*3 9fccef 0078d4*10 ffffff*23	ffffff*18 0078d4*5 1885d8 eff7fc ffffff*2 eff7fc 3091dc 0078d4 9fccef ffffff*3 9fccef 0078d4*10
+soft-contrast-150	check-on-down	112	36	14	18	ffffff*22 0078d4*12 9fccef ffffff*3 9fccef 0078d4*10 ffffff*23	ffffff*18 0078d4*5 1885d8 eff7fc ffffff*2 eff7fc 3091dc 0078d4 9fccef ffffff*3 9fccef 0078d4*10
+soft-contrast-150	check-on-off	112	36	14	18	ffffff*22 6d6d6d ffffff*11 a4a4a4 6d6d6d*3 a4a4a4 ffffff*9 6d6d6d ffffff*23	ffffff*18 6d6d6d ffffff*4 f1f1f1 767676 6d6d6d*2 767676 e3e3e3 ffffff a4a4a4 6d6d6d*3 a4a4a4 ffffff*9 6d6d6d
+soft-contrast-150	link-rest	132	34	-8	17	ffffff*70	
+soft-contrast-150	link-hot	132	34	-8	17	ffffff*46 0078d4 ffffff*23	
+soft-contrast-150	link-down	132	34	-8	17	ffffff*46 0078d4 ffffff*23	
+soft-contrast-150	choice-off-rest	450	89	12	30	ffffff*18 dddddd 868686 ffffff*85 b1b1b1*2 ffffff*18	ffffff*18 646464 ffffff*19 b2b2b2 6d6d6d 929292 ffffff*21 b2b2b2 6d6d6d 929292 ffffff*4
+soft-contrast-150	choice-off-hot	450	89	12	30	ffffff*18 dddddd 868686 ffffff*85 b1b1b1*2 ffffff*18	ffffff*18 646464 ffffff*19 b2b2b2 6d6d6d 929292 ffffff*21 b2b2b2 6d6d6d 929292 ffffff*4
+soft-contrast-150	choice-on-rest	450	89	12	30	ffffff*18 95c6ec 0078d5 0078d4*86 3f99de ffffff*18	ffffff*18 0078d4*20 87bfeb ffffff bfddf4 0078d4*4 68afe6 ffffff*11 80bcea 0078d4*4 87bfeb ffffff bfddf4 0078d4*4
+soft-contrast-150	choice-on-hot	450	89	12	30	ffffff*18 95c6ec 0078d5 0078d4*86 3f99de ffffff*18	ffffff*18 0078d4*20 87bfeb ffffff bfddf4 0078d4*4 68afe6 ffffff*11 80bcea 0078d4*4 87bfeb ffffff bfddf4 0078d4*4
+soft-contrast-150	number-rest	132	52	8	9	ffffff*20 b1b1b1*2 ffffff*44 dddddd 8b8b8b fafafa ffffff*19	ffffff*19 e2e2e2 818181 ffffff*63
+soft-contrast-150	step-Number	36	36	6	18	ffffff*22 68afe6 0078d4*26 3092dc f7fbfe ffffff*21	
+soft-contrast-150	step-Done	27	27	16	13	ffffff*18 70b4e7 0078d4*9 9fccef ffffff*3 9fccef 0078d4*11 3092dc ffffff*18	
+soft-contrast-150	step-Now	27	27	16	13	ffffff*18 7fbbe9 0078d4*2 68afe6 ffffff*4 97c8ed 0078d4*9 489ee0 ffffff*4 afd5f1 0078d4*2 3092dc ffffff*18	
+soft-contrast-150	step-Todo	27	27	16	13	ffffff*18 b1b1b1 646464*2 a3a3a3 ffffff*19 cecece 646464*2 818181 ffffff*18	
+soft-contrast-150	bar-0	300	15	150	8	ffffff*18 646464 ffffff*13 646464 ffffff*18	ffffff*18 8b8b8b d8d8d8 ffffff*148
+soft-contrast-150	bar-1	300	15	150	8	ffffff*18 646464 ffffff*13 646464 ffffff*18	ffffff*18 5784a7 0078d4*14 87bfea ffffff*134
+soft-contrast-150	bar-40	300	15	150	8	ffffff*18 646464 ffffff*13 646464 ffffff*18	ffffff*18 5784a7 0078d4*119 87bfea ffffff*29
+soft-contrast-150	bar-100	300	15	150	8	ffffff*18 326e9c 0078d4*14 ffffff*18	ffffff*18 5784a7 0078d4*149
+soft-contrast-150	light-monitoring-0	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-monitoring-550	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-monitoring-1100	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-monitoring-2200	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-checking-0	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-checking-550	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-checking-1100	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-checking-2200	24	24	12	12	ffffff*22 bfddf4 0078d4*14 7fbbe9 ffffff*22	ffffff*22 9fccef 0078d4*7
+soft-contrast-150	light-attention-0	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-attention-550	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-attention-1100	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-attention-2200	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-failed-0	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-failed-550	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-failed-1100	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-failed-2200	24	24	12	12	ffffff*22 bfbfbf 000000*14 7f7f7f ffffff*22	ffffff*22 9f9f9f 000000*7
+soft-contrast-150	light-paused-0	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-paused-550	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-paused-1100	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-paused-2200	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-idle-0	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-idle-550	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-idle-1100	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	light-idle-2200	24	24	12	12	ffffff*22 dadada 6d6d6d*14 b6b6b6 ffffff*22	ffffff*22 c8c8c8 6d6d6d*7
+soft-contrast-150	sweep-300	60	60	30	30	ffffff*29 0078d4*2 7fbbe9 ffffff*8 bfddf4 0078d4*14 7fbbe9 ffffff*8 bfddf4 0078d4*2 97c8ed ffffff*28	ffffff*28 e7f2fb 0078d4*2 7fbbe9 ffffff*8 9fccef 0078d4*7
+soft-contrast-150	sweep-900	60	60	30	30	ffffff*26 b4d9f3 97cff0 ecfcfe d3effa*2 e0f6fc ecfcfe f1fdfe ffffff*6 bfddf4 0078d4*14 7fbbe9 ffffff*8 f8fbfe e3f0fa*2 f4f9fd cfe6f7 9fccef edf5fc ffffff*25	ffffff*26 aed4f2 abd2f1 fcfdfe e3f0fa*2 f1f8fd ffffff*8 9fccef 0078d4*7
+soft-contrast-150	sweep-1200	60	60	30	30	ffffff*20 f4f9fd eaf4fb fafdfe ffffff*2 c4e0f5 ebf4fb ffffff*13 bfddf4 0078d4*14 7fbbe9 ffffff*14 c0def5 f0f7fc ffffff*2 eff7fc ecf5fb ffffff*20	ffffff*20 f3f9fd eaf4fb fcfdfe ffffff*2 b8daf3 f8fbfe ffffff*13 9fccef 0078d4*7
+soft-contrast-150	button-plain-s-ring	168	51	8	6	ffffff*13 bfbfbf 000000*2 080808 e7e7e7 ffffff*2 a3a3a3 c0c0c0 ffffff*43 ececec 7c7c7c fafafa ffffff*2 505050 000000*2 606060 ffffff*13	ffffff*14 afafaf 000000*2 080808 e7e7e7 ffffff*2 d8d8d8 909090 fafafa ffffff*78
+soft-contrast-150	button-primary-s-ring	168	51	8	6	ffffff*13 bfbfbf 000000*2 080808 e7e7e7 ffffff*2 248bdb 0078d4*45 047ad5 e8f3fb ffffff*2 505050 000000*2 606060 ffffff*13	ffffff*14 afafaf 000000*2 080808 e7e7e7 ffffff*2 83beea 0078d4*80
+soft-contrast-150	link-ring	132	34	-8	17	ffffff*17 606060 000000*2 9f9f9f ffffff*25 0078d4 ffffff*3 000000*3 ffffff*17	
+soft-contrast-150	tab-off-rest	155	59	18	12	ffffff*95	ffffff*96
+soft-contrast-150	tab-off-hot	155	59	18	12	ffffff*24 d3d3d3 909090 ffffff*43 bbbbbb a8a8a8 ffffff*24	ffffff*27 dddddd 8b8b8b fafafa ffffff*66
+soft-contrast-150	tab-off-down	155	59	18	12	ffffff*24 d3d3d3 909090 ffffff*43 bbbbbb a8a8a8 ffffff*24	ffffff*27 dddddd 8b8b8b fafafa ffffff*66
+soft-contrast-150	tab-off-ring	155	59	18	12	ffffff*18 9f9f9f 000000*2 505050 ffffff*51 afafaf 000000*2 404040 ffffff*18	ffffff*20 afafaf 000000*2 080808 d7d7d7 ffffff*71
+soft-contrast-150	tab-on-rest	155	59	18	12	ffffff*24 83beea 0078d4*45 3193dc ffffff*24	ffffff*27 8fc3ec 0078d4*68
+soft-contrast-150	tab-on-hot	155	59	18	12	ffffff*24 83beea 0078d4*45 3193dc ffffff*24	ffffff*27 8fc3ec 0078d4*68
+soft-contrast-150	tab-on-down	155	59	18	12	ffffff*24 83beea 0078d4*45 3193dc ffffff*24	ffffff*27 8fc3ec 0078d4*68
+soft-contrast-150	tab-on-ring	155	59	18	12	ffffff*18 9f9f9f 000000*2 505050 ffffff*2 83beea 0078d4*45 3193dc ffffff*2 afafaf 000000*2 404040 ffffff*18	ffffff*20 afafaf 000000*2 080808 d7d7d7 ffffff*2 8fc3ec 0078d4*68
+soft-contrast-150	section-off-rest	345	60	12	12	ffffff*96	ffffff*191
+soft-contrast-150	section-off-hot	345	60	12	12	ffffff*27 e7e7e7 868686 f5f5f5 ffffff*37 a3a3a3 c0c0c0 ffffff*27	ffffff*27 e7e7e7 868686 f5f5f5 ffffff*161
+soft-contrast-150	section-off-down	345	60	12	12	ffffff*27 e7e7e7 868686 f5f5f5 ffffff*37 a3a3a3 c0c0c0 ffffff*27	ffffff*27 e7e7e7 868686 f5f5f5 ffffff*161
+soft-contrast-150	section-off-ring	345	60	12	12	ffffff*20 c7c7c7 000000*2 101010 dfdfdf ffffff*47 404040 000000*2 686868 ffffff*20	ffffff*20 bfbfbf 000000*2 101010 dfdfdf ffffff*166
+soft-contrast-150	section-on-rest	345	60	12	12	ffffff*27 94c7ec 0078d5 0078d4*39 3e99de ffffff*27	ffffff*27 94c7ec 0078d5 0078d4*162
+soft-contrast-150	section-on-hot	345	60	12	12	ffffff*27 94c7ec 0078d5 0078d4*39 3e99de ffffff*27	ffffff*27 94c7ec 0078d5 0078d4*162
+soft-contrast-150	section-on-down	345	60	12	12	ffffff*27 94c7ec 0078d5 0078d4*39 3e99de ffffff*27	ffffff*27 94c7ec 0078d5 0078d4*162
+soft-contrast-150	section-on-ring	345	60	12	12	ffffff*20 c7c7c7 000000*2 101010 dfdfdf ffffff*2 94c7ec 0078d5 0078d4*39 3e99de ffffff*3 404040 000000*2 686868 ffffff*20	ffffff*20 bfbfbf 000000*2 101010 dfdfdf ffffff*2 94c7ec 0078d5 0078d4*162
+soft-contrast-150	pill	101	37	10	4	ffffff*20 787878 ececec ffffff*30 818181 e2e2e2 ffffff*19	ffffff*24 dddddd 818181 dddddd ffffff*42
+soft-contrast-150	pill-advanced	101	37	10	4	ffffff*20 787878 ececec ffffff*30 818181 e2e2e2 ffffff*19	ffffff*24 dddddd 818181 dddddd ffffff*42
+soft-contrast-150	icon-minimise-rest	51	39	26	20	ffffff*37 7f7f7f 000000 bfbfbf ffffff*35	ffffff*35 f7f7f7 080808 000000*7
+soft-contrast-150	icon-minimise-hot	51	39	26	20	ffffff*18 0078d4*19 80bcea ffffff 409adf 0078d4*17 ffffff*18	ffffff*18 0078d4*17 087cd5 f7fbfe ffffff*7
+soft-contrast-150	icon-minimise-down	51	39	26	20	ffffff*18 0078d4*19 80bcea ffffff 409adf 0078d4*17 ffffff*18	ffffff*18 0078d4*17 087cd5 f7fbfe ffffff*7
+soft-contrast-150	icon-minimise-off	51	39	26	20	ffffff*37 b6b6b6 6d6d6d dadada ffffff*35	ffffff*35 fafafa 727272 6d6d6d*7
+soft-contrast-150	icon-maximise-rest	51	39	26	20	ffffff*30 404040 000000 ffffff*11 404040 000000 bfbfbf ffffff*29	ffffff*36 202020 000000 ffffff*6
+soft-contrast-150	icon-maximise-hot	51	39	26	20	ffffff*18 0078d4*12 bfddf4 ffffff 0078d4*11 bfddf4 ffffff 409adf 0078d4*11 ffffff*18	ffffff*18 0078d4*18 dfeefa ffffff 0078d4*6
+soft-contrast-150	icon-maximise-down	51	39	26	20	ffffff*18 0078d4*12 bfddf4 ffffff 0078d4*11 bfddf4 ffffff 409adf 0078d4*11 ffffff*18	ffffff*18 0078d4*18 dfeefa ffffff 0078d4*6
+soft-contrast-150	icon-maximise-off	51	39	26	20	ffffff*30 929292 6d6d6d ffffff*11 929292 6d6d6d dadada ffffff*29	ffffff*36 7f7f7f 6d6d6d ffffff*6
+soft-contrast-150	icon-restore-rest	51	39	26	20	ffffff*30 404040 000000 bfbfbf 000000 404040 ffffff*8 383838 000000 cfcfcf ffffff*29	ffffff*36 202020 000000 efefef ffffff*5
+soft-contrast-150	icon-restore-hot	51	39	26	20	ffffff*18 0078d4*12 bfddf4 ffffff 409adf ffffff bfddf4 0078d4*8 c7e1f6 ffffff 3091dc 0078d4*11 ffffff*18	ffffff*18 0078d4*18 dfeefa ffffff 1080d7 0078d4*5
+soft-contrast-150	icon-restore-down	51	39	26	20	ffffff*18 0078d4*12 bfddf4 ffffff 409adf ffffff bfddf4 0078d4*8 c7e1f6 ffffff 3091dc 0078d4*11 ffffff*18	ffffff*18 0078d4*18 dfeefa ffffff 1080d7 0078d4*5
+soft-contrast-150	icon-restore-off	51	39	26	20	ffffff*30 929292 6d6d6d dadada 6d6d6d 929292 ffffff*8 8d8d8d 6d6d6d e3e3e3 ffffff*29	ffffff*36 7f7f7f 6d6d6d f6f6f6 ffffff*5
+soft-contrast-150	icon-close-rest	51	39	26	20	ffffff*34 f7f7f7 484848 000000 090909 000000 202020 dfdfdf ffffff*34	ffffff*40 f7f7f7 484848 000000 040404
+soft-contrast-150	icon-close-hot	51	39	26	20	ffffff*18 0078d4*16 087cd5 b7d9f3 ffffff f6fafd ffffff dfeefa 2089d9 0078d4*16 ffffff*18	ffffff*18 0078d4*22 087cd5 b7d9f3 ffffff fbfdfe
+soft-contrast-150	icon-close-down	51	39	26	20	ffffff*18 0078d4*16 087cd5 b7d9f3 ffffff f6fafd ffffff dfeefa 2089d9 0078d4*16 ffffff*18	ffffff*18 0078d4*22 087cd5 b7d9f3 ffffff fbfdfe
+soft-contrast-150	icon-close-off	51	39	26	20	ffffff*34 fafafa 969696 6d6d6d 727272 6d6d6d 7f7f7f ededed ffffff*34	ffffff*40 fafafa 969696 6d6d6d 6f6f6f
+soft-contrast-150	meter-none	180	12	90	6	ffffff*18 646464 ffffff*9 646464 ffffff*19	ffffff*18 868686 dddddd ffffff*88
+soft-contrast-150	meter-0	180	12	90	6	ffffff*18 646464 0078d4*9 646464 ffffff*19	ffffff*18 868686 0c7ed5 0078d3 0078d4*87
+soft-contrast-150	meter-55	180	12	90	6	ffffff*18 646464 ffffff*9 646464 ffffff*19	ffffff*18 868686 0c7ed5 0078d3 0078d4*77 047ad5 ffffff*9
+soft-contrast-150	meter-95	180	12	90	6	ffffff*18 000000 ffffff*9 000000 ffffff*19	ffffff*18 383838 0b0b0b 000000*7 040404 ffffff*80
+soft-contrast-150	meter-100	180	12	90	6	ffffff*18 000000 ffffff*9 000000 ffffff*19	ffffff*18 383838 c7c7c7 ffffff*88
+soft-contrast-150	chip	98	34	8	4	ffffff*70	ffffff*67
+classic-light-150	button-plain-s-rest	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-plain-s-hot	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-plain-s-down	168	51	8	6	ffffff*18 e5ebf2 eaeef4 f2f5f9*47 f0f3f8 dee5ed ffffff*18	ffffff*18 fdfdfd dfe6ee f0f3f8 f2f5f9*81
+classic-light-150	button-plain-s-off	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-primary-s-rest	168	51	8	6	ffffff*18 2c69c0 1257b8*49 1358b9 ffffff*18	ffffff*18 e3ebf6 1358b8 1257b8*82
+classic-light-150	button-primary-s-hot	168	51	8	6	ffffff*18 2c6fcb 135dc5*48 135dc4 145ec6 ffffff*18	ffffff*18 e3ebf7 145dc5 135dc4 135dc5*81
+classic-light-150	button-primary-s-down	168	51	8	6	ffffff*18 2c64b1 1250a6 1250a7*48 1352a7 ffffff*18	ffffff*18 e3ebf4 1351a7 1250a7*82
+classic-light-150	button-primary-s-off	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-danger-s-rest	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-danger-s-hot	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-danger-s-down	168	51	8	6	ffffff*18 e5ebf2 eaeef4 f2f5f9*47 f0f3f8 dee5ed ffffff*18	ffffff*18 fdfdfd dfe6ee f0f3f8 f2f5f9*81
+classic-light-150	button-danger-s-off	168	51	8	6	ffffff*18 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*18	ffffff*18 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	switch-off-rest	144	42	30	21	ffffff*22 dce3ec f2f5f9*31 dce3ec ffffff*23	ffffff*18 e0e6ee f0f2f8 f2f5f9*2 bdc5cf 5a6b7f*23 aab4c0 f2f5f9*30 dce3ec
+classic-light-150	switch-off-hot	144	42	30	21	ffffff*22 dce3ec ffffff*31 dce3ec ffffff*23	ffffff*18 e1e7ef fbfbfd ffffff*2 c6ccd3 5a6b7f*23 b1b9c3 ffffff*30 dce3ec
+classic-light-150	switch-off-down	144	42	30	21	ffffff*22 dce3ec ffffff*6 c6ccd3 5a6b7f*17 9da8b3 ffffff*6 dce3ec ffffff*23	ffffff*18 e1e7ef fbfbfd ffffff*2 c6ccd3 5a6b7f*29 b1b9c3 ffffff*24 dce3ec
+classic-light-150	switch-off-off	144	42	30	21	ffffff*22 eef1f6 f8fafc*31 eef1f6 ffffff*23	ffffff*18 eff2f7 f7f9fb f8fafc*2 dde2e7 acb5bf*23 d4d9df f8fafc*30 eef1f6
+classic-light-150	switch-off-half	144	42	30	21	ffffff*22 447ac5 82a6d8*3 8ca9d2 acb5bf*23 97aecc 82a6d8*3 447ac5 ffffff*23	ffffff*18 5385c9 7aa1d6 82a6d8*16 a5b3c3 acb5bf*22 abb4c0 82a6d8*17 447ac5
+classic-light-150	switch-on-rest	144	42	30	21	ffffff*22 1257b8*33 ffffff*23	ffffff*18 165ab9 1257b8*30 6491d1 ffffff*23 82a6d9 1257b8*4
+classic-light-150	switch-on-hot	144	42	30	21	ffffff*22 135dc5*33 ffffff*23	ffffff*18 175fc6 135dc5*30 6495d9 ffffff*23 82a9e0 135dc5*4
+classic-light-150	switch-on-down	144	42	30	21	ffffff*22 135dc5*6 296cca e9f0fa ffffff*18 4e86d4 135dc5*6 ffffff*23	ffffff*18 175fc6 135dc5*24 6495d9 ffffff*29 82a9e0 135dc5*4
+classic-light-150	switch-on-off	144	42	30	21	ffffff*22 88abdc*33 ffffff*23	ffffff*18 8aaddd 88abdc*30 b1c8e8 ffffff*23 c0d3ec 88abdc*4
+classic-light-150	check-off-rest	112	36	14	18	ffffff*22 5a6b7f f2f5f9*25 5a6b7f ffffff*23	ffffff*18 5a6b7f f2f5f9*25 5a6b7f
+classic-light-150	check-off-hot	112	36	14	18	ffffff*22 5a6b7f fcfdfe*25 5a6b7f ffffff*23	ffffff*18 5a6b7f fcfdfe*25 5a6b7f
+classic-light-150	check-off-down	112	36	14	18	ffffff*22 5a6b7f c2d4ec*25 5a6b7f ffffff*23	ffffff*18 5a6b7f c2d4ec*25 5a6b7f
+classic-light-150	check-off-off	112	36	14	18	ffffff*22 dce3ec ffffff*25 dce3ec ffffff*23	ffffff*18 dce3ec ffffff*25 dce3ec
+classic-light-150	check-off-half	112	36	14	18	ffffff*22 36619b 82a6d8*15 a9c2e4 82a6d8*9 36619b ffffff*23	ffffff*18 36619b 82a6d8*4 8eaedc f7f9fd ffffff*2 f7f9fd 9ab7df 82a6d8 a9c2e4 82a6d8*13 36619b
+classic-light-150	check-on-rest	112	36	14	18	ffffff*22 1257b8*12 a6c0e4 ffffff*3 a6c0e4 1257b8*10 ffffff*23	ffffff*18 1257b8*5 2867bf f0f4fb ffffff*2 f0f4fb 3f77c5 1257b8 a6c0e4 ffffff*3 a6c0e4 1257b8*10
+classic-light-150	check-on-hot	112	36	14	18	ffffff*22 1257b8 135bc3*11 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8 ffffff*23	ffffff*18 1257b8 135bc3*4 296ac9 f0f5fb ffffff*2 f0f5fb 3f7ace 135bc3 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8
+classic-light-150	check-on-down	112	36	14	18	ffffff*22 1257b8 1250a7*11 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8 ffffff*23	ffffff*18 1257b8 1250a7*4 2860af f0f4f9 ffffff*2 f0f4f9 3f71b8 1250a7 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8
+classic-light-150	check-on-off	112	36	14	18	ffffff*22 dce3ec ffffff*11 98a3af 5a6b7f*3 98a3af ffffff*9 dce3ec ffffff*23	ffffff*18 dce3ec ffffff*4 eff1f3 647487 5a6b7f*2 647487 e0e3e7 ffffff 98a3af 5a6b7f*3 98a3af ffffff*9 dce3ec
+classic-light-150	link-rest	132	34	-8	17	ffffff*70	
+classic-light-150	link-hot	132	34	-8	17	ffffff*46 1257b8 ffffff*23	
+classic-light-150	link-down	132	34	-8	17	ffffff*46 1250a7 ffffff*23	
+classic-light-150	choice-off-rest	450	89	12	30	ffffff*18 dce3ec ffffff*87 dce3ec ffffff*18	ffffff*18 dce3ec ffffff*19 a8b1bb 5a6b7f 84909f ffffff*21 a8b1bb 5a6b7f 84909f ffffff*4
+classic-light-150	choice-off-hot	450	89	12	30	ffffff*18 dce3ec ffffff*87 dce3ec ffffff*18	ffffff*18 dce3ec ffffff*19 a8b1bb 5a6b7f 84909f ffffff*21 a8b1bb 5a6b7f 84909f ffffff*4
+classic-light-150	choice-on-rest	450	89	12	30	ffffff*18 1257b8 f2f5f9*87 1257b8 ffffff*18	ffffff*18 1257b8 f2f5f9*19 7ca1d7 1257b8 4b7ec8 f2f5f9*4 96b4de 1257b8*11 82a6d8 f2f5f9*4 7ca1d7 1257b8 4b7ec8 f2f5f9*4
+classic-light-150	choice-on-hot	450	89	12	30	ffffff*18 1257b8 f2f5f9*87 1257b8 ffffff*18	ffffff*18 1257b8 f2f5f9*19 7ca1d7 1257b8 4b7ec8 f2f5f9*4 96b4de 1257b8*11 82a6d8 f2f5f9*4 7ca1d7 1257b8 4b7ec8 f2f5f9*4
+classic-light-150	number-rest	132	52	8	9	ffffff*18 e5ebf2 eaeef4 f2f5f9*48 f0f3f8 dee5ed ffffff*18	ffffff*18 e0e7ee eef2f7 f2f5f9*64
+classic-light-150	step-Number	36	36	6	18	ffffff*22 f1f5fb e7eef8*26 ecf1fa fefeff ffffff*21	
+classic-light-150	step-Done	27	27	16	13	ffffff*18 7aa1d8 1257b8*9 a6c0e4 ffffff*3 a6c0e4 1257b8*11 3f77c6 ffffff*18	
+classic-light-150	step-Now	27	27	16	13	ffffff*18 88abdb 1257b8*2 739cd5 ffffff*4 9ebae2 1257b8*9 5587cc ffffff*4 b5cae9 1257b8*2 3f77c6 ffffff*18	
+classic-light-150	step-Todo	27	27	16	13	ffffff*18 edf1f5 dce3ec*2 ebeff4 ffffff*19 f4f6f9 dce3ec*2 e3e8f0 ffffff*18	
+classic-light-150	bar-0	300	15	150	8	ffffff*18 dce3ec f2f5f9*13 dce3ec ffffff*18	ffffff*18 e2e8f0 ecf1f6 f2f5f9*148
+classic-light-150	bar-1	300	15	150	8	ffffff*18 dce3ec f2f5f9*13 dce3ec ffffff*18	ffffff*18 94b2db 1257b8*14 88abda f2f5f9*134
+classic-light-150	bar-40	300	15	150	8	ffffff*18 dce3ec f2f5f9*13 dce3ec ffffff*18	ffffff*18 94b2db 1257b8*119 88abda f2f5f9*29
+classic-light-150	bar-100	300	15	150	8	ffffff*18 779dd2 1257b8*14 ffffff*18	ffffff*18 94b2db 1257b8*149
+classic-light-150	light-monitoring-0	24	24	12	12	ffffff*18 effafc c5eef5 bdecf4 b8eaf2 84dcea 06b6d4*14 5acfe2 b8eaf2 bdecf4 c5eef5 eaf9fb ffffff*18	ffffff*18 ecfafb c5eef5 bdecf4 b8eaf2 6ed5e6 06b6d4*7
+classic-light-150	light-monitoring-550	24	24	12	12	ffffff*19 f1fbfd cef1f6 caeff6 99e1ed 0eb8d6*14 6ad3e6 caeff6 cdf0f6 ecf9fc ffffff*19	ffffff*19 eefafd cef1f6 caeff6 81d9e9 0eb8d6*7
+classic-light-150	light-monitoring-1100	24	24	12	12	ffffff*21 fafefe bbebf4 2bc1da*14 8bddeb f9fefe ffffff*21	ffffff*21 fafefe a3e4ef 2bc1da*7
+classic-light-150	light-monitoring-2200	24	24	12	12	ffffff*22 d8f3f8 65d2e4*14 b2e9f2 ffffff*22	ffffff*22 c6eef5 65d2e4*7
+classic-light-150	light-checking-0	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*2 f2fbfd 76d7e7 ffffff*18	ffffff*22 a1e3ef 06b6d4*7
+classic-light-150	light-checking-550	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*18 76d7e7 cbf0f6 ffffff*2 a1e3ef 06b6d4*7
+classic-light-150	light-checking-1100	24	24	12	12	ffffff*18 76d7e7 bbebf3 ffffff*2 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*22 a1e3ef 06b6d4*7
+classic-light-150	light-checking-2200	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*18 76d7e7 cbf0f6 ffffff*2 a1e3ef 06b6d4*7
+classic-light-150	light-attention-0	24	24	12	12	ffffff*18 faf3ef eed7c6 ebd1bd e9ceb9 daaa85 b45309*14 cd8d5c e9ceb9 ebd1bd eed7c6 f9f0ea ffffff*18	ffffff*18 faf1ec eed7c6 ebd1bd e9ceb9 d49b70 b45309*7
+classic-light-150	light-attention-550	24	24	12	12	ffffff*19 f7ede5 efd9c9 eed7c5 deb392 b5570e*14 d19567 eed7c5 efd9c9 f5e9df ffffff*19	ffffff*19 f7ede5 efd9c9 eed7c5 d7a37c b5570e*7
+classic-light-150	light-attention-1100	24	24	12	12	ffffff*20 fefbf9 f6eae0 e6c6ad bb621f bb621e*12 bb621f d8a57e f6e9df fdf9f6 ffffff*20	ffffff*20 fefbf9 f6eae0 deb595 bb621f bb621e*6
+classic-light-150	light-attention-2200	24	24	12	12	ffffff*22 f2e2d6 cc8b59 cc8b58*12 cc8b59 e6c5ac ffffff*22	ffffff*22 ebd3c0 cc8b59 cc8b58*6
+classic-light-150	light-failed-0	24	24	12	12	ffffff*18 faf0f0 eeccca ebc4c1 e9c0bd da928d b42318*14 cd6d66 e9c0bd ebc4c1 eeccca f9eceb ffffff*18	ffffff*18 faeeed eeccca ebc4c1 e9c0bd d47f79 b42318*7
+classic-light-150	light-failed-550	24	24	12	12	ffffff*22 f3dddb d0756e*14 e8bab7 ffffff*22	ffffff*22 edcbc9 d0756e*7
+classic-light-150	light-failed-1100	24	24	12	12	ffffff*19 f5e2e0 eeccca ecc9c6 dc9b96 b5261c*14 cf746d ecc9c6 eeccca f3dcda ffffff*19	ffffff*19 f5e2e0 eeccca ecc9c6 d68782 b5261c*7
+classic-light-150	light-failed-2200	24	24	12	12	ffffff*20 f9edec f2dbd9 e4aeaa b93026*14 d5847e f2dbd9 f7e8e7 ffffff*20	ffffff*20 f9edec f2dbd9 dc9994 b93026*7
+classic-light-150	light-paused-0	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+classic-light-150	light-paused-550	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+classic-light-150	light-paused-1100	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+classic-light-150	light-paused-2200	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+classic-light-150	light-idle-0	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+classic-light-150	light-idle-550	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+classic-light-150	light-idle-1100	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+classic-light-150	light-idle-2200	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+classic-light-150	sweep-300	60	60	30	30	ffffff*29 06b6d4*2 82dae9 ffffff*4 effafc c5eef5 bdecf4 b8eaf2 84dcea 06b6d4*14 5acfe2 b8eaf2 bdecf4 c5eef5 eaf9fb ffffff*4 c1edf4 06b6d4*2 99e1ed ffffff*28	ffffff*28 e8f8fb 06b6d4*2 82dae9 ffffff*4 ecfafb c5eef5 bdecf4 b8eaf2 6ed5e6 06b6d4*7
+classic-light-150	sweep-900	60	60	30	30	ffffff*26 b6ebf3 98e4f0 ecfcfe d4f5fa*2 e0f8fc ecfcfe f1fdfe ffffff*2 effafc c5eef5 bdecf4 b8eaf2 84dcea 06b6d4*14 5acfe2 b8eaf2 bdecf4 c5eef5 eaf9fb ffffff*4 f8fdfe e4f7fa*2 f4fcfd d0f2f7 a1e4ef edfafc ffffff*25	ffffff*26 b0e8f2 ade7f1 fcfefe e4f7fa*2 f2fbfd ffffff*4 ecfafb c5eef5 bdecf4 b8eaf2 6ed5e6 06b6d4*7
+classic-light-150	sweep-1200	60	60	30	30	ffffff*20 f4fcfd eaf9fb fafefe ffffff*2 c6eef5 ecf9fb ffffff*9 effafc c5eef5 bdecf4 b8eaf2 84dcea 06b6d4*14 5acfe2 b8eaf2 bdecf4 c5eef5 eaf9fb ffffff*10 c2eef5 f0fbfc ffffff*2 effafc ecfafb ffffff*20	ffffff*20 f3fcfd eaf9fb fcfefe ffffff*2 baebf3 f8fdfe ffffff*9 ecfafb c5eef5 bdecf4 b8eaf2 6ed5e6 06b6d4*7
+classic-light-150	button-plain-s-ring	168	51	8	6	ffffff*12 6491d1 1257b8*2 adc5e6 ffffff*2 e8edf3 f3f5f8 ffffff*47 fcfcfd dfe6ee ffffff*3 1257b8*3 ffffff*12	ffffff*12 b5cae9 1257b8*2 3f77c6 ffffff*2 fefefe e1e7ef fcfcfd ffffff*81
+classic-light-150	button-primary-s-ring	168	51	8	6	ffffff*12 6491d1 1257b8*2 adc5e6 ffffff*2 2c69c0 1257b8*49 1358b9 ffffff*3 1257b8*3 ffffff*12	ffffff*12 b5cae9 1257b8*2 3f77c6 ffffff*2 e3ebf6 1358b8 1257b8*82
+classic-light-150	link-ring	132	34	-8	17	ffffff*17 3f77c6 1257b8*2 c4d5ed ffffff*25 1257b8 ffffff*3 195cba 1257b8*2 ffffff*17	
+classic-light-150	tab-off-rest	155	59	18	12	ffffff*95	ffffff*96
+classic-light-150	tab-off-hot	155	59	18	12	ffffff*24 dce3ec ffffff*45 dce3ec ffffff*24	ffffff*24 fefefe e1e7ef fcfcfd ffffff*69
+classic-light-150	tab-off-down	155	59	18	12	ffffff*24 dce3ec f2f5f9*45 dce3ec ffffff*24	ffffff*24 fdfdfd dfe6ee f0f3f8 f2f5f9*69
+classic-light-150	tab-off-ring	155	59	18	12	ffffff*18 1257b8*3 ffffff*53 1257b8*3 ffffff*18	ffffff*18 b5cae9 1257b8*2 3f77c6 ffffff*74
+classic-light-150	tab-on-rest	155	59	18	12	ffffff*67 1257b8*4 ffffff*24	ffffff*96
+classic-light-150	tab-on-hot	155	59	18	12	ffffff*67 1257b8*4 ffffff*24	ffffff*96
+classic-light-150	tab-on-down	155	59	18	12	ffffff*67 1257b8*4 ffffff*24	ffffff*96
+classic-light-150	tab-on-ring	155	59	18	12	ffffff*18 1257b8*3 ffffff*46 1257b8*4 ffffff*3 1257b8*3 ffffff*18	ffffff*18 b5cae9 1257b8*2 3f77c6 ffffff*74
+classic-light-150	section-off-rest	345	60	12	12	ffffff*96	ffffff*191
+classic-light-150	section-off-hot	345	60	12	12	ffffff*24 fefefe e1e7ef fcfcfd ffffff*43 e5eaf1 f6f8fa ffffff*24	ffffff*24 fefefe e1e7ef fcfcfd ffffff*164
+classic-light-150	section-off-down	345	60	12	12	ffffff*24 fdfdfe dfe6ee f0f3f8 f2f5f9*43 e2e7ef f4f6f9 ffffff*24	ffffff*24 fdfdfd dfe6ee f0f3f8 f2f5f9*164
+classic-light-150	section-off-ring	345	60	12	12	ffffff*18 bccfeb 1257b8*2 306cc1 ffffff*52 7aa1d8 1257b8*2 739cd5 ffffff*18	ffffff*18 b5cae9 1257b8*2 3f77c6 ffffff*169
+classic-light-150	section-on-rest	345	60	12	12	ffffff*96	ffffff*24 1257b8*4 ffffff*163
+classic-light-150	section-on-hot	345	60	12	12	ffffff*96	ffffff*24 1257b8*4 ffffff*163
+classic-light-150	section-on-down	345	60	12	12	ffffff*96	ffffff*24 1257b8*4 ffffff*163
+classic-light-150	section-on-ring	345	60	12	12	ffffff*18 bccfeb 1257b8*2 306cc1 ffffff*52 7aa1d8 1257b8*2 739cd5 ffffff*18	ffffff*18 b5cae9 1257b8*2 3f77c6 ffffff*2 1257b8*4 ffffff*163
+classic-light-150	pill	101	37	10	4	ffffff*20 e1e7ef fbfbfd ffffff*30 e3e8f0 f8fafb ffffff*19	ffffff*24 f7f9fb e3e8f0 f7f9fb ffffff*42
+classic-light-150	pill-advanced	101	37	10	4	ffffff*20 e1e7ef fbfbfd ffffff*30 e3e8f0 f8fafb ffffff*19	ffffff*24 f7f9fb e3e8f0 f7f9fb ffffff*42
+classic-light-150	icon-minimise-rest	51	39	26	20	ffffff*37 acb5bf 5a6b7f d6dadf ffffff*35	ffffff*35 fafafb 5f7083 5a6b7f*7
+classic-light-150	icon-minimise-hot	51	39	26	20	ffffff*18 f2f5f9*19 818893 0f1b2d b9bfc6 f2f5f9*17 ffffff*18	ffffff*18 f2f5f9*17 eaeef2 172234 0f1b2d*7
+classic-light-150	icon-minimise-down	51	39	26	20	ffffff*18 dce3ec f2f5f9*18 818893 0f1b2d b9bfc6 f2f5f9*16 dce3ec ffffff*18	ffffff*18 dce3ec f2f5f9*16 eaeef2 172234 0f1b2d*7
+classic-light-150	icon-minimise-off	51	39	26	20	ffffff*37 dcdfe4 b8bfc8 edeff1 ffffff*35	ffffff*35 fdfdfe bac1c9 b8bfc8*7
+classic-light-150	icon-maximise-rest	51	39	26	20	ffffff*30 84909f 5a6b7f ffffff*11 84909f 5a6b7f d6dadf ffffff*29	ffffff*36 6f7e8f 5a6b7f ffffff*6
+classic-light-150	icon-maximise-hot	51	39	26	20	ffffff*18 f2f5f9*12 485160 0f1b2d f2f5f9*11 485160 0f1b2d b9bfc6 f2f5f9*11 ffffff*18	ffffff*18 f2f5f9*18 2b3746 0f1b2d f2f5f9*6
+classic-light-150	icon-maximise-down	51	39	26	20	ffffff*18 dce3ec f2f5f9*11 485160 0f1b2d f2f5f9*11 485160 0f1b2d b9bfc6 f2f5f9*10 dce3ec ffffff*18	ffffff*18 dce3ec f2f5f9*17 2b3746 0f1b2d f2f5f9*6
+classic-light-150	icon-maximise-off	51	39	26	20	ffffff*30 c9cfd5 b8bfc8 ffffff*11 c9cfd5 b8bfc8 edeff1 ffffff*29	ffffff*36 c1c7cf b8bfc8 ffffff*6
+classic-light-150	icon-restore-rest	51	39	26	20	ffffff*30 84909f 5a6b7f d6dadf 5a6b7f 84909f ffffff*8 84909f 5a6b7f d6dadf ffffff*29	ffffff*36 6f7e8f 5a6b7f ffffff*6
+classic-light-150	icon-restore-hot	51	39	26	20	ffffff*18 f2f5f9*12 485160 0f1b2d b9bfc6 0f1b2d 485160 f2f5f9*8 485160 0f1b2d b9bfc6 f2f5f9*11 ffffff*18	ffffff*18 f2f5f9*18 2b3746 0f1b2d f2f5f9*6
+classic-light-150	icon-restore-down	51	39	26	20	ffffff*18 dce3ec f2f5f9*11 485160 0f1b2d b9bfc6 0f1b2d 485160 f2f5f9*8 485160 0f1b2d b9bfc6 f2f5f9*10 dce3ec ffffff*18	ffffff*18 dce3ec f2f5f9*17 2b3746 0f1b2d f2f5f9*6
+classic-light-150	icon-restore-off	51	39	26	20	ffffff*30 c9cfd5 b8bfc8 edeff1 b8bfc8 c9cfd5 ffffff*8 c9cfd5 b8bfc8 edeff1 ffffff*29	ffffff*36 c1c7cf b8bfc8 ffffff*6
+classic-light-150	icon-close-rest	51	39	26	20	ffffff*34 fafafb 8995a3 5a6b7f 607183 5a6b7f 6f7e8f eaecef ffffff*34	ffffff*40 fafafb 8995a3 5a6b7f 5d6e81
+classic-light-150	icon-close-hot	51	39	26	20	ffffff*18 b42318*16 b62a1f eac1be ffffff fcf7f7 ffffff f6e3e2 bd3f35 b42318*16 ffffff*18	ffffff*18 b42318*22 b62a1f eac1be ffffff fefbfb
+classic-light-150	icon-close-down	51	39	26	20	ffffff*18 9b221b*16 9e2922 e3c1bf ffffff fbf7f7 ffffff f2e3e2 a83e38 9b221b*16 ffffff*18	ffffff*18 9b221b*22 9e2922 e3c1bf ffffff fdfbfb
+classic-light-150	icon-close-off	51	39	26	20	ffffff*34 fdfdfe ccd1d8 b7bec7 a1aab7 b3bbc4 c1c7cf f6f7f8 ffffff*34	ffffff*40 fdfdfe ccd1d8 b3bac4 9aa4b1
+classic-light-150	meter-none	180	12	90	6	ffffff*18 dce3ec f2f5f9*9 dce3ec ffffff*19	ffffff*18 e2e7ef edf1f6 f2f5f9*88
+classic-light-150	meter-0	180	12	90	6	ffffff*18 dce3ec 1257b8*9 dce3ec ffffff*19	ffffff*18 e2e7ef 1e5fbc 1257b8*88
+classic-light-150	meter-55	180	12	90	6	ffffff*18 dce3ec f2f5f9*9 dce3ec ffffff*19	ffffff*18 e2e7ef 1e5fbc 1257b8*78 1659b9 f2f5f9*9
+classic-light-150	meter-95	180	12	90	6	ffffff*18 9a4a06 f2f5f9*9 9a4a06 ffffff*19	ffffff*18 ae703c 9e5211 9a4a06*7 9c4d0a f2f5f9*80
+classic-light-150	meter-100	180	12	90	6	ffffff*18 9a4a06 f2f5f9*9 9a4a06 ffffff*19	ffffff*18 ae703c dfcfc3 f2f5f9*88
+classic-light-150	chip	98	34	8	4	ffffff*20 f1f7f4 e3eee9*28 eaf3ef ffffff*20	ffffff*23 f8fbf9 e5efea e3eee9*42
+classic-dark-150	button-plain-s-rest	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-plain-s-hot	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-plain-s-down	168	51	8	6	191f29*18 242e3b 181f2a 0c1118*47 0f141d 2b3746 191f29*18	191f29*18 181f28 2a3545 0f141d 0c1118*81
+classic-dark-150	button-plain-s-off	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-primary-s-rest	168	51	8	6	191f29*18 5594d9 5ca2ee*49 5ba1ed 191f29*18	191f29*18 222f40 5ca2ed 5ca2ee*82
+classic-dark-150	button-primary-s-hot	168	51	8	6	191f29*18 5a9fe8 62acff 62adff*48 62acfe 191f29*18	191f29*18 223043 62acfe 62adff*82
+classic-dark-150	button-primary-s-down	168	51	8	6	191f29*18 4c85c1 5290d3*49 5190d2 191f29*18	191f29*18 212e3e 5290d3*83
+classic-dark-150	button-primary-s-off	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-danger-s-rest	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-danger-s-hot	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-danger-s-down	168	51	8	6	191f29*18 242e3b 181f2a 0c1118*47 0f141d 2b3746 191f29*18	191f29*18 181f28 2a3545 0f141d 0c1118*81
+classic-dark-150	button-danger-s-off	168	51	8	6	191f29*18 27313f 202835 191f29*47 1b212c 2c3848 191f29*18	191f29*18 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	switch-off-rest	144	42	30	21	191f29*22 2e3a4b 0c1118*31 2e3a4b 191f29*23	191f29*18 2a3545 10161e 0c1118*2 3d4652 9aacbf*23 4e5a67 0c1118*30 2e3a4b
+classic-dark-150	switch-off-hot	144	42	30	21	191f29*22 2e3a4b 191f29*31 2e3a4b 191f29*23	191f29*18 2b3747 1c222d 191f29*2 454f5d 9aacbf*23 556170 191f29*30 2e3a4b
+classic-dark-150	switch-off-down	144	42	30	21	191f29*22 2e3a4b 191f29*6 454f5d 9aacbf*17 657382 191f29*6 2e3a4b 191f29*23	191f29*18 2b3747 1c222d 191f29*2 454f5d 9aacbf*29 556170 191f29*24 2e3a4b
+classic-dark-150	switch-off-off	144	42	30	21	191f29*22 242c3a 121820*31 242c3a 191f29*23	191f29*18 222a37 151b23 121820*2 2b333d 5a6674*23 343d47 121820*30 242c3a
+classic-dark-150	switch-off-half	144	42	30	21	191f29*22 5088c5 345983*3 3b5b7e 515e6e*23 435b78 345983*3 5088c5 191f29*23	191f29*18 4c80b8 39608d 345983*16 4c5d72 515e6e*22 505e6f 345983*17 5088c5
+classic-dark-150	switch-on-rest	144	42	30	21	191f29*22 5ca2ee*33 191f29*23	191f29*18 5ca0eb 5ca2ee*30 3f70a6 08111c*23 355e8b 5ca2ee*4
+classic-dark-150	switch-on-hot	144	42	30	21	191f29*22 62adff*33 191f29*23	191f29*18 61aafc 62adff*30 4377b1 08111c*23 386494 62adff*4
+classic-dark-150	switch-on-down	144	42	30	21	191f29*22 62adff*6 5a9fea 101f31 08111c*18 4b86c6 62adff*6 191f29*23	191f29*18 61aafc 62adff*24 4377b1 08111c*29 386494 62adff*4
+classic-dark-150	switch-on-off	144	42	30	21	191f29*22 3a608c*33 191f29*23	191f29*18 3a5f8b 3a608c*30 2c4768 101822*23 273e5a 3a608c*4
+classic-dark-150	check-off-rest	112	36	14	18	191f29*22 9aacbf 0c1118*25 9aacbf 191f29*23	191f29*18 9aacbf 0c1118*25 9aacbf
+classic-dark-150	check-off-hot	112	36	14	18	191f29*22 9aacbf 161c26*25 9aacbf 191f29*23	191f29*18 9aacbf 161c26*25 9aacbf
+classic-dark-150	check-off-down	112	36	14	18	191f29*22 9aacbf 273e58*25 9aacbf 191f29*23	191f29*18 9aacbf 273e58*25 9aacbf
+classic-dark-150	check-off-off	112	36	14	18	191f29*22 2e3a4b 191f29*25 2e3a4b 191f29*23	191f29*18 2e3a4b 191f29*25 2e3a4b
+classic-dark-150	check-off-half	112	36	14	18	191f29*22 7ba7d6 345983*15 274263 345983*9 7ba7d6 191f29*23	191f29*18 7ba7d6 345983*4 30537a 0b1622 08111c*2 0b1622 2c4b6f 345983 274263 345983*13 7ba7d6
+classic-dark-150	check-on-rest	112	36	14	18	191f29*22 5ca2ee*12 28486c 08111c*3 28486c 5ca2ee*10 191f29*23	191f29*18 5ca2ee*5 5495db 0e1a29 08111c*2 0e1a29 4d87c6 5ca2ee 28486c 08111c*3 28486c 5ca2ee*10
+classic-dark-150	check-on-hot	112	36	14	18	191f29*22 5ca2ee 60aafc*11 294b71 08111c*3 294b71 60aafc*9 5ca2ee 191f29*23	191f29*18 5ca2ee 60aafc*4 589ce7 0e1b2a 08111c*2 0e1b2a 508dd2 60aafc 294b71 08111c*3 294b71 60aafc*9 5ca2ee
+classic-dark-150	check-on-down	112	36	14	18	191f29*22 5ca2ee 5290d3*11 244161 08111c*3 244161 5290d3*9 5ca2ee 191f29*23	191f29*18 5ca2ee 5290d3*4 4b84c2 0d1927 08111c*2 0d1927 4578b0 5290d3 244161 08111c*3 244161 5290d3*9 5ca2ee
+classic-dark-150	check-on-off	112	36	14	18	191f29*22 2e3a4b 191f29*11 697886 9aacbf*3 697886 191f29*9 2e3a4b 191f29*23	191f29*18 2e3a4b 191f29*4 252c37 92a3b6 9aacbf*2 92a3b6 313945 191f29 697886 9aacbf*3 697886 191f29*9 2e3a4b
+classic-dark-150	link-rest	132	34	-8	17	191f29*70	
+classic-dark-150	link-hot	132	34	-8	17	191f29*46 5ca2ee 191f29*23	
+classic-dark-150	link-down	132	34	-8	17	191f29*46 5290d3 191f29*23	
+classic-dark-150	choice-off-rest	450	89	12	30	191f29*18 2e3a4b 191f29*87 2e3a4b 191f29*18	191f29*18 2e3a4b 191f29*19 5e6a78 9aacbf 7a8999 191f29*21 5e6a78 9aacbf 7a8999 191f29*4
+classic-dark-150	choice-off-hot	450	89	12	30	191f29*18 2e3a4b 191f29*87 2e3a4b 191f29*18	191f29*18 2e3a4b 191f29*19 5e6a78 9aacbf 7a8999 191f29*21 5e6a78 9aacbf 7a8999 191f29*4
+classic-dark-150	choice-on-rest	450	89	12	30	191f29*18 5ca2ee 0c1118*87 5ca2ee 191f29*18	191f29*18 5ca2ee 0c1118*19 375e89 5ca2ee 487eb9 0c1118*4 2c4c6f 5ca2ee*11 345983 0c1118*4 375e89 5ca2ee 487eb9 0c1118*4
+classic-dark-150	choice-on-hot	450	89	12	30	191f29*18 5ca2ee 0c1118*87 5ca2ee 191f29*18	191f29*18 5ca2ee 0c1118*19 375e89 5ca2ee 487eb9 0c1118*4 2c4c6f 5ca2ee*11 345983 0c1118*4 375e89 5ca2ee 487eb9 0c1118*4
+classic-dark-150	number-rest	132	52	8	9	191f29*18 242e3b 181f2a 0c1118*48 0f141d 2b3746 191f29*18	191f29*18 293443 111720 0c1118*64
+classic-dark-150	step-Number	36	36	6	18	191f29*22 1a283a 1b2d45*26 1b2b40 191f2a 191f29*21	
+classic-dark-150	step-Done	27	27	16	13	191f29*18 3f6998 5ca2ee*9 28486c 08111c*3 28486c 5ca2ee*11 508ac9 191f29*18	
+classic-dark-150	step-Now	27	27	16	13	191f29*18 3a608b 5ca2ee*2 416d9e 191f29*4 345479 5ca2ee*9 497db7 191f29*4 2e4866 5ca2ee*2 508ac9 191f29*18	
+classic-dark-150	step-Todo	27	27	16	13	191f29*18 232c3a 2e3a4b*2 252f3e 191f29*19 1f2733 2e3a4b*2 2a3545 191f29*18	
+classic-dark-150	bar-0	300	15	150	8	191f29*18 2e3a4b 0c1118*13 2e3a4b 191f29*18	191f29*18 27313f 151c25 0c1118*148
+classic-dark-150	bar-1	300	15	150	8	191f29*18 2e3a4b 0c1118*13 2e3a4b 191f29*18	191f29*18 3b5c80 5ca2ee*14 31557d 0c1118*134
+classic-dark-150	bar-40	300	15	150	8	191f29*18 2e3a4b 0c1118*13 2e3a4b 191f29*18	191f29*18 3b5c80 5ca2ee*119 31557d 0c1118*29
+classic-dark-150	bar-100	300	15	150	8	191f29*18 456e9c 5ca2ee*14 191f29*18	191f29*18 3b5c80 5ca2ee*149
+classic-dark-150	light-monitoring-0	24	24	12	12	191f29*18 1b2934 1f424f 204754 214957 26697a 35b5cc*14 2c8395 214957 204754 1f424f 1c2c37 191f29*18	191f29*18 1c2c36 1f424f 204754 214957 297688 35b5cc*7
+classic-dark-150	light-monitoring-550	24	24	12	12	191f29*19 1b2732 1e3c49 1f3e4b 255c6c 34b0c7*14 2a798b 1f3e4b 1f3d4a 1b2a35 191f29*19	191f29*19 1b2934 1e3c49 1f3e4b 276b7b 34b0c7*7
+classic-dark-150	light-monitoring-1100	24	24	12	12	191f29*21 1a222c 204857 319eb3 319fb4*12 319eb3 266575 19232d 191f29*21	191f29*21 1a222c 245766 319eb3 319fb4*6
+classic-dark-150	light-monitoring-2200	24	24	12	12	191f29*22 1d3643 2b7c8e*14 224d5b 191f29*22	191f29*22 1f424f 2b7c8e*7
+classic-dark-150	light-checking-0	24	24	12	12	191f29*22 204452 35b5cc*14 276a7a 191f29*2 1b2632 287182 191f29*18	191f29*22 245767 35b5cc*7
+classic-dark-150	light-checking-550	24	24	12	12	191f29*22 204452 35b5cc*14 276a7a 191f29*22	191f29*18 287182 1f3e4a 191f29*2 245767 35b5cc*7
+classic-dark-150	light-checking-1100	24	24	12	12	191f29*18 287182 214856 191f29*2 204452 35b5cc*14 276a7a 191f29*22	191f29*22 245767 35b5cc*7
+classic-dark-150	light-checking-2200	24	24	12	12	191f29*22 204452 35b5cc*14 276a7a 191f29*22	191f29*18 287182 1f3e4a 191f29*2 245767 35b5cc*7
+classic-dark-150	light-attention-0	24	24	12	12	191f29*18 25272c 473c34 4e4035 524236 7b5d40 e09b57*14 9d7248 524236 4e4035 473c34 2a292d 191f29*18	191f29*18 28292d 473c34 4e4035 524236 8c6744 e09b57*7
+classic-dark-150	light-attention-550	24	24	12	12	191f29*19 2d2c2e 453a33 483d34 71563d dc9956*14 956d46 483d34 453a33 332f2f 191f29*19	191f29*19 2d2c2e 453a33 483d34 836242 dc9956*7
+classic-dark-150	light-attention-1100	24	24	12	12	191f29*20 1e222a 322f2f 5b4938 ce9053 ce9153*12 ce9053 816141 332f2f 20242b 191f29*20	191f29*20 1e222a 322f2f 6e543c ce9053 ce9153*6
+classic-dark-150	light-attention-2200	24	24	12	12	191f29*22 3b3431 9f7348 9f7349 a07349*10 9f7349 9f7348 5d4a39 191f29*22	191f29*22 4c3e35 9f7348 9f7349 a07349*5
+classic-dark-150	light-failed-0	24	24	12	12	191f29*18 27262e 4b373d 533b3f 573c40 855353 f2877c*14 a96460 573c40 533b3f 4b373d 2c2830 191f29*18	191f29*18 2a2830 4b373d 533b3f 573c40 975c5a f2877c*7
+classic-dark-150	light-failed-550	24	24	12	12	191f29*22 3b2f37 a1615d*14 5d4043 191f29*22	191f29*22 4c383c a1615d*7
+classic-dark-150	light-failed-1100	24	24	12	12	191f29*19 362d34 4b373d 4f383e 7c4e50 ef857b*14 a3615e 4f383e 4b373d 3c3036 191f29*19	191f29*19 362d34 4b373d 4f383e 8f5857 ef857b*7
+classic-dark-150	light-failed-2200	24	24	12	12	191f29*20 2b2730 3c3036 694548 e58077*14 925957 3c3036 2f2a32 191f29*20	191f29*20 2b2730 3c3036 7e5050 e58077*7
+classic-dark-150	light-paused-0	24	24	12	12	191f29*22 3a424f 9aacbf*14 596574 191f29*22	191f29*22 4a5462 9aacbf*7
+classic-dark-150	light-paused-550	24	24	12	12	191f29*22 3a424f 9aacbf*14 596574 191f29*22	191f29*22 4a5462 9aacbf*7
+classic-dark-150	light-paused-1100	24	24	12	12	191f29*22 3a424f 9aacbf*14 596574 191f29*22	191f29*22 4a5462 9aacbf*7
+classic-dark-150	light-paused-2200	24	24	12	12	191f29*22 3a424f 9aacbf*14 596574 191f29*22	191f29*22 4a5462 9aacbf*7
+classic-dark-150	light-idle-0	24	24	12	12	191f29*22 2b333f 5f6e80*14 3c4654 191f29*22	191f29*22 343c4a 5f6e80*7
+classic-dark-150	light-idle-550	24	24	12	12	191f29*22 2b333f 5f6e80*14 3c4654 191f29*22	191f29*22 343c4a 5f6e80*7
+classic-dark-150	light-idle-1100	24	24	12	12	191f29*22 2b333f 5f6e80*14 3c4654 191f29*22	191f29*22 343c4a 5f6e80*7
+classic-dark-150	light-idle-2200	24	24	12	12	191f29*22 2b333f 5f6e80*14 3c4654 191f29*22	191f29*22 343c4a 5f6e80*7
+classic-dark-150	sweep-300	60	60	30	30	191f29*29 35b5cc*2 276a7a 191f29*4 1b2934 1f424f 204754 214957 26697a 35b5cc*14 2c8395 214957 204754 1f424f 1c2c37 191f29*4 204452 35b5cc*2 255c6b 191f29*28	191f29*28 1c2d38 35b5cc*2 276a7a 191f29*4 1c2c36 1f424f 204754 214957 297688 35b5cc*7
+classic-dark-150	sweep-900	60	60	30	30	191f29*26 224d5c 296677 1f353f 22444f*2 213c48 1f353f 1d2f39 191f29*2 1b2934 1f424f 204754 214957 26697a 35b5cc*14 2c8395 214957 204754 1f424f 1c2c37 191f29*4 1a232e 1c303a*2 1a2630 1e3b48 245767 1b2a34 191f29*25	191f29*26 224e5d 23515e 1a212b 1c303a*2 1b2732 191f29*4 1c2c36 1f424f 204754 214957 297688 35b5cc*7
+classic-dark-150	sweep-1200	60	60	30	30	191f29*20 1a2630 1b2b37 1a222c 191f29*2 1f414f 1b2b36 191f29*9 1b2934 1f424f 204754 214957 26697a 35b5cc*14 2c8395 214957 204754 1f424f 1c2c37 191f29*10 204451 1b2733 191f29*2 1a2833 1b2b35 191f29*20	191f29*20 1a2731 1b2b37 1a212b 191f29*2 214856 1a232e 191f29*9 1c2c36 1f424f 204754 214957 297688 35b5cc*7
+classic-dark-150	button-plain-s-ring	168	51	8	6	191f29*12 4575aa 5ca2ee*2 304c6d 191f29*2 27313f 202835 191f29*47 1b212c 2c3848 191f29*3 5ca2ee*3 191f29*12	191f29*12 2e4866 5ca2ee*2 508ac9 191f29*2 19202a 2b3747 1b212c 191f29*81
+classic-dark-150	button-primary-s-ring	168	51	8	6	191f29*12 4575aa 5ca2ee*2 304c6d 191f29*2 5594d9 5ca2ee*49 5ba1ed 191f29*3 5ca2ee*3 191f29*12	191f29*12 2e4866 5ca2ee*2 508ac9 191f29*2 222f40 5ca2ed 5ca2ee*82
+classic-dark-150	link-ring	132	34	-8	17	191f29*17 508ac9 5ca2ee*2 2a405b 191f29*25 5ca2ee 191f29*3 5a9ee8 5ca2ee*2 191f29*17	
+classic-dark-150	tab-off-rest	155	59	18	12	191f29*95	191f29*96
+classic-dark-150	tab-off-hot	155	59	18	12	191f29*24 2e3a4b 191f29*45 2e3a4b 191f29*24	191f29*24 19202a 2b3747 1b212c 191f29*69
+classic-dark-150	tab-off-down	155	59	18	12	191f29*24 2e3a4b 0c1118*45 2e3a4b 191f29*24	191f29*24 181f28 2a3545 0f141d 0c1118*69
+classic-dark-150	tab-off-ring	155	59	18	12	191f29*18 5ca2ee*3 191f29*53 5ca2ee*3 191f29*18	191f29*18 2e4866 5ca2ee*2 508ac9 191f29*74
+classic-dark-150	tab-on-rest	155	59	18	12	191f29*67 5ca2ee*4 191f29*24	191f29*96
+classic-dark-150	tab-on-hot	155	59	18	12	191f29*67 5ca2ee*4 191f29*24	191f29*96
+classic-dark-150	tab-on-down	155	59	18	12	191f29*67 5ca2ee*4 191f29*24	191f29*96
+classic-dark-150	tab-on-ring	155	59	18	12	191f29*18 5ca2ee*3 191f29*46 5ca2ee*4 191f29*3 5ca2ee*3 191f29*18	191f29*18 2e4866 5ca2ee*2 508ac9 191f29*74
+classic-dark-150	section-off-rest	345	60	12	12	191f29*96	191f29*191
+classic-dark-150	section-off-hot	345	60	12	12	191f29*24 19202a 2b3747 1b212c 191f29*43 293442 1f2632 191f29*24	191f29*24 19202a 2b3747 1b212c 191f29*164
+classic-dark-150	section-off-down	345	60	12	12	191f29*24 181f29 2a3545 0f141d 0c1118*43 26303e 1c232f 191f29*24	191f29*24 181f28 2a3545 0f141d 0c1118*164
+classic-dark-150	section-off-ring	345	60	12	12	191f29*18 2c4460 5ca2ee*2 5492d5 191f29*52 3f6998 5ca2ee*2 416d9e 191f29*18	191f29*18 2e4866 5ca2ee*2 508ac9 191f29*169
+classic-dark-150	section-on-rest	345	60	12	12	191f29*96	191f29*24 5ca2ee*4 191f29*163
+classic-dark-150	section-on-hot	345	60	12	12	191f29*96	191f29*24 5ca2ee*4 191f29*163
+classic-dark-150	section-on-down	345	60	12	12	191f29*96	191f29*24 5ca2ee*4 191f29*163
+classic-dark-150	section-on-ring	345	60	12	12	191f29*18 2c4460 5ca2ee*2 5492d5 191f29*52 3f6998 5ca2ee*2 416d9e 191f29*18	191f29*18 2e4866 5ca2ee*2 508ac9 191f29*2 5ca2ee*4 191f29*163
+classic-dark-150	pill	101	37	10	4	191f29*20 2b3747 1c222d 191f29*30 2a3545 1d242f 191f29*19	191f29*24 1e2530 2a3545 1e2530 191f29*42
+classic-dark-150	pill-advanced	101	37	10	4	191f29*20 2b3747 1c222d 191f29*30 2a3545 1d242f 191f29*19	191f29*24 1e2530 2a3545 1e2530 191f29*42
+classic-dark-150	icon-minimise-rest	51	39	26	20	191f29*37 596574 9aacbf 3a424f 191f29*35	191f29*35 1d232e 96a8ba 9aacbf*7
+classic-dark-150	icon-minimise-hot	51	39	26	20	191f29*18 0c1118*19 7a7f87 e8eef6 434950 0c1118*17 191f29*18	191f29*18 0c1118*17 13171f e1e8ef e8eef6*7
+classic-dark-150	icon-minimise-down	51	39	26	20	191f29*18 2e3a4b 0c1118*18 7a7f87 e8eef6 434950 0c1118*16 2e3a4b 191f29*18	191f29*18 2e3a4b 0c1118*16 13171f e1e8ef e8eef6*7
+classic-dark-150	icon-minimise-off	51	39	26	20	191f29*37 353d49 505c69 272f39 191f29*35	191f29*35 1b212c 4f5a67 505c69*7
+classic-dark-150	icon-maximise-rest	51	39	26	20	191f29*30 7a8999 9aacbf 191f29*11 7a8999 9aacbf 3a424f 191f29*29	191f29*36 8a9bac 9aacbf 191f29*6
+classic-dark-150	icon-maximise-hot	51	39	26	20	191f29*18 0c1118*12 b1b7bf e8eef6 0c1118*11 b1b7bf e8eef6 434950 0c1118*11 191f29*18	191f29*18 0c1118*18 cdd2da e8eef6 0c1118*6
+classic-dark-150	icon-maximise-down	51	39	26	20	191f29*18 2e3a4b 0c1118*11 b1b7bf e8eef6 0c1118*11 b1b7bf e8eef6 434950 0c1118*10 2e3a4b 191f29*18	191f29*18 2e3a4b 0c1118*17 cdd2da e8eef6 0c1118*6
+classic-dark-150	icon-maximise-off	51	39	26	20	191f29*30 434d5a 505c69 191f29*11 434d5a 505c69 272f39 191f29*29	191f29*36 4a5462 505c69 191f29*6
+classic-dark-150	icon-restore-rest	51	39	26	20	191f29*30 7a8999 9aacbf 3a424f 9aacbf 7a8999 191f29*8 7a8999 9aacbf 3a424f 191f29*29	191f29*36 8a9bac 9aacbf 191f29*6
+classic-dark-150	icon-restore-hot	51	39	26	20	191f29*18 0c1118*12 b1b7bf e8eef6 434950 e8eef6 b1b7bf 0c1118*8 b1b7bf e8eef6 434950 0c1118*11 191f29*18	191f29*18 0c1118*18 cdd2da e8eef6 0c1118*6
+classic-dark-150	icon-restore-down	51	39	26	20	191f29*18 2e3a4b 0c1118*11 b1b7bf e8eef6 434950 e8eef6 b1b7bf 0c1118*8 b1b7bf e8eef6 434950 0c1118*10 2e3a4b 191f29*18	191f29*18 2e3a4b 0c1118*17 cdd2da e8eef6 0c1118*6
+classic-dark-150	icon-restore-off	51	39	26	20	191f29*30 434d5a 505c69 272f39 505c69 434d5a 191f29*8 434d5a 505c69 272f39 191f29*29	191f29*36 4a5462 505c69 191f29*6
+classic-dark-150	icon-close-rest	51	39	26	20	191f29*34 1d232e 768595 9aacbf 96a8ba 9aacbf 8a9bac 29313c 191f29*34	191f29*40 1d232e 768595 9aacbf 98aabd
+classic-dark-150	icon-close-hot	51	39	26	20	191f29*18 f2877c*16 ea8479 4a3237 08111c 101520 08111c 252029 d57870 f2877c*16 191f29*18	191f29*18 f2877c*22 ea8479 4a3237 08111c 0c131e
+classic-dark-150	icon-close-down	51	39	26	20	191f29*18 f0968e*16 e8928b 4a363c 08111c 101621 08111c 25222b d38580 f0968e*16 191f29*18	191f29*18 f0968e*22 e8928b 4a363c 08111c 0c131e
+classic-dark-150	icon-close-off	51	39	26	20	191f29*34 1b212c 404a57 515d6b 626f7e 54606d 4a5462 202631 191f29*34	191f29*40 1b212c 404a57 54606e 687585
+classic-dark-150	meter-none	180	12	90	6	191f29*18 2e3a4b 0c1118*9 2e3a4b 191f29*19	191f29*18 273241 131a23 0c1118*88
+classic-dark-150	meter-0	180	12	90	6	191f29*18 2e3a4b 5ca2ee*9 2e3a4b 191f29*19	191f29*18 273241 589be3 5ca1ee 5ca2ee*87
+classic-dark-150	meter-55	180	12	90	6	191f29*18 2e3a4b 0c1118*9 2e3a4b 191f29*19	191f29*18 273241 589be3 5ca1ee 5ca2ee*77 5ba0ea 0c1118*9
+classic-dark-150	meter-95	180	12	90	6	191f29*18 e8a765 0c1118*9 e8a765 191f29*19	191f29*18 b88755 dfa062 e8a765*7 e5a563 0c1118*80
+classic-dark-150	meter-100	180	12	90	6	191f29*18 e8a765 0c1118*9 e8a765 191f29*19	191f29*18 b88755 3c3229 0c1118*88
+classic-dark-150	chip	98	34	8	4	191f29*20 1c282f 213335*28 1f2e32 191f29*20	191f29*23 1b242c 213235 213335*42
+plain-light-150	button-plain-s-rest	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-plain-s-hot	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-plain-s-down	168	51	8	6	ffffff*18 e0e0e0 f3f3f3*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*83
+plain-light-150	button-plain-s-off	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-primary-s-rest	168	51	8	6	ffffff*18 1257b8*51 ffffff*18	ffffff*18 1257b8*84
+plain-light-150	button-primary-s-hot	168	51	8	6	ffffff*18 135dc5*51 ffffff*18	ffffff*18 135dc5*84
+plain-light-150	button-primary-s-down	168	51	8	6	ffffff*18 1250a7*51 ffffff*18	ffffff*18 1250a7*84
+plain-light-150	button-primary-s-off	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-danger-s-rest	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-danger-s-hot	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	button-danger-s-down	168	51	8	6	ffffff*18 e0e0e0 f3f3f3*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*83
+plain-light-150	button-danger-s-off	168	51	8	6	ffffff*18 e0e0e0 ffffff*49 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*83
+plain-light-150	switch-off-rest	144	42	30	21	ffffff*22 e0e0e0 f3f3f3*31 e0e0e0 ffffff*23	ffffff*18 e3e3e3 f1f1f1 f3f3f3*2 bfbfbf 5e5e5e*23 adadad f3f3f3*30 e0e0e0
+plain-light-150	switch-off-hot	144	42	30	21	ffffff*22 e0e0e0 ffffff*31 e0e0e0 ffffff*23	ffffff*18 e4e4e4 fbfbfb ffffff*2 c7c7c7 5e5e5e*23 b3b3b3 ffffff*30 e0e0e0
+plain-light-150	switch-off-down	144	42	30	21	ffffff*22 e0e0e0 ffffff*6 c7c7c7 5e5e5e*17 a0a0a0 ffffff*6 e0e0e0 ffffff*23	ffffff*18 e4e4e4 fbfbfb ffffff*2 c7c7c7 5e5e5e*29 b3b3b3 ffffff*24 e0e0e0
+plain-light-150	switch-off-off	144	42	30	21	ffffff*22 f0f0f0 f9f9f9*31 f0f0f0 ffffff*23	ffffff*18 f1f1f1 f8f8f8 f9f9f9*2 dfdfdf aeaeae*23 d6d6d6 f9f9f9*30 f0f0f0
+plain-light-150	switch-off-half	144	42	30	21	ffffff*22 457ac2 82a5d5*3 8da8cc aeaeae*23 98a9c1 82a5d5*3 457ac2 ffffff*23	ffffff*18 5484c6 7aa0d3 82a5d5*16 a7adb4 aeaeae*22 adaeb0 82a5d5*17 457ac2
+plain-light-150	switch-on-rest	144	42	30	21	ffffff*22 1257b8*33 ffffff*23	ffffff*18 165ab9 1257b8*30 6491d1 ffffff*23 82a6d9 1257b8*4
+plain-light-150	switch-on-hot	144	42	30	21	ffffff*22 135dc5*33 ffffff*23	ffffff*18 175fc6 135dc5*30 6495d9 ffffff*23 82a9e0 135dc5*4
+plain-light-150	switch-on-down	144	42	30	21	ffffff*22 135dc5*6 296cca e9f0fa ffffff*18 4e86d4 135dc5*6 ffffff*23	ffffff*18 175fc6 135dc5*24 6495d9 ffffff*29 82a9e0 135dc5*4
+plain-light-150	switch-on-off	144	42	30	21	ffffff*22 88abdc*33 ffffff*23	ffffff*18 8aaddd 88abdc*30 b1c8e8 ffffff*23 c0d3ec 88abdc*4
+plain-light-150	check-off-rest	112	36	14	18	ffffff*22 5e5e5e f3f3f3*25 5e5e5e ffffff*23	ffffff*18 5e5e5e f3f3f3*25 5e5e5e
+plain-light-150	check-off-hot	112	36	14	18	ffffff*22 5e5e5e fdfdfd*25 5e5e5e ffffff*23	ffffff*18 5e5e5e fdfdfd*25 5e5e5e
+plain-light-150	check-off-down	112	36	14	18	ffffff*22 5e5e5e c3d4ec*25 5e5e5e ffffff*23	ffffff*18 5e5e5e c3d4ec*25 5e5e5e
+plain-light-150	check-off-off	112	36	14	18	ffffff*22 e0e0e0 ffffff*25 e0e0e0 ffffff*23	ffffff*18 e0e0e0 ffffff*25 e0e0e0
+plain-light-150	check-off-half	112	36	14	18	ffffff*22 385b8b 82a5d5*15 a9c1e2 82a5d5*9 385b8b ffffff*23	ffffff*18 385b8b 82a5d5*4 8eadd9 f7f9fc ffffff*2 f7f9fc 9ab6dd 82a5d5 a9c1e2 82a5d5*13 385b8b
+plain-light-150	check-on-rest	112	36	14	18	ffffff*22 1257b8*12 a6c0e4 ffffff*3 a6c0e4 1257b8*10 ffffff*23	ffffff*18 1257b8*5 2867bf f0f4fb ffffff*2 f0f4fb 3f77c5 1257b8 a6c0e4 ffffff*3 a6c0e4 1257b8*10
+plain-light-150	check-on-hot	112	36	14	18	ffffff*22 1257b8 135bc3*11 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8 ffffff*23	ffffff*18 1257b8 135bc3*4 296ac9 f0f5fb ffffff*2 f0f5fb 3f7ace 135bc3 a6c1e8 ffffff*3 a6c1e8 135bc3*9 1257b8
+plain-light-150	check-on-down	112	36	14	18	ffffff*22 1257b8 1250a7*11 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8 ffffff*23	ffffff*18 1257b8 1250a7*4 2860af f0f4f9 ffffff*2 f0f4f9 3f71b8 1250a7 a6bdde ffffff*3 a6bdde 1250a7*9 1257b8
+plain-light-150	check-on-off	112	36	14	18	ffffff*22 e0e0e0 ffffff*11 9b9b9b 5e5e5e*3 9b9b9b ffffff*9 e0e0e0 ffffff*23	ffffff*18 e0e0e0 ffffff*4 f0f0f0 686868 5e5e5e*2 686868 e1e1e1 ffffff 9b9b9b 5e5e5e*3 9b9b9b ffffff*9 e0e0e0
+plain-light-150	link-rest	132	34	-8	17	ffffff*70	
+plain-light-150	link-hot	132	34	-8	17	ffffff*46 1257b8 ffffff*23	
+plain-light-150	link-down	132	34	-8	17	ffffff*46 1250a7 ffffff*23	
+plain-light-150	choice-off-rest	450	89	12	30	ffffff*18 e0e0e0 ffffff*87 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*19 aaaaaa 5e5e5e 878787 ffffff*21 aaaaaa 5e5e5e 878787 ffffff*4
+plain-light-150	choice-off-hot	450	89	12	30	ffffff*18 e0e0e0 ffffff*87 e0e0e0 ffffff*18	ffffff*18 e0e0e0 ffffff*19 aaaaaa 5e5e5e 878787 ffffff*21 aaaaaa 5e5e5e 878787 ffffff*4
+plain-light-150	choice-on-rest	450	89	12	30	ffffff*18 1257b8 f3f3f3*87 1257b8 ffffff*18	ffffff*18 1257b8 f3f3f3*19 7ca0d4 1257b8 4b7ec7 f3f3f3*4 97b3db 1257b8*11 82a5d5 f3f3f3*4 7ca0d4 1257b8 4b7ec7 f3f3f3*4
+plain-light-150	choice-on-hot	450	89	12	30	ffffff*18 1257b8 f3f3f3*87 1257b8 ffffff*18	ffffff*18 1257b8 f3f3f3*19 7ca0d4 1257b8 4b7ec7 f3f3f3*4 97b3db 1257b8*11 82a5d5 f3f3f3*4 7ca0d4 1257b8 4b7ec7 f3f3f3*4
+plain-light-150	number-rest	132	52	8	9	ffffff*18 e0e0e0 f3f3f3*50 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*65
+plain-light-150	step-Number	36	36	6	18	ffffff*22 ebf2fb dce8f8*26 e3edfa fefeff ffffff*21	
+plain-light-150	step-Done	27	27	16	13	ffffff*18 7aa1d8 1257b8*9 a6c0e4 ffffff*3 a6c0e4 1257b8*11 3f77c6 ffffff*18	
+plain-light-150	step-Now	27	27	16	13	ffffff*18 88abdb 1257b8*2 739cd5 ffffff*4 9ebae2 1257b8*9 5587cc ffffff*4 b5cae9 1257b8*2 3f77c6 ffffff*18	
+plain-light-150	step-Todo	27	27	16	13	ffffff*18 efefef e0e0e0*2 ededed ffffff*19 f5f5f5 e0e0e0*2 e6e6e6 ffffff*18	
+plain-light-150	bar-0	300	15	150	8	ffffff*18 e0e0e0 f3f3f3*13 e0e0e0 ffffff*18	ffffff*18 e6e6e6 eeeeee f3f3f3*148
+plain-light-150	bar-1	300	15	150	8	ffffff*18 e0e0e0 f3f3f3*13 e0e0e0 ffffff*18	ffffff*18 96b0d4 1257b8*14 89aad7 f3f3f3*134
+plain-light-150	bar-40	300	15	150	8	ffffff*18 e0e0e0 f3f3f3*13 e0e0e0 ffffff*18	ffffff*18 96b0d4 1257b8*119 89aad7 f3f3f3*29
+plain-light-150	bar-100	300	15	150	8	ffffff*18 799ccc 1257b8*14 ffffff*18	ffffff*18 96b0d4 1257b8*149
+plain-light-150	light-monitoring-0	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*22 a1e3ef 06b6d4*7
+plain-light-150	light-monitoring-550	24	24	12	12	ffffff*22 c4eef5 11b9d6*14 88dceb ffffff*22	ffffff*22 a5e4ef 11b9d6*7
+plain-light-150	light-monitoring-1100	24	24	12	12	ffffff*22 cbf0f6 2fc2db*14 97e0ed ffffff*22	ffffff*22 b1e8f1 2fc2db*7
+plain-light-150	light-monitoring-2200	24	24	12	12	ffffff*22 d8f3f8 65d2e4*14 b2e9f2 ffffff*22	ffffff*22 c6eef5 65d2e4*7
+plain-light-150	light-checking-0	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*2 f2fbfd 76d7e7 ffffff*18	ffffff*22 a1e3ef 06b6d4*7
+plain-light-150	light-checking-550	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*18 76d7e7 cbf0f6 ffffff*2 a1e3ef 06b6d4*7
+plain-light-150	light-checking-1100	24	24	12	12	ffffff*18 76d7e7 bbebf3 ffffff*2 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*22 a1e3ef 06b6d4*7
+plain-light-150	light-checking-2200	24	24	12	12	ffffff*22 c1edf4 06b6d4*14 82dae9 ffffff*22	ffffff*18 76d7e7 cbf0f6 ffffff*2 a1e3ef 06b6d4*7
+plain-light-150	light-attention-0	24	24	12	12	ffffff*22 ecd4c1 b45309*14 d9a984 ffffff*22	ffffff*22 e3bea2 b45309*7
+plain-light-150	light-attention-550	24	24	12	12	ffffff*22 edd5c3 b65810*14 dbac88 ffffff*22	ffffff*22 e4c0a5 b65810*7
+plain-light-150	light-attention-1100	24	24	12	12	ffffff*22 eed9c8 bc6523*14 deb291 ffffff*22	ffffff*22 e5c5ac bc6523*7
+plain-light-150	light-attention-2200	24	24	12	12	ffffff*22 f2e2d6 cc8b59*14 e6c5ac ffffff*22	ffffff*22 ebd3c0 cc8b59*7
+plain-light-150	light-failed-0	24	24	12	12	ffffff*22 ecc8c5 b42318*14 d9918b ffffff*22	ffffff*22 e3aca8 b42318*7
+plain-light-150	light-failed-550	24	24	12	12	ffffff*22 f3dddb d0756e*14 e8bab7 ffffff*22	ffffff*22 edcbc9 d0756e*7
+plain-light-150	light-failed-1100	24	24	12	12	ffffff*22 ecc9c6 b5271d*14 da938e ffffff*22	ffffff*22 e3aeaa b5271d*7
+plain-light-150	light-failed-2200	24	24	12	12	ffffff*22 eeccca ba342a*14 dc9994 ffffff*22	ffffff*22 e5b3af ba342a*7
+plain-light-150	light-paused-0	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+plain-light-150	light-paused-550	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+plain-light-150	light-paused-1100	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+plain-light-150	light-paused-2200	24	24	12	12	ffffff*22 d4d8de 55657a*14 aab2bc ffffff*22	ffffff*22 bfc5cd 55657a*7
+plain-light-150	light-idle-0	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+plain-light-150	light-idle-550	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+plain-light-150	light-idle-1100	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+plain-light-150	light-idle-2200	24	24	12	12	ffffff*22 e4e8ed 94a3b8*14 c9d1db ffffff*22	ffffff*22 d7dce4 94a3b8*7
+plain-light-150	sweep-300	60	60	30	30	ffffff*29 06b6d4*2 82dae9 ffffff*8 c1edf4 06b6d4*14 82dae9 ffffff*8 c1edf4 06b6d4*2 99e1ed ffffff*28	ffffff*28 e8f8fb 06b6d4*2 82dae9 ffffff*8 a1e3ef 06b6d4*7
+plain-light-150	sweep-900	60	60	30	30	ffffff*26 b6ebf3 98e4f0 ecfcfe d4f5fa*2 e0f8fc ecfcfe f1fdfe ffffff*6 c1edf4 06b6d4*14 82dae9 ffffff*8 f8fdfe e4f7fa*2 f4fcfd d0f2f7 a1e4ef edfafc ffffff*25	ffffff*26 b0e8f2 ade7f1 fcfefe e4f7fa*2 f2fbfd ffffff*8 a1e3ef 06b6d4*7
+plain-light-150	sweep-1200	60	60	30	30	ffffff*20 f4fcfd eaf9fb fafefe ffffff*2 c6eef5 ecf9fb ffffff*13 c1edf4 06b6d4*14 82dae9 ffffff*14 c2eef5 f0fbfc ffffff*2 effafc ecfafb ffffff*20	ffffff*20 f3fcfd eaf9fb fcfefe ffffff*2 baebf3 f8fdfe ffffff*13 a1e3ef 06b6d4*7
+plain-light-150	button-plain-s-ring	168	51	8	6	ffffff*12 1b1b1b*3 ffffff*3 e0e0e0 ffffff*49 e0e0e0 ffffff*3 1b1b1b*3 ffffff*12	ffffff*12 1b1b1b*3 f8f8f8 ffffff*2 e0e0e0 ffffff*83
+plain-light-150	button-primary-s-ring	168	51	8	6	ffffff*12 1b1b1b*3 ffffff*3 1257b8*51 ffffff*3 1b1b1b*3 ffffff*12	ffffff*12 1b1b1b*3 f8f8f8 ffffff*2 1257b8*84
+plain-light-150	link-ring	132	34	-8	17	ffffff*17 1b1b1b*3 ffffff*26 1257b8 ffffff*3 1b1b1b*3 ffffff*17	
+plain-light-150	tab-off-rest	155	59	18	12	ffffff*95	ffffff*96
+plain-light-150	tab-off-hot	155	59	18	12	ffffff*24 e0e0e0 ffffff*45 e0e0e0 ffffff*24	ffffff*24 e0e0e0 ffffff*71
+plain-light-150	tab-off-down	155	59	18	12	ffffff*24 e0e0e0 f3f3f3*45 e0e0e0 ffffff*24	ffffff*24 e0e0e0 f3f3f3*71
+plain-light-150	tab-off-ring	155	59	18	12	ffffff*18 1b1b1b*3 ffffff*53 1b1b1b*3 ffffff*18	ffffff*18 1b1b1b*3 f8f8f8 ffffff*74
+plain-light-150	tab-on-rest	155	59	18	12	ffffff*24 dce8f8*47 ffffff*24	ffffff*24 dce8f8*72
+plain-light-150	tab-on-hot	155	59	18	12	ffffff*24 dce8f8*47 ffffff*24	ffffff*24 dce8f8*72
+plain-light-150	tab-on-down	155	59	18	12	ffffff*24 dce8f8*47 ffffff*24	ffffff*24 dce8f8*72
+plain-light-150	tab-on-ring	155	59	18	12	ffffff*18 1b1b1b*3 ffffff*3 dce8f8*47 ffffff*3 1b1b1b*3 ffffff*18	ffffff*18 1b1b1b*3 f8f8f8 ffffff*2 dce8f8*72
+plain-light-150	section-off-rest	345	60	12	12	ffffff*96	ffffff*191
+plain-light-150	section-off-hot	345	60	12	12	ffffff*24 e0e0e0 ffffff*46 e0e0e0 ffffff*24	ffffff*24 e0e0e0 ffffff*166
+plain-light-150	section-off-down	345	60	12	12	ffffff*24 e0e0e0 f3f3f3*46 e0e0e0 ffffff*24	ffffff*24 e0e0e0 f3f3f3*166
+plain-light-150	section-off-ring	345	60	12	12	ffffff*18 1b1b1b*3 f1f1f1 ffffff*53 1b1b1b*3 ffffff*18	ffffff*18 1b1b1b*3 f8f8f8 ffffff*169
+plain-light-150	section-on-rest	345	60	12	12	ffffff*24 dce8f8*48 ffffff*24	ffffff*24 dce8f8*167
+plain-light-150	section-on-hot	345	60	12	12	ffffff*24 dce8f8*48 ffffff*24	ffffff*24 dce8f8*167
+plain-light-150	section-on-down	345	60	12	12	ffffff*24 dce8f8*48 ffffff*24	ffffff*24 dce8f8*167
+plain-light-150	section-on-ring	345	60	12	12	ffffff*18 1b1b1b*3 f1f1f1 ffffff*2 dce8f8*48 ffffff*3 1b1b1b*3 ffffff*18	ffffff*18 1b1b1b*3 f8f8f8 ffffff*2 dce8f8*167
+plain-light-150	pill	101	37	10	4	ffffff*20 e4e4e4 fbfbfb ffffff*30 e6e6e6 f9f9f9 ffffff*19	ffffff*24 f8f8f8 e6e6e6 f8f8f8 ffffff*42
+plain-light-150	pill-advanced	101	37	10	4	ffffff*20 e4e4e4 fbfbfb ffffff*30 e6e6e6 f9f9f9 ffffff*19	ffffff*24 f8f8f8 e6e6e6 f8f8f8 ffffff*42
+plain-light-150	icon-minimise-rest	51	39	26	20	ffffff*37 aeaeae 5e5e5e d7d7d7 ffffff*35	ffffff*35 fafafa 636363 5e5e5e*7
+plain-light-150	icon-minimise-hot	51	39	26	20	ffffff*18 f3f3f3*19 878787 1b1b1b bdbdbd f3f3f3*17 ffffff*18	ffffff*18 f3f3f3*17 ececec 222222 1b1b1b*7
+plain-light-150	icon-minimise-down	51	39	26	20	ffffff*18 e0e0e0 f3f3f3*18 878787 1b1b1b bdbdbd f3f3f3*16 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*16 ececec 222222 1b1b1b*7
+plain-light-150	icon-minimise-off	51	39	26	20	ffffff*37 dddddd bababa ededed ffffff*35	ffffff*35 fdfdfd bcbcbc bababa*7
+plain-light-150	icon-maximise-rest	51	39	26	20	ffffff*30 878787 5e5e5e ffffff*11 878787 5e5e5e d7d7d7 ffffff*29	ffffff*36 727272 5e5e5e ffffff*6
+plain-light-150	icon-maximise-hot	51	39	26	20	ffffff*18 f3f3f3*12 515151 1b1b1b f3f3f3*11 515151 1b1b1b bdbdbd f3f3f3*11 ffffff*18	ffffff*18 f3f3f3*18 363636 1b1b1b f3f3f3*6
+plain-light-150	icon-maximise-down	51	39	26	20	ffffff*18 e0e0e0 f3f3f3*11 515151 1b1b1b f3f3f3*11 515151 1b1b1b bdbdbd f3f3f3*10 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*17 363636 1b1b1b f3f3f3*6
+plain-light-150	icon-maximise-off	51	39	26	20	ffffff*30 cbcbcb bababa ffffff*11 cbcbcb bababa ededed ffffff*29	ffffff*36 c3c3c3 bababa ffffff*6
+plain-light-150	icon-restore-rest	51	39	26	20	ffffff*30 878787 5e5e5e d7d7d7 5e5e5e 878787 ffffff*8 878787 5e5e5e d7d7d7 ffffff*29	ffffff*36 727272 5e5e5e ffffff*6
+plain-light-150	icon-restore-hot	51	39	26	20	ffffff*18 f3f3f3*12 515151 1b1b1b bdbdbd 1b1b1b 515151 f3f3f3*8 515151 1b1b1b bdbdbd f3f3f3*11 ffffff*18	ffffff*18 f3f3f3*18 363636 1b1b1b f3f3f3*6
+plain-light-150	icon-restore-down	51	39	26	20	ffffff*18 e0e0e0 f3f3f3*11 515151 1b1b1b bdbdbd 1b1b1b 515151 f3f3f3*8 515151 1b1b1b bdbdbd f3f3f3*10 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*17 363636 1b1b1b f3f3f3*6
+plain-light-150	icon-restore-off	51	39	26	20	ffffff*30 cbcbcb bababa ededed bababa cbcbcb ffffff*8 cbcbcb bababa ededed ffffff*29	ffffff*36 c3c3c3 bababa ffffff*6
+plain-light-150	icon-close-rest	51	39	26	20	ffffff*34 fafafa 8c8c8c 5e5e5e 646464 5e5e5e 727272 ebebeb ffffff*34	ffffff*40 fafafa 8c8c8c 5e5e5e 606060
+plain-light-150	icon-close-hot	51	39	26	20	ffffff*18 b42318*16 b62a1f eac1be ffffff fcf7f7 ffffff f6e3e2 bd3f35 b42318*16 ffffff*18	ffffff*18 b42318*22 b62a1f eac1be ffffff fefbfb
+plain-light-150	icon-close-down	51	39	26	20	ffffff*18 9d2218*16 a0291f e3c1be ffffff fbf7f7 ffffff f3e3e2 a93e35 9d2218*16 ffffff*18	ffffff*18 9d2218*22 a0291f e3c1be ffffff fdfbfb
+plain-light-150	icon-close-off	51	39	26	20	ffffff*34 fdfdfd cdcdcd b9b9b9 a4a4a4 b5b5b5 c3c3c3 f6f6f6 ffffff*34	ffffff*40 fdfdfd cdcdcd b5b5b5 9e9e9e
+plain-light-150	meter-none	180	12	90	6	ffffff*18 e0e0e0 f3f3f3*9 e0e0e0 ffffff*19	ffffff*18 e5e5e5 efefef f3f3f3*88
+plain-light-150	meter-0	180	12	90	6	ffffff*18 e0e0e0 1257b8*9 e0e0e0 ffffff*19	ffffff*18 e5e5e5 1e5fbb 1257b8*88
+plain-light-150	meter-55	180	12	90	6	ffffff*18 e0e0e0 f3f3f3*9 e0e0e0 ffffff*19	ffffff*18 e5e5e5 1e5fbb 1257b8*78 1659b9 f3f3f3*9
+plain-light-150	meter-95	180	12	90	6	ffffff*18 9a4a06 f3f3f3*9 9a4a06 ffffff*19	ffffff*18 ae703b 9e5211 9a4a06*7 9c4d09 f3f3f3*80
+plain-light-150	meter-100	180	12	90	6	ffffff*18 9a4a06 f3f3f3*9 9a4a06 ffffff*19	ffffff*18 ae703b e0cebf f3f3f3*88
+plain-light-150	chip	98	34	8	4	ffffff*20 f1f7f4 e3eee9*28 eaf3ef ffffff*20	ffffff*23 f8fbf9 e5efea e3eee9*42
+plain-dark-150	button-plain-s-rest	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-plain-s-hot	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-plain-s-down	168	51	8	6	2b2b2b*18 3d3d3d 1c1c1c*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*83
+plain-dark-150	button-plain-s-off	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-primary-s-rest	168	51	8	6	2b2b2b*18 5ca2ee*51 2b2b2b*18	2b2b2b*18 5ca2ee*84
+plain-dark-150	button-primary-s-hot	168	51	8	6	2b2b2b*18 62adff*51 2b2b2b*18	2b2b2b*18 62adff*84
+plain-dark-150	button-primary-s-down	168	51	8	6	2b2b2b*18 5290d3*51 2b2b2b*18	2b2b2b*18 5290d3*84
+plain-dark-150	button-primary-s-off	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-danger-s-rest	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-danger-s-hot	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	button-danger-s-down	168	51	8	6	2b2b2b*18 3d3d3d 1c1c1c*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*83
+plain-dark-150	button-danger-s-off	168	51	8	6	2b2b2b*18 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*83
+plain-dark-150	switch-off-rest	144	42	30	21	2b2b2b*22 3d3d3d 1c1c1c*31 3d3d3d 2b2b2b*23	2b2b2b*18 393939 202020 1c1c1c*2 4d4d4d ababab*23 5f5f5f 1c1c1c*30 3d3d3d
+plain-dark-150	switch-off-hot	144	42	30	21	2b2b2b*22 3d3d3d 2b2b2b*31 3d3d3d 2b2b2b*23	2b2b2b*18 3a3a3a 2e2e2e 2b2b2b*2 575757 ababab*23 676767 2b2b2b*30 3d3d3d
+plain-dark-150	switch-off-down	144	42	30	21	2b2b2b*22 3d3d3d 2b2b2b*6 575757 ababab*17 787878 2b2b2b*6 3d3d3d 2b2b2b*23	2b2b2b*18 3a3a3a 2e2e2e 2b2b2b*2 575757 ababab*29 676767 2b2b2b*24 3d3d3d
+plain-dark-150	switch-off-off	144	42	30	21	2b2b2b*22 343434 242424*31 343434 2b2b2b*23	2b2b2b*18 333333 262626 242424*2 3d3d3d 6b6b6b*23 454545 242424*30 343434
+plain-dark-150	switch-off-half	144	42	30	21	2b2b2b*22 5488c1 3c5f85*3 445f7d 5a5e64*23 4b5e74 3c5f85*3 5488c1 2b2b2b*23	2b2b2b*18 5081b4 40658e 3c5f85*16 555e69 5a5e64*22 595e65 3c5f85*17 5488c1
+plain-dark-150	switch-on-rest	144	42	30	21	2b2b2b*22 5ca2ee*33 2b2b2b*23	2b2b2b*18 5ca0eb 5ca2ee*30 3f70a6 08111c*23 355e8b 5ca2ee*4
+plain-dark-150	switch-on-hot	144	42	30	21	2b2b2b*22 62adff*33 2b2b2b*23	2b2b2b*18 61abfc 62adff*30 4377b1 08111c*23 386494 62adff*4
+plain-dark-150	switch-on-down	144	42	30	21	2b2b2b*22 62adff*6 5a9fea 101f31 08111c*18 4b86c6 62adff*6 2b2b2b*23	2b2b2b*18 61abfc 62adff*24 4377b1 08111c*29 386494 62adff*4
+plain-dark-150	switch-on-off	144	42	30	21	2b2b2b*22 44668c*33 2b2b2b*23	2b2b2b*18 44658b 44668c*30 364d68 1a1e24*23 30445b 44668c*4
+plain-dark-150	check-off-rest	112	36	14	18	2b2b2b*22 ababab 1c1c1c*25 ababab 2b2b2b*23	2b2b2b*18 ababab 1c1c1c*25 ababab
+plain-dark-150	check-off-hot	112	36	14	18	2b2b2b*22 ababab 282828*25 ababab 2b2b2b*23	2b2b2b*18 ababab 282828*25 ababab
+plain-dark-150	check-off-down	112	36	14	18	2b2b2b*22 ababab 35475a*25 ababab 2b2b2b*23	2b2b2b*18 ababab 35475a*25 ababab
+plain-dark-150	check-off-off	112	36	14	18	2b2b2b*22 3d3d3d 2b2b2b*25 3d3d3d 2b2b2b*23	2b2b2b*18 3d3d3d 2b2b2b*25 3d3d3d
+plain-dark-150	check-off-half	112	36	14	18	2b2b2b*22 83a6cc 3c5f85*15 2c4664 3c5f85*9 83a6cc 2b2b2b*23	2b2b2b*18 83a6cc 3c5f85*4 37587b 0c1622 08111c*2 0c1622 335071 3c5f85 2c4664 3c5f85*13 83a6cc
+plain-dark-150	check-on-rest	112	36	14	18	2b2b2b*22 5ca2ee*12 28486c 08111c*3 28486c 5ca2ee*10 2b2b2b*23	2b2b2b*18 5ca2ee*5 5495db 0e1a29 08111c*2 0e1a29 4d87c6 5ca2ee 28486c 08111c*3 28486c 5ca2ee*10
+plain-dark-150	check-on-hot	112	36	14	18	2b2b2b*22 5ca2ee 60aafc*11 294b71 08111c*3 294b71 60aafc*9 5ca2ee 2b2b2b*23	2b2b2b*18 5ca2ee 60aafc*4 589ce7 0e1b2a 08111c*2 0e1b2a 508dd2 60aafc 294b71 08111c*3 294b71 60aafc*9 5ca2ee
+plain-dark-150	check-on-down	112	36	14	18	2b2b2b*22 5ca2ee 5290d3*11 244161 08111c*3 244161 5290d3*9 5ca2ee 2b2b2b*23	2b2b2b*18 5ca2ee 5290d3*4 4b84c2 0d1927 08111c*2 0d1927 4578b0 5290d3 244161 08111c*3 244161 5290d3*9 5ca2ee
+plain-dark-150	check-on-off	112	36	14	18	2b2b2b*22 3d3d3d 2b2b2b*11 7b7b7b ababab*3 7b7b7b 2b2b2b*9 3d3d3d 2b2b2b*23	2b2b2b*18 3d3d3d 2b2b2b*4 373737 a3a3a3 ababab*2 a3a3a3 434343 2b2b2b 7b7b7b ababab*3 7b7b7b 2b2b2b*9 3d3d3d
+plain-dark-150	link-rest	132	34	-8	17	2b2b2b*70	
+plain-dark-150	link-hot	132	34	-8	17	2b2b2b*46 5ca2ee 2b2b2b*23	
+plain-dark-150	link-down	132	34	-8	17	2b2b2b*46 5290d3 2b2b2b*23	
+plain-dark-150	choice-off-rest	450	89	12	30	2b2b2b*18 3d3d3d 2b2b2b*87 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*19 6f6f6f ababab 8b8b8b 2b2b2b*21 6f6f6f ababab 8b8b8b 2b2b2b*4
+plain-dark-150	choice-off-hot	450	89	12	30	2b2b2b*18 3d3d3d 2b2b2b*87 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 2b2b2b*19 6f6f6f ababab 8b8b8b 2b2b2b*21 6f6f6f ababab 8b8b8b 2b2b2b*4
+plain-dark-150	choice-on-rest	450	89	12	30	2b2b2b*18 5ca2ee 1c1c1c*87 5ca2ee 2b2b2b*18	2b2b2b*18 5ca2ee 1c1c1c*19 3e638b 5ca2ee 4c81ba 1c1c1c*4 365372 5ca2ee*11 3c5f85 1c1c1c*4 3e638b 5ca2ee 4c81ba 1c1c1c*4
+plain-dark-150	choice-on-hot	450	89	12	30	2b2b2b*18 5ca2ee 1c1c1c*87 5ca2ee 2b2b2b*18	2b2b2b*18 5ca2ee 1c1c1c*19 3e638b 5ca2ee 4c81ba 1c1c1c*4 365372 5ca2ee*11 3c5f85 1c1c1c*4 3e638b 5ca2ee 4c81ba 1c1c1c*4
+plain-dark-150	number-rest	132	52	8	9	2b2b2b*18 3d3d3d 1c1c1c*50 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*65
+plain-dark-150	step-Number	36	36	6	18	2b2b2b*22 222d3b 1b2d45*26 1e2d40 2b2b2c 2b2b2b*21	
+plain-dark-150	step-Done	27	27	16	13	2b2b2b*18 476e99 5ca2ee*9 28486c 08111c*3 28486c 5ca2ee*11 538cc9 2b2b2b*18	
+plain-dark-150	step-Now	27	27	16	13	2b2b2b*18 43668c 5ca2ee*2 49729f 2b2b2b*4 3e5b7a 5ca2ee*9 4e80b7 2b2b2b*4 3b5168 5ca2ee*2 538cc9 2b2b2b*18	
+plain-dark-150	step-Todo	27	27	16	13	2b2b2b*18 343434 3d3d3d*2 363636 2b2b2b*19 313131 3d3d3d*2 3a3a3a 2b2b2b*18	
+plain-dark-150	bar-0	300	15	150	8	2b2b2b*18 3d3d3d 1c1c1c*13 3d3d3d 2b2b2b*18	2b2b2b*18 363636 242424 1c1c1c*148
+plain-dark-150	bar-1	300	15	150	8	2b2b2b*18 3d3d3d 1c1c1c*13 3d3d3d 2b2b2b*18	2b2b2b*18 455f7b 5ca2ee*14 3a5b7f 1c1c1c*134
+plain-dark-150	bar-40	300	15	150	8	2b2b2b*18 3d3d3d 1c1c1c*13 3d3d3d 2b2b2b*18	2b2b2b*18 455f7b 5ca2ee*119 3a5b7f 1c1c1c*29
+plain-dark-150	bar-100	300	15	150	8	2b2b2b*18 4c6f95 5ca2ee*14 2b2b2b*18	2b2b2b*18 455f7b 5ca2ee*149
+plain-dark-150	light-monitoring-0	24	24	12	12	2b2b2b*22 2d4d53 35b5cc*14 30707b 2b2b2b*22	2b2b2b*22 2f5f68 35b5cc*7
+plain-dark-150	light-monitoring-550	24	24	12	12	2b2b2b*22 2e4c52 35afc5*14 306d78 2b2b2b*22	2b2b2b*22 2e5c64 35afc5*7
+plain-dark-150	light-monitoring-1100	24	24	12	12	2b2b2b*22 2d484d 339eb1*14 2f656e 2b2b2b*22	2b2b2b*22 2f575e 339eb1*7
+plain-dark-150	light-monitoring-2200	24	24	12	12	2b2b2b*22 2c4044 31808e*14 2f565d 2b2b2b*22	2b2b2b*22 2d4b50 31808e*7
+plain-dark-150	light-checking-0	24	24	12	12	2b2b2b*22 2d4d53 35b5cc*14 30707b 2b2b2b*2 2c3234 307683 2b2b2b*18	2b2b2b*22 2f5f68 35b5cc*7
+plain-dark-150	light-checking-550	24	24	12	12	2b2b2b*22 2d4d53 35b5cc*14 30707b 2b2b2b*22	2b2b2b*18 307683 2d474c 2b2b2b*2 2f5f68 35b5cc*7
+plain-dark-150	light-checking-1100	24	24	12	12	2b2b2b*18 307683 2e5157 2b2b2b*2 2d4d53 35b5cc*14 30707b 2b2b2b*22	2b2b2b*22 2f5f68 35b5cc*7
+plain-dark-150	light-checking-2200	24	24	12	12	2b2b2b*22 2d4d53 35b5cc*14 30707b 2b2b2b*22	2b2b2b*18 307683 2d474c 2b2b2b*2 2f5f68 35b5cc*7
+plain-dark-150	light-attention-0	24	24	12	12	2b2b2b*22 584736 e09b57*14 856341 2b2b2b*22	2b2b2b*22 6f553c e09b57*7
+plain-dark-150	light-attention-550	24	24	12	12	2b2b2b*22 584736 db9856*14 836241 2b2b2b*22	2b2b2b*22 6d543b db9856*7
+plain-dark-150	light-attention-1100	24	24	12	12	2b2b2b*22 534435 cd9053*14 7c5e3f 2b2b2b*22	2b2b2b*22 675039 cd9053*7
+plain-dark-150	light-attention-2200	24	24	12	12	2b2b2b*22 4a3e33 a57749*14 68513a 2b2b2b*22	2b2b2b*22 594736 a57749*7
+plain-dark-150	light-failed-0	24	24	12	12	2b2b2b*22 5d423f f2877c*14 8e5953 2b2b2b*22	2b2b2b*22 764e4a f2877c*7
+plain-dark-150	light-failed-550	24	24	12	12	2b2b2b*22 4a3938 a8655e*14 6a4945 2b2b2b*22	2b2b2b*22 5a413e a8655e*7
+plain-dark-150	light-failed-1100	24	24	12	12	2b2b2b*22 5b413f ee857b*14 8d5853 2b2b2b*22	2b2b2b*22 744d49 ee857b*7
+plain-dark-150	light-failed-2200	24	24	12	12	2b2b2b*22 59403e e27f75*14 875550 2b2b2b*22	2b2b2b*22 704b47 e27f75*7
+plain-dark-150	light-paused-0	24	24	12	12	2b2b2b*22 474b50 9aacbf*14 626b75 2b2b2b*22	2b2b2b*22 555c63 9aacbf*7
+plain-dark-150	light-paused-550	24	24	12	12	2b2b2b*22 474b50 9aacbf*14 626b75 2b2b2b*22	2b2b2b*22 555c63 9aacbf*7
+plain-dark-150	light-paused-1100	24	24	12	12	2b2b2b*22 474b50 9aacbf*14 626b75 2b2b2b*22	2b2b2b*22 555c63 9aacbf*7
+plain-dark-150	light-paused-2200	24	24	12	12	2b2b2b*22 474b50 9aacbf*14 626b75 2b2b2b*22	2b2b2b*22 555c63 9aacbf*7
+plain-dark-150	light-idle-0	24	24	12	12	2b2b2b*22 383c40 5f6e80*14 454c55 2b2b2b*22	2b2b2b*22 3f444b 5f6e80*7
+plain-dark-150	light-idle-550	24	24	12	12	2b2b2b*22 383c40 5f6e80*14 454c55 2b2b2b*22	2b2b2b*22 3f444b 5f6e80*7
+plain-dark-150	light-idle-1100	24	24	12	12	2b2b2b*22 383c40 5f6e80*14 454c55 2b2b2b*22	2b2b2b*22 3f444b 5f6e80*7
+plain-dark-150	light-idle-2200	24	24	12	12	2b2b2b*22 383c40 5f6e80*14 454c55 2b2b2b*22	2b2b2b*22 3f444b 5f6e80*7
+plain-dark-150	sweep-300	60	60	30	30	2b2b2b*29 35b5cc*2 30707b 2b2b2b*8 2d4d53 35b5cc*14 30707b 2b2b2b*8 2d4d53 35b5cc*2 2f636c 2b2b2b*28	2b2b2b*28 2c383a 35b5cc*2 30707b 2b2b2b*8 2f5f68 35b5cc*7
+plain-dark-150	sweep-900	60	60	30	30	2b2b2b*26 2f565e 336e78 2f3f41 304d50*2 304649 2f3f41 2e3a3b 2b2b2b*6 2d4d53 35b5cc*14 30707b 2b2b2b*8 2c2f30 2c3a3c*2 2b3132 2d454a 2f5f68 2c3536 2b2b2b*25	2b2b2b*26 2e565e 2f5960 2b2c2c 2c3a3c*2 2c3334 2b2b2b*8 2f5f68 35b5cc*7
+plain-dark-150	sweep-1200	60	60	30	30	2b2b2b*20 2b3132 2b3638 2b2e2e 2b2b2b*2 2d4a50 2c3638 2b2b2b*13 2d4d53 35b5cc*14 30707b 2b2b2b*14 2d4d52 2b3234 2b2b2b*2 2b3335 2c3637 2b2b2b*20	2b2b2b*20 2b3233 2b3638 2b2c2c 2b2b2b*2 2e5157 2c2f30 2b2b2b*13 2f5f68 35b5cc*7
+plain-dark-150	button-plain-s-ring	168	51	8	6	2b2b2b*12 f3f3f3*3 2b2b2b*3 3d3d3d 2b2b2b*49 3d3d3d 2b2b2b*3 f3f3f3*3 2b2b2b*12	2b2b2b*12 f3f3f3*3 323232 2b2b2b*2 3d3d3d 2b2b2b*83
+plain-dark-150	button-primary-s-ring	168	51	8	6	2b2b2b*12 f3f3f3*3 2b2b2b*3 5ca2ee*51 2b2b2b*3 f3f3f3*3 2b2b2b*12	2b2b2b*12 f3f3f3*3 323232 2b2b2b*2 5ca2ee*84
+plain-dark-150	link-ring	132	34	-8	17	2b2b2b*17 f3f3f3*3 2b2b2b*26 5ca2ee 2b2b2b*3 f3f3f3*3 2b2b2b*17	
+plain-dark-150	tab-off-rest	155	59	18	12	2b2b2b*95	2b2b2b*96
+plain-dark-150	tab-off-hot	155	59	18	12	2b2b2b*24 3d3d3d 2b2b2b*45 3d3d3d 2b2b2b*24	2b2b2b*24 3d3d3d 2b2b2b*71
+plain-dark-150	tab-off-down	155	59	18	12	2b2b2b*24 3d3d3d 1c1c1c*45 3d3d3d 2b2b2b*24	2b2b2b*24 3d3d3d 1c1c1c*71
+plain-dark-150	tab-off-ring	155	59	18	12	2b2b2b*18 f3f3f3*3 2b2b2b*53 f3f3f3*3 2b2b2b*18	2b2b2b*18 f3f3f3*3 323232 2b2b2b*74
+plain-dark-150	tab-on-rest	155	59	18	12	2b2b2b*24 1b2d45*47 2b2b2b*24	2b2b2b*24 1b2d45*72
+plain-dark-150	tab-on-hot	155	59	18	12	2b2b2b*24 1b2d45*47 2b2b2b*24	2b2b2b*24 1b2d45*72
+plain-dark-150	tab-on-down	155	59	18	12	2b2b2b*24 1b2d45*47 2b2b2b*24	2b2b2b*24 1b2d45*72
+plain-dark-150	tab-on-ring	155	59	18	12	2b2b2b*18 f3f3f3*3 2b2b2b*3 1b2d45*47 2b2b2b*3 f3f3f3*3 2b2b2b*18	2b2b2b*18 f3f3f3*3 323232 2b2b2b*2 1b2d45*72
+plain-dark-150	section-off-rest	345	60	12	12	2b2b2b*96	2b2b2b*191
+plain-dark-150	section-off-hot	345	60	12	12	2b2b2b*24 3d3d3d 2b2b2b*46 3d3d3d 2b2b2b*24	2b2b2b*24 3d3d3d 2b2b2b*166
+plain-dark-150	section-off-down	345	60	12	12	2b2b2b*24 3d3d3d 1c1c1c*46 3d3d3d 2b2b2b*24	2b2b2b*24 3d3d3d 1c1c1c*166
+plain-dark-150	section-off-ring	345	60	12	12	2b2b2b*18 f3f3f3*3 373737 2b2b2b*53 f3f3f3*3 2b2b2b*18	2b2b2b*18 f3f3f3*3 323232 2b2b2b*169
+plain-dark-150	section-on-rest	345	60	12	12	2b2b2b*24 1b2d45*48 2b2b2b*24	2b2b2b*24 1b2d45*167
+plain-dark-150	section-on-hot	345	60	12	12	2b2b2b*24 1b2d45*48 2b2b2b*24	2b2b2b*24 1b2d45*167
+plain-dark-150	section-on-down	345	60	12	12	2b2b2b*24 1b2d45*48 2b2b2b*24	2b2b2b*24 1b2d45*167
+plain-dark-150	section-on-ring	345	60	12	12	2b2b2b*18 f3f3f3*3 373737 2b2b2b*2 1b2d45*48 2b2b2b*3 f3f3f3*3 2b2b2b*18	2b2b2b*18 f3f3f3*3 323232 2b2b2b*2 1b2d45*167
+plain-dark-150	pill	101	37	10	4	2b2b2b*20 3a3a3a 2e2e2e 2b2b2b*30 3a3a3a 2e2e2e 2b2b2b*19	2b2b2b*24 2f2f2f 3a3a3a 2f2f2f 2b2b2b*42
+plain-dark-150	pill-advanced	101	37	10	4	2b2b2b*20 3a3a3a 2e2e2e 2b2b2b*30 3a3a3a 2e2e2e 2b2b2b*19	2b2b2b*24 2f2f2f 3a3a3a 2f2f2f 2b2b2b*42
+plain-dark-150	icon-minimise-rest	51	39	26	20	2b2b2b*37 6b6b6b ababab 4b4b4b 2b2b2b*35	2b2b2b*35 2f2f2f a7a7a7 ababab*7
+plain-dark-150	icon-minimise-hot	51	39	26	20	2b2b2b*18 1c1c1c*19 888888 f3f3f3 525252 1c1c1c*17 2b2b2b*18	2b2b2b*18 1c1c1c*17 232323 ececec f3f3f3*7
+plain-dark-150	icon-minimise-down	51	39	26	20	2b2b2b*18 3d3d3d 1c1c1c*18 888888 f3f3f3 525252 1c1c1c*16 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*16 232323 ececec f3f3f3*7
+plain-dark-150	icon-minimise-off	51	39	26	20	2b2b2b*37 474747 626262 393939 2b2b2b*35	2b2b2b*35 2c2c2c 616161 626262*7
+plain-dark-150	icon-maximise-rest	51	39	26	20	2b2b2b*30 8b8b8b ababab 2b2b2b*11 8b8b8b ababab 4b4b4b 2b2b2b*29	2b2b2b*36 9b9b9b ababab 2b2b2b*6
+plain-dark-150	icon-maximise-hot	51	39	26	20	2b2b2b*18 1c1c1c*12 bdbdbd f3f3f3 1c1c1c*11 bdbdbd f3f3f3 525252 1c1c1c*11 2b2b2b*18	2b2b2b*18 1c1c1c*18 d9d9d9 f3f3f3 1c1c1c*6
+plain-dark-150	icon-maximise-down	51	39	26	20	2b2b2b*18 3d3d3d 1c1c1c*11 bdbdbd f3f3f3 1c1c1c*11 bdbdbd f3f3f3 525252 1c1c1c*10 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*17 d9d9d9 f3f3f3 1c1c1c*6
+plain-dark-150	icon-maximise-off	51	39	26	20	2b2b2b*30 555555 626262 2b2b2b*11 555555 626262 393939 2b2b2b*29	2b2b2b*36 5c5c5c 626262 2b2b2b*6
+plain-dark-150	icon-restore-rest	51	39	26	20	2b2b2b*30 8b8b8b ababab 4b4b4b ababab 8b8b8b 2b2b2b*8 8b8b8b ababab 4b4b4b 2b2b2b*29	2b2b2b*36 9b9b9b ababab 2b2b2b*6
+plain-dark-150	icon-restore-hot	51	39	26	20	2b2b2b*18 1c1c1c*12 bdbdbd f3f3f3 525252 f3f3f3 bdbdbd 1c1c1c*8 bdbdbd f3f3f3 525252 1c1c1c*11 2b2b2b*18	2b2b2b*18 1c1c1c*18 d9d9d9 f3f3f3 1c1c1c*6
+plain-dark-150	icon-restore-down	51	39	26	20	2b2b2b*18 3d3d3d 1c1c1c*11 bdbdbd f3f3f3 525252 f3f3f3 bdbdbd 1c1c1c*8 bdbdbd f3f3f3 525252 1c1c1c*10 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*17 d9d9d9 f3f3f3 1c1c1c*6
+plain-dark-150	icon-restore-off	51	39	26	20	2b2b2b*30 555555 626262 393939 626262 555555 2b2b2b*8 555555 626262 393939 2b2b2b*29	2b2b2b*36 5c5c5c 626262 2b2b2b*6
+plain-dark-150	icon-close-rest	51	39	26	20	2b2b2b*34 2f2f2f 878787 ababab a7a7a7 ababab 9b9b9b 3b3b3b 2b2b2b*34	2b2b2b*40 2f2f2f 878787 ababab a9a9a9
+plain-dark-150	icon-close-hot	51	39	26	20	2b2b2b*18 f2877c*16 ea8479 4a3237 08111c 101520 08111c 252029 d57870 f2877c*16 2b2b2b*18	2b2b2b*18 f2877c*22 ea8479 4a3237 08111c 0c131e
+plain-dark-150	icon-close-down	51	39	26	20	2b2b2b*18 f2978e*16 ea938b 4a373c 08111c 101621 08111c 25222b d58680 f2978e*16 2b2b2b*18	2b2b2b*18 f2978e*22 ea938b 4a373c 08111c 0c131e
+plain-dark-150	icon-close-off	51	39	26	20	2b2b2b*34 2c2c2c 535353 636363 757575 666666 5c5c5c 323232 2b2b2b*34	2b2b2b*40 2c2c2c 535353 666666 7a7a7a
+plain-dark-150	meter-none	180	12	90	6	2b2b2b*18 3d3d3d 1c1c1c*9 3d3d3d 2b2b2b*19	2b2b2b*18 373737 232323 1c1c1c*88
+plain-dark-150	meter-0	180	12	90	6	2b2b2b*18 3d3d3d 5ca2ee*9 3d3d3d 2b2b2b*19	2b2b2b*18 373737 599ce3 5ca1ee 5ca2ee*87
+plain-dark-150	meter-55	180	12	90	6	2b2b2b*18 3d3d3d 1c1c1c*9 3d3d3d 2b2b2b*19	2b2b2b*18 373737 599ce3 5ca1ee 5ca2ee*77 5ca0eb 1c1c1c*9
+plain-dark-150	meter-95	180	12	90	6	2b2b2b*18 e8a765 1c1c1c*9 e8a765 2b2b2b*19	2b2b2b*18 bc8956 dfa162 e8a765*7 e5a564 1c1c1c*80
+plain-dark-150	meter-100	180	12	90	6	2b2b2b*18 e8a765 1c1c1c*9 e8a765 2b2b2b*19	2b2b2b*18 bc8956 493b2c 1c1c1c*88
+plain-dark-150	chip	98	34	8	4	2b2b2b*20 2e3431 313e37*28 303a34 2b2b2b*20	2b2b2b*23 2c302e 313d37 313e37*42
+soft-light-100	number-more-hot	88	35	-10	6	f6f8fb*12 dce4ec d8e1ea dce2eb dce4eb dee5ee dfe6ee e1e7ef*2 f6f8fb*6 b8c1ca a5aeb9 f6f8fb e2e8f0*2 9ba6b4 8996a4 e2e8f0*6 e4eaf1 e6ebf2 e6ecf3 e8ecf2 e9eef3 e9eef4 e4eaf1 d6dee8 f6f8fb*12	
+soft-light-100	number-more-down	88	35	-10	6	f6f8fb*12 dce4ec d8e1ea dce2eb dce4eb dee5ee dfe6ee e1e7ef*2 fbfcfe*6 bcc3cb a7b0bb fbfcfe e2e8f0*2 9ba6b4 8996a4 e2e8f0*6 e4eaf1 e6ebf2 e6ecf3 e8ecf2 e9eef3 e9eef4 e4eaf1 d6dee8 f6f8fb*12	
+soft-light-100	number-less-hot	88	35	-10	6	f6f8fb*12 dce4ec d8e1ea dce2eb dce4eb dee5ee dfe6ee e1e7ef*2 e2e8f0*6 acb7c3 9ba6b4 e2e8f0 f6f8fb*2 a5aeb9 919ca8 f6f8fb*6 e4eaf1 e6ebf2 e6ecf3 e8ecf2 e9eef3 e9eef4 e4eaf1 d6dee8 f6f8fb*12	
+soft-light-100	number-less-down	88	35	-10	6	f6f8fb*12 dce4ec d8e1ea dce2eb dce4eb dee5ee dfe6ee e1e7ef*2 e2e8f0*6 acb7c3 9ba6b4 e2e8f0 fbfcfe*2 a7b0bb 929eaa fbfcfe*6 e4eaf1 e6ebf2 e6ecf3 e8ecf2 e9eef3 e9eef4 e4eaf1 d6dee8 f6f8fb*12	
+soft-light-100	number-off	88	35	5	6	f6f8fb*13 ecf1f6 d6dee8 d6dee7 d7dfe9 d8e0ea dae2ea dae1eb dbe3eb dde3ec dde4ed dee4ee dfe5ed*2 dee5ed dee5ee*9 dfe6ed dfe6ee e0e6ee*2 e1e6ee e1e6ef e1e7ee*2 d9e2eb e2e7ef f6f8fb*13	f6f8fb*13 d8e0e9 d7dfe9 d8dfe9*2 dae2ea dbe2ec dce3ec dde4ed dee4ed dee5ee dfe6ee e0e6ee e0e6ef dfe6ef e0e6ef*29
+soft-light-100	number-ring	88	35	5	6	f6f8fb*13 bdd3ef 3580e1 2f7de1 a3c0e6 d8e0ea dae2ea dae1eb dbe3eb dde3ec dde4ed dee4ee dfe5ed*2 dee5ed dee5ee*9 dfe6ed dfe6ee e0e6ee*2 e1e6ee e1e6ef d6e1ed 4087e2 2f7de1 81ace7 f6f8fb*13	f6f8fb*13 5493e3 2f7de1 74a5e5 d8dfe9 dae2ea dbe2ec dce3ec dde4ed dee4ed dee5ee dfe6ee e0e6ee e0e6ef dfe6ef e0e6ef*29
+soft-light-150	number-more-hot	132	52	-12	9	f6f8fb*18 f5f7fb d4dde8 dae3ea dce3eb dde3ed dde4ed dee5ed dfe6ed e0e6ef e1e7ef e1e7f0 e2e8f0 f5f7fb f6f8fb*7 919ca8 536477 7c8998 f6f8fb*2 e2e8f0*3 778595 536477 6e7d8e d9dfe8 e2e8f0*7 e5eaf1 e5ebf2 e6ebf2 e7ecf2 e7edf3 e8ecf2 e9edf3 eaedf4 eaeef3 eaeff4 e9edf4 d7dfe9 eaeef4 f6f8fb*18	
+soft-light-150	number-more-down	132	52	-12	9	f6f8fb*18 f5f7fb d4dde8 dae3ea dce3eb dde3ed dde4ed dee5ed dfe6ed e0e6ef e1e7ef e1e7f0 e2e8f0 fafbfe fbfcfe*7 929eaa 536477 7d8a99 fbfcfe*2 e2e8f0*3 778595 536477 6e7d8e d9dfe8 e2e8f0*7 e5eaf1 e5ebf2 e6ebf2 e7ecf2 e7edf3 e8ecf2 e9edf3 eaedf4 eaeef3 eaeff4 e9edf4 d7dfe9 eaeef4 f6f8fb*18	
+soft-light-150	number-less-hot	132	52	-12	9	f6f8fb*18 f5f7fb d4dde8 dae3ea dce3eb dde3ed dde4ed dee5ed dfe6ed e0e6ef e1e7ef e1e7f0 e2e8f0*9 8996a4 536477 778595 e2e8f0*2 f6f8fb*3 7c8998 536477 718090 eceef2 f6f8fb*7 e5eaf1 e5ebf2 e6ebf2 e7ecf2 e7edf3 e8ecf2 e9edf3 eaedf4 eaeef3 eaeff4 e9edf4 d7dfe9 eaeef4 f6f8fb*18	
+soft-light-150	number-less-down	132	52	-12	9	f6f8fb*18 f5f7fb d4dde8 dae3ea dce3eb dde3ed dde4ed dee5ed dfe6ed e0e6ef e1e7ef e1e7f0 e2e8f0*9 8996a4 536477 778595 e2e8f0*2 fbfcfe*3 7d8a99 536477 728091 f0f2f5 fbfcfe*7 e5eaf1 e5ebf2 e6ebf2 e7ecf2 e7edf3 e8ecf2 e9edf3 eaedf4 eaeef3 eaeff4 e9edf4 d7dfe9 eaeef4 f6f8fb*18	
+soft-light-150	number-off	132	52	8	9	f6f8fb*20 dee5ee d6dee9 d6dee8 d8dee9 d7e0ea d9e0ea d9e1ea dae1eb dbe2ec*2 dce3ec dde4ed*2 dee4ed dfe5ed dee5ee dfe6ee*4 dfe5ee*4 e0e6ee*6 dfe5ee*4 e0e6ee*2 e0e7ee e0e7ef e0e6ef e0e7ee e0e7ef e1e7ee e2e7ef e1e7ef e1e8f0 e2e8ef dee4ee d7dfea f4f6f9 f6f8fb*19	f6f8fb*19 eceff4 d5dee9 d7dee8 d7dfe9 d7dfea d9e0ea d9e1ea dae1eb dbe2ec dce2ec dde4ed dde5ed dee4ed dee5ed dfe6ee dfe5ee e0e6ee e0e6ef dfe6ef e0e6ef*46
+soft-light-150	number-ring	132	52	8	9	f6f8fb*20 80ace7 2f7de1*2 3580e1 b2cae8 d9e0ea d9e1ea dae1eb dbe2ec*2 dce3ec dde4ed*2 dee4ed dfe5ed dee5ee dfe6ee*4 dfe5ee*4 e0e6ee*6 dfe5ee*4 e0e6ee*2 e0e7ee e0e7ef e0e6ef e0e7ee e0e7ef e1e7ee e2e7ef dbe4ef 5695e5 2f7de1*2 4489e2 e6eef6 f6f8fb*19	f6f8fb*19 c4d4ed 2f7de1*3 8eb4e5 d9e0ea d9e1ea dae1eb dbe2ec dce2ec dde4ed dde5ed dee4ed dee5ed dfe6ee dfe5ee e0e6ee e0e6ef dfe6ef e0e6ef*46
+soft-light-200	number-more-hot	176	70	-14	12	f6f8fb*25 f4f6f9 d3dce8 d3dce7 dae1ea dce3ec dde4ed dee5ec dee4ed e0e6ee e0e6ef e1e6ef e1e7ee e2e7ef e1e8f0 e2e9f0 e3e9f0 eff2f7 f6f8fb*10 919ca8 7c8998 f6f8fb*3 f5f8fa e2e8f0*5 778595 6e7d8e d9dfe8 e2e8f0*10 e6ebf2*2 e7ecf2 e7ecf3 e7edf3 e8ecf2 e8edf3 e9edf3 e9eef4 eaeef4 eaeff3 eaeff4 e9eef4 e9edf3 d7dfe9 d3dce7 e5ebf1 f6f8fb*25	
+soft-light-200	number-more-down	176	70	-14	12	f6f8fb*25 f4f6f9 d3dce8 d3dce7 dae1ea dce3ec dde4ed dee5ec dee4ed e0e6ee e0e6ef e1e6ef e1e7ee e2e7ef e1e8f0 e2e9f0 e3e9f0 f2f5f9 fbfcfe*10 929eaa 7d8a99 fbfcfe*3 f9fbfd e2e8f0*5 778595 6e7d8e d9dfe8 e2e8f0*10 e6ebf2*2 e7ecf2 e7ecf3 e7edf3 e8ecf2 e8edf3 e9edf3 e9eef4 eaeef4 eaeff3 eaeff4 e9eef4 e9edf3 d7dfe9 d3dce7 e5ebf1 f6f8fb*25	
+soft-light-200	number-less-hot	176	70	-14	12	f6f8fb*25 f4f6f9 d3dce8 d3dce7 dae1ea dce3ec dde4ed dee5ec dee4ed e0e6ee e0e6ef e1e6ef e1e7ee e2e7ef e1e8f0 e2e9f0 e3e9f0 e2e8f0*11 8996a4 778595 e2e8f0*4 eff2f7 f6f8fb*4 7c8998 718090 eceef2 f6f8fb*9 f5f8fa e6ebf2*2 e7ecf2 e7ecf3 e7edf3 e8ecf2 e8edf3 e9edf3 e9eef4 eaeef4 eaeff3 eaeff4 e9eef4 e9edf3 d7dfe9 d3dce7 e5ebf1 f6f8fb*25	
+soft-light-200	number-less-down	176	70	-14	12	f6f8fb*25 f4f6f9 d3dce8 d3dce7 dae1ea dce3ec dde4ed dee5ec dee4ed e0e6ee e0e6ef e1e6ef e1e7ee e2e7ef e1e8f0 e2e9f0 e3e9f0 e2e8f0*11 8996a4 778595 e2e8f0*4 f2f5f9 fbfcfe*4 7d8a99 728091 f0f2f5 fbfcfe*9 f9fbfd e6ebf2*2 e7ecf2 e7ecf3 e7edf3 e8ecf2 e8edf3 e9edf3 e9eef4 eaeef4 eaeff3 eaeff4 e9eef4 e9edf3 d7dfe9 d3dce7 e5ebf1 f6f8fb*25	
+soft-light-200	number-off	176	70	10	12	f6f8fb*27 e2e9f0 d3dce7 d4dde7 d6dee7 d6dee8 d7dfe9*2 d7e0ea d8e0ea d9e1e9 dae2ea dae1eb*2 dbe2ec dce3eb dce2ec dce3ec dde4ed*4 dee4ee dee4ed*3 dfe5ed*19 e0e5ed e0e6ed*2 dfe5ee*2 e0e5ee e0e6ee dfe6ed e0e5ee e0e6ef e0e7ef e0e7ee e1e6ef e1e7ee e1e7ef e1e6ee e1e6ef d9e1eb d3dce7 d8e0e9 f6f8fb*27	f6f8fb*26 dce4ec d3dce7 d6dee9 d7dfe8*2 d8dfe9 d7dfea d8e0ea d9e1e9 dae2ea dae1eb dbe2ec dce3eb dce3ec dde3ec dde4ed*2 dee4ed dfe5ed dee5ed dfe6ee*3 dfe5ee*2 e0e6ee*2 e0e6ef*7 dfe6ef*52
+soft-light-200	number-ring	176	70	10	12	f6f8fb*27 8ab4e6 2f7de1*4 7eabe6 d7dfe9 d7e0ea d8e0ea d9e1e9 dae2ea dae1eb*2 dbe2ec dce3eb dce2ec dce3ec dde4ed*4 dee4ee dee4ed*3 dfe5ed*19 e0e5ed e0e6ed*2 dfe5ee*2 e0e5ee e0e6ee dfe6ed e0e5ee e0e6ef e0e7ef e0e7ee e1e6ef e1e7ee c0d3ec 3a83e2 2f7de1*3 5493e3 f6f8fb*27	f6f8fb*26 6aa0e5 2f7de1*3 3983e2 c8d6e8 d7dfea d8e0ea d9e1e9 dae2ea dae1eb dbe2ec dce3eb dce3ec dde3ec dde4ed*2 dee4ed dfe5ed dee5ed dfe6ee*3 dfe5ee*2 e0e6ee*2 e0e6ef*7 dfe6ef*52
+soft-dark-150	number-more-hot	132	52	-12	9	1b212c*19 2c3748 0f141b 0e141a 10161d 11171f 12181f 121820*5 191f29*8 697886 9aacbf 7a8999 191f29*2 121820*3 798797 9aacbf 8091a1 1b212a 121820*16 12181f 11171f 283240 1f2632 1b212c*18	
+soft-dark-150	number-more-down	132	52	-12	9	1b212c*19 2c3748 0f141b 0e141a 10161d 11171f 12181f 121820*5 212834 212835*7 6c7b8b 9aacbf 7c8b9c 212835*2 121820*3 798797 9aacbf 8091a1 1b212a 121820*16 12181f 11171f 283240 1f2632 1b212c*18	
+soft-dark-150	number-less-hot	132	52	-12	9	1b212c*19 2c3748 0f141b 0e141a 10161d 11171f 12181f 121820*13 677583 9aacbf 798797 121820*2 191f29*3 7a8999 9aacbf 8292a3 212832 191f29*7 121820*9 12181f 11171f 283240 1f2632 1b212c*18	
+soft-dark-150	number-less-down	132	52	-12	9	1b212c*19 2c3748 0f141b 0e141a 10161d 11171f 12181f 121820*13 677583 9aacbf 798797 121820*2 212835*3 7c8b9c 9aacbf 8394a5 29303e 212835*7 121820*9 12181f 11171f 283240 1f2632 1b212c*18	
+soft-dark-150	number-off	132	52	8	9	1b212c*20 212a38 1e2633 0e131a 10151c 10171e 111720 12181f 121820*37 12181f 111720 171f28 283240 1a222c 1b212c*19	1b212c*19 1d242f 283342 0e131a 10151c 10171e 11171f 12181f 121820*58
+soft-dark-150	number-ring	132	52	8	9	1b212c*20 52769d 7db6f5*2 7ab1ee 273a4d 111720 12181f 121820*36 151d27 6693c6 7db6f5*2 72a5de 1f2c38 1b212c*19	1b212c*19 304156 7db6f5*3 405d7c 11171f 12181f 121820*58
+soft-contrast-150	number-more-hot	132	52	-12	9	ffffff*19 6e6e6e f5f5f5 ffffff*17 a4a4a4 6d6d6d 929292 ffffff*5 929292 6d6d6d 898989 f6f6f6 ffffff*18 8b8b8b d8d8d8 ffffff*18	
+soft-contrast-150	number-more-down	132	52	-12	9	ffffff*19 6e6e6e f5f5f5 ffffff*17 a4a4a4 6d6d6d 929292 ffffff*5 929292 6d6d6d 898989 f6f6f6 ffffff*18 8b8b8b d8d8d8 ffffff*18	
+soft-contrast-150	number-less-hot	132	52	-12	9	ffffff*19 6e6e6e f5f5f5 ffffff*17 a4a4a4 6d6d6d 929292 ffffff*5 929292 6d6d6d 898989 f6f6f6 ffffff*18 8b8b8b d8d8d8 ffffff*18	
+soft-contrast-150	number-less-down	132	52	-12	9	ffffff*19 6e6e6e f5f5f5 ffffff*17 a4a4a4 6d6d6d 929292 ffffff*5 929292 6d6d6d 898989 f6f6f6 ffffff*18 8b8b8b d8d8d8 ffffff*18	
+soft-contrast-150	number-off	132	52	8	9	ffffff*20 b1b1b1*2 ffffff*44 dddddd 8b8b8b fafafa ffffff*19	ffffff*19 e2e2e2 818181 ffffff*63
+soft-contrast-150	number-ring	132	52	8	9	ffffff*20 4d4d4d 000000*2 080808 c7c7c7 ffffff*38 f7f7f7 383838 000000*2 111111 e6e6e6 ffffff*19	ffffff*19 a9a9a9 000000*3 8f8f8f ffffff*60
+classic-light-150	number-more-hot	132	52	-12	9	ffffff*18 dce3ec f2f5f9*11 ffffff*8 98a3af 5a6b7f 84909f ffffff*2 f2f5f9*3 818d9d 5a6b7f 778596 e9edf1 f2f5f9*19 dce3ec ffffff*18	
+classic-light-150	number-more-down	132	52	-12	9	ffffff*18 dce3ec f2f5f9*11 ffffff*8 98a3af 5a6b7f 84909f ffffff*2 f2f5f9*3 818d9d 5a6b7f 778596 e9edf1 f2f5f9*19 dce3ec ffffff*18	
+classic-light-150	number-less-hot	132	52	-12	9	ffffff*18 dce3ec f2f5f9*19 939fad 5a6b7f 818d9d f2f5f9*2 ffffff*3 84909f 5a6b7f 798797 f5f6f7 ffffff*7 f2f5f9*12 dce3ec ffffff*18	
+classic-light-150	number-less-down	132	52	-12	9	ffffff*18 dce3ec f2f5f9*19 939fad 5a6b7f 818d9d f2f5f9*2 ffffff*3 84909f 5a6b7f 798797 f5f6f7 ffffff*7 f2f5f9*12 dce3ec ffffff*18	
+classic-light-150	number-off	132	52	8	9	ffffff*18 e5ebf2 eaeef4 f2f5f9*48 f0f3f8 dee5ed ffffff*18	ffffff*18 e0e7ee eef2f7 f2f5f9*64
+classic-light-150	number-ring	132	52	8	9	ffffff*18 608ecd 1257b8*2 90afdd f2f5f9*44 bacee9 1257b8*2 467ac5 ffffff*18	ffffff*18 3972c3 1257b8*2 c7d7ed f2f5f9*62
+classic-dark-150	number-more-hot	132	52	-12	9	191f29*18 2e3a4b 0c1118*11 191f29*8 697886 9aacbf 7a8999 191f29*2 0c1118*3 778595 9aacbf 7f8fa0 151b22 0c1118*19 2e3a4b 191f29*18	
+classic-dark-150	number-more-down	132	52	-12	9	191f29*18 2e3a4b 0c1118*11 191f29*8 697886 9aacbf 7a8999 191f29*2 0c1118*3 778595 9aacbf 7f8fa0 151b22 0c1118*19 2e3a4b 191f29*18	
+classic-dark-150	number-less-hot	132	52	-12	9	191f29*18 2e3a4b 0c1118*19 657280 9aacbf 778595 0c1118*2 191f29*3 7a8999 9aacbf 8292a3 212832 191f29*7 0c1118*12 2e3a4b 191f29*18	
+classic-dark-150	number-less-down	132	52	-12	9	191f29*18 2e3a4b 0c1118*19 657280 9aacbf 778595 0c1118*2 191f29*3 7a8999 9aacbf 8292a3 212832 191f29*7 0c1118*12 2e3a4b 191f29*18	
+classic-dark-150	number-off	132	52	8	9	191f29*18 242e3b 181f2a 0c1118*48 0f141d 2b3746 191f29*18	191f29*18 293443 111720 0c1118*64
+classic-dark-150	number-ring	132	52	8	9	191f29*18 4877ac 5ca2ee*2 2f5175 0c1118*44 20364e 5ca2ee*2 5088c5 191f29*18	191f29*18 538ece 5ca2ee*2 1b2c40 0c1118*62
+plain-light-150	number-more-hot	132	52	-12	9	ffffff*18 e0e0e0 f3f3f3*11 ffffff*8 9b9b9b 5e5e5e 878787 ffffff*2 f3f3f3*3 848484 5e5e5e 7a7a7a eaeaea f3f3f3*19 e0e0e0 ffffff*18	
+plain-light-150	number-more-down	132	52	-12	9	ffffff*18 e0e0e0 f3f3f3*11 ffffff*8 9b9b9b 5e5e5e 878787 ffffff*2 f3f3f3*3 848484 5e5e5e 7a7a7a eaeaea f3f3f3*19 e0e0e0 ffffff*18	
+plain-light-150	number-less-hot	132	52	-12	9	ffffff*18 e0e0e0 f3f3f3*19 969696 5e5e5e 848484 f3f3f3*2 ffffff*3 878787 5e5e5e 7c7c7c f5f5f5 ffffff*7 f3f3f3*12 e0e0e0 ffffff*18	
+plain-light-150	number-less-down	132	52	-12	9	ffffff*18 e0e0e0 f3f3f3*19 969696 5e5e5e 848484 f3f3f3*2 ffffff*3 878787 5e5e5e 7c7c7c f5f5f5 ffffff*7 f3f3f3*12 e0e0e0 ffffff*18	
+plain-light-150	number-off	132	52	8	9	ffffff*18 e0e0e0 f3f3f3*50 e0e0e0 ffffff*18	ffffff*18 e0e0e0 f3f3f3*65
+plain-light-150	number-ring	132	52	8	9	ffffff*18 1b1b1b*3 f3f3f3*46 1b1b1b*3 ffffff*18	ffffff*18 1b1b1b*3 f3f3f3*63
+plain-dark-150	number-more-hot	132	52	-12	9	2b2b2b*18 3d3d3d 1c1c1c*11 2b2b2b*8 7b7b7b ababab 8b8b8b 2b2b2b*2 1c1c1c*3 878787 ababab 909090 252525 1c1c1c*19 3d3d3d 2b2b2b*18	
+plain-dark-150	number-more-down	132	52	-12	9	2b2b2b*18 3d3d3d 1c1c1c*11 2b2b2b*8 7b7b7b ababab 8b8b8b 2b2b2b*2 1c1c1c*3 878787 ababab 909090 252525 1c1c1c*19 3d3d3d 2b2b2b*18	
+plain-dark-150	number-less-hot	132	52	-12	9	2b2b2b*18 3d3d3d 1c1c1c*19 767676 ababab 878787 1c1c1c*2 2b2b2b*3 8b8b8b ababab 939393 333333 2b2b2b*7 1c1c1c*12 3d3d3d 2b2b2b*18	
+plain-dark-150	number-less-down	132	52	-12	9	2b2b2b*18 3d3d3d 1c1c1c*19 767676 ababab 878787 1c1c1c*2 2b2b2b*3 8b8b8b ababab 939393 333333 2b2b2b*7 1c1c1c*12 3d3d3d 2b2b2b*18	
+plain-dark-150	number-off	132	52	8	9	2b2b2b*18 3d3d3d 1c1c1c*50 3d3d3d 2b2b2b*18	2b2b2b*18 3d3d3d 1c1c1c*65
+plain-dark-150	number-ring	132	52	8	9	2b2b2b*18 f3f3f3*3 1c1c1c*46 f3f3f3*3 2b2b2b*18	2b2b2b*18 f3f3f3*3 1c1c1c*63

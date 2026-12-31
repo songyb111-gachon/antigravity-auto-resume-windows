@@ -1,0 +1,1542 @@
+{
+  "tool": "open_settings",
+  "cases": [
+    {
+      "case": "the panel's snapshot",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Auto recovery is on; the watcher is running; 2 pending."
+            }
+          ],
+          "structuredContent": {
+            "status": {
+              "version": "<version>",
+              "edition": "standard",
+              "enabled": true,
+              "observe_only": false,
+              "watcher_running": true,
+              "watcher": {
+                "running": true,
+                "ticking": true,
+                "engine_state": "unknown",
+                "last_tick_at": 1799999999.0,
+                "last_tick_ok": true,
+                "code_version": "<version>",
+                "pid": 4242,
+                "started_at": 1799994600.0,
+                "usage": {
+                  "read_at": 1799999880.0,
+                  "windows": [
+                    {
+                      "bucket": "codex",
+                      "window": "primary",
+                      "used_percent": 100,
+                      "window_minutes": 300,
+                      "reset_at": 1800002540
+                    },
+                    {
+                      "bucket": "codex",
+                      "window": "secondary",
+                      "used_percent": 62,
+                      "window_minutes": 10080,
+                      "reset_at": 1800277200
+                    }
+                  ]
+                },
+                "awake_since": null,
+                "memory_peak": null,
+                "ended": null,
+                "ended_at": null,
+                "self_check": null,
+                "compatibility": {
+                  "status": "absent",
+                  "overall": "unknown",
+                  "acting": null,
+                  "source": "none",
+                  "sequence": null,
+                  "cache": null,
+                  "checked_at": null,
+                  "capabilities": {
+                    "engine_present": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "exact_thread_recovery": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "usage_limit_detection": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "usage_reset_hint": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "usage_probe": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "thread_eligibility": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "loaded_state_detection": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "recovery_turn_tracking": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "queue_withdraw": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "outcome_observation": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "transient_classification": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "projection_freshness": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "empty_response_recovery": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "not_loaded_recovery": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "goal_continuation": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    },
+                    "subagent_recovery": {
+                      "state": "UNKNOWN",
+                      "reason": "report_absent"
+                    }
+                  }
+                }
+              },
+              "upgrade_pending": false,
+              "startup_enabled": false,
+              "pending": 2,
+              "states": {
+                "completed_no_progress": 1,
+                "recovered": 4,
+                "retry_budget_exhausted": 1,
+                "stopped_by_user": 1,
+                "waiting_backoff": 1,
+                "waiting_reset": 1
+              },
+              "codes": {
+                "waiting_reset": 1,
+                "scheduled": 1
+              },
+              "failure_unseen": false,
+              "unconfirmed_unseen": false,
+              "settings": {
+                "max_recovery_attempts": 4,
+                "max_no_progress": 3,
+                "max_chain_continuations": 6,
+                "retry_timing": "normal",
+                "detection_lookback_hours": 6.0,
+                "notifications": true,
+                "show_tray": true,
+                "notification_card": true,
+                "start_with_codex": false,
+                "theme": "light",
+                "panel_theme": "same",
+                "design": "soft",
+                "reduce_motion": false,
+                "codex_exe": null,
+                "recover_usage_limit": true,
+                "recover_network_transient": true,
+                "recover_timeout": true,
+                "recover_rate_limit_transient": true,
+                "recover_server_5xx": true,
+                "recover_stream_interrupted": true,
+                "notify_interruption": true,
+                "notify_starting": true,
+                "notify_result": true,
+                "notify_stopped": true,
+                "notify_needs_you": false,
+                "notify_needs_you_invalid": true,
+                "notify_needs_you_policy": true,
+                "notify_needs_you_auth": true,
+                "notify_needs_you_failure": true,
+                "stall_after": "off",
+                "needs_you_sound": false,
+                "interface_language": "system",
+                "continuation_language": "follow",
+                "continuation_style": "standard",
+                "custom_message_mode": "global",
+                "custom_message": null,
+                "custom_message_usage_limit": null,
+                "custom_message_rate_limit_transient": null,
+                "custom_message_network_transient": null,
+                "custom_message_timeout": null,
+                "custom_message_server_5xx": null,
+                "custom_message_stream_interrupted": null,
+                "custom_message_by_thread": null,
+                "quiet_hours_start": "off",
+                "quiet_hours_end": "07:00",
+                "quiet_hours_days": "every_day",
+                "default_tier": "automatic",
+                "objection_minutes": 5,
+                "observe_only": false,
+                "new_conversation_policy": "resume",
+                "project_policy": "every",
+                "project_keys_always": "",
+                "project_keys_never": "",
+                "retry_wait_1": "s5",
+                "retry_wait_2": "m15",
+                "retry_wait_3": "m15",
+                "retry_wait_4": "m15",
+                "retry_wait_5": "m15",
+                "retry_jitter": false,
+                "chain_time_ceiling": "off",
+                "task_changed_guard": "off",
+                "context_guard": "off",
+                "ask_after_sleep_minutes": "off",
+                "wait_for_network": false,
+                "keep_awake": "off",
+                "keep_awake_hours": "h6",
+                "memory_guard": "off",
+                "memory_guard_limit": "mb1024",
+                "status_file": false,
+                "notices_stay": []
+              }
+            },
+            "schema": [
+              {
+                "name": "max_recovery_attempts",
+                "default": 4,
+                "type": "integer",
+                "min": 1,
+                "max": 20,
+                "high": 8,
+                "group": "limits"
+              },
+              {
+                "name": "max_no_progress",
+                "default": 3,
+                "type": "integer",
+                "min": 1,
+                "max": 10,
+                "high": 5,
+                "group": "limits"
+              },
+              {
+                "name": "max_chain_continuations",
+                "default": 6,
+                "type": "integer",
+                "min": 1,
+                "max": 10,
+                "high": 8,
+                "group": "limits"
+              },
+              {
+                "name": "retry_timing",
+                "default": "normal",
+                "type": "string",
+                "choices": [
+                  "conservative",
+                  "normal",
+                  "aggressive",
+                  "custom"
+                ],
+                "waits": {
+                  "conservative": [
+                    15,
+                    915,
+                    915,
+                    915,
+                    915
+                  ],
+                  "normal": [
+                    5,
+                    905,
+                    905,
+                    905,
+                    905
+                  ],
+                  "aggressive": [
+                    3,
+                    903,
+                    903,
+                    903,
+                    903
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "detection_lookback_hours",
+                "default": 6.0,
+                "type": "number",
+                "min": 0.0,
+                "max": 168.0,
+                "group": "advanced"
+              },
+              {
+                "name": "notifications",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": true
+              },
+              {
+                "name": "show_tray",
+                "default": true,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "notification_card",
+                "default": true,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "theme",
+                "default": "system",
+                "type": "string",
+                "choices": [
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "panel_theme",
+                "default": "same",
+                "type": "string",
+                "choices": [
+                  "same",
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "design",
+                "default": "soft",
+                "type": "string",
+                "choices": [
+                  "soft",
+                  "classic",
+                  "plain"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "reduce_motion",
+                "default": false,
+                "type": "boolean",
+                "group": "appearance"
+              },
+              {
+                "name": "codex_exe",
+                "default": null,
+                "type": "string",
+                "group": "advanced"
+              },
+              {
+                "name": "recover_usage_limit",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "usage_limit"
+              },
+              {
+                "name": "recover_network_transient",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "network_transient"
+              },
+              {
+                "name": "recover_timeout",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "timeout"
+              },
+              {
+                "name": "recover_rate_limit_transient",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "rate_limit_transient"
+              },
+              {
+                "name": "recover_server_5xx",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "server_5xx"
+              },
+              {
+                "name": "recover_stream_interrupted",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "stream_interrupted"
+              },
+              {
+                "name": "notify_interruption",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_starting",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_result",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_stopped",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you",
+                "default": false,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_invalid",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_policy",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_auth",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_failure",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "stall_after",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "m10",
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 300,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "needs_you_sound",
+                "default": false,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "interface_language",
+                "default": "system",
+                "type": "string",
+                "choices": [
+                  "system",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "group": "general"
+              },
+              {
+                "name": "continuation_language",
+                "default": "follow",
+                "type": "string",
+                "choices": [
+                  "follow",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "continuation_style",
+                "default": "standard",
+                "type": "string",
+                "choices": [
+                  "minimal",
+                  "standard",
+                  "detailed",
+                  "custom"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "custom_message_mode",
+                "default": "global",
+                "type": "string",
+                "choices": [
+                  "global",
+                  "per_reason"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "custom_message",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000
+              },
+              {
+                "name": "custom_message_usage_limit",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "usage_limit"
+              },
+              {
+                "name": "custom_message_rate_limit_transient",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "rate_limit_transient"
+              },
+              {
+                "name": "custom_message_network_transient",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "network_transient"
+              },
+              {
+                "name": "custom_message_timeout",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "timeout"
+              },
+              {
+                "name": "custom_message_server_5xx",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "server_5xx"
+              },
+              {
+                "name": "custom_message_stream_interrupted",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "stream_interrupted"
+              },
+              {
+                "name": "quiet_hours_start",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "00:00",
+                  "00:30",
+                  "01:00",
+                  "01:30",
+                  "02:00",
+                  "02:30",
+                  "03:00",
+                  "03:30",
+                  "04:00",
+                  "04:30",
+                  "05:00",
+                  "05:30",
+                  "06:00",
+                  "06:30",
+                  "07:00",
+                  "07:30",
+                  "08:00",
+                  "08:30",
+                  "09:00",
+                  "09:30",
+                  "10:00",
+                  "10:30",
+                  "11:00",
+                  "11:30",
+                  "12:00",
+                  "12:30",
+                  "13:00",
+                  "13:30",
+                  "14:00",
+                  "14:30",
+                  "15:00",
+                  "15:30",
+                  "16:00",
+                  "16:30",
+                  "17:00",
+                  "17:30",
+                  "18:00",
+                  "18:30",
+                  "19:00",
+                  "19:30",
+                  "20:00",
+                  "20:30",
+                  "21:00",
+                  "21:30",
+                  "22:00",
+                  "22:30",
+                  "23:00",
+                  "23:30"
+                ],
+                "custom": {
+                  "kind": "clock",
+                  "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "quiet_hours_end",
+                "default": "07:00",
+                "type": "string",
+                "choices": [
+                  "00:00",
+                  "00:30",
+                  "01:00",
+                  "01:30",
+                  "02:00",
+                  "02:30",
+                  "03:00",
+                  "03:30",
+                  "04:00",
+                  "04:30",
+                  "05:00",
+                  "05:30",
+                  "06:00",
+                  "06:30",
+                  "07:00",
+                  "07:30",
+                  "08:00",
+                  "08:30",
+                  "09:00",
+                  "09:30",
+                  "10:00",
+                  "10:30",
+                  "11:00",
+                  "11:30",
+                  "12:00",
+                  "12:30",
+                  "13:00",
+                  "13:30",
+                  "14:00",
+                  "14:30",
+                  "15:00",
+                  "15:30",
+                  "16:00",
+                  "16:30",
+                  "17:00",
+                  "17:30",
+                  "18:00",
+                  "18:30",
+                  "19:00",
+                  "19:30",
+                  "20:00",
+                  "20:30",
+                  "21:00",
+                  "21:30",
+                  "22:00",
+                  "22:30",
+                  "23:00",
+                  "23:30"
+                ],
+                "custom": {
+                  "kind": "clock",
+                  "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "quiet_hours_days",
+                "default": "every_day",
+                "type": "string",
+                "choices": [
+                  "every_day",
+                  "weekdays",
+                  "weekends"
+                ],
+                "custom": {
+                  "kind": "days",
+                  "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$",
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ],
+                  "named": {
+                    "every_day": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri",
+                      "sat",
+                      "sun"
+                    ],
+                    "weekdays": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri"
+                    ],
+                    "weekends": [
+                      "sat",
+                      "sun"
+                    ]
+                  }
+                },
+                "group": "limits"
+              },
+              {
+                "name": "default_tier",
+                "default": "automatic",
+                "type": "string",
+                "choices": [
+                  "automatic",
+                  "objection_window",
+                  "ask_first",
+                  "notify_only"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "objection_minutes",
+                "default": 5,
+                "type": "integer",
+                "min": 1,
+                "max": 60,
+                "group": "limits"
+              },
+              {
+                "name": "observe_only",
+                "default": false,
+                "type": "boolean",
+                "group": "recovery"
+              },
+              {
+                "name": "new_conversation_policy",
+                "default": "resume",
+                "type": "string",
+                "choices": [
+                  "resume",
+                  "notify_only"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "project_policy",
+                "default": "every",
+                "type": "string",
+                "choices": [
+                  "every",
+                  "only_listed",
+                  "except_listed"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_1",
+                "default": "s5",
+                "type": "string",
+                "choices": [
+                  "s5",
+                  "s15",
+                  "s30",
+                  "m1",
+                  "m2",
+                  "m5",
+                  "m10",
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2"
+                ],
+                "seconds": {
+                  "s5": 5,
+                  "s15": 15,
+                  "s30": 30,
+                  "m1": 60,
+                  "m2": 120,
+                  "m5": 300,
+                  "m10": 600,
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 5,
+                  "max": 7200,
+                  "units": [
+                    "s",
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_2",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_3",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_4",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_5",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_jitter",
+                "default": false,
+                "type": "boolean",
+                "group": "limits"
+              },
+              {
+                "name": "chain_time_ceiling",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "h1",
+                  "h3",
+                  "h6",
+                  "h12",
+                  "h24"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "task_changed_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "hold",
+                  "tell"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "context_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "show",
+                  "above_100k",
+                  "above_250k",
+                  "above_500k",
+                  "above_1m"
+                ],
+                "custom": {
+                  "kind": "count",
+                  "pattern": "^above_[1-9][0-9]*(k|m)?$",
+                  "min": 10000,
+                  "max": 10000000,
+                  "units": [
+                    "k",
+                    "m"
+                  ],
+                  "prefix": "above_",
+                  "label": "own.hold_above"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "ask_after_sleep_minutes",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6",
+                  "h12"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 300,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "wait_for_network",
+                "default": false,
+                "type": "boolean",
+                "group": "limits"
+              },
+              {
+                "name": "keep_awake",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "on_ac",
+                  "always"
+                ],
+                "group": "windows"
+              },
+              {
+                "name": "keep_awake_hours",
+                "default": "h6",
+                "type": "string",
+                "choices": [
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6",
+                  "h12",
+                  "h24",
+                  "unlimited"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "windows"
+              },
+              {
+                "name": "memory_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "warn",
+                  "stop"
+                ],
+                "group": "windows"
+              },
+              {
+                "name": "memory_guard_limit",
+                "default": "mb1024",
+                "type": "string",
+                "choices": [
+                  "mb256",
+                  "mb512",
+                  "mb768",
+                  "mb1024",
+                  "mb1536",
+                  "mb2048"
+                ],
+                "custom": {
+                  "kind": "count",
+                  "pattern": "^mb[1-9][0-9]*$",
+                  "min": 128,
+                  "max": 16384,
+                  "units": [
+                    ""
+                  ],
+                  "prefix": "mb",
+                  "amount": "own.mb"
+                },
+                "group": "windows"
+              },
+              {
+                "name": "status_file",
+                "default": false,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "notices_stay",
+                "default": [],
+                "type": "array",
+                "group": "windows",
+                "kinds": [
+                  "interruption",
+                  "starting",
+                  "resumed",
+                  "failed",
+                  "stopped",
+                  "cancelled",
+                  "needs_you",
+                  "after_sleep",
+                  "memory",
+                  "power"
+                ],
+                "keys": {
+                  "interruption": "field.notify_interruption",
+                  "starting": "field.notify_starting",
+                  "resumed": "msg.toast_resumed_title",
+                  "failed": "msg.toast_failed_title",
+                  "stopped": "field.notify_stopped",
+                  "cancelled": "msg.toast_cancelled_title",
+                  "needs_you": "field.notify_needs_you",
+                  "after_sleep": "stay.after_sleep",
+                  "memory": "msg.toast_memory_warning",
+                  "power": "power.title"
+                },
+                "labels": {}
+              }
+            ],
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "light",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            },
+            "pending": [
+              {
+                "interruption_id": "7777777777777777777777777777777777777777777777777777777777777777",
+                "thread_id": "11111111-1111-7111-8111-111111111111",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": 1800002540.0,
+                "terminal": false,
+                "category": "usage_limit",
+                "detected_at": 1799998500.0,
+                "reset_at": 1800002540.0,
+                "next_retry_at": 1799998500.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "7777777777777777777777777777777777777777777777777777777777777777",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": {
+                  "consent": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "engine_compatible": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "single_owner": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "submission_safe": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "identity": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "known_failure": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "schedule": [
+                    "WAIT",
+                    "waiting_reset"
+                  ],
+                  "chain_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "attempt_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "no_progress_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "thread_available": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ],
+                  "no_newer_user_work": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ],
+                  "usage": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ]
+                },
+                "gates_at": 1799999960.0,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "8888888888888888888888888888888888888888888888888888888888888888",
+                "thread_id": "22222222-2222-7222-8222-222222222222",
+                "state": "waiting_backoff",
+                "code": "scheduled",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": 1800000095.0,
+                "terminal": false,
+                "category": "network_transient",
+                "detected_at": 1799999950.0,
+                "reset_at": null,
+                "next_retry_at": 1800000095.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "8888888888888888888888888888888888888888888888888888888888888888",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": {
+                  "consent": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "engine_compatible": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "single_owner": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "submission_safe": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "identity": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "known_failure": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "schedule": [
+                    "WAIT",
+                    "not_due"
+                  ],
+                  "chain_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "attempt_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "no_progress_budget": [
+                    "PASS",
+                    "ok"
+                  ],
+                  "thread_available": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ],
+                  "no_newer_user_work": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ],
+                  "usage": [
+                    "UNKNOWN",
+                    "not_checked"
+                  ]
+                },
+                "gates_at": 1799999960.0,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": 4,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              }
+            ],
+            "reasons": [
+              "usage_limit",
+              "rate_limit_transient",
+              "network_transient",
+              "timeout",
+              "server_5xx",
+              "stream_interrupted"
+            ],
+            "endonyms": {
+              "en": "English",
+              "ko": "한국어",
+              "ja": "日本語",
+              "zh-CN": "简体中文",
+              "zh-TW": "繁體中文",
+              "es": "Español",
+              "de": "Deutsch",
+              "fr": "Français",
+              "pt-BR": "Português (Brasil)",
+              "ru": "Русский",
+              "it": "Italiano",
+              "tr": "Türkçe",
+              "pl": "Polski",
+              "uk": "Українська",
+              "vi": "Tiếng Việt",
+              "id": "Bahasa Indonesia",
+              "ar": "العربية",
+              "he": "עברית",
+              "fa": "فارسی",
+              "cs": "Čeština",
+              "hu": "Magyar",
+              "th": "ไทย"
+            },
+            "system_language": "en"
+          },
+          "_meta": {
+            "openai/outputTemplate": "ui://codex-auto-resume/settings"
+          }
+        }
+      }
+    }
+  ]
+}

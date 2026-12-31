@@ -1,0 +1,37 @@
+[package]
+name = "car-installer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+render-job = []
+
+[[example]]
+name = "installer_job"
+required-features = ["render-job"]
+
+[lints]
+workspace = true
+
+[dependencies]
+car-brand = { path = "../car-brand" }
+car-machine = { path = "../car-machine" }
+car-platform = { path = "../car-platform", features = ["ui"] }
+car-ui = { path = "../car-ui" }
+car-words = { path = "../car-words" }
+
+[build-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# The hidden window's WM_NULL probe, and the desktop of its own of tests/repeat_setup.rs; only in tests.
+car-platform = { path = "../car-platform", features = ["repeat-probe"] }
+
+[[test]]
+name = "repeat_setup"
+path = "tests/repeat_setup.rs"
+harness = false
+# Minutes long, and read optimized: tests/fastcheck.py runs it (rust.yml's fast-check).
+test = false

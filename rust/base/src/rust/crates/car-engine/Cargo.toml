@@ -1,0 +1,19 @@
+[package]
+name = "car-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Seat soakmem: the soak's memory probe (`Engine::probe_sizes`); never in a shipped build.
+soak-probe = []
+
+[dependencies]
+car-machine = { path = "../car-machine" }
+car-policy = { path = "../car-policy" }
+car-scheduler = { path = "../car-scheduler" }
+car-words = { path = "../car-words" }

@@ -1,0 +1,16 @@
+{
+  "src/advanced/rust/crates/car-adv-codex/src/autocheck.rs": 1,
+  "src/advanced/rust/crates/car-adv-codex/src/codex/wmi_escape.rs": 8,
+  "src/advanced/rust/crates/car-adv-codex/src/compatdata.rs": 2,
+  "src/advanced/rust/crates/car-adv-control/src/report/github.rs": 4,
+  "src/advanced/rust/crates/car-adv/src/engine/fleet.rs": 6,
+  "src/advanced/rust/crates/car-adv/src/product/measuring.rs": 4,
+  "src/rust/crates/car-bin/src/cli.rs": 9,
+  "src/rust/crates/car-bin/src/lib.rs": 11,
+  "src/rust/crates/car-bin/src/setup.rs": 7,
+  "src/rust/crates/car-codex/src/pairing.rs": 10,
+  "src/rust/crates/car-config/src/paths.rs": 11,
+  "src/rust/crates/car-control/src/mcp/tools.rs": 12,
+  "src/rust/crates/car-platform/src/addremove.rs": 42,
+  "src/rust/crates/car-platform/src/registry.rs": 5
+}

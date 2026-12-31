@@ -1,0 +1,4 @@
+{
+  "about": "The window modules (the maintainer, 2026-12-08): every test in each needs the settings window compiled, so they run on Python 3.13 alone in each edition's lane and scripts/test_parts.py --window-modules without leaves them out of the 3.14 and 3.15 parts. Written by `python tests/windowscan.py --write`; tests/test_window_modules.py holds it to what tests/windowscan.py finds.",
+  "modules": []
+}

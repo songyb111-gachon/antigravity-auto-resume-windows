@@ -1,0 +1,40 @@
+[package]
+name = "car-watcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# The panic test's trip wire (src/trip.rs, P6-DESIGN 1.3): never in a shipped build.
+panic-test = []
+# Seat soakmem: the soak's memory probe (src/probe.rs: a counting allocator, SQLite's and the heaps' numbers, the
+# collections' sizes, written where CAR_SOAK_PROBE names). Only the probe core the soak builds in a target folder of its
+# own; never in a shipped build (car-host's abi_exports reads the release DLL for the variable).
+soak-probe = ["car-codex/soak-probe", "car-engine/soak-probe", "car-platform/soak-probe", "car-store/soak-probe"]
+
+[dependencies]
+car-codex = { path = "../car-codex" }
+car-config = { path = "../car-config" }
+car-control = { path = "../car-control" }
+car-engine = { path = "../car-engine" }
+car-machine = { path = "../car-machine" }
+car-platform = { path = "../car-platform" }
+car-policy = { path = "../car-policy" }
+car-scheduler = { path = "../car-scheduler" }
+car-store = { path = "../car-store" }
+car-surface = { path = "../car-surface" }
+car-words = { path = "../car-words" }
+
+# REVRACE F2: its own harness - started as `codex.exe` it is the stand-in engine.
+[[test]]
+name = "f2_backend_outside_guard"
+path = "tests/f2_backend_outside_guard.rs"
+harness = false
+
+[[test]]
+name = "home_writer"
+harness = false

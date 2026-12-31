@@ -1,0 +1,40 @@
+{
+  "command": "start-watcher",
+  "cases": [
+    {
+      "case": "a watcher already holds the mutex",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "result": {
+          "started": false,
+          "confirmed": true,
+          "state": "already-running",
+          "reason": "already running"
+        }
+      }
+    },
+    {
+      "case": "launched with no watcher running, and it stopped again straight away",
+      "argument": null,
+      "reply": {
+        "ok": true,
+        "result": {
+          "confirmed": false,
+          "state": "exited",
+          "reason": "exited",
+          "started": true
+        }
+      }
+    },
+    {
+      "case": "refused while an installation holds the install lock",
+      "argument": null,
+      "reply": {
+        "ok": false,
+        "error": "could not start the watcher: an installation is in progress; start it once it has finished",
+        "error_code": "start_failed"
+      }
+    }
+  ]
+}

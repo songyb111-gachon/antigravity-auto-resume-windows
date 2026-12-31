@@ -1,0 +1,211 @@
+python.exe	v0.6.19-beta.3	v0.6.26	22	-I	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.mcpserver import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	--home	{home}
+python.exe	v0.5.2	v0.6.19-beta.2	43	-I	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.mcpserver import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	--home	{home}
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-all
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-thread
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-thread	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	check-setting
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	check-setting	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	clear-history
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compat-refresh
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compat-refresh	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compatibility
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compatibility	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	conversation-message
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	conversation-message	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	dashboard
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	defaults
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	demo
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	describe
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	detection-check
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	diagnostics
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	diagnostics	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	enabled
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	enabled	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	failure-seen
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	history
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-dismiss
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-dismiss	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-suggestion
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	host-app
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	interruption-recovery
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	interruption-recovery	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	logs
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	logs	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	once-words
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	once-words	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	own-report
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	pending
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	pending-all
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	plugin-copy
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	postpone
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	postpone	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-action
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-arm
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-arm	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-disarm
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-disarm	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	preview-continuation
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	preview-continuation	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	project-rule
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	project-rule	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	release-hold
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	release-hold	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	rescan
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	reset-budget
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	reset-budget	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	retry-now
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	retry-now	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	serve
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	settings
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	start-watcher
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	startup
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	startup	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	state-access
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	statistics
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	statistics	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	status
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	stop-watcher
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	strings
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-enabled
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-enabled	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-tier
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-tier	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	timeline
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	timeline	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	unpostpone
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	unpostpone	-
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	update
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	update	-
+python.exe	v0.6.22-beta.2	v0.6.26	12	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	desktop-shortcut	make
+python.exe	v0.6.22-beta.2	v0.6.26	12	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	desktop-shortcut	remove
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	downgrade-state	--to	3	--stop-watcher
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	downgrade-state	--to	4	--stop-watcher
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	remove-entry
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	setup	--keep-state
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--no-startup
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--no-startup	--watcher-was-stopped
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--watcher-was-stopped
+python.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\scripts\plugin_setup.py	watcher-running
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel	{json}
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-all
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-thread
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-thread	-
+python.exe	v0.6.0	v0.6.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	cancel-thread	{json}
+python.exe	v0.6.11-beta.2	v0.6.19-beta.2	20	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	check-setting
+python.exe	v0.6.11-beta.2	v0.6.19-beta.2	20	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	check-setting	-
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	clear-history
+python.exe	v0.6.5	v0.6.19-beta.2	32	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compat-refresh
+python.exe	v0.6.5	v0.6.19-beta.2	32	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compat-refresh	-
+python.exe	v0.6.5	v0.6.19-beta.2	32	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compatibility
+python.exe	v0.6.5	v0.6.19-beta.2	32	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	compatibility	-
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	conversation-message
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	conversation-message	-
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	dashboard
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	defaults
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	demo
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	describe
+python.exe	v0.6.16-beta.3	v0.6.19-beta.2	7	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	detection-check
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	diagnostics
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	diagnostics	-
+python.exe	v0.6.0	v0.6.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	diagnostics	{json}
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	enabled
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	enabled	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	enabled	{json}
+python.exe	v0.6.8	v0.6.19-beta.2	27	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	failure-seen
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	history
+python.exe	v0.6.18	v0.6.19-beta.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-dismiss
+python.exe	v0.6.18	v0.6.19-beta.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-dismiss	-
+python.exe	v0.6.18	v0.6.19-beta.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	home-suggestion
+python.exe	v0.6.17	v0.6.19-beta.2	4	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	host-app
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	interruption-recovery
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	interruption-recovery	-
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	logs
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	logs	-
+python.exe	v0.6.16-beta.3	v0.6.19-beta.2	7	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	once-words
+python.exe	v0.6.16-beta.3	v0.6.19-beta.2	7	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	once-words	-
+python.exe	v0.6.19-beta	v0.6.19-beta.2	2	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	own-report
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	pending
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	pending-all
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	plugin-copy
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	postpone
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	postpone	-
+python.exe	v0.6.12	v0.6.19-beta.2	15	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-action
+python.exe	v0.6.12	v0.6.19-beta.2	15	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-arm
+python.exe	v0.6.12	v0.6.19-beta.2	15	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-arm	-
+python.exe	v0.6.12	v0.6.19-beta.2	15	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-disarm
+python.exe	v0.6.12	v0.6.19-beta.2	15	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	power-disarm	-
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	preview-continuation
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	preview-continuation	-
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	project-rule
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	project-rule	-
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	release-hold
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	release-hold	-
+python.exe	v0.6.16	v0.6.19-beta.2	5	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	rescan
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	reset-budget
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	reset-budget	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	reset-budget	{json}
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	retry-now
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	retry-now	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	retry-now	{json}
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	serve
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	settings
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	start-watcher
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	startup
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	startup	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	startup	{json}
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	state-access
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	statistics
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	statistics	-
+python.exe	v0.6.0	v0.6.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	statistics	{json}
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	status
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	stop-watcher
+python.exe	v0.5.6	v0.6.19-beta.2	39	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	strings
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-enabled
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-enabled	-
+python.exe	v0.6.0	v0.6.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-enabled	{json}
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-tier
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	thread-tier	-
+python.exe	v0.6.0	v0.6.19-beta.2	37	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	timeline
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	timeline	-
+python.exe	v0.6.0	v0.6.2	3	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	timeline	{json}
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	unpostpone
+python.exe	v0.6.11-beta	v0.6.19-beta.2	21	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	unpostpone	-
+python.exe	v0.5.2	v0.6.19-beta.2	43	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	update
+python.exe	v0.6.3	v0.6.19-beta.2	34	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	update	-
+python.exe	v0.5.2	v0.6.2	9	-c	import sys;sys.path.insert(0,sys.argv[1]);from codex_auto_resume.controlcli import main;sys.exit(main(sys.argv[2:]))	{home}\app\src	update	{json}
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	cancel	{value}
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	disable
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	doctor
+python.exe	v0.6.12	v0.6.19-beta.2	15	{home}\app\scripts\plugin_setup.py	downgrade-state	--to	3	--stop-watcher
+python.exe	v0.6.15-beta	v0.6.19-beta.2	10	{home}\app\scripts\plugin_setup.py	downgrade-state	--to	4	--stop-watcher
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	enable
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	logs
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	logs	--lines	{value}
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	logs	-n	{value}
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	pending
+python.exe	v0.6.16	v0.6.19-beta.2	5	{home}\app\scripts\plugin_setup.py	remove-entry
+python.exe	v0.5.2	v0.5.7	6	{home}\app\scripts\plugin_setup.py	setup
+python.exe	v0.6.0	v0.6.19-beta.2	37	{home}\app\scripts\plugin_setup.py	setup	--keep-state
+python.exe	v0.6.0	v0.6.19-beta.2	37	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--no-startup
+python.exe	v0.6.18	v0.6.19-beta.2	3	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--no-startup	--watcher-was-stopped
+python.exe	v0.6.18	v0.6.19-beta.2	3	{home}\app\scripts\plugin_setup.py	setup	--keep-state	--watcher-was-stopped
+python.exe	v0.5.2	v0.5.7	6	{home}\app\scripts\plugin_setup.py	setup	--no-startup
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	status
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	stop
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	uninstall
+python.exe	v0.5.2	v0.6.26	65	{home}\app\scripts\plugin_setup.py	uninstall	--purge
+python.exe	v0.6.17	v0.6.19-beta.2	4	{home}\app\scripts\plugin_setup.py	watcher-running
+pythonw.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\src\auto_resume.py	--home	{home}	--quiet	activate	{uri}
+pythonw.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\app\src\auto_resume.py	--home	{home}	status
+pythonw.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\watcher-launcher.py	--home	{home}	status
+pythonw.exe	v0.6.19-beta.3	v0.6.26	22	-X	disable-remote-debug	{home}\watcher-launcher.py	activate	{uri}
+pythonw.exe	v0.5.2	v0.6.19-beta.2	43	{home}\app\src\auto_resume.py	--home	{home}	--quiet	activate	{uri}
+pythonw.exe	v0.5.2	v0.6.26	65	{home}\app\src\auto_resume.py	--home	{home}	run
+pythonw.exe	v0.5.2	v0.6.19-beta.2	43	{home}\app\src\auto_resume.py	--home	{home}	status
+pythonw.exe	v0.5.2	v0.6.19-beta.2	43	{home}\watcher-launcher.py	--home	{home}	status
+pythonw.exe	v0.5.2	v0.6.19-beta.2	43	{home}\watcher-launcher.py	activate	{uri}
+pythonw.exe	v0.5.2	v0.6.26	65	{home}\watcher-launcher.py	run

@@ -1,0 +1,27 @@
+[package]
+name = "car-adv-control"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+car-adv-codex = { path = "../car-adv-codex" }
+car-adv-courier = { path = "../car-adv-courier" }
+car-adv-hook = { path = "../car-adv-hook" }
+car-adv-machine = { path = "../car-adv-machine" }
+car-adv-platform = { path = "../car-adv-platform" }
+car-adv-policy = { path = "../car-adv-policy" }
+car-adv-store = { path = "../car-adv-store" }
+car-codex = { path = "../../../../rust/crates/car-codex" }
+car-config = { path = "../../../../rust/crates/car-config" }
+car-control = { path = "../../../../rust/crates/car-control" }
+car-machine = { path = "../../../../rust/crates/car-machine" }
+car-platform = { path = "../../../../rust/crates/car-platform" }
+car-policy = { path = "../../../../rust/crates/car-policy" }
+car-store = { path = "../../../../rust/crates/car-store" }
+car-words = { path = "../../../../rust/crates/car-words" }
+rusqlite = { version = "0.43", features = ["bundled"] }

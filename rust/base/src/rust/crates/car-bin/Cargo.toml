@@ -1,0 +1,58 @@
+[package]
+name = "car-bin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[lib]
+name = "car_bin"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codex-auto-resume"
+path = "src/main.rs"
+
+[[bin]]
+name = "codex-auto-resume-setup"
+path = "src/bin/setup.rs"
+
+# D18: the MCP launcher at app\mcp\codex-auto-resume-mcp.exe, starting this installation's core.
+[[bin]]
+name = "codex-auto-resume-mcp"
+path = "src/bin/mcp.rs"
+
+# Seat instfix (review install2 note 3): the link handler's windowless program at app\bin, which starts the core with
+# no console window (src/bin/link.rs).
+[[bin]]
+name = "codex-auto-resume-link"
+path = "src/bin/link.rs"
+
+# S6.2b: the stub core, for the release proofs alone (src/bin/proof.rs); codex-auto-resume.exe is the real core now.
+[[bin]]
+name = "car-core-proof"
+path = "src/bin/proof.rs"
+
+[dependencies]
+car-control = { path = "../car-control" }
+car-platform = { path = "../car-platform" }
+car-watcher = { path = "../car-watcher" }
+car-config = { path = "../car-config" }
+car-machine = { path = "../car-machine" }
+car-policy = { path = "../car-policy" }
+car-store = { path = "../car-store" }
+# Integration 8: `activate` reads the notices' URIs with car-surface's notice_uris and codex_link (src/uris.rs).
+car-surface = { path = "../car-surface" }
+car-words = { path = "../car-words" }
+
+# Seat gate2twin: build.rs reads .codex-plugin/plugin.json for the MCP launcher's version resource, and
+# tests/mcp_launcher_image.rs reads it on its own to compare. serde_json is already locked (car-machine's reader, D5).
+[build-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }

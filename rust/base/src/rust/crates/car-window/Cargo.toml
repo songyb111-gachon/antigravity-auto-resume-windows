@@ -1,0 +1,36 @@
+[package]
+name = "car-window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "CodexAutoResumeSettings"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+car-brand = { path = "../car-brand" }
+car-installer = { path = "../car-installer" }
+car-machine = { path = "../car-machine" }
+car-platform = { path = "../car-platform", features = ["ui"] }
+car-surface = { path = "../car-surface" }
+car-ui = { path = "../car-ui" }
+car-words = { path = "../car-words" }
+
+# tests/repeat_dashboard.rs: the real window again and again on a desktop of its own.
+[dev-dependencies]
+car-platform = { path = "../car-platform", features = ["repeat-probe"] }
+
+[[test]]
+name = "repeat_dashboard"
+path = "tests/repeat_dashboard.rs"
+harness = false
+# Minutes long, and read optimized: tests/fastcheck.py runs it (rust.yml's fast-check).
+test = false
+
+[build-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }

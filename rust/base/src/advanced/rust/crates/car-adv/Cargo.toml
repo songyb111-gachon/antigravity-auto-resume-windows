@@ -1,0 +1,91 @@
+[package]
+name = "car-adv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Seat advmem: the soak's memory probe, car-host's feature of that name, over this edition: src/memprobe.rs hands
+# car-watcher's probe this edition's own collections and its state connection's page cache. Never in a shipped build.
+soak-probe = ["car-adv-codex/soak-probe", "car-adv-store/soak-probe", "car-adv-policy/soak-probe", "car-store/soak-probe", "car-watcher/soak-probe"]
+
+[dependencies]
+car-adv-codex = { path = "../car-adv-codex" }
+car-adv-control = { path = "../car-adv-control" }
+car-adv-courier = { path = "../car-adv-courier" }
+car-adv-hook = { path = "../car-adv-hook" }
+car-adv-store = { path = "../car-adv-store" }
+car-adv-machine = { path = "../car-adv-machine" }
+car-adv-platform = { path = "../car-adv-platform" }
+car-adv-policy = { path = "../car-adv-policy" }
+car-brand = { path = "../../../../rust/crates/car-brand" }
+car-codex = { path = "../../../../rust/crates/car-codex" }
+car-config = { path = "../../../../rust/crates/car-config" }
+car-control = { path = "../../../../rust/crates/car-control" }
+car-engine = { path = "../../../../rust/crates/car-engine" }
+car-machine = { path = "../../../../rust/crates/car-machine" }
+car-platform = { path = "../../../../rust/crates/car-platform" }
+car-policy = { path = "../../../../rust/crates/car-policy" }
+car-scheduler = { path = "../../../../rust/crates/car-scheduler" }
+car-store = { path = "../../../../rust/crates/car-store" }
+car-surface = { path = "../../../../rust/crates/car-surface" }
+car-watcher = { path = "../../../../rust/crates/car-watcher" }
+car-words = { path = "../../../../rust/crates/car-words" }
+# D4, as car-store: the advanced state is its own SQLite file, and the claim ledger works on core's connection.
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+# The repeat check (tests/repeat_engine.rs, tests/repeat_host.rs; v0.6.28 fast check): the standard edition's files in
+# car-harness's tests/repeat, over this edition's plug and, for the whole watcher, car-adv-host's six exports
+# (tests/common there). They live here because only the watcher, this crate and the dev harness may depend on car-engine
+# (STANDARDS A1, tests/test_rust_structure.py ENGINE_DEPENDENTS), and the engine check's world is an engine. The memory
+# probes (soak-probe) of the crates it reads, as car-harness's; car-watcher's stays off, as there.
+[dev-dependencies]
+car-adv-host = { path = "../car-adv-host" }
+car-codex = { path = "../../../../rust/crates/car-codex", features = ["soak-probe"] }
+car-engine = { path = "../../../../rust/crates/car-engine", features = ["soak-probe"] }
+car-platform = { path = "../../../../rust/crates/car-platform", features = ["soak-probe"] }
+car-store = { path = "../../../../rust/crates/car-store", features = ["soak-probe"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+# advserve's own tests (refused.rs: no code it makes reaches this PC) run with `cargo test`.
+[[example]]
+name = "advserve"
+path = "examples/advserve/main.rs"
+test = true
+
+# NU11 (seat nu11p): the MQR probe's tests; the test binary is also the stand-in engine it starts.
+[[test]]
+name = "nu11p_mqr"
+path = "tests/nu11p_mqr.rs"
+harness = false
+
+# Seat bridge43 (V15): the codex.exe an account read starts; the test binary is also the stand-in engine it counts.
+[[test]]
+name = "bridge43_starts"
+path = "tests/bridge43_starts.rs"
+harness = false
+
+# The repeat check over a whole watcher (see [dev-dependencies]): its own harness, as car-harness's repeat_host.
+[[test]]
+name = "repeat_host"
+path = "tests/repeat_host.rs"
+harness = false
+
+# The engine's events again and again, the edition's plug on (v0.6.29): it takes 48 of the rust job's 60 minutes on a runner,
+# so a plain `cargo test` leaves it, as the simulated days, to rust.yml's fast-check job (advanced-rest).
+[[test]]
+name = "repeat_engine"
+path = "tests/repeat_engine.rs"
+harness = false
+test = false
+
+# The simulated days (v0.6.28's fast check): minutes long and judged optimized, so a plain `cargo test` leaves them to
+# tests/fastcheck.py, which rust.yml's fast-check job runs (`--test repeat_days`).
+[[test]]
+name = "repeat_days"
+path = "tests/repeat_days.rs"
+test = false

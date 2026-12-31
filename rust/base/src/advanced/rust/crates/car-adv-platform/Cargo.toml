@@ -1,0 +1,14 @@
+[package]
+name = "car-adv-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+car-adv-machine = { path = "../car-adv-machine" }
+car-machine = { path = "../../../../rust/crates/car-machine" }
+car-platform = { path = "../../../../rust/crates/car-platform" }

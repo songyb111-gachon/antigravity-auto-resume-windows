@@ -1,0 +1,9 @@
+five_hour	429	rejected	terminal_policy	252
+-	429	off,rejected	unknown	72
+five_hour	429	off,rejected	usage_limit	177
+seven_day	429	off,rejected	usage_limit	14
+five_hour	429	off	unknown	91
+allowed	429	off,rejected	unknown	12
+rejected	429	off,rejected	unknown	13
+five_hour	429	off,rejected,conflict	terminal_policy	1
+five_hour	429	off,rejected,spend	terminal_policy	1

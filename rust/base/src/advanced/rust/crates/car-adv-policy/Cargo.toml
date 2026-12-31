@@ -1,0 +1,21 @@
+[package]
+name = "car-adv-policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+soak-probe = []
+
+[dependencies]
+car-adv-machine = { path = "../car-adv-machine" }
+car-codex = { path = "../../../../rust/crates/car-codex" }
+car-config = { path = "../../../../rust/crates/car-config" }
+car-machine = { path = "../../../../rust/crates/car-machine" }
+car-platform = { path = "../../../../rust/crates/car-platform" }
+car-policy = { path = "../../../../rust/crates/car-policy" }
+car-words = { path = "../../../../rust/crates/car-words" }

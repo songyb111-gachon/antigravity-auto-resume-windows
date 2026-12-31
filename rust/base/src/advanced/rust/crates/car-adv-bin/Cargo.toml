@@ -1,0 +1,51 @@
+[package]
+name = "car-adv-bin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "codex-auto-resume"
+path = "src/main.rs"
+
+[[bin]]
+name = "codex-auto-resume-setup"
+path = "src/bin/setup.rs"
+
+# The Stop hook launcher (gui/HookLauncher.cs of v0.6.26, Rust since P6 Q4), for app\hook\ where the hook's
+# declaration names it: it starts the core's `hook` role (S7.3d registers it) and relays its answer. Not packed yet,
+# as v0.6.26's advanced archive does not carry the C# one: the capability is hidden until its measurements pass.
+[[bin]]
+name = "codex-auto-resume-hook"
+path = "src/bin/hook.rs"
+
+# MW's helper and heartbeat (codex/wmi_escape.py's `_helper_main` and `_heartbeat_main`, seat mwhelper), for app\bin\
+# beside the core: the windowless program car-adv's SystemChain starts where v0.6.26 started pythonw on its bootstrap. GUI
+# subsystem, as pythonw is, so neither the helper nor the WMI-started heartbeat has a console. Advanced only.
+[[bin]]
+name = "codex-auto-resume-measure"
+path = "src/bin/measure.rs"
+
+[dependencies]
+car-adv = { path = "../car-adv" }
+car-bin = { path = "../../../../rust/crates/car-bin" }
+# The hook launcher starts the core through the one starter (CREATE_NO_WINDOW, PLAN 6.7).
+car-platform = { path = "../../../../rust/crates/car-platform" }
+
+# Seat coreharness: the advanced lane's car-core-stub (examples/car-core-stub.rs), whose body is the standard stub's own
+# source and names these of the standard workspace's crates.
+[build-dependencies]
+# The version resource is made from .codex-plugin/plugin.json (car-bin version_resource.rs, Integration 16).
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+car-adv-control = { path = "../car-adv-control" }
+car-config = { path = "../../../../rust/crates/car-config" }
+car-control = { path = "../../../../rust/crates/car-control" }
+car-machine = { path = "../../../../rust/crates/car-machine" }
+car-policy = { path = "../../../../rust/crates/car-policy" }

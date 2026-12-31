@@ -1,0 +1,117 @@
+//! What this layer needs from the app whose conversations are continued, as one object. Codex's is [`codex`]; another
+//! product hands its own to [`crate::host::SystemHost::for_app`] and Codex's reader is then never asked anything.
+//!
+//! Something the product has no notion of is said as absent (`None`, or a refusal), and the caller shows that: a list
+//! without names, no compatibility summary. Nothing here may answer "all is well" for a question it cannot ask.
+//!
+//! The watcher asks for more over the same object: car-watcher `parts::AppParts`.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use car_machine::json::{Map, Str, Value};
+use car_policy::settings::os::Os;
+
+use crate::host::{Host, Raised};
+
+pub mod codex;
+pub mod shared;
+
+/// The status of a compatibility view of a product that keeps no such data.
+pub const NOT_OFFERED: &str = "not_offered";
+
+/// The words a reader says of what its records hold after a turn ([`crate::host::Judge`]'s evidence). Only the first
+/// retires a record; any other word leaves it waiting.
+pub mod evidence {
+    pub const LATER_MESSAGE: &str = "later_message";
+    pub const TOO_LARGE: &str = "too_large";
+    pub const UNREADABLE: &str = "unreadable";
+    pub const ROLLED_BACK: &str = "rolled_back";
+}
+
+/// Names for conversations, read only. For display and the project rules: never evidence for a send.
+pub trait Names: Send {
+    /// `{"name", "project", "cwd_basename"}` of each conversation, empty where one could not be read.
+    fn identities(&self, threads: &[&str]) -> BTreeMap<String, Map>;
+    /// The project a conversation is filed under; None where there is none or it cannot be read (nothing is then saved).
+    fn project_key(&self, thread: &str) -> Option<String>;
+    /// The same questions for another data folder of the app; None where it cannot be read.
+    fn elsewhere(&self, home: &str) -> Option<Box<dyn Names>>;
+}
+
+/// This installation, as the compatibility calls need it.
+pub struct Installed<'a> {
+    pub project_root: &'a str,
+    pub version: String,
+    pub now: f64,
+}
+
+/// The data that says which versions of the app are known to work.
+pub trait Compatibility {
+    /// The last report as a reader checks it; Null where nothing could be made of it.
+    fn view(&self, at: &Installed<'_>, state_dir: &Path, settings: &Map) -> Value;
+    /// A check made now and written nowhere.
+    fn live(
+        &self,
+        at: &Installed<'_>,
+        state_dir: &Path,
+        home: &str,
+        explicit: &Value,
+    ) -> Result<Value, Raised>;
+    fn import(
+        &self,
+        at: &Installed<'_>,
+        state_dir: &Path,
+        target: &Str,
+        origin: &Value,
+    ) -> Result<Value, Raised>;
+    fn refresh(&self, project_root: &str, home: &Path) -> Result<Value, Raised>;
+    /// What a model may read of a view, or None.
+    fn summary(&self, view: &Value) -> Option<Value>;
+}
+
+/// One product's answers. Shared by the threads of the program, so it holds no reader of its own: [`Parts::names`]
+/// makes one each time, and the caller decides how long it lives.
+pub trait Parts: Send + Sync {
+    /// The product's word. Codex's readers refuse to open where this is not theirs.
+    fn app(&self) -> &'static str;
+    /// The app's data folder, which the watcher locks and reads.
+    fn home(&self) -> String;
+    /// A folder this account names for the app elsewhere. None is safe: it is only ever an offer in Settings.
+    fn account_home(&self) -> Option<String> {
+        None
+    }
+    /// Folders the app itself lists. None is safe for the same reason.
+    fn known_homes(&self, _host: &dyn Host) -> Vec<Str> {
+        Vec::new()
+    }
+    /// `chains`: the file of ids that belong together, where the caller may add to it.
+    fn names(
+        &self,
+        os: Arc<dyn Os + Send + Sync>,
+        home: &str,
+        chains: Option<&str>,
+    ) -> Option<Box<dyn Names>>;
+    /// None: this product keeps no such data, and every surface leaves it out.
+    fn compatibility(&self) -> Option<&dyn Compatibility>;
+    /// Whether the app runs now; None where that cannot be told.
+    fn app_running(&self) -> Option<bool>;
+    /// What was last written about how the app stores its history; Null where nothing was.
+    fn layout(&self, file: &str) -> Value;
+}
+
+/// The view of a product with no compatibility data: nothing found, nothing verified, and why.
+pub(crate) fn no_view() -> Value {
+    let mut view = Map::new();
+    view.insert(Str::from("status"), Value::from(NOT_OFFERED));
+    view.insert(Str::from("overall"), Value::from("unknown"));
+    Value::Object(view)
+}
+
+pub(crate) fn no_compatibility() -> Raised {
+    Raised::new(
+        "NotImplementedError",
+        "this app has no compatibility data to check",
+    )
+}

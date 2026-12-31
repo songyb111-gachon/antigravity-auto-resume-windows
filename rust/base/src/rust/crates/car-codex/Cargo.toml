@@ -1,0 +1,68 @@
+[package]
+name = "car-codex"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Seat soakmem: the soak's memory probe (the caches' sizes); never in a shipped build.
+soak-probe = []
+
+[dependencies]
+car-config = { path = "../car-config" }
+car-machine = { path = "../car-machine" }
+car-platform = { path = "../car-platform" }
+car-policy = { path = "../car-policy" }
+# D4: Codex's own databases are read through the same bundled SQLite the store uses (one version on every PC).
+rusqlite = { version = "0.43", features = ["bundled"] }
+# A dict that keeps its insertion order (the reader's caches evict the oldest, as the Python's dicts do).
+indexmap = "2"
+
+[dev-dependencies]
+# `tests/app_codex/joined.rs`: the adapter for the other apps beside this crate's own reader.
+car-appjoin = { path = "../car-appjoin" }
+
+# Review 7: its own harness, as the test binary is also the stand-in engine it starts.
+[[test]]
+name = "review7_send_receipt"
+path = "tests/review7_send_receipt.rs"
+harness = false
+
+# Fix 7: the same for `--version` and `queue --help` (S2's other reads).
+[[test]]
+name = "fix7_engine_checks"
+path = "tests/fix7_engine_checks.rs"
+harness = false
+
+# NU11: the second send route's tests; the test binary is also the stand-in engine it starts.
+[[test]]
+name = "nu11_route"
+path = "tests/nu11_route.rs"
+harness = false
+
+# The test binary doubles as its own scratch engine for the two compatibility probes.
+[[test]]
+name = "outside_waits"
+path = "tests/outside_waits.rs"
+harness = false
+
+[[test]]
+name = "desktop_locks"
+path = "tests/desktop_locks.rs"
+harness = false
+
+# v0.6.29, the review of step R5: the test binary is also the helper that misbehaves.
+[[test]]
+name = "fixr5_helper"
+path = "tests/fixr5_helper.rs"
+harness = false
+
+# An engine another account could change: the test binary is also the engine, and the program put in its place.
+[[test]]
+name = "engine_swapped"
+path = "tests/engine_swapped.rs"
+harness = false

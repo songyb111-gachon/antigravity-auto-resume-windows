@@ -1,0 +1,93 @@
+{
+  "tool": "start_watcher",
+  "cases": [
+    {
+      "case": "a watcher already holds the mutex",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "It was already running; nothing to do."
+            }
+          ],
+          "structuredContent": {
+            "started": false,
+            "confirmed": true,
+            "state": "already-running",
+            "reason": "already running"
+          }
+        }
+      }
+    },
+    {
+      "case": "started inside a job that ends what it holds, as Codex 26.915 runs this server",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running. It was started from inside Codex, which ends what its plugins start, so it stops when Codex closes, if not sooner. Once Codex has closed, open Codex Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_codex": true
+          }
+        }
+      }
+    },
+    {
+      "case": "started in no job, so it outlives Codex",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_codex": false
+          }
+        }
+      }
+    },
+    {
+      "case": "refused while an installation holds the install lock",
+      "arguments": {},
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "could not start the watcher: an installation is in progress; start it once it has finished"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "start_failed"
+          }
+        }
+      }
+    }
+  ]
+}

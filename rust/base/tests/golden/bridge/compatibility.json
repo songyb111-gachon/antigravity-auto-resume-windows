@@ -1,0 +1,460 @@
+{
+  "command": "compatibility",
+  "cases": [
+    {
+      "case": "the watcher's report, before any watcher has written one",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "compatibility": {
+          "status": "absent",
+          "overall": "unknown",
+          "acting": null,
+          "checked_at": null,
+          "engine": {
+            "found": false,
+            "version": null
+          },
+          "data": null,
+          "checks": {
+            "official_location": "UNAVAILABLE",
+            "version_runs": "UNAVAILABLE",
+            "single_candidate": "UNAVAILABLE",
+            "queue_flags": "UNAVAILABLE",
+            "state_schema": "UNAVAILABLE",
+            "history_schema": "UNAVAILABLE",
+            "queue_schema": "UNAVAILABLE",
+            "projection_table": "UNAVAILABLE",
+            "sessions_directory": "UNAVAILABLE",
+            "lock_directory": "UNAVAILABLE",
+            "restart_manager": "UNAVAILABLE",
+            "protocol_usage_method": "UNAVAILABLE",
+            "protocol_delete_method": "UNAVAILABLE",
+            "app_server_matched": "UNAVAILABLE"
+          },
+          "capabilities": {
+            "engine_present": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "exact_thread_recovery": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_limit_detection": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_reset_hint": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_probe": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "thread_eligibility": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "loaded_state_detection": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "recovery_turn_tracking": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "queue_withdraw": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "outcome_observation": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "transient_classification": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "projection_freshness": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "empty_response_recovery": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "not_loaded_recovery": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "goal_continuation": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "subagent_recovery": {
+              "state": "UNKNOWN",
+              "reason": "report_absent",
+              "source": "local",
+              "tier": "unsupported"
+            }
+          },
+          "live": false,
+          "reported": {
+            "state": "unavailable",
+            "reports": 0,
+            "worked": 0,
+            "failed": 0,
+            "neither": 0,
+            "both": 0
+          }
+        }
+      }
+    },
+    {
+      "case": "checked live, on a machine with no Codex engine",
+      "argument": {
+        "live": true
+      },
+      "reply": {
+        "ok": true,
+        "compatibility": {
+          "status": "ok",
+          "overall": "unknown",
+          "acting": null,
+          "checked_at": 1800000000.0,
+          "engine": {
+            "found": false,
+            "version": null
+          },
+          "data": {
+            "bundled": "ok",
+            "bundled_sequence": 1,
+            "cache": "absent",
+            "cache_sequence": null,
+            "cache_origin": null,
+            "fetched_at": null,
+            "source": "bundled",
+            "expired": false
+          },
+          "checks": {
+            "official_location": "UNAVAILABLE",
+            "version_runs": "UNAVAILABLE",
+            "single_candidate": "UNAVAILABLE",
+            "queue_flags": "UNAVAILABLE",
+            "state_schema": "PASS",
+            "history_schema": "PASS",
+            "queue_schema": "PASS",
+            "projection_table": "PASS",
+            "sessions_directory": "PASS",
+            "lock_directory": "PASS",
+            "restart_manager": "PASS",
+            "protocol_usage_method": "PASS",
+            "protocol_delete_method": "PASS",
+            "app_server_matched": "UNAVAILABLE"
+          },
+          "capabilities": {
+            "engine_present": {
+              "state": "UNKNOWN",
+              "reason": "local_check_unavailable",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "exact_thread_recovery": {
+              "state": "UNKNOWN",
+              "reason": "local_check_unavailable",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_limit_detection": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_reset_hint": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_probe": {
+              "state": "UNKNOWN",
+              "reason": "local_check_unavailable",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "thread_eligibility": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "loaded_state_detection": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "recovery_turn_tracking": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "queue_withdraw": {
+              "state": "UNKNOWN",
+              "reason": "local_check_unavailable",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "outcome_observation": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "transient_classification": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "projection_freshness": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "empty_response_recovery": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "not_loaded_recovery": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "goal_continuation": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "subagent_recovery": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            }
+          },
+          "live": true,
+          "reported": {
+            "state": "unavailable",
+            "reports": 0,
+            "worked": 0,
+            "failed": 0,
+            "neither": 0,
+            "both": 0
+          }
+        }
+      }
+    },
+    {
+      "case": "live must be true or false",
+      "argument": {
+        "live": "yes"
+      },
+      "reply": {
+        "ok": false,
+        "error": "live must be true or false",
+        "error_code": "request_failed"
+      }
+    },
+    {
+      "case": "the watcher's report on the pictures' Codex, with what others report of it",
+      "argument": {},
+      "reply": {
+        "ok": true,
+        "compatibility": {
+          "status": "ok",
+          "overall": "structurally_compatible",
+          "acting": "structurally_compatible",
+          "checked_at": 1799999960.0,
+          "engine": {
+            "found": true,
+            "version": "codex-cli 0.153.4"
+          },
+          "data": {
+            "bundled": "ok",
+            "bundled_sequence": 1,
+            "cache": "absent",
+            "cache_sequence": null,
+            "cache_origin": null,
+            "fetched_at": null,
+            "source": "bundled",
+            "expired": false
+          },
+          "checks": {
+            "official_location": "PASS",
+            "version_runs": "PASS",
+            "single_candidate": "PASS",
+            "queue_flags": "PASS",
+            "state_schema": "PASS",
+            "history_schema": "PASS",
+            "queue_schema": "PASS",
+            "projection_table": "PASS",
+            "sessions_directory": "PASS",
+            "lock_directory": "PASS",
+            "restart_manager": "PASS",
+            "protocol_usage_method": "PASS",
+            "protocol_delete_method": "PASS",
+            "app_server_matched": "PASS"
+          },
+          "capabilities": {
+            "engine_present": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "exact_thread_recovery": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_limit_detection": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_reset_hint": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "usage_probe": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "thread_eligibility": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "loaded_state_detection": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "recovery_turn_tracking": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "queue_withdraw": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "outcome_observation": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "transient_classification": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "projection_freshness": {
+              "state": "COMPATIBLE",
+              "reason": "local_checks_passed",
+              "source": "local",
+              "tier": "conservative"
+            },
+            "empty_response_recovery": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "not_loaded_recovery": {
+              "state": "INCOMPATIBLE",
+              "reason": "registry_incompatible",
+              "source": "bundled",
+              "tier": "unsupported",
+              "registry_reason": "queued_message_not_delivered_while_unloaded"
+            },
+            "goal_continuation": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            },
+            "subagent_recovery": {
+              "state": "UNKNOWN",
+              "reason": "not_implemented",
+              "source": "local",
+              "tier": "unsupported"
+            }
+          },
+          "live": false,
+          "reported": {
+            "state": "reported",
+            "reports": 5,
+            "worked": 3,
+            "failed": 1,
+            "neither": 1,
+            "both": 0
+          }
+        }
+      }
+    }
+  ]
+}
