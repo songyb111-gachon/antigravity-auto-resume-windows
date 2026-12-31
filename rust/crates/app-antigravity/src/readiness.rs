@@ -95,17 +95,31 @@ pub enum Client<'a> {
     },
     Cli(gate::EngineState),
 }
+/// The gate's word. Only a reachable desktop needs a version probe.
+pub fn desktop_verdict(
+    home_found: bool,
+    relay: &RelayStatus,
+    credits: CreditGuard,
+    read: impl FnOnce() -> Verdict,
+) -> Verdict {
+    if home_found && matches!(relay, RelayStatus::On(_)) && credits.prevented() {
+        read()
+    } else {
+        Verdict::Unknown
+    }
+}
+
 /// Whether the client may be sent to at all (`App.engine_state` with the `engine_compatible` gate of `dispatch`).
 pub fn client_ready(client: Client<'_>, credits: CreditGuard) -> Result<(), Reason> {
     let verdict = match client {
         Client::Desktop {
-            home_found: true,
-            relay: RelayStatus::On(_),
+            home_found,
+            relay,
             verdict,
-        } if credits.prevented() => verdict,
+        } => desktop_verdict(home_found, relay, credits, || verdict),
         Client::Cli(gate::EngineState::Checked) => Verdict::Checked,
         Client::Cli(gate::EngineState::Incompatible) => Verdict::Incompatible,
-        Client::Desktop { .. } | Client::Cli(gate::EngineState::Unknown) => Verdict::Unknown,
+        Client::Cli(gate::EngineState::Unknown) => Verdict::Unknown,
     };
     match verdict {
         Verdict::Verified | Verdict::Checked | Verdict::Compatible => Ok(()),

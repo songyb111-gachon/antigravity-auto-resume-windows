@@ -14,12 +14,17 @@ app-contract.workspace = true
 product-names.workspace = true
 car-appjoin.workspace = true
 car-brand.workspace = true
+car-config = { path = "../../base/src/rust/crates/car-config" }
+car-control = { path = "../../base/src/rust/crates/car-control" }
+car-engine.workspace = true
+car-machine.workspace = true
+car-platform = { path = "../../base/src/rust/crates/car-platform" }
+car-policy.workspace = true
+car-store.workspace = true
+car-watcher = { path = "../../base/src/rust/crates/car-watcher" }
+car-words = { path = "../../base/src/rust/crates/car-words" }
+serde_json.workspace = true
 
 [dev-dependencies]
-car-machine.workspace = true
-car-engine.workspace = true
-car-policy.workspace = true
 car-scheduler.workspace = true
-car-store.workspace = true
 rusqlite.workspace = true
-serde_json.workspace = true

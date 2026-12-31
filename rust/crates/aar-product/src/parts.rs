@@ -1,0 +1,190 @@
+//! One desktop. Labels are local display data, never a way to find a recipient.
+use crate::starts;
+use antigravity_io::data::{Home, summaries::Summaries};
+use app_antigravity::{listing, task::row_project_key};
+use app_contract::ids::{ConversationId, ProductId};
+use car_control::parts::{Compatibility, Names, Parts};
+use car_machine::json::{Map, Value};
+use car_policy::settings::os::Os;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+#[derive(Default)]
+pub struct Antigravity {
+    pub(crate) program: Option<Arc<antigravity_cli::Program>>,
+}
+
+impl Antigravity {
+    /// The caller supplies the approved quota program. Finding a file
+    /// for display alone never authorizes running it.
+    pub fn with_quota(program: Arc<antigravity_cli::Program>) -> Self {
+        Self {
+            program: Some(program),
+        }
+    }
+}
+
+fn default_home(get: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    let env = |key| get(key).filter(|value| !value.is_empty());
+    let profile = || {
+        env("USERPROFILE").or_else(|| Some(format!("{}{}", env("HOMEDRIVE")?, env("HOMEPATH")?)))
+    };
+    let configured = env(product_names::ENV_CODEX_HOME);
+    let raw = configured
+        .clone()
+        .or_else(|| env("USERPROFILE"))
+        .or_else(|| env("HOME"))
+        .or_else(profile)?;
+    let mut path = PathBuf::from(&raw);
+    if let Ok(tail) = path.strip_prefix("~") {
+        path = PathBuf::from(profile()?).join(tail);
+    }
+    if configured.is_none() {
+        path.push(r".gemini\antigravity");
+    }
+    // Never let a missing profile or a relative override select the working directory.
+    (path.is_absolute() && !path.to_str()?.starts_with(['\\', '/'])).then_some(path)
+}
+
+fn desktop_home() -> Option<PathBuf> {
+    // A non-text override must not fall through to a different home.
+    let invalid = std::cell::Cell::new(false);
+    let path = default_home(|name| {
+        std::env::var_os(name)?
+            .into_string()
+            .map_err(|_| invalid.set(true))
+            .ok()
+    })?;
+    (!invalid.get()).then_some(path)
+}
+
+impl Parts for Antigravity {
+    fn app(&self) -> &'static str {
+        car_brand::names::THIS.id
+    }
+    fn home(&self) -> String {
+        desktop_home()
+            .and_then(|path| path.into_os_string().into_string().ok())
+            .unwrap_or_default()
+    }
+    fn names(
+        &self,
+        _: Arc<dyn Os + Send + Sync>,
+        home: &str,
+        _: Option<&str>,
+    ) -> Option<Box<dyn Names>> {
+        Some(Box::new(Labels(Home::open(Path::new(home)).ok()?)))
+    }
+    fn compatibility(&self) -> Option<&dyn Compatibility> {
+        Some(self)
+    }
+    fn app_running(&self) -> Option<bool> {
+        running(starts().as_deref())
+    }
+    fn layout(&self, _: &str) -> Value {
+        Value::Null
+    }
+}
+
+fn running(processes: Option<&[Option<u64>]>) -> Option<bool> {
+    listing::Desktop::read(processes, None).running
+}
+
+struct Labels(Home);
+
+impl Names for Labels {
+    fn identities(&self, threads: &[&str]) -> BTreeMap<String, Map> {
+        let mut out = BTreeMap::new();
+        let Ok((rows, _)) = Summaries::open(&self.0).and_then(|db| db.all()) else {
+            return out;
+        };
+        let wanted: BTreeSet<_> = threads.iter().copied().collect();
+        for summary in rows {
+            let Some(row) = summary.row.filter(|row| !row.is_subagent()) else {
+                continue;
+            };
+            if wanted.contains(row.conversation.as_str()) {
+                let labels = listing::labels(Some(&row));
+                let text = |label: Option<String>| label.map_or(Value::Null, Value::from);
+                let mut fields = Map::new();
+                fields.insert("name".into(), text(labels.name));
+                fields.insert("project".into(), text(labels.project));
+                // The desktop puts the last folder name in project.
+                fields.insert("cwd_basename".into(), Value::Null);
+                out.insert(row.conversation, fields);
+            }
+        }
+        out
+    }
+    fn project_key(&self, thread: &str) -> Option<String> {
+        let id = ConversationId::read(ProductId::Antigravity, thread)?;
+        let summary = Summaries::open(&self.0).ok()?.one(&id).ok()??;
+        row_project_key(summary.row.as_deref())
+    }
+    fn elsewhere(&self, _: &str) -> Option<Box<dyn Names>> {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_desktop() {
+        assert_eq!(Antigravity::default().app(), "antigravity");
+        assert_eq!(Antigravity::default().account_home(), None);
+        assert_eq!(Antigravity::default().layout("unused"), Value::Null);
+        let path = |named: &str| {
+            default_home(|key| match key {
+                "ANTIGRAVITY_HOME" => Some(named.to_owned()),
+                "USERPROFILE" => Some(r"D:\example".to_owned()),
+                _ => None,
+            })
+        };
+        assert_eq!(path(""), Some(r"D:\example\.gemini\antigravity".into()));
+        assert_eq!(path(r"~\other"), Some(r"D:\example\other".into()));
+        assert_eq!(path(r"D:\other"), Some(r"D:\other".into()));
+        assert_eq!(path("relative"), None);
+        assert_eq!(default_home(|_| None), None);
+    }
+
+    #[test]
+    fn process_read() {
+        assert_eq!(running(None), None);
+        assert_eq!(running(Some(&[])), Some(false));
+        assert_eq!(running(Some(&[None])), Some(true));
+    }
+
+    #[test]
+    fn summary_labels_and_policy() {
+        let fixture = crate::fixture::facts();
+        let scratch = crate::fixture::Scratch::new("labels");
+        let folder = &scratch.0;
+        let db = rusqlite::Connection::open(folder.join("conversation_summaries.db")).unwrap();
+        db.execute_batch(fixture["sql"].as_str().unwrap()).unwrap();
+        drop(db);
+        let reader = Labels(Home::open(folder).unwrap());
+        let id = "11111111-1111-4111-8111-111111111111";
+        let child = "22222222-2222-4222-8222-222222222222";
+        let labels = reader.identities(&[id, child, "absent"]);
+        assert_eq!(labels.len(), 1);
+        for key in ["name", "project"] {
+            assert_eq!(
+                labels[id].get(key),
+                Some(&Value::from(fixture["labels"][id][key].as_str().unwrap()))
+            );
+        }
+        assert_eq!(labels[id].get("cwd_basename"), Some(&Value::Null));
+        assert!(reader.identities(&[child]).is_empty());
+        assert_eq!(
+            reader.project_key(id).as_deref(),
+            fixture["project"].as_str()
+        );
+        assert_eq!(reader.project_key(child), None);
+        assert!(reader.elsewhere("unused").is_none());
+    }
+}

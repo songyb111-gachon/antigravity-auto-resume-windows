@@ -1,0 +1,95 @@
+//! Reading for Checkup and Rescan cannot create a relay directory or acquire
+//! a sending backend. The watcher gets its own, separately bound join.
+use crate::{Antigravity, SPEC, compat, history::History, maker::Maker};
+use antigravity_io::{clock::SystemClock, data::Home, home, reader::Desktop};
+use app_antigravity::relay::name::HomeKind;
+use app_contract::{
+    evidence::Scope,
+    ids::{RouteId, SurfaceId},
+    spec::Edition,
+    traits::{Application, Undo},
+};
+use car_appjoin::{
+    App, AppSource, Filled, Join, Parts,
+    hands::{Did, Hands},
+};
+use car_control::host::Host;
+use car_watcher::{
+    app::EngineMaker,
+    clock::wall,
+    fail::Res,
+    parts::{AppParts, CommandLine, EngineSource, HomeReader, not_offered},
+};
+use std::{path::Path, sync::Arc, time::Duration};
+
+struct ReadOnly(Home, Scope);
+
+impl App for ReadOnly {
+    fn with(&self, ask: &mut dyn FnMut(&Application<'_>)) {
+        let desktop = Desktop::new(self.1.clone(), self.0.clone(), &SystemClock);
+        ask(&Application {
+            reader: Some(&desktop),
+            sender: None,
+            meter: None,
+            activity: Some(&desktop),
+            pending: None,
+        });
+    }
+}
+
+struct NoSend;
+impl Hands for NoSend {
+    fn act(&self, _: &Filled) -> Did {
+        Did::Untouched("read_only")
+    }
+    fn undo(&self, _: &Undo, _: Duration) {}
+}
+
+fn reader(host: &Arc<dyn Host>, home: &str) -> Res<History> {
+    if host.parts().app() != car_brand::names::THIS.id || !Path::new(home).is_absolute() {
+        return Err(not_offered("Antigravity history"));
+    }
+    Ok(History(home.to_owned()))
+}
+
+impl AppParts for Antigravity {
+    fn maker(&self) -> Box<dyn EngineMaker> {
+        Box::new(Maker::new(self))
+    }
+
+    fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {
+        Ok(Box::new(reader(host, home)?))
+    }
+
+    fn source(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn EngineSource>> {
+        let missing = || not_offered("Antigravity history");
+        let folder = reader(host, home)?.open().map_err(|_| missing())?;
+        let key = home::key(HomeKind::Record, folder.root()).map_err(|_| missing())?;
+        let scope = Scope {
+            root: SPEC.identities.root(&key).ok_or_else(missing)?,
+            surface: SurfaceId::lit("desktop"),
+        };
+        let join = Join::new(Parts {
+            spec: &SPEC,
+            scope: scope.clone(),
+            edition: Edition::Standard,
+            route: RouteId::lit("relay"),
+            app: Box::new(ReadOnly(folder, scope)),
+            hands: Box::new(NoSend),
+            clock: Box::new(wall),
+        })
+        .map_err(|_| missing())?;
+        Ok(Box::new(AppSource(join)))
+    }
+
+    fn commands(&self) -> Option<&dyn CommandLine> {
+        Some(self)
+    }
+
+    fn setup_finds_app(&self) -> bool {
+        compat::discover()
+            .as_ref()
+            .and_then(compat::installed)
+            .is_some()
+    }
+}

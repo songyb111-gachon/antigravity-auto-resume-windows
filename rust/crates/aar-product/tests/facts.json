@@ -1,0 +1,197 @@
+{
+  "update": "ALTER TABLE conversation_summaries ADD COLUMN raw_summary BLOB;\n    UPDATE conversation_summaries SET raw_summary=X'2801a80100e00101e80100', step_count=3,\n      status='CASCADE_RUN_STATUS_IDLE' WHERE nesting_depth=0;",
+  "stopped": "INSERT INTO steps VALUES(2,17,3,X'08112003c201a5011aa0010a0b4f7665726c6f616465642e3206747474742d3238f7035285015b7b224074797065223a2022747970652e676f6f676c65617069732e636f6d2f676f6f676c652e7270632e4572726f72496e666f222c2022726561736f6e223a20224d4f44454c5f43415041434954595f455848415553544544222c20226d65746164617461223a207b226d6f64656c223a202273616d706c652d67656d696e69227d7d5d2801');",
+  "stop": {
+    "passed": [
+      {
+        "thread_id": "11111111-1111-4111-8111-111111111111",
+        "turn_id": "14db5cd3-4280-5b4e-8942-572cc69858d5",
+        "ordinal": 2,
+        "status": "failed",
+        "started_at": 1759276800.0,
+        "completed_at": 1759276800.0,
+        "identity_at": 1759276800.0,
+        "conversation_model": "sample-gemini",
+        "conversation_pool": "gemini",
+        "blocked_pool": "gemini",
+        "step_index": 2,
+        "category": "server_5xx",
+        "limit_type": "server_5xx",
+        "reset_at": null,
+        "uncertain": false,
+        "retry_after": null,
+        "user_turn_id": "88aa0030-5156-5a2d-b10d-df2714d6c5cd",
+        "kind": "desktop",
+        "turns_id": null,
+        "reason": "before_window"
+      }
+    ],
+    "seen": 1,
+    "more": 0,
+    "unchecked": 0,
+    "unreadable": 0
+  },
+  "latest": "still_latest",
+  "lines_running": [
+    [
+      "Desktop relay    : off (not reachable; Antigravity is running without it: restart Antigravity, and check that the plugin is turned on there)",
+      "Desktop relay    : off (not reachable; Antigravity is running without it: restart Antigravity, and check that the plugin is turned on there)"
+    ],
+    [
+      "relay identity   : unavailable\nAntigravity app  : Antigravity 2.3.4 (running app)\nQuota CLI (agy)  : found\ncompatibility    : INCOMPATIBLE (data bundled #2)\nreported         : worked 1, failed 2, neither 0, counted in both 1 (others' reports; changes nothing)",
+      "compatibility    : INCOMPATIBLE (nothing is sent to this version)"
+    ],
+    [
+      "local history    : readable",
+      null
+    ]
+  ],
+  "lines_closed": [
+    [
+      "Desktop relay    : off (not reachable; not a problem while Antigravity is closed: recoveries wait until it opens)",
+      null
+    ],
+    [
+      "relay identity   : unavailable\nAntigravity app  : Antigravity 2.3.4 (default folder)\nQuota CLI (agy)  : not found\n                   Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset.\ncompatibility    : INCOMPATIBLE (data bundled #2)\nreported         : worked 1, failed 2, neither 0, counted in both 1 (others' reports; changes nothing)",
+      "compatibility    : INCOMPATIBLE (nothing is sent to this version)"
+    ],
+    [
+      "local history    : readable",
+      null
+    ]
+  ],
+  "relay_words": {
+    "running.on": "on",
+    "running.off": "no_answer",
+    "running.stale": "no_answer",
+    "running.unknown": "unknown",
+    "default_folder.on": "on",
+    "default_folder.off": "app_closed",
+    "default_folder.stale": "app_closed",
+    "default_folder.unknown": "unknown",
+    "none.on": "on",
+    "none.off": "app_closed",
+    "none.stale": "app_closed",
+    "none.unknown": "unknown"
+  },
+  "view": {
+    "home_found": true,
+    "relay": "on",
+    "relay_reachable": true,
+    "app": "Antigravity",
+    "version": "2.3.4",
+    "version_source": "running",
+    "agy_found": true,
+    "compatibility": "INCOMPATIBLE",
+    "compatibility_data": {
+      "source": "bundled",
+      "sequence": 2
+    },
+    "reported": {
+      "state": "reported",
+      "reports": 2,
+      "worked": 1,
+      "failed": 2,
+      "neither": 0,
+      "both": 1
+    }
+  },
+  "summary": {
+    "home_found": true,
+    "relay": "on",
+    "relay_reachable": true,
+    "app": "Antigravity",
+    "version": "2.3.4",
+    "agy_found": true,
+    "version_source": "running",
+    "compatibility": "INCOMPATIBLE",
+    "compatibility_data": {
+      "source": "bundled",
+      "sequence": 2
+    }
+  },
+  "data": {
+    "format": "antigravity-auto-resume-desktop-compat/1",
+    "sequence": 2,
+    "published": "2026-12-14",
+    "default": "CHECKED",
+    "versions": {
+      "2.3.4": "INCOMPATIBLE"
+    }
+  },
+  "table": {
+    "format": "antigravity-auto-resume-reported/1",
+    "versions": [
+      {
+        "version": "2.3.4",
+        "reports": 2,
+        "worked": 1,
+        "failed": 2,
+        "neither": 0,
+        "both": 1
+      }
+    ]
+  },
+  "imported": {
+    "imported": true,
+    "reason": null,
+    "sequence": 2
+  },
+  "refused": {
+    "imported": false,
+    "reason": "unknown_format",
+    "sequence": null
+  },
+  "lines": "{\"step_index\": 0, \"type\": \"USER_INPUT\", \"created_at\": \"2025-10-01T00:00:00Z\", \"status\": \"DONE\"}\n{\"step_index\": 1, \"type\": \"PLANNER_RESPONSE\", \"created_at\": \"2025-10-01T00:00:00Z\", \"status\": \"DONE\"}\n",
+  "create": "CREATE TABLE steps(idx, step_type, status, step_payload);\n    INSERT INTO steps VALUES(0,14,3,NULL), (1,15,3,NULL);",
+  "error": "INSERT INTO steps VALUES(2,17,3,NULL);",
+  "done": {
+    "passed": [
+      {
+        "thread_id": "11111111-1111-4111-8111-111111111111",
+        "category": null,
+        "kind": "desktop",
+        "turns_id": null,
+        "reason": null,
+        "turn_id": "f5632422-52c0-5a12-908b-d4a557762a96",
+        "status": "completed",
+        "completed_at": 1759276800.0
+      }
+    ],
+    "seen": 1,
+    "more": 0,
+    "unchecked": 0,
+    "unreadable": 0
+  },
+  "failed": {
+    "passed": [
+      {
+        "thread_id": "11111111-1111-4111-8111-111111111111",
+        "category": null,
+        "kind": "desktop",
+        "turns_id": null,
+        "reason": "termination_not_error",
+        "turn_id": "14db5cd3-4280-5b4e-8942-572cc69858d5",
+        "status": "failed",
+        "completed_at": 1759276800.0
+      }
+    ],
+    "seen": 1,
+    "more": 0,
+    "unchecked": 0,
+    "unreadable": 0
+  },
+  "evidence": {
+    "88aa0030-5156-5a2d-b10d-df2714d6c5cd": "superseded",
+    "f5632422-52c0-5a12-908b-d4a557762a96": "still_latest",
+    "14db5cd3-4280-5b4e-8942-572cc69858d5": "unreadable"
+  },
+  "sql": "\nCREATE TABLE conversation_summaries(conversation_id, parent_conversation_id, nesting_depth,\n    status, step_count, last_user_input_step_index, not_fully_idle, killed, title, workspace_uris);\nINSERT INTO conversation_summaries VALUES\n    ('11111111-1111-4111-8111-111111111111', NULL, 0, 'IDLE', 1, 0, 0, 0, '  Paper   boat ', '[\"file:///D:/place/Blue%20lake\"]'),\n    ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 1, 'IDLE', 0, 0, 0, 0, 'Child', NULL);\n",
+  "labels": {
+    "11111111-1111-4111-8111-111111111111": {
+      "name": "Paper boat",
+      "project": "Blue lake"
+    }
+  },
+  "project": "58581199a55a510d5493d5af27eaeb24d41f3524184d92875454aa62c9c87887"
+}

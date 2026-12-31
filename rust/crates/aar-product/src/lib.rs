@@ -1,8 +1,16 @@
 //! Standard desktop composition. Quota refresh belongs beside an engine tick.
 #![forbid(unsafe_code)]
 
+pub mod commands;
+mod compat;
+#[cfg(test)]
+mod fixture;
+mod history;
+mod maker;
+mod parts;
 mod relay;
 mod spec;
+mod watch;
 
 use antigravity_cli::{Glance, Program, QuotaReader};
 use antigravity_io::{
@@ -25,6 +33,7 @@ use car_appjoin::{App, AppBackend, AppSource, Join, NotJoined, Parts};
 use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
+pub use parts::Antigravity;
 pub use spec::SPEC;
 
 // Refuse a build of these parts with another product's settings and store.
