@@ -11,6 +11,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod app;
 pub mod capabilities;
 pub mod engine;
 pub mod evidence;

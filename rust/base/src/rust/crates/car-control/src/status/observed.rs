@@ -29,7 +29,9 @@ impl WatcherSeen {
         };
         put("running", self.running.map_or(Value::Null, Value::Bool));
         put("ticking", self.ticking.map_or(Value::Null, Value::Bool));
-        put("engine_state", self.engine_state.to_value());
+        if !car_config::names::lacks("engine") {
+            put("engine_state", self.engine_state.to_value());
+        }
         put("last_tick_at", self.last_tick_at.to_value());
         put("last_tick_ok", self.last_tick_ok.to_value());
         put("code_version", self.code_version.to_value());
@@ -109,11 +111,15 @@ impl Observed {
         put("codes", ordered(self.codes));
         put("failure_unseen", Value::Bool(self.failure_unseen));
         put("unconfirmed_unseen", Value::Bool(self.unconfirmed_unseen));
-        put("settings", Value::Object(self.settings));
+        let mut settings = self.settings;
+        crate::diagnostics::omit_hidden(&mut settings);
+        put("settings", Value::Object(settings));
         if let Some(managed) = self.managed {
             put("managed", managed);
         }
-        put("codex_homes", self.codex_homes);
+        if !car_config::names::lacks("homes") {
+            put("codex_homes", self.codex_homes);
+        }
         if let Some(power) = self.power_action {
             put("power_action", power);
         }

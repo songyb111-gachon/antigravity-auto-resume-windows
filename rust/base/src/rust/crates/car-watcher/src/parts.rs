@@ -91,6 +91,10 @@ pub trait CommandLine {
 pub trait AppParts: car_control::parts::Parts {
     /// The engine join of one watcher.
     fn maker(&self) -> Box<dyn EngineMaker>;
+    /// Current record key and any aliases proven to belong to this folder. No proof means no match.
+    fn primary_record_keys(&self, _home: &str) -> Vec<String> {
+        Vec::new()
+    }
     fn home_reader(
         &self,
         host: &Arc<dyn Host>,
@@ -108,6 +112,12 @@ pub trait AppParts: car_control::parts::Parts {
     fn commands(&self) -> Option<&dyn CommandLine>;
     /// Whether setup finds the app here. False leaves the installation unmade.
     fn setup_finds_app(&self) -> bool;
+}
+
+/// The stock program and DLL both supply Codex parts. A renamed build needs its own join.
+pub fn accepts(parts: &dyn AppParts) -> bool {
+    let stock = car_control::parts::codex::APP;
+    car_config::names::ID == stock || parts.app() != stock
 }
 
 /// The refusal for a question a product cannot be asked.

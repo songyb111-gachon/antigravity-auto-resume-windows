@@ -130,6 +130,15 @@ pub fn check(
 /// and then the other in one conversation, from two connections at once too; exactly one is saved, the second one can be
 /// once the first is closed, and another conversation is never held up.
 pub trait Sender {
+    /// True only when delivery is conditional on this exact stop still standing.
+    /// Either the receiver rejects a moved conversation, or the party performing
+    /// the send checks again immediately before sending and withholds the message
+    /// on movement or uncertainty. A relay must do that after handover. A check
+    /// made only before handing off the request is insufficient.
+    fn conditional(&self, _prepared: &Prepared) -> bool {
+        false
+    }
+
     /// Everything up to, and not, the act that could send. It may look and start what cannot send by itself. A helper it
     /// opened stays its own, and where it gives a fault it has closed it.
     fn prepare(&self, request: &PrepareRequest<'_>) -> Read<Prepared>;
@@ -142,7 +151,16 @@ pub trait Sender {
 
 /// Reading what is left.
 pub trait Meter {
+    /// True only for a scope which can spend exactly one account's quota and
+    /// cannot switch accounts. Other scopes need a product rule explicitly
+    /// permitting usage without either observation naming the account.
+    fn single_account(&self, _scope: &Scope) -> bool {
+        false
+    }
+
     /// What is known of `quota` in `scope`. A reading that was kept says when it was taken.
+    /// Report Unknown("refresh_pending") for the live reading only while a
+    /// refresh is underway. A failed read keeps its own reason.
     fn usage(&self, scope: &Scope, quota: &QuotaKey) -> Read<Usage>;
 }
 
@@ -186,6 +204,8 @@ pub struct Application<'a> {
 impl Application<'_> {
     /// Whether no message waits in `conversation`, whoever wrote it. One settles it, and none does so only in a whole list. An
     /// application that declares no [`Pending`] has no place where one could wait.
+    /// A join lending optional parts must verify that declaration against the
+    /// product's rules before treating a missing reader as an empty queue.
     pub fn nothing_waits(&self, conversation: &Conversation) -> Answer<bool> {
         let Some(pending) = self.pending else {
             return Answer::Known(true);

@@ -155,10 +155,10 @@ pub fn coerce(os: &dyn Os, raw: &Value) -> Map {
     let mut values = defaults();
     if let Value::Object(given) = raw {
         for field in products::THIS.fields() {
-            if let Some(found) = given.get(field.name) {
+            if let Some(found) = products::THIS.stored(given, field) {
                 let coerced = coerce_field(os, field, found);
                 values.insert(
-                    Str::lit(field.name),
+                    Str::lit(products::THIS.name(field)),
                     storable(coerced, field.default.value()),
                 );
             }
@@ -257,7 +257,10 @@ pub fn validate_update(os: &dyn Os, changes: &Value) -> Result<Map, SettingsErro
         if !same {
             return Err(refuse(field.name, value));
         }
-        clean.insert(name.clone(), coerced);
+        let key = products::THIS.name(field);
+        if name.as_str() == Some(key) || !changes.contains_key(key) {
+            clean.insert(Str::lit(key), coerced);
+        }
     }
     Ok(clean)
 }
@@ -391,8 +394,9 @@ pub fn migrate(raw: &Value) -> Map {
         let kept: Map = products::THIS
             .fields()
             .filter_map(|field| {
-                raw.get(field.name)
-                    .map(|value| (Str::lit(field.name), value.clone()))
+                products::THIS
+                    .stored(raw, field)
+                    .map(|value| (Str::lit(products::THIS.name(field)), value.clone()))
             })
             .collect();
         return fold(kept);
@@ -580,18 +584,30 @@ pub fn save_within(
 ) -> Result<Map, SettingsError> {
     let complete = Settings::read(os, values).into_map();
     let bound = bound.min(MAX_SETTINGS_BYTES);
-    let data = file_bytes(&complete)?;
-    if data.len() as u64 > bound {
-        return Err(SettingsError::refused(format!(
-            "the settings would be {} bytes, past the {bound} allowed",
-            data.len()
-        )));
-    }
+    let encode = |map: &Map| {
+        let data = file_bytes(map)?;
+        if data.len() as u64 > bound {
+            return Err(SettingsError::refused(format!(
+                "the settings would be {} bytes, past the {bound} allowed",
+                data.len()
+            )));
+        }
+        Ok(data)
+    };
+    let stored = reading::for_file(os, values, &complete);
+    let mut data = encode(stored.as_ref().unwrap_or(&complete))?;
     let folder = path.parent().unwrap_or(Path::new("."));
     if let Err(error) = std::fs::create_dir_all(folder) {
         return Err(SettingsError::Raised(os_error_class(&error)));
     }
     let _held = hold(path)?;
+    if let Some(stored) = stored {
+        let mut prior = reading::history(os, path)?;
+        if !prior.is_empty() {
+            prior.extend(stored);
+            data = encode(&prior)?;
+        }
+    }
     let (temporary, mut file) = temporary_named(folder, "settings.")
         .map_err(|error| SettingsError::Raised(os_error_class(&error)))?;
     let written = file

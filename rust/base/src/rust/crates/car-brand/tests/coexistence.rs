@@ -1,4 +1,4 @@
-//! These are observed names, including mistakes. Do not silently allocate a port or rewrite an old ID.
+//! Port fixtures distinguish proposed defaults from the conflicting registrations seen in old releases.
 use car_brand::names::CODEX;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -166,21 +166,9 @@ fn collisions(products: &[Names]) -> BTreeSet<String> {
 }
 
 #[test]
-fn known_conflicts_only() {
+fn registrations_and_default_ports_are_disjoint() {
     let list = products();
-    let mut expected = BTreeSet::from([
-        "port: Claude Auto Resume, Codex Auto Resume, Grok Auto Resume".to_owned(),
-    ]);
-    for key in [
-        "client_namespace",
-        "marketplace",
-        "plugin",
-        "mcp",
-        "mcp_uri",
-    ] {
-        expected.insert(format!("{key}: Codex Auto Resume, Grok Auto Resume"));
-    }
-    assert_eq!(collisions(&list), expected);
+    assert_eq!(collisions(&list), BTreeSet::new());
     for p in &list {
         assert_eq!(p["marker"], format!("[{}:", p["slug"]));
         assert_eq!(p["owner_marker"], format!(".owned-by-{}", p["slug"]));
@@ -204,6 +192,12 @@ fn case_aliases_and_cross_kind_collisions_are_detected() {
         ("marker", "marker"),
         ("tray_class", "popup_class"),
         ("scheme", "scheme"),
+        ("port", "port"),
+        ("plugin", "plugin"),
+        ("marketplace", "marketplace"),
+        ("mcp", "mcp"),
+        ("mcp_uri", "mcp_uri"),
+        ("client_namespace", "client_namespace"),
     ] {
         let alias = list[0][first].to_uppercase();
         let previous = list[1].insert(next, alias).unwrap();
@@ -211,4 +205,36 @@ fn case_aliases_and_cross_kind_collisions_are_detected() {
         list[1].insert(next, previous);
     }
     assert_eq!(collisions(&list), baseline);
+}
+
+#[test]
+fn original_registrations_reproduce_the_reviewed_collisions() {
+    let mut list = products();
+    for product in &mut list {
+        for key in [
+            "port",
+            "plugin",
+            "marketplace",
+            "mcp",
+            "mcp_uri",
+            "client_namespace",
+        ] {
+            if let Some(value) = product.get(format!("observed_{key}").as_str()).cloned() {
+                product.insert(key, value);
+            }
+        }
+    }
+    let mut expected = BTreeSet::from([
+        "port: Claude Auto Resume, Codex Auto Resume, Grok Auto Resume".to_owned(),
+    ]);
+    for key in [
+        "client_namespace",
+        "marketplace",
+        "plugin",
+        "mcp",
+        "mcp_uri",
+    ] {
+        expected.insert(format!("{key}: Codex Auto Resume, Grok Auto Resume"));
+    }
+    assert_eq!(collisions(&list), expected);
 }

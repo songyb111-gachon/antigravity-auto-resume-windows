@@ -69,10 +69,15 @@ impl Join {
                     let rule = self.spec.failures.iter();
                     let least = rule
                         .filter(|rule| rule.category == failure.category)
-                        .map(|rule| rule.minimum.as_secs())
+                        .map(|rule| crate::memory::seconds(rule.minimum))
                         .max()
                         .unwrap_or(0);
-                    let stop = Stop::of(failure, least);
+                    let mut stop = Stop::of(failure, least);
+                    stop.step = self.rules.reusable_steps;
+                    if stop.step && stop.stopped_at.why_unknown().is_some() {
+                        unread.push((thread.to_owned(), "completion_unknown"));
+                        continue;
+                    }
                     match taken {
                         None => {
                             rows.push(failed(thread, &stop));
@@ -92,6 +97,7 @@ impl Join {
             }
         }
         let mut memory = self.memory.borrow_mut();
+        memory.finish_scan();
         memory.unread = unread;
         memory.passed = Some(Passed {
             since,
@@ -159,11 +165,7 @@ impl Join {
 
     fn learn(&self, thread: &str, kind: &Answer<KindId>) {
         let kinds = &mut self.memory.borrow_mut().kinds;
-        match kind {
-            Answer::Known(_) => kinds.insert(thread.to_owned(), kind.clone()),
-            // What was known a moment ago is not known any more.
-            Answer::Unknown(_) => kinds.remove(thread),
-        };
+        kinds.insert(thread.to_owned(), kind.clone());
     }
 
     fn listed(&self, thread: &str) -> Py<Listing> {
@@ -173,6 +175,17 @@ impl Join {
             Answer::Known(one) => one.cloned().ok_or(UNREAD),
             Answer::Unknown(_) => Err(UNREAD),
         }
+    }
+
+    /// A record may outlive both the scan and the permission that admitted it.
+    pub(crate) fn permitted(&self, thread: &str) -> Py<bool> {
+        if let Some(kind) = self.memory.borrow().kinds.get(thread)
+            && !self.watches(kind).holds(|yes| *yes)
+        {
+            return Ok(false);
+        }
+        let listing = self.listed(thread)?;
+        Ok(listing.eligible.holds(|yes| *yes) && self.watches(&listing.kind).holds(|yes| *yes))
     }
 
     /// `taken(thread, kinds, widened)`: whether a conversation of this kind is one of those now watched.

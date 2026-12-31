@@ -34,6 +34,12 @@ pub(super) const ORDER: [&str; 13] = [
     "usage",
 ];
 
+fn checks() -> impl Iterator<Item = &'static str> {
+    ORDER
+        .into_iter()
+        .filter(|&key| key != "engine_compatible" || !car_brand::names::lacks("engine"))
+}
+
 fn pair<'a>(g: &'a Map, k: &str) -> (&'a str, &'a str) {
     let a = items(g, k);
     let take = |i: usize| match a.get(i) {
@@ -48,7 +54,7 @@ fn note(w: &Words<'_>, r: &Map, g: &Map) -> String {
         return w.field("explain.would_send", "time", w.clock_time(would));
     }
     let mut observed = "";
-    for k in ORDER {
+    for k in checks() {
         let (code, reason) = pair(g, k);
         if code == "PASS" {
             continue;
@@ -66,7 +72,9 @@ fn note(w: &Words<'_>, r: &Map, g: &Map) -> String {
             ) => h,
             _ => reason,
         };
-        return w.s(&format!("why.{why}"));
+        if car_surface::all_wait::shown_reason(why) {
+            return w.s(&format!("why.{why}"));
+        }
     }
     if observed.is_empty() {
         String::new()
@@ -81,19 +89,12 @@ fn under(v: &View<'_>, w: &Words<'_>, r: &Map, g: &Map) -> String {
             .and_then(|m| object(m, "watcher"))
             .and_then(|m| object(m, "usage"))
         {
-            let latest = items(usage, "windows")
-                .iter()
-                .filter_map(|v| {
-                    let Value::Object(m) = v else { return None };
-                    (number(m, "window_minutes") >= 10080. && number(m, "used_percent") >= 100.)
-                        .then(|| number(m, "reset_at"))
-                })
-                .fold(0., f64::max);
+            let latest = crate::display::quota::weekly_reset(usage, r);
             if latest > w.data.now {
                 parts.push(w.field("usage.weekly_block", "time", w.when(latest)));
                 parts.push(w.s("usage.weekly_credit"))
             }
-            parts.extend(w.usage(usage))
+            parts.extend(w.usage_for(usage, Some(r)))
         }
         if let Some(c) = object(r, "usage_check")
             && let Some(line) = usage_check(w, c)
@@ -146,8 +147,7 @@ impl Checks {
         } else {
             String::new()
         };
-        let rows = ORDER
-            .into_iter()
+        let rows = checks()
             .map(|k| {
                 let (code, reason) = pair(g, k);
                 let (word, tone) = match code {

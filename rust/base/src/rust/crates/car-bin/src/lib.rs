@@ -1,11 +1,6 @@
 //! car-bin: the shared half of the binaries, so the other edition's build can reuse it (seat S5.2).
 //!
-//! The core's library: [`roles::main_with`] is `codex-auto-resume.exe`'s dispatcher once it is the core - the bridge
-//! (`bridge`), the MCP server (`mcp`), `plugin_setup.py`'s commands ([`setup`]) and the command line ([`cli`]), every
-//! word parsed as the reference's argparse parses it ([`argparse`] over the tag's own tables, `parsers_gen.rs`). The
-//! advanced edition's binary passes its own [`Role`]s to [`main_with`]: the role registry seam (P7-DESIGN). car-harness's
-//! `car-core-stub` (the CODEX_AR_CORE=rust shim) and `car-core-world` (the legacy shapes' diff) run it today.
-//!
+//! The shared dispatcher handles the bridge, MCP server, setup and CLI. Editions add roles through main_with.
 //! `codex-auto-resume.exe` is the real core, [`main_with`]`(&[])` (S6.2b). The **stub core** ([`core_main`]) is a binary
 //! of its own, `car-core-proof.exe`, for the release's proofs alone: every command is refused with [`NOT_PORTED`], and
 //! where [`TEST_CORE`] names a program the stub hands every command to it (the test double of `tests/install_double.py`)
@@ -159,9 +154,8 @@ pub struct Handover {
     pub answers: bool,
 }
 
-/// The words as BRIDGE.md section 3 gives them: `-Handover update|another|install -Edition standard|advanced
-/// [-SkipStartup] [-AllowEditionChange] [-DeleteSavedAccounts]`, and `-Silent`; `-Answers`, which takes no `-Handover`.
 /// Names and values are read without regard to case, as PowerShell reads a script's parameters; anything else is refused.
+/// Only an explicit handover may use the selected bootstrap's alias for edition consent.
 pub fn parse_setup(words: &[String]) -> Result<Handover, String> {
     let mut handover = Handover::default();
     let mut index = 0;
@@ -191,6 +185,13 @@ pub fn parse_setup(words: &[String]) -> Result<Handover, String> {
             }
             "-skipstartup" => handover.skip_startup = true,
             "-alloweditionchange" => handover.allow_edition_change = true,
+            alias
+                if handover.mode.is_some()
+                    && !alias.is_empty()
+                    && alias.eq_ignore_ascii_case(car_config::names::HANDOVER_ALIAS) =>
+            {
+                handover.allow_edition_change = true;
+            }
             "-deletesavedaccounts" => handover.delete_saved_accounts = true,
             "-silent" => handover.silent = true,
             "-answers" => handover.answers = true,
@@ -206,8 +207,7 @@ pub fn parse_setup(words: &[String]) -> Result<Handover, String> {
     Ok(handover)
 }
 
-/// install.ps1's arguments for `handover`, after `-File <install.ps1>`: install.ps1's own switches, as today's setup
-/// program passes them to Install.cmd, and `-Silent`, since nothing here can answer a question.
+/// Always silent because handover cannot answer a question.
 pub fn installer_switches(handover: &Handover) -> Vec<String> {
     let mut switches = vec!["-Silent".to_string()];
     if handover.skip_startup {

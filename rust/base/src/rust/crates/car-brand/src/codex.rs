@@ -397,4 +397,9 @@ product! {
     homes_lost HOMES_LOST = "homes-lost.txt";
     // How the settings panel's script begins the name of every value it is handed
     panel_global PANEL_GLOBAL = "__CODEX_AUTO_RESUME";
+    handover_alias HANDOVER_ALIAS = "";
+    plugin_order PLUGIN_ORDER = "after";
+    setup_part SETUP_PART = "marketplace";
+    // Parts of the program this product does not have, of names::PARTS, a space between: their places are not shown
+    lacks LACKS = "";
 }

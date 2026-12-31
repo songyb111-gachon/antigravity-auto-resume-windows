@@ -57,6 +57,7 @@ impl Control {
                 settings.insert(name, value);
             }
         }
+        omit_hidden(&mut settings);
         Value::Object(settings)
     }
 
@@ -301,4 +302,24 @@ fn hunt_project_rules_leave_only_counts_in_each_export() {
     };
     assert_eq!(public[projects::ALWAYS], Value::from(2i64));
     assert_eq!(public[projects::NEVER], Value::from("")); // as v0.6.26 has it
+}
+
+#[test]
+fn lacks_hides_stored_paths_from_public_settings() {
+    let Value::Object(ref settings) = car_machine::json::from_str(
+        r#"{"codex_exe":"private","codex_homes":[],"home_suggestions":true,"home_suggestions_dismissed":[]}"#,
+    ).unwrap() else { panic!() };
+    let Value::Object(ref public) = Control::public_settings(settings.clone()) else {
+        panic!()
+    };
+    assert_eq!(
+        public.contains_key("codex_exe"),
+        !car_config::names::lacks("engine")
+    );
+    for name in [homes::FIELD, homefind::SWITCH, homefind::DISMISSED] {
+        assert_eq!(
+            public.contains_key(name),
+            !car_config::names::lacks("homes")
+        );
+    }
 }

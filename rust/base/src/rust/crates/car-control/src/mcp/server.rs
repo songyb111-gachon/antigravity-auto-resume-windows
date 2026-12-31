@@ -58,11 +58,7 @@ pub const BATCH_DEPTH_LIMIT: usize = 995;
 pub const SERVED: i32 = 0;
 pub const CRASHED: i32 = 1;
 
-const INSTRUCTIONS: &str = concat!(
-    "Manage ",
-    car_config::product_text!(name),
-    ", which recovers the exact Codex task an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
-);
+use super::words;
 
 /// `START_WORDING`.
 fn start_wording(state: Option<&str>) -> &'static str {
@@ -75,23 +71,6 @@ fn start_wording(state: Option<&str>) -> &'static str {
         _ => {
             "Watcher launch requested, but its running state could not be confirmed. Ask for the status again in a moment."
         }
-    }
-}
-
-/// `ENDS_WITH_CODEX[ends]`, for True and None.
-fn ends_with_codex(ends: Option<bool>) -> &'static str {
-    if ends == Some(true) {
-        concat!(
-            "It was started from inside Codex, which ends what its plugins start, so it stops when Codex closes, if not sooner. Once Codex has closed, open ",
-            car_config::product_text!(name),
-            " from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
-        )
-    } else {
-        concat!(
-            "It was started from inside Codex, and Windows would not say whether Codex ends what its plugins start, so it may stop when Codex closes. If it does, open ",
-            car_config::product_text!(name),
-            " from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
-        )
     }
 }
 
@@ -159,7 +138,9 @@ pub fn no_homes(value: &Value) -> Value {
             let mut out = Map::new();
             for (key, item) in map {
                 let name = key.as_str();
-                if name.is_some_and(|each| DASHBOARD_ONLY.contains(&each)) {
+                if name.is_some_and(|each| {
+                    DASHBOARD_ONLY.contains(&each) || crate::diagnostics::hidden_setting(each)
+                }) {
                     continue;
                 }
                 let kept = if name.is_some_and(|each| PATH_SETTINGS.contains(&each)) {
@@ -454,7 +435,7 @@ impl<'a> Server<'a> {
                     ("version", Value::from(self.version())),
                 ]),
             ),
-            ("instructions", Value::from(INSTRUCTIONS)),
+            ("instructions", Value::from(words::instructions())),
         ])
     }
 
@@ -636,6 +617,9 @@ impl<'a> Server<'a> {
 
     fn status_from(&self, facts: crate::status::Observed) -> Out<Value> {
         let mut status = self.control.render_status(facts)?;
+        if car_config::names::lacks("compatibility") {
+            return Ok(status);
+        }
         let empty = Map::new();
         let settings = match field(&status, "settings") {
             Some(Value::Object(map)) => map,

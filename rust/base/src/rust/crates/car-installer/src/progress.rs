@@ -5,6 +5,32 @@ use car_ui::controls::step::Stage;
 pub const VARIABLE: &str = car_brand::names::ENV_PROGRESS_LINES;
 pub type Milestone = (&'static str, f64, &'static str);
 pub fn milestones(mode: Mode) -> &'static [Milestone] {
+    let table = all(mode);
+    if car_brand::names::IS_CODEX {
+        return table;
+    }
+    use std::sync::OnceLock;
+    static INSTALL: OnceLock<Vec<Milestone>> = OnceLock::new();
+    static UPDATE: OnceLock<Vec<Milestone>> = OnceLock::new();
+    static REMOVE: OnceLock<Vec<Milestone>> = OnceLock::new();
+    match mode {
+        Mode::Install => &INSTALL,
+        Mode::Update => &UPDATE,
+        Mode::Uninstall => &REMOVE,
+    }
+    .get_or_init(|| {
+        table
+            .iter()
+            .copied()
+            .filter(|m| {
+                !matches!(m.2, "codex" | "codex_wait" | "plugin" | "remove_plugin")
+                    && m.0 != "[ok] Found Codex"
+            })
+            .collect()
+    })
+}
+
+fn all(mode: Mode) -> &'static [Milestone] {
     match mode {
         Mode::Install => &[
             ("edition: ", 0.27, "codex"),

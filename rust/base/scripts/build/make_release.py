@@ -176,16 +176,18 @@ ZIP_TIMESTAMP = (2026, 1, 1, 0, 0, 0)
 
 
 def version() -> str:
+    if "CAR_PRODUCT_NAMES" in os.environ:
+        import product_release
+        return product_release.version_of(product_release.selected())
     manifest = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8-sig"))
     return str(manifest["version"])
 
 
 def archive_name(edition: str, release: str) -> str:
-    """The archive's file name, from the template scripts/release.json holds for its edition.
-
-    Every bootstrap builds the name it downloads from that same file, so the name a build writes
-    and the name an installation asks for cannot drift apart. The top-level `archive` is the
-    standard edition's, as it always was; the advanced one is a constant of its own."""
+    """The filename used by the selected bootstrap."""
+    if "CAR_PRODUCT_NAMES" in os.environ and edition == "standard":
+        import product_release
+        return product_release.selected()["archive"].replace("{version}", release)
     templates = json.loads((ROOT / "scripts" / "release.json").read_text(encoding="utf-8"))
     template = templates["archive"] if edition == "standard" else templates[edition]["archive"]
     return template.replace("{version}", release)
@@ -632,10 +634,7 @@ def write_sidecar(target: Path) -> str:
     return digest
 
 
-# v0.6.27 (gate check 2, DECISIONS.md "Gate check 2 and the tag's edited tests"): this file stays the release workflow's
-# command, as v0.6.26's tests read release.yml. With --rust the line is the Rust payload's: the edition's Rust-shaped
-# archive (and with --setup its one-file setup program), handed the rest of the line as it is (scripts/build/rust_release.py).
-# Without --rust nothing here changed.
+# The release workflow hands the Rust payload its arguments unchanged.
 RUST = "--rust"
 
 
@@ -650,7 +649,7 @@ def rust(argv: list) -> int:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if RUST in argv:
+    if RUST in argv or "CAR_PRODUCT_NAMES" in os.environ:
         return rust(argv)
     parser = argparse.ArgumentParser(description="Build the Windows release archive.")
     parser.add_argument("--output", default=str(OUT))

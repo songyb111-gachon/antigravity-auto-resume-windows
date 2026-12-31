@@ -64,7 +64,11 @@ impl World {
                 stop: request.stop.clone(),
                 instance: self.say("instance", self.instance()),
                 history: self.say("history", HistoryId::of(talk.conversation.id())),
-                account: Answer::of(None, "not_said"),
+                account: Answer::of(
+                    (!self.told("anonymous"))
+                        .then(|| self.spec.identities.account(&["A"]).unwrap()),
+                    "not_said",
+                ),
                 pool: self.say("pool", PoolId::lit(talk.pool)),
                 current: self.say("current", last.event.clone()),
                 owner: self.say("owner", talk.owner),
@@ -92,14 +96,22 @@ impl World {
             turn.event.clone(),
             self.say("initiated_by", turn.turn.clone()),
             place(talk, turn),
-            ended,
+            if self.told("step_identity") {
+                ended
+            } else {
+                at(turn.began)
+            },
             self.say("stopped_at", ended),
         );
         Failure {
             occurrence: occurrence.unwrap(),
-            category: CategoryId::lit("usage_limit"),
+            category: CategoryId::lit(if self.told("passing") || turn.reset.is_some() {
+                "usage_limit"
+            } else {
+                "server_5xx"
+            }),
             code: None,
-            retry_after: None,
+            retry_after: (!self.told("fractional")).then(|| std::time::Duration::new(180, 1)),
             reset: match turn.reset {
                 Some(reset) => self.say("reset", Reset::At(at(reset))),
                 None => Answer::of(None, "not_written"),
@@ -183,6 +195,10 @@ impl Reader for World {
                 look,
             });
         }
+        if !self.told("first_scan_item") {
+            seen.retain(|one| one.conversation.id().as_str() != crate::world::uuid(1, 1));
+            return Ok(Found::partial(seen, "hole"));
+        }
         Ok(self.found(Call::Scan, seen))
     }
 
@@ -202,7 +218,14 @@ impl Reader for World {
                 messages.push(Message {
                     turn: self.say("message_turn", turn.turn.clone()),
                     position: self.say("message_place", place(talk, turn)),
-                    origin: self.say("origin", Origin::User),
+                    origin: self.say(
+                        "origin",
+                        if self.copied_by_plugin.get() {
+                            Origin::OtherPlugin
+                        } else {
+                            Origin::User
+                        },
+                    ),
                     markers: turn.marker.iter().cloned().collect(),
                     client_id: None,
                     starts_turn: self.say("starts_turn", true),
@@ -273,7 +296,12 @@ impl Reader for World {
 }
 
 impl Sender for World {
+    fn conditional(&self, _: &Prepared) -> bool {
+        self.told("conditional")
+    }
+
     fn prepare(&self, request: &PrepareRequest<'_>) -> Read<Prepared> {
+        self.reserved.set(Some(request.reserved_at.seconds()));
         self.gate(Call::Prepare)?;
         let to = request.check.conversation.id();
         let act = Act::Write(Write {
@@ -300,7 +328,9 @@ impl Sender for World {
         let text = String::from_utf8_lossy(reply.bytes);
         let id = |text: &str| self.spec.identities.receipt(text);
         match text.split_once(' ').unwrap_or((&text, "")) {
-            ("taken", name) => Answer::Known(Receipt::Accepted(id(name))),
+            ("taken", name) => Answer::Known(Receipt::Accepted(
+                id(name).filter(|_| self.told("receipt_id")),
+            )),
             ("began", _) => Answer::Known(Receipt::Began(
                 TurnId::read(P, &crate::world::uuid(2, 9)).unwrap(),
             )),
@@ -314,6 +344,10 @@ impl Sender for World {
 }
 
 impl Meter for World {
+    fn single_account(&self, _: &Scope) -> bool {
+        self.told("single_account")
+    }
+
     fn usage(&self, _: &Scope, quota: &QuotaKey) -> Read<Usage> {
         self.gate(Call::Usage)?;
         let pools = self.pools.borrow();
@@ -327,27 +361,50 @@ impl Meter for World {
             id: self.say("window_id", window.id.clone()),
             remaining: self.say("remaining", Remaining::share(left).unwrap()),
             used_percent: Answer::of(None, "not_said"),
-            length: Answer::of(None, "not_said"),
-            reset: Answer::Known(Reset::At(at(pool.reset))),
+            length: self.say("length", std::time::Duration::from_secs(18_000)),
+            reset: self.say("window_reset", Reset::At(at(pool.reset))),
         });
         let live = Live {
             windows: windows.collect(),
             blocked: self.say("blocked", None),
-            read_at: at(now),
+            read_at: at(self.sample.get().unwrap_or(now)),
         };
         let talks = self.talks.borrow();
         let mine = talks.iter().filter(|talk| talk.pool == quota.pool.as_str());
         let stops = mine.filter_map(|talk| {
-            let failed = |turn: &&Turn| turn.outcome == TurnOutcome::Failed;
+            let failed = |turn: &&Turn| {
+                turn.outcome == TurnOutcome::Failed
+                    && (self.told("passing") || turn.reset.is_some())
+            };
             let last = talk.turns.iter().rev().find(failed)?;
             Some(LastStop {
                 stopped_at: Answer::Known(at(last.ended?)),
-                reset: Answer::of(last.reset.map(|reset| Reset::At(at(reset))), "not_written"),
+                reset: Answer::of(
+                    last.reset.map(|reset| {
+                        if self.told("exact") {
+                            Reset::At(at(reset))
+                        } else {
+                            Reset::NotBefore(at(reset))
+                        }
+                    }),
+                    "not_written",
+                ),
             })
         });
         Ok(Usage {
-            quota: quota.clone(),
-            live: if pool.told {
+            quota: QuotaKey {
+                owner: if !self.told("other_account") {
+                    Answer::Known(self.spec.identities.account(&["B"]).unwrap())
+                } else if self.told("meter_owner") {
+                    quota.owner.clone()
+                } else {
+                    Answer::of(None, "owner_unknown")
+                },
+                pool: quota.pool.clone(),
+            },
+            live: if !self.told("refresh") {
+                Answer::of(None, "refresh_pending")
+            } else if pool.told {
                 self.say("live", live)
             } else {
                 Answer::of(None, "not_told")
@@ -379,6 +436,16 @@ impl Pending for World {
 
     fn withdraw(&self, item: &PendingItem) -> Read<Withdrawal> {
         self.gate(Call::Withdraw)?;
+        if !self.told("ask_delete") {
+            let undo = Undo::Claim {
+                claim: Claim {
+                    make: item.id.to_string(),
+                    body: Vec::new(),
+                },
+                then_remove: format!("{}.json", item.id),
+            };
+            return Withdrawal::new(item, undo).map_err(|_| wrong("not_prepared"));
+        }
         let text = format!("delete {} {}", item.conversation.id(), item.id);
         let ask = Write {
             to: Place::Pipe("queue".to_owned()),

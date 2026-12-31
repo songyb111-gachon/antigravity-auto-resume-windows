@@ -82,6 +82,9 @@ pub fn plug(paths: &Paths) -> Guarded {
 
 /// [`plug`] for an installation whose `app` is `project_root`.
 pub fn plug_in(paths: &Paths, project_root: &Path) -> Guarded {
+    if car_machine::app::ids::ProductId::THIS != car_machine::app::ids::ProductId::Codex {
+        return Guarded::null();
+    }
     load(&package_src(project_root), PLUG_API, || {
         create(paths, project_root)
     })

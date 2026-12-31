@@ -1,0 +1,19 @@
+{
+  "product": "antigravity-auto-resume",
+  "dry_only": true,
+  "payload": [
+    "antigravity-plugin/plugin.json",
+    "antigravity-plugin/hooks.json",
+    "antigravity-plugin/scripts/on_stop.py",
+    "antigravity-plugin/sidecars/relay/sidecar.json",
+    "antigravity-plugin/sidecars/relay/run_relay.py"
+  ],
+  "history": {
+    "floor": "0.1.0",
+    "keep_state": "0.1.0",
+    "watcher_stopped": "0.1.0",
+    "schema": 6,
+    "advanced_since": "0.1.2",
+    "advanced_form": 10
+  }
+}

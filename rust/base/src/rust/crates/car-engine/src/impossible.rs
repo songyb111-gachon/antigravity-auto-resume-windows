@@ -7,9 +7,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use car_machine::domain::profiles::THIS;
 use car_machine::json::Value;
 use car_machine::pyval;
-pub use car_machine::vocab_gen::domain_public::{DETECTION_RULES, RECOVERY_RULES, WORDS};
+pub use car_machine::vocab_gen::domain_public::DETECTION_RULES;
+pub const RECOVERY_RULES: &[&str] = THIS.recovery_rules;
+pub const WORDS: &[&str] = THIS.words;
 
 use crate::py::{field, text};
 
@@ -54,6 +57,13 @@ fn item(value: &Value, index: usize) -> Option<&Value> {
 /// `usage_reason(limits, results)`: the reason a record waits on a usage read that said neither available nor not.
 pub fn usage_reason(limits: &Value, results: &Value) -> String {
     let reason = field(limits, "reason").ok().and_then(text);
+    if let Some(failures) = THIS.probe_failures {
+        return failures
+            .iter()
+            .find(|(name, _)| Some(*name) == reason)
+            .map_or("usage_unknown", |(_, word)| word)
+            .to_owned();
+    }
     if reason == Some("usage_snapshot_unknown") {
         return "usage_probe_broken_answer".into();
     }
@@ -86,6 +96,28 @@ pub fn usage_reason(limits: &Value, results: &Value) -> String {
         .to_owned()
 }
 
+/// For a relay product's EngineMaker::recovery_facts. An outcome is evidence only
+/// for the running generation and while a record waits on that refusal.
+pub fn relay_facts(
+    reasons: &BTreeSet<String>,
+    outcome: Option<&str>,
+    same_generation: Option<bool>,
+) -> BTreeMap<&'static str, Option<bool>> {
+    let waiting = THIS
+        .relay_waits
+        .iter()
+        .any(|reason| reasons.contains(*reason));
+    let refusal = match (waiting, same_generation, outcome) {
+        (false, _, _) | (_, Some(false), _) => Some(false),
+        (true, Some(true), Some(word)) => Some(THIS.relay_refusals.contains(&word)),
+        _ => None,
+    };
+    let usage = USAGE_BROKEN_REASONS
+        .iter()
+        .any(|reason| reasons.contains(*reason));
+    BTreeMap::from([("relay_refuses", refusal), ("usage_protocol", Some(usage))])
+}
+
 /// What one look read, for the recovery rules.
 pub struct Look<'a> {
     pub matched: bool,
@@ -113,6 +145,9 @@ pub fn recovery_facts_with_history(
     look: &Look,
     stalled: bool,
 ) -> BTreeMap<&'static str, Option<bool>> {
+    if THIS.probe_failures.is_some() {
+        return relay_facts(look.reasons, None, None);
+    }
     let mut facts = BTreeMap::new();
     let (Some(server), Some(holders), true) = (look.server, look.database_holders, look.matched)
     else {

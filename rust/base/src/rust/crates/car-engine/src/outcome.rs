@@ -507,7 +507,12 @@ impl Engine {
             }
             extra.extend(later);
         }
-        let wait = if truthy(&probe_reset) {
+        let wait = if matches!(available, Value::Null)
+            && let Some(delay) = self.backend.pending_poll(limits)
+        {
+            self.clear_usage_cache();
+            delay.min(poll)
+        } else if truthy(&probe_reset) {
             60.0_f64.max(py::num(&probe_reset)? + self.options.reset_grace_seconds - now)
         } else {
             poll

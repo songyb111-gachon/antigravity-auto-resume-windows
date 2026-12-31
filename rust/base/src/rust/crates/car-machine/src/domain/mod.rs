@@ -8,6 +8,8 @@
 pub mod errors;
 pub mod ids;
 pub mod newtypes;
+#[path = "../../../car-brand/src/profiles.rs"]
+pub mod profiles;
 pub mod public;
 pub mod record;
 pub mod skips;

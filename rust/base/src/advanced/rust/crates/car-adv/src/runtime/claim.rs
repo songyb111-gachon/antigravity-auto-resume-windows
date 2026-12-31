@@ -75,6 +75,9 @@ impl Runtime {
         carried: &[Point],
     ) -> Claim {
         if own_record(record) && object(record).is_some_and(|map| map.contains_key("phase")) {
+            if !self.parts.owns_flights() {
+                return Ok(Some(Alternative::Hold));
+            }
             let answered = match connection {
                 Some(connection) => self.ledger().record(connection, record, now).ok(),
                 None => None,

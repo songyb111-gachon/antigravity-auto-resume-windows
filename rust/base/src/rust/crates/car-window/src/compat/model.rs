@@ -166,7 +166,7 @@ impl Report {
                 w.s("diag.compat_acting_differs")
             ))
         }
-        if server == Some("FAIL") {
+        if !car_brand::names::lacks("engine") && server == Some("FAIL") {
             r.notices.push(w.s("compat.server.notice"))
         }
         if let Some(
@@ -178,6 +178,9 @@ impl Report {
         }
         let mut seen = vec![overall];
         for key in ORDER {
+            if key == "engine_present" && car_brand::names::lacks("engine") {
+                continue;
+            }
             let Some(part) = object(map("capabilities"), key) else {
                 continue;
             };
@@ -213,7 +216,10 @@ impl Report {
                 text(local, "state") == Some("counted"),
                 "compat.local.meaning",
             ),
-            (app, "compat.route.meaning"),
+            (
+                app && !car_brand::names::lacks("engine"),
+                "compat.route.meaning",
+            ),
         ] {
             if show {
                 lines.push(w.s(key))

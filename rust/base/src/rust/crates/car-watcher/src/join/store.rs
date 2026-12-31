@@ -342,6 +342,11 @@ impl car_engine::Store for EngineStore {
             folder: options.folder.clone(),
             pools: options.pools.clone(),
         };
+        if let Some(identity) = detection.get("step_identity_at") {
+            let mut row = detection.clone();
+            row.shift_remove("step_identity_at");
+            return py(self.0.register_step(&row, now, &options, identity));
+        }
         py(self.0.register(detection, now, &options))
     }
     fn enrol_conversation(&self, thread_id: &str, tier: &str, now: f64) -> Py<bool> {

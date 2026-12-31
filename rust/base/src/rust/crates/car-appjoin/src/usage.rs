@@ -40,7 +40,13 @@ pub struct Stopped {
 impl Stopped {
     /// A stop of another pool says nothing about this one.
     fn of(stop: &Stop, limit: bool, pool: &PoolId, seen_at: Time) -> Self {
-        let elsewhere = limit && stop.pool.holds(|blocked| blocked != pool);
+        let matches = |blocked: &PoolId| blocked == pool;
+        let elsewhere = limit
+            && (!stop.pool.holds(matches)
+                || stop
+                    .saved_pool
+                    .as_ref()
+                    .is_some_and(|saved| !saved.holds(matches)));
         let other = Answer::Unknown(Reason::new("another_pool"));
         Self {
             limit: limit && !elsewhere,
@@ -136,28 +142,34 @@ fn read(quota: &QuotaSpec, stopped: &Stopped, live: &Live, now: Time) -> Answer<
 /// No reading, and the app wrote when the limit ends: it has passed, for a limit, where no conversation was left out that
 /// could hold a newer one.
 fn written(stopped: &Stopped, usage: &Usage, now: Time) -> Answer<bool> {
-    let passed = |reset: Answer<Reset>| {
-        reset.and_then(|reset| {
-            Answer::of(
-                moment(&reset).map(|at| at <= now.seconds()),
-                "reset_has_no_time",
-            )
-        })
-    };
+    let ambiguous = Answer::Unknown(Reason::new("reset_not_unique"));
     if !stopped.limit {
         return Answer::Unknown(Reason::NOT_LOOKED_AT);
     }
     if let Coverage::Partial(why) = usage.last_stop.coverage {
         return Answer::Unknown(why);
     }
-    // At least the stop we wait for is one. None at all contradicts it, and answers nothing.
-    Answer::every(
-        usage
-            .last_stop
-            .items
-            .iter()
-            .map(|LastStop { reset, .. }| passed(*reset)),
-    )
+    let mut newest = None;
+    for LastStop { stopped_at, reset } in &usage.last_stop.items {
+        let (Answer::Known(at), Answer::Known(Reset::At(reset))) = (*stopped_at, *reset) else {
+            return ambiguous;
+        };
+        newest = match newest {
+            Some((last, _)) if last > at => newest,
+            Some((last, value)) if last == at && value != Some(reset) => Some((at, None)),
+            _ => Some((at, Some(reset))),
+        };
+    }
+    let Some((last, Some(reset))) = newest else {
+        return ambiguous;
+    };
+    if stopped.at.holds(|at| *at > last)
+        || (!stopped.at.holds(|at| *at < last)
+            && stopped.reset.holds(|own| *own != Reset::At(reset)))
+    {
+        return ambiguous;
+    }
+    Answer::Known(reset <= now)
 }
 
 fn used_up(live: &Live, now: Time) -> Option<f64> {
@@ -172,8 +184,8 @@ fn used_up(live: &Live, now: Time) -> Option<f64> {
         .reduce(f64::max)
 }
 
-/// The windows whose use and reset are both known, as the engine compares them.
-fn windows(live: &Live) -> Vec<Value> {
+/// Display only. An unknown duration or reset does not erase the percentage.
+fn windows(live: &Live, pool: &PoolId, labels: &[crate::WindowLabel]) -> Vec<Value> {
     let used = |window: &Window| match (window.used_percent, window.remaining) {
         (Answer::Known(used), _) => Some(used),
         // Never rounded up to a window that is used up.
@@ -182,12 +194,34 @@ fn windows(live: &Live) -> Vec<Value> {
         _ => None,
     };
     let known = |window: &Window| {
-        let Answer::Known(reset) = &window.reset else {
+        let Answer::Known(id) = &window.id else {
             return None;
         };
+        let mut names = labels
+            .iter()
+            .filter(|name| name.pool == pool.as_str() && name.id == id.as_str());
+        let name = names.next()?;
+        if names.next().is_some() {
+            return None;
+        }
+        let minutes = match window.length {
+            Answer::Known(span)
+                if span.subsec_nanos() == 0 && span.as_secs().is_multiple_of(60) =>
+            {
+                i64::try_from(span.as_secs() / 60).ok()
+            }
+            _ => None,
+        };
+        let reset = match window.reset {
+            Answer::Known(Reset::At(at)) => Some(at.seconds().ceil() as i64),
+            _ => None,
+        };
         Some(Value::Object(row(vec![
+            ("bucket", Value::from(name.bucket)),
+            ("window", Value::from(name.slot)),
+            ("window_minutes", or_null(minutes)),
             ("used_percent", Value::Float(used(window)?)),
-            ("reset_at", Value::Float(moment(reset)?)),
+            ("reset_at", or_null(reset)),
         ])))
     };
     live.windows.iter().filter_map(known).collect()
@@ -211,25 +245,62 @@ impl Join {
             owner: seen.account.clone(),
             pool: pool.clone(),
         };
-        let usage: Usage = self.ask(|app| {
+        let mut usage: Usage = self.ask(|app| {
             let meter = app.meter.ok_or(UNREAD)?;
-            meter.usage(&self.scope, &key).map_err(|_| UNREAD)
+            let usage = meter.usage(&self.scope, &key).map_err(|_| UNREAD)?;
+            let same = match (&usage.quota.owner, &key.owner) {
+                (Answer::Known(got), Answer::Known(asked)) => got == asked,
+                (Answer::Unknown(_), Answer::Unknown(_)) => {
+                    self.rules.allow_anonymous || meter.single_account(&self.scope)
+                }
+                _ => false,
+            };
+            same.then_some(usage).ok_or(UNREAD)
         })?;
-        let one = (&usage.quota.owner, &key.owner);
-        let other = matches!(one, (Answer::Known(got), Answer::Known(asked)) if got != asked);
-        if usage.quota.pool != pool || other {
+        if usage.quota.pool != pool {
             return Err(UNREAD);
         }
         let stopped = Stopped::of(stop, self.is_limit(stop), &pool, seen.observed_at);
-        let verdict = decide(quota, &stopped, &usage, self.now()?);
-        self.reading
-            .replace(Some((thread.to_owned(), pool.as_str().to_owned())));
+        let now = self.now()?;
+        if let Some(max) = self.rules.sample_age
+            && let Answer::Known(live) = &usage.live
+        {
+            let detected = stop.detected_at.unwrap_or(seen.observed_at);
+            if live.some_left().holds(|yes| *yes)
+                && (live.read_at < detected
+                    || now.seconds() - live.read_at.seconds() > max.as_secs_f64())
+            {
+                usage.live = Answer::Unknown(Reason::STALE);
+            } else if self.rules.lifted_limit
+                && quota.paid == PaidRule::WrittenReset
+                && !self.is_limit(stop)
+                && matches!(usage.last_stop.coverage, Coverage::Whole)
+                && read(quota, &stopped, live, now).holds(|yes| *yes)
+                && stop.stopped_at.holds(|at| {
+                    usage
+                        .last_stop
+                        .items
+                        .iter()
+                        .all(|last| last.stopped_at.holds(|earlier| earlier < at))
+                })
+            {
+                usage.last_stop.items.clear();
+            }
+        }
+        let verdict = decide(quota, &stopped, &usage, now);
+        let pending = self.rules.refresh_delay.is_some()
+            && matches!(usage.live, Answer::Unknown(why) if why.as_str() == "refresh_pending");
+        if !pending {
+            self.reading
+                .replace(Some((thread.to_owned(), pool.as_str().to_owned())));
+        }
         let (available, reason) = match verdict.available {
             Answer::Known(yes) => (Value::Bool(yes), Value::Null),
+            Answer::Unknown(_) if pending => (Value::Null, Value::from("refresh_pending")),
             Answer::Unknown(why) => (Value::Null, Value::from(why.as_str())),
         };
         let windows = match &usage.live {
-            Answer::Known(live) => windows(live),
+            Answer::Known(live) => windows(live, &pool, self.rules.windows),
             Answer::Unknown(_) => Vec::new(),
         };
         Ok(Value::Object(row(vec![
@@ -257,7 +328,12 @@ impl Join {
                 stop.anchor.event.as_str(),
             ];
             let place = u64::try_from(stop.anchor.index.get()).unwrap_or(u64::MAX);
-            UsageImage::File((of.join("/"), place, 0))
+            let attempt = if stop.step {
+                stop.identity_at.to_bits()
+            } else {
+                0
+            };
+            UsageImage::File((of.join("/"), place, attempt))
         })
     }
 }

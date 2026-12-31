@@ -108,10 +108,7 @@ impl<'a> Server<'a> {
                     .map(|key| key.as_str().unwrap_or_default().to_owned())
                     .collect();
                 if !dashboard.is_empty() {
-                    return refuse(format!(
-                        "not changeable from Codex: {}",
-                        dashboard.join(", ")
-                    ));
+                    return refuse(format!("{}{}", words::restricted(), dashboard.join(", ")));
                 }
                 let schema = settings_schema();
                 let Some(Value::Object(offered)) = field(&schema, "properties") else {
@@ -123,7 +120,7 @@ impl<'a> Server<'a> {
                     .map(|key| (*key).clone())
                     .collect();
                 if !refused.is_empty() {
-                    let mut said = b"not changeable from Codex: ".to_vec();
+                    let mut said = words::restricted().into_bytes();
                     for (index, key) in refused.iter().enumerate() {
                         if index > 0 {
                             said.extend_from_slice(b", ");
@@ -163,7 +160,7 @@ impl<'a> Server<'a> {
                         .keys()
                         .any(|key| !key.as_str().is_some_and(|each| allowed.contains(&each)))
                     {
-                        return refuse("only language and style can be previewed from Codex");
+                        return refuse(words::preview_only());
                     }
                 }
                 let preview = control.preview_continuation(
@@ -346,13 +343,22 @@ impl<'a> Server<'a> {
                     let ends = control.launch_ends_with_job();
                     if let Value::Object(map) = &mut done {
                         map.insert(
-                            Str::from("ends_with_codex"),
+                            Str::from(if words::plugin() {
+                                "ends_with_codex"
+                            } else {
+                                "ends_with_job"
+                            }),
                             ends.map_or(Value::Null, Value::Bool),
                         );
                     }
                     if ends != Some(false) && state.as_deref() != Some("exited") {
                         said.push(' ');
-                        said.push_str(ends_with_codex(ends));
+                        let warning = if ends == Some(true) {
+                            words::ends()
+                        } else {
+                            words::may_end()
+                        };
+                        said.push_str(&warning);
                     }
                 }
                 Ok(reply(said, &done, None))

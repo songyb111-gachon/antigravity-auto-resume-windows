@@ -62,7 +62,9 @@ impl Engine {
             let key = ids::interruption_id(
                 get(&found, "thread_id"),
                 get(&found, "turn_id"),
-                get(&found, "completed_at"),
+                found
+                    .get("step_identity_at")
+                    .unwrap_or_else(|| get(&found, "completed_at")),
                 get(&found, "ordinal"),
                 &Value::from(home),
             )
@@ -484,19 +486,7 @@ impl Engine {
                 ("uncertain", Value::Bool(false)),
             ])
         };
-        // store.register accepts only these exact detection fields.
-        let detection = row(vec![
-            ("thread_id", get(record, "thread_id").clone()),
-            ("turn_id", get(record, "turn_id").clone()),
-            ("completed_at", get(record, "completed_at").clone()),
-            ("started_at", get(record, "started_at").clone()),
-            ("ordinal", get(record, "ordinal").clone()),
-            ("interruption_id", get(record, "interruption_id").clone()),
-            ("reset_at", get(&hint, "reset_at").clone()),
-            ("limit_type", get(&hint, "limit_type").clone()),
-            ("uncertain", Value::Bool(truthy(get(&hint, "uncertain")))),
-            ("category", Value::from(category.as_str())),
-        ]);
+        let detection = crate::seam::detection(record, &hint, &category);
         let reset = get(&detection, "reset_at").clone();
         // Defer just this turn. A local read failure must not poison corroboration either.
         let Ok((owner, _)) = self.lineage(&thread, &turn) else {

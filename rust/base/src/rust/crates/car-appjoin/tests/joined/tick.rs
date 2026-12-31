@@ -83,3 +83,40 @@ fn only_a_conversation_whose_kind_is_known_and_watched_is_taken_up() {
         );
     }
 }
+
+#[test]
+fn a_large_scan_keeps_every_reset_until_collection() {
+    use car_appjoin::{AppSource, Source};
+    use car_machine::json::Value;
+    let world = World::new(&ONE);
+    for n in 1..=4097 {
+        world.stopped(n, "plan");
+    }
+    let source = AppSource(crate::rig::join(&world));
+    for _ in 0..2 {
+        let rows = source
+            .latest_failures(STOP - 1.0, &[], false, false)
+            .unwrap();
+        assert_eq!(rows.len(), 4097);
+        for row in rows {
+            let thread = text(&row, "thread_id");
+            let turn = text(&row, "turn_id");
+            let hint = source.reset_hint(&thread, &turn).unwrap();
+            assert_eq!(hint.get("reset_at"), Some(&Value::Float(RESET)));
+        }
+    }
+    let mut rig = Rig::new(&world);
+    rig.engine.collect().unwrap();
+    assert_eq!(rig.records().len(), 4097);
+}
+
+#[test]
+fn an_ordinary_collection_still_dispatches() {
+    let world = World::new(&ONE);
+    world.stopped(1, "plan");
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    world.clock.set(RESET);
+    rig.run(RESET + 300.0, 30.0);
+    assert_eq!(world.sent(), 1);
+}

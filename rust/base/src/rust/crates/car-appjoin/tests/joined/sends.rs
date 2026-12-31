@@ -15,6 +15,10 @@ struct Open {
 }
 
 impl LaunchGuard for Open {
+    fn claim_clock(&self) -> Option<(f64, f64)> {
+        Some((STOP, 0.0))
+    }
+
     fn prepared(&self) -> bool {
         self.prepared
     }
@@ -68,7 +72,9 @@ fn a_send_over_any_fault_does_not_leave_or_is_uncertain() {
             both.world.faults.borrow_mut().insert(call, kind);
             let what = format!("{kind:?} of {call:?}");
             match call {
-                Check | Probe | Prepare | Usage | Pending => untouched(&both, &open(), &what),
+                Check | Probe | Prepare | Usage | Pending | List => {
+                    untouched(&both, &open(), &what)
+                }
                 Receipt => {
                     assert_eq!(send(&both, &open()), ("unknown".to_owned(), 1), "{what}");
                 }
@@ -82,6 +88,7 @@ fn a_send_over_any_fault_does_not_leave_or_is_uncertain() {
 #[test]
 fn a_send_without_a_fact_it_needs_does_not_leave() {
     for fact in [
+        "kind",
         "reader",
         "sender",
         "meter",
@@ -153,6 +160,10 @@ fn only_words_of_this_very_stop_leave() {
 struct Twice;
 
 impl LaunchGuard for Twice {
+    fn claim_clock(&self) -> Option<(f64, f64)> {
+        Some((STOP, 0.0))
+    }
+
     fn enter(&self, body: &mut dyn FnMut(bool) -> Value) -> Py<Value> {
         body(true);
         body(true);
@@ -170,4 +181,25 @@ fn one_send_is_one_act_whatever_the_guard_does() {
         panic!("a send answers with a row");
     };
     assert_eq!(answer.get("outcome"), Some(&Value::from("accepted")));
+}
+
+#[test]
+fn an_unconditional_receiver_cannot_close_the_last_race() {
+    let both = Both::new(Stage::Stopped);
+    both.world.blank.borrow_mut().insert("conditional");
+    untouched(&both, &open(), "no comparison at the receiver");
+}
+
+#[test]
+fn preparation_gets_the_saved_reservation_time() {
+    let both = Both::new(Stage::Stopped);
+    assert_eq!(send(&both, &open()).1, 1);
+    assert_eq!(both.world.reserved.get(), Some(STOP));
+}
+
+#[test]
+fn no_pending_part_is_unknown_at_the_last_look() {
+    let both = Both::new(Stage::Stopped);
+    both.world.blank.borrow_mut().insert("pending_part");
+    untouched(&both, &open(), "queue disappeared after the scan");
 }

@@ -315,6 +315,12 @@ pub type Projections<'a> = Box<dyn Iterator<Item = Py<Map>> + 'a>;
 
 /// The engine's reader of Codex: `LocalSource`'s methods the engine calls, beyond the watch's.
 pub trait Source: car_scheduler::Source {
+    /// True for joins where a request can still arrive after a whole, current,
+    /// empty history and queue. Wrappers must forward this answer.
+    fn delivery_may_be_in_transit(&self) -> bool {
+        false
+    }
+
     /// Only a reader able to keep the whole decision on one witnessed
     /// history can authorize launch while either file is unavailable.
     /// `queued` is set where the conversation's queue held anything.
@@ -451,6 +457,12 @@ pub trait Source: car_scheduler::Source {
 /// conversation switched off that commits a moment before cannot be launched past. A backend that reads the permission
 /// and launches after `enter` returns sends under a doubt the reference holds.
 pub trait LaunchGuard {
+    /// Saved claim time and current monotonic seconds for routes with a bounded look.
+    /// Only the app join asks. Without a witnessed reservation it cannot launch.
+    fn claim_clock(&self) -> Option<(f64, f64)> {
+        None
+    }
+
     /// Recheck external state after slow transport preparation, before taking the write lock.
     fn prepared(&self) -> bool {
         true
@@ -499,6 +511,10 @@ pub trait Backend {
     fn usage_about(&self, _thread_id: &str) {}
     /// `usage()`: `{"available", "reset_at", "limit_type", "reason"}`.
     fn usage(&self) -> Py<Value>;
+    /// A refresh is running. The product chooses when the next look is useful.
+    fn pending_poll(&self, _limits: &Value) -> Option<f64> {
+        None
+    }
     /// A known routing refusal should not spend a daily claim. Recheck at launch.
     fn queue_ready(&self) -> bool {
         true
@@ -560,6 +576,9 @@ impl<T: Backend + ?Sized> Backend for std::sync::Arc<T> {
     }
     fn loaded(&self, thread_id: &str, app_identity: &Value) -> Py<Value> {
         (**self).loaded(thread_id, app_identity)
+    }
+    fn pending_poll(&self, limits: &Value) -> Option<f64> {
+        (**self).pending_poll(limits)
     }
     fn usage_image(&self) -> Option<UsageImage> {
         (**self).usage_image()
@@ -625,4 +644,26 @@ pub trait OnceWords {
     fn restore(&self, interruption_id: &str, words: &Value) -> Py<()>;
     /// `prune(keep)`: every entry `keep` refuses is deleted; an error of `keep` ends the prune with it.
     fn prune(&self, keep: &mut dyn FnMut(&str) -> Py<bool>) -> Py<()>;
+}
+
+pub(crate) fn detection(record: &Row, hint: &Row, category: &str) -> Row {
+    use crate::py::{get, row};
+    use car_machine::pyval::truthy;
+    // store.register accepts only these exact detection fields.
+    let mut detection = row(vec![
+        ("thread_id", get(record, "thread_id").clone()),
+        ("turn_id", get(record, "turn_id").clone()),
+        ("completed_at", get(record, "completed_at").clone()),
+        ("started_at", get(record, "started_at").clone()),
+        ("ordinal", get(record, "ordinal").clone()),
+        ("interruption_id", get(record, "interruption_id").clone()),
+        ("reset_at", get(hint, "reset_at").clone()),
+        ("limit_type", get(hint, "limit_type").clone()),
+        ("uncertain", Value::Bool(truthy(get(hint, "uncertain")))),
+        ("category", Value::from(category)),
+    ]);
+    if let Some(at) = record.get("step_identity_at") {
+        detection.insert("step_identity_at".into(), at.clone());
+    }
+    detection
 }

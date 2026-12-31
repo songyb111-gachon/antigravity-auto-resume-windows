@@ -259,6 +259,8 @@ pub fn settings_backup(part: &str) -> bool {
     }
 }
 
+mod extra;
+
 fn temporary_or_aside(name: &str, prefix: &str, suffix: &str) -> bool {
     let part = name
         .strip_prefix(prefix)
@@ -577,11 +579,7 @@ impl Paths {
                     (crate::names::WORDS_CACHE_PREFIX, ".tmp"),
                 ]
                 .iter()
-                .any(|(prefix, suffix)| {
-                    name.strip_prefix(prefix)
-                        .and_then(|s| s.strip_suffix(suffix))
-                        .is_some_and(pid)
-                });
+                .any(|(prefix, suffix)| extra::with_pid(&name, prefix, suffix));
                 (matches!(
                     name.as_str(),
                     crate::names::COMPAT_ADV
@@ -594,7 +592,8 @@ impl Paths {
                 ) || (name == "compatibility.json.unavailable"
                     && std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() == 0))
                     || backup(&name)
-                    || pid_file)
+                    || pid_file
+                    || extra::owned(&name))
                     && self.plain(path)
             })
             .collect();

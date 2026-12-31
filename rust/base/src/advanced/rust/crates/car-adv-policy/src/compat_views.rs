@@ -48,7 +48,10 @@ impl CompatViews {
         let settings = self.settings()?;
         // `settings.get("codex_exe") or ...`: a non-empty text wins over CODEX_EXE, a lone surrogate in it too (the
         // path then names no file, as the reference's does).
-        let named = match settings.get("codex_exe") {
+        let executable = car_policy::settings::products::THIS
+            .executable
+            .ok_or(Unavailable)?;
+        let named = match settings.get(executable) {
             Some(Value::Str(text)) if !text.is_empty() => Some(
                 text.as_str()
                     .map(str::to_owned)

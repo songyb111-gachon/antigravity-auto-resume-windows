@@ -28,7 +28,7 @@ tray_class	"ClaudeAutoResumeTray-%d-%d"	D:/port-prep/snap-claude-1226/src/claude
 tip_class	"ClaudeAutoResumeTip-%d-%d"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/ui/tray/tipcard.py:373
 marker	"[claude-auto-resume:"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/domain/ids.py:194
 client_namespace	"urn:claude-auto-resume:continuation-client-id"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/domain/ids.py:256
-port	"47615"	D:/port-prep/snap-claude-1226/advanced/src/claude_auto_resume_advanced/engine/remote.py:41
+port	"47645"	D:/port-prep/w/core-setup/src/rust/crates/car-brand/tests/data/claude.tsv:31
 dpapi	"claude-auto-resume/account_auto_switch/1"	D:/port-prep/snap-claude-1226/advanced/src/claude_auto_resume_advanced/win/dpapi.py:14
 repo	"claude-auto-resume-windows"	D:/port-prep/snap-claude-1226/scripts/release.json:67
 latest	"https://github.com/songyb111-gachon/claude-auto-resume-windows/releases/latest"	D:/port-prep/snap-claude-1226/scripts/release.json:69
@@ -113,3 +113,4 @@ split_chains_file	"split-chains.json"	D:/port-prep/snap-claude-1226/src/claude_a
 failure_seen_file	"failure-seen.json"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/config.py:98
 once_words_file	"once-words.json"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/config.py:111
 compat_cache_file	"compat-cache.json"	D:/port-prep/snap-claude-1226/src/claude_auto_resume/config.py:96
+observed_port	"47615"	D:/port-prep/snap-claude-1226/advanced/src/claude_auto_resume_advanced/engine/remote.py:41

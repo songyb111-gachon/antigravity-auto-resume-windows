@@ -143,7 +143,7 @@ fn questions() -> Vec<(&'static str, Ask, Stage, &'static [Call])> {
             "marker_rows",
             |b| rows(b.source.marker_rows(&b.thread, MARKER)),
             Stage::Continued,
-            &[History],
+            &[History, Pending],
         ),
         (
             "queued_rows",
@@ -427,4 +427,34 @@ fn our_message_is_never_missed_in_a_history_with_a_hole() {
     both.world.partial.borrow_mut().insert(Call::History);
     both.world.blank.borrow_mut().insert("copies");
     assert!(both.source.marker_rows(&both.thread, MARKER).is_err());
+}
+
+#[test]
+fn a_plugin_copy_without_a_queue_is_still_not_ours() {
+    let both = Both::new(Stage::Continued);
+    both.world.copied_by_plugin.set(true);
+    assert!(both.source.marker_rows(&both.thread, MARKER).is_err());
+    let seen = both.source.marker_presence(&both.thread, MARKER).unwrap();
+    assert_eq!(seen.get("history"), Some(&Value::from(1)));
+}
+
+#[test]
+fn a_reusable_file_with_a_matching_name_still_needs_proof() {
+    let both = Both::new(Stage::Waiting);
+    both.world.blank.borrow_mut().insert("ask_delete");
+    let _ = both.backend.delete_queue(&both.thread, &both.waits);
+    assert_eq!(both.world.undone.get(), 0);
+    assert_eq!(both.world.with(&both.thread, |talk| talk.waits.len()), 1);
+}
+
+#[test]
+fn a_proven_single_use_file_can_be_withdrawn() {
+    let both = Both::new(Stage::Waiting);
+    both.world.blank.borrow_mut().insert("ask_delete");
+    both.world.dedicated.set(true);
+    assert_eq!(
+        both.backend.delete_queue(&both.thread, &both.waits),
+        Ok(Value::Bool(true))
+    );
+    assert_eq!(both.world.undone.get(), 1);
 }

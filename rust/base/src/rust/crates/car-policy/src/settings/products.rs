@@ -15,7 +15,7 @@ type Notice = (&'static str, &'static [&'static str], &'static str);
 
 pub struct Product {
     pub(super) notices: &'static [Notice],
-    homes: Use,
+    pub homes: Use,
     agents: Use,
     pub start: &'static str,
     pub hidden: &'static [&'static str],
@@ -67,7 +67,12 @@ pub const CLAUDE: Product = Product {
 };
 
 /// The product this build is for, by the `id` of its table of names. An id nobody knows does not compile.
-pub const THIS: Product = by_id(include!("../../../car-brand/src/product.in").id);
+pub const THIS: Product = by_id(names::THIS.id);
+
+#[allow(dead_code, clippy::duplicate_mod)]
+#[path = "../../../car-brand/src/names.rs"]
+mod names;
+use names::lacks;
 
 const fn by_id(id: &str) -> Product {
     match id.as_bytes() {
@@ -102,10 +107,18 @@ impl Product {
         }
     }
 
+    /// Prefer the product spelling if a file holds both it and the old hidden switch.
+    pub(super) fn stored<'a>(&self, raw: &'a Map, field: &Field) -> Option<&'a Value> {
+        raw.get(self.name(field)).or_else(|| raw.get(field.name))
+    }
+
     /// The three older products retained Codex names in their files.
     /// Do not activate an unrelated switch just because it was stored.
     pub fn usage(&self, field: &Field) -> Use {
         let name = field.name;
+        if self.start == THIS.start && self.start == CODEX.start && hidden_setting(name) {
+            return Use::Historical;
+        }
         if [homes::FIELD, homefind::SWITCH, homefind::DISMISSED].contains(&name) {
             return self.homes;
         }
@@ -383,3 +396,11 @@ const NOTICES: &[Notice] = &[
         "power.title",
     ),
 ];
+
+pub fn hidden_setting(name: &str) -> bool {
+    match name {
+        homes::FIELD | homefind::SWITCH | homefind::DISMISSED => lacks("homes"),
+        "codex_exe" | AGENT_THREADS | "start_with_codex" => lacks("engine"),
+        _ => false,
+    }
+}

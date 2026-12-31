@@ -97,3 +97,84 @@ fn a_reading_of_one_conversation_is_never_taken_for_another() {
     );
     assert_ne!(first, read(&late));
 }
+
+#[test]
+fn a_restart_cannot_borrow_another_pools_reset() {
+    let (world, early, _, mut rig) = two(false);
+    rig.tick();
+    world.blank.borrow_mut().insert("first_scan_item");
+    world.with(&early, |talk| talk.pool = "two");
+    // The second conversation also has an elapsed reset in this pool.
+    world.with(&uuid(1, 2), |talk| talk.turns[0].reset = Some(RESET));
+    let mut rig = rig.restarted();
+    world.clock.set(RESET);
+    rig.run(RESET + 600.0, 60.0);
+    assert!(!who(&world).contains(&early));
+}
+
+#[test]
+fn a_saved_matching_pool_can_use_its_written_reset_without_a_reading() {
+    use car_machine::json::Value;
+    use car_scheduler::Source as _;
+    let (world, early, _, mut rig) = two(false);
+    rig.tick();
+    let mut row = rig
+        .records()
+        .into_iter()
+        .find(|row| crate::rig::text(row, "thread_id") == early)
+        .unwrap();
+    // The default test store has no pool columns. Supply the product's saved row.
+    row.insert("blocked_pool".into(), Value::from("one"));
+    row.insert("conversation_pool".into(), Value::from("one"));
+    world.clock.set(RESET + 1.0);
+    let joined = join(&world);
+    let source = AppSource(joined.clone());
+    let backend = AppBackend(joined);
+    source.recorded_turns(&mut [&row].into_iter());
+    backend.usage_about(&early);
+    let available = || {
+        let Value::Object(ref answer) = backend.usage().unwrap() else {
+            panic!()
+        };
+        answer.get("available").cloned()
+    };
+    assert_eq!(available(), Some(Value::Bool(true)));
+    world.with(&early, |talk| talk.pool = "two");
+    world.with(&uuid(1, 2), |talk| talk.turns[0].reset = Some(RESET));
+    assert_ne!(available(), Some(Value::Bool(true)));
+}
+
+#[test]
+fn an_unidentified_reading_cannot_authorize_account_a() {
+    let world = World::new(&ONE);
+    world.stopped(1, "plan");
+    world
+        .blank
+        .borrow_mut()
+        .extend(["anonymous", "meter_owner"]);
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    world.clock.set(RESET);
+    rig.run(RESET + 300.0, 30.0);
+    assert!(world.count(Call::Usage) > 0);
+    assert_eq!(world.sent(), 0);
+    world.blank.borrow_mut().remove("meter_owner");
+    rig.run(RESET + HOUR, 120.0);
+    assert_eq!(world.sent(), 1);
+}
+
+#[test]
+fn only_a_single_account_can_leave_both_owners_unknown() {
+    for single in [true, false] {
+        let world = World::new(&ONE);
+        world.stopped(1, "plan");
+        if !single {
+            world.blank.borrow_mut().insert("single_account");
+        }
+        let mut rig = Rig::new(&world);
+        rig.tick();
+        world.clock.set(RESET);
+        rig.run(RESET + 300.0, 30.0);
+        assert_eq!(world.sent(), usize::from(single));
+    }
+}

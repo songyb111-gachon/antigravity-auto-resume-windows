@@ -124,6 +124,7 @@ impl SharedPlug {
 pub enum Refused {
     BadRequest,
     AlreadyStarted,
+    WrongProduct,
 }
 
 /// One watcher process's core.
@@ -189,6 +190,9 @@ impl Watcher {
         maker: Option<Box<dyn FnOnce() -> Box<dyn EngineMaker> + Send>>,
         parts: Arc<dyn AppParts>,
     ) -> Result<Watcher, Refused> {
+        if !crate::parts::accepts(&*parts) {
+            return Err(Refused::WrongProduct);
+        }
         let Value::Object(map) = request else {
             return Err(Refused::BadRequest);
         };

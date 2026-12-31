@@ -59,7 +59,9 @@ use FieldDefault as D;
 
 /// `FIELDS[name]`.
 pub fn field_named(name: &str) -> Option<&'static Field> {
-    products::THIS.fields().find(|field| field.name == name)
+    products::THIS
+        .fields()
+        .find(|field| field.name == name || products::THIS.name(field) == name)
 }
 
 /// `OWN[name]`: the drop-downs that also take a value of the person's own.

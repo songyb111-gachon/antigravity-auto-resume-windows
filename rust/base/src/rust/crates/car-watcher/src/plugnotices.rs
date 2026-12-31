@@ -76,6 +76,19 @@ fn remember<T>(items: &mut Vec<T>, item: T) {
     items.push(item);
 }
 
+fn near_limit(item: &Value) -> Map {
+    let mut fields = detail([
+        ("minutes", field(item, "window_minutes")),
+        ("percent", field(item, "used_percent")),
+        ("reset_at", field(item, "reset_at")),
+        ("kind", field(item, "kind")),
+    ]);
+    if let Some(pool) = car_machine::domain::usage::pool(get(item, "bucket")) {
+        fields.insert("bucket".into(), Value::from(pool));
+    }
+    fields
+}
+
 fn receipt(key: &Str) -> Option<Value> {
     use car_machine::hash::{hex, sha256};
     Some(Value::from(hex(&sha256(key.as_str()?.as_bytes())[..8])))
@@ -179,12 +192,7 @@ impl PlugNotices {
                     continue;
                 }
                 let fields = match event {
-                    "near_limit" => detail([
-                        ("minutes", field(item, "window_minutes")),
-                        ("percent", field(item, "used_percent")),
-                        ("reset_at", field(item, "reset_at")),
-                        ("kind", field(item, "kind")),
-                    ]),
+                    "near_limit" => near_limit(item),
                     "update_offered" => detail([
                         ("version", field(item, "version")),
                         (

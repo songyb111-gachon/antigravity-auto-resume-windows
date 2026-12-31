@@ -11,6 +11,39 @@ impl Store {
     /// `register(record, now, ...)`: the record with its schedule and its chain, in one transaction. False,
     /// without raising, when this failure is known already (the same turn under another identity is journaled).
     pub fn register(&self, record: &Row, now: f64, options: &Register) -> Result<bool> {
+        self.register_inner(record, now, options, false)
+    }
+
+    /// Only for products that reuse a step number after an edit. Require the
+    /// exact key of this attempt, including its home, before allowing reuse.
+    pub fn register_step(
+        &self,
+        record: &Row,
+        now: f64,
+        options: &Register,
+        identity: &Value,
+    ) -> Result<bool> {
+        let expected = car_machine::domain::ids::interruption_id(
+            get(record, "thread_id"),
+            get(record, "turn_id"),
+            identity,
+            get(record, "ordinal"),
+            &options.home_key,
+        )
+        .map_err(|_| Error::store("Invalid step identity"))?;
+        if text(get(record, "interruption_id")) != Some(expected.as_str()) {
+            return Err(Error::store("Invalid step identity"));
+        }
+        self.register_inner(record, now, options, true)
+    }
+
+    fn register_inner(
+        &self,
+        record: &Row,
+        now: f64,
+        options: &Register,
+        step: bool,
+    ) -> Result<bool> {
         check_now(now)?;
         let row = Codex::detection(record, now, options)?;
         let key_value = get(&row, "interruption_id").clone();
@@ -35,7 +68,7 @@ impl Store {
             {
                 set_lit(&mut row, "marker", Codex::full_marker(&record_key));
             }
-            if self.known_otherwise(connection, now, &row, options)? {
+            if self.known_otherwise(connection, now, &row, options, step)? {
                 return Ok(false);
             }
             Self::registration_hold(connection, &mut row)?;

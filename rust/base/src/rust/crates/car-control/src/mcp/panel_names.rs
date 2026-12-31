@@ -8,7 +8,22 @@ const IN_THE_FILE: &str = "__CODEX_AUTO_RESUME";
 
 /// The script as this product's page carries it: the file itself where the names are the file's.
 pub(super) fn own(script: &str) -> Cow<'_, str> {
-    under(script, car_config::names::PANEL_GLOBAL)
+    let mut script = under(script, car_config::names::PANEL_GLOBAL);
+    for (key, name) in car_config::names::THIS.entries() {
+        if let Some(original) = key.strip_prefix("tool_")
+            && original != name
+        {
+            let quoted = format!("'{original}'");
+            if script.contains(&quoted) {
+                assert!(
+                    name.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"_-.".contains(&c))
+                );
+                script = Cow::Owned(script.replace(&quoted, &format!("'{name}'")));
+            }
+        }
+    }
+    script
 }
 
 fn under<'a>(script: &'a str, global: &str) -> Cow<'a, str> {

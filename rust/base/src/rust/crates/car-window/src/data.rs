@@ -279,6 +279,11 @@ impl Data {
         self.out.push((r, c))
     }
     pub(crate) fn ask(&mut self, mut r: Read) {
+        if (r == Read::Compatibility && car_brand::names::lacks("compatibility"))
+            || (r == Read::Homes && car_brand::names::lacks("homes"))
+        {
+            return;
+        }
         if r == Read::Status {
             if self.statuses > 0 && (self.start_hold || self.latest_status != Some(r)) {
                 self.status_serial += 1;
@@ -329,7 +334,8 @@ impl Data {
         .into();
         if self.visited.insert(self.page.clone()) {
             self.stats_wait |= self.page == "statistics";
-            self.compat_wait |= self.page == "diagnostics";
+            self.compat_wait |=
+                self.page == "diagnostics" && !car_brand::names::lacks("compatibility");
         }
         self.supplement();
         self.cards();

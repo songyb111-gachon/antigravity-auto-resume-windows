@@ -16,8 +16,24 @@ impl Line {
     }
 }
 
+/// A saved diagnosis can outlive the engine or the list of extra homes.
+pub fn shown_reason(cause: &str) -> bool {
+    match cause {
+        "held_elsewhere"
+        | "locks_unread"
+        | "stale_database"
+        | "app_server_unmatched"
+        | "app_server_unmatched:named_engine" => !car_brand::names::lacks("engine"),
+        "home_removed" => !car_brand::names::lacks("homes"),
+        _ => true,
+    }
+}
+
 pub fn line(locale: &str, cell: &Map, now: i64) -> Option<Line> {
     let cause = pyval::text(cell.get("cause")?)?;
+    if !shown_reason(cause) {
+        return None;
+    }
     let key = car_policy::classify::selfcheck::wait_key(cause)?;
     let integer = |name: &str| match cell.get(name)? {
         Value::Int(n) => n.as_i64(),

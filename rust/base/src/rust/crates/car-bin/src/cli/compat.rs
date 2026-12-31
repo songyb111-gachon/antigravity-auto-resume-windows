@@ -72,16 +72,18 @@ pub(super) fn cmd_compat(
             view_status(&app, &view)
         }
     ));
-    let engine = index(&view, "engine")?;
-    let version = index(&engine, "version")?;
-    io.say(&format!(
-        "engine version   : {}",
-        if pyval::truthy(&version) {
-            text_of(Some(&version))
-        } else {
-            "not found".to_owned()
-        }
-    ));
+    if !car_config::names::lacks("engine") {
+        let engine = index(&view, "engine")?;
+        let version = index(&engine, "version")?;
+        io.say(&format!(
+            "engine version   : {}",
+            if pyval::truthy(&version) {
+                text_of(Some(&version))
+            } else {
+                "not found".to_owned()
+            }
+        ));
+    }
     io.say(&format!("reported         : {}", reported_words(&view)));
     let data = view_field(&view, "data");
     if pyval::truthy(&data) {

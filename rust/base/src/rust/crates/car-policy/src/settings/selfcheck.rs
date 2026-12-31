@@ -51,7 +51,7 @@ pub fn self_check(value: &Value, started_at: &Value) -> Py<Value> {
     }
     let word = note
         .get("blocked")
-        .filter(|found| pyval::in_tuple(found, table::WORDS))
+        .filter(|found| pyval::in_tuple(found, car_machine::domain::profiles::THIS.words))
         .cloned()
         .unwrap_or(Value::Null);
     let unknown = match note.get("unknown_error") {

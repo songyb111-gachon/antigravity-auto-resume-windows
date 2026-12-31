@@ -1072,12 +1072,16 @@ pub fn with_environ<R>(environ: Option<HashMap<String, String>>, body: impl FnOn
 
 /// `_locale(asked)`: the Interface language the window names, else the one this process resolves to.
 fn locale(asked: &Value) -> &'static str {
+    locale_with(asked, world)
+}
+
+fn locale_with(asked: &Value, cards: fn() -> World) -> &'static str {
     let said = ENVIRON.with(|held| held.borrow().clone());
     let environ = |name: &str| match &said {
         Some(variables) => variables.get(name).cloned(),
         None => std::env::var(name).ok(),
     };
-    let languages = world().windows_languages;
+    let languages = cards().windows_languages;
     let windows = || languages();
     match asked {
         Value::Str(text) if !text.is_empty() => {
@@ -1091,34 +1095,23 @@ fn dashboard() -> Value {
     text(Actor::Dashboard.as_str())
 }
 
-/// `bridge(runtime, command, argument)`.
-pub fn bridge(runtime: &dyn Live, command: &Value, argument: &Value) -> Result<Option<Value>> {
-    let Some(command) = (match command {
-        Value::Str(text) => text.as_str().and_then(BridgeCommand::parse),
-        _ => None,
-    }) else {
-        return Ok(None);
-    };
-    let Value::Object(argument) = argument else {
-        return Ok(None);
-    };
-    let allowed = arguments(command);
-    if argument
-        .keys()
-        .any(|key| !key.as_str().is_some_and(|key| allowed.contains(&key)))
-    {
-        return Ok(Some(refusal(Refusal::InvalidRequest)));
-    }
-    Ok(Some(dispatch(runtime, command, argument)?))
-}
+mod bridge;
+pub(crate) use bridge::app_bridge;
+pub use bridge::bridge;
 
-fn dispatch(runtime: &dyn Live, command: BridgeCommand, argument: &Map) -> Result<Value> {
+fn dispatch(
+    runtime: &dyn Live,
+    command: BridgeCommand,
+    argument: &Map,
+    cards: fn() -> World,
+    locale: fn(&Value) -> &'static str,
+) -> Result<Value> {
     use crate::control as card;
     use BridgeCommand as B;
     let a = |name: &str| arg(argument, name);
     let flag = |name: &str| argument.get(name).cloned().unwrap_or(Value::Bool(false));
     let arming = runtime.arming();
-    let world = world();
+    let world = cards();
     let secrets = crate::credentials::Secrets::new(runtime.registry(), world.backend.clone());
     let seams = card::courier::Seams {
         code: world.code.as_ref(),

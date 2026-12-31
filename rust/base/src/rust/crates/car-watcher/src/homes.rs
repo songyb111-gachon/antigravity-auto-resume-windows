@@ -205,6 +205,11 @@ impl Homes {
     /// `sync(store)`: bring the runs in line with Settings - retire what was removed, let go of what has settled,
     /// start what can be started (each at most every RETRY_SECONDS), and rebuild every engine on a new codex.exe.
     pub fn sync(&mut self, app: &mut dyn HomesApp, store: &Rc<Store>) -> Res<()> {
+        use car_policy::settings::products::{THIS, Use};
+        // A single home's historical keys are not evidence of removal from Settings.
+        if THIS.homes != Use::Active {
+            return Ok(());
+        }
         let wanted = Homes::configured(app);
         let now = app.monotonic();
         let os = app.path_os();

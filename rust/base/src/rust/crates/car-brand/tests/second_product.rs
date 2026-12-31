@@ -32,13 +32,12 @@ const BUILD: [&str; 5] = [
     "advanced_locale",
 ];
 /// What Antigravity's releases have written under Codex's name since their first, kept for their readers' sake.
-const HISTORICAL: [&str; 6] = [
+const HISTORICAL: [&str; 5] = [
     "hook",
     "hook_stem",
     "cache_format",
     "report_format",
     "advanced_format",
-    "app_compat_path",
 ];
 
 fn codex() -> Rows {
@@ -79,7 +78,18 @@ fn each_table_is_whole() {
         };
         assert_eq!(fields(rows), fields(&codex));
         for ((field, value), (_, theirs)) in rows.iter().zip(&codex) {
-            assert!(!value.is_empty(), "{field}");
+            if *field == "handover_alias" {
+                assert_eq!(
+                    *value,
+                    if rows == antigravity::ROWS {
+                        "-Force"
+                    } else {
+                        ""
+                    }
+                );
+            } else {
+                assert!(!value.is_empty() || *field == "lacks", "{field}");
+            }
             if *field != "client_type" {
                 assert_eq!(places(value), places(theirs), "{field}");
             }
@@ -93,7 +103,11 @@ fn nothing_else_is_spelled_as_codex_auto_resume() {
         (example::ROWS, &[][..]),
         (antigravity::ROWS, &HISTORICAL[..]),
     ] {
-        let mut wanted: Vec<_> = BUILD.iter().chain(listed).copied().collect();
+        let mut wanted: Vec<_> = if rows == antigravity::ROWS {
+            listed.to_vec()
+        } else {
+            BUILD.to_vec()
+        };
         // Three of the build's files carry no name of ours.
         wanted.retain(|field| !field.ends_with("build_manifest") && *field != "words");
         let mut found: Vec<_> = rows
@@ -105,6 +119,23 @@ fn nothing_else_is_spelled_as_codex_auto_resume() {
         found.sort_unstable();
         assert_eq!(found, wanted);
     }
+}
+
+#[test]
+fn a_product_lacks_only_parts_there_are() {
+    use car_brand::names::{LACKS, PARTS, lacks};
+    let row = |rows: &[(&str, &'static str)]| rows.iter().find(|(f, _)| *f == "lacks").unwrap().1;
+    for words in [LACKS, row(example::ROWS), row(antigravity::ROWS)] {
+        assert!(
+            words.split_whitespace().all(|one| PARTS.contains(&one)),
+            "{words}"
+        );
+    }
+    assert!(
+        PARTS
+            .iter()
+            .all(|part| lacks(part) == LACKS.split_whitespace().any(|one| one == *part))
+    );
 }
 
 #[test]

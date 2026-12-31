@@ -238,18 +238,16 @@ use car_control::parts::{evidence, shared::reader_clock};
 
 use crate::parts::{AppParts, HomeReader};
 
-/// One of the app's homes: the key its records carry, and its reader.
-type Keyed = (String, Box<dyn HomeReader>);
+/// One of the app's homes: the keys its records carry, and its reader.
+type Keyed = (Vec<String>, Box<dyn HomeReader>);
 
-/// `sources_for(control)`: {home_key: reader} for each Codex home the watcher knows - the default ('') and each one
+/// `sources_for(control)`: {home_key: reader} for the primary home and each one
 /// Settings add, by the key its records carry (`homes.key`), the first reader of a key kept; in the dict's order.
 fn sources_for(control: &Control, parts: &dyn AppParts) -> Result<Vec<Keyed>, Raised> {
     let chains = control.paths.split_chains_file.clone();
     let host = &control.host;
-    let mut found = vec![(
-        String::new(),
-        parts.home_reader(host, &chains, &host.codex_home())?,
-    )];
+    let primary = parts.home_reader(host, &chains, &host.codex_home())?;
+    let mut found = vec![(parts.primary_record_keys(primary.home()), primary)];
     let named = control
         .get_settings()
         .ok()
@@ -269,13 +267,13 @@ fn sources_for(control: &Control, parts: &dyn AppParts) -> Result<Vec<Keyed>, Ra
         let Ok(key) = car_policy::settings::homes::key(&*os, path) else {
             continue;
         };
-        if found.iter().any(|(each, _)| *each == key) {
+        if found.iter().any(|(keys, _)| keys.contains(&key)) {
             continue;
         }
         let Ok(reader) = parts.home_reader(host, &chains, &crate::fail::lossy(path)) else {
             continue;
         };
-        found.push((key, reader));
+        found.push((vec![key], reader));
     }
     Ok(found)
 }
@@ -324,8 +322,8 @@ impl car_control::host::Judge for Judged {
         let Some((key, source)) = key.and_then(|key| {
             self.sources
                 .iter()
-                .find(|(each, _)| *each == key)
-                .map(|(each, source)| (each.clone(), source))
+                .find(|(keys, _)| keys.contains(&key))
+                .map(|(_, source)| (key, source))
         }) else {
             return Ok((Value::from(UNRESOLVED), Value::from(HOME_UNKNOWN)));
         };

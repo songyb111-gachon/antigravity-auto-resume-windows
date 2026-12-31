@@ -30,6 +30,30 @@ pub fn off_set(found: &[Value]) -> BTreeSet<String> {
 
 /// `view(runtime)`: advanced-conversations.
 pub fn view(runtime: &dyn Context) -> Result<Value> {
+    view_with(runtime, |off| {
+        // The audit's F20 (seat fixb): a Codex home that cannot be named refuses with state_unavailable, as the card's
+        // own unreadable turns do; the reference asked `inuse.home` outside its try and the bridge's hook raised.
+        let Ok(home) = codex_home(runtime) else {
+            return Ok(None);
+        };
+        let found = match (Threads {
+            home,
+            os: codex_os(),
+        })
+        .own(LIMIT, off)
+        {
+            Ok(found) => found,
+            Err(Failure::Unavailable(_)) => return Ok(None),
+            Err(Failure::Raised(class)) => return Err(Error::python(class, "")),
+        };
+        Ok(Some(found))
+    })
+}
+
+pub(crate) fn view_with(
+    runtime: &dyn Context,
+    read: impl FnOnce(&BTreeSet<String>) -> Result<Option<Vec<(String, String)>>>,
+) -> Result<Value> {
     let off = match core(runtime).and_then(|store| {
         store
             .disabled_threads()
@@ -38,20 +62,8 @@ pub fn view(runtime: &dyn Context) -> Result<Value> {
         Ok(off) => off_set(&off),
         Err(_) => return Ok(refusal(Refusal::StateUnavailable)),
     };
-    // The audit's F20 (seat fixb): a Codex home that cannot be named refuses with state_unavailable, as the card's
-    // own unreadable turns do; the reference asked `inuse.home` outside its try and the bridge's hook raised.
-    let Ok(home) = codex_home(runtime) else {
+    let Some(found) = read(&off)? else {
         return Ok(refusal(Refusal::StateUnavailable));
-    };
-    let found = match (Threads {
-        home,
-        os: codex_os(),
-    })
-    .own(LIMIT, &off)
-    {
-        Ok(found) => found,
-        Err(Failure::Unavailable(_)) => return Ok(refusal(Refusal::StateUnavailable)),
-        Err(Failure::Raised(class)) => return Err(Error::python(class, "")),
     };
     Ok(object(vec![
         ("done", Value::Bool(true)),

@@ -1,5 +1,6 @@
 // Antigravity's names, for the tests of a second product; not the table that product is built from.
-// Copied on 2026-12-31 from its port: D:/aar-wt/rust/rust/crates/product-names/src/antigravity.rs, port included. Three kinds
+// Copied on 2026-12-31 from its port: D:/aar-wt/rust/rust/crates/product-names/src/antigravity.rs, port included. The Rust launcher, setup stem and handover prefix follow the Rust payload.
+// Three kinds
 // of rows are not in that file as they stand here: `id`; the templates it writes with %s and %d, which take Codex's {} form;
 // and the rows it lacks (its ABSENT list), filled in the same style. What is said there about the app itself is made up.
 product! {
@@ -58,7 +59,7 @@ product! {
     library LIBRARY = "car_core.dll";
     host HOST = "AntigravityAutoResume.exe";
     settings SETTINGS = "AntigravityAutoResumeSettings.exe";
-    launcher LAUNCHER = "watcher-launcher.py";
+    launcher LAUNCHER = "antigravity-auto-resume.exe";
     setup SETUP = "antigravity-auto-resume-setup.exe";
     mcp MCP = "antigravity-auto-resume-mcp";
     link LINK = "antigravity-auto-resume-link.exe";
@@ -91,7 +92,7 @@ product! {
     diagnostic_name DIAGNOSTIC_NAME = "antigravity-auto-resume-diagnostics-{stamp}{second:02}.json";
     export_name EXPORT_NAME = "antigravity-auto-resume-diagnostics-{}.json";
     archive_name ARCHIVE_NAME = "antigravity-auto-resume-{}";
-    setup_stem SETUP_STEM = "AntigravityAutoResume-Setup-v";
+    setup_stem SETUP_STEM = "antigravity-auto-resume-setup";
     link_stem LINK_STEM = "antigravity-auto-resume-link";
     settings_stem SETTINGS_STEM = "AntigravityAutoResumeSettings";
     advanced_stem ADVANCED_STEM = "AntigravityAutoResumeSettingsAdvanced";
@@ -342,17 +343,17 @@ product! {
     pick_record PICK_RECORD = ".antigravity-auto-resume-pick.json";
     pick_uninstaller PICK_UNINSTALLER = ".antigravity-auto-resume-pick-uninstaller.ps1";
     // Build and bridge
-    build_manifest BUILD_MANIFEST = "../../../../.codex-plugin/plugin.json";
-    build_icon BUILD_ICON = "../../../../assets/codex-auto-resume.ico";
+    build_manifest BUILD_MANIFEST = "../car-brand/tests/data/antigravity/plugin.json";
+    build_icon BUILD_ICON = "../car-brand/tests/data/antigravity/antigravity-auto-resume.ico";
     words WORDS = "locales/{locale}.json";
     setup_end SETUP_END = "antigravity-auto-resume-setup: ended ";
-    setup_prefix SETUP_PREFIX = "antigravity-auto-resume-";
+    setup_prefix SETUP_PREFIX = "\\antigravity-auto-resume-";
     panel_strings PANEL_STRINGS = "<script>window.__ANTIGRAVITY_AUTO_RESUME_STRINGS__={};</script>";
     panel_locale PANEL_LOCALE = "<script>window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__={};window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__={};window.__ANTIGRAVITY_AUTO_RESUME_RTL__={};window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__={};</script>";
     panel_day PANEL_DAY = "<script>window.__ANTIGRAVITY_AUTO_RESUME_DAY__={};</script>";
     panel_data PANEL_DATA = "<script>window.__ANTIGRAVITY_AUTO_RESUME__={};</script>";
-    advanced_build_manifest ADVANCED_BUILD_MANIFEST = "../../../../../.codex-plugin/plugin.json";
-    advanced_locale ADVANCED_LOCALE = "../../../src/codex_auto_resume_advanced/locales/{locale}.json";
+    advanced_build_manifest ADVANCED_BUILD_MANIFEST = "unsupported/antigravity/plugin.json";
+    advanced_locale ADVANCED_LOCALE = "unsupported/antigravity/{locale}.json";
     client_type CLIENT_TYPE = "{\"clientType\": \"antigravity-auto-resume\"}";
     retries RETRIES = "antigravity_auto_resume_retries";
     mcp_exe MCP_EXE = "antigravity-auto-resume-mcp.exe";
@@ -362,7 +363,7 @@ product! {
     app_manifest_setup APP_MANIFEST_SETUP = "AntigravityAutoResume.Setup";
     short_name SHORT_NAME = "Auto Resume";
     env_car_access_reader ENV_CAR_ACCESS_READER = "CAR_ACCESS_READER";
-    app_compat_path APP_COMPAT_PATH = "advanced/compat/codex_compat_advanced.json";
+    app_compat_path APP_COMPAT_PATH = "advanced/compat/antigravity_compat_advanced.json";
     payload_manifest PAYLOAD_MANIFEST = "payload/app/plugin/plugin.json";
     abi_start ABI_START = "car_start";
     abi_stop ABI_STOP = "car_stop";
@@ -400,4 +401,9 @@ product! {
     homes_lost HOMES_LOST = "homes-lost.txt";
     // How the settings panel's script begins the name of every value it is handed
     panel_global PANEL_GLOBAL = "__ANTIGRAVITY_AUTO_RESUME";
+    handover_alias HANDOVER_ALIAS = "-Force";
+    plugin_order PLUGIN_ORDER = "before";
+    setup_part SETUP_PART = "../car-brand/tests/data/antigravity/setup.json";
+    // Parts of the program this product does not have, of names::PARTS, a space between: their places are not shown
+    lacks LACKS = "compatibility engine homes cloud";
 }

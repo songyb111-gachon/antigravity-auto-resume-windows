@@ -66,3 +66,37 @@ fn a_product_without_this_data_is_not_said_to_be_missing() {
     assert!(missing.iter().any(|line| line.contains("not found")));
     assert!(!without.iter().any(|line| line.contains("not found")));
 }
+
+pub(super) fn line(result: &Value, locale: &str) -> Option<String> {
+    use super::{get, t, truthy};
+    let codex = get(result, "codex");
+    if car_config::names::lacks("engine")
+        || car_config::names::lacks("compatibility")
+        || pyval::is(get(codex, "tier"), NOT_OFFERED)
+    {
+        return None;
+    }
+    let or_unknown = |value: &Value| {
+        if truthy(value) {
+            car_machine::pytext::py_str(value)
+        } else {
+            t("check.unknown", locale, &[])
+        }
+    };
+    Some(t(
+        "check.codex",
+        locale,
+        &[
+            ("version", or_unknown(get(codex, "version"))),
+            ("tier", or_unknown(get(codex, "tier"))),
+            (
+                "found",
+                if truthy(get(codex, "engine_found")) {
+                    t("check.found", locale, &[])
+                } else {
+                    t("check.not_found", locale, &[])
+                },
+            ),
+        ],
+    ))
+}

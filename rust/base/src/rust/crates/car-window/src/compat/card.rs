@@ -92,7 +92,14 @@ impl Card {
         let card = rows::card(v, parent, "compat.title");
         let wait = Group::default();
         let facts = FACTS.map(|k| Row::add(v, card, k, &wait, 120.));
-        Row::align(v, &facts);
+        if car_brand::names::lacks("engine") {
+            for i in [1, 4, 5] {
+                v.tree.show(facts[i].row, false);
+            }
+            Row::align(v, &[facts[0], facts[2], facts[3], facts[6], facts[7]]);
+        } else {
+            Row::align(v, &facts);
+        }
         for row in &facts[2..4] {
             v.tree.change::<Fact>(row.value, |f| {
                 f.label = Label::new("-", Role::Body, Token::Secondary);

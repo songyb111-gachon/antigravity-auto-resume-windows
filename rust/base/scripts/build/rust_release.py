@@ -31,16 +31,10 @@ Both editions take car-tray and the MCP launcher from the standard workspace.
 
     python scripts/build/rust_release.py --edition standard [--version VERSION] [--build] [--setup] [--output DIR]
 
-The one-file setup beside the archive (--setup) runs its Install.cmd. The program inside the archive
-(codex-auto-resume-setup.exe) handles the published bootstraps' handover.
+The one-file setup runs Install.cmd. The setup program in the archive handles handover.
 
-`--weigh` builds nothing: it prints what the app and the binaries weigh in the two archives already in --output, each as
-the archives carry them, so that every release run says what it grew to. No size stops a release.
-
-`--build` builds the edition's workspace first, the way every checked build is made (tools/rustflags.sh release,
---locked); otherwise the binaries are taken from each workspace's target/release. The same inputs give the same bytes:
-file order, timestamps and compression are fixed as in make_release, and the Rust binaries are reproducible
-(docs/rust/GROUNDWORK.md).
+Use --weigh for existing archives or --build to build the locked workspaces first.
+For a standard sister product set CAR_PRODUCT_NAMES. Use --dry-run for an inert archive.
 """
 from __future__ import annotations
 
@@ -174,6 +168,8 @@ def release_environment(workspace: Path, repository: Path) -> dict:
     paths = ((repository, "/repo"), (workspace, "/build"), (cargo, "/cargo"), (rustup, "/rustup"))
     args = ["--remap-path-prefix=%s=%s" % (path.resolve(), dest) for path, dest in paths]
     args.extend([*flags, "-C", "link-arg=/DEBUG:NONE"])
+    if "CAR_PRODUCT_NAMES" in os.environ:
+        args.extend(["--cfg", "car_product_file"])
     env = dict(os.environ, CARGO_ENCODED_RUSTFLAGS="\x1f".join(args), CARGO_TARGET_DIR=str(workspace / "target"),
                CARGO_BUILD_JOBS=os.environ.get("CARGO_BUILD_JOBS", "2"))
     for key in list(env):
@@ -410,12 +406,12 @@ class WindowImage:
         start, end = self.resource(kind, name)
         return self.data[start:end]
 
-    def check(self, filename: str, description: str, version: str, manifest: Path, icon: Path) -> None:
+    def check(self, filename: str, description: str, version: str, manifest: Path | bytes, icon: Path) -> None:
         config, size = self.directory(10)
         if (size < 80 or struct.unpack_from("<I", self.data, config)[0] < 80
                 or struct.unpack_from("<H", self.data, config + 78)[0] != 0x800):
             raise ValueError("missing /DEPENDENTLOADFLAG:0x800")
-        expected = manifest.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        expected = (manifest if isinstance(manifest, bytes) else manifest.read_bytes()).replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         if self.read(24, 1) != expected:
             raise ValueError("wrong manifest")
         info = self.read(16, 1)
@@ -913,7 +909,10 @@ def write_checked_archive(stage: Path, target: Path, edition: str) -> Path:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Build the Rust release archive.")
+    if "CAR_PRODUCT_NAMES" in os.environ or "--dry-run" in (sys.argv[1:] if argv is None else argv):
+        import product_release
+        return product_release.main(argv)
+    parser = argparse.ArgumentParser(description="Build a Rust release. Use --dry-run for an inert standard ZIP.")
     parser.add_argument("--edition", choices=EDITIONS, default="standard")
     parser.add_argument("--version", default=None, help="the release's version (default: .codex-plugin/plugin.json's)")
     parser.add_argument("--output", default=str(OUT))

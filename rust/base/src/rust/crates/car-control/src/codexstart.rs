@@ -305,7 +305,9 @@ impl Control {
             Failure::Other(class) => class,
         };
         let settings = self.stored_settings().map_err(class)?;
-        let setting_on = settings.get("start_with_codex").is_some_and(pyval::truthy);
+        let setting_on = settings
+            .get(car_policy::settings::products::THIS.start)
+            .is_some_and(pyval::truthy);
         let in_job = pyval::truthy(&flag(context, "in_job"));
         let breakaway = in_job
             && pyval::truthy(&flag(context, "breakaway_ok"))

@@ -186,7 +186,8 @@ impl Shared {
                 held += 1;
                 continue;
             }
-            if row.get("thread_enabled") != Some(&Value::Bool(false))
+            if model::shown_overlay("app_server_unmatched")
+                && row.get("thread_enabled") != Some(&Value::Bool(false))
                 && matches!(row.get("overlays"), Some(Value::Array(tags)) if tags.contains(&"app_server_unmatched".into()))
             {
                 unmatched += 1;

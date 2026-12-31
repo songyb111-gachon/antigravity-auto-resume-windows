@@ -215,6 +215,11 @@ impl Engine {
 }
 
 impl LaunchGuard for SubmissionGuard<'_> {
+    fn claim_clock(&self) -> Option<(f64, f64)> {
+        let saved = crate::py::arithmetic(self.claim.get("last_claim_at")?)?;
+        Some((saved, (self.engine.monotonic)()))
+    }
+
     fn prepared(&self) -> bool {
         let ready = self.engine.launch_current(
             self.claim,

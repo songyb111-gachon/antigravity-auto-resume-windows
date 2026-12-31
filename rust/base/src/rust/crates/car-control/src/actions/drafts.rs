@@ -32,10 +32,10 @@ impl Control {
                 return refuse("that recovery is being sent now", "being_sent");
             }
             if among(&row, OBSERVING) {
-                return refuse("that recovery is already running in Codex", "observing");
+                return refuse(crate::error::OBSERVING_NOTE, "observing");
             }
             if !among(&row, WAITING) {
-                return refuse("that recovery is already in Codex", "in_flight");
+                return refuse(crate::error::IN_FLIGHT, "in_flight");
             }
             Ok(row)
         };

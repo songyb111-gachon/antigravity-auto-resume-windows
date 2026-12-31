@@ -179,10 +179,6 @@ fn a_person_who_goes_on_is_never_written_over() {
             Some(Call::Probe),
             Some(Call::Usage),
         ] {
-            // The queue is the last thing looked at, the conversation is looked at before the usage.
-            if what == "writes" && call == Some(Call::Usage) {
-                continue;
-            }
             let (world, thread, mut rig) = waiting();
             match call {
                 None => goes(&world),
@@ -382,6 +378,36 @@ fn a_message_the_app_does_not_take_is_taken_back_and_two_never_wait_together() {
 }
 
 #[test]
+fn a_relay_that_won_before_pause_can_arrive_after_settlement() {
+    let (world, thread, mut rig) = queued();
+    let taken = thread.clone();
+    world.when(Call::Withdraw, 1, move |world| {
+        world.with(&taken, |talk| talk.waits.remove(0));
+    });
+    rig.store.set_enabled(false, world.clock.get()).unwrap();
+    rig.run(RESET + 900.0, 15.0);
+    assert!(world.hooks.borrow().is_empty());
+    rig.store.set_enabled(true, world.clock.get()).unwrap();
+    rig.run(RESET + 2.0 * HOUR, 60.0);
+    assert_eq!(world.sent(), 1, "{:?}", rig.log.borrow());
+    world.begin(&thread, marker_of(&world), world.clock.get());
+    completes(&world, &thread, &mut rig);
+}
+
+#[test]
+fn a_confirmed_take_back_allows_one_replacement_after_resume() {
+    let (world, thread, mut rig) = queued();
+    rig.store.set_enabled(false, world.clock.get()).unwrap();
+    rig.run(RESET + 900.0, 15.0);
+    assert_eq!(world.undone.get(), 1);
+    world.takes_at_once.set(true);
+    rig.store.set_enabled(true, world.clock.get()).unwrap();
+    rig.run(RESET + 2.0 * HOUR, 60.0);
+    assert_eq!(world.sent(), 2, "{:?}", rig.log.borrow());
+    assert_eq!(world.with(&thread, |talk| talk.turns.len()), 2);
+}
+
+#[test]
 fn a_message_the_app_took_while_we_took_it_back_is_not_sent_again() {
     let (world, thread, mut rig) = queued();
     let taken = thread.clone();
@@ -442,4 +468,182 @@ fn a_continuation_that_stops_again_is_known_as_ours_and_is_one_new_wait() {
             .collect();
         assert_eq!(origins[0], origins[1], "apart {apart}: one chain");
     }
+}
+
+#[test]
+fn a_person_can_continue_during_the_last_meter_call() {
+    let (world, thread, mut rig) = waiting();
+    world.when(Call::Prepare, 1, move |world| {
+        world.when(Call::Usage, 1, move |world| {
+            world.begin(&thread, None, world.clock.get());
+        });
+    });
+    rig.run(RESET + 600.0, 15.0);
+    assert!(world.hooks.borrow().is_empty());
+    assert_eq!(world.sent(), 0);
+}
+
+#[test]
+fn an_unchanged_stop_passes_the_last_meter_call() {
+    let (world, thread, mut rig) = waiting();
+    world.when(Call::Prepare, 1, |world| {
+        world.when(Call::Usage, 1, |world| world.pass(1.0));
+    });
+    completes(&world, &thread, &mut rig);
+    assert!(world.hooks.borrow().is_empty());
+}
+
+#[test]
+fn an_existing_wait_needs_current_kind_permission() {
+    for kind in [Some("subagent"), None] {
+        let (world, thread, mut rig) = waiting();
+        if let Some(kind) = kind {
+            world.with(&thread, |talk| talk.kind = kind);
+        } else {
+            world.blank.borrow_mut().insert("kind");
+        }
+        rig.run(RESET + 300.0, 30.0);
+        assert_eq!(world.sent(), 0, "{kind:?}");
+        world.with(&thread, |talk| talk.kind = "persons");
+        world.blank.borrow_mut().clear();
+        rig.run(RESET + HOUR, 120.0);
+        assert_eq!(world.sent(), 1);
+    }
+}
+
+#[test]
+fn an_existing_persons_wait_continues_after_restart() {
+    let (world, thread, rig) = waiting();
+    completes(&world, &thread, &mut rig.restarted());
+}
+
+fn two_failures(second: f64) {
+    let world = World::new(&ONE);
+    let thread = world.stopped(1, "plan");
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    world.clock.set(second);
+    world.begin(&thread, None, second - 1.0);
+    world.end(&thread, TurnOutcome::Failed, second, Some(RESET), true);
+    world.pass(1.0);
+    rig.tick();
+    world.clock.set(RESET);
+    rig.run(RESET + 600.0, 60.0);
+    assert_eq!(rig.records().len(), 2, "{:?}", rig.log.borrow());
+    assert_eq!(world.sent(), 1, "{:?}", rig.log.borrow());
+    let newer = rig
+        .records()
+        .into_iter()
+        .find(|row| row.get("ordinal") == Some(&car_machine::json::Value::from(20)))
+        .unwrap();
+    assert_eq!(text(&newer, "marker"), marker_of(&world).unwrap().as_str());
+}
+
+#[test]
+fn a_new_failure_survives_clock_rollback() {
+    two_failures(STOP - 10.0);
+}
+
+#[test]
+fn a_new_failure_supersedes_the_old_one() {
+    two_failures(STOP + 10.0);
+}
+
+#[test]
+fn the_meter_cannot_hide_eight_seconds_behind_a_rollback() {
+    let (world, _, mut rig) = waiting();
+    let readings = Rc::new(std::cell::Cell::new(0));
+    let seen = readings.clone();
+    world.when(Call::Prepare, 1, move |world| {
+        world.when(Call::Usage, 1, move |world| {
+            seen.set(world.count(Call::Usage));
+            world.pass(2.0);
+            world.elapsed_extra.set(6.0);
+        });
+    });
+    while world.sent() == 0 && world.clock.get() < RESET + 300.0 {
+        world.pass(5.0);
+        rig.tick();
+    }
+    assert_eq!(world.sent(), 1);
+    assert!(readings.get() > 0);
+    assert!(world.count(Call::Usage) > readings.get(), "old look used");
+}
+
+#[test]
+fn a_hex_receipt_survives_restart_for_pause_and_cancel() {
+    for cancel in [false, true] {
+        let world = World::new(&HEX);
+        let thread = world.stopped(1, "plan");
+        world.takes_at_once.set(false);
+        let mut rig = Rig::new(&world);
+        rig.tick();
+        world.clock.set(RESET);
+        while world.sent() == 0 && world.clock.get() < RESET + 300.0 {
+            world.pass(5.0);
+            rig.tick();
+        }
+        assert_eq!(world.with(&thread, |talk| talk.waits[0].id.len()), 32);
+        let mut rig = rig.restarted();
+        if cancel {
+            rig.store
+                .cancel_thread(&thread, world.clock.get(), "gui")
+                .unwrap();
+        } else {
+            rig.store.set_enabled(false, world.clock.get()).unwrap();
+        }
+        rig.run(world.clock.get() + 60.0, 15.0);
+        assert_eq!(world.undone.get(), 1, "{:?}", rig.log.borrow());
+        assert!(world.with(&thread, |talk| talk.waits.is_empty()));
+        assert_eq!(world.sent(), 1);
+    }
+}
+
+#[test]
+fn a_hex_receipt_also_allows_ordinary_delivery() {
+    let world = World::new(&HEX);
+    let thread = world.stopped(1, "plan");
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    world.clock.set(RESET);
+    completes(&world, &thread, &mut rig);
+    assert!(
+        !rig.log
+            .borrow()
+            .iter()
+            .any(|event| event == "post_send_bookkeeping_failed")
+    );
+}
+
+#[test]
+fn a_copy_cannot_bind_a_queued_submission() {
+    for plugin in [true, false] {
+        let (world, thread, mut rig) = queued();
+        world.copied_by_plugin.set(plugin);
+        world.begin(&thread, marker_of(&world), world.clock.get());
+        world.end(
+            &thread,
+            TurnOutcome::Completed,
+            world.clock.get(),
+            None,
+            true,
+        );
+        rig.run(world.clock.get() + 30.0, 5.0);
+        let row = &rig.records()[0];
+        assert_eq!(
+            row.get("recovery_turn_id"),
+            Some(&car_machine::json::Value::Null),
+            "{plugin}: {:?}",
+            rig.log.borrow()
+        );
+        assert_ne!(rig.state(0), "recovered");
+        assert_eq!(world.sent(), 1);
+    }
+}
+
+#[test]
+fn an_original_from_the_expected_origin_can_be_bound() {
+    let (world, thread, mut rig) = queued();
+    world.take_up(&thread);
+    completes(&world, &thread, &mut rig);
 }

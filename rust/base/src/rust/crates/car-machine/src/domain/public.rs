@@ -7,7 +7,6 @@
 use crate::json::{Map, Str, Value};
 use crate::pytext::to_float;
 use crate::pyval::{self, Py, get, in_set, in_tuple, is, text, truthy};
-use crate::vocab_gen::domain_public as table;
 use crate::vocab_gen::domain_reason_vocabulary::ReasonCode;
 use crate::vocab_gen::domain_states as states;
 use crate::vocab_gen::domain_vocabulary::{Actor, EventCode, HoldKind, ImportanceTier, TurnStatus};
@@ -202,7 +201,7 @@ pub fn blocked(watcher: &Value) -> Value {
         _ => None,
     };
     match word {
-        Some(each) if in_tuple(each, table::WORDS) => each.clone(),
+        Some(each) if in_tuple(each, super::profiles::THIS.words) => each.clone(),
         _ => Value::Null,
     }
 }
@@ -352,7 +351,7 @@ pub fn self_check_note_with_label(
     note.insert(Str::from("started_at"), Value::Float(to_float(started_at)?));
     note.insert(
         Str::from("blocked"),
-        if in_tuple(word, table::WORDS) {
+        if in_tuple(word, super::profiles::THIS.words) {
             word.clone()
         } else {
             Value::Null

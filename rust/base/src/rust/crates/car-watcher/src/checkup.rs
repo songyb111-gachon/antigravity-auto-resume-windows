@@ -196,7 +196,12 @@ pub fn summary(rows: &[Value], watcher_running: bool, cloud: &Value) -> String {
         .filter(|row| text(get(row, "status")).as_deref() == Some("failed"))
         .collect();
     let Some(latest) = failed.last() else {
-        return if truthy(cloud) { "cloud" } else { "nothing" }.to_owned();
+        return if !lacks("cloud") && truthy(cloud) {
+            "cloud"
+        } else {
+            "nothing"
+        }
+        .to_owned();
     };
     if truthy(get(latest, "records")) {
         return "taken".to_owned();
@@ -291,7 +296,10 @@ fn percent(value: &Value) -> String {
 pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
     let hours = HOURS.to_string();
     let mut said = Vec::new();
-    let summary = text(get(result, "summary")).unwrap_or_default();
+    let mut summary = text(get(result, "summary")).unwrap_or_default();
+    if summary == "cloud" && lacks("cloud") {
+        summary = "nothing".into();
+    }
     if matches!(summary.as_str(), "nothing" | "cloud" | "ready" | "taken") {
         said.push(t(
             &format!("check.summary.{summary}"),
@@ -467,9 +475,14 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
             )
         ));
     }
-    said.push(String::new());
-    said.push(t("check.homes_title", locale, &[]));
-    for home in rows(result, "homes") {
+    let homes = if car_config::names::lacks("homes") {
+        Vec::new()
+    } else {
+        said.push(String::new());
+        said.push(t("check.homes_title", locale, &[]));
+        rows(result, "homes")
+    };
+    for home in homes {
         let name = if matches!(get(&home, "home"), Value::Null) {
             t("check.home_default", locale, &[])
         } else {
@@ -515,15 +528,17 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
     }
     said.push(String::new());
     let count = get(result, "cloud_tasks");
-    said.push(if truthy(count) {
-        t(
-            "check.cloud",
-            locale,
-            &[("count", car_machine::pytext::py_str(count))],
-        )
-    } else {
-        t("check.cloud_none", locale, &[])
-    });
+    if !car_config::names::lacks("cloud") {
+        said.push(if truthy(count) {
+            t(
+                "check.cloud",
+                locale,
+                &[("count", car_machine::pytext::py_str(count))],
+            )
+        } else {
+            t("check.cloud_none", locale, &[])
+        });
+    }
     let reading = get(result, "usage");
     if truthy(get(reading, "read")) {
         let when = if truthy(get(reading, "read_at")) {
@@ -579,33 +594,8 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
             ),
         ],
     ));
-    let codex = get(result, "codex");
-    let or_unknown = |value: &Value| {
-        if truthy(value) {
-            car_machine::pytext::py_str(value)
-        } else {
-            t("check.unknown", locale, &[])
-        }
-    };
-    let engine = t(
-        "check.codex",
-        locale,
-        &[
-            ("version", or_unknown(get(codex, "version"))),
-            ("tier", or_unknown(get(codex, "tier"))),
-            (
-                "found",
-                if truthy(get(codex, "engine_found")) {
-                    t("check.found", locale, &[])
-                } else {
-                    t("check.not_found", locale, &[])
-                },
-            ),
-        ],
-    );
-    // A product without this data is not told that its app was "not found": the line is left out.
-    if !pyval::is(get(codex, "tier"), NOT_OFFERED) {
-        said.push(engine);
+    if let Some(line) = engine::line(result, locale) {
+        said.push(line);
     }
     said.push(String::new());
     said.push(t("check.skips_title", locale, &[]));
@@ -631,7 +621,9 @@ use car_control::host::Raised;
 use crate::parts::{AppParts, HomeReader, Unread};
 
 mod engine;
-use engine::{NOT_OFFERED, codex_of};
+mod visible;
+use car_config::names::lacks;
+use engine::codex_of;
 
 /// What `run` lets out, as the reference raises it: a ControlError whole, anything else by its class.
 fn failure(failed: Failure) -> Raised {
@@ -661,6 +653,9 @@ fn sources_from(control: &Control, parts: &dyn AppParts) -> Result<Vec<Home>, Ra
         Value::Null,
         parts.home_reader(host, &chains, &host.codex_home())?,
     )];
+    if lacks("homes") {
+        return Ok(found);
+    }
     let named = control
         .get_settings()
         .ok()
@@ -776,10 +771,12 @@ fn conversations(
                 let time = |at: Option<f64>| at.map_or(Value::Null, Value::Float);
                 home.insert("state_written".into(), time(written.state_written));
                 home.insert("history_written".into(), time(written.history_written));
-                home.insert(
-                    "cloud_tasks".into(),
-                    source.cloud_tasks().map_or(Value::Null, Value::from),
-                );
+                if !lacks("cloud") {
+                    home.insert(
+                        "cloud_tasks".into(),
+                        source.cloud_tasks().map_or(Value::Null, Value::from),
+                    );
+                }
             }
             Err(_) => {
                 home.insert("readable".into(), Value::Bool(false));
@@ -983,7 +980,8 @@ pub fn run(control: &Control, asked: &Asked<'_>, parts: &dyn AppParts) -> Result
             ("app_allowed", Value::Null),
         ]))
     });
-    let codex = codex_of(&control.bundle_compatibility());
+    let codex = (!lacks("engine") && !lacks("compatibility"))
+        .then(|| codex_of(&control.bundle_compatibility()));
     let cloud: Vec<i64> = read
         .homes
         .iter()
@@ -1042,9 +1040,10 @@ pub fn run(control: &Control, asked: &Asked<'_>, parts: &dyn AppParts) -> Result
         ),
         ("usage", usage(&status, now)),
         ("notices", notices),
-        ("codex", codex),
+        ("codex", codex.unwrap_or(Value::Null)),
         ("skips", Value::Array(logs::skip_lines(control, &redact))),
     ]);
+    visible::retain(&mut result);
     let mut words: Vec<Value> = lines(&Value::Object(result.clone()), now, &locale)
         .into_iter()
         .map(Value::from)

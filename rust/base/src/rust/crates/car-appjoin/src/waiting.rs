@@ -25,14 +25,30 @@ pub(crate) fn carries(item: &PendingItem, proof: &Proof) -> Answer<bool> {
     }
 }
 
+/// The store's queue key is a UUID. Keep native UUIDs, and give other receipts a
+/// stable key across restarts. Only a unique, freshly read item can be withdrawn,
+/// always by its original product id and proof, never by the key.
+pub(crate) fn queue_key(id: &ReceiptId) -> String {
+    let text = id.as_str();
+    if car_machine::app::ids::Form::Uuid.accepts(text) {
+        text.to_owned()
+    } else {
+        car_machine::domain::ids::continuation_client_id(&format!("queue/{text}"))
+    }
+}
+
 impl Join {
     pub(crate) fn pending(&self, thread: &str) -> Py<Found<PendingItem>> {
         let conversation = self.conversation(thread)?;
         let found: Found<PendingItem> = self.ask(|app| match app.pending {
-            None => Ok(Found::whole(Vec::new())),
+            None if self.rules.no_queue => Ok(Found::whole(Vec::new())),
+            None => Err(UNREAD),
             Some(pending) => pending.pending(&conversation).map_err(|_| UNREAD),
         })?;
-        let ours = |item: &PendingItem| item.conversation == conversation;
+        let ours = |item: &PendingItem| {
+            item.conversation == conversation
+                && self.spec.identities.receipt(item.id.as_str()).as_ref() == Some(&item.id)
+        };
         if found.items.iter().all(ours) {
             Ok(found)
         } else {
@@ -69,7 +85,7 @@ impl Join {
                     Answer::Unknown(_) => Value::Null,
                 };
                 row(vec![
-                    ("id", Value::from(item.id.as_str())),
+                    ("id", Value::from(queue_key(&item.id))),
                     ("client_id", client.map_or(Value::Null, Value::from)),
                     ("words_hash", words),
                     ("read_only", Value::Bool(false)),
@@ -81,7 +97,7 @@ impl Join {
     pub(crate) fn queue_item(&self, thread: &str, id: &str, proof: &str) -> Py<Map> {
         let proof = self.proof(proof)?;
         let found = self.pending(thread)?;
-        let item = match found.only(|item| item.id.as_str() == id) {
+        let item = match found.only(|item| queue_key(&item.id) == id) {
             Answer::Known(item) => item,
             Answer::Unknown(_) => return Err(UNREAD),
         };
@@ -107,9 +123,5 @@ impl Join {
     pub(crate) fn own_waiting(&self, thread: &str, proof: &Proof) -> Py<u64> {
         let items = self.sorted(thread, proof)?;
         u64::try_from(items.iter().filter(|(_, ours)| *ours).count()).map_err(|_| UNREAD)
-    }
-
-    pub(crate) fn receipt_id(&self, text: &str) -> Py<ReceiptId> {
-        self.spec.identities.receipt(text).ok_or(UNREAD)
     }
 }

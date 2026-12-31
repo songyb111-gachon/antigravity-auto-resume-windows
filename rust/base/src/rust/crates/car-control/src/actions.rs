@@ -27,6 +27,7 @@ use crate::layer::{Control, State, from_store};
 mod cancel;
 mod drafts;
 mod project;
+mod usage;
 
 /// `CHANGED`: a record that moved meanwhile, which Rescan leaves as it is.
 pub const CHANGED: &str = "changed";
@@ -34,18 +35,6 @@ pub const CHANGED: &str = "changed";
 pub const CANCEL_RETRY_SECONDS: f64 = 30.0;
 /// The pause between two tries of a cancel (`time.sleep(0.5)`).
 pub const CANCEL_PAUSE_SECONDS: f64 = 0.5;
-
-/// `_NOT_CHECKED_NOTES`: why Retry now asked for no usage reading, in the reply's note.
-fn not_checked_note(why: &str) -> &'static str {
-    match why {
-        "paused" => "recovery is paused",
-        "conversation_off" => "recovery is off for this conversation",
-        "observe_only" => "Observe only is on",
-        "quiet_hours" => "it is quiet hours",
-        "settings_unreadable" => "the settings file could not be read",
-        _ => "Windows reports no internet",
-    }
-}
 
 fn key(name: &str) -> Str {
     Str::from(name)
@@ -287,17 +276,8 @@ impl Control {
         let now = self.host.now();
         let at = number(&detail);
         let later = at.is_some_and(|at| at > now + 1.0);
-        let note = if let Some(why) = blocked {
-            format!(
-                "usage was not checked: {}; it waits for the reset Codex gave; every safety check still applies",
-                not_checked_note(why)
-            )
-        } else if pyval::text(&usage_check) == Some("asked") {
-            "checking usage now: if Codex says the limit has lifted, the recovery goes on through every safety \
-             check; otherwise it waits for the reset Codex gave"
-                .to_owned()
-        } else if pyval::text(&usage_check) == Some("not_running") {
-            "the watcher is not running, so usage was not checked; it waits for the reset Codex gave; every safety check still applies".to_owned()
+        let note = if let Some(message) = usage::note(blocked, pyval::text(&usage_check)) {
+            message
         } else if later && or_zero(get(&row, "reset_at")) >= at.unwrap_or(f64::INFINITY) {
             "the usage reset is at a later time; the watcher checks then, and every safety check still applies"
                 .to_owned()

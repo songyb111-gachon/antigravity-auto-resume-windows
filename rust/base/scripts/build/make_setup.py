@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -34,6 +35,13 @@ WORDS = {"standard": "Standard", "advanced": "Advanced"}
 
 
 def setup_name(edition: str, version: str) -> str:
+    if "CAR_PRODUCT_NAMES" in os.environ:
+        import product_release
+        names = product_release.selected()
+        if names != product_release.BASE:
+            if edition != "standard":
+                raise ValueError("a sister product selects the standard build")
+            return product_release.setup_name(names, version)
     return NAMES[edition].replace("{version}", version)
 
 
@@ -44,13 +52,21 @@ def _literal(text: str) -> str:
 
 def version_source(edition: str, version: str, root: Path = ROOT) -> str:
     """Retain the historical version metadata for compatibility checks."""
-    manifest = json.loads((root / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8-sig"))
+    source = ".codex-plugin/plugin.json"
+    if "CAR_PRODUCT_NAMES" in os.environ:
+        import product_release
+        names = product_release.selected()
+        manifest = product_release.metadata(names, version)
+        if names != product_release.BASE:
+            source = "CAR_PRODUCT_NAMES"
+    else:
+        manifest = json.loads((root / source).read_text(encoding="utf-8-sig"))
     numeric = "%d.%d.%d" % legacy_bootstraps.order(version)[:3]
     publisher = str(manifest["author"]["name"])
     product = str(manifest["interface"]["displayName"])
     description = "%s setup (%s edition)" % (product, WORDS[edition])
     return "\r\n".join([
-        "// Made by scripts/build/make_setup.py from .codex-plugin/plugin.json. Do not edit.",
+        f"// Made by scripts/build/make_setup.py from {source}. Do not edit.",
         "using System.Reflection;",
         "using System.Runtime.Versioning;",
         "[assembly: AssemblyTitle(%s)]" % _literal(description),
@@ -87,8 +103,14 @@ def build(archive: Path, out: Path, edition: str, version: str, root: Path = ROO
     image = (built / "car-setup-carrier.exe").read_bytes()
     try:
         pe = rust_release.WindowImage(image)
-        pe.check(exe.name, "Codex Auto Resume setup (%s edition)" % WORDS[edition], version,
-                 root / NATIVE_MANIFEST, root / ICON)
+        product, manifest, icon = "Codex Auto Resume", root / NATIVE_MANIFEST, root / ICON
+        if "CAR_PRODUCT_NAMES" in os.environ:
+            import product_release
+            names = product_release.selected()
+            product = names["name"]
+            manifest = product_release.manifest(manifest, names)
+            icon = product_release.BIN / names["build_icon"]
+        pe.check(exe.name, "%s setup (%s edition)" % (product, WORDS[edition]), version, manifest, icon)
         start, end = pe.resource(10, 101)
         if image[start:end] != data or archive.read_bytes() != data:
             raise ValueError("the embedded archive differs from %s" % archive)

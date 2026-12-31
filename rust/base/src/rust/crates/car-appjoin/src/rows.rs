@@ -46,7 +46,7 @@ pub(crate) fn failed(thread: &str, stop: &Stop) -> Map {
         Answer::Known(pool) => Value::from(pool.as_str()),
         Answer::Unknown(_) => Value::from("unknown"),
     };
-    row(vec![
+    let mut failed = row(vec![
         ("thread_id", Value::from(thread)),
         ("turn_id", Value::from(stop.anchor.event.as_str())),
         ("status", Value::from("failed")),
@@ -57,7 +57,14 @@ pub(crate) fn failed(thread: &str, stop: &Stop) -> Map {
         ("retry_after", or_null(stop.retry_after)),
         ("conversation_pool", pool(&stop.spends)),
         ("blocked_pool", pool(&stop.pool)),
-    ])
+    ]);
+    if stop.step
+        && let Answer::Known(at) = stop.stopped_at
+    {
+        failed.insert("completed_at".into(), Value::Float(at.seconds()));
+        failed.insert("step_identity_at".into(), Value::Float(stop.identity_at));
+    }
+    failed
 }
 
 /// A conversation that is known to stand somewhere else than at the stop. It is no failure, so every record of it ends.
@@ -88,7 +95,8 @@ pub(crate) fn failure(raw: &Value, wanted: impl Fn(&CategoryId) -> bool) -> Py<O
     let id = ids::interruption_id(
         &field("thread_id"),
         &field("turn_id"),
-        &field("completed_at"),
+        raw.get("step_identity_at")
+            .unwrap_or(&field("completed_at")),
         &field("ordinal"),
         &Value::Null,
     )?;

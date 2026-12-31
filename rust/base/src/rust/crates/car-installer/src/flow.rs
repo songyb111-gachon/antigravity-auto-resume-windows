@@ -274,6 +274,7 @@ impl Flow {
         (self.mode == Mode::Install || self.another)
             && self.facts.edition == Edition::Standard
             && self.facts.installed == Some(Edition::Advanced)
+            && car_brand::names::IS_CODEX
             && self.facts.accounts
     }
     pub fn can_start(&self) -> bool {

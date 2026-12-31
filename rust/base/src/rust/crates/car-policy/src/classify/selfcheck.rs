@@ -4,7 +4,7 @@
 use car_machine::json::{Map, Value};
 use car_machine::pytext;
 use car_machine::pyval::{self, Py};
-use car_machine::vocab_gen::domain_public::{SELF_CHECK_FORMAT, WORDS};
+use car_machine::vocab_gen::domain_public::SELF_CHECK_FORMAT;
 
 use super::failures::tag_shape;
 use super::value::{get, in_tuple, object, text};
@@ -90,7 +90,7 @@ pub fn self_check(value: &Value, started_at: &Value) -> Py<Value> {
         return Ok(Value::Null);
     }
     let blocked = get(map, "blocked");
-    let word = if in_tuple(blocked, WORDS) {
+    let word = if in_tuple(blocked, car_machine::domain::profiles::THIS.words) {
         blocked.clone()
     } else {
         Value::Null

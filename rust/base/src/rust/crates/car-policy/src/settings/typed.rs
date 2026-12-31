@@ -44,7 +44,7 @@ impl Settings {
     }
 
     getters!(bool;
-        notifications, show_tray, notification_card, start_with_codex, reduce_motion,
+        notifications, show_tray, notification_card, reduce_motion,
         allow_agent_created_threads,
         recover_usage_limit, recover_network_transient, recover_timeout,
         recover_rate_limit_transient, recover_server_5xx, recover_stream_interrupted,
@@ -63,6 +63,10 @@ impl Settings {
         new_conversation_policy, project_policy, retry_wait_1, retry_wait_2, retry_wait_3,
         retry_wait_4, retry_wait_5, chain_time_ceiling, task_changed_guard, context_guard, notice_click, stall_after, project_keys_always, project_keys_never, ask_after_sleep_minutes, keep_awake, keep_awake_hours, memory_guard, memory_guard_limit,
     );
+
+    pub fn start_with_codex(&self) -> Lax<bool> {
+        self.get(super::products::THIS.start)
+    }
 
     pub fn custom_message_by_thread(&self) -> Lax<Map> {
         match self.values.get("custom_message_by_thread").unwrap_or(&NULL) {

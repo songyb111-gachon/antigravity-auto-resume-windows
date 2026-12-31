@@ -22,8 +22,9 @@ use windows::core::BOOL;
 
 use crate::paths::{from_wide, normcase, realpath};
 
-/// What marks the message as an open request (`COPYDATASTRUCT.dwData`): "CARP".
-pub const OPEN_REQUEST_MARK: usize = 0x4341_5250;
+/// Both peers use the mark the published dashboard expects.
+pub const OPEN_REQUEST_MARK: usize =
+    u32::from_be_bytes(car_machine::domain::profiles::THIS.open_request) as usize;
 /// What a window that took one answers: "OPEN".
 pub const OPEN_REQUEST_TAKEN: usize = 0x4F50_454E;
 /// The class every Windows Forms window registers under, the settings window's among them.

@@ -94,6 +94,9 @@ impl AppParts for CodexParts {
     fn maker(&self) -> Box<dyn EngineMaker> {
         Box::new(crate::join::Joined::new())
     }
+    fn primary_record_keys(&self, _home: &str) -> Vec<String> {
+        vec![String::new()]
+    }
     fn home_reader(
         &self,
         host: &Arc<dyn Host>,

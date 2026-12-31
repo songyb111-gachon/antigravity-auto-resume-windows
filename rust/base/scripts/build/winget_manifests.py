@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -72,6 +73,19 @@ TAGS = ("codex", "auto-resume", "auto-retry", "usage-limit", "rate-limit", "watc
 BLOB = "https://github.com/{owner}/{repo}/blob/main/{path}"
 
 
+PRODUCT = None
+if "CAR_PRODUCT_NAMES" in os.environ:
+    import product_release
+    names = product_release.selected()
+    product_release.validate(names)
+    if names != product_release.BASE:
+        PRODUCT = names
+        PUBLISHER, SUFFIX, EDITIONS = names["publisher"], {"standard": names["windows"]}, ("standard",)
+        TAGS = (names["id"], *TAGS[1:])
+        SHORT, SHORT_KO, LONG, LONG_KO = (text.replace("Codex", names["app"])
+                                          for text in (SHORT, SHORT_KO, LONG, LONG_KO))
+
+
 def package_id(edition: str) -> str:
     return "%s.%s" % (PUBLISHER, SUFFIX[edition])
 
@@ -88,6 +102,9 @@ def final_version(version: str) -> bool:
 
 
 def plugin_manifest(root: Path) -> dict:
+    if PRODUCT:
+        manifest = product_release.BIN / PRODUCT["build_manifest"]
+        return product_release.metadata(PRODUCT, json.loads(manifest.read_bytes())["version"])
     return json.loads((root / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8-sig"))
 
 
@@ -254,6 +271,11 @@ def manifests(release: dict, edition: str, version: str, digest: str, root: Path
 def build(version: str, digests: dict, out: Path, draft: bool = False, release: dict | None = None,
           root: Path = ROOT) -> list[Path]:
     """Writes both editions' manifests under `out`; returns the files. Refuses what cannot be submitted."""
+    if PRODUCT:
+        expected = product_release.release(PRODUCT)
+        release = release or expected
+        if any(release.get(key) != expected[key] for key in ("owner", "repo", "download")):
+            raise ValueError("wrong product release")
     release = release or json.loads((root / "scripts" / "release.json").read_text(encoding="utf-8-sig"))
     if not final_version(version):
         raise SystemExit("%s is not a release (X.Y.Z): winget packages are releases, never pre-releases." % version)

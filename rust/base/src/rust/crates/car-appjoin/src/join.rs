@@ -17,6 +17,25 @@ pub(crate) const UNREAD: &str = "SourceError";
 
 /// The product's parts. They are lent for one question at a time, so a part may be made anew for each, of borrowed pieces.
 pub trait App {
+    /// Fixed for the lifetime of a join.
+    fn rules(&self) -> crate::Rules {
+        crate::Rules::default()
+    }
+
+    /// For reusable steps only. Return the occurrence identity time from the
+    /// very observation that produced this check. If the two cannot be tied
+    /// together, the stop is unreadable until the next successful check.
+    fn step_identity(&self, _seen: &Check) -> Answer<Time> {
+        Answer::of(None, "step_not_identified")
+    }
+
+    /// True only if each file request, answer and claim path is permanently
+    /// single-use, including after expiry and restart, or if custom hands verify
+    /// and remove the exact request by handle. Applies to both timeout and undo.
+    fn safe_relay_cleanup(&self) -> bool {
+        false
+    }
+
     fn with(&self, ask: &mut dyn FnMut(&Application<'_>));
 }
 
@@ -53,7 +72,8 @@ pub struct Join {
     pub(crate) scope: Scope,
     pub(crate) edition: Edition,
     pub(crate) route: &'static RouteSpec,
-    app: Box<dyn App>,
+    pub(crate) rules: crate::Rules,
+    pub(crate) app: Box<dyn App>,
     pub(crate) hands: Box<dyn Hands>,
     clock: Box<dyn Fn() -> f64>,
     pub(crate) memory: RefCell<Memory>,
@@ -94,6 +114,7 @@ impl Join {
             scope: parts.scope,
             edition: parts.edition,
             route,
+            rules: parts.app.rules(),
             app: parts.app,
             hands: parts.hands,
             clock: parts.clock,
@@ -145,7 +166,21 @@ impl Join {
     pub(crate) fn look(&self, thread: &str) -> Py<(Stop, Check)> {
         let stop = self.stop(thread)?;
         let seen = self.look_at(thread, &stop)?;
-        Ok((stop, seen))
+        // A restored row may belong to an older history. Movement away from it
+        // says nothing about whether the current failure itself has been superseded.
+        if let Answer::Known(event) = &seen.current
+            && *event != stop.anchor.event
+        {
+            let current = self.memory.borrow().event(thread, event.as_str()).cloned();
+            if let Some(current) = current {
+                let checked = self.look_at(thread, &current)?;
+                if !checked.current.holds(|now| now == event) {
+                    return Err(UNREAD);
+                }
+                return self.identify(thread, current, checked);
+            }
+        }
+        self.identify(thread, stop, seen)
     }
 
     pub(crate) fn look_at(&self, thread: &str, stop: &Stop) -> Py<Check> {

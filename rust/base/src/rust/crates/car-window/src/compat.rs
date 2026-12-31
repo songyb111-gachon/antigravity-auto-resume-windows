@@ -68,7 +68,7 @@ fn free_of(lock: &str) -> bool {
 }
 impl Compatibility {
     pub fn build(&mut self, v: &mut View<'_>, root: NodeId) {
-        self.card = Some(card::Card::build(v, root));
+        self.card = (!car_brand::names::lacks("compatibility")).then(|| card::Card::build(v, root));
         self.painted = false;
     }
     fn accept(&mut self, m: Map) {
@@ -95,7 +95,9 @@ impl Compatibility {
         }
         let answer = self.live.as_ref().map(|l| &l.view).or(self.report.as_ref());
         let waiting = d.compat_wait && answer.is_none();
-        let card = self.card.as_ref().unwrap();
+        let Some(card) = self.card.as_ref() else {
+            return;
+        };
         card.state(
             v,
             self.refreshing || waiting,

@@ -349,3 +349,70 @@ fn a_program_is_started_and_read_within_its_time() {
     let none = hands.act(&start(&[], &(system + "no-such-program-here.exe")));
     assert!(matches!(none, Did::Untouched(_)));
 }
+
+#[test]
+fn a_late_claim_never_deletes_a_replacement_in_a_shared_slot() {
+    let folder = folder();
+    let slot = folder.join("one.request");
+    std::fs::write(&slot, b"first").unwrap();
+    let undo = Undo::Claim {
+        claim: Claim {
+            make: "first.claim".into(),
+            body: vec![],
+        },
+        then_remove: "one.request".into(),
+    };
+    std::fs::remove_file(&slot).unwrap();
+    std::fs::write(&slot, b"second").unwrap();
+    relay(&folder).undo(&undo, Duration::ZERO);
+    assert_eq!(std::fs::read(&slot).unwrap(), b"second");
+}
+
+#[test]
+fn system_hands_require_a_dedicated_request_path_before_publishing() {
+    let folder = folder();
+    let hands = relay(&folder);
+    assert!(matches!(
+        hands.act(&request("another.claim")),
+        Did::Untouched("reusable_request_path")
+    ));
+}
+
+#[test]
+fn a_dedicated_publication_can_time_out() {
+    let folder = folder();
+    let hands = relay(&folder);
+    let answer = match hands.act(&request("one.claim")) {
+        Did::Done(answer) => answer,
+        Did::Untouched(why) | Did::Unclear(why) => panic!("{why}"),
+    };
+    assert!(answer.reply(Duration::ZERO).is_none());
+    assert!(!folder.join("one.request").exists());
+}
+
+#[test]
+fn a_dedicated_path_allows_the_ordinary_withdrawal() {
+    let folder = folder();
+    std::fs::write(folder.join("abc.json"), b"request").unwrap();
+    let undo = Undo::Claim {
+        claim: Claim {
+            make: "abc".into(),
+            body: vec![],
+        },
+        then_remove: "abc.json".into(),
+    };
+    relay(&folder).undo(&undo, Duration::ZERO);
+    assert!(!folder.join("abc.json").exists());
+    assert!(folder.join("abc").exists());
+}
+
+#[test]
+fn two_elapsed_times_for_the_same_newest_limit_cannot_open_it() {
+    let past = Some(Reset::At(at(RESET)));
+    let other = Some(Reset::At(at(RESET - 5.0)));
+    let read = usage(None, Vec::new(), &[past, other]);
+    assert_eq!(
+        verdict(PaidRule::WrittenReset, &stopped(past), &read, RESET + 1.0),
+        None
+    );
+}

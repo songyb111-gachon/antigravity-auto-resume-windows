@@ -412,10 +412,11 @@ impl Maintenance {
         reads: &mut Supplements,
         out: &mut Vec<Effect>,
     ) {
-        if !result
-            .compat
-            .as_deref()
-            .is_some_and(|s| s.starts_with("refreshed "))
+        if car_brand::names::lacks("compatibility")
+            || !result
+                .compat
+                .as_deref()
+                .is_some_and(|s| s.starts_with("refreshed "))
         {
             return self.finish(result, None, w, compat, reads, out);
         }
@@ -440,7 +441,9 @@ impl Maintenance {
         out: &mut Vec<Effect>,
     ) {
         self.checking = false;
-        if let Some(line) = &result.compat {
+        if !car_brand::names::lacks("compatibility")
+            && let Some(line) = &result.compat
+        {
             compat.after_check(w, line, live);
             reads.reread(w.data, out)
         }

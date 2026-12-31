@@ -46,6 +46,23 @@ impl Clock {
 
 /// Two pools with two windows each, and a written reset where nothing can be read: Antigravity's rules.
 pub static TWO: Spec = Spec {
+    failures: &[
+        FailureRule {
+            category: CategoryId::lit("usage_limit"),
+            kind: FailureKind::Limit,
+            minimum: Duration::ZERO,
+        },
+        FailureRule {
+            category: CategoryId::lit("server_5xx"),
+            kind: FailureKind::Transient,
+            minimum: Duration::ZERO,
+        },
+        FailureRule {
+            category: UNKNOWN_CATEGORY,
+            kind: FailureKind::Unknown,
+            minimum: Duration::ZERO,
+        },
+    ],
     quotas: &[
         QuotaSpec {
             pool: PoolId::lit("one"),
@@ -71,6 +88,13 @@ const WINDOWS: &[WindowSpec] = &[
     },
 ];
 pub static ONE: Spec = SPEC;
+pub static HEX: Spec = Spec {
+    identities: &IdentitySpec {
+        receipt: Some(Form::Hex(32)),
+        ..*SPEC.identities
+    },
+    ..SPEC
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Call {
@@ -173,6 +197,7 @@ type Hook = (Call, u32, Box<dyn FnOnce(&World)>);
 pub struct World {
     pub spec: &'static Spec,
     pub clock: Clock,
+    pub sample: Cell<Option<f64>>,
     pub scope: Scope,
     pub talks: RefCell<Vec<Talk>>,
     pub pools: RefCell<BTreeMap<&'static str, Pool>>,
@@ -180,6 +205,8 @@ pub struct World {
     pub process: Cell<Option<(u32, f64)>>,
     /// Whether the app takes an arriving message at once, or lets it wait.
     pub takes_at_once: Cell<bool>,
+    pub copied_by_plugin: Cell<bool>,
+    pub dedicated: Cell<bool>,
     /// Whether a stop has another name than the turn it ended.
     pub apart: Cell<bool>,
     pub answers: Cell<Answers>,
@@ -187,6 +214,8 @@ pub struct World {
     pub acts: RefCell<Vec<(f64, String)>>,
     pub undone: Cell<u32>,
     pub prepared: Cell<i32>,
+    pub reserved: Cell<Option<f64>>,
+    pub elapsed_extra: Cell<f64>,
     /// The fault of a call, at every time or at the n-th call of all.
     pub faults: RefCell<BTreeMap<Call, FaultKind>>,
     pub fault_at: Cell<Option<(u32, FaultKind)>>,
@@ -215,6 +244,7 @@ impl World {
         });
         Rc::new(Self {
             spec,
+            sample: Cell::new(None),
             clock: Clock::new(STOP + 1.0),
             scope: Scope {
                 surface: SurfaceId::lit("app"),
@@ -224,11 +254,15 @@ impl World {
             pools: RefCell::new(pools.collect()),
             process: Cell::new(Some((41, STOP - 1000.0))),
             takes_at_once: Cell::new(true),
+            copied_by_plugin: Cell::new(false),
+            dedicated: Cell::new(false),
             apart: Cell::new(false),
             answers: Cell::new(Answers::Taken),
             acts: RefCell::default(),
             undone: Cell::new(0),
             prepared: Cell::new(0),
+            reserved: Cell::new(None),
+            elapsed_extra: Cell::new(0.0),
             faults: RefCell::default(),
             fault_at: Cell::new(None),
             calls: Cell::new(0),
@@ -323,7 +357,10 @@ impl World {
         let token = text.rsplit(['\n', ' ']).next().unwrap();
         let marker = Marker::read(P, token);
         assert!(marker.is_some(), "no marker at the end of {text}");
-        let id = uuid(4, self.name());
+        let mut id = uuid(4, self.name());
+        if self.spec.identities.receipt == Some(Form::Hex(32)) {
+            id.retain(|c| c != '-');
+        }
         if self.takes_at_once.get() {
             self.begin(&thread, marker, self.clock.get());
         } else {
@@ -393,6 +430,41 @@ impl World {
 pub struct Lent(pub Rc<World>);
 
 impl App for Lent {
+    fn rules(&self) -> car_appjoin::Rules {
+        car_appjoin::Rules {
+            reusable_steps: !self.0.told("step_identity"),
+            sample_age: std::ptr::eq(self.0.spec, &TWO).then_some(Duration::from_secs(300)),
+            lifted_limit: std::ptr::eq(self.0.spec, &TWO),
+            allow_anonymous: !self.0.told("allow_anonymous"),
+            no_queue: !self.0.told("no_queue"),
+            exclusive_claim: !self.0.told("exclusive"),
+            refresh_delay: Some(Duration::from_secs(15)),
+            windows: &[car_appjoin::WindowLabel {
+                pool: "plan",
+                id: "5h",
+                bucket: "premium",
+                slot: "primary",
+            }],
+        }
+    }
+
+    fn step_identity(
+        &self,
+        seen: &car_machine::app::evidence::Check,
+    ) -> car_machine::app::error::Answer<Time> {
+        let began = self.0.with(seen.conversation.id().as_str(), |talk| {
+            talk.turns.last().unwrap().began
+        });
+        car_machine::app::error::Answer::of(
+            self.0.told("identity").then(|| at(began)),
+            "no_identity",
+        )
+    }
+
+    fn safe_relay_cleanup(&self) -> bool {
+        self.0.dedicated.get()
+    }
+
     fn with(&self, ask: &mut dyn FnMut(&Application<'_>)) {
         let world: &World = &self.0;
         let blank = |part: &'static str| !world.told(part);
@@ -405,6 +477,9 @@ impl App for Lent {
         });
     }
 }
+
+#[path = "relay.rs"]
+mod relay;
 
 pub struct FakeHands(pub Rc<World>);
 
@@ -429,6 +504,9 @@ impl Hands for FakeHands {
         }
         let now = world.clock.get();
         world.acts.borrow_mut().push((now, text.clone()));
+        if !world.told("deferred") {
+            return relay::hand_over(world, text);
+        }
         let arrives = !matches!(
             answers,
             Answers::Refused | Answers::Silent(false) | Answers::Unclear(false)
@@ -450,9 +528,15 @@ impl Hands for FakeHands {
         Did::Done(Box::new(Late(Some(reply.into_bytes()))))
     }
 
-    fn undo(&self, undo: &Undo, _wait: Duration) {
+    fn undo(&self, undo: &Undo, wait: Duration) {
+        self.cancel(undo, wait);
+    }
+
+    fn cancel(&self, undo: &Undo, _wait: Duration) -> bool {
         let Undo::Ask(ask) = undo else {
-            panic!("this app is asked");
+            self.0.undone.set(self.0.undone.get() + 1);
+            self.0.with(&uuid(1, 1), |talk| talk.waits.clear());
+            return true;
         };
         let car_machine::app::traits::Piece::Fixed(text) = &ask.body.pieces[0] else {
             panic!("a withdrawal is fixed text");
@@ -460,7 +544,10 @@ impl Hands for FakeHands {
         let mut words = text.split(' ').skip(1);
         let (thread, id) = (words.next().unwrap(), words.next().unwrap());
         self.0.undone.set(self.0.undone.get() + 1);
-        self.0
-            .with(thread, |talk| talk.waits.retain(|item| item.id != id));
+        self.0.with(thread, |talk| {
+            let before = talk.waits.len();
+            talk.waits.retain(|item| item.id != id);
+            talk.waits.len() + 1 == before
+        })
     }
 }

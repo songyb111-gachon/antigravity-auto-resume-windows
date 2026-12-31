@@ -1,4 +1,4 @@
-// A made-up product, to prove that one file of names is enough. It watches Codex, so the rows about the app are Codex's.
+// A made-up product, to prove that one file of names is enough. It watches Codex through a test pipe.
 // The build_ rows are places in this repository, read while it is built: they are no names of the product.
 product! {
     @port 48615;
@@ -49,7 +49,7 @@ product! {
     window_class WINDOW_CLASS = "ExampleAutoResume{class_type}-{}-{}";
     forms_class FORMS_CLASS = "WindowsForms10.ExampleAutoResume.Window";
     beside_class BESIDE_CLASS = "ExampleAutoResume.Beside";
-    pipe PIPE = "\\\\.\\pipe\\codex-ipc";
+    pipe PIPE = "\\\\.\\pipe\\example-ipc";
     // Programs and plugin
     icon ICON = "example-auto-resume.ico";
     core CORE = "car_core";
@@ -398,4 +398,9 @@ product! {
     homes_lost HOMES_LOST = "homes-lost.txt";
     // How the settings panel's script begins the name of every value it is handed
     panel_global PANEL_GLOBAL = "__EXAMPLE_AUTO_RESUME";
+    handover_alias HANDOVER_ALIAS = "";
+    plugin_order PLUGIN_ORDER = "after";
+    setup_part SETUP_PART = "marketplace";
+    // Parts of the program this product does not have, of names::PARTS, a space between: their places are not shown
+    lacks LACKS = "";
 }

@@ -175,9 +175,14 @@ pub fn run() -> i32 {
         say(&format!(
             concat!(
                 car_config::product_text!(name),
-                " is not installed at {home}; run its installer, then reload the plugin."
+                " is not installed at {home}; run its installer, then {action}."
             ),
-            home = home
+            home = home,
+            action = if car_config::names::IS_CODEX {
+                "reload the plugin"
+            } else {
+                "restart the MCP server"
+            }
         ));
         return 1;
     }

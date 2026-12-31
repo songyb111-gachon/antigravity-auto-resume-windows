@@ -22,6 +22,7 @@ use crate::argparse::Namespace;
 use crate::seam::{Backend, History, Outside, ShortcutFailure};
 
 mod compat;
+mod probes;
 mod switching;
 use compat::*;
 use switching::not_stopped;
@@ -44,13 +45,9 @@ pub const DOCTOR_CHECKS: i64 = 8;
 /// `CANCEL_RETRY_SECONDS` (control/actions.py), the activation's wait for a busy state.
 pub const CANCEL_RETRY_SECONDS: f64 = 10.0;
 
-pub const UNMATCHED_APP: &str = "running, but its Codex server could not be matched";
-pub const ELSEWHERE_SHORT: &str =
-    "its server runs from another official Codex engine, which the watcher takes up";
-pub const CLOSED_APP: &str = "not running (not a problem: recoveries wait until it opens)";
-pub const CLOSED_ENGINE: &str = "not found while the ChatGPT app is closed (not a problem: it is looked for again when the app opens)";
-pub const HISTORY_NOT_YET: &str =
-    "not created yet (Codex makes it with the first saved conversation)";
+mod app_words;
+use app_words::{APP_LABEL, ENGINE_LABEL, EXE_LABEL, HOME_LABEL, SERVER_LABEL};
+pub use app_words::{CLOSED_APP, CLOSED_ENGINE, ELSEWHERE_SHORT, HISTORY_NOT_YET, UNMATCHED_APP};
 pub const PROBLEM: &str = "health check     : problem - ";
 
 /// Where the command line writes: the two streams (a test's buffers, or the process's own).
@@ -1011,10 +1008,23 @@ impl StrValue for Value {
     }
 }
 
+use app_words::engine_words_on_queue;
+
 /// `_ENGINE_WORDS[word]` (short, long), or `_ENGINE_CHECKS_ONLY`. `app_server` (NU11, NU11-13-DESIGN 1.8): the engine
 /// was accepted on the second route, which is capped at COMPATIBLE, so only the compatible word and the checks-only form
 /// say it; every other word is as it was.
 fn engine_words(word: Option<&str>, app_server: bool) -> (&'static str, &'static str) {
+    if !car_config::names::IS_CODEX {
+        let status = match word {
+            Some("verified") => "verified",
+            Some("checked") => "checked",
+            Some("incompatible") => "incompatible",
+            Some("failed_here") => "a local check failed",
+            Some("structurally_compatible") => "structurally compatible",
+            _ => "compatibility unknown",
+        };
+        return (status, status);
+    }
     match word {
         Some("structurally_compatible") if app_server => (
             "compatible: local checks pass, sent through Codex's app server; the registry data in force does not verify this build",
@@ -1028,36 +1038,6 @@ fn engine_words(word: Option<&str>, app_server: bool) -> (&'static str, &'static
             "its local checks pass - Codex's app server offers thread/queue/add, and `codex queue` no longer offers --thread/--message",
         ),
         _ => engine_words_on_queue(word),
-    }
-}
-
-/// `_ENGINE_WORDS[word]` as the reference has it: the words of an engine reached through `codex queue`.
-fn engine_words_on_queue(word: Option<&str>) -> (&'static str, &'static str) {
-    match word {
-        Some("verified") => (
-            "verified by the registry data in force: a real recovery on this build confirmed it",
-            "verified: its local checks pass, and the registry data in force verifies this build",
-        ),
-        Some("checked") => (
-            "checked: local checks pass, and the maintainer's checks passed on this build",
-            "checked: its local checks pass, and the registry data in force records the maintainer's checks passing on this build; no real recovery has verified it yet",
-        ),
-        Some("structurally_compatible") => (
-            "compatible: local checks pass; the registry data in force does not verify this build",
-            "compatible: its local checks pass - `codex queue` still offers --thread/--message - and the registry data in force does not verify this build",
-        ),
-        Some("incompatible") => (
-            "local checks pass, but the registry data in force marks this build incompatible",
-            "its local checks pass, but the registry data in force marks this build incompatible; nothing is sent while that data is in force",
-        ),
-        Some("failed_here") => (
-            "a local check failed here, on a build the registry data in force vouches for",
-            "a local check failed here, on a build the registry data in force vouches for",
-        ),
-        _ => (
-            "local checks pass",
-            "its local checks pass - `codex queue` still offers --thread/--message",
-        ),
     }
 }
 
@@ -1112,7 +1092,9 @@ fn capability_lines(view: &Value, only_problems: bool) -> Result<Vec<String>, Cl
             ));
         };
         let reason = text_of(Some(&index(&Value::Object(entry.clone()), "reason")?));
-        if reason == "not_implemented" {
+        if reason == "not_implemented"
+            || (name.as_str() == Some("engine_present") && car_config::names::lacks("engine"))
+        {
             continue;
         }
         let state = text_of(Some(&index(&Value::Object(entry.clone()), "state")?));
@@ -1194,51 +1176,7 @@ fn cmd_status(machine: &Machine, global: &Global, io: &mut Io) -> Done {
         )),
         Err(_) => io.say("login autostart  : unavailable"),
     }
-    let found = machine.outside.backend(&app);
-    for line in machine.outside.backend_logged() {
-        app.info(io, &line);
-    }
-    match found {
-        Ok(backend) => {
-            io.say(&format!("codex engine     : {}", backend.codex_exe));
-            let word = machine.outside.engine_word(&app, &backend.engine_version);
-            io.say(&format!(
-                "engine version   : {}  ({})",
-                backend.engine_version,
-                engine_words(word.as_deref(), machine.outside.engine_on_app_server()).0
-            ));
-            let paired = machine.outside.app_paired(&app, &backend);
-            for line in machine.outside.backend_logged() {
-                app.info(io, &line);
-            }
-            let elsewhere =
-                if paired.identity.is_some() && paired.looked.codex_exe != backend.codex_exe {
-                    format!("; {ELSEWHERE_SHORT}")
-                } else {
-                    String::new()
-                };
-            io.say(&format!(
-                "ChatGPT app      : {}",
-                match paired.identity {
-                    Some((pid, server)) =>
-                        format!("running (pid {pid}, codex server pid {server}{elsewhere})"),
-                    None if paired.app_look == "unmatched" => UNMATCHED_APP.to_owned(),
-                    None => "not running / not paired".to_owned(),
-                }
-            ));
-        }
-        Err(raised) => io.say(&format!(
-            "codex engine     : unavailable ({})",
-            raised.message
-        )),
-    }
-    let view = compat_view(&app);
-    let overall = index(&view, "overall")?;
-    io.say(&format!(
-        "compatibility    : {} ({})",
-        text_of(Some(&overall)),
-        view_status(&app, &view)
-    ));
+    probes::status(machine, &app, io)?;
     io.say(&format!("pending          : {}", pending.len()));
     let mut states: Vec<(&Str, &Value)> = counts.iter().collect();
     states.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
@@ -1323,100 +1261,8 @@ fn cmd_doctor(machine: &Machine, global: &Global, io: &mut Io) -> Done {
         failed.push(line);
     };
     let outside = &machine.outside;
-    let found = outside.backend(&app);
-    for line in outside.backend_logged() {
-        app.info(io, &line);
-    }
-    let backend = match found {
-        Ok(backend) => {
-            io.say(&format!("codex.exe        : {}", backend.codex_exe));
-            let word = outside.engine_word(&app, &backend.engine_version);
-            io.say(&format!(
-                "engine version   : {} ({})",
-                backend.engine_version,
-                engine_words(word.as_deref(), outside.engine_on_app_server()).1
-            ));
-            Some(backend)
-        }
-        Err(raised) => {
-            if outside.app_running_now() != Some(false) {
-                let line = format!("codex.exe        : FAIL ({})", raised.message);
-                fail(&mut failed, io, line);
-                io.say(&format!("{PROBLEM}{}", words_joined(&failed[0])));
-                return Ok(EXIT_ERROR);
-            }
-            io.say(&format!("codex.exe        : {CLOSED_ENGINE}"));
-            None
-        }
-    };
-    if let Some(backend) = &backend {
-        progress(machine, io, "check", 1, DOCTOR_CHECKS);
-        let live = match outside.doctor_live_view(&app, backend) {
-            Ok(Value::Null) => None,
-            Ok(view) => Some(view),
-            Err(raised) => {
-                io.say(&format!(
-                    "compatibility    : unavailable ({})",
-                    raised.class
-                ));
-                None
-            }
-        };
-        if let Some(live) = &live {
-            let overall = text_of(Some(&index(live, "overall")?));
-            io.say(&format!("compatibility    : {overall} (checked now)"));
-            for line in capability_lines(live, true)? {
-                io.say(&line);
-            }
-            if overall == "incompatible" || overall == "failed_here" {
-                failed.push(format!("compatibility    : {overall} (checked now)"));
-            }
-        }
-        progress(machine, io, "check", 2, DOCTOR_CHECKS);
-        let report = compat_view(&app);
-        io.say(&format!(
-            "watcher's report : {} ({})",
-            text_of(Some(&index(&report, "overall")?)),
-            view_status(&app, &report)
-        ));
-        io.say(&format!(
-            "reported         : {}",
-            reported_words(live.as_ref().unwrap_or(&report))
-        ));
-        progress(machine, io, "check", 3, DOCTOR_CHECKS);
-        io.say(&format!("codex home       : {}", app.codex_home));
-        let paired = outside.app_paired(&app, backend);
-        for line in outside.backend_logged() {
-            app.info(io, &line);
-        }
-        match paired.identity {
-            Some((pid, server)) => {
-                io.say(&format!(
-                    "ChatGPT app      : main pid {pid}, codex app-server pid {server}"
-                ));
-                if paired.looked.codex_exe != backend.codex_exe {
-                    io.say(&format!(
-                        "                   {ELSEWHERE_SHORT}: {} ({})",
-                        paired.looked.codex_exe, paired.looked.engine_version
-                    ));
-                }
-            }
-            None if paired.app_look == "closed" => {
-                io.say(&format!("ChatGPT app      : {CLOSED_APP}"))
-            }
-            None => {
-                let line = format!(
-                    "ChatGPT app      : {}",
-                    if paired.app_look == "unmatched" {
-                        UNMATCHED_APP
-                    } else {
-                        "not running or not paired with the configured engine"
-                    }
-                );
-                fail(&mut failed, io, line);
-            }
-        }
-        progress(machine, io, "check", 4, DOCTOR_CHECKS);
+    if !probes::doctor(machine, &app, io, &mut failed)? {
+        return Ok(EXIT_ERROR);
     }
     io.say(&format!(
         "watcher mutex    : {}",
@@ -1427,19 +1273,21 @@ fn cmd_doctor(machine: &Machine, global: &Global, io: &mut Io) -> Done {
         }
     ));
     progress(machine, io, "check", 5, DOCTOR_CHECKS);
-    let probe = Path::new(&app.codex_home)
-        .join("thread-writer-locks")
-        .join(".coordination.lock");
-    if probe.exists() {
-        match outside.resource_users(&probe) {
-            None => io.say("restart manager  : ok"),
-            Some(message) => {
-                let line = format!("restart manager  : FAIL ({message})");
-                fail(&mut failed, io, line);
+    if !car_config::names::lacks("engine") {
+        let probe = Path::new(&app.codex_home)
+            .join("thread-writer-locks")
+            .join(".coordination.lock");
+        if probe.exists() {
+            match outside.resource_users(&probe) {
+                None => io.say("restart manager  : ok"),
+                Some(message) => {
+                    let line = format!("restart manager  : FAIL ({message})");
+                    fail(&mut failed, io, line);
+                }
             }
+        } else {
+            io.say("restart manager  : skipped (no coordination lock file)");
         }
-    } else {
-        io.say("restart manager  : skipped (no coordination lock file)");
     }
     progress(machine, io, "check", 6, DOCTOR_CHECKS);
     match outside.history(&app, app.host().now() - 60.0) {
@@ -1851,7 +1699,11 @@ fn cmd_uninstall(
         io.say("kept the login autostart value: it starts a different installation, not this one");
         io.say(&format!("  {value}"));
     }
-    io.say("ChatGPT/Codex files and repositories were not touched");
+    io.say(if car_config::names::IS_CODEX {
+        "ChatGPT/Codex files and repositories were not touched"
+    } else {
+        "App files and repositories were not touched"
+    });
     Ok(EXIT_OK)
 }
 
@@ -1957,17 +1809,18 @@ fn cmd_downgrade_state(machine: &Machine, global: &Global, args: &Namespace, io:
         "state rewritten as schema {target}; {rows} records kept, and a copy of the previous state was saved beside it"
     ));
     let count = |name: &str| int_of(get(&result, name));
+    let app_name = car_config::names::APP;
     if count("made_final") != 0 {
-        io.say(&format!("{} continuation(s) already handed to Codex were marked final: the older release could not follow them, and never sends them again", percent_d(get(&result, "made_final"))));
+        io.say(&format!("{} continuation(s) already handed to {app_name} were marked final: the older release could not follow them, and never sends them again", percent_d(get(&result, "made_final"))));
     }
-    if count("extra_home_rows") != 0 {
-        io.say(&format!("{} record(s) of other Codex homes were kept, and none of them is waiting any more: the older release watches one home", percent_d(get(&result, "extra_home_rows"))));
+    if !car_config::names::lacks("homes") && count("extra_home_rows") != 0 {
+        io.say(&format!("{} record(s) of other {app_name} homes were kept, and none of them is waiting any more: the older release watches one home", percent_d(get(&result, "extra_home_rows"))));
     }
     if count("conversations_off") != 0 {
         io.say(&format!("{} conversation(s) were switched off because they waited for you to say so; switch them back on in the older release to let them resume", percent_d(get(&result, "conversations_off"))));
     }
     if count("unfollowed_off") != 0 {
-        io.say(&format!("{} conversation(s) were switched off because Codex may still deliver a continuation the older release could not follow, and it would take a failure of that one for a new task; switch them back on in the older release when you want them to resume", percent_d(get(&result, "unfollowed_off"))));
+        io.say(&format!("{} conversation(s) were switched off because {app_name} may still deliver a continuation the older release could not follow, and it would take a failure of that one for a new task; switch them back on in the older release when you want them to resume", percent_d(get(&result, "unfollowed_off"))));
     }
     if pyval::truthy(get(&result, "observe_only_paused")) {
         io.say("observe-only became a pause: resume recovery in the older release when you want it to send");

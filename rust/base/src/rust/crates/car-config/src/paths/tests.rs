@@ -159,6 +159,46 @@ fn ensure_refuses_a_junction_at_config_or_logs() {
 }
 
 #[test]
+fn product_contract_purge_requires_owned_plain_files_and_exact_temp_names() {
+    let root = std::env::temp_dir().join(format!("car-owned-{}", std::process::id()));
+    let paths = Paths::new(
+        root.to_str(),
+        "C:/root",
+        &env,
+        Os::here(false, Arc::new(NoLinks)),
+    )
+    .unwrap();
+    paths.ensure().unwrap();
+    let names = [
+        "desktop-compat.json",
+        "relay-seen.json",
+        "desktop-compat.abc123_4.json.tmp",
+        "relay-seen.abc123_4.json.tmp",
+        "relay-seen.mine.tmp",
+        "desktop-compat.json.save",
+    ];
+    let paths_of = names.map(|name| child(&paths.state_dir, name));
+    for path in &paths_of {
+        std::fs::write(path, b"{}").unwrap();
+    }
+    let folder = child(&paths.state_dir, "relay-seen.abc123_5.json.tmp");
+    std::fs::create_dir(&folder).unwrap();
+    let found = paths.owned_state_files();
+    std::fs::remove_file(child(&paths.state_dir, OWNER_MARKER)).unwrap();
+    let foreign = paths.owned_state_files();
+    std::fs::remove_dir_all(root).unwrap();
+    assert!(foreign.is_empty());
+    assert!(!found.contains(&folder));
+    for (i, path) in paths_of.iter().enumerate() {
+        assert_eq!(
+            found.contains(path),
+            i < 4 && crate::names::ID == "antigravity",
+            "{path}"
+        );
+    }
+}
+
+#[test]
 fn purge_recognizes_only_an_empty_report_marker() {
     let scratch = std::env::temp_dir().join(format!("car-config-marker-{}", std::process::id()));
     let paths = Paths::new(

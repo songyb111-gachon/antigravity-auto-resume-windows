@@ -14,6 +14,8 @@ mod drawn;
 mod faults;
 pub mod header;
 pub mod hero;
+#[cfg(test)]
+mod lacks_tests;
 pub mod maintenance;
 pub mod own_report;
 pub mod page;

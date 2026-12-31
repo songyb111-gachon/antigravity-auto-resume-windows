@@ -163,7 +163,9 @@ impl Engine {
             return Ok(());
         }
         // P7, before anything of Codex's is read.
-        if self.plug.schedule(rec.whole(), sent) != Answer::Is(Alternative::Resend) {
+        if self.plug.schedule(rec.whole(), sent) != Answer::Is(Alternative::Resend)
+            || self.source.delivery_may_be_in_transit()
+        {
             return Ok(());
         }
         let unscheduled = with(row, vec![("next_retry_at", Value::Null)]);

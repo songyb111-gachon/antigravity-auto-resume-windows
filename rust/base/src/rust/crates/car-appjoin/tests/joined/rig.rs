@@ -159,7 +159,11 @@ impl Rig {
             engine_state: Some(Box::new(|| Ok(Value::from("verified")))),
             plug: Arc::new(Guarded::null()),
             connectivity: Some(Box::new(|| Ok(Value::Null))),
-            home_key: String::new(),
+            home_key: if world.told("named_home") {
+                String::new()
+            } else {
+                "a".repeat(64)
+            },
             open_store: false,
             once_words: None,
             draw: Box::new(|| 0.0),
@@ -175,7 +179,7 @@ impl Rig {
             given,
         );
         let clock = world.clone();
-        engine.monotonic = Box::new(move || clock.clock.get());
+        engine.monotonic = Box::new(move || clock.clock.get() + clock.elapsed_extra.get());
         Self {
             world: world.clone(),
             engine,

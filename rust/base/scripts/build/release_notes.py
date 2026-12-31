@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import posixpath
 from pathlib import Path
 import re
@@ -85,6 +86,13 @@ def section(text: str, version: str) -> str:
 # repository the release is made in (the public one for every release since the maintainer's 2026-12-01 decision), through
 # `--repository`, which release.yml gives from `github.repository`; without it a page's links are the public repository's, as always.
 PUBLIC_SLUG = "songyb111-gachon/codex-auto-resume-windows"
+STANDALONE = False
+if "CAR_PRODUCT_NAMES" in os.environ:
+    import product_release
+    names = product_release.selected()
+    product_release.validate(names)
+    PUBLIC_SLUG = names["repo"]
+    STANDALONE = names != product_release.BASE
 REPO = "https://github.com/" + PUBLIC_SLUG
 # OWNER/NAME as GitHub writes them: nothing that could end a link or open another one inside the notes.
 SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?![.]+\Z)[A-Za-z0-9._-]{1,100}\Z")
@@ -173,6 +181,10 @@ def download_block(version: str, repository=None) -> str:
     version = str(version).lstrip("v")
     tag = "v" + version
     base = repository_url(repository)
+
+    if STANDALONE:
+        return "[Setup.exe](%s/releases/download/%s/%s)\n" % (
+            base, tag, make_setup.setup_name("standard", version))
 
     def link(label, edition):
         return "[%s edition \u2014 Setup.exe](%s/releases/download/%s/%s)" % (

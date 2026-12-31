@@ -1,5 +1,6 @@
 //! DashboardData's words and clock, shared with Pending, History and Diagnostics.
 use crate::data::Data;
+pub(crate) mod quota;
 use car_machine::{
     json::{Map, Value},
     localclock::LocalClock,
@@ -171,19 +172,31 @@ impl Words<'_> {
         }
     }
     pub fn usage(&self, reading: &Map) -> Option<String> {
+        self.usage_for(reading, None)
+    }
+    pub(crate) fn usage_for(&self, reading: &Map, record: Option<&Map>) -> Option<String> {
         let at = number(reading, "read_at");
         if at <= 0. {
             return None;
         }
         let mut parts = Vec::new();
-        for entry in items(reading, "windows") {
-            let Value::Object(w) = entry else { continue };
+        let mut previous = None;
+        for w in quota::windows(reading, record) {
             let reset = number(w, "reset_at");
             let line = if reset > 0. {
                 self.field("usage.window_resets", "time", self.clock_time(reset))
             } else {
                 self.s("usage.window")
             };
+            let pool = car_machine::domain::usage::pool(w.get("bucket"));
+            let line = if pool != previous
+                && let Some(pool) = pool
+            {
+                format!("{}: {line}", self.pool_label(pool))
+            } else {
+                line
+            };
+            previous = pool;
             parts.push(
                 line.replace("{window}", &self.window_name(number(w, "window_minutes")))
                     .replace(
@@ -221,6 +234,9 @@ impl Words<'_> {
                 .or_else(|| text(row, "state"))
                 .unwrap_or_default(),
         )];
+        if let Some(pool) = car_machine::domain::usage::pool(row.get("blocked_pool")) {
+            parts.push(self.pool_label(pool));
+        }
         for o in items(row, "overlays") {
             if let Value::Str(s) = o
                 && let Some(k) = s.as_str()

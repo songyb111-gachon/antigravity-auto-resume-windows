@@ -24,10 +24,22 @@ pub struct Reply {
     pub exit: Option<i32>,
 }
 
+/// What the hand can prove after waiting.
+pub enum Delivery {
+    Reply(Reply),
+    /// The hand won the exclusive, permanent claim for this request.
+    Claimed,
+    Unclear,
+}
+
 /// Something done whose answer is still to come. It is read with no lock held.
 pub trait Answering {
     /// `None`: nothing in time, or nothing whole.
     fn reply(self: Box<Self>, wait: Duration) -> Option<Reply>;
+
+    fn finish(self: Box<Self>, wait: Duration) -> Delivery {
+        self.reply(wait).map_or(Delivery::Unclear, Delivery::Reply)
+    }
 }
 
 pub enum Did {
@@ -41,13 +53,25 @@ pub enum Did {
 pub trait Hands {
     /// Do it, once. Called inside the store's write lock: start it and return.
     fn act(&self, what: &Filled) -> Did;
-    /// Carry a withdrawal out, within `wait`. Whether it worked is looked up in the app afterwards, never taken from here.
+    /// Attempt a withdrawal within `wait`.
     fn undo(&self, undo: &Undo, wait: Duration);
+
+    /// Perform the withdrawal once. True requires durable proof that this exact request
+    /// was cancelled before the receiver took it and can never run, even after restart.
+    /// A missing queue item, a successful write or a lost reply cannot establish that.
+    fn cancel(&self, undo: &Undo, wait: Duration) -> bool {
+        self.undo(undo, wait);
+        false
+    }
 }
 
 /// The two acts that need nothing of a product: a program started without a window, and a file published for a relay below
 /// one folder. A request to a helper, a pipe or a hook is framed by the product's own protocol, so its hands do that and
 /// may hand the other two on to these.
+///
+/// File relays must allocate one permanent, never reused key per request (including
+/// across restart and expiry), shared by its claim and request filenames. A relay
+/// with reusable slots must provide its own hands that verify and delete by handle.
 pub struct SystemHands {
     /// Where a relay's files are. Without one nothing is published.
     pub folder: Option<PathBuf>,
@@ -80,6 +104,7 @@ impl Hands for SystemHands {
         if let (Undo::Claim { claim, then_remove }, Some(root)) = (undo, &self.folder)
             && let (Some(make), Some(request)) =
                 (below(root, &claim.make), below(root, then_remove))
+            && dedicated(&make, &request)
         {
             take_back(&make, &claim.body, &request);
         }
@@ -157,6 +182,26 @@ fn empty(place: &Path) -> bool {
     matches!(std::fs::symlink_metadata(place), Err(why) if why.kind() == ErrorKind::NotFound)
 }
 
+/// A claim for A must never authorize cleaning a slot that also accepts B.
+/// The key is a whole filename (in distinct directories) or its exact stem.
+fn dedicated(make: &Path, request: &Path) -> bool {
+    let (Some(make), Some(request)) = (make.file_name(), request.file_name()) else {
+        return false;
+    };
+    let (Some(make), Some(request)) = (make.to_str(), request.to_str()) else {
+        return false;
+    };
+    let key = make
+        .strip_suffix(".claim")
+        .or_else(|| make.strip_suffix(".json"))
+        .unwrap_or(make);
+    !key.is_empty()
+        && !key.ends_with([' ', '.'])
+        && (request == key
+            || request.strip_suffix(".request") == Some(key)
+            || request.strip_suffix(".json") == Some(key))
+}
+
 fn publish(root: &Path, file: &str, answer_at: &str, claim: &Claim, body: &[u8]) -> Did {
     let places = (
         below(root, file),
@@ -166,6 +211,9 @@ fn publish(root: &Path, file: &str, answer_at: &str, claim: &Claim, body: &[u8])
     let (Some(file), Some(answer), Some(make)) = places else {
         return Did::Untouched("place_outside_the_folder");
     };
+    if !dedicated(&make, &file) {
+        return Did::Untouched("reusable_request_path");
+    }
     if ![&file, &answer, &make]
         .into_iter()
         .all(|place| empty(place))
@@ -220,10 +268,17 @@ fn answer_in(place: &Path) -> Option<Reply> {
 
 impl Answering for Published {
     fn reply(self: Box<Self>, wait: Duration) -> Option<Reply> {
+        match self.finish(wait) {
+            Delivery::Reply(reply) => Some(reply),
+            _ => None,
+        }
+    }
+
+    fn finish(self: Box<Self>, wait: Duration) -> Delivery {
         let began = Instant::now();
         loop {
             if let Some(reply) = answer_in(&self.answer) {
-                return Some(reply);
+                return Delivery::Reply(reply);
             }
             let left = wait.saturating_sub(began.elapsed());
             if left.is_zero() {
@@ -232,15 +287,57 @@ impl Answering for Published {
             std::thread::sleep(left.min(LOOK_EVERY));
         }
         // Nobody waits any more, so nobody may take it up later. Whoever made the claim first decides.
-        take_back(&self.make, &self.claim, &self.file);
-        answer_in(&self.answer)
+        let won = take_back(&self.make, &self.claim, &self.file);
+        match answer_in(&self.answer) {
+            Some(reply) => Delivery::Reply(reply),
+            None if won && empty(&self.answer) => Delivery::Claimed,
+            None => Delivery::Unclear,
+        }
     }
 }
 
 /// Claim a request and, only where the claim is ours, take the request away.
-fn take_back(make: &Path, body: &[u8], request: &Path) {
+fn take_back(make: &Path, body: &[u8], request: &Path) -> bool {
     let claimed = OpenOptions::new().write(true).create_new(true).open(make);
-    if claimed.is_ok_and(|mut claim| claim.write_all(body).is_ok()) {
+    if claimed.is_ok_and(|mut claim| claim.write_all(body).and_then(|_| claim.sync_all()).is_ok()) {
         let _ = std::fs::remove_file(request);
+        return true;
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_winning_hand_can_prove_withdrawal() {
+        for relay_first in [false, true] {
+            let base = std::env::temp_dir()
+                .join(format!("joined-proof-{}-{relay_first}", std::process::id()));
+            std::fs::create_dir(&base).unwrap();
+            let sent = Published {
+                file: base.join("a.request"),
+                make: base.join("a.claim"),
+                answer: base.join("a.answer"),
+                claim: b"withdrawn".to_vec(),
+            };
+            std::fs::write(&sent.file, b"request").unwrap();
+            if relay_first {
+                std::fs::write(&sent.make, b"relay").unwrap();
+            }
+            let result = Box::new(sent).finish(Duration::ZERO);
+            let present = base.join("a.request").exists();
+            let proof = std::fs::read(base.join("a.claim")).unwrap();
+            std::fs::remove_dir_all(base).unwrap();
+            assert_eq!(present, relay_first);
+            if relay_first {
+                assert_eq!(proof, b"relay");
+                assert!(matches!(result, Delivery::Unclear));
+            } else {
+                assert_eq!(proof, b"withdrawn");
+                assert!(matches!(result, Delivery::Claimed));
+            }
+        }
     }
 }

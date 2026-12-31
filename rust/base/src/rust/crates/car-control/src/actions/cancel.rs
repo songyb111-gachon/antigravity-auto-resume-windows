@@ -76,9 +76,14 @@ impl Control {
         };
         let message = if !changed {
             "already finished; nothing to stop"
+        } else if requested && car_config::names::IS_CODEX {
+            concat!(
+                "cancelled; a continuation already handed to ",
+                car_config::product_text!(app),
+                " is withdrawn if it is still queued, and one already running is not stopped"
+            )
         } else if requested {
-            "cancelled; a continuation already handed to Codex is withdrawn if it is still queued, and one already \
-             running is not stopped"
+            "cancellation requested; a continuation may already have started"
         } else {
             "cancelled"
         };

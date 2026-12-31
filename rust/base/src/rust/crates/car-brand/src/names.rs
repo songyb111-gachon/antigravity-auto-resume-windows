@@ -35,6 +35,19 @@ include!("codex.rs");
 #[cfg(car_product_file)]
 include!(env!("CAR_PRODUCT_NAMES"));
 
+/// Codex's own product: its plugin is registered through the marketplace command, its MCP connection starts the watcher,
+/// and its texts stay as they were published. A sister may well have a plugin; it brings its own steps and words.
+pub const IS_CODEX: bool = matches!(ID.as_bytes(), b"codex");
+
+/// What a product may be without: the card of measured compatibility, the version of the app's engine, more than one home
+/// of the app, and the count of its cloud tasks.
+pub const PARTS: [&str; 4] = ["compatibility", "engine", "homes", "cloud"];
+
+/// Whether this product is without a part, as its row `lacks` says.
+pub fn lacks(part: &str) -> bool {
+    LACKS.split_ascii_whitespace().any(|one| one == part)
+}
+
 // A build script is not given RUSTFLAGS when cargo builds for a named --target. Half a program under each name is
 // worse than none, so a file that is named and not taken stops the build.
 #[cfg(not(car_product_file))]

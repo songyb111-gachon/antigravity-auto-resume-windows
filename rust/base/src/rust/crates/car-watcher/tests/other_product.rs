@@ -5,6 +5,8 @@
 mod isolated;
 #[path = "other_product/madeup.rs"]
 mod madeup;
+include!("other_product/primary.rs");
+include!("other_product/pools.rs");
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

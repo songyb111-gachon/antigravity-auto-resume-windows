@@ -35,6 +35,9 @@ mod gaps;
 mod held_tests;
 #[path = "pending/menu.rs"]
 mod menu;
+#[cfg(test)]
+#[path = "pending/pool_tests.rs"]
+mod pool_tests;
 #[path = "pending/render.rs"]
 mod render;
 #[cfg(test)]

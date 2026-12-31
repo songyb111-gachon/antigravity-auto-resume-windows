@@ -232,6 +232,10 @@ impl Drop for HeldProjections<'_> {
 }
 
 impl Source for Caught<dyn Source> {
+    fn delivery_may_be_in_transit(&self) -> bool {
+        catch(|| self.0.delivery_may_be_in_transit()).unwrap_or(true)
+    }
+
     fn launch_clear(
         &self,
         id: &str,
@@ -343,6 +347,9 @@ impl Backend for Caught<dyn Backend> {
         fn delete_queue(thread_id: &str, queue_id: &str) -> Value;
     }
 
+    fn pending_poll(&self, limits: &Value) -> Option<f64> {
+        catch(|| self.0.pending_poll(limits)).ok().flatten()
+    }
     fn usage_image(&self) -> Option<crate::seam::UsageImage> {
         catch(|| self.0.usage_image()).ok().flatten()
     }

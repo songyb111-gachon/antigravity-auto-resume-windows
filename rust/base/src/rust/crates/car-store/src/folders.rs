@@ -227,6 +227,7 @@ impl Store {
         now: f64,
         row: &Row,
         options: &Register,
+        step: bool,
     ) -> Result<bool> {
         let (thread, turn) = (get(row, "thread_id"), get(row, "turn_id"));
         let home = &options.home_key;
@@ -240,7 +241,9 @@ impl Store {
                 get(row, "interruption_id").clone(),
             ],
         )?;
-        if let Some(drift) = drift {
+        if let Some(drift) = drift
+            && !step
+        {
             let other = self.row(connection, text(&drift[0]).unwrap_or_default())?;
             let folder = text(home)
                 .filter(|key| !key.is_empty())

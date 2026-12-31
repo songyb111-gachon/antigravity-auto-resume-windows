@@ -131,10 +131,35 @@ impl Join {
         Ok((turn.as_str() != event).then(|| turn.as_str().to_owned()))
     }
 
+    // A raw hit still blocks a send, but only the route's origin can bind a
+    // turn. Even that origin could be a copy while the original is queued.
+    fn verify_arrival(&self, thread: &str, history: &History, proof: &Proof) -> Py<()> {
+        let mut seen = false;
+        for message in history.messages.items.iter().filter(|one| has(one, proof)) {
+            if !message
+                .origin
+                .holds(|origin| *origin == self.route.arrives_as)
+            {
+                return Err(UNREAD);
+            }
+            if let Proof::Marker(marker) = proof
+                && message.markers.iter().filter(|one| *one == marker).count() != 1
+            {
+                return Err(UNREAD);
+            }
+            seen = true;
+        }
+        if seen && self.own_waiting(thread, proof)? != 0 {
+            return Err(UNREAD);
+        }
+        Ok(())
+    }
+
     /// `marker_rows(thread, proof)`: every message of the history that carries our proof.
     pub(crate) fn delivered(&self, thread: &str, proof: &str) -> Py<Vec<Map>> {
         let (wanted, after) = (self.proof(proof)?, self.anchor_of(thread, proof)?);
         let found = self.history(thread, &after, None, Some(wanted.clone()))?;
+        self.verify_arrival(thread, &found, &wanted)?;
         let ours: Vec<&Message> = found
             .messages
             .items
@@ -218,6 +243,7 @@ impl Join {
         for text in proofs {
             let (proof, after) = (self.proof(text)?, self.anchor_of(thread, text)?);
             let found = self.history(thread, &after, None, Some(proof.clone()))?;
+            self.verify_arrival(thread, &found, &proof)?;
             let ours = |message: &&Message| has(message, &proof);
             let mut here = false;
             for message in found.messages.items.iter().filter(ours) {
@@ -268,6 +294,7 @@ impl Join {
         let (wanted, after) = (self.proof(proof)?, self.anchor_of(thread, proof)?);
         let request = Some(turn.clone());
         let found = self.history(thread, &after, request, Some(wanted.clone()))?;
+        self.verify_arrival(thread, &found, &wanted)?;
         let joined = joined(&found, &turn, &wanted);
         let end = known(found.outcome)?;
         let later = known(found.later)?;

@@ -111,7 +111,7 @@ pub const FACTS: &[&str] = &[
 
 /// What each question cannot be answered without, at the stage it is asked at.
 pub const NEEDS: &[(&str, &[&str], &[Call])] = &[
-    ("marker_rows", &[], &[Call::History]),
+    ("marker_rows", &["origin"], &[Call::History, Call::Pending]),
     ("queued_rows", &["item_marker"], &[Call::Pending]),
     ("queue_row", &["item_marker"], &[Call::Pending]),
     ("foreign_queued", &[], &[Call::Pending]),

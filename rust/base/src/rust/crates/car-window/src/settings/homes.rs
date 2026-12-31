@@ -73,6 +73,9 @@ impl Homes {
             .unwrap_or_else(|| self.extras())
     }
     pub fn build(&self, v: &mut View<'_>, stack: Id) {
+        if car_brand::names::lacks("homes") {
+            return;
+        }
         let card = card(v, stack, "homes.title");
         help(v, card, "homes.help");
         let mut index = 0;

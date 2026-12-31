@@ -102,6 +102,15 @@ impl car_engine::Backend for AppBackend {
         self.0.image()
     }
 
+    fn pending_poll(&self, limits: &Value) -> Option<f64> {
+        let Value::Object(limits) = limits else {
+            return None;
+        };
+        let delay = self.0.rules.refresh_delay?;
+        (!delay.is_zero() && crate::rows::text(limits, "reason") == Some("refresh_pending"))
+            .then_some(delay.as_secs_f64())
+    }
+
     fn usage(&self) -> Py<Value> {
         let thread = self.0.subject.borrow().clone().ok_or(UNREAD)?;
         let (stop, seen) = self.0.look(&thread)?;

@@ -20,7 +20,14 @@ fn manifest_fields(manifest: &std::path::Path) -> Fields {
             manifest.display()
         )
     });
-    Fields::from_manifest(&text).unwrap_or_else(|reason| panic!("{reason}"))
+    let fields = Fields::from_manifest(&text).unwrap_or_else(|reason| panic!("{reason}"));
+    // A shared source manifest supplies the version even for an MCP-only product.
+    let names = include!("../car-brand/src/product.in");
+    Fields {
+        publisher: names.publisher.to_owned(),
+        product: names.name.to_owned(),
+        ..fields
+    }
 }
 
 /// What a program is to the linker: `rustc-link-arg-bin=<name>` for an executable, `rustc-link-arg-cdylib` for the DLL.

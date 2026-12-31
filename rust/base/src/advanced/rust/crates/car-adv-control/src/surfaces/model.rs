@@ -13,6 +13,15 @@ const OFF_ONLY: &str = concat!(
 
 /// `TOOLS`: the three tools, as `tools/list` shows them after core's.
 pub fn tools() -> Value {
+    tools_for(true)
+}
+
+pub(crate) fn tools_for(resubmission: bool) -> Value {
+    let resend = if resubmission {
+        ", and sends again when unsure"
+    } else {
+        ""
+    };
     let no_arguments = || {
         object(vec![
             ("type", text("object")),
@@ -36,8 +45,7 @@ pub fn tools() -> Value {
                 "description",
                 text(&format!(
                     "The advanced edition's capabilities, each with its id, whether it is on, watched or off, since \
-when and why, the standards it departs from, the choices set for it and whether it is kept on, and sends again when \
-unsure. Read-only. {OFF_ONLY}"
+when and why, the standards it departs from, the choices set for it and whether it is kept on{resend}. Read-only. {OFF_ONLY}"
                 )),
             ),
             ("inputSchema", no_arguments()),

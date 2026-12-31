@@ -15,5 +15,6 @@ mod panel_names;
 pub mod seam;
 pub mod server;
 pub mod tools;
+mod words;
 
 pub use server::Server;

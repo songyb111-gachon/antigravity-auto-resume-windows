@@ -105,8 +105,7 @@ pub type OsSource = Box<dyn Fn() -> car_config::Os + Send + Sync>;
 /// and while none is on every decision answers as NULL does.
 pub struct AdvancedPlug {
     pub paths: Paths,
-    options: MakeOptions,
-    os: OsSource,
+    parts: Arc<dyn crate::app::Installation>,
     runtime: OnceLock<Arc<Shared>>,
 }
 
@@ -124,10 +123,13 @@ fn decided(said: Said) -> Answer<Alternative> {
 
 impl AdvancedPlug {
     pub fn new(paths: Paths, options: MakeOptions, os: OsSource) -> AdvancedPlug {
+        Self::for_parts(paths, crate::app::native(options, os))
+    }
+
+    pub(crate) fn for_parts(paths: Paths, parts: Arc<dyn crate::app::Installation>) -> Self {
         AdvancedPlug {
             paths,
-            options,
-            os,
+            parts,
             runtime: OnceLock::new(),
         }
     }
@@ -135,7 +137,11 @@ impl AdvancedPlug {
     /// `self.runtime`: made at the first hook that needs it.
     pub fn runtime(&self) -> &Arc<Shared> {
         self.runtime.get_or_init(|| {
-            let made = Shared::new(self.paths.clone(), (self.options)());
+            let made = Shared::for_app(
+                self.paths.clone(),
+                self.parts.clone().options(&self.paths),
+                self.parts.clone(),
+            );
             #[cfg(feature = "soak-probe")]
             crate::memprobe::watch(&made);
             made
@@ -201,7 +207,11 @@ impl Plug for AdvancedPlug {
     }
 
     fn schedule(&self, record: &Value, due: &Value) -> Hook<Alternative> {
-        Ok(decided(self.ask(Point::Schedule, &[record, due])?))
+        let answer = decided(self.ask(Point::Schedule, &[record, due])?);
+        if matches!(answer, Answer::Is(Alternative::Resend)) && !self.parts.permits_resubmission() {
+            return Ok(Answer::Defer);
+        }
+        Ok(answer)
     }
 
     fn tick(&self, view: &dyn View) -> Hook<Box<dyn Errand>> {
@@ -232,7 +242,7 @@ impl Plug for AdvancedPlug {
         // `surfaces.answer(self.runtime, name, facts)` (seat S7.3a); what it lets out is a hook that raised.
         match self
             .runtime()
-            .enter(|runtime| crate::surfaces::answer(runtime, name, facts))
+            .enter(|runtime| self.parts.surface(runtime, name, facts))
         {
             Ok(Some(found)) => Ok(Answer::Is(found)),
             Ok(None) => Ok(Answer::Defer),
@@ -353,9 +363,7 @@ impl Plug for AdvancedPlug {
 
     fn codex(&self, codex_exe: &str, codex_home: &str) -> Result<(), HookFailed> {
         // The Codex this installation's watcher drives, kept for the capabilities' own sessions (codex/inuse.py).
-        let os = (self.os)();
-        crate::codex::inuse::tell(&self.paths.home, codex_exe, codex_home, &os)
-            .map_err(|_| HookFailed)
+        self.parts.tell(&self.paths, codex_exe, codex_home)
     }
 
     fn conversation_off(&self, thread_id: &str) -> Result<(), HookFailed> {
@@ -377,7 +385,7 @@ impl Plug for AdvancedPlug {
         // v0.6.26 final (S5): what a capability's own look last found the app main running instead (codex/inuse.py
         // `elsewhere`); nothing is opened or read here, and anything that goes wrong is the empty set.
         Ok(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crate::codex::inuse::elsewhere(Some(&self.paths.home))
+            self.parts.elsewhere(&self.paths)
         }))
         .map(|found| found.into_iter().collect())
         .unwrap_or_default())

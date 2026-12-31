@@ -59,7 +59,7 @@ struct Diagnostics {
 }
 struct Parts {
     health: health::Parts,
-    buttons: [NodeId; 10],
+    buttons: Vec<NodeId>,
     revision: Option<u64>,
     host_loading: bool,
     results: [Option<Map>; 3],
@@ -70,12 +70,20 @@ impl Parts {
         let grid = rows::pair(v, root);
         let health = health::Parts::build(v, grid);
         let tools = rows::card(v, grid, "diag.tools");
-        let buttons = BUTTONS.map(|key| {
-            let id = v.button(tools, key, &v.word(key), Weight::Plain);
-            v.tree.set_style(id, Style::default().place(Place::Start));
-            rows::group(v, tools, Style::default().least(0., 9.));
-            id
-        });
+        let buttons = BUTTONS
+            .into_iter()
+            .filter(|key| {
+                *key != "action.own_report"
+                    || (!car_brand::names::lacks("engine")
+                        && !car_brand::names::lacks("compatibility"))
+            })
+            .map(|key| {
+                let id = v.button(tools, key, &v.word(key), Weight::Plain);
+                v.tree.set_style(id, Style::default().place(Place::Start));
+                rows::group(v, tools, Style::default().least(0., 9.));
+                id
+            })
+            .collect();
         compat.build(v, root);
         if v.plug.diagnostics_cards().is_some() {
             v.nodes.extension = Some(rows::group(v, root, rows::column(14.)));

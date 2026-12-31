@@ -46,6 +46,10 @@ impl Runtime {
     }
 
     pub(super) fn route_allowed(&self, record: &Value, answer: &Said) -> bool {
+        self.parts.route_allowed(self, record, answer)
+    }
+
+    pub(crate) fn native_route_allowed(&self, record: &Value, answer: &Said) -> bool {
         if matches!(answer, Said::Route(_)) {
             let restricted = crate::control::resets::codex_home(self)
                 .ok()

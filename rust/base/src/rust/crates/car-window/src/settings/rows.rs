@@ -288,6 +288,14 @@ impl Rows {
         named(v, key, id, enabled);
     }
     pub fn field(&mut self, v: &mut View<'_>, p: Id, m: &Model, n: &str) {
+        if car_brand::names::lacks("engine")
+            && matches!(
+                n,
+                "codex_exe" | "allow_agent_created_threads" | "start_with_codex"
+            )
+        {
+            return;
+        }
         let Some(f) = m.field(n) else { return };
         let Some(k) = key(n).or_else(|| {
             EXTRA

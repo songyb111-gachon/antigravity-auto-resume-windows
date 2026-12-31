@@ -121,7 +121,11 @@ impl Start {
             "-AllowEditionChange",
             "-DeleteSavedAccounts",
         ] {
-            if parts.next_if_eq(&switch).is_some() {
+            let alias = car_brand::names::HANDOVER_ALIAS;
+            let consent = switch == "-AllowEditionChange"
+                && !alias.is_empty()
+                && parts.next_if_eq(&alias).is_some();
+            if parts.next_if_eq(&switch).is_some() || consent {
                 if switch == "-AllowEditionChange" && !(pick && asked("-Force"))
                     || switch == "-DeleteSavedAccounts" && !asked(switch)
                 {
@@ -292,6 +296,35 @@ mod tests {
         assert_eq!(env.len(), 3);
         assert!(!env.iter().any(|(_, v)| v == "old"));
     }
+    #[test]
+    fn published_handover_alias_requires_explicit_consent() {
+        let temp = Path::new(r"C:\temp");
+        for flags in [
+            "-Pick 0.1.4 -Edition standard",
+            "-Pick 0.1.4 -Edition standard -Force",
+        ] {
+            let g = gate(flags);
+            let path = temp
+                .join(format!(car_brand::product_text!(archive_name), g.token()))
+                .join(r"unpacked\app\bin\setup.exe");
+            for extra in ["", " -AllowEditionChange"] {
+                let text = format!(
+                    "{} -Handover another -Edition standard -Force{extra}",
+                    path.display()
+                );
+                let plan = g.program(&text, temp, |_, _| true);
+                let allowed = car_brand::names::ID == "antigravity" && flags.ends_with("-Force");
+                assert_eq!(plan.is_some(), allowed);
+                if let Some(plan) = plan {
+                    assert_eq!(
+                        plan.argv()[1..].join(" "),
+                        "-Handover another -Edition standard -AllowEditionChange"
+                    );
+                }
+            }
+        }
+    }
+
     /// Every word the Dashboard's own gate refused before this one took its place.
     #[test]
     fn each_word_and_each_folder_on_the_way_is_held() {

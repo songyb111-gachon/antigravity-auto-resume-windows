@@ -22,6 +22,9 @@ pub struct Hero {
 }
 
 fn overlay(row: &PendingRow, key: &str) -> bool {
+    if !car_surface::popup::model::shown_overlay(key) {
+        return false;
+    }
     matches!(row.record().field("overlays"),Value::Array(a) if a.iter().any(|v|matches!(v,Value::Str(s) if s.as_str()==Some(key))))
 }
 fn cause(status: &StatusSnapshot, rows: &[PendingRow]) -> Option<&'static str> {
@@ -37,10 +40,12 @@ fn cause(status: &StatusSnapshot, rows: &[PendingRow]) -> Option<&'static str> {
         {
             return Some("activity.attention");
         }
-        match w.engine_state().and_then(Str::as_str) {
-            Some("incompatible") => return Some("overlay.compatibility_blocked"),
-            Some("failed_here") => return Some("overlay.compatibility_failed_here"),
-            _ => {}
+        if !car_brand::names::lacks("compatibility") {
+            match w.engine_state().and_then(Str::as_str) {
+                Some("incompatible") => return Some("overlay.compatibility_blocked"),
+                Some("failed_here") => return Some("overlay.compatibility_failed_here"),
+                _ => {}
+            }
         }
         if let Some(Value::Object(check)) = w.self_check()
             && let Some(Value::Str(block)) = check.get("blocked")

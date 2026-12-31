@@ -133,6 +133,17 @@ pub fn describe_record(
     put("eligible_at", part("eligible_at"));
     put("terminal", part("terminal"));
     put("category", held(row, "category"));
+    if !car_machine::domain::profiles::THIS.pools.is_empty() {
+        let pool = get(row, "blocked_pool");
+        put(
+            "blocked_pool",
+            if pyval::truthy(pool) {
+                pool.clone()
+            } else {
+                Value::from("")
+            },
+        );
+    }
     put("detected_at", held(row, "detected_at"));
     put("reset_at", held(row, "reset_at"));
     put("next_retry_at", held(row, "next_retry_at"));

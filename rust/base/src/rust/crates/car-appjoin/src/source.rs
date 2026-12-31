@@ -22,7 +22,7 @@ impl car_scheduler::Source for AppSource {
     fn recorded_turns(&self, rows: &mut dyn Iterator<Item = &Map>) {
         let mut memory = self.0.memory.borrow_mut();
         for row in rows {
-            memory.recorded(self.0.spec.product.id, row);
+            memory.recorded(self.0.spec.product.id, row, self.0.rules.reusable_steps);
         }
     }
 
@@ -68,6 +68,10 @@ fn stands(seen: &Check) -> Option<bool> {
 }
 
 impl car_engine::Source for AppSource {
+    fn delivery_may_be_in_transit(&self) -> bool {
+        true
+    }
+
     fn latest(&self, thread_id: &str) -> Py<Option<Map>> {
         let (stop, seen) = self.0.look(thread_id)?;
         if seen.owner.holds(|owner| *owner == Ownership::Gone) {

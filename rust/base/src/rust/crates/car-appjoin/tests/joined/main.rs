@@ -5,7 +5,9 @@ mod app;
 mod bad;
 mod judge;
 mod pools;
+mod resend;
 mod rig;
+mod scenes;
 mod sends;
 #[path = "../../../car-watcher/src/join/store.rs"]
 #[allow(dead_code)]

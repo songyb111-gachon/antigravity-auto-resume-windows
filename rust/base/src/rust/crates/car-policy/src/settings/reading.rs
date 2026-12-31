@@ -46,7 +46,7 @@ pub fn read_stamped(os: &dyn Os, path: &Path) -> Result<(Map, Stamp), SettingsEr
 
 /// Power requires a readable list before ordinary field coercion can replace it with defaults.
 pub fn read_for_power(os: &dyn Os, path: &Path) -> Result<Map, SettingsError> {
-    read_checked(os, path, true, true, |p| car_machine::pyfile::open(p)).map(|(map, _)| map)
+    read_checked(os, path, true, true, None, |p| car_machine::pyfile::open(p)).map(|(map, _)| map)
 }
 
 pub(super) fn read_open(
@@ -55,7 +55,7 @@ pub(super) fn read_open(
     editing: bool,
     open: impl FnOnce(&Path) -> std::io::Result<std::fs::File>,
 ) -> Result<(Map, Stamp), SettingsError> {
-    read_checked(os, path, editing, false, open)
+    read_checked(os, path, editing, false, None, open)
 }
 
 fn read_checked(
@@ -63,6 +63,7 @@ fn read_checked(
     path: &Path,
     editing: bool,
     power: bool,
+    history: Option<&mut Map>,
     open: impl FnOnce(&Path) -> std::io::Result<std::fs::File>,
 ) -> Result<(Map, Stamp), SettingsError> {
     if stamp(path)?.is_none() {
@@ -120,8 +121,50 @@ fn read_checked(
             "the settings file is from a newer version".to_owned(),
         ));
     }
+    if let Some(stored) = history
+        && let Value::Object(raw) = &raw
+    {
+        stored.extend(historical(raw).map(|(field, value)| (Str::lit(field.name), value.clone())));
+    }
     let values = coerce(os, &Value::Object(migrate(&raw)));
     Ok((values, stamp))
+}
+
+// Inactive fields belong to the file only. Returning them from read or kept would also
+// make them available to engine selection and continuation policy.
+fn historical(raw: &Map) -> impl Iterator<Item = (&'static Field, &Value)> {
+    FIELDS
+        .iter()
+        .filter(|field| products::THIS.usage(field) == products::Use::Historical)
+        .filter_map(|field| raw.get(field.name).map(|value| (field, value)))
+}
+
+/// Only products with historical fields need a separate map for the file.
+pub(super) fn for_file(os: &dyn Os, raw: &Value, live: &Map) -> Option<Map> {
+    if !FIELDS
+        .iter()
+        .any(|f| products::THIS.usage(f) == products::Use::Historical)
+    {
+        return None;
+    }
+    let mut stored = live.clone();
+    if let Value::Object(raw) = raw {
+        stored.extend(historical(raw).map(|(field, value)| {
+            let value = storable(coerce_field(os, field, value), field.default.value());
+            (Str::lit(field.name), value)
+        }));
+    }
+    Some(stored)
+}
+
+/// What the file already holds of the inactive fields, as it is written there: the caller holds the save lock. An
+/// incomplete read must never discard a previous choice.
+pub(super) fn history(os: &dyn Os, path: &Path) -> Result<Map, SettingsError> {
+    let mut prior = Map::new();
+    read_checked(os, path, true, false, Some(&mut prior), |p| {
+        car_machine::pyfile::open(p)
+    })?;
+    Ok(prior)
 }
 
 fn bounded_bytes(reader: impl std::io::Read, size: u64) -> Result<Vec<u8>, SettingsError> {
@@ -147,6 +190,34 @@ fn bounded_bytes(reader: impl std::io::Read, size: u64) -> Result<Vec<u8>, Setti
 #[cfg(test)]
 mod read_tests {
     use super::*;
+
+    #[test]
+    fn lacks_preserves_inactive_fields_only_on_disk() {
+        let product = include!("../../../car-brand/src/product.in");
+        if product.id != "antigravity" {
+            return;
+        }
+        let path = std::env::temp_dir().join(format!("car-lacks-{}.json", std::process::id()));
+        let raw = r#"{"config_version":1,"codex_exe":"old","codex_homes":[{"alias":"Saved","path":"D:/saved"}],"home_suggestions":false,"home_suggestions_dismissed":["old"],"allow_agent_created_threads":true}"#;
+        std::fs::write(&path, raw).unwrap();
+        let edit = car_machine::compat::loads(r#"{"recover_timeout":false}"#).unwrap();
+        let active = update(&Plain, &path, &edit).unwrap();
+        let bytes = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        let Value::Object(ref saved) = car_machine::compat::loads(&bytes).unwrap() else {
+            panic!()
+        };
+        let Value::Object(ref original) = car_machine::compat::loads(raw).unwrap() else {
+            panic!()
+        };
+        assert_eq!(saved.get("recover_timeout"), Some(&Value::Bool(false)));
+        for (name, value) in original {
+            if name.as_str() != Some("config_version") {
+                assert!(!active.contains_key(name));
+                assert_eq!(saved.get(name), Some(value), "{name:?}");
+            }
+        }
+    }
 
     struct Plain;
     impl Os for Plain {

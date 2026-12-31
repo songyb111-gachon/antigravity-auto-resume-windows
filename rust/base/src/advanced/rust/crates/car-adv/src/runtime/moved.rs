@@ -58,7 +58,11 @@ impl Runtime {
             return Ok(());
         }
         if own_record(record) && RECORD_MOVES.contains(&state) {
-            return self.record_moved(record, state);
+            return if self.parts.owns_flights() {
+                self.record_moved(record, state)
+            } else {
+                Ok(())
+            };
         }
         if state == SUBMITTING && object(record).is_some() {
             self.pooled_acted(record)?;
@@ -262,9 +266,23 @@ impl Runtime {
             .unwrap_or(false)
     }
 
+    /// `_rearmed_silent()`: silent_continuation turned on again since REFUSED_BY_CODEX turned it off is asked again.
+    pub(super) fn rearmed_silent(&self) {
+        let Some(tripped) = self.refused_tripped.get() else {
+            return;
+        };
+        let since = self.since_of(crate::engine::silent::CAPABILITY).flatten();
+        if self.standing(crate::engine::silent::CAPABILITY) == ArmingState::Armed
+            && since.is_some_and(|since| since >= tripped)
+        {
+            self.parts.clear_refusal();
+            self.refused_tripped.set(None);
+        }
+    }
+
     /// `_refused_by_codex()`: a route met Codex refusing a turn with no input - silent_continuation turns off, once.
     fn refused_by_codex(&self) -> bool {
-        if !crate::codex::headless::EMPTY_REFUSED.load(std::sync::atomic::Ordering::SeqCst)
+        if !self.parts.refused_empty()
             || self.refused_tripped.get().is_some()
             || self.registry.get(SILENT).is_none()
         {

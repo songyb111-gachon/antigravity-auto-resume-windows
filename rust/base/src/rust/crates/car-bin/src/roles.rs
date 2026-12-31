@@ -264,6 +264,7 @@ pub fn mcp(machine: &Machine, argv: &[String], io: &mut Io, stdin: &mut dyn Read
     // v0.6.9's start with Codex: only for an installation (a home), at once, beside the handshake, and given
     // STARTER_GRACE_SECONDS once the server is done - never more (the reference's daemon thread, named as the reference
     // names it). A thread that cannot be had leaves the channel closed: the wait ends at once.
+    let home = home.filter(|_| car_config::names::IS_CODEX);
     let finished = home.is_some().then(|| {
         let (told, heard) = std::sync::mpsc::channel::<()>();
         let starter = machine.control(paths);
@@ -347,6 +348,9 @@ pub fn main_for_app(
     factory: car_watcher::api::Factory,
     parts: Arc<dyn AppParts>,
 ) -> i32 {
+    if !car_watcher::parts::accepts(&*parts) {
+        return 1;
+    }
     // A thread with the stack for a deeply nested document (car_machine::stack); a panic ends as it did on this one.
     let extra = extra.to_vec();
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

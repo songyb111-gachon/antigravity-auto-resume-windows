@@ -3,6 +3,7 @@
 //! Declarations only, no behaviour: a name, a description a model reads to decide whether to call it, and a JSON Schema
 //! its arguments are checked against ([`super::server`] runs them), in the reference's order and bytes (tools-list.json).
 
+use super::words;
 use car_machine::json::{Map, Str, Value};
 use car_machine::vocab_gen::domain_ids;
 use car_policy::classify::quiet::MAX_POSTPONE_SECONDS;
@@ -89,7 +90,7 @@ fn quiet_and_tiers(name: &str) -> Option<String> {
             "When a recovery falls due, compare its conversation's model, approval mode and folder's git HEAD with when it stopped: off (the default, nothing is read), hold (a change waits for a person) or tell (it is sent, and its notification says the task changed). Only a digest is kept."
         }
         "context_guard" => {
-            "Codex's token count for a conversation, where Codex keeps one: off (the default, nothing is read), show (on Pending), or above_100k to above_1m (also hold a recovery whose conversation has used more, for a person)."
+            return Some(words::context_guard());
         }
         "stall_after" => {
             "How long a turn may record nothing new before a notice says its conversation may need a person: off (the default, never) or m10 to h2. Nothing is resumed or sent for it."
@@ -217,12 +218,7 @@ fn identifier_schema(title: &str) -> Value {
     object([
         ("type", text("string")),
         ("title", text(title)),
-        (
-            "description",
-            text(
-                "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
-            ),
-        ),
+        ("description", text(&words::interruption())),
         ("pattern", text(domain_ids::INTERRUPTION_ID_SCHEMA)),
     ])
 }
@@ -231,10 +227,7 @@ fn thread_schema() -> Value {
     object([
         ("type", text("string")),
         ("pattern", text(domain_ids::THREAD_ID_SCHEMA)),
-        (
-            "description",
-            text("The conversation's exact thread id, from the same row of list_pending"),
-        ),
+        ("description", text(&words::thread())),
     ])
 }
 
@@ -312,9 +305,9 @@ pub fn settings_schema() -> Value {
                 name_of(&entry, "category").replace('_', " ")
             ))
         } else if name == "theme" {
-            Some("Light or dark for the settings window, the popup, the notification card and, while panel_theme is same, the panel. system: Windows there, Codex in the panel.".to_owned())
+            Some(words::theme())
         } else if name == "panel_theme" {
-            Some("Light or dark for the settings panel in Codex alone: same uses theme's choice, system follows Codex whatever theme is. Changes nothing but colours.".to_owned())
+            Some(words::panel_theme())
         } else {
             quiet_and_tiers(&name)
         }
@@ -373,10 +366,7 @@ fn thread_only() -> Value {
             object([
                 ("type", text("string")),
                 ("pattern", text(domain_ids::THREAD_ID_SCHEMA)),
-                (
-                    "description",
-                    text("The conversation's exact thread id from list_pending"),
-                ),
+                ("description", text(&words::thread_only())),
             ]),
         )],
         &["thread_id"],
@@ -389,15 +379,11 @@ pub fn tools() -> Vec<Value> {
     vec![
         tool(
             car_config::names::TOOL_OPEN_SETTINGS,
-            "Open Auto Resume settings",
-            concat!(
-                "Show the ",
-                car_config::product_text!(name),
-                " settings panel, with the current status and every option. Read-only: opening it changes nothing."
-            ),
+            &words::open(),
+            &words::panel(),
             no_arguments(),
             object([
-                ("title", text("Open Auto Resume settings")),
+                ("title", text(&words::open())),
                 ("readOnlyHint", yes(true)),
                 ("destructiveHint", yes(false)),
                 ("idempotentHint", yes(true)),
@@ -405,14 +391,8 @@ pub fn tools() -> Vec<Value> {
             ]),
             Some(object([
                 ("openai/outputTemplate", text(SETTINGS_UI)),
-                (
-                    "openai/toolInvocation/invoking",
-                    text("Opening Auto Resume settings"),
-                ),
-                (
-                    "openai/toolInvocation/invoked",
-                    text("Auto Resume settings"),
-                ),
+                ("openai/toolInvocation/invoking", text(&words::opening())),
+                ("openai/toolInvocation/invoked", text(&words::settings())),
                 (
                     "openai/ui",
                     object([(
@@ -424,7 +404,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             car_config::names::TOOL_GET_STATUS,
-            "Auto Resume status",
+            &words::status(),
             "Whether automatic recovery is on, whether the watcher is running, how many recoveries are pending, and the current settings. Works with the watcher stopped.",
             no_arguments(),
             annotations(true, false, true),
@@ -456,7 +436,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             car_config::names::TOOL_UPDATE_SETTINGS,
-            "Change Auto Resume settings",
+            &words::change(),
             "Change one or more settings. Only the named settings change. A value outside the allowed range is refused rather than silently adjusted. There is no setting that retries an unclassified failure; do not look for one.",
             settings_schema(),
             annotations(false, true, true),
@@ -481,7 +461,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_TURN_OFF_POWER_ACTION,
             "Turn off the power action",
-            "Turn off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. It only reduces automation, so it needs no confirmation. It cannot be turned on from Codex; only the Dashboard does that.",
+            &words::power(),
             no_arguments(),
             annotations(false, false, true),
             None,
@@ -489,7 +469,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_RESUME_AUTO_RECOVERY,
             "Resume automatic recovery",
-            "Undo a global pause. Recovery then continues under every usual check. This turns automation back on, so Codex asks the user before running it.",
+            &words::resume(),
             no_arguments(),
             annotations(false, true, true),
             None,
@@ -497,7 +477,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_CANCEL_RECOVERY,
             "Cancel one recovery",
-            "Stop recovering one exact interruption and anything that continues it. Identify it by the interruption id from list_pending - never by title, project or recency. A continuation already in Codex's queue is withdrawn; one already running is not stopped. Cancelling only ever reduces automation.",
+            &words::cancel(),
             with_id(&[("interruption_id", id())], &["interruption_id"]),
             annotations(false, true, true),
             None,
@@ -513,11 +493,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_START_WATCHER,
             "Start the background watcher",
-            concat!(
-                "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. Started from here it runs inside Codex. Where Codex ends what its plugins start, as Codex 26.915 was measured to, it stops when Codex closes, if not sooner; the reply reads that from the job each time and says so. A watcher that outlives Codex is one started from ",
-                car_config::product_text!(name),
-                " in the Start menu once Codex has closed, or at Windows sign-in."
-            ),
+            &words::start(),
             no_arguments(),
             annotations(false, true, true),
             None,
@@ -533,7 +509,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_POSTPONE_RECOVERY,
             "Postpone one waiting recovery",
-            "Make one exact waiting recovery wait longer: nothing is sent for it before the time asked for - preset 30_minutes, 1_hour, 3_hours or tomorrow_morning (09:00 local time), or a number of minutes up to a week; give exactly one. Identify it by its interruption id and its thread id, both from the same row of list_pending - never by title, project or recency. It only ever makes a recovery later, sends nothing and skips no check; retry_now does not bring it forward.",
+            &words::postpone(),
             with_id(
                 &[
                     ("interruption_id", id()),
@@ -559,7 +535,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_RELEASE_HOLD,
             "Let one held recovery continue",
-            "Let one exact recovery that waits for a person continue - one whose conversation asks first or only notifies (its hold in list_pending). Identify it by its interruption id and its thread id from the same row. Nothing is sent by this; the watcher still runs every check, and a postponement or quiet hours still apply. This lets automation run again for that recovery, so Codex asks the user first.",
+            &words::release(),
             with_id(
                 &[("interruption_id", id()), ("thread_id", thread_schema())],
                 &["interruption_id", "thread_id"],
@@ -578,7 +554,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_ENABLE_CONVERSATION_RECOVERY,
             "Turn recovery back on for one conversation",
-            "Let automatic recovery run again for one exact conversation. Nothing is sent by this; every check still applies. This turns automation back on, so Codex asks the user first.",
+            &words::enable(),
             thread_only(),
             annotations(false, true, true),
             None,
@@ -624,11 +600,7 @@ pub fn tools() -> Vec<Value> {
         tool(
             car_config::names::TOOL_PREVIEW_RECOVERY_MESSAGE,
             "Preview the recovery message",
-            concat!(
-                "Show the exact text ",
-                car_config::product_text!(name),
-                " would send to continue a task after an interruption of the given kind, under the current settings or the language and style given. Read-only: it saves nothing and sends nothing."
-            ),
+            &words::preview(),
             object([
                 ("type", text("object")),
                 (
@@ -687,10 +659,7 @@ pub fn resources() -> Vec<Value> {
     vec![object([
         ("uri", text(SETTINGS_UI)),
         ("name", text(car_config::names::SETTINGS_TITLE_MCP)),
-        (
-            "description",
-            text("The settings panel shown by open_settings."),
-        ),
+        ("description", text(&words::resource())),
         ("mimeType", text("text/html+skybridge")),
     ])]
 }

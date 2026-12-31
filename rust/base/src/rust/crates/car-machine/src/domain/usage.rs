@@ -6,13 +6,24 @@
 
 use crate::json::{Map, Options, Str, Value, from_str, to_string};
 use crate::pyval::{self, Py, in_tuple, is_finite, is_int, is_number, less};
-use crate::vocab_gen::domain_usage::{BUCKETS, KEYS, SLOTS};
+use crate::vocab_gen::domain_usage::{KEYS, SLOTS};
 
 use super::states::{EPOCH_USAGE, epoch};
 
-pub const MAX_WINDOWS: usize = 8;
-pub const MAX_TEXT: usize = 2048;
+const BUCKETS: &[&str] = super::profiles::THIS.buckets;
+pub const MAX_WINDOWS: usize = BUCKETS.len() * SLOTS.len();
+pub const MAX_TEXT: usize = MAX_WINDOWS * 256;
 pub const WEEK_MINUTES: i64 = 7 * 24 * 60;
+
+/// Only a registered pool may supply a catalog key or identify a recovery.
+pub fn pool(value: Option<&Value>) -> Option<&'static str> {
+    let name = pyval::text(value?)?;
+    super::profiles::THIS
+        .pools
+        .iter()
+        .copied()
+        .find(|&pool| pool == name)
+}
 
 /// One window as it is kept, or `None` when it is not exactly one.
 fn window(value: &Value) -> Py<Option<Value>> {

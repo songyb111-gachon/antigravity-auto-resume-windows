@@ -43,7 +43,10 @@ pub fn light(snapshot: &Value, now: f64, attention: bool) -> &'static str {
         "attention"
     } else if paused(snapshot) {
         "paused"
-    } else if has("unmatched") || has("blocked") || has("all_wait") {
+    } else if (!car_brand::names::lacks("engine") && has("unmatched"))
+        || has("blocked")
+        || has("all_wait")
+    {
         "attention"
     } else if has("running") {
         "recovering"

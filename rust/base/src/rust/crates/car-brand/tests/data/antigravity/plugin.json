@@ -1,0 +1,10 @@
+{
+  "name": "antigravity-auto-resume",
+  "version": "0.6.30",
+  "author": {
+    "name": "songyb111-gachon"
+  },
+  "interface": {
+    "displayName": "Antigravity Auto Resume"
+  }
+}

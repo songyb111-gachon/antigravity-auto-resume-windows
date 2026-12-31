@@ -245,9 +245,13 @@ impl Control {
         put(&mut bundle, "once_words", self.bundle_words());
         bundle.extend(self.bundle_state(redact));
         put(&mut bundle, "installation", self.installation());
-        put(&mut bundle, "compatibility", self.bundle_compatibility());
+        if !car_config::names::lacks("compatibility") {
+            put(&mut bundle, "compatibility", self.bundle_compatibility());
+        }
         put(&mut bundle, "detection_check", self.bundle_check(redact));
-        put(&mut bundle, "compatibility_report", self.bundle_report());
+        if !car_config::names::lacks("engine") && !car_config::names::lacks("compatibility") {
+            put(&mut bundle, "compatibility_report", self.bundle_report());
+        }
         if let Some(added) = self.bundle_extra(redact) {
             put(&mut bundle, EXTRA, added);
         }
@@ -312,6 +316,15 @@ impl Control {
             Value::from(written.to_string_lossy().into_owned()),
         );
         Ok(Value::Object(out))
+    }
+}
+
+/// Hide historical fields only on the way out. They still belong to the settings file.
+pub(crate) use car_policy::settings::products::hidden_setting;
+
+pub(crate) fn omit_hidden(settings: &mut Map) {
+    if !car_config::names::LACKS.is_empty() {
+        settings.retain(|key, _| !key.as_str().is_some_and(hidden_setting));
     }
 }
 

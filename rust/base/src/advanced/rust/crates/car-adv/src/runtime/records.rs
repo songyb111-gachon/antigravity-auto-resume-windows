@@ -24,6 +24,12 @@ impl Runtime {
     /// `records(view)`: the records of this edition's own that core is to try, or to watch - every message in flight
     /// (handed back first where its launch never began), then what each capability that is on answers.
     pub fn records(&self, view: &dyn View) -> Py<Vec<Value>> {
+        let flying = self.parts.in_flight(self, view)?;
+        self.due_records(view, flying)
+    }
+
+    /// Native receipts may outlive their switches. Only their owning app may resume watching them.
+    pub(crate) fn native_flights(&self, view: &dyn View) -> Py<Vec<Value>> {
         let now = |runtime: &Runtime| Value::Float(runtime.now());
         let after = Value::Float(UNLAUNCHED_AFTER);
         // A claim whose launch never began is handed back first (state/resets.release_unlaunched); tried again at the
@@ -138,6 +144,10 @@ impl Runtime {
             flying.rotate_left(start);
         }
         self.records_turn.set(self.records_turn.get() + 1);
+        Ok(flying)
+    }
+
+    fn due_records(&self, view: &dyn View, mut flying: Vec<Value>) -> Py<Vec<Value>> {
         if view.watch_only() {
             flying.truncate(RECORDS_LIMIT);
             return Ok(flying);
@@ -315,6 +325,9 @@ impl Runtime {
     /// `_own_record_answer(point, arguments)`: P5 and P15 for a record of this edition's own - the prompt queue's
     /// pictures, the chat's own channel while chat is on, and NULL's answer for everything else.
     pub(crate) fn own_record_answer(&self, point: Point, args: &[&Value]) -> Py<Said> {
+        if !self.parts.owns_flights() {
+            return Ok(null_answer(point));
+        }
         let record = args.first().copied().unwrap_or(&car_machine::json::NULL);
         if let Some(pictured) = self.pictured_answer(point, args) {
             return Ok(pictured);

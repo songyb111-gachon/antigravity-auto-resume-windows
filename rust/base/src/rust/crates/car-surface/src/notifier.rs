@@ -460,13 +460,7 @@ fn build_bare(
             Some(kind) => format!("near_limit_{kind}"),
             None => "near_limit".to_owned(),
         };
-        let content = notify::near_limit_content(
-            speech,
-            &get("minutes"),
-            &get("percent"),
-            &get("reset_at"),
-            &said,
-        )?;
+        let content = quota::warning(speech, detail, &said)?;
         return notice(speech, &kind, &content, Value::Null, None, None, None).map(Some);
     }
     if is("update_offered") {
@@ -487,16 +481,7 @@ fn build_bare(
     }
     if is("restart_gave_up") {
         let content = notify::restart_gave_up_content(speech)?;
-        return notice(
-            speech,
-            "restart_gave_up",
-            &content,
-            Value::Null,
-            None,
-            None,
-            None,
-        )
-        .map(Some);
+        return notice(speech, event_text, &content, Value::Null, None, None, None).map(Some);
     }
     if is("account_changed") || is("accounts_exhausted") {
         let content = account_changed_content(speech, &get("count"), event_text, &get("why"))?;
@@ -504,6 +489,9 @@ fn build_bare(
     }
     if is("unknown_label") || is("all_wait") {
         let content = if is("all_wait") {
+            if pyval::text(&get("cause")).is_some_and(|why| !crate::all_wait::shown_reason(why)) {
+                return Ok(None);
+            }
             crate::all_wait::content(speech, detail)?
         } else {
             notify::unknown_label_content(speech, detail)?
@@ -635,6 +623,7 @@ pub fn build_power_stopped(speech: &Speech, stay: &Value) -> Py<Notice> {
 }
 
 mod cancellation;
+mod quota;
 pub use cancellation::{build_cancelled, receipt as cancel_receipt, requested as cancel_requested};
 
 /// `with_open_codex(notice, on)` (v0.6.18, an edition's): a click that opens Codex at its conversation.

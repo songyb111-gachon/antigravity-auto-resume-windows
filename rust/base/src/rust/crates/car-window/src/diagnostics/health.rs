@@ -59,6 +59,7 @@ fn codex(w: &Words<'_>, watcher: &Map) -> String {
         rule @ ("held_elsewhere" | "locks_unread" | "stale_database" | "usage_protocol"
         | "history_unreadable" | "engine_missing"),
     )) = text(check, "blocked").and_then(|s| s.split_once(':'))
+        && car_surface::all_wait::shown_reason(rule)
     {
         let reason = w.s(&format!("selfcheck.{rule}"));
         if !lines.iter().any(|line| line.ends_with(&reason)) {
@@ -83,7 +84,9 @@ fn codex(w: &Words<'_>, watcher: &Map) -> String {
         ("layout_untested", "selfcheck.layout_untested"),
         ("updated_from", "selfcheck.unpaired_after_update"),
     ] {
-        if let Some(v) = text(check, key) {
+        if let Some(v) = text(check, key)
+            && (key != "updated_from" || !car_brand::names::lacks("engine"))
+        {
             lines.push(w.field(word, "version", v))
         }
     }
@@ -216,6 +219,9 @@ impl Health {
             }
             waiting.clear();
         }
+        if car_brand::names::lacks("engine") {
+            engine.clear();
+        }
         if waiting.is_empty() {
             *waiting = "-".into()
         }
@@ -226,7 +232,8 @@ impl Health {
                 .map(str::to_owned)
                 .unwrap_or_else(|| w.s("diag.update_unasked"))
         };
-        *plugin = if let Some(m) = reads.get(d, Read::Plugin)
+        *plugin = if !car_brand::names::lacks("engine")
+            && let Some(m) = reads.get(d, Read::Plugin)
             && m.get("matches") == Some(&Value::Bool(false))
             && let Some(copy @ ("standard" | "advanced")) = text(m, "copy")
         {
@@ -237,7 +244,10 @@ impl Health {
         let state = reads
             .get(d, Read::Access)
             .and_then(|m| text(m, "access"))
-            .filter(|a| matches!(*a, "owner_only" | "shared" | "codex_sandbox"))
+            .filter(|a| {
+                matches!(*a, "owner_only" | "shared")
+                    || (*a == "codex_sandbox" && !car_brand::names::lacks("engine"))
+            })
             .unwrap_or("unknown");
         *access = w.s(&format!("diag.state_access.{state}"));
         *shared = if state == "shared" {

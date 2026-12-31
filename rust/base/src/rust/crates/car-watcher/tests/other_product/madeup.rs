@@ -88,6 +88,10 @@ impl AppParts for Madeup {
         self.note("maker");
         Box::new(Joined(self.asked.clone()))
     }
+    fn primary_record_keys(&self, home: &str) -> Vec<String> {
+        assert_eq!(home, *self.home.lock().unwrap());
+        vec![super::PRIMARY.into(), super::PREVIOUS.into(), String::new()]
+    }
     fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {
         assert_eq!(host.parts().app(), "madeup");
         Ok(Box::new(Reader(home.to_owned(), self.asked.clone())))

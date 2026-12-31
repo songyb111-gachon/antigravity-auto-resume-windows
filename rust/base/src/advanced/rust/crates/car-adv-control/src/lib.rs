@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod app;
 pub mod asked;
 pub mod control;
 pub mod report;

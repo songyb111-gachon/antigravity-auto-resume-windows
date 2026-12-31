@@ -184,15 +184,8 @@ struct Tuple {
     explicit: Option<String>,
 }
 
-fn option_strings(parser: &Parser) -> Vec<(&'static str, usize)> {
-    let mut found = Vec::new();
-    for (index, action) in parser.actions.iter().enumerate() {
-        for each in action.strings {
-            found.push((*each, index));
-        }
-    }
-    found
-}
+mod offered;
+use offered::{commands, option_strings};
 
 fn partition(text: &str) -> (String, Option<String>, Option<String>) {
     match text.split_once('=') {
@@ -441,7 +434,8 @@ pub fn parse_args(
 pub(crate) fn error(parser: &Parser, message: &str) -> Exit {
     Exit::Error(format!(
         "{}{}: error: {message}\n",
-        parser.usage, parser.prog
+        offered::help(parser.usage),
+        parser.prog
     ))
 }
 
@@ -720,7 +714,7 @@ impl Run<'_> {
         self.seen.push(index);
         let action = &self.parser.actions[index];
         match action.kind {
-            Kind::Help => Err(Stop::Exit(Exit::Help(self.parser.help.to_owned()))),
+            Kind::Help => Err(Stop::Exit(Exit::Help(offered::help(self.parser.help)))),
             Kind::Flag => {
                 self.namespace.values.insert(action.dest, Got::Bool(true));
                 Ok(())
@@ -739,16 +733,13 @@ impl Run<'_> {
             }
             Kind::Commands => {
                 let name = strings.first().cloned().unwrap_or_default();
-                let Some((word, parser)) = action.commands.iter().find(|(each, _)| *each == name)
-                else {
+                let Some((word, parser)) = commands(action).find(|(each, _)| *each == name) else {
                     return Err(Stop::Message(argument_error(
                         Some(action),
                         format!(
                             "invalid choice: {} (choose from {})",
                             repr(&name),
-                            action
-                                .commands
-                                .iter()
+                            commands(action)
                                 .map(|(each, _)| repr(each))
                                 .collect::<Vec<_>>()
                                 .join(", ")

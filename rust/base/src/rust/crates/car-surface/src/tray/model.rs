@@ -107,7 +107,9 @@ impl Counts {
                     held += 1;
                 } else {
                     let error = str_of(py::or(pyval::get(&row, "last_error")?, &Value::from("")));
-                    if error.split(':').next() == Some("app_server_unmatched") {
+                    if !car_brand::names::lacks("engine")
+                        && error.split(':').next() == Some("app_server_unmatched")
+                    {
                         let thread = item(&row, "thread_id")?;
                         if !disabled(&thread)? {
                             unmatched += 1;

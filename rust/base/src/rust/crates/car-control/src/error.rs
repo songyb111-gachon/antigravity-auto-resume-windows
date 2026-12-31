@@ -8,6 +8,15 @@
 use car_machine::domain::ids;
 use car_machine::json::{Str, Value};
 
+pub(crate) const IN_FLIGHT: &str = concat!(
+    "that recovery is already in ",
+    car_config::product_text!(app)
+);
+pub(crate) const OBSERVING_NOTE: &str = concat!(
+    "that recovery is already running in ",
+    car_config::product_text!(app)
+);
+
 /// The code for a refusal with nothing more specific to say (`FALLBACK_CODE`).
 pub const FALLBACK_CODE: &str = "request_failed";
 /// The most a budget may be given back (`store.MAX_BUDGET_RESETS`).
@@ -93,7 +102,11 @@ pub const REFUSALS_RESTORE: Refusals = &[
     ),
     (
         Some("reset_limit"),
-        "its budget was already reset %d times; continue this task in Codex yourself",
+        concat!(
+            "its budget was already reset %d times; continue this task in ",
+            car_config::product_text!(app),
+            " yourself"
+        ),
         "reset_limit",
     ),
     (
@@ -121,16 +134,8 @@ pub const REFUSALS_RETRY: Refusals = &[
         "that recovery is being sent now",
         "being_sent",
     ),
-    (
-        Some("in_flight"),
-        "that recovery is already in Codex",
-        "in_flight",
-    ),
-    (
-        Some("observing"),
-        "that recovery is already running in Codex",
-        "observing",
-    ),
+    (Some("in_flight"), IN_FLIGHT, "in_flight"),
+    (Some("observing"), OBSERVING_NOTE, "observing"),
     (
         Some("unknown_record"),
         "no such interruption",
@@ -170,16 +175,8 @@ pub const REFUSALS_POSTPONE: Refusals = &[
         "that recovery is being sent now",
         "being_sent",
     ),
-    (
-        Some("in_flight"),
-        "that recovery is already in Codex",
-        "in_flight",
-    ),
-    (
-        Some("observing"),
-        "that recovery is already running in Codex",
-        "observing",
-    ),
+    (Some("in_flight"), IN_FLIGHT, "in_flight"),
+    (Some("observing"), OBSERVING_NOTE, "observing"),
     (
         Some("invalid_time"),
         "that is not a time to postpone a recovery to",
@@ -255,16 +252,8 @@ pub const REFUSALS_UNPOSTPONE: Refusals = &[
         "that recovery is being sent now",
         "being_sent",
     ),
-    (
-        Some("in_flight"),
-        "that recovery is already in Codex",
-        "in_flight",
-    ),
-    (
-        Some("observing"),
-        "that recovery is already running in Codex",
-        "observing",
-    ),
+    (Some("in_flight"), IN_FLIGHT, "in_flight"),
+    (Some("observing"), OBSERVING_NOTE, "observing"),
     (
         Some("not_postponed"),
         "that recovery has no postponement of yours to take away",

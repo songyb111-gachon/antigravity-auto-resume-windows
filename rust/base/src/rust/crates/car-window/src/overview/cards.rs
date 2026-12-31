@@ -141,6 +141,9 @@ impl Parts {
         ];
         let facts = std::array::from_fn(|i| {
             let r = row(v, if i < 4 { now } else { week });
+            if labels[i] == "overview.engine" && car_brand::names::lacks("engine") {
+                v.tree.show(r, false);
+            }
             let name = add(
                 v,
                 r,

@@ -95,15 +95,8 @@ fn get_or<'a>(value: &'a Value, key: &str) -> Py<&'a Value> {
     py::get_or_empty(value, key)
 }
 
-/// `(row.get("overlays") or ())`.
-fn overlays_of(row: &Value) -> Py<Value> {
-    let found = pyval::get(row, "overlays")?;
-    Ok(if pyval::truthy(found) {
-        found.clone()
-    } else {
-        Value::Array(Vec::new())
-    })
-}
+use super::overlays::overlays_of;
+pub use super::overlays::shown_overlay;
 
 /// `_blocked(watcher)` (v0.6.26).
 pub fn blocked(watcher: &Value) -> bool {
@@ -180,7 +173,8 @@ fn watcher_of(status: &Value) -> Py<Value> {
 
 fn engine_trouble(watcher: &Value) -> Py<bool> {
     let state = pyval::get(watcher, "engine_state")?;
-    Ok(pyval::is(state, "incompatible") || pyval::is(state, "failed_here"))
+    Ok(!car_brand::names::lacks("compatibility")
+        && (pyval::is(state, "incompatible") || pyval::is(state, "failed_here")))
 }
 
 /// `activity(status, rows, now)`: the one word the header says.
@@ -284,7 +278,9 @@ pub fn snapshot_activity(snapshot: &Value, now: &Value, attention: bool) -> Py<&
     if pyval::truthy(&snapshot) && !pyval::truthy(&enabled) {
         return Ok("paused");
     }
-    if pyval::truthy(get("unmatched")?) || pyval::truthy(get("blocked")?) {
+    if (shown_overlay("app_server_unmatched") && pyval::truthy(get("unmatched")?))
+        || pyval::truthy(get("blocked")?)
+    {
         return Ok("attention");
     }
     if pyval::truthy(get("running")?) {

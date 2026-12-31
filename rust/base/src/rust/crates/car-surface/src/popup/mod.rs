@@ -3,6 +3,7 @@
 //! the C# host's (D1).
 
 pub mod model;
+mod overlays;
 pub mod placement;
 pub mod view;
 pub mod words;

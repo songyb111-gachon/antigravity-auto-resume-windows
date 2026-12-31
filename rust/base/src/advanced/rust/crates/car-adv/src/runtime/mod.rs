@@ -189,6 +189,7 @@ pub(crate) type Acted = (Point, String, Option<String>);
 
 /// `Runtime`: every field the reference keeps, held as cells under the [`Gil`].
 pub struct Runtime {
+    pub(crate) parts: Arc<dyn crate::app::Parts>,
     faulted: faults::Faulted<Arc<AdvancedState>>,
     pub state: Arc<AdvancedState>,
     /// What a test made a state method raise (the advanced proxy's `patch.object`).
@@ -242,6 +243,14 @@ const _: fn() = || {
 impl Shared {
     /// `Runtime(paths, **options)`.
     pub fn new(paths: Paths, options: Options) -> Arc<Shared> {
+        Self::for_app(paths, options, crate::app::codex())
+    }
+
+    pub(crate) fn for_app(
+        paths: Paths,
+        options: Options,
+        parts: Arc<dyn crate::app::Parts>,
+    ) -> Arc<Shared> {
         let clock = options.clock;
         let state_clock = clock.clone();
         let state = Arc::new(AdvancedState::new(
@@ -254,6 +263,7 @@ impl Shared {
         let shared = Arc::new(Shared {
             gil: Gil::default(),
             runtime: Runtime {
+                parts,
                 faulted: faults::Faulted {
                     inner: state.clone(),
                     faults: faults.clone(),
@@ -436,20 +446,6 @@ impl Runtime {
             .iter()
             .find(|(id, _)| id == capability)
             .map(|(_, since)| *since)
-    }
-
-    /// `_rearmed_silent()`: silent_continuation turned on again since REFUSED_BY_CODEX turned it off is asked again.
-    fn rearmed_silent(&self) {
-        let Some(tripped) = self.refused_tripped.get() else {
-            return;
-        };
-        let since = self.since_of(crate::engine::silent::CAPABILITY).flatten();
-        if self.standing(crate::engine::silent::CAPABILITY) == ArmingState::Armed
-            && since.is_some_and(|since| since >= tripped)
-        {
-            crate::codex::headless::EMPTY_REFUSED.store(false, std::sync::atomic::Ordering::SeqCst);
-            self.refused_tripped.set(None);
-        }
     }
 
     /// `_code_of(definition)`: a capability's code, made once, and bound to its own view of the state. A `make` that

@@ -154,7 +154,9 @@ impl Window {
                 } else {
                     r.add(16, s("field.startup"), Item::Check(SignIn, a.sign_in))
                 }
-                r.aside(16, s("installer.options.plugin"));
+                if car_brand::names::IS_CODEX {
+                    r.aside(16, s("installer.options.plugin"));
+                }
                 if f.upgrade() && !f.edition_change() && f.notes.is_some() {
                     r.notes(self, false)
                 }
@@ -173,7 +175,9 @@ impl Window {
                             },
                         ),
                     ] {
-                        if key == "advanced" && fact.edition != Edition::Advanced {
+                        if (key == "advanced" && fact.edition != Edition::Advanced)
+                            || (key == "plugin_name" && !car_brand::names::IS_CODEX)
+                        {
                             continue;
                         }
                         r.add(
@@ -202,7 +206,13 @@ impl Window {
             }
             Page::Confirm => {
                 r.title(s("installer.uninstall.heading"));
-                r.ink(8, s("installer.uninstall.what"));
+                let removal = if car_brand::names::IS_CODEX {
+                    "installer.uninstall.what"
+                } else {
+                    // The plugin-specific explanation promises to remove a registration.
+                    "installer.maintain.remove_help"
+                };
+                r.ink(8, s(removal));
                 if fact.shortcut {
                     r.ink(6, s("installer.uninstall.desktop_shortcut"))
                 }
@@ -212,7 +222,7 @@ impl Window {
                     s("installer.uninstall.purge"),
                     Item::Check(Purge, a.purge),
                 );
-                if fact.accounts {
+                if car_brand::names::IS_CODEX && fact.accounts {
                     r.ink(6, s("installer.uninstall.saved_accounts"))
                 }
             }
@@ -285,7 +295,7 @@ impl Window {
         } else if ok && n.started_again {
             r.call(say("started_again"))
         }
-        if n.plugin_left && f.mode == Mode::Uninstall {
+        if car_brand::names::IS_CODEX && n.plugin_left && f.mode == Mode::Uninstall {
             r.call(w.fill("installer.done.plugin_left", &[("minutes", "5")]))
         }
         if ok && n.previous_running {
