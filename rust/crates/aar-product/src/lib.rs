@@ -12,6 +12,7 @@ mod maker;
 mod parts;
 mod quota;
 mod relay;
+pub mod rescan;
 mod rules;
 mod spec;
 mod watch;

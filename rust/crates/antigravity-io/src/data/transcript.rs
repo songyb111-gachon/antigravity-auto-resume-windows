@@ -17,6 +17,7 @@ pub struct Text {
     pub parsed: Transcript,
     pub raw_rows: Option<u64>,
     pub readable: bool,
+    pub(crate) stable: bool,
     stamp: Stamp,
 }
 
@@ -50,6 +51,7 @@ pub(super) fn read_for(
         raw_rows: marker.and_then(|m| app_antigravity::proof::raw_rows(&raw, m)),
         readable: app_antigravity::proof::readable(&rows),
         parsed,
+        stable,
         stamp: after,
     }))
 }

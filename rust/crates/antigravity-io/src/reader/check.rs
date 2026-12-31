@@ -146,7 +146,8 @@ impl Desktop<'_> {
     /// Who has it, by the relay's run before and after the conversation was read (`desktop_loaded`).
     fn owner(&self, before: Option<Identity>, summary: Option<&Summary>) -> Answer<Ownership> {
         let Some(relay) = self.relay_status() else {
-            return Answer::of(None, "no_relay_folder");
+            let other = self.only_looks.then_some(Ownership::Elsewhere);
+            return Answer::of(other, "no_relay_folder");
         };
         let idle = summary.map(Summary::is_idle);
         match desktop_loaded(&relay, before, idle, relay.identity(), Some(false)) {

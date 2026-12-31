@@ -58,6 +58,67 @@ impl Picture {
 
     fn once(home: &Home, summaries: &Summaries, id: &ConversationId, need: Need<'_>) -> Self {
         let summary = summaries.one(id);
+        let history =
+            HistoryPicture::once(home, id, need, Conversation::steps, |steps| {
+                match &steps.latest {
+                    LatestError::Found(found) => found.latest_turn_index == Some(found.error_index),
+                    LatestError::NoError | LatestError::Unknown => false,
+                }
+            });
+        let same = match (&summary, summaries.one(id)) {
+            (Ok(Some(before)), Ok(Some(now))) => before.same(&now),
+            (Ok(None), Ok(None)) => true,
+            _ => false,
+        };
+        Self {
+            summary,
+            steps: history.steps,
+            transcript: history.transcript,
+            settled: history.settled && same,
+        }
+    }
+}
+
+/// Rescan needs the step metadata and transcript together, without asking the list anything.
+pub(crate) struct HistoryPicture<S> {
+    pub steps: Result<Option<S>, Fault>,
+    pub transcript: Result<Option<Text>, Fault>,
+    settled: bool,
+}
+
+impl<S> HistoryPicture<S> {
+    pub(crate) fn take(
+        home: &Home,
+        id: &ConversationId,
+        clock: &dyn Clock,
+        read: impl Fn(&Conversation) -> Result<S, Fault>,
+    ) -> Self {
+        let mut looks = 1;
+        loop {
+            let one = Self::once(home, id, Need::Everything, &read, |_| true);
+            if one.settled() || looks == LOOKS {
+                return one;
+            }
+            looks += 1;
+            clock.sleep(PAUSE);
+        }
+    }
+
+    pub(crate) fn settled(&self) -> bool {
+        self.settled
+            && self
+                .transcript
+                .as_ref()
+                .is_ok_and(|text| text.as_ref().is_none_or(|text| text.stable))
+    }
+
+    fn once(
+        home: &Home,
+        id: &ConversationId,
+        need: Need<'_>,
+        read: impl Fn(&Conversation) -> Result<S, Fault>,
+        stopped: impl Fn(&S) -> bool,
+    ) -> Self {
         let opened = match Conversation::open(home, id) {
             // Only where the folder of all of them is there. Without it nothing can be said of any.
             Err(Fault::NotFound) if home.conversations().is_dir() => Ok(None),
@@ -66,17 +127,14 @@ impl Picture {
             Ok(open) => open.version().map(|version| Some((open, version))),
         };
         let steps = match &opened {
-            Ok(Some((open, _))) => open.steps().map(Some),
+            Ok(Some((open, _))) => read(open).map(Some),
             Ok(None) => Ok(None),
             Err(fault) => Err(*fault),
         };
-        let stopped = steps.as_ref().is_ok_and(|steps| {
-            steps.as_ref().is_some_and(|steps| match &steps.latest {
-                LatestError::Found(found) => found.latest_turn_index == Some(found.error_index),
-                LatestError::NoError | LatestError::Unknown => false,
-            })
-        });
-        let wanted = need != Need::ForAStop || stopped;
+        let wanted = need != Need::ForAStop
+            || steps
+                .as_ref()
+                .is_ok_and(|steps| steps.as_ref().is_some_and(stopped));
         let transcript = if let Need::Proof(marker) = need {
             transcript::read_for(home, id, Some(marker))
         } else if wanted {
@@ -94,15 +152,9 @@ impl Picture {
                 Ok(None) => matches!(Conversation::open(home, id), Err(Fault::NotFound)),
                 Err(_) => false,
             };
-            let summary = match (&summary, summaries.one(id)) {
-                (Ok(Some(before)), Ok(Some(now))) => before.same(&now),
-                (Ok(None), Ok(None)) => true,
-                _ => false,
-            };
-            transcript && steps && summary
+            transcript && steps
         };
         Self {
-            summary,
             steps,
             transcript,
             settled,
