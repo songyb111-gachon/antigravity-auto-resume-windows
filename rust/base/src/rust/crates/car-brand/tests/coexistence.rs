@@ -1,5 +1,14 @@
 //! Port fixtures distinguish proposed defaults from the conflicting registrations seen in old releases.
-use car_brand::names::CODEX;
+// This comparison always needs all four products, including the original registration.
+macro_rules! product {
+    (@port $port:literal; $($field:ident $constant:ident = $value:literal;)*) => {
+        fn published() -> Names {
+            [("port", stringify!($port)), $((stringify!($field), $value),)*]
+                .into_iter().map(|(k, v)| (k, v.to_owned())).collect()
+        }
+    };
+}
+include!("../src/codex.rs");
 use std::collections::{BTreeMap, BTreeSet};
 
 type Names = BTreeMap<&'static str, String>;
@@ -24,7 +33,14 @@ fn fixture(data: &'static str) -> Names {
 }
 
 fn products() -> [Names; 4] {
-    let mut codex: Names = CODEX.entries().map(|(k, v)| (k, v.to_owned())).collect();
+    let mut codex: Names = if car_brand::names::IS_CODEX {
+        car_brand::names::CODEX
+            .entries()
+            .map(|(k, v)| (k, v.to_owned()))
+            .collect()
+    } else {
+        published()
+    };
     for (alias, key) in [
         ("scheme", "slug"),
         ("mcp", "slug"),
@@ -36,7 +52,7 @@ fn products() -> [Names; 4] {
     }
     codex.insert(
         "close_event",
-        CODEX.close_event.trim_end_matches("{}").to_owned(),
+        codex["close_event"].trim_end_matches("{}").to_owned(),
     );
     for (key, kind) in [
         ("card_class", "Card"),
@@ -44,7 +60,7 @@ fn products() -> [Names; 4] {
         ("popup_class", "Popup"),
         ("tip_class", "Tip"),
     ] {
-        codex.insert(key, CODEX.window_class.replace("{class_type}", kind));
+        codex.insert(key, codex["window_class"].replace("{class_type}", kind));
     }
     [
         codex,

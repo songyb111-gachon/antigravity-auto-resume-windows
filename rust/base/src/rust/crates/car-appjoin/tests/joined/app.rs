@@ -105,7 +105,9 @@ impl World {
         );
         Failure {
             occurrence: occurrence.unwrap(),
-            category: CategoryId::lit(if self.told("passing") || turn.reset.is_some() {
+            category: CategoryId::lit(if !self.told("signed_in") && turn.reset.is_none() {
+                "terminal_auth"
+            } else if self.told("passing") || turn.reset.is_some() {
                 "usage_limit"
             } else {
                 "server_5xx"

@@ -40,7 +40,14 @@ fn only_a_boolean_can_enable_agent_threads() {
         let expected = Value::Bool(raw == Value::Bool(true));
         let input = Value::Object(Map::from([(name.into(), raw)]));
         let settings = Settings::read(&Plain, &input);
-        assert_eq!(settings.allow_agent_created_threads().to_value(), expected);
+        if car_machine::app::ids::ProductId::THIS == car_machine::app::ids::ProductId::Codex {
+            assert_eq!(settings.allow_agent_created_threads().to_value(), expected);
+        } else {
+            assert_eq!(
+                settings.allow_agent_created_threads().to_value(),
+                Value::Null
+            );
+        }
     }
 }
 
@@ -84,7 +91,11 @@ fn typed_round_trip_preserves_coercion_and_order() {
             );
             assert_eq!(
                 typed.codex_exe().to_value(),
-                coerced.get("codex_exe").unwrap().clone()
+                if settings::products::THIS.executable.is_some() {
+                    coerced.get("codex_exe").unwrap().clone()
+                } else {
+                    Value::Null
+                }
             );
             assert_eq!(
                 typed.interface_language().to_value(),

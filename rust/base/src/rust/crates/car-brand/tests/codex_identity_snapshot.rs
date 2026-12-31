@@ -4,6 +4,9 @@ use std::fmt::Write;
 
 #[test]
 fn all_published_names() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let mut actual = String::new();
     for (key, value) in CODEX.entries() {
         writeln!(actual, "{key}\t{value:?}").unwrap();

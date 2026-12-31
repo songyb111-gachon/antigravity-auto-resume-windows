@@ -291,6 +291,15 @@ pub fn add_pools(connection: &Connection) -> Result<()> {
 /// `_migrate(connection, version)`: 1 -> 2 -> 3 -> 4 -> 5, each step checking its source. `clock` is the
 /// store's, asked at each step that journals (as `self.clock()` is).
 pub fn migrate(connection: &Connection, version: i64, clock: &dyn Fn() -> f64) -> Result<()> {
+    migrate_for(connection, version, clock, crate::schema::RESERVATION_INDEX)
+}
+
+pub(crate) fn migrate_for(
+    connection: &Connection,
+    version: i64,
+    clock: &dyn Fn() -> f64,
+    indexed: bool,
+) -> Result<()> {
     let from = version;
     let mut version = version;
     if version == 1 {
@@ -307,7 +316,9 @@ pub fn migrate(connection: &Connection, version: i64, clock: &dyn Fn() -> f64) -
     }
     if version == 4 {
         migrate_4_to_5(connection, clock, from)?;
-        crate::reservations::ensure(connection, true)?;
+        if indexed {
+            crate::reservations::ensure(connection, true)?;
+        }
     }
     // No release of the product with a schema 6 ever wrote an older one.
     if crate::SCHEMA_VERSION > 5 {

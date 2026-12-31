@@ -390,6 +390,10 @@ impl HomesApp for App {
     fn codex_home(&self) -> String {
         self.codex_home.clone()
     }
+    fn default_record_keys(&self) -> Vec<String> {
+        let keys = self.host.parts().record_keys(&self.codex_home, true);
+        keys.unwrap_or_default()
+    }
     fn extra_home_lock(&mut self, path: &str) -> Result<Box<dyn HeldLock>, Adapter> {
         let mut lock = car_platform::homelock::HomeLock::new(path, Some(&self.lock_dir), true)
             .map_err(|error| Adapter(error.0.to_owned()))?;

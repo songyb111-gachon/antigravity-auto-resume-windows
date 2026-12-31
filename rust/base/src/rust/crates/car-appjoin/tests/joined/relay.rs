@@ -47,7 +47,7 @@ fn new_relay(flags: &[&'static str]) -> (Rc<World>, String, Rig) {
         .extend(["pending_part", "no_queue", "receipt_id", "deferred"]);
     world.blank.borrow_mut().extend(flags.iter().copied());
     world.dedicated.set(true);
-    let thread = world.stopped(1, "one");
+    let thread = world.stopped(1, FIRST_POOL);
     let mut rig = Rig::new(&world);
     rig.tick();
     world.clock.set(RESET + 120.0);

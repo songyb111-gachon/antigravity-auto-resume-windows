@@ -9,7 +9,8 @@ fn the_dashboard_is_asked_and_looked_for_before_one_is_started() {
     let _ = std::fs::remove_dir_all(&folder);
     let home = folder.join("home");
     std::fs::create_dir_all(&home).unwrap();
-    let exe = home.join("CodexAutoResumeSettings.exe");
+    let name = car_brand::names::SETTINGS;
+    let exe = home.join(name);
     std::fs::write(&exe, b"MZ").unwrap();
     let record = folder.join("launches.txt");
     let processes = folder.join("processes.txt");
@@ -33,16 +34,13 @@ fn the_dashboard_is_asked_and_looked_for_before_one_is_started() {
     assert!(!opened, "the launch guard refused the start");
     assert_eq!(launches, format!("{asked}start\t{start}\n"));
     // One still starting, or from before it answered a request, has no window to ask: none is started beside it.
-    let running = format!("501\t1\tCodexAutoResumeSettings.exe\t{program}\t\t\n");
+    let running = format!("501\t1\t{name}\t{program}\t\t\n");
     let (opened, launches) = open(&running);
     assert!(opened, "it is there");
     assert_eq!(launches, asked);
     // The same name elsewhere is not this installation's.
-    let elsewhere = folder.join("CodexAutoResumeSettings.exe");
-    let other = format!(
-        "502\t1\tCodexAutoResumeSettings.exe\t{}\t\t\n",
-        elsewhere.display()
-    );
+    let elsewhere = folder.join(name);
+    let other = format!("502\t1\t{name}\t{}\t\t\n", elsewhere.display());
     let (opened, launches) = open(&other);
     assert!(!opened);
     assert_eq!(launches, format!("{asked}start\t{start}\n"));

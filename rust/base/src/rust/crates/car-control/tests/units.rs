@@ -175,7 +175,8 @@ fn a_refusal_is_its_sentence_or_the_tables_last_resort() {
     assert_eq!(
         refusal(REFUSALS_RESTORE, Some("reset_limit")).0,
         format!(
-            "its budget was already reset {MAX_BUDGET_RESETS} times; continue this task in Codex yourself"
+            "its budget was already reset {MAX_BUDGET_RESETS} times; continue this task in {} yourself",
+            car_config::names::APP
         )
     );
 }

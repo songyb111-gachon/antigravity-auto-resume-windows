@@ -15,13 +15,13 @@ fn who(world: &World) -> Vec<String> {
 /// Two conversations stopped, one of each pool. The first pool resets at `RESET`, the other ten hours later.
 fn two(told: bool) -> (std::rc::Rc<World>, String, String, Rig) {
     let world = World::new(&TWO);
-    let early = world.stopped(1, "one");
-    let late = world.stopped(2, "two");
+    let early = world.stopped(1, FIRST_POOL);
+    let late = world.stopped(2, SECOND_POOL);
     let until = RESET + 10.0 * HOUR;
     world.with(&late, |talk| talk.turns[0].reset = Some(until));
     for (name, pool) in world.pools.borrow_mut().iter_mut() {
         pool.told = told;
-        if *name == "two" {
+        if *name == SECOND_POOL {
             pool.reset = until;
         }
     }
@@ -66,7 +66,7 @@ fn a_stop_without_a_written_reset_waits_for_a_reading() {
     world.with(&early, |talk| talk.turns[0].reset = None);
     rig.run(RESET + 9.0 * HOUR, 300.0);
     assert_eq!(world.sent(), 0, "nothing says that the limit is over");
-    world.pools.borrow_mut().get_mut("one").unwrap().told = true;
+    world.pools.borrow_mut().get_mut(FIRST_POOL).unwrap().told = true;
     rig.run(RESET + 9.5 * HOUR, 60.0);
     assert_eq!(who(&world), [early], "{:?}", rig.log.borrow());
 }
@@ -103,7 +103,7 @@ fn a_restart_cannot_borrow_another_pools_reset() {
     let (world, early, _, mut rig) = two(false);
     rig.tick();
     world.blank.borrow_mut().insert("first_scan_item");
-    world.with(&early, |talk| talk.pool = "two");
+    world.with(&early, |talk| talk.pool = SECOND_POOL);
     // The second conversation also has an elapsed reset in this pool.
     world.with(&uuid(1, 2), |talk| talk.turns[0].reset = Some(RESET));
     let mut rig = rig.restarted();
@@ -124,8 +124,8 @@ fn a_saved_matching_pool_can_use_its_written_reset_without_a_reading() {
         .find(|row| crate::rig::text(row, "thread_id") == early)
         .unwrap();
     // The default test store has no pool columns. Supply the product's saved row.
-    row.insert("blocked_pool".into(), Value::from("one"));
-    row.insert("conversation_pool".into(), Value::from("one"));
+    row.insert("blocked_pool".into(), Value::from(FIRST_POOL));
+    row.insert("conversation_pool".into(), Value::from(FIRST_POOL));
     world.clock.set(RESET + 1.0);
     let joined = join(&world);
     let source = AppSource(joined.clone());
@@ -139,7 +139,7 @@ fn a_saved_matching_pool_can_use_its_written_reset_without_a_reading() {
         answer.get("available").cloned()
     };
     assert_eq!(available(), Some(Value::Bool(true)));
-    world.with(&early, |talk| talk.pool = "two");
+    world.with(&early, |talk| talk.pool = SECOND_POOL);
     world.with(&uuid(1, 2), |talk| talk.turns[0].reset = Some(RESET));
     assert_ne!(available(), Some(Value::Bool(true)));
 }
@@ -147,7 +147,7 @@ fn a_saved_matching_pool_can_use_its_written_reset_without_a_reading() {
 #[test]
 fn an_unidentified_reading_cannot_authorize_account_a() {
     let world = World::new(&ONE);
-    world.stopped(1, "plan");
+    world.stopped(1, PLAN);
     world
         .blank
         .borrow_mut()
@@ -167,7 +167,7 @@ fn an_unidentified_reading_cannot_authorize_account_a() {
 fn only_a_single_account_can_leave_both_owners_unknown() {
     for single in [true, false] {
         let world = World::new(&ONE);
-        world.stopped(1, "plan");
+        world.stopped(1, PLAN);
         if !single {
             world.blank.borrow_mut().insert("single_account");
         }

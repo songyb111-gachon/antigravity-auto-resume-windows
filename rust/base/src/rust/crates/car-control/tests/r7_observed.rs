@@ -27,25 +27,28 @@ fn observed_facts_reach_the_window_in_wire_order() {
     let Value::Object(map) = &original else {
         panic!()
     };
+    let mut expected = vec![
+        "version",
+        "edition",
+        "enabled",
+        "observe_only",
+        "watcher_running",
+        "watcher",
+        "upgrade_pending",
+        "startup_enabled",
+        "pending",
+        "states",
+        "codes",
+        "failure_unseen",
+        "unconfirmed_unseen",
+        "settings",
+    ];
+    if !car_config::names::lacks("homes") {
+        expected.push("codex_homes");
+    }
     assert_eq!(
         map.keys().map(|k| k.as_str().unwrap()).collect::<Vec<_>>(),
-        [
-            "version",
-            "edition",
-            "enabled",
-            "observe_only",
-            "watcher_running",
-            "watcher",
-            "upgrade_pending",
-            "startup_enabled",
-            "pending",
-            "states",
-            "codes",
-            "failure_unseen",
-            "unconfirmed_unseen",
-            "settings",
-            "codex_homes"
-        ]
+        expected
     );
 }
 

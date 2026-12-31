@@ -59,6 +59,10 @@ pub trait HomesApp {
     fn default_lock_identity(&self) -> Option<String>;
     /// `self.app.codex_home`.
     fn codex_home(&self) -> String;
+    /// The keys the default home's records carry where the product gives them one: never another home's to answer for.
+    fn default_record_keys(&self) -> Vec<String> {
+        Vec::new()
+    }
     /// `self.app.extra_home_lock(path).__enter__()`.
     fn extra_home_lock(&mut self, path: &str) -> Result<Box<dyn HeldLock>, Adapter>;
     /// `home_backend(path, exe)`.
@@ -98,6 +102,8 @@ impl HomeRun {
 #[derive(Default)]
 pub struct Homes {
     pub runs: Vec<HomeRun>,
+    /// The default home's own keys ([`HomesApp::default_record_keys`]), as of the last look.
+    own: Vec<String>,
     /// key -> HomeState of a configured home not watched now.
     pub states: Vec<(String, &'static str)>,
     activity_failed: bool,
@@ -462,6 +468,7 @@ impl Homes {
         first: &mut dyn FnMut(&dyn HomesApp, &mut Homes) -> Res<()>,
     ) -> Res<()> {
         self.activity_failed = false;
+        self.own = world.default_record_keys();
         let result = guarded(|| {
             self.sync(world, store)?;
             self.tick(world, first)?;
@@ -514,7 +521,8 @@ impl Homes {
                 Value::Str(home) => home.as_str().unwrap_or_default(),
                 _ => "",
             };
-            if !home.is_empty() && self.runs.iter().all(|run| run.key != home) {
+            let ours = home.is_empty() || self.own.iter().any(|key| key == home);
+            if !ours && self.runs.iter().all(|run| run.key != home) {
                 store.usage_left(key, token, now, Some("held"))?;
             }
         }

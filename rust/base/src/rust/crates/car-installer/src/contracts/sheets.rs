@@ -65,6 +65,9 @@ fn named(v: &View, w: &Window, c: &Clock, name: &str) -> NodeId {
 
 #[test]
 fn counted_progress_speaks_the_same_whole_percent_as_the_range() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     measure("en", 1., |layout, _| {
         let c = Clock::at_moment(Duration::ZERO);
         let mut w = running(routes()[0].clone(), &c);
@@ -164,6 +167,9 @@ fn welcome_points_and_the_language_list_follow_the_preferred_language() {
 
 #[test]
 fn components_have_rules_and_align_on_either_side_or_stack() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     let mut seen = [false; 2];
     for &locale in car_words::l10n::OFFERED {
@@ -359,6 +365,9 @@ fn steps(v: &View, w: &Window, c: &Clock) -> Vec<Pixels> {
 
 #[test]
 fn the_log_takes_the_remaining_room_and_steps_tighten_only_as_needed() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     for &locale in car_words::l10n::OFFERED {
         for scale in [1., 1.25, 1.5, 1.75, 2., 2.25] {
@@ -406,6 +415,9 @@ fn the_log_takes_the_remaining_room_and_steps_tighten_only_as_needed() {
 }
 #[test]
 fn real_steps_and_log_toggles_pass_the_sheet_audit() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     measure("en", 1., |layout, skin| {
         for f in routes() {

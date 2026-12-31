@@ -178,6 +178,9 @@ fn advanced(store: &Store) -> Result<Option<Connection>> {
 }
 
 pub(crate) fn rebuild(store: &Store, db: &Connection, writing: bool) -> Result<bool> {
+    if !store.indexed {
+        return Ok(false);
+    }
     if ensure(db, writing)? {
         return Ok(true);
     }
@@ -355,23 +358,36 @@ fn open(row: &crate::Row) -> Result<bool> {
     crate::machine::may_be_queued(get(row, "state"), get(row, "queue_id"))
 }
 
-pub(crate) fn close(db: &Connection, row: &crate::Row) -> Result<()> {
-    let (thread, id) = identity(row)?;
-    db.execute(
-        "DELETE FROM main.sqlite5_one_open_reservation WHERE thread_id=? AND ledger='core' AND owner=?",
-        [thread, id],
-    )?;
-    Ok(())
-}
-
-pub(crate) fn changed(db: &Connection, before: &crate::Row, after: &crate::Row) -> Result<()> {
-    match (open(before)?, open(after)?) {
-        (true, false) => close(db, before),
-        (false, true) => {
-            let (thread, id) = identity(after)?;
-            Owner::core(id).save(db, thread)
+impl Store {
+    pub(crate) fn close_reservation(&self, db: &Connection, row: &crate::Row) -> Result<()> {
+        if !self.indexed {
+            return Ok(());
         }
-        _ => Ok(()),
+        let (thread, id) = identity(row)?;
+        db.execute(
+            "DELETE FROM main.sqlite5_one_open_reservation WHERE thread_id=? AND ledger='core' AND owner=?",
+            [thread, id],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn reservation_changed(
+        &self,
+        db: &Connection,
+        before: &crate::Row,
+        after: &crate::Row,
+    ) -> Result<()> {
+        if !self.indexed {
+            return Ok(());
+        }
+        match (open(before)?, open(after)?) {
+            (true, false) => self.close_reservation(db, before),
+            (false, true) => {
+                let (thread, id) = identity(after)?;
+                Owner::core(id).save(db, thread)
+            }
+            _ => Ok(()),
+        }
     }
 }
 

@@ -6,7 +6,9 @@ mod isolated;
 #[path = "other_product/madeup.rs"]
 mod madeup;
 include!("other_product/primary.rs");
+include!("other_product/keys.rs");
 include!("other_product/pools.rs");
+include!("other_product/check.rs");
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -93,7 +95,10 @@ fn the_loop_and_the_control_layer_run_on_another_products_parts() {
     else {
         return;
     };
-    let (events, codex_home) = (start.events.clone(), std::env::var("CODEX_HOME").unwrap());
+    let (events, codex_home) = (
+        start.events.clone(),
+        std::env::var(car_config::names::ENV_CODEX_HOME).unwrap(),
+    );
     let mut app = App::new(start);
     {
         let (store, _) = app.open_store().unwrap();
@@ -138,11 +143,15 @@ fn the_loop_and_the_control_layer_run_on_another_products_parts() {
     assert!(control.compat_refresh().is_err());
     let check = control.detection_check().unwrap();
     assert_eq!(at(at(&check, "codex"), "engine_found"), &Value::Null);
-    let Value::Array(homes) = at(&check, "homes") else {
-        panic!("no homes: {check:?}")
-    };
-    assert_eq!(at(&homes[0], "history_written"), &Value::Float(1_000.0));
-    assert_eq!(at(&homes[0], "readable"), &Value::Bool(false));
+    if car_config::names::lacks("homes") {
+        assert!(matches!(&check, Value::Object(map) if !map.contains_key("homes")));
+    } else {
+        let Value::Array(homes) = at(&check, "homes") else {
+            panic!("no homes: {check:?}")
+        };
+        assert_eq!(at(&homes[0], "history_written"), &Value::Float(1_000.0));
+        assert_eq!(at(&homes[0], "readable"), &Value::Bool(false));
+    }
 
     // Rescan: the product's own records show later work, so the recovery is retired.
     let found = control.rescan("gui", false).unwrap();
@@ -169,7 +178,7 @@ fn a_watcher_started_for_another_product_runs_its_engine() {
     };
     let (home, app) = (start.paths.home.clone(), start.project_root.clone());
     drop(start);
-    let image = Path::new(&app).join("bin").join("CodexAutoResume.exe");
+    let image = Path::new(&app).join("bin").join(car_config::names::HOST);
     std::fs::create_dir_all(image.parent().unwrap()).unwrap();
     std::fs::write(&image, b"").unwrap();
     // As an installation says where its home is; without it the launcher starts nothing.

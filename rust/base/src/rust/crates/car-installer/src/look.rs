@@ -313,8 +313,8 @@ impl Look {
 #[test]
 fn the_desktop_check_asks_only_about_this_installation_and_cannot_write() {
     use car_platform::shortcut::{Ask, DESKTOP_ENV, NoAnswer, SHORTCUT_NAME, Shell};
-    assert_eq!(SHORTCUT_NAME, "Codex Auto Resume.lnk");
-    assert_eq!(DESKTOP_ENV, "CODEX_AUTO_RESUME_DESKTOP");
+    assert_eq!(SHORTCUT_NAME, car_brand::names::SHORTCUT);
+    assert_eq!(DESKTOP_ENV, car_brand::names::ENV_DESKTOP);
     struct Read(i32);
     impl Shell for Read {
         fn ask(&self, ask: &Ask, _: std::time::Duration) -> Result<i32, NoAnswer> {
@@ -429,19 +429,25 @@ fn interrupted_removal_keeps_sign_in_off_but_pending_install_wins() {
     )
     .unwrap();
     let root = &dir.path;
-    fs::create_dir_all(root.join("app/.codex-plugin")).unwrap();
+    fs::create_dir_all(
+        root.join("app")
+            .join(car_brand::names::MANIFEST_PATH)
+            .parent()
+            .unwrap(),
+    )
+    .unwrap();
     fs::create_dir(root.join("config")).unwrap();
     fs::write(
-        root.join("app/.codex-plugin/plugin.json"),
+        root.join("app").join(car_brand::names::MANIFEST_PATH),
         br#"{"version":"1"}"#,
     )
     .unwrap();
     fs::write(root.join("config/sign-in-left.txt"), "off\r\n").unwrap();
-    fs::write(root.join(".codex-auto-resume-removing"), "").unwrap();
+    fs::write(root.join(car_brand::names::REMOVING), "").unwrap();
     let flow = || crate::Flow::setup(facts(root, Edition::Standard, "1".into()), &[]);
     assert!(!flow().upgrade());
     assert!(flow().switches(&[]).contains(&"-SkipStartup".into()));
-    let pending = ".codex-auto-resume-installing";
+    let pending = car_brand::names::INSTALLING;
     fs::write(root.join(pending), "standard stopped on 1").unwrap();
     assert!(!flow().upgrade());
     fs::write(root.join("app").join(pending), "").unwrap();
@@ -463,7 +469,7 @@ fn kept_settings_pending_marker_and_installation_are_separate() {
     }
     assert!(!accounts(root));
     let dir = root.join("accounts");
-    for file in [".owned-by-codex-auto-resume", "switch.intent"] {
+    for file in [car_brand::names::OWNER_MARKER, "switch.intent"] {
         fs::write(dir.join(file), b"").unwrap();
     }
     fs::create_dir(dir.join("scratch-1")).unwrap();
@@ -474,7 +480,7 @@ fn kept_settings_pending_marker_and_installation_are_separate() {
     fs::write(root.join("config/sign-in-left.txt"), b"off\n").unwrap();
     fs::write(root.join("config/edition-left.txt"), b"advanced").unwrap();
     fs::write(
-        root.join(".codex-auto-resume-installing"),
+        root.join(car_brand::names::INSTALLING),
         b"first upgrade on 1",
     )
     .unwrap();
@@ -525,7 +531,7 @@ fn interrupted_purge_still_asks_for_edition_consent_while_state_survives() {
     let package = root.join("app/src").join(ADVANCED_PACKAGE);
     fs::create_dir_all(&package).unwrap();
     fs::create_dir(root.join("config")).unwrap();
-    fs::write(root.join(".codex-auto-resume-removing"), "purge\r\n").unwrap();
+    fs::write(root.join(car_brand::names::REMOVING), "purge\r\n").unwrap();
     let db = root.join("config/state.sqlite");
     for target in [Edition::Advanced, Edition::Standard] {
         if target == Edition::Standard {

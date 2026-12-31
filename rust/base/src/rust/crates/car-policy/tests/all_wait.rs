@@ -8,7 +8,7 @@ fn all_wait_shows_only_the_active_public_cells() {
         settings::selfcheck::self_check,
     ] {
         let view = |cause: &str, count: i32, ready: bool| {
-            let note = from_str(&format!(r#"{{"format":"codex-auto-resume/selfcheck/1","started_at":1,"all_wait":{{"cause":"{cause}","count":{count},"since":10,"ready":{ready},"private":1}}}}"#)).unwrap();
+            let note = from_str(&format!(r#"{{"format":"{}","started_at":1,"all_wait":{{"cause":"{cause}","count":{count},"since":10,"ready":{ready},"private":1}}}}"#, car_machine::vocab_gen::domain_public::SELF_CHECK_FORMAT)).unwrap();
             read(&note, &Value::from(1i64)).unwrap()
         };
         for bad in [

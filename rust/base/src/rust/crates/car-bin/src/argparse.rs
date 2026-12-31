@@ -289,10 +289,9 @@ fn parse_optional(parser: &Parser, text: &str) -> Option<Vec<Tuple>> {
     }])
 }
 
-/// `_get_action_name(action)`.
 fn action_name(action: &Action) -> String {
     if !action.strings.is_empty() {
-        action.strings.join("/")
+        offered::flag(action).map_or_else(|| action.strings.join("/"), str::to_owned)
     } else if let Some(metavar) = action.metavar {
         metavar.to_owned()
     } else {

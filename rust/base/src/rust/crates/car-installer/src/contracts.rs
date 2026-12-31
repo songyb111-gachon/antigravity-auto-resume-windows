@@ -31,6 +31,9 @@ fn done(flow: Flow, code: i32, shortcut: bool) -> Window {
 
 #[test]
 fn the_setup_and_dashboard_quote_the_shared_refusal_table() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let table = include_str!("../../../../../tests/data/start_refusals.json")
         .parse::<car_ui::render_job::Json>()
         .unwrap();
@@ -172,7 +175,10 @@ fn welcome_options_confirm_and_the_account_question() {
         Page::Confirm,
         "installer.uninstall.desktop_shortcut"
     ));
-    assert!(has(&u, Page::Confirm, "installer.uninstall.saved_accounts"));
+    assert_eq!(
+        has(&u, Page::Confirm, "installer.uninstall.saved_accounts"),
+        car_brand::names::IS_CODEX
+    );
     for from in [None, Some(Edition::Advanced), Some(Edition::Standard)] {
         for to in [Edition::Standard, Edition::Advanced] {
             for accounts in [false, true] {
@@ -183,7 +189,10 @@ fn welcome_options_confirm_and_the_account_question() {
                     facts.clone(),
                     &["-DeleteSavedAccounts", "-AllowEditionChange"],
                 ));
-                let offer = accounts && to == Edition::Standard && from == Some(Edition::Advanced);
+                let offer = car_brand::names::IS_CODEX
+                    && accounts
+                    && to == Edition::Standard
+                    && from == Some(Edition::Advanced);
                 for (flow, expected) in [
                     (w.flow.clone(), offer),
                     (Flow::update(facts.clone(), true), offer),
@@ -216,6 +225,9 @@ fn welcome_options_confirm_and_the_account_question() {
 
 #[test]
 fn watcher_notices_and_wait_are_the_last_word() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     for locale in car_words::l10n::OFFERED {
         for (started, left) in [(false, false), (false, true), (true, false), (true, true)] {

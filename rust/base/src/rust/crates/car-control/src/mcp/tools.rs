@@ -7,7 +7,6 @@ use super::words;
 use car_machine::json::{Map, Str, Value};
 use car_machine::vocab_gen::domain_ids;
 use car_policy::classify::quiet::MAX_POSTPONE_SECONDS;
-use car_policy::classify::reasons::RECOVERABLE;
 use car_policy::settings::{is_custom_text, schema};
 
 use crate::bridge::DAYS;
@@ -389,18 +388,7 @@ pub fn tools() -> Vec<Value> {
                 ("idempotentHint", yes(true)),
                 ("openWorldHint", yes(false)),
             ]),
-            Some(object([
-                ("openai/outputTemplate", text(SETTINGS_UI)),
-                ("openai/toolInvocation/invoking", text(&words::opening())),
-                ("openai/toolInvocation/invoked", text(&words::settings())),
-                (
-                    "openai/ui",
-                    object([(
-                        "entrypoints",
-                        Value::Array(vec![object([("type", text("thread"))])]),
-                    )]),
-                ),
-            ])),
+            super::page::tool_meta(),
         ),
         tool(
             car_config::names::TOOL_GET_STATUS,
@@ -610,7 +598,7 @@ pub fn tools() -> Vec<Value> {
                             "category",
                             object([
                                 ("type", text("string")),
-                                ("enum", texts(RECOVERABLE)),
+                                ("enum", super::page::reasons()),
                                 ("description", text("The kind of interruption to preview.")),
                             ]),
                         ),
@@ -660,7 +648,7 @@ pub fn resources() -> Vec<Value> {
         ("uri", text(SETTINGS_UI)),
         ("name", text(car_config::names::SETTINGS_TITLE_MCP)),
         ("description", text(&words::resource())),
-        ("mimeType", text("text/html+skybridge")),
+        ("mimeType", text(super::page::MIME)),
     ])]
 }
 

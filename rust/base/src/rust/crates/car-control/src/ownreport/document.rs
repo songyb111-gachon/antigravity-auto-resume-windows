@@ -37,7 +37,7 @@ pub const RECORD_KEYS: &[&str] = &[
 ];
 pub const CAPABILITY_KEYS: &[&str] = &["confirmed", "missed", "last_confirmed", "level"];
 const BODY_KEYS: &[&str] = &[
-    "codex_version",
+    super::VERSION,
     "verdict",
     "local_checks",
     "records",
@@ -59,7 +59,7 @@ const TOP_KEYS: &[&str] = &[
 ];
 const ENGINE_KEYS: &[&str] = &["current", "from"];
 const LEFT_OUT_KEYS: &[&str] = &["hidden", "another_route", "beyond_reach", "unplaced"];
-const VERSION_KEYS: &[&str] = &["codex_version", "counted", "refusal", "body"];
+const VERSION_KEYS: &[&str] = &[super::VERSION, "counted", "refusal", "body"];
 
 /// What leaves a check: a refusal the project's rules make (`DocumentRefused`), or a fault (`DocumentError`, or the
 /// class of another exception).
@@ -341,7 +341,7 @@ pub fn check(document: &Value) -> Checked<String> {
     let mut seen: Vec<String> = Vec::new();
     for entry in versions {
         keys(entry, VERSION_KEYS)?;
-        let version = at(entry, "codex_version");
+        let version = at(entry, super::VERSION);
         let canonical = evidence::canonical_version(version);
         let text = pyval::text(version).map(str::to_owned);
         if canonical.is_none()
@@ -365,7 +365,7 @@ pub fn check(document: &Value) -> Checked<String> {
             return error();
         }
         keys(body, BODY_KEYS)?;
-        if !pyval::eq(at(body, "codex_version"), version)
+        if !pyval::eq(at(body, super::VERSION), version)
             || !pyval::text(at(body, "verdict")).is_some_and(|verdict| VERDICTS.contains(&verdict))
         {
             return error();
@@ -406,10 +406,7 @@ pub fn assemble(
                 Value::Null
             };
             let mut item = Map::new();
-            item.insert(
-                Str::from("codex_version"),
-                at(entry, "codex_version").clone(),
-            );
+            item.insert(Str::from(super::VERSION), at(entry, super::VERSION).clone());
             item.insert(Str::from("counted"), counted);
             item.insert(Str::from("refusal"), at(entry, "refusal").clone());
             item.insert(Str::from("body"), body.clone());
@@ -459,10 +456,7 @@ pub fn written(document: &Value) -> Checked<Value> {
             };
             let has_body = pyval::truthy(body);
             let mut item = Map::new();
-            item.insert(
-                Str::from("codex_version"),
-                at(entry, "codex_version").clone(),
-            );
+            item.insert(Str::from(super::VERSION), at(entry, super::VERSION).clone());
             item.insert(Str::from("refusal"), at(entry, "refusal").clone());
             item.insert(
                 Str::from("verdict"),

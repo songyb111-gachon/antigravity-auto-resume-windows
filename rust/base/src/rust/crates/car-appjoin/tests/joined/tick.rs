@@ -9,7 +9,7 @@ const HOUR: f64 = 3_600.0;
 #[test]
 fn a_used_up_limit_is_waited_for_and_continued_once() {
     let world = World::new(&ONE);
-    let thread = world.stopped(1, "plan");
+    let thread = world.stopped(1, PLAN);
     let mut rig = Rig::new(&world);
     rig.tick();
     assert_eq!(rig.records().len(), 1, "{:?}", rig.log.borrow());
@@ -40,7 +40,7 @@ fn a_used_up_limit_is_waited_for_and_continued_once() {
 #[test]
 fn a_turn_that_does_not_say_what_it_did_is_continued_once_and_not_called_recovered() {
     let world = World::new(&ONE);
-    let thread = world.stopped(1, "plan");
+    let thread = world.stopped(1, PLAN);
     world.blank.borrow_mut().insert("progress");
     let mut rig = Rig::new(&world);
     rig.run(RESET + 300.0, 30.0);
@@ -48,7 +48,7 @@ fn a_turn_that_does_not_say_what_it_did_is_continued_once_and_not_called_recover
     assert_eq!((world.sent(), rig.records().len()), (1, 1), "{log}");
     let now = world.clock.get();
     let again = RESET + 5.0 * HOUR;
-    world.pools.borrow_mut().get_mut("plan").unwrap().reset = again;
+    world.pools.borrow_mut().get_mut(PLAN).unwrap().reset = again;
     world.end(&thread, TurnOutcome::Failed, now, Some(again), false);
     rig.run(again + HOUR, 600.0);
     assert_eq!(world.sent(), 1);
@@ -67,7 +67,7 @@ fn only_a_conversation_whose_kind_is_known_and_watched_is_taken_up() {
         (None, 0),
     ] {
         let world = World::new(&ONE);
-        let thread = world.stopped(1, "plan");
+        let thread = world.stopped(1, PLAN);
         match kind {
             Some(kind) => world.with(&thread, |talk| talk.kind = kind),
             None => {
@@ -90,7 +90,7 @@ fn a_large_scan_keeps_every_reset_until_collection() {
     use car_machine::json::Value;
     let world = World::new(&ONE);
     for n in 1..=4097 {
-        world.stopped(n, "plan");
+        world.stopped(n, PLAN);
     }
     let source = AppSource(crate::rig::join(&world));
     for _ in 0..2 {
@@ -113,7 +113,7 @@ fn a_large_scan_keeps_every_reset_until_collection() {
 #[test]
 fn an_ordinary_collection_still_dispatches() {
     let world = World::new(&ONE);
-    world.stopped(1, "plan");
+    world.stopped(1, PLAN);
     let mut rig = Rig::new(&world);
     rig.tick();
     world.clock.set(RESET);

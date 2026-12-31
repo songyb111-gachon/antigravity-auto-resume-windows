@@ -67,6 +67,16 @@ pub trait Compatibility {
         origin: &Value,
     ) -> Result<Value, Raised>;
     fn refresh(&self, project_root: &str, home: &Path) -> Result<Value, Raised>;
+    /// A product with a different version spelling, store or evidence format
+    /// counts its own verified version. Return Some(Worked::unavailable()) for
+    /// uncertain evidence. None selects the original engine-log reader.
+    fn worked_here(
+        &self,
+        _view: &Value,
+        _paths: &car_config::Paths,
+    ) -> Option<crate::worked::Worked> {
+        None
+    }
     /// What a model may read of a view, or None.
     fn summary(&self, view: &Value) -> Option<Value>;
 }
@@ -78,6 +88,22 @@ pub trait Parts: Send + Sync {
     fn app(&self) -> &'static str;
     /// The app's data folder, which the watcher locks and reads.
     fn home(&self) -> String;
+    /// Current key first, then proven aliases of this folder. Some(empty) means no
+    /// match. None retains the original primary and Settings conventions.
+    fn record_keys(&self, _home: &str, _primary: bool) -> Option<Vec<String>> {
+        None
+    }
+    /// Public desktop facts for status and checkup. Include a relay state for
+    /// display (`relay_word`, or `relay`), version and quota_found where known.
+    /// None omits this section. A failed probe should return unknown fields.
+    fn desktop(&self, _home: &str) -> Option<Map> {
+        None
+    }
+    /// A product with its own plugin reader reports even a missing copy, with
+    /// matches=false and a reason. None uses the standard edition cache.
+    fn plugin_copy(&self, _home: &str, _installed: &str) -> Option<Value> {
+        None
+    }
     /// A folder this account names for the app elsewhere. None is safe: it is only ever an offer in Settings.
     fn account_home(&self) -> Option<String> {
         None

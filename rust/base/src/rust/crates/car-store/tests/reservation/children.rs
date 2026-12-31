@@ -74,7 +74,7 @@ fn worker() {
             for b in 0..CAUSES.len() {
                 let home = root.join(format!("{a}-{b}"));
                 wait(&home.join("prepared"), None);
-                let store = Store::open(&home, Arc::new(StdLinks)).unwrap();
+                let store = indexed(&home);
                 signal(&home, "ready", "ready");
                 wait(&home.join("start"), None);
                 let saved = claim(&store, 1, b, THREAD);
@@ -86,7 +86,7 @@ fn worker() {
     }
     let (cause, cut) = mode.split_once('-').unwrap();
     let cut = cut.parse::<usize>().unwrap();
-    let mut store = Store::open(&root, Arc::new(StdLinks)).unwrap();
+    let mut store = indexed(&root);
     let mut n = 0usize;
     store
         .connection
@@ -178,7 +178,7 @@ fn killed_after_each_statement() {
                 if plug(cause) { expected } else { 0 }
             );
             drop((db, adv));
-            let store = Store::open(&home, Arc::new(StdLinks)).unwrap();
+            let store = indexed(&home);
             assert_eq!(claim(&store, 0, cause, THREAD), !committed);
             drop(store);
             fs::remove_dir_all(home).unwrap();

@@ -29,7 +29,7 @@ impl Plug for Retry {
 
 fn plugged(answer: Answers) -> (Rig, Arc<AtomicUsize>) {
     let world = World::new(&ONE);
-    world.stopped(1, "plan");
+    world.stopped(1, PLAN);
     world.answers.set(answer);
     let mut rig = Rig::new(&world);
     let calls = Arc::new(AtomicUsize::new(0));

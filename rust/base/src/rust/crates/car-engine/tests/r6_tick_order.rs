@@ -37,6 +37,23 @@ fn empty() {
         log.failed_turns_seen records.due clock usage_checks_asked get.other usage_check_taken",
     )
 }
+/// One engine clears the words file: the main folder's. A product whose main folder has a key of its own gives that key
+/// as the default too; a folder added in Settings (no default told, as Codex's) leaves the file alone.
+#[test]
+fn the_main_folders_engine_clears_the_words_file_under_a_key_too() {
+    for (home, default, clears) in [("", "", true), ("added", "", false), ("main", "main", true)] {
+        let world = World {
+            home_key: home.into(),
+            ..World::default()
+        };
+        let mut engine = world.engine();
+        engine.default_home_key = default.into();
+        world.calls.borrow_mut().clear();
+        engine.tick().unwrap();
+        let cleared = world.calls.borrow().iter().any(|call| call == "prune");
+        assert_eq!(cleared, clears, "{home:?} {default:?}");
+    }
+}
 #[test]
 fn waiting() {
     tick(

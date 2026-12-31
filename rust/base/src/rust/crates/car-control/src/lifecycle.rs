@@ -377,6 +377,13 @@ impl Control {
 
     /// `start_watcher()`: start the watcher if it is not already running, and report what the mutex says.
     pub fn start_watcher(&self) -> Res<Value> {
+        self.start_watcher_with(|| self.launch_watcher(0, false))
+    }
+
+    pub(crate) fn start_watcher_with(
+        &self,
+        launch: impl FnOnce() -> Res<Result<Box<dyn Launched>, Raised>>,
+    ) -> Res<Value> {
         if self.watcher_running() == Some(true) {
             return Ok(Value::Object(object(vec![
                 ("started", Value::Bool(false)),
@@ -388,7 +395,7 @@ impl Control {
         if self.host.install_in_progress() != Some(false) {
             return refuse(INSTALLING, "start_failed");
         }
-        let mut process = match self.launch_watcher(0, false)? {
+        let mut process = match launch()? {
             Ok(process) => process,
             Err(raised) => {
                 return refuse(

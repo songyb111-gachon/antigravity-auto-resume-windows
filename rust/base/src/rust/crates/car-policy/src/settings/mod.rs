@@ -582,6 +582,25 @@ pub fn save_within(
     values: &Value,
     bound: u64,
 ) -> Result<Map, SettingsError> {
+    write_settings(os, path, values, bound, false)
+}
+
+/// A reset after the caller has locked and copied the unreadable or newer file in full.
+pub fn restore_after_backup(
+    os: &dyn Os,
+    path: &Path,
+    values: &Value,
+) -> Result<Map, SettingsError> {
+    write_settings(os, path, values, MAX_SETTINGS_BYTES, true)
+}
+
+fn write_settings(
+    os: &dyn Os,
+    path: &Path,
+    values: &Value,
+    bound: u64,
+    backed_up: bool,
+) -> Result<Map, SettingsError> {
     let complete = Settings::read(os, values).into_map();
     let bound = bound.min(MAX_SETTINGS_BYTES);
     let encode = |map: &Map| {
@@ -602,7 +621,7 @@ pub fn save_within(
     }
     let _held = hold(path)?;
     if let Some(stored) = stored {
-        let mut prior = reading::history(os, path)?;
+        let mut prior = reading::history(os, path, backed_up)?;
         if !prior.is_empty() {
             prior.extend(stored);
             data = encode(&prior)?;

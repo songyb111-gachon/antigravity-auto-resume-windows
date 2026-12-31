@@ -536,7 +536,10 @@ impl Engine {
         } else if answer == Answer::Is(Alternative::Capacity) {
             (
                 RecordState::WaitingBackoff,
-                now + self.capacity_wait(parent.as_ref())?,
+                now + crate::product_limits::capacity(
+                    self.capacity_wait(parent.as_ref())?,
+                    get(record, "retry_after"),
+                ),
             )
         } else if let Some(paced) = match &answer {
             Answer::Is(word) => paced_as(*word),

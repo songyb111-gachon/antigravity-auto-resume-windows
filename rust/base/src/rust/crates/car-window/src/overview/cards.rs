@@ -24,6 +24,7 @@ pub(super) struct Parts {
     toggle: Id,
     start: Id,
     usage: String,
+    relay: bool,
 }
 
 fn container(v: &mut View<'_>, parent: Id, style: Style) -> Id {
@@ -216,6 +217,7 @@ impl Parts {
         Self {
             wait,
             facts,
+            relay: false,
             lines,
             recent,
             empty,
@@ -265,6 +267,21 @@ impl Parts {
             v.tree.change_all(Change::Size)
         }
         drop(wait);
+        if m.relay != self.relay {
+            self.relay = m.relay;
+            let id = self.facts[2][0];
+            let key = if m.relay {
+                "overview.relay"
+            } else {
+                "overview.engine"
+            };
+            let name = v.word(key);
+            v.tree.change::<Label>(id, |label| label.set_text(&name));
+            v.tree.show(
+                v.tree.holder(id).unwrap(),
+                m.relay || !car_brand::names::lacks("engine"),
+            );
+        }
         for ([_, id], s) in self.facts.iter().zip(m.now.iter().chain(&m.week)) {
             value(v, *id, s)
         }

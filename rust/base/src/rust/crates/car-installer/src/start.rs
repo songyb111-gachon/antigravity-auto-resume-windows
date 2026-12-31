@@ -249,8 +249,8 @@ mod tests {
     }
     fn line(start: &Start, words: &str) -> String {
         format!(
-            r"C:\temp\codex-auto-resume-{}\unpacked\app\bin\setup.exe -Handover {words}",
-            start.token()
+            r"C:\temp\{}\unpacked\app\bin\setup.exe -Handover {words}",
+            format_args!(car_brand::product_text!(archive_name), start.token())
         )
     }
     #[test]
@@ -331,9 +331,9 @@ mod tests {
         let g = gate("-Pick 0.6.22 -Edition Standard -Force -DeleteSavedAccounts");
         let temp = Path::new(r"D:\Example Folder");
         let good = format!(
-            r"{}\codex-auto-resume-{}\unpacked\Release.1\Setup.exe -Handover another -Edition standard -SkipStartup -AllowEditionChange -DeleteSavedAccounts",
+            r"{}\{}\unpacked\Release.1\Setup.exe -Handover another -Edition standard -SkipStartup -AllowEditionChange -DeleteSavedAccounts",
             temp.display(),
-            g.token()
+            format_args!(car_brand::product_text!(archive_name), g.token())
         );
         let plan = g.program(&good, temp, |_, _| true).unwrap();
         assert_eq!(

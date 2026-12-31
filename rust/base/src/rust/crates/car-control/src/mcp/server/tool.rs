@@ -38,14 +38,7 @@ impl<'a> Server<'a> {
                     ),
                     count(field(&status, "pending"))?
                 );
-                Ok(reply(
-                    summary,
-                    &data,
-                    Some(object([(
-                        "openai/outputTemplate",
-                        Value::from(SETTINGS_UI),
-                    )])),
-                ))
+                Ok(reply(summary, &data, super::super::page::result_meta()))
             }
             car_config::names::TOOL_GET_STATUS => {
                 let status = self.status()?;
@@ -332,7 +325,7 @@ impl<'a> Server<'a> {
                 Ok(reply(said, &done, None))
             }
             car_config::names::TOOL_START_WATCHER => {
-                let done = control.start_watcher()?;
+                let (done, job) = self.start_watcher()?;
                 let state = match field(&done, "state") {
                     Some(Value::Str(state)) => state.as_str().map(str::to_owned),
                     _ => None,
@@ -340,13 +333,13 @@ impl<'a> Server<'a> {
                 let mut said = start_wording(state.as_deref()).to_owned();
                 let mut done = done;
                 if field(&done, "started").is_some_and(car_machine::pyval::truthy) {
-                    let ends = control.launch_ends_with_job();
+                    let ends = job.unwrap_or_else(|| control.launch_ends_with_job());
                     if let Value::Object(map) = &mut done {
                         map.insert(
-                            Str::from(if words::plugin() {
-                                "ends_with_codex"
-                            } else {
-                                "ends_with_job"
+                            Str::from(match car_config::product_text!(mcp_end_key, "") {
+                                "" if words::plugin() => "ends_with_codex",
+                                "" => "ends_with_job",
+                                key => key,
                             }),
                             ends.map_or(Value::Null, Value::Bool),
                         );

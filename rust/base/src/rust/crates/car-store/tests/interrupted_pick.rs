@@ -48,6 +48,9 @@ impl Pick {
 
 #[test]
 fn sign_in_recovers_the_copy_before_any_automatic_migration() {
+    if car_store::SCHEMA_VERSION > 5 {
+        return;
+    }
     let pick = Pick::converted("sign-in");
     let store = pick.start().unwrap();
     assert_eq!(store.migrated_from, None);
@@ -58,6 +61,9 @@ fn sign_in_recovers_the_copy_before_any_automatic_migration() {
 
 #[test]
 fn a_write_after_conversion_blocks_both_restore_and_automatic_upgrade() {
+    if car_store::SCHEMA_VERSION > 5 {
+        return;
+    }
     let pick = Pick::converted("newer-write");
     let state = pick.0.join("config/state.sqlite");
     rusqlite::Connection::open(&state)
@@ -71,6 +77,9 @@ fn a_write_after_conversion_blocks_both_restore_and_automatic_upgrade() {
 
 #[test]
 fn a_second_power_cut_during_the_copy_can_be_recovered() {
+    if car_store::SCHEMA_VERSION > 5 {
+        return;
+    }
     let pick = Pick::converted("twice");
     let partial = pick.0.join("config/state.sqlite.restoring");
     fs::write(&partial, b"cut short").unwrap();
@@ -82,6 +91,9 @@ fn a_second_power_cut_during_the_copy_can_be_recovered() {
 
 #[test]
 fn a_different_installation_must_not_be_rolled_back() {
+    if car_store::SCHEMA_VERSION > 5 {
+        return;
+    }
     let pick = Pick::converted("different");
     let state = pick.0.join("config/state.sqlite");
     let before = fs::read(&state).unwrap();

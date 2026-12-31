@@ -118,7 +118,12 @@ fn only_the_rendered_status_asks_the_edition_and_uses_its_newer_reading() {
                 return Ok(Answer::Defer);
             }
             self.0.lock().unwrap().push(facts.clone());
-            Ok(Answer::Is(json::from_str(r#"{"meter":{"read_at":1700000000,"windows":[{"bucket":"codex","window_minutes":300,"used_percent":21}]}}"#).unwrap()))
+            let bucket = car_machine::domain::profiles::THIS
+                .pools
+                .first()
+                .copied()
+                .unwrap_or("codex");
+            Ok(Answer::Is(json::from_str(&r#"{"meter":{"read_at":1700000000,"windows":[{"bucket":"codex","window_minutes":300,"used_percent":21}]}}"#.replace("codex", bucket)).unwrap()))
         }
     }
     let calls = Arc::new(Mutex::new(Vec::new()));

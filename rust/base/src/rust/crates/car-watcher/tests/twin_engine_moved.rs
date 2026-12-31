@@ -281,6 +281,9 @@ fn discovered(
 
 #[test]
 fn discovery_itself_drives_the_build_in_bin_the_app_runs() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     // test_another_official_build_in_bin_is_found_by_discovery_itself: two builds in bin pass; the app runs the second.
     let folder = scratch("discovery");
     let local = folder.join("local");
@@ -298,6 +301,9 @@ fn discovery_itself_drives_the_build_in_bin_the_app_runs() {
 
 #[test]
 fn a_signed_package_failing_its_engine_checks_leaves_the_build_that_passes() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     // test_a_signed_server_that_fails_its_engine_checks_is_still_reported: the engine moved (signed, unnamed), and
     // discovery asked again keeps the build in bin, so the app's server is still not matched.
     let folder = scratch("failing");

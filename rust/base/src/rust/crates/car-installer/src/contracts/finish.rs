@@ -181,7 +181,7 @@ fn confirmation_and_host_notices_follow_the_facts() {
                     );
                     assert_eq!(
                         rows.iter().any(|r| r.text == saved),
-                        accounts && p == Page::Confirm
+                        car_brand::names::IS_CODEX && accounts && p == Page::Confirm
                     );
                     assert_eq!(
                         rows.iter()

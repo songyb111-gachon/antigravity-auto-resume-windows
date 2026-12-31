@@ -36,6 +36,7 @@ const NOTES: [Key; 5] = [
 #[derive(Default, PartialEq, Debug, Clone)]
 pub(super) struct Health {
     pub values: [String; 12],
+    relay: bool,
     /// The word beside the version, where the edition has one.
     pub edition: Option<String>,
     pub notes: [String; 5],
@@ -54,14 +55,18 @@ fn codex(w: &Words<'_>, watcher: &Map) -> String {
     {
         lines.push(line.joined());
     }
-    if let Some((
-        "recovery_blocked" | "detection_blocked",
-        rule @ ("held_elsewhere" | "locks_unread" | "stale_database" | "usage_protocol"
-        | "history_unreadable" | "engine_missing"),
-    )) = text(check, "blocked").and_then(|s| s.split_once(':'))
+    if let Some(("recovery_blocked" | "detection_blocked", rule)) =
+        text(check, "blocked").and_then(|s| s.split_once(':'))
+        && (matches!(rule, "history_unreadable" | "engine_missing")
+            || car_machine::domain::profiles::THIS
+                .recovery_rules
+                .contains(&rule))
         && car_surface::all_wait::shown_reason(rule)
     {
-        let reason = w.s(&format!("selfcheck.{rule}"));
+        let reason = w
+            .data
+            .lookup(w.locale, &format!("selfcheck.{rule}"))
+            .unwrap_or_else(|| rule.to_owned());
         if !lines.iter().any(|line| line.ends_with(&reason)) {
             lines.push(reason);
         }
@@ -219,7 +224,11 @@ impl Health {
             }
             waiting.clear();
         }
-        if car_brand::names::lacks("engine") {
+        let relay = d.dashboard_status().and_then(|s| w.relay(s.as_map()));
+        self.relay = relay.is_some();
+        if let Some(value) = relay {
+            *engine = value;
+        } else if car_brand::names::lacks("engine") {
             engine.clear();
         }
         if waiting.is_empty() {
@@ -232,12 +241,19 @@ impl Health {
                 .map(str::to_owned)
                 .unwrap_or_else(|| w.s("diag.update_unasked"))
         };
-        *plugin = if !car_brand::names::lacks("engine")
-            && let Some(m) = reads.get(d, Read::Plugin)
+        *plugin = if let Some(m) = reads.get(d, Read::Plugin)
             && m.get("matches") == Some(&Value::Bool(false))
-            && let Some(copy @ ("standard" | "advanced")) = text(m, "copy")
         {
-            w.s(&format!("diag.plugin_copy.{copy}"))
+            if let Some(reason) = text(m, "reason") {
+                d.lookup(w.locale, &format!("diag.plugin_copy.{reason}"))
+                    .unwrap_or_else(|| reason.to_owned())
+            } else if !car_brand::names::lacks("engine")
+                && let Some(copy @ ("standard" | "advanced")) = text(m, "copy")
+            {
+                w.s(&format!("diag.plugin_copy.{copy}"))
+            } else {
+                String::new()
+            }
         } else {
             String::new()
         };
@@ -310,6 +326,10 @@ impl Parts {
         rows::waiting(v, &self.snapshot, v.data.snapshot_wait);
         rows::waiting(v, &self.update, checking);
         let mut shown = vec![];
+        let key = if model.relay { "diag.relay" } else { KEYS[3] };
+        let name = v.word(key);
+        v.tree
+            .change::<Label>(self.facts[3].name, |label| label.set_text(&name));
         for (&fact, line) in self.facts.iter().zip(&model.values) {
             let visible = !line.is_empty();
             v.tree.show(fact.row, visible);
@@ -349,4 +369,26 @@ fn all_wait_diagnostics_show_the_reason_without_repeating_the_detection_word() {
         line.matches(&w.s("selfcheck.history_unreadable")).count(),
         1
     );
+}
+
+#[test]
+fn product_contract_relay_finding() {
+    if !car_machine::domain::profiles::THIS
+        .recovery_rules
+        .contains(&"relay_refuses")
+    {
+        return;
+    }
+    let data = Data::new();
+    let words = Words {
+        locale: "en",
+        data: &data,
+    };
+    let Value::Object(ref watcher) = car_machine::json::from_str(
+        r#"{"self_check":{"blocked":"recovery_blocked:relay_refuses"}}"#,
+    )
+    .unwrap() else {
+        panic!()
+    };
+    assert!(!codex(&words, watcher).is_empty());
 }

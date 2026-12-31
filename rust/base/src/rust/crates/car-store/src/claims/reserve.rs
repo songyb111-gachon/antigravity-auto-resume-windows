@@ -43,9 +43,7 @@ impl Store {
             }
             let mut vector = options.gates.clone().unwrap_or_default();
             vector.set("consent", consent(connection, &settings, &row)?);
-            let others = others_in_flight(connection, get(&row, "thread_id"), interruption_id)?;
-            let thread = text_of(&row, "thread_id").ok_or_else(|| Error::store("Invalid thread_id"))?;
-            let plug = self.check_open(connection, thread, interruption_id, others)?;
+            let (others, owner) = self.claim_owners(connection, get(&row, "thread_id"), Some(interruption_id))?;
             vector.set("submission_safe", gate_submission_safe(&row, others));
             vector.set(
                 "schedule",
@@ -90,7 +88,7 @@ impl Store {
                 vector.set("submission_safe", gate(WAIT, HELD));
                 refusal = Some(("submission_safe".into(), HELD.into()));
             }
-            if refusal.is_none() && plug && (!options.plugged || ledger.is_none()) {
+            if refusal.is_none() && owner.busy() && (!options.plugged || ledger.is_none()) {
                 vector.set("submission_safe", gate(WAIT, HELD));
                 refusal = Some(("submission_safe".into(), HELD.into()));
             }
@@ -107,8 +105,9 @@ impl Store {
                 }
                 return Ok(refused(&name, &reason));
             }
-            claim_update(
+            owner.update(
                 connection,
+                &row,
                 &format!(
                     "UPDATE interruptions SET state='submitting', withdraw_reason=NULL, attempt_count=attempt_count+1, {}, recovery_client_id=CASE WHEN recovery_client_id=? THEN recovery_client_id END, submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=coalesce(?, gate_eval), gate_eval_at=coalesce(?, gate_eval_at), chain_first_detected_at=? WHERE interruption_id=?",
                     priced(self, connection, &row, false)?
@@ -123,7 +122,6 @@ impl Store {
                     string(interruption_id),
                 ],
             )?;
-            crate::reservations::grant_core(connection, &row, plug)?;
             event(connection, now, "claim", Event {
                 record: Some(&row),
                 from_state: text_of(&row, "state"),
@@ -155,17 +153,10 @@ impl Store {
         }
         let mut vector = gates.clone();
         vector.set("consent", consent(connection, settings, row)?);
-        let others = others_in_flight(
+        let (others, owner) = self.claim_owners(
             connection,
             get(row, "thread_id"),
-            text_of(row, "interruption_id").unwrap_or_default(),
-        )?;
-        let plug = self.check_open(
-            connection,
-            text_of(row, "thread_id").ok_or_else(|| Error::store("Invalid thread_id"))?,
-            text_of(row, "interruption_id")
-                .ok_or_else(|| Error::store("Invalid interruption_id"))?,
-            others,
+            text_of(row, "interruption_id"),
         )?;
         vector.set(
             "submission_safe",
@@ -196,7 +187,7 @@ impl Store {
                 || !options.carried.contains(&Point::Schedule)
                 || match ledger {
                     Some(ledger) => self.ledger_asked(connection, ledger, row, now, options)?,
-                    None => plug,
+                    None => owner.busy(),
                 })
         {
             refusal = Some(("submission_safe".into(), HELD.into()));
@@ -204,8 +195,9 @@ impl Store {
         if let Some((name, reason)) = refusal {
             return Ok(refused(&name, &reason));
         }
-        claim_update(
+        owner.update(
             connection,
+            row,
             "UPDATE interruptions SET state='submitting', withdraw_reason=NULL, attempt_count=attempt_count+1, submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=?, gate_eval_at=? WHERE interruption_id=?",
             &[
                 Value::Float(now),
@@ -215,7 +207,6 @@ impl Store {
                 get(row, "interruption_id").clone(),
             ],
         )?;
-        crate::reservations::grant_core(connection, row, plug)?;
         event(
             connection,
             now,
@@ -249,15 +240,4 @@ impl Store {
             &carried,
         )
     }
-}
-
-// The first write starts the rollback journal. Keep the two fixed claim
-// updates prepared, then add the owner before the event and the commit.
-fn claim_update(db: &Connection, sql: &str, values: &[Value]) -> Result<()> {
-    let mut statement = db.prepare_cached(sql)?;
-    let args = rusqlite::params_from_iter(values.iter().map(crate::value::Sql));
-    if statement.execute(args)? != 1 {
-        return Err(Error::store("State transaction failed"));
-    }
-    Ok(())
 }

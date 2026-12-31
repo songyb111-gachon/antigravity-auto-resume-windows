@@ -28,9 +28,10 @@ use car_words::l10n;
 #[path = "countdown.rs"]
 mod countdown;
 mod hunt;
+#[path = "tests/product.rs"]
+mod product;
 #[path = "states.rs"]
 mod states;
-
 fn reply(s: &str) -> Answer {
     Ok(Reply::read(json::from_str(s).unwrap()).unwrap())
 }
@@ -51,7 +52,6 @@ fn full() -> Data {
     d.drain();
     d
 }
-
 fn audit_cards(s: &Shell, m: Measuring<'_>) -> Vec<String> {
     let tree = &s.tree;
     let at = |key| s.nodes.id(key).unwrap();

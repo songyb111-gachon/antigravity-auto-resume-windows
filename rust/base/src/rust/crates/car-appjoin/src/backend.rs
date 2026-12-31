@@ -102,6 +102,10 @@ impl car_engine::Backend for AppBackend {
         self.0.image()
     }
 
+    fn as_argument(&self) -> bool {
+        self.0.route.as_argument
+    }
+
     fn pending_poll(&self, limits: &Value) -> Option<f64> {
         let Value::Object(limits) = limits else {
             return None;

@@ -100,6 +100,7 @@ fn a_purge_names_every_file_this_product_writes_in_config() {
     let paths = Paths::new(scratch.to_str(), "C:\\root", &env, os).unwrap();
     std::fs::write(config.join(OWNER_MARKER), "marker").unwrap();
     let mut written = written_names();
+    written.push(format!("{}123.tmp", car_config::names::LAYOUT_PREFIX));
     written.extend(
         [
             "settings.az09_abc.json.tmp",
@@ -111,7 +112,6 @@ fn a_purge_names_every_file_this_product_writes_in_config() {
             "once-words.abcd0123.tmp",
             "power-action.abcd0123.tmp",
             "split-chains.123.tmp",
-            "codex-layout.123.tmp",
             "edition-left.123.tmp",
             "dashboard-place.txt",
             "dashboard-place.tmp",

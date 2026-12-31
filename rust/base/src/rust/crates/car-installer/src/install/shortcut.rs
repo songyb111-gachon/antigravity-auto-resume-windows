@@ -52,7 +52,7 @@ fn only_the_installed_core_gets_the_change_and_both_answers_are_heard() {
     );
     let bin = root.join("app/bin");
     std::fs::create_dir_all(&bin).unwrap();
-    let exe = bin.join("codex-auto-resume.exe");
+    let exe = bin.join(car_brand::names::LAUNCHER);
     std::fs::write(&exe, b"").unwrap();
     for (change, word) in [
         (crate::Shortcut::Make, "make"),
@@ -67,7 +67,7 @@ fn only_the_installed_core_gets_the_change_and_both_answers_are_heard() {
                 assert!(
                     s.env()
                         .unwrap()
-                        .contains(&("CODEX_AUTO_RESUME_PLUGIN_HOME".into(), root.into()))
+                        .contains(&(car_brand::names::ENV_PLUGIN_HOME.into(), root.into()))
                 );
                 write(false, b"out");
                 write(true, b"err");

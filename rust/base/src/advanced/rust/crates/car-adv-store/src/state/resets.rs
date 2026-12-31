@@ -808,19 +808,9 @@ impl AdvancedState {
             let Some(connection) = connection else {
                 return Ok(false);
             };
-            let row = sql::one(
-                connection,
-                "SELECT r.record_id,c.thread_id,c.claims FROM reset_rules r JOIN records c ON c.record_id = r.record_id WHERE r.rule_id=? \
-                 AND r.capability=? AND r.state=? AND r.launching_at IS NULL AND r.sent_at IS NULL \
-                 AND r.words IS NOT NULL AND c.state=?",
-                &[
-                    rule_id.clone(),
-                    string(MESSAGE),
-                    string(RuleState::Ready.as_str()),
-                    string(RecordState::Waiting.as_str()),
-                ],
-            )?;
-            let Some(row) = super::carry::reserved(self, connection, row)? else { return Ok(false) };
+            let Some(row) = super::carry::reserved(self, connection, &rule_id)? else {
+                return Ok(false);
+            };
             sql::exec(
                 connection,
                 "UPDATE records SET state=?, claimed_at=?, claims=claims+1 WHERE record_id=? AND state=?",

@@ -59,7 +59,8 @@ fn unpacking_is_the_plans_first_and_only_announcement() {
         .split_once(" into ")
         .unwrap()
         .0
-        .replace("${archive}", archive);
+        .replace("${archive}", archive)
+        .replace("Codex Auto Resume", car_brand::names::NAME);
     let expected = format!("{prefix} into {}", temp.join(name).display());
     assert!(matches!(events.first(),Some(Delivery::Line(line)) if *line==expected));
     assert_eq!(
@@ -76,7 +77,15 @@ fn digest_precedes_the_zip_and_the_checked_bytes_are_unpacked() {
     let mut data = zip();
     let verified = Verified::check(&data, data.len(), fixture::SHA).unwrap();
     let archive = verified.archive().unwrap();
-    assert_eq!(archive.version(), "0.6.29");
+    // The fixed ZIP fixture contains only the original plugin manifest.
+    assert_eq!(
+        archive.version(),
+        if car_brand::names::PAYLOAD_MANIFEST == "payload/app/.codex-plugin/plugin.json" {
+            "0.6.29"
+        } else {
+            ""
+        }
+    );
     assert_eq!(archive.edition(), crate::Edition::Standard);
     assert_eq!(archive.entries().len(), 5);
     let temp = std::env::temp_dir();
@@ -385,7 +394,7 @@ fn only_the_file_beside_the_program_trips_the_config_guard() {
 #[test]
 fn disk_log_omits_counts_and_records_the_actual_outcome() {
     let dir = Folder::fresh(&std::env::temp_dir(), &unique()).unwrap();
-    let path = dir.path.join("CodexAutoResume-Setup.log");
+    let path = dir.path.join(car_brand::names::SETUP_LOG);
     std::fs::write(&path, "old".repeat(999)).unwrap();
     let mut out = Output {
         confirmation: None,
@@ -433,14 +442,12 @@ fn each_window_run_leaves_only_its_own_log_with_both_streams_and_the_exit_code()
         assert_eq!(code, 7);
         assert!(lines.iter().any(|s| s == "progress: files 1/2"));
         assert_eq!(dir.path.read_dir().unwrap().count(), 1);
-        let log = std::fs::read_to_string(dir.path.join("CodexAutoResume-Setup.log")).unwrap();
+        let log = std::fs::read_to_string(dir.path.join(car_brand::names::SETUP_LOG)).unwrap();
         let mut records = log.lines();
-        assert!(
-            records
-                .next()
-                .unwrap()
-                .starts_with("Codex Auto Resume setup: unpacking sample.zip into ")
-        );
+        assert!(records.next().unwrap().starts_with(concat!(
+            car_brand::product_text!(name),
+            " setup: unpacking sample.zip into "
+        )));
         assert_eq!(
             records.collect::<Vec<_>>(),
             [
@@ -479,6 +486,10 @@ fn silent_stops_cannot_ask_for_input_or_show_a_dialog() {
 fn the_linked_manifest_and_setup_paths_require_only_user_rights() {
     let resource = include_bytes!(concat!(env!("OUT_DIR"), "/window.res"));
     let manifest = include_str!("../../setup.manifest")
+        .replace(
+            "CodexAutoResume.Setup",
+            car_brand::names::APP_MANIFEST_SETUP,
+        )
         .replace("\r\n", "\n")
         .replace('\n', "\r\n");
     assert_eq!(manifest.matches("requestedExecutionLevel").count(), 1);

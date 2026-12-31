@@ -72,6 +72,10 @@ impl car_engine::Source for AppSource {
         true
     }
 
+    fn reusable_steps(&self) -> bool {
+        self.0.rules.reusable_steps
+    }
+
     fn latest(&self, thread_id: &str) -> Py<Option<Map>> {
         let (stop, seen) = self.0.look(thread_id)?;
         if seen.owner.holds(|owner| *owner == Ownership::Gone) {
@@ -79,7 +83,7 @@ impl car_engine::Source for AppSource {
         }
         match stands(&seen) {
             None => Err(UNREAD),
-            Some(true) => Ok(Some(failed(thread_id, &stop))),
+            Some(true) => failed(thread_id, &stop).map(Some),
             Some(false) => {
                 let other = match &seen.current {
                     Answer::Known(event) if *event != stop.anchor.event => Some(event.as_str()),

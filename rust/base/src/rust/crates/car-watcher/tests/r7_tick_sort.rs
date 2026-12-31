@@ -430,10 +430,12 @@ mod retirement {
         );
         let db = car_store::session::connect(&database).unwrap();
         app.harness_assign_settings(Some(Map::new()), None);
+        let single = car_policy::settings::products::THIS.homes
+            != car_policy::settings::products::Use::Active;
         if state == "offline" || state == "busy" {
             if state == "busy" {
                 db.execute_batch("CREATE TRIGGER refuse BEFORE UPDATE ON interruptions BEGIN SELECT RAISE(ABORT, 'busy'); END;").unwrap();
-                assert!(homes.sync(&mut app, &store).is_err());
+                assert_eq!(homes.sync(&mut app, &store).is_err(), !single);
                 db.execute_batch("DROP TRIGGER refuse").unwrap();
                 app.harness_assign_settings(Some(settings), None);
             }
@@ -457,8 +459,21 @@ mod retirement {
             db.execute("UPDATE interruptions SET state=?1, recovery_turn_id='0a1b2c3d-0004-7000-8000-000000000001', submitted_at=1790000006., queue_id='0a1b2c3d-0005-7000-8000-000000000001'",[state]).unwrap();
             for _ in 0..3 {
                 homes.sync(&mut app, &store).unwrap();
+                if single {
+                    assert!(!homes.runs[0].retiring);
+                    assert_eq!(
+                        db.query_row("SELECT state FROM interruptions", [], |r| r
+                            .get::<_, String>(0))
+                            .unwrap(),
+                        state
+                    );
+                    continue;
+                }
                 assert!(homes.runs.first().is_some_and(|run| run.retiring));
                 homes.tick(&mut app, &mut |_, _| Ok(())).unwrap();
+            }
+            if single {
+                return;
             }
             if state == "queued" {
                 db.execute_batch("UPDATE interruptions SET state='waiting_retry', queue_id=NULL, recovery_turn_id=NULL;").unwrap();
@@ -476,7 +491,9 @@ mod retirement {
             .unwrap();
         assert_eq!(
             actual,
-            if state.starts_with("turn_") {
+            if single {
+                "waiting_reset"
+            } else if state.starts_with("turn_") {
                 "recovered"
             } else {
                 "cancelled"

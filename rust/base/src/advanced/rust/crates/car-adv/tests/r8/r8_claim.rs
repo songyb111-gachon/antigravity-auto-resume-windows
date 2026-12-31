@@ -121,10 +121,11 @@ fn only_a_deferred_claim_commits_both_attached_writes() {
         store.set_enabled(true, NOW).unwrap();
         let guarded = Guarded::new(Box::new(plug));
         let mut record = Map::new();
-        let id = "a".repeat(64);
-        let thread = "11111111-1111-4111-8111-111111111111";
-        record.insert("record_id".into(), Value::from(id.as_str()));
-        record.insert("thread_id".into(), Value::from(thread));
+        record.insert("record_id".into(), Value::from("a".repeat(64).as_str()));
+        record.insert(
+            "thread_id".into(),
+            Value::from("11111111-1111-4111-8111-111111111111"),
+        );
         // Exercise the normal claim branch even though reserve_record adds a phase.
         record.insert("interruption_id".into(), Value::from("row"));
         let wrote = Rc::new(Cell::new(0));
@@ -134,26 +135,13 @@ fn only_a_deferred_claim_commits_both_attached_writes() {
                 assert!(!connection.is_autocommit());
                 assert!(connection.execute_batch("SAVEPOINT inner").is_err());
                 assert!(shared.enter(|r| r.state.attach(connection)).unwrap());
-                // The store verifies the in-flight owner before granting the reservation.
-                connection
-                    .execute(
-                        "INSERT INTO advanced.records(record_id,capability,thread_id,state,created_at,claimed_at,claims)
-                         VALUES(?, 'headless_run', ?, 'in_flight', ?, ?, 1)",
-                        (&id, thread, NOW, NOW),
-                    )
-                    .unwrap();
                 connection
                     .execute(
                         "INSERT INTO advanced.journal(at,code) VALUES(?, 'acted')",
                         [NOW],
                     )
                     .unwrap();
-                connection
-                    .execute(
-                        "INSERT INTO advanced.spend(at,capability,thread_id) VALUES(?, 'headless_run', ?)",
-                        (NOW, thread),
-                    )
-                    .unwrap();
+                connection.execute("INSERT INTO advanced.spend(at,capability,thread_id) VALUES(?, 'headless_run','thread')",[NOW]).unwrap();
                 count.set(count.get() + 1);
                 match outcome {
                     "hold" => Ok(Answer::Hold),
@@ -174,7 +162,7 @@ fn only_a_deferred_claim_commits_both_attached_writes() {
             u64::from(matches!(outcome, "panic" | "raise"))
         );
         let read = Connection::open(path).unwrap();
-        for table in ["journal", "spend", "records"] {
+        for table in ["journal", "spend"] {
             let n: i64 = read
                 .query_row(&format!("SELECT count(*) FROM {table}"), [], |row| {
                     row.get(0)

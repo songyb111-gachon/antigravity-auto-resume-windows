@@ -12,7 +12,8 @@ use car_machine::pyval::Py;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-pub const MARKER: &str = "[codex-auto-resume:00000000000000a1]";
+pub static MARKER: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| format!("{}00000000000000a1]", P.marker_prefix()));
 const NOW: f64 = RESET + 100.0;
 
 /// How the conversation stands when it is asked about.
@@ -56,7 +57,7 @@ impl Both {
     pub fn new(stage: Stage) -> Self {
         let world = World::new(&ONE);
         world.apart.set(true);
-        let thread = world.stopped(1, "plan");
+        let thread = world.stopped(1, PLAN);
         world.clock.set(NOW);
         let join = join(&world);
         let (source, backend) = (AppSource(join.clone()), AppBackend(join));
@@ -74,12 +75,12 @@ impl Both {
             ("completed_at", Value::Float(STOP)),
             ("ordinal", Value::from(10)),
             ("category", Value::from("usage_limit")),
-            ("marker", Value::from(MARKER)),
+            ("marker", Value::from(MARKER.as_str())),
         ] {
             record.insert(Str::from(name), value);
         }
         source.recorded_turns(&mut [record].iter());
-        let marker = Marker::read(P, MARKER);
+        let marker = Marker::read(P, MARKER.as_str());
         let mut waits = String::new();
         match stage {
             Stage::Stopped | Stage::Recorded => {}
@@ -141,25 +142,29 @@ fn questions() -> Vec<(&'static str, Ask, Stage, &'static [Call])> {
     vec![
         (
             "marker_rows",
-            |b| rows(b.source.marker_rows(&b.thread, MARKER)),
+            |b| rows(b.source.marker_rows(&b.thread, MARKER.as_str())),
             Stage::Continued,
             &[History, Pending],
         ),
         (
             "queued_rows",
-            |b| rows(b.source.queued_rows(&b.thread, MARKER)),
+            |b| rows(b.source.queued_rows(&b.thread, MARKER.as_str())),
             Stage::Waiting,
             &[Pending],
         ),
         (
             "queue_row",
-            |b| one(b.source.queue_row(&b.thread, &b.waits, MARKER)),
+            |b| one(b.source.queue_row(&b.thread, &b.waits, MARKER.as_str())),
             Stage::Waiting,
             &[Pending],
         ),
         (
             "foreign_queued",
-            |b| b.source.foreign_queued(&b.thread, MARKER).map(Value::from),
+            |b| {
+                b.source
+                    .foreign_queued(&b.thread, MARKER.as_str())
+                    .map(Value::from)
+            },
             Stage::Stopped,
             &[Pending],
         ),
@@ -169,7 +174,7 @@ fn questions() -> Vec<(&'static str, Ask, Stage, &'static [Call])> {
                 let place = Value::from(10);
                 rows(
                     b.source
-                        .later_turns(&b.thread, &place, Some(&b.event), MARKER),
+                        .later_turns(&b.thread, &place, Some(&b.event), MARKER.as_str()),
                 )
             },
             Stage::Continued,
@@ -250,13 +255,17 @@ fn questions() -> Vec<(&'static str, Ask, Stage, &'static [Call])> {
         ),
         (
             "turn_observation",
-            |b| one(b.source.turn_observation(&b.thread, &b.last, MARKER)),
+            |b| {
+                one(b
+                    .source
+                    .turn_observation(&b.thread, &b.last, MARKER.as_str()))
+            },
             Stage::Continued,
             &[History],
         ),
         (
             "marker_presence",
-            |b| one(b.source.marker_presence(&b.thread, MARKER)),
+            |b| one(b.source.marker_presence(&b.thread, MARKER.as_str())),
             Stage::Continued,
             &[],
         ),
@@ -426,15 +435,26 @@ fn our_message_is_never_missed_in_a_history_with_a_hole() {
     let both = Both::new(Stage::Continued);
     both.world.partial.borrow_mut().insert(Call::History);
     both.world.blank.borrow_mut().insert("copies");
-    assert!(both.source.marker_rows(&both.thread, MARKER).is_err());
+    assert!(
+        both.source
+            .marker_rows(&both.thread, MARKER.as_str())
+            .is_err()
+    );
 }
 
 #[test]
 fn a_plugin_copy_without_a_queue_is_still_not_ours() {
     let both = Both::new(Stage::Continued);
     both.world.copied_by_plugin.set(true);
-    assert!(both.source.marker_rows(&both.thread, MARKER).is_err());
-    let seen = both.source.marker_presence(&both.thread, MARKER).unwrap();
+    assert!(
+        both.source
+            .marker_rows(&both.thread, MARKER.as_str())
+            .is_err()
+    );
+    let seen = both
+        .source
+        .marker_presence(&both.thread, MARKER.as_str())
+        .unwrap();
     assert_eq!(seen.get("history"), Some(&Value::from(1)));
 }
 

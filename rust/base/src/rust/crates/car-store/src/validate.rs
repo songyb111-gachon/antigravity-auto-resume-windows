@@ -125,7 +125,11 @@ pub fn validated_notice(row: Row) -> Result<Row> {
         return Err(Error::store("Invalid notice interruption_id"));
     }
     uuid(get(&row, "thread_id"), "notice thread_id")?;
-    if !is_in(get(&row, "category"), NOTICE_KINDS) {
+    if !is_in(get(&row, "category"), NOTICE_KINDS)
+        && text_of(&row, "category")
+            .and_then(car_policy::classify::needsyou::kind_field)
+            .is_none()
+    {
         return Err(Error::store("Invalid notice category"));
     }
     timestamp(get(&row, "raised_at"), "raised_at", false)?;

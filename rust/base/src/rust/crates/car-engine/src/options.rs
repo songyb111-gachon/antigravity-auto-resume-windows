@@ -449,7 +449,11 @@ impl Engine {
             && (py::text_of(row, "home_key") != Some(self.home_key.as_str())
                 || !self
                     .store
-                    .owns_record(&py::s(row, "interruption_id"), folder)
+                    .owns_record(
+                        &py::s(row, "interruption_id"),
+                        folder,
+                        self.source.reusable_steps(),
+                    )
                     .map_err(|error| error.class())?)
         {
             return Ok(false);

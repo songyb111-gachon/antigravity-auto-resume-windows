@@ -5,6 +5,11 @@ use car_policy::settings;
 #[test]
 fn agent_threads_are_optional() {
     let name = "allow_agent_created_threads";
+    if car_machine::app::ids::ProductId::THIS != car_machine::app::ids::ProductId::Codex {
+        assert!(settings::field_named(name).is_none());
+        assert!(!settings::defaults().contains_key(name));
+        return;
+    }
     assert_eq!(settings::defaults()[name], Value::Bool(false));
     let fields = settings::schema::describe(&|| "en".into());
     let mut found = fields

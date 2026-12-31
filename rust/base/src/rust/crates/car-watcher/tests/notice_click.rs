@@ -19,8 +19,6 @@ use car_watcher::join::{Announce, Bound};
 use car_watcher::watchloop::{TickEngine, World};
 
 const THREAD: &str = "0a1b2c3d-0001-7000-8000-000000000001";
-const CODEX: &str = "codex://threads/0a1b2c3d-0001-7000-8000-000000000001";
-const CHAT: &str = "codex-auto-resume:chat?thread=0a1b2c3d-0001-7000-8000-000000000001";
 
 /// An edition whose snapshot says what the test says now.
 struct Says(Arc<Mutex<Option<Value>>>);
@@ -202,7 +200,7 @@ fn card_after_cancel(rig: &Rig) -> Map {
         open_dashboard: &|_, _| panic!("no Dashboard is opened"),
         open_chat: &|_, _| panic!("no chat is opened"),
     };
-    let uri = Value::from(format!("codex-auto-resume:cancel?i={key}").as_str());
+    let uri = Value::from(format!("{}:cancel?i={key}", car_config::names::SLUG).as_str());
     let word = car_watcher::surface::activate_with(&press, &control, &paths, &uri);
     assert_eq!(word, "cancelled");
     rig.card()
@@ -224,7 +222,12 @@ fn a_click_goes_where_the_edition_and_the_person_say() {
     // The standard edition, whatever the settings hold.
     let standard = Rig::new("standard", false, "codex");
     let page = standard.told();
-    assert_eq!(click(&page), "codex-auto-resume:open?page=history");
+    assert_eq!(
+        click(&page),
+        format!("{}:open?page=history", car_config::names::SLUG)
+    );
+    let app = format!("{}{THREAD}", car_config::names::CHAT_PREFIX);
+    let chat = format!("{}{THREAD}", car_config::names::CHAT_LINK);
     let cancelled = card_after_cancel(&standard);
 
     // The advanced edition: nothing on, then "Open Codex on a notice", then off again.
@@ -232,15 +235,15 @@ fn a_click_goes_where_the_edition_and_the_person_say() {
     rig.look(Some("{}"));
     assert_eq!(rig.told(), page);
     rig.look(Some(r#"{"notice": {"open_codex": true}}"#));
-    assert_eq!(click(&rig.told()), CODEX);
-    assert_eq!(click(&card_after_cancel(&rig)), CODEX);
+    assert_eq!(click(&rig.told()), app.as_str());
+    assert_eq!(click(&card_after_cancel(&rig)), app.as_str());
     rig.look(None);
     assert_eq!(rig.told(), page);
 
     // The Chat page's "A click on a notice opens": read only while the chat is on.
     for (chosen, goes) in [
-        ("chat", CHAT),
-        ("codex", CODEX),
+        ("chat", chat.as_str()),
+        ("codex", app.as_str()),
         ("page", click(&page).as_str()),
     ] {
         let mut rig = Rig::new(chosen, true, chosen);
@@ -252,7 +255,7 @@ fn a_click_goes_where_the_edition_and_the_person_say() {
     // Both on: the person's own choice of the chat wins.
     let mut rig = Rig::new("both", true, "chat");
     rig.look(Some(r#"{"notice": {"chat": true, "open_codex": true}}"#));
-    assert_eq!(click(&rig.told()), CHAT);
+    assert_eq!(click(&rig.told()), chat.as_str());
     drop(rig);
     let mut quiet = Rig::new("quiet", true, "chat");
     quiet.look(Some("{}"));

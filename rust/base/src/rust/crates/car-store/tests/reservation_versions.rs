@@ -43,17 +43,25 @@ fn pinned_layout(db: &Connection) {
     }
 }
 
+fn indexed(home: &Home) -> Store {
+    Store::open_indexed(&home.0, Options::new(Arc::new(StdLinks))).unwrap()
+}
+
 fn open(home: &Home) -> Store {
     let mut options = Options::new(Arc::new(StdLinks));
     options.migrate = true;
-    Store::open_with(&home.0, options).unwrap()
+    Store::open_indexed(&home.0, options).unwrap()
 }
 
+/// The releases that are upgraded and the shape they pin are Codex's.
 #[test]
 fn three_releases_one_shape() {
+    if car_store::SCHEMA_VERSION != 5 {
+        return;
+    }
     for (tag, target) in [("v0.6.26", 2), ("v0.6.27", 3), ("v0.6.28", 4)] {
         let home = Home::new(tag);
-        let s = home.store();
+        let s = indexed(&home);
         s.set_enabled(true, NOW).unwrap();
         assert!(
             s.register(&record(0, "server_5xx"), NOW, &Register::default())
@@ -68,7 +76,7 @@ fn three_releases_one_shape() {
         db.execute_batch("DROP TABLE sqlite5_one_open_reservation; PRAGMA user_version=5; PRAGMA application_id=0x43410505").unwrap();
         pinned_layout(&db);
         let before = rows(&db, "SELECT * FROM interruptions", &[]).unwrap();
-        let s = home.store();
+        let s = indexed(&home);
         assert_eq!(s.migrated_from, None);
         assert_eq!(s.schema_version().unwrap(), 5);
         assert_eq!(
@@ -89,11 +97,11 @@ fn three_releases_one_shape() {
             [key(0)],
         )
         .unwrap();
-        let s = home.store();
+        let s = indexed(&home);
         assert!(!s.reserve(&key(1), NOW, &Claim::default()).unwrap());
         drop(s);
         db.execute("UPDATE interruptions SET state='waiting_retry',submitted_at=NULL WHERE interruption_id=?",[key(0)]).unwrap();
-        let s = home.store();
+        let s = indexed(&home);
         assert!(s.reserve(&key(1), NOW, &Claim::default()).unwrap());
         assert!(
             s.release_claim(&key(1), "waiting_retry", "test", NOW, None, "engine")
@@ -113,19 +121,19 @@ fn a_forged_index_or_an_alien_table_is_not_a_migration() {
         "DROP TABLE sqlite5_one_open_reservation; CREATE TABLE other(x); PRAGMA user_version=5",
     ] {
         let home = Home::new("forged");
-        drop(home.store());
+        drop(indexed(&home));
         let db = home.raw();
         db.execute_batch(sql).unwrap();
         let mut options = Options::new(Arc::new(StdLinks));
         options.migrate = true;
-        assert!(Store::open_with(&home.0, options).is_err());
+        assert!(Store::open_indexed(&home.0, options).is_err());
     }
 }
 
 #[test]
 fn inaccessible_ledger_cannot_mean_no_owner() {
     let home = Home::new("unavailable");
-    let s = home.store();
+    let s = indexed(&home);
     s.set_enabled(true, NOW).unwrap();
     assert!(
         s.register(&record(0, "server_5xx"), NOW, &Register::default())
@@ -149,31 +157,34 @@ fn inaccessible_ledger_cannot_mean_no_owner() {
             name.ends_with("advanced")
         }
     }
-    assert!(Store::open(&home.0, Arc::new(Junction)).is_err());
-    assert!(home.store().submission_guard(&key(0), |ok| ok).unwrap());
+    assert!(Store::open_indexed(&home.0, Options::new(Arc::new(Junction))).is_err());
+    assert!(indexed(&home).submission_guard(&key(0), |ok| ok).unwrap());
 }
 
 #[test]
-fn folder_owners_keep_their_version_and_downgrade_to_five() {
+fn folder_owners_keep_their_version_and_downgrade_to_the_products() {
+    const PLAIN: i64 = car_store::SCHEMA_VERSION;
     let home = Home::new("folders");
-    let s = home.store();
+    let s = indexed(&home);
     s.prepare_folders().unwrap();
-    assert_eq!(s.schema_version().unwrap(), 6);
+    assert_eq!(s.schema_version().unwrap(), PLAIN + 1);
     drop(s);
-    let s = home.store();
-    assert_eq!(s.schema_version().unwrap(), 6);
-    assert_eq!(s.readable_from().unwrap(), 5);
+    let s = indexed(&home);
+    assert_eq!(s.schema_version().unwrap(), PLAIN + 1);
+    assert_eq!(s.readable_from().unwrap(), PLAIN);
     drop(s);
-    car_store::downgrade::downgrade_after(&home.0, 5, NOW, &StdLinks, true, || true).unwrap();
-    let s = home.store();
-    assert_eq!(s.schema_version().unwrap(), 5);
-    pinned_layout(&home.raw());
+    car_store::downgrade::downgrade_after(&home.0, PLAIN, NOW, &StdLinks, true, || true).unwrap();
+    let s = indexed(&home);
+    assert_eq!(s.schema_version().unwrap(), PLAIN);
+    if PLAIN == 5 {
+        pinned_layout(&home.raw());
+    }
 }
 
 #[test]
 fn a_refunded_launch_frees_the_reservation() {
     let home = Home::new("refund");
-    let s = home.store();
+    let s = indexed(&home);
     s.set_enabled(true, NOW).unwrap();
     s.register(&record(0, "server_5xx"), NOW, &Register::default())
         .unwrap();
@@ -191,4 +202,29 @@ fn a_refunded_launch_frees_the_reservation() {
         .unwrap()
     );
     assert!(s.reserve(&key(0), NOW, &Claim::default()).unwrap());
+}
+
+#[test]
+fn the_build_selects_the_reservation_table() {
+    let home = Home::new("product");
+    drop(home.store());
+    let owners = || {
+        integer(
+            &home.raw(),
+            "SELECT count(*) FROM sqlite_master WHERE name='sqlite5_one_open_reservation'",
+            &[],
+        )
+        .unwrap()
+    };
+    let expected =
+        i64::from(car_store::codec::ProductCodec::THIS != car_store::codec::ProductCodec::Codex);
+    assert_eq!(owners(), expected);
+    if schema::SCHEMA_VERSION == 5 {
+        downgrade_state_at(&home.0, 4, NOW, &StdLinks).unwrap();
+        let mut options = Options::new(Arc::new(StdLinks));
+        options.migrate = true;
+        let migrated = Store::open_with(&home.0, options).unwrap();
+        assert_eq!(migrated.migrated_from, Some(4));
+        assert_eq!(owners(), expected);
+    }
 }

@@ -397,7 +397,7 @@ impl Store {
                 &format!("UPDATE interruptions SET {assignments} WHERE interruption_id=?"),
                 &values,
             )?;
-            crate::reservations::changed(connection, &old, &row)?;
+            self.reservation_changed(connection, &old, &row)?;
             let entry = |code: &str| {
                 event(
                     connection,

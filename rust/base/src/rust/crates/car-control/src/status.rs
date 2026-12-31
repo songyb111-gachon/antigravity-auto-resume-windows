@@ -246,7 +246,11 @@ impl Control {
     /// `plugin_copy()`: which edition is installed here, and which edition the copy of this plugin Codex keeps is.
     pub fn plugin_copy(&self) -> Value {
         let installed = self.host.edition_name();
-        let home = PathBuf::from(self.host.codex_home());
+        let home = self.host.codex_home();
+        if let Some(copy) = self.host.parts().plugin_copy(&home, &installed) {
+            return copy;
+        }
+        let home = PathBuf::from(home);
         let is_symlink = |path: &std::path::Path| self.host.is_symlink(path);
         let copy = edition::cached_copy(&home, &is_symlink).map(|found| found.as_str().to_owned());
         let matches = copy.as_ref().is_none_or(|found| *found == installed);
@@ -481,6 +485,13 @@ impl Control {
                 // `dict(watcher, usage=newest)`: the key keeps its place, or comes last where it was not there.
                 fields.insert(Str::from("usage"), newest);
             }
+        }
+        if let Value::Object(status) = &mut facts
+            && let Some(mut desktop) = self.host.parts().desktop(&self.host.codex_home())
+        {
+            desktop.shift_remove("home");
+            desktop.shift_remove("identity");
+            status.insert("desktop".into(), Value::Object(desktop));
         }
         Ok(facts)
     }

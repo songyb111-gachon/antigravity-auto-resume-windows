@@ -1,8 +1,50 @@
-//! The status and doctor probes are meaningful only for a product with an engine.
+//! Product probes and the original engine checks.
 use super::*;
 use car_config::names::lacks;
+use car_watcher::parts::Report;
+
+pub(super) fn report(
+    app: &App,
+    io: &mut Io,
+    probe: Report<'_>,
+    mut failed: Option<&mut Vec<String>>,
+) -> bool {
+    let Some(lines) = app.machine.outside.product_lines(app, probe) else {
+        return false;
+    };
+    for (index, (line, problem)) in lines.into_iter().enumerate() {
+        io.say(&line);
+        if let Some(failed) = &mut failed
+            && let Some(problem) = problem
+        {
+            failed.push(problem);
+        }
+        if matches!(probe, Report::Doctor) && index < 4 {
+            progress(&app.machine, io, "check", index as i64 + 1, DOCTOR_CHECKS);
+        }
+    }
+    true
+}
+
+pub(super) fn history(app: &App, io: &mut Io, failed: &mut Vec<String>) {
+    if report(app, io, Report::CreditSafety, Some(failed)) {
+        return;
+    }
+    match app.machine.outside.history(app, app.host().now() - 60.0) {
+        History::Readable => io.say("local history    : readable"),
+        History::NotYet => io.say(&format!("local history    : {HISTORY_NOT_YET}")),
+        History::Failed(class) => {
+            let line = format!("local history    : FAIL ({class})");
+            io.say(&line);
+            failed.push(line);
+        }
+    }
+}
 
 pub(super) fn status(machine: &Machine, app: &App, io: &mut Io) -> Result<(), CliError> {
+    if report(app, io, Report::Status, None) {
+        return Ok(());
+    }
     if !lacks("engine") {
         let found = machine.outside.backend(app);
         for line in machine.outside.backend_logged() {
@@ -66,7 +108,7 @@ pub(super) fn doctor(
     io: &mut Io,
     failed: &mut Vec<String>,
 ) -> Result<bool, CliError> {
-    if lacks("engine") {
+    if report(app, io, Report::Doctor, Some(failed)) || lacks("engine") {
         return Ok(true);
     }
     let fail = |failed: &mut Vec<String>, io: &mut Io, line: String| {
@@ -177,3 +219,7 @@ pub(super) fn doctor(
     }
     Ok(true)
 }
+
+#[cfg(test)]
+#[path = "product_tests.rs"]
+mod product_tests;

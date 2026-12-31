@@ -52,7 +52,7 @@ impl Store {
             let Some(row) = &row else { return Ok(false) };
             Ok(
                 text_of(row, "state") == Some(RecordState::Submitting.as_str())
-                    && crate::reservations::owns_core(self, connection, row)?
+                    && (!self.indexed || crate::reservations::owns_core(self, connection, row)?)
                     && !matches!(get(row, "submitted_at"), Value::Null)
                     && matches!(get(row, "queue_id"), Value::Null)
                     && !truthy(get(row, "cancel_requested"))
@@ -137,7 +137,7 @@ impl Store {
                     ],
                 )?;
             }
-            crate::reservations::close(db, &row)?;
+            self.close_reservation(db, &row)?;
             event(db, now, "release_claim", Event {
                 record: Some(&row),
                 from_state: Some("submitting"),
@@ -234,7 +234,7 @@ impl Store {
                     string(interruption_id),
                 ],
             )?;
-            crate::reservations::close(connection, &row)?;
+            self.close_reservation(connection, &row)?;
             event(connection, now, "release_claim", Event {
                 record: Some(&row),
                 from_state: Some(RecordState::Submitting.as_str()),
@@ -285,7 +285,7 @@ impl Store {
                 ),
                 &[string(&proofs.target), Value::Float(proofs.next_retry_at.unwrap_or(now)), string(interruption_id)],
             )?;
-            crate::reservations::close(connection, &row)?;
+            self.close_reservation(connection, &row)?;
             event(connection, now, "release_withdrawn", Event {
                 record: Some(&row),
                 from_state: Some(RecordState::WithdrawnUnconfirmed.as_str()),

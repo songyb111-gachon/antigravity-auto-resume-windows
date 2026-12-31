@@ -98,6 +98,9 @@ fn reports(version: &str, line: &str) -> i64 {
 
 #[test]
 fn the_own_report_places_an_engine_under_each_sentence_the_watcher_can_write() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let version = "codex-cli 0.200.0";
     // The reference's four, and the route's two: each is a line the engine passed its checks on.
     let mut sentences: Vec<&str> = TAG.iter().map(|(_, said)| *said).collect();
@@ -128,6 +131,9 @@ fn a_sentence_that_is_not_the_watchers_is_not_placed() {
 
 #[test]
 fn the_registry_cannot_lift_the_route_above_compatible() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let bundled = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../codex_auto_resume/data/codex_compat.json");
     let bundled = bundled.to_string_lossy().into_owned();

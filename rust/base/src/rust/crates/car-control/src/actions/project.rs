@@ -22,6 +22,7 @@ impl Control {
         let values = self.stored_settings()?;
         let others =
             crate::records::other_homes(self, values.get(homes::FIELD).unwrap_or(&Value::Null));
+        let belongs = crate::records::primary_records(self);
         let mut readers: Vec<(Str, Option<Box<dyn crate::parts::Names>>)> = Vec::new();
         let mut seen: Vec<((String, String), Value)> = Vec::new();
         let mut project_of = |row: &Row| -> Value {
@@ -35,7 +36,8 @@ impl Control {
             if let Some((_, found)) = seen.iter().find(|(each, _)| *each == mark) {
                 return found.clone();
             }
-            let mut reader = source;
+            // A record of a folder nobody names has no reader: the main folder's would answer for another conversation.
+            let mut reader = source.filter(|_| home.is_some() || belongs(row));
             if let (Some(path), Some(base)) = (&home, source) {
                 let at = match readers.iter().position(|(each, _)| each == path) {
                     Some(at) => at,

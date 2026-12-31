@@ -47,7 +47,8 @@ pub(super) struct Part {
 }
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Report {
-    pub facts: [String; 8],
+    pub facts: Vec<String>,
+    pub labels: Vec<String>,
     pub notices: Vec<String>,
     pub parts: Vec<Part>,
     pub legend: String,
@@ -106,7 +107,7 @@ fn source(w: &Words<'_>, view: &Map) -> String {
 impl Report {
     pub fn read(w: &Words<'_>, view: Option<&Map>, waiting: bool) -> Self {
         let mut r = Self {
-            facts: std::array::from_fn(|_| "-".into()),
+            facts: vec!["-".into(); 8],
             ..Self::default()
         };
         let Some(v) = view else {
@@ -118,6 +119,29 @@ impl Report {
             }
             return r;
         };
+        // A product can give its own display rows without synthesizing server
+        // checks or an overall grade. Empty values have no measured answer.
+        if let Some(Value::Array(rows)) = v.get("rows") {
+            r.facts.clear();
+            for row in rows.iter().take(9) {
+                let Value::Object(row) = row else { continue };
+                let Some(label) = text(row, "label").filter(|s| !s.is_empty()) else {
+                    continue;
+                };
+                let local = |s: &str| w.data.lookup(w.locale, s).unwrap_or_else(|| s.to_owned());
+                r.labels.push(local(label));
+                r.facts.push(
+                    text(row, "value")
+                        .filter(|s| !s.is_empty())
+                        .map(local)
+                        .unwrap_or_else(|| w.s("diag.unknown")),
+                );
+            }
+            if r.facts.is_empty() {
+                r.notices.push(w.s("pending.unavailable"));
+            }
+            return r;
+        }
         let s = |state: &str| w.s(&format!("compat.state.{state}"));
         let overall = state(text(v, "overall"));
         r.facts[0] = s(overall);

@@ -1,0 +1,326 @@
+//! Exercise the selected table against a recording host, including products with no overrides.
+#[path = "product_boundary/registration.rs"]
+mod registration;
+mod twin_common;
+
+use car_control::mcp::{
+    panel,
+    server::Server,
+    tools::{SETTINGS_UI, object, resources, tools},
+};
+use car_control::ownreport::{evidence, reading};
+use car_machine::json::{Map, Value};
+
+fn option(name: &str) -> Option<&'static str> {
+    car_config::names::THIS
+        .entries()
+        .find(|(key, _)| *key == name)
+        .map(|(_, value)| value)
+}
+
+fn field<'a>(value: &'a Value, key: &str) -> &'a Value {
+    let Value::Object(map) = value else {
+        panic!("{key}")
+    };
+    map.get(key).unwrap_or_else(|| panic!("{key}"))
+}
+
+fn call(server: &mut Server<'_>, method: &str, params: Value) -> Value {
+    server.initialized = true;
+    let Value::Object(request) = &object([
+        ("jsonrpc", Value::from("2.0")),
+        ("id", Value::from(1)),
+        ("method", Value::from(method)),
+        ("params", params),
+    ]) else {
+        unreachable!()
+    };
+    server.handle(request).unwrap()
+}
+
+fn tool(server: &mut Server<'_>, name: &str) -> Value {
+    call(
+        server,
+        "tools/call",
+        object([
+            ("name", Value::from(name)),
+            ("arguments", Value::Object(Map::new())),
+        ]),
+    )
+}
+
+#[test]
+fn product_boundary_no_direct_launch_when_the_parent_tree_ends() {
+    let made = twin_common::made("sample-start");
+    let path = car_platform::startup::host_program(std::path::Path::new(&made.control.paths.home));
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, b"host").unwrap();
+    let mut server = Server::new(&made.control);
+    let reply = tool(&mut server, car_config::names::TOOL_START_WATCHER);
+    let apart = option("mcp_apart") == Some("yes");
+    assert_eq!(
+        made.host.launched.lock().unwrap().len(),
+        usize::from(!apart),
+        "{reply:?}"
+    );
+    if apart {
+        assert_eq!(
+            field(field(&reply, "result"), "isError"),
+            &Value::Bool(true)
+        );
+    }
+}
+
+fn meta(value: &Value, key: &str) {
+    if let Some(json) = option(key) {
+        let expected = car_machine::compat::loads(&json.replace("@URI@", SETTINGS_UI)).unwrap();
+        if expected == Value::Null {
+            assert!(matches!(value, Value::Object(map) if !map.contains_key("_meta")));
+        } else {
+            assert_eq!(field(value, "_meta"), &expected);
+        }
+    } else {
+        assert!(format!("{:?}", field(value, "_meta")).contains("openai/"));
+    }
+}
+
+#[test]
+fn product_boundary_page_declarations_and_read_agree() {
+    let mime = Value::from(option("panel_mime").unwrap_or("text/html+skybridge"));
+    assert_eq!(field(&resources()[0], "mimeType"), &mime);
+    meta(&tools()[0], "panel_tool_meta");
+    let made = twin_common::made("sample-read");
+    let mut server = Server::new(&made.control);
+    let read = call(
+        &mut server,
+        "resources/read",
+        object([("uri", Value::from(SETTINGS_UI))]),
+    );
+    let Value::Array(contents) = field(field(&read, "result"), "contents") else {
+        panic!()
+    };
+    assert_eq!(field(&contents[0], "mimeType"), &mime);
+    meta(&contents[0], "panel_resource_meta");
+    let html = car_machine::pyval::text(field(&contents[0], "text")).unwrap();
+    assert!(html.contains(&panel::style().unwrap()));
+    if option("panel_script").is_some() {
+        let script = panel::SCRIPT
+            .replace("__CODEX_AUTO_RESUME", car_config::names::PANEL_GLOBAL)
+            .replace(
+                "'open_settings'",
+                &format!("'{}'", car_config::names::TOOL_OPEN_SETTINGS),
+            );
+        assert!(html.contains(&script));
+    }
+    let open = tool(&mut server, car_config::names::TOOL_OPEN_SETTINGS);
+    meta(field(&open, "result"), "panel_result_meta");
+}
+
+#[test]
+fn product_boundary_page_assets() {
+    for (key, text) in [
+        ("panel_script", panel::SCRIPT.to_string()),
+        ("panel_style", panel::style().unwrap()),
+    ] {
+        if let Some(path) = option(key) {
+            let source = std::fs::read_to_string(path).unwrap();
+            assert_eq!(text.lines().next(), source.lines().next());
+        } else {
+            assert!(!text.is_empty());
+        }
+    }
+}
+
+#[test]
+fn product_boundary_desktop_version() {
+    let key = option("report_engine").unwrap_or("engine");
+    let view = object([
+        ("status", Value::from("ok")),
+        (
+            key,
+            object([
+                ("found", Value::Bool(true)),
+                ("version", Value::from("1.2.3")),
+            ]),
+        ),
+    ]);
+    let full = format!("{}1.2.3", car_config::names::APP_CLI);
+    assert_eq!(
+        car_control::worked::usable_version(&view),
+        Some(full.clone())
+    );
+    assert_eq!(reading::current_engine(Some(&view), &[]).unwrap().0, full);
+    let made = twin_common::made("sample-report");
+    car_control::commands::run(
+        &made.control,
+        car_control::bridge::Command::Status,
+        &Map::new(),
+    )
+    .unwrap();
+    let report = made.control.own_report_with(Some(Some(view))).unwrap();
+    let Value::Array(entries) = field(&report, "versions") else {
+        panic!("{report:?}")
+    };
+    assert_eq!(
+        field(
+            &entries[0],
+            option("report_version").unwrap_or("codex_version")
+        ),
+        &Value::from(full.as_str())
+    );
+}
+
+#[test]
+fn product_boundary_written_reset() {
+    let Value::Object(row) = &object([
+        ("category", Value::from("usage_limit")),
+        ("limit_type", Value::from("sample:day")),
+        ("reset_at", Value::from(100)),
+    ]) else {
+        unreachable!()
+    };
+    let body = evidence::body("1.2.3", std::slice::from_ref(row), &[], None, &[None]).unwrap();
+    let hint = field(field(&body, "capabilities"), "usage_reset_hint");
+    assert_eq!(
+        field(hint, "confirmed"),
+        &Value::from(i64::from(option("report_written_reset") == Some("yes")))
+    );
+    assert_eq!(
+        field(&body, option("report_version").unwrap_or("codex_version")),
+        &Value::from("1.2.3")
+    );
+}
+
+#[test]
+fn product_boundary_extra_kinds() {
+    use car_policy::classify::needsyou::*;
+    let settings = object([
+        ("notifications", Value::Bool(true)),
+        (EVENT_FIELD, Value::Bool(true)),
+        ("notify_needs_you_policy", Value::Bool(true)),
+    ]);
+    let kinds = kinds(&settings);
+    assert!(kinds.contains(&"terminal_policy"));
+    assert!(!kinds.contains(&"terminal_not_named"));
+    for pair in option("extra_notices")
+        .unwrap_or("")
+        .split_ascii_whitespace()
+    {
+        let (kind, original) = pair.split_once('=').unwrap();
+        assert_eq!(kind_field(kind), kind_field(original));
+        assert_eq!(next_step(kind), next_step(original));
+        assert_eq!(kinds.contains(&kind), kinds.contains(&original));
+    }
+}
+
+#[test]
+fn product_boundary_stored_reasons() {
+    use car_machine::domain::public::reason_code;
+    for word in option("extra_reasons")
+        .unwrap_or("")
+        .split_ascii_whitespace()
+    {
+        assert_eq!(reason_code(&Value::from(word)), Value::from(word));
+        assert!(car_machine::vocab_beta::is_reason(word));
+    }
+    assert_eq!(
+        reason_code(&Value::from("not_a_reason")),
+        Value::from("other")
+    );
+}
+
+#[test]
+fn product_boundary_notices_reach_storage() {
+    for kind in option("extra_notices")
+        .unwrap_or("")
+        .split_ascii_whitespace()
+        .map(|pair| pair.split_once('=').unwrap().0)
+        .chain(["terminal_policy", "terminal_not_named"])
+    {
+        let Value::Object(row) = &object([
+            ("interruption_id", Value::from("sample")),
+            (
+                "thread_id",
+                Value::from("11111111-1111-4111-8111-111111111111"),
+            ),
+            ("category", Value::from(kind)),
+            ("raised_at", Value::Float(100.)),
+            ("seen_at", Value::Null),
+        ]) else {
+            unreachable!()
+        };
+        assert_eq!(
+            car_store::validate::validated_notice(row.clone()).is_ok(),
+            kind != "terminal_not_named",
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn product_boundary_skips_reach_log() {
+    for word in option("extra_skips")
+        .unwrap_or("")
+        .split_ascii_whitespace()
+        .chain(["not_named"])
+    {
+        let line = car_config::logbook::skipped(
+            &Value::Null,
+            &Value::Null,
+            &Value::from(word),
+            &Value::Null,
+        )
+        .unwrap();
+        assert_eq!(line.contains(word), word != "not_named", "{line}");
+    }
+}
+
+#[test]
+fn product_boundary_log_names_the_right_engine() {
+    let full = format!("{}1.2.3", car_config::names::APP_CLI);
+    assert_eq!(
+        evidence::engine_version_of(&format!("engine {full};")),
+        Some(full)
+    );
+}
+
+#[test]
+fn product_boundary_start_uses_the_other_parent_once() {
+    use car_control::mcp::server::Apart;
+    struct Finished;
+    impl car_control::host::Launched for Finished {
+        fn pid(&self) -> u32 {
+            4242
+        }
+        fn poll(&mut self) -> Option<i64> {
+            Some(0)
+        }
+    }
+    let made = twin_common::made("sample-apart");
+    let calls = std::cell::Cell::new(0);
+    let launch = |_: &car_control::Control| {
+        calls.set(calls.get() + 1);
+        Ok(Apart {
+            process: Box::new(Finished),
+            ends_with_job: Some(false),
+        })
+    };
+    let mut server = Server::new(&made.control).with_start_apart(&launch);
+    let reply = tool(&mut server, car_config::names::TOOL_START_WATCHER);
+    let apart = option("mcp_apart") == Some("yes");
+    assert_eq!(calls.get(), usize::from(apart));
+    if apart {
+        let data = field(field(&reply, "result"), "structuredContent");
+        assert_eq!(field(data, "started"), &Value::Bool(true));
+        let key = if car_config::names::IS_CODEX {
+            "ends_with_codex"
+        } else {
+            "ends_with_job"
+        };
+        assert_eq!(
+            field(data, option("mcp_end_key").unwrap_or(key)),
+            &Value::Bool(false)
+        );
+        assert!(made.host.launched.lock().unwrap().is_empty());
+    }
+}

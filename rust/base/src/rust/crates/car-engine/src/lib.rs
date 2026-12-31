@@ -47,6 +47,7 @@ pub mod notices;
 pub mod options;
 pub mod outcome;
 pub mod plugrecords;
+mod product_limits;
 pub mod py;
 mod read_limit;
 mod rec;

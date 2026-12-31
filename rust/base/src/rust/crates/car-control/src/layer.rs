@@ -495,7 +495,12 @@ impl Control {
         for (name, value) in kept {
             values.insert(name, value);
         }
-        let saved = settings::save(&*os, &path, &Value::Object(values)).map_err(refused)?;
+        let save = if backup.is_some() {
+            settings::restore_after_backup
+        } else {
+            settings::save
+        };
+        let saved = save(&*os, &path, &Value::Object(values)).map_err(refused)?;
         if let Some(lost) = lost {
             lost.stands();
         }

@@ -39,9 +39,10 @@ fn the_refresh_runs_the_installations_bootstrap_unless_the_network_is_guarded() 
     // A bootstrap that says it refreshed sequence 9 (exit 0, as REFRESH_EXIT pairs it) and leaves a mark, and the home
     // it was given: nothing here reaches the network.
     let script = format!(
-        "param([switch]$Compatibility)\r\nSet-Content -LiteralPath '{}' -Value $env:CODEX_AUTO_RESUME_PLUGIN_HOME\r\n\
+        "param([switch]$Compatibility)\r\nSet-Content -LiteralPath '{}' -Value $env:{}\r\n\
          if (-not $Compatibility) {{ exit 12 }}\r\nWrite-Host 'compatibility: refreshed 9'\r\nexit 0\r\n",
-        marker.display()
+        marker.display(),
+        car_config::names::ENV_PLUGIN_HOME
     );
     std::fs::write(root.join("scripts").join("bootstrap.ps1"), script).expect("the stand-in");
     let host = SystemHost::new(&root.to_string_lossy());

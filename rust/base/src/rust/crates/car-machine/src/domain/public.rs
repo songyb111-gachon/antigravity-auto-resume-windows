@@ -43,6 +43,7 @@ pub fn reason_code(value: &Value) -> Value {
         |each| {
             ReasonCode::parse(each).is_some()
                 || crate::vocab_beta::domain_public::REASONS.contains(&each)
+                || crate::vocab_beta::extra_reasons().any(|word| word == each)
         },
         "other",
     )

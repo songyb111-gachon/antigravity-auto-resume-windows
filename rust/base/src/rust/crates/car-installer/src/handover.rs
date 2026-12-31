@@ -55,6 +55,10 @@ fn explicit_end_missing_end_and_malformed_end() {
         ("line\n", 1),
         ("line\ncodex-auto-resume-setup: ended bad", 1),
     ] {
+        let input = input.replace(
+            "codex-auto-resume-setup: ended ",
+            car_brand::names::SETUP_END,
+        );
         let mut heard = Vec::new();
         assert_eq!(
             relay(input.as_bytes(), "", "1", |s| heard.push(s.to_owned())),
@@ -79,12 +83,12 @@ fn the_installation_there_is_named_even_where_a_removal_was_interrupted() {
     .unwrap();
     let (home, payload) = (dir.path.join("home"), dir.path.join("payload"));
     for (root, version) in [(&home, "0.6.26"), (&payload, "0.6.29")] {
-        let plugin = root.join("app/.codex-plugin");
-        std::fs::create_dir_all(&plugin).unwrap();
+        let plugin = root.join("app").join(car_brand::names::MANIFEST_PATH);
+        std::fs::create_dir_all(plugin.parent().unwrap()).unwrap();
         let text = format!(r#"{{"version":"{version}"}}"#);
-        std::fs::write(plugin.join("plugin.json"), text).unwrap();
+        std::fs::write(plugin, text).unwrap();
     }
-    std::fs::write(home.join(".codex-auto-resume-removing"), "").unwrap();
+    std::fs::write(home.join(car_brand::names::REMOVING), "").unwrap();
     for (kind, another) in [("update", false), ("another", true), ("install", true)] {
         let f = flow(&payload, &home, kind).unwrap();
         assert_eq!((f.mode, f.another, f.relay), (Mode::Update, another, true));
@@ -110,14 +114,20 @@ fn the_wire_preserves_indentation_versions_and_only_lines_before_the_end() {
     );
     for declaration in [
         r#"pub const PROGRESS_SWITCH: &str = "--setup-progress";"#,
-        r#"pub const PROGRESS_END: &str = "codex-auto-resume-setup: ended ";"#,
-        r#"pub const PROGRESS_LINES: &str = "CODEX_AUTO_RESUME_PROGRESS_LINES";"#,
+        &format!(
+            "pub const PROGRESS_END: &str = {:?};",
+            car_brand::names::SETUP_END
+        ),
+        &format!(
+            "pub const PROGRESS_LINES: &str = {:?};",
+            car_brand::names::ENV_PROGRESS_LINES
+        ),
     ] {
         assert!(sender.lines().any(|s| s.trim() == declaration));
     }
     assert_eq!(
         crate::progress::VARIABLE,
-        "CODEX_AUTO_RESUME_PROGRESS_LINES"
+        car_brand::names::ENV_PROGRESS_LINES
     );
     let script = include_str!("../../../../../scripts/bootstrap.ps1");
     assert!(
@@ -146,6 +156,10 @@ fn the_wire_preserves_indentation_versions_and_only_lines_before_the_end() {
             ],
         ),
     ] {
+        let input = input.replace(
+            "codex-auto-resume-setup: ended ",
+            car_brand::names::SETUP_END,
+        );
         let mut heard = Vec::new();
         assert_eq!(
             relay(input.as_bytes(), "0.6.26", "0.6.27", |line| heard

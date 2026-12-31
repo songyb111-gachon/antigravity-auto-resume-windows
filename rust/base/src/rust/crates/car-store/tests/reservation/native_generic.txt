@@ -1,0 +1,26 @@
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?
+SAVEPOINT claim_ledger
+PRAGMA database_list
+SELECT 1
+PRAGMA database_list
+RELEASE claim_ledger
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+SAVEPOINT claim_ledger
+PRAGMA database_list
+SELECT 2
+PRAGMA database_list
+RELEASE claim_ledger
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+UPDATE settings SET enabled=?, armed_at=? WHERE singleton=1
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+COMMIT

@@ -338,7 +338,7 @@ pub fn current_engine(
             .get("status")
             .is_some_and(|status| pyval::is(status, "ok"))
     {
-        let engine = match view.get("engine") {
+        let engine = match view.get(super::ENGINE) {
             Some(Value::Object(engine)) => engine.clone(),
             _ => Map::new(),
         };
@@ -404,7 +404,7 @@ pub fn read_all(control: &Control, view: Option<Option<Value>>) -> Result<Value,
         let (placed, _elsewhere, missed) = evidence::place(&rows, &timeline, &current, version);
         unplaced = missed;
         let mut entry = Map::new();
-        entry.insert(Str::from("codex_version"), Value::from(version.as_str()));
+        entry.insert(Str::from(super::VERSION), Value::from(version.as_str()));
         if placed.len() > evidence::MAX_RECORDS {
             entry.insert(Str::from("refusal"), Value::from(TOO_MANY_RECORDS));
             found.push(Value::Object(entry));

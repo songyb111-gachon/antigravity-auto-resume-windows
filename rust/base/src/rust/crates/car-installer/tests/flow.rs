@@ -44,7 +44,11 @@ fn routes_and_answers() {
     change.answers.change = true;
     assert_eq!(
         change.switches(&[]),
-        ["-AllowEditionChange", "-DeleteSavedAccounts", "-Silent"]
+        if car_brand::names::IS_CODEX {
+            vec!["-AllowEditionChange", "-DeleteSavedAccounts", "-Silent"]
+        } else {
+            vec!["-AllowEditionChange", "-Silent"]
+        }
     );
     change.facts.accounts = false;
     assert_eq!(change.switches(&[]), ["-AllowEditionChange", "-Silent"]);
@@ -91,6 +95,9 @@ fn interrupted_first_and_kept_choices() {
 }
 #[test]
 fn the_three_tables_match_the_original_prefixes_places_and_steps_in_order() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     // Preserve the original mode boundaries and spaces at the ends of prefixes.
     let mut actual = vec![];
     for (name, mode) in [
@@ -109,6 +116,9 @@ fn the_three_tables_match_the_original_prefixes_places_and_steps_in_order() {
 }
 #[test]
 fn unpack_does_not_swallow_removal_steps_and_counts_are_local() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let f = Flow::setup(facts(Some(Standard)), &["-Uninstall"]);
     let mut p = progress::Progress::new(&f);
     p.unpack(1.);
@@ -191,13 +201,7 @@ fn refusal_and_notes() {
         notes::readable(&part.unwrap()),
         "v2 release\r\n\r\n• One wrapped\r\n• A + *"
     );
-    assert_eq!(
-        relay(
-            [Ok("codex-auto-resume-setup: ended -2".into())],
-            |_| panic!()
-        ),
-        -2
-    );
+    assert_eq!(relay([Ok(format!("{END}-2"))], |_| panic!()), -2);
     assert_eq!(relay([], |_| panic!()), 1);
 }
 #[test]

@@ -1,5 +1,6 @@
 //! DashboardData's words and clock, shared with Pending, History and Diagnostics.
 use crate::data::Data;
+mod desktop;
 pub(crate) mod quota;
 use car_machine::{
     json::{Map, Value},

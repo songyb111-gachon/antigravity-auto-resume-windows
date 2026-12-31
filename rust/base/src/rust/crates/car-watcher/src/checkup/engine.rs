@@ -58,6 +58,11 @@ fn a_product_without_this_data_is_not_said_to_be_missing() {
     let without = lines(&result);
     result.insert("codex".into(), codex_of(&Value::Null));
     let missing = lines(&result);
+    if car_config::names::lacks("engine") || car_config::names::lacks("compatibility") {
+        assert_eq!(missing, without);
+        assert!(!without.iter().any(|line| line.contains("not found")));
+        return;
+    }
     assert_eq!(
         missing.len(),
         without.len() + 1,
@@ -69,6 +74,39 @@ fn a_product_without_this_data_is_not_said_to_be_missing() {
 
 pub(super) fn line(result: &Value, locale: &str) -> Option<String> {
     use super::{get, t, truthy};
+    if let Value::Object(desktop) = get(result, "desktop") {
+        let field = |key: &str| {
+            desktop
+                .get(key)
+                .and_then(pyval::text)
+                .filter(|s| !s.is_empty())
+        };
+        let state = field("relay_word")
+            .or_else(|| field("relay"))
+            .unwrap_or("unknown");
+        let relay = car_words::l10n::text(&format!("desktop.relay.{state}"), locale, &[])
+            .unwrap_or_else(|| state.to_owned());
+        let version = field("version")
+            .map(str::to_owned)
+            .unwrap_or_else(|| t("check.unknown", locale, &[]));
+        let quota = match desktop.get("quota_found") {
+            Some(Value::Bool(true)) => "check.found",
+            Some(Value::Bool(false)) => "check.not_found",
+            _ => "check.unknown",
+        };
+        return Some(
+            car_words::l10n::text(
+                "check.desktop",
+                locale,
+                &[
+                    ("version", version.clone()),
+                    ("relay", relay.clone()),
+                    ("quota", t(quota, locale, &[])),
+                ],
+            )
+            .unwrap_or_else(|| format!("{version} · {relay}")),
+        );
+    }
     let codex = get(result, "codex");
     if car_config::names::lacks("engine")
         || car_config::names::lacks("compatibility")

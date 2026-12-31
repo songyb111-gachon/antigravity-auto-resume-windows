@@ -371,7 +371,11 @@ mod tests {
         );
         let old = home.join("app.old-20261208223737");
         std::fs::create_dir_all(old.join("bin")).unwrap();
-        std::fs::write(old.join("bin").join("codex-auto-resume.exe"), b"old core").unwrap();
+        std::fs::write(
+            old.join("bin").join(car_config::names::LAUNCHER),
+            b"old core",
+        )
+        .unwrap();
         let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let waited = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let kept = std::sync::Arc::clone(&waited);
@@ -436,7 +440,10 @@ mod tests {
     #[test]
     fn the_bridges_sweep_takes_what_an_update_left_and_looks_again_while_a_gate_is_closed() {
         let (home, paths) = owned_home("soon");
-        let old = home.join("CodexAutoResumeSettings.exe.old-20261201010203");
+        let old = home.join(format!(
+            "{}.old-20261201010203",
+            car_config::names::SETTINGS
+        ));
         std::fs::write(&old, b"old window").unwrap();
         assert_eq!(waits(paths.clone(), Some(true)), SWEEP_AFTER.to_vec());
         assert!(old.exists(), "swept while an install runs");
@@ -449,7 +456,10 @@ mod tests {
     #[test]
     fn a_wait_that_panics_ends_the_sweep_quietly() {
         let (home, paths) = owned_home("waitpanic");
-        let old = home.join("CodexAutoResumeSettings.exe.old-20261201010203");
+        let old = home.join(format!(
+            "{}.old-20261201010203",
+            car_config::names::SETTINGS
+        ));
         std::fs::write(&old, b"old window").unwrap();
         let ended = sweep_soon(paths, Gate(Some(false)), |_| panic!("OSError: the wait"))
             .unwrap()

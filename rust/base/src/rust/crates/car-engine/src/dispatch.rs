@@ -308,7 +308,7 @@ impl Engine {
         }
         vector.set("no_newer_user_work", gate(PASS, "ok"));
         let recent = self.store.recent_claims(thread, now - 86400.0)?;
-        let (per_day, cooldown) = self.caps(relaxed);
+        let (per_day, cooldown) = self.submission_caps(forced, relaxed);
         if (self.store.recent_claim_count(thread, now - 86400.0)? as f64) >= per_day {
             // Defer until the oldest claim rolls out of the 24h window. Bounded to N/day per thread.
             let word = "daily_submission_cap";
@@ -571,11 +571,7 @@ impl Engine {
             relaxed: relaxed.map(str::to_owned),
             resend: resend.then(|| self.resend_window()),
             forced,
-            caps: if resend {
-                self.caps(None)
-            } else {
-                self.caps(relaxed)
-            },
+            caps: self.submission_caps(forced, if resend { None } else { relaxed }),
         };
         let (claimed, refusing, reason) =
             self.store.reserve_ledgered(&key, at, &claim, &self.plug)?;

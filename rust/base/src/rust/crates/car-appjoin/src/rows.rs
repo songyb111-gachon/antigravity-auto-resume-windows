@@ -37,7 +37,7 @@ pub(crate) fn moment(reset: &Reset) -> Option<f64> {
 }
 
 /// A stop as `latest` and `latest_failures` tell it.
-pub(crate) fn failed(thread: &str, stop: &Stop) -> Map {
+pub(crate) fn failed(thread: &str, stop: &Stop) -> Py<Map> {
     let started = match stop.started_at {
         Answer::Known(at) => Value::Float(at.seconds()),
         Answer::Unknown(_) => Value::Null,
@@ -64,7 +64,24 @@ pub(crate) fn failed(thread: &str, stop: &Stop) -> Map {
         failed.insert("completed_at".into(), Value::Float(at.seconds()));
         failed.insert("step_identity_at".into(), Value::Float(stop.identity_at));
     }
-    failed
+    // The key a notice of this stop is kept by.
+    let id = key(&failed)?;
+    failed.insert(Str::lit("interruption_id"), id);
+    Ok(failed)
+}
+
+/// The id of the failure in `row`, with no folder in it: the engine adds its own.
+fn key(row: &Map) -> Py<Value> {
+    let field = |name: &str| row.get(name).cloned().unwrap_or(Value::Null);
+    let at = row.get("step_identity_at").or(row.get("completed_at"));
+    ids::interruption_id(
+        &field("thread_id"),
+        &field("turn_id"),
+        at.unwrap_or(&Value::Null),
+        &field("ordinal"),
+        &Value::Null,
+    )
+    .map(Value::from)
 }
 
 /// A conversation that is known to stand somewhere else than at the stop. It is no failure, so every record of it ends.
@@ -92,16 +109,8 @@ pub(crate) fn failure(raw: &Value, wanted: impl Fn(&CategoryId) -> bool) -> Py<O
     if matches!(field("completed_at"), Value::Null) || text(raw, "turn_id").is_none() {
         return Ok(None);
     }
-    let id = ids::interruption_id(
-        &field("thread_id"),
-        &field("turn_id"),
-        raw.get("step_identity_at")
-            .unwrap_or(&field("completed_at")),
-        &field("ordinal"),
-        &Value::Null,
-    )?;
     let mut found = raw.clone();
-    found.insert(Str::lit("interruption_id"), Value::from(id));
+    found.insert(Str::lit("interruption_id"), key(raw)?);
     Ok(Some(found))
 }
 

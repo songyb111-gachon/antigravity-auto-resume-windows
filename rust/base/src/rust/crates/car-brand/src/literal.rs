@@ -5,6 +5,9 @@ macro_rules! product {
         macro_rules! product_text {
             (port) => { $port };
             $(($field) => { $value };)*
+            // Optional rows keep older product tables usable without copying defaults into them.
+            $(($field, $default:literal) => { $value };)*
+            ($key:ident, $default:literal) => { $default };
         }
     };
 }

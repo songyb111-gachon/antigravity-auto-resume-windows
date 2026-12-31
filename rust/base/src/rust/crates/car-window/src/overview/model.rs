@@ -13,6 +13,7 @@ pub(super) struct Model {
     pub recent: Vec<(String, String)>,
     pub empty: String,
     pub stopped: bool,
+    pub relay: bool,
 }
 impl Model {
     pub fn next(w: &Words<'_>) -> String {
@@ -35,6 +36,7 @@ impl Model {
         let unreadable = w.s(data.unreadable());
         let loading = data.snapshot_wait;
         let mut model = Self {
+            relay: false,
             now: std::array::from_fn(|_| {
                 if loading || data.snapshot.is_some() {
                     "-".into()
@@ -80,6 +82,10 @@ impl Model {
                     .unwrap_or_else(|| engine.to_owned()),
                 w.ago(number(watcher, "last_tick_at")),
             ];
+            if let Some(relay) = w.relay(status) {
+                model.relay = true;
+                model.now[2] = relay;
+            }
             model.lines[3] = w.waiting_line(watcher, yes(status, "watcher_running"));
         }
         if let Part::Got(Value::Object(m)) = &dash.week {

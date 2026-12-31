@@ -289,3 +289,25 @@ fn compatibility_audit_all_catalogs_lights_designs_scales_and_longest_notices() 
 
 #[path = "local_tests.rs"]
 mod local;
+
+#[test]
+fn product_contract_nine_facts() {
+    let mut view = Map::new();
+    let rows = (1..=9)
+        .map(|n| {
+            Value::Object(Map::from_iter([
+                ("label".into(), Value::from(format!("Label {n}"))),
+                ("value".into(), Value::from(format!("Fact {n}"))),
+            ]))
+        })
+        .collect();
+    view.insert("rows".into(), Value::Array(rows));
+    let data = Data::new();
+    let words = Words {
+        data: &data,
+        locale: "en",
+    };
+    let report = model::Report::read(&words, Some(&view), false);
+    assert_eq!(report.facts.len(), 9);
+    assert_eq!(report.facts.last().unwrap(), "Fact 9");
+}

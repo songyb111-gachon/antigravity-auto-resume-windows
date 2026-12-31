@@ -605,14 +605,14 @@ mod tests {
                 raising,
                 "no CODEX_HOME"
             );
-            unsafe { std::env::set_var("CODEX_HOME", base.join("codex")) };
+            unsafe { std::env::set_var(car_config::names::ENV_CODEX_HOME, base.join("codex")) };
             assert!(
                 !runtime_error(&mut || {
                     let _ = launcher.codex_home();
                 }),
                 "CODEX_HOME named"
             );
-            unsafe { std::env::set_var("CODEX_HOME", "~nobody") };
+            unsafe { std::env::set_var(car_config::names::ENV_CODEX_HOME, "~nobody") };
             assert!(
                 runtime_error(&mut || {
                     let _ = launcher.codex_home();
@@ -620,7 +620,7 @@ mod tests {
                 "an unexpandable ~"
             );
             if !raising {
-                unsafe { std::env::set_var("CODEX_HOME", base.join("codex")) };
+                unsafe { std::env::set_var(car_config::names::ENV_CODEX_HOME, base.join("codex")) };
                 assert_eq!(launcher.codex_home(), base.join("codex"));
             }
             // The App's lock folder, with and without LOCALAPPDATA.
@@ -657,7 +657,7 @@ mod tests {
                 "HOMEPATH",
                 "HOMEDRIVE",
                 "LOCALAPPDATA",
-                "CODEX_HOME",
+                car_config::names::ENV_CODEX_HOME,
             ];
             let mut env: Vec<(std::ffi::OsString, std::ffi::OsString)> = std::env::vars_os()
                 .filter(|(name, _)| !removed.iter().any(|gone| name.eq_ignore_ascii_case(gone)))

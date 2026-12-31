@@ -18,7 +18,7 @@ fn the_bridge_exposes_start_watcher() {
     let home = std::path::PathBuf::from(&made.control.paths.home);
     std::fs::create_dir_all(home.join("app").join("bin")).unwrap();
     std::fs::write(
-        home.join("app").join("bin").join("CodexAutoResume.exe"),
+        home.join("app").join("bin").join(car_config::names::HOST),
         b"host",
     )
     .unwrap();
@@ -40,7 +40,7 @@ fn the_bridge_exposes_start_watcher() {
     let launched = made.host.launched.lock().unwrap().clone();
     assert_eq!(launched.len(), 1, "one start");
     assert!(
-        launched[0].0[0].ends_with("CodexAutoResume.exe"),
+        launched[0].0[0].ends_with(car_config::names::HOST),
         "the installation's own watcher: {launched:?}"
     );
 }

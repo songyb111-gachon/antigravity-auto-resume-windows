@@ -27,7 +27,7 @@ fn only_the_replacement_with_saved_copies_asks_in_consent_order() {
         let facts = replacement(from, to, saved);
         let mut w = make(Flow::setup(facts.clone(), &[]));
         let change = from.is_some_and(|old| old != to);
-        let offered = change && to == Standard && saved;
+        let offered = car_brand::names::IS_CODEX && change && to == Standard && saved;
         let rows = w.rows(Page::Options);
         let say = |s: &str| w.words.say(&format!("installer.options.{s}"));
         let position = |name: &str| rows.iter().position(|r| r.text == say(name));

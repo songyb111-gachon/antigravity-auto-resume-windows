@@ -33,6 +33,9 @@ fn entry(path: &str, alias: &str) -> Value {
 
 #[test]
 fn three_added_it_says_so_and_a_fourth_is_refused() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     let made = twin_common::made("homes-full");
     let other = codex_home(&made.folder, "other");
     *made.host.account.lock().unwrap() = Some(other.clone());

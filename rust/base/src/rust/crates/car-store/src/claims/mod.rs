@@ -32,6 +32,8 @@ use crate::value::{
     Row, execute, get, int, integer, or, scalar, set_lit, string, text_of, truthy, tuples,
 };
 
+mod owners;
+pub(crate) use owners::OwnerCheck;
 mod release;
 mod reserve;
 pub use release::*;
@@ -77,15 +79,23 @@ pub const FLAG_AFTER_USER_WORK: i64 = 1;
 pub const FLAG_USER_JOINED: i64 = 2;
 pub const FLAG_WITHDRAW_DELETED: i64 = 4;
 
-pub(crate) fn others_in_flight(
+fn others_in_flight(
     connection: &Connection,
     thread_id: &Value,
     exclude: &str,
+    indexed: bool,
 ) -> Result<i64> {
+    let sql = "SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?";
     let mut count = 0_i64;
-    let mut statement = connection.prepare_cached(
-        "SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?",
-    )?;
+    if !indexed {
+        for row in tuples(connection, sql, &[thread_id.clone(), string(exclude)])? {
+            if may_be_queued(&row[0], &row[1])? {
+                count += 1;
+            }
+        }
+        return Ok(count);
+    }
+    let mut statement = connection.prepare_cached(sql)?;
     let mut rows = statement.query(rusqlite::params![crate::value::Sql(thread_id), exclude])?;
     while let Some(row) = rows.next()? {
         let state = crate::value::from_sql(row.get_ref(0)?)?;
@@ -293,7 +303,9 @@ impl Store {
 
     /// `others_in_flight(thread_id, exclude)`.
     pub fn others_in_flight(&self, thread_id: &str, exclude: &str) -> Result<i64> {
-        self.read(|connection| others_in_flight(connection, &string(thread_id), exclude))
+        self.read(|connection| {
+            others_in_flight(connection, &string(thread_id), exclude, self.indexed)
+        })
     }
 
     /// `record_gates(interruption_id, gates, now)`: a due, unclaimable record's vector, its last wait ended.
@@ -424,7 +436,7 @@ impl Store {
                 }
                 return Err(error);
             }
-            crate::reservations::close(connection, &row)?;
+            self.close_reservation(connection, &row)?;
             let flags = (if after { FLAG_AFTER_USER_WORK } else { 0 }) | (if joined { FLAG_USER_JOINED } else { 0 });
             event(connection, now, "correlated", Event {
                 record: Some(&updated),

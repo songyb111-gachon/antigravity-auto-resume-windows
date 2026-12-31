@@ -206,6 +206,9 @@ fn standard_mix(home: &mut Home, from: f64) {
 
 #[test]
 fn the_grade_counts_recovered_failed_and_neither_as_the_own_report_does() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-count", &[(NOW - 1000.0, THIS)]);
     standard_mix(&mut home, NOW);
     let view = view_of(THIS);
@@ -224,6 +227,9 @@ fn the_grade_counts_recovered_failed_and_neither_as_the_own_report_does() {
 
 #[test]
 fn reading_the_grade_leaves_the_own_report_exactly_as_it_was() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-report-equal", &[(NOW - 1000.0, THIS)]);
     standard_mix(&mut home, NOW);
     let view = view_of(THIS);
@@ -236,6 +242,9 @@ fn reading_the_grade_leaves_the_own_report_exactly_as_it_was() {
 
 #[test]
 fn another_engines_records_and_another_routes_records_are_not_counted() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new(
         "nu13-others",
         // A record counts for an engine only where the log names that engine on both sides of it.
@@ -321,6 +330,9 @@ fn a_view_that_cannot_be_used_has_no_grade() {
 
 #[test]
 fn no_recoveries_on_this_engine_is_none_yet_and_a_damaged_state_is_unavailable() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let home = Home::new("nu13-none", &[(NOW - 1000.0, THIS)]);
     let worked = home.control().worked_here(&view_of(THIS));
     assert_eq!(worked.state, NONE_YET);
@@ -342,6 +354,9 @@ fn no_recoveries_on_this_engine_is_none_yet_and_a_damaged_state_is_unavailable()
 
 #[test]
 fn more_than_the_newest_five_hundred_counts_only_the_newest() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-newest", &[(NOW - 1000.0, THIS)]);
     // 10 failed, the oldest; then 500 recovered. The own report refuses 510 records; the grade takes the newest 500.
     for index in 0..10 {
@@ -371,6 +386,9 @@ fn more_than_the_newest_five_hundred_counts_only_the_newest() {
 
 #[test]
 fn the_grade_holds_five_keys_of_numbers_and_one_day_and_no_word_of_a_record() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-content", &[(NOW - 1000.0, THIS)]);
     let planted = "PLANTED-conversation-title-and-path C:\\Users\\ExampleUser\\secret";
     home.record(
@@ -445,6 +463,9 @@ fn the_view_is_the_same_view_with_one_more_key_and_the_count_changes_nothing_in_
 
 #[test]
 fn the_bridge_and_diagnostics_carry_it_and_no_deciding_crate_reads_it() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-wire", &[(NOW - 1000.0, THIS)]);
     standard_mix(&mut home, NOW);
     *home.made.host.view.lock().unwrap() = view_of(THIS);
@@ -495,6 +516,9 @@ fn the_bridge_and_diagnostics_carry_it_and_no_deciding_crate_reads_it() {
 
 #[test]
 fn the_grade_is_kept_until_a_record_or_a_log_changes() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-kept", &[(NOW - 1000.0, THIS)]);
     home.record(NOW, "recovered", true, &[]);
     let view = view_of(THIS);
@@ -542,6 +566,9 @@ fn the_grade_is_kept_until_a_record_or_a_log_changes() {
 
 #[test]
 fn the_mcp_status_says_it_under_the_registrys_summary_and_nowhere_else_in_it() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-mcp", &[(NOW - 1000.0, THIS)]);
     standard_mix(&mut home, NOW);
     let ask = |home: &Home| -> Map {
@@ -603,6 +630,9 @@ fn local_of(summary: &Map) -> Map {
 
 #[test]
 fn the_day_is_the_newest_recovery_s_not_the_newest_record_s_and_not_the_oldest_s() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-day", &[(NOW - 1000.0, THIS)]);
     let day = 86_400.0;
     home.record(NOW, "recovered", true, &[]);
@@ -617,6 +647,9 @@ fn the_day_is_the_newest_recovery_s_not_the_newest_record_s_and_not_the_oldest_s
 
 #[test]
 fn a_home_with_the_advanced_editions_files_counts_what_the_own_report_can_tell_the_route_of() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu13-advanced", &[(NOW - 1000.0, THIS)]);
     for index in 0..3 {
         let at = NOW + f64::from(index) * 100.0;
@@ -643,6 +676,9 @@ fn a_home_with_the_advanced_editions_files_counts_what_the_own_report_can_tell_t
 /// where nothing of any route is placed on it - while the other version, which it is placed on, is unavailable.
 #[test]
 fn an_advanced_home_s_unroutable_claims_on_another_version_leave_this_one_s_grade_alone() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new(
         "nufix2-advanced-other",
         &[
@@ -672,6 +708,9 @@ fn an_advanced_home_s_unroutable_claims_on_another_version_leave_this_one_s_grad
 /// tell the route of its records says it cannot (unavailable, "-"), never "none yet". Fails on 6e0f51082.
 #[test]
 fn nu11r_1_an_advanced_home_whose_claims_cannot_be_routed_never_reads_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nu11r-1", &[(NOW - 1000.0, THIS)]);
     for index in 0..3 {
         let at = NOW + f64::from(index) * 100.0;
@@ -704,6 +743,9 @@ fn nu11r_1_an_advanced_home_whose_claims_cannot_be_routed_never_reads_none_yet()
 /// own report's `another_route` (and so the grade) counts it as before.
 #[test]
 fn a_record_carrying_a_fresh_client_id_is_still_counted_on_the_standard_route() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new("nufix2-fresh-client", &[(NOW - 1000.0, THIS)]);
     home.record(
         NOW,
@@ -729,6 +771,9 @@ fn a_record_carrying_a_fresh_client_id_is_still_counted_on_the_standard_route() 
 /// on the app's engine, said "none yet" over two recoveries made on it. It cannot say "none": unavailable ("-").
 #[test]
 fn v23w_recoveries_a_later_watcher_start_follows_are_never_read_as_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     const CLI: &str = "codex-cli 0.167.0-alpha.4.1";
     const APP: &str = "codex-cli 0.174.0-alpha.17";
     let mut home = Home::new(
@@ -768,6 +813,9 @@ fn v23w_recoveries_a_later_watcher_start_follows_are_never_read_as_none_yet() {
 /// every line, whose first line after names another - is not this version's: "none yet" stays where nothing else is.
 #[test]
 fn v23w_unplaced_records_the_log_names_only_other_versions_around_leave_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     const THIRD: &str = "codex-cli 0.165.0";
     let mut home = Home::new(
         "v23w-others-only",
@@ -844,6 +892,9 @@ fn app_run(at: f64, app: &str) -> Vec<(f64, String)> {
 /// engine too: "-", not "none yet". A version the logs name only from a later run on is not theirs: "none yet" stays.
 #[test]
 fn v23w2_recoveries_older_than_every_log_line_on_an_app_pc_are_never_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     const NEWER: &str = "codex-cli 0.175.0";
     let home = {
         let mut home = Home::new("v23w2-rolled", &[]);
@@ -881,6 +932,9 @@ fn v23w2_recoveries_older_than_every_log_line_on_an_app_pc_are_never_none_yet() 
 /// command-line engine; by the watcher's own lines they are on the app's engine or cannot be placed.
 #[test]
 fn v23w2_a_health_check_s_engine_lines_are_not_the_watcher_s() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let home = {
         let mut home = Home::new("v23w2-doctor", &[]);
         home.record(NOW, "recovered", true, &[]);
@@ -925,6 +979,9 @@ fn v23w2_a_health_check_s_engine_lines_are_not_the_watcher_s() {
 /// came to - "-", never "none yet". Carried on another version, they leave this one's "none yet" alone.
 #[test]
 fn v23w2_recoveries_another_route_carried_are_never_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let mut home = Home::new(
         "v23w2-routed",
         &[(NOW - 20_000.0, OTHER), (NOW - 15_000.0, OTHER)],
@@ -1000,6 +1057,9 @@ fn v23w2_a_log_read_hours_off_the_records_never_reads_none_yet() {
 /// own lines on both sides of it - the app's engine reads "none yet" and the command-line engine counts it.
 #[test]
 fn v23w2_a_recovery_the_watcher_s_lines_place_on_another_engine_leaves_none_yet() {
+    if car_config::names::lacks("compatibility") {
+        return;
+    }
     let home = {
         let mut home = Home::new("v23w2-placed-elsewhere", &[]);
         home.record(NOW, "recovered", true, &[]);
@@ -1058,144 +1118,6 @@ fn v23w2_the_maintainers_beta6_home_reads_no_none_yet() {
     }
 }
 
-fn maintainers_home(marker_free: bool) -> worked::Worked {
-    let mut home = Home::new(&format!("v23w2-maintainer-{marker_free}"), &[]);
-    let rows = [
-        (
-            1796760530.3316717,
-            1796763224.8430412,
-            1796763235.801012,
-            1796766104.823228,
-        ),
-        (
-            1796814668.6223447,
-            1796821726.8884,
-            1796821735.000894,
-            1796822105.2235994,
-        ),
-    ];
-    for (detected, claimed, resumed, outcome) in rows {
-        let key = home.record(detected, "recovered", true, &[]);
-        let client = if marker_free {
-            car_machine::domain::ids::continuation_client_id(&key)
-        } else {
-            "5f0c3b1e-8a2d-4c6f-9e17-2b3a4c5d6e7f".to_owned()
-        };
-        rusqlite::Connection::open(home.state().join("state.sqlite"))
-            .unwrap()
-            .execute(
-                "UPDATE interruptions SET detected_at = ?1, last_claim_at = ?2, submitted_at = ?2, resumed_at = ?3, \
-                 outcome_at = ?4, recovery_turn_status = 'completed', last_error = 'progress_observed', \
-                 uncertain = 1, home_key = '', recovery_client_id = ?5 WHERE interruption_id = ?6",
-                (
-                    detected,
-                    claimed,
-                    resumed,
-                    outcome,
-                    client.as_str(),
-                    key.as_str(),
-                ),
-            )
-            .unwrap();
-    }
-    let advanced = std::path::PathBuf::from(&home.control().paths.advanced_dir);
-    std::fs::create_dir_all(&advanced).unwrap();
-    std::fs::write(advanced.join(car_config::paths::OWNER_MARKER), b"ours").unwrap();
-    let pair = |version: &str, word: &str| {
-        vec![
-            format!(
-                "engine {version} is {word}: the engine checks pass. Delivery is still proven per interruption \
-                 before anything is marked resumed."
-            ),
-            format!(
-                "compatibility: acting {word}, found {word} (engine {version}; data cache, cache ok)"
-            ),
-        ]
-    };
-    let mut lines: Vec<(f64, String)> = Vec::new();
-    // Six weeks of a watcher's lines before (10-20 to 12-08), none of them an engine line, as filler of the log's size.
-    let first = kst("2026-10-20 05:59:00");
-    for index in 0..5200 {
-        lines.push((
-            first + f64::from(index) * 900.0,
-            "conversation 0a1b2c3d-0001-7000-8000-000000000001 is idle; nothing to recover yet (polled the Codex \
-             state database, 0 waiting)"
-                .to_owned(),
-        ));
-    }
-    let mut say = |stamp: &str, texts: Vec<String>| {
-        for text in texts {
-            lines.push((kst(stamp), text));
-        }
-    };
-    let start = |pid: u32| {
-        vec![format!(
-            "watcher started (pid {pid}, state C:\\Users\\ExampleUser\\.codex-auto-resume\\config)"
-        )]
-    };
-    let doctor = |version: &str| {
-        vec![format!(
-            "(doctor, pid 9001) engine {version} is verified: the engine checks pass. Delivery is still proven per \
-             interruption before anything is marked resumed."
-        )]
-    };
-    for (when, pid) in [
-        ("2026-12-08 20:55:42", 100),
-        ("2026-12-08 22:47:57", 101),
-        ("2026-12-09 00:51:33", 102),
-    ] {
-        say(when, start(pid));
-    }
-    say("2026-12-08 20:55:42", pair(CLI, "verified"));
-    say("2026-12-08 20:56:19", pair(APP, "structurally_compatible"));
-    say("2026-12-08 20:57:26", doctor(CLI));
-    say("2026-12-08 20:57:27", doctor(APP));
-    say("2026-12-08 22:47:58", pair(CLI, "verified"));
-    say("2026-12-08 22:47:58", doctor(CLI));
-    say("2026-12-08 22:48:01", doctor(APP));
-    say("2026-12-08 22:48:34", pair(APP, "structurally_compatible"));
-    say("2026-12-09 00:51:34", pair(CLI, "verified"));
-    say("2026-12-09 00:52:13", pair(APP, "structurally_compatible"));
-    say(
-        "2026-12-09 05:08:50",
-        vec!["blocking limit bucket uncertain".to_owned()],
-    );
-    say(
-        "2026-12-09 05:53:45",
-        vec!["reserved interruption; submitting continuation via codex queue".to_owned()],
-    );
-    say(
-        "2026-12-09 06:41:44",
-        vec!["recovered (progress_observed)".to_owned()],
-    );
-    say("2026-12-09 17:06:18", start(103));
-    say("2026-12-09 17:06:20", pair(CLI, "verified"));
-    say("2026-12-09 17:07:07", pair(APP, "structurally_compatible"));
-    say(
-        "2026-12-09 22:08:47",
-        vec!["reserved interruption; submitting continuation via codex queue".to_owned()],
-    );
-    say(
-        "2026-12-09 22:15:05",
-        vec!["recovered (progress_observed)".to_owned()],
-    );
-    say("2026-12-09 23:34:14", start(104));
-    say("2026-12-09 23:34:14", pair(CLI, "verified"));
-    say("2026-12-09 23:34:49", pair(APP, "structurally_compatible"));
-    say("2026-12-10 00:41:44", doctor(CLI));
-    say("2026-12-10 00:41:46", doctor(APP));
-    say("2026-12-10 00:42:02", start(105));
-    say("2026-12-10 00:42:03", pair(CLI, "verified"));
-    say("2026-12-10 00:42:38", pair(APP, "structurally_compatible"));
-    say("2026-12-10 01:10:46", doctor(CLI));
-    say("2026-12-13 03:03:50", start(106));
-    say("2026-12-13 03:03:51", pair(CLI, "verified"));
-    say("2026-12-13 03:03:54", pair(APP, "structurally_compatible"));
-    lines.sort_by(|a, b| a.0.total_cmp(&b.0));
-    home.log(&lines);
-    let size = std::fs::metadata(&home.control().paths.log_file)
-        .unwrap()
-        .len();
-    assert!(size > 500_000 && size < 1_000_000, "{size}");
-    home.control().worked_here(&view_of(APP))
-}
+#[path = "nu13_worked/maintainer.rs"]
+mod maintainer;
+use maintainer::maintainers_home;

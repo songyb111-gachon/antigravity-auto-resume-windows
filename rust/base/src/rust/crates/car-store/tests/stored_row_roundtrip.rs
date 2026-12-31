@@ -82,14 +82,17 @@ fn stored_row_roundtrip() {
     let raw = rows(&db, "SELECT * FROM interruptions", &[])
         .unwrap()
         .remove(0);
-    let codec = ProductCodec::Codex;
+    let codec = ProductCodec::THIS;
     assert_eq!(
         codec.decode(raw.clone()).unwrap(),
         store.get(&digest).unwrap().unwrap()
     );
     assert_eq!(
         raw["marker"],
-        string("[codex-auto-resume:36d40b2c9966fb94]")
+        string(&format!(
+            "{}36d40b2c9966fb94]",
+            car_machine::app::ids::ProductId::THIS.marker_prefix()
+        ))
     );
     assert_eq!(raw["interruption_id"], string(&digest));
     assert_eq!(raw["home_key"], options.home_key);
@@ -127,13 +130,19 @@ fn stored_row_roundtrip() {
         assert_eq!(codec.decode(bad).unwrap_err().message(), message);
     }
     for (product, name) in [
+        (ProductCodec::Codex, "codex"),
         (ProductCodec::Grok, "grok"),
         (ProductCodec::Claude, "claude"),
         (ProductCodec::Antigravity, "antigravity"),
     ] {
+        if product == codec {
+            continue;
+        }
         let copy = Home::new(name);
         let db = fixture(&copy, product);
         let mut row = raw.clone();
+        let columns = product.columns();
+        row.retain(|cell, _| columns.iter().any(|name| cell.as_str() == Some(*name)));
         if product == ProductCodec::Antigravity {
             set(&mut row, "conversation_pool", string("gemini"));
             set(&mut row, "blocked_pool", string("claude_gpt"));

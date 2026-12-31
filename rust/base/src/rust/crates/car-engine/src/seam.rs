@@ -110,8 +110,8 @@ pub trait Store: car_scheduler::Store {
         Ok(())
     }
 
-    /// A row handed to dispatch can predate a change of default.
-    fn owns_record(&self, _id: &str, _folder: &str) -> Result<bool, Fault> {
+    /// A row handed to dispatch can predate a change of default. `steps`: [`Source::reusable_steps`].
+    fn owns_record(&self, _id: &str, _folder: &str, _steps: bool) -> Result<bool, Fault> {
         Ok(true)
     }
 
@@ -321,6 +321,12 @@ pub trait Source: car_scheduler::Source {
         false
     }
 
+    /// True where a turn id can name the same position again after a person edits a message: only the time then tells
+    /// two attempts apart. Wrappers must forward this answer.
+    fn reusable_steps(&self) -> bool {
+        false
+    }
+
     /// Only a reader able to keep the whole decision on one witnessed
     /// history can authorize launch while either file is unavailable.
     /// `queued` is set where the conversation's queue held anything.
@@ -511,6 +517,10 @@ pub trait Backend {
     fn usage_about(&self, _thread_id: &str) {}
     /// `usage()`: `{"available", "reset_at", "limit_type", "reason"}`.
     fn usage(&self) -> Py<Value>;
+    /// Whether the whole message is one command-line argument.
+    fn as_argument(&self) -> bool {
+        false
+    }
     /// A refresh is running. The product chooses when the next look is useful.
     fn pending_poll(&self, _limits: &Value) -> Option<f64> {
         None
@@ -576,6 +586,9 @@ impl<T: Backend + ?Sized> Backend for std::sync::Arc<T> {
     }
     fn loaded(&self, thread_id: &str, app_identity: &Value) -> Py<Value> {
         (**self).loaded(thread_id, app_identity)
+    }
+    fn as_argument(&self) -> bool {
+        (**self).as_argument()
     }
     fn pending_poll(&self, limits: &Value) -> Option<f64> {
         (**self).pending_poll(limits)

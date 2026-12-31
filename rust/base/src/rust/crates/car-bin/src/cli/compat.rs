@@ -1,6 +1,7 @@
 //! `compat`: the command that prints the engine's compatibility verdict and its checks.
 
 use super::*;
+use car_watcher::parts::Report;
 
 /// `" ".join(text.split())`.
 pub(super) fn words_joined(text: &str) -> String {
@@ -22,8 +23,14 @@ pub(super) fn cmd_compat(
             .host()
             .compat_import(&app.state_dir(), &Str::from(file), &Value::from("file"))
             .map_err(|raised| CliError(raised.message))?;
-        if pyval::truthy(&view_field(&result, "imported")) {
+        let imported = pyval::truthy(&view_field(&result, "imported"));
+        if imported {
             let _ = app.host().signal(Event::Wake, &app.state_dir());
+        }
+        if probes::report(&app, io, Report::Import(&result), None) {
+            return Ok(if imported { EXIT_OK } else { EXIT_ERROR });
+        }
+        if imported {
             io.say(&format!(
                 "imported registry data #{} (cache {})",
                 text_of(Some(&view_field(&result, "sequence"))),
@@ -60,6 +67,9 @@ pub(super) fn cmd_compat(
         for line in text.split('\n') {
             io.say(line);
         }
+        return Ok(EXIT_OK);
+    }
+    if probes::report(&app, io, Report::Compatibility(&view), None) {
         return Ok(EXIT_OK);
     }
     let overall = index(&view, "overall")?;

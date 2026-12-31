@@ -100,14 +100,17 @@ fn one_open_reservation_across_the_real_ledgers() {
     let home = std::path::PathBuf::from(&paths.state_dir);
     let registry =
         car_adv_policy::registry::Registry::new(car_adv_policy::registry::definitions()).unwrap();
-    let state = Arc::new(AdvancedState::new(
-        paths,
-        Arc::new(registry),
-        Box::new(|| NOW),
-        Arc::new(Fixture),
-    ));
+    let state = Arc::new(
+        AdvancedState::new(
+            paths,
+            Arc::new(registry),
+            Box::new(|| NOW),
+            Arc::new(Fixture),
+        )
+        .with_reservation_index(),
+    );
     let guard = Guarded::new(Box::new(Edition(state.clone())));
-    let store = Store::open(&home, Arc::new(Fixture)).unwrap();
+    let store = Store::open_indexed(&home, car_store::Options::new(Arc::new(Fixture))).unwrap();
     store.set_enabled(true, NOW).unwrap();
     let claim = Claim {
         plugged: true,
@@ -173,7 +176,7 @@ fn one_open_reservation_across_the_real_ledgers() {
                 .record_guard(&request, &guard, NOW + 2000.0, |ok| ok)
                 .unwrap()
         );
-        let other = Store::open(&home, Arc::new(Fixture)).unwrap();
+        let other = Store::open_indexed(&home, car_store::Options::new(Arc::new(Fixture))).unwrap();
         assert!(
             !other
                 .reserve(&core, NOW + 2000.0, &Claim::default())
@@ -205,7 +208,7 @@ fn one_open_reservation_across_the_real_ledgers() {
 
 const THREAD: &str = "0a1b2c3d-0001-7000-8000-000000000001";
 
-fn carry_fixture(root: &Path) -> (Store, AdvancedState) {
+fn state_for(root: &Path) -> AdvancedState {
     let text = root.to_str().unwrap();
     let paths = car_config::Paths::new(
         Some(text),
@@ -214,8 +217,7 @@ fn carry_fixture(root: &Path) -> (Store, AdvancedState) {
         car_config::Os::here(false, Arc::new(Fixture)),
     )
     .unwrap();
-    let home = std::path::PathBuf::from(&paths.state_dir);
-    let state = AdvancedState::new(
+    AdvancedState::new(
         paths,
         Arc::new(
             car_adv_policy::registry::Registry::new(car_adv_policy::registry::definitions())
@@ -223,8 +225,17 @@ fn carry_fixture(root: &Path) -> (Store, AdvancedState) {
         ),
         Box::new(|| NOW),
         Arc::new(Fixture),
-    );
-    (Store::open(&home, Arc::new(Fixture)).unwrap(), state)
+    )
+}
+
+fn carry_fixture(root: &Path) -> (Store, AdvancedState) {
+    let state = state_for(root).with_reservation_index();
+    let store = Store::open_indexed(
+        Path::new(&state.paths.state_dir),
+        car_store::Options::new(Arc::new(Fixture)),
+    )
+    .unwrap();
+    (store, state)
 }
 
 fn wait_for(root: &Path, name: &str) {
@@ -262,13 +273,7 @@ fn carry_worker() {
     state.close();
 }
 
-#[test]
-fn carry_against_a_reserved_core_turn() {
-    use std::{fs, process::Command};
-    let root = std::env::temp_dir().join(format!("carry-proof-{}", std::process::id()));
-    fs::create_dir(&root).unwrap();
-    let (store, state) = carry_fixture(&root);
-    store.set_enabled(true, NOW).unwrap();
+fn ready(state: &AdvancedState) -> i64 {
     let id = "a".repeat(64);
     let rule = state
         .add_reset_rule(
@@ -294,6 +299,29 @@ fn carry_against_a_reserved_core_turn() {
             )
             .unwrap()
     );
+    rule
+}
+
+#[test]
+fn carry_uses_the_builds_guard() {
+    let root = std::env::temp_dir().join(format!("carry-build-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let state = state_for(&root);
+    let rule = ready(&state);
+    let claimed = state.carry_message(&rule.into(), &Value::Null).unwrap();
+    assert_eq!(claimed, !car_store::schema::RESERVATION_INDEX);
+    state.close();
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn carry_against_a_reserved_core_turn() {
+    use std::{fs, process::Command};
+    let root = std::env::temp_dir().join(format!("carry-proof-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let (store, state) = carry_fixture(&root);
+    store.set_enabled(true, NOW).unwrap();
+    let rule = ready(&state);
     let core = "b".repeat(64);
     let mut row = Map::new();
     for (field, value) in [

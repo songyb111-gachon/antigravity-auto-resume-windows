@@ -14,7 +14,7 @@ fn unpacked() -> Folder {
     .unwrap();
     let bin = dir.path.join("payload/app/bin");
     fs::create_dir_all(&bin).unwrap();
-    fs::write(bin.join("codex-auto-resume-setup.exe"), b"").unwrap();
+    fs::write(bin.join(car_brand::names::SETUP), b"").unwrap();
     fs::write(dir.path.join("Install.cmd"), b"").unwrap();
     dir
 }
@@ -39,7 +39,7 @@ fn silent_keeps_both_streams_as_bytes_and_asks_before_cmd() {
             if mode == Wait::Answers {
                 assert_eq!(
                     Path::new(&s.argv()[0]),
-                    dir.path.join("payload/app/bin/codex-auto-resume-setup.exe")
+                    dir.path.join(car_brand::names::SETUP_PATH)
                 );
                 assert_eq!(s.argv()[1..], ["-Answers"]);
                 send(false, format!("{HEADER}\nhome\ncore\ntoken\n").as_bytes());

@@ -90,7 +90,7 @@ pub fn usable_version(view: &Value) -> Option<String> {
     {
         return None;
     }
-    let Some(Value::Object(engine)) = map.get("engine") else {
+    let Some(Value::Object(engine)) = map.get(crate::ownreport::ENGINE) else {
         return None;
     };
     if !engine.get("found").is_some_and(pyval::truthy) {
@@ -339,6 +339,11 @@ impl Control {
     /// The "worked here" grade of the engine `view` names: unavailable for a view that cannot be used, otherwise the
     /// counts (or none yet) for that exact version - kept while the files they were read from stand as they are.
     pub fn worked_here(&self, view: &Value) -> Worked {
+        if let Some(data) = self.host.parts().compatibility()
+            && let Some(local) = data.worked_here(view, &self.paths)
+        {
+            return local;
+        }
         let Some(version) = usable_version(view) else {
             return Worked::unavailable();
         };

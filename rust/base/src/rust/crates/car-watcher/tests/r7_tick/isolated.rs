@@ -17,10 +17,10 @@ pub fn start(test: &str, maker: Box<dyn EngineMaker>) -> Option<Start> {
             "HOME",
             "LOCALAPPDATA",
             "APPDATA",
-            "CODEX_HOME",
+            car_config::names::ENV_CODEX_HOME,
             "CAR_NO_REAL_REGISTRY",
             "CAR_NO_REAL_TOAST",
-            "CODEX_AUTO_RESUME_DESKTOP",
+            car_config::names::ENV_DESKTOP,
         ] {
             child.env(key, root.join(key));
         }
@@ -31,7 +31,7 @@ pub fn start(test: &str, maker: Box<dyn EngineMaker>) -> Option<Start> {
             .env("CAR_NO_REAL_ENGINE", "1")
             .env("CAR_NO_POWER_ACTION", "1")
             .env(
-                "CODEX_AUTO_RESUME_CODEX_EXE",
+                car_config::names::ENV_CODEX_EXE,
                 root.join("missing/codex.exe"),
             )
             .creation_flags(car_platform::spawn::CREATE_NO_WINDOW)
@@ -47,7 +47,7 @@ pub fn start(test: &str, maker: Box<dyn EngineMaker>) -> Option<Start> {
         return None;
     }
     car_platform::powerdown::refuse_power_actions();
-    let codex_home = std::env::var("CODEX_HOME").unwrap();
+    let codex_home = std::env::var(car_config::names::ENV_CODEX_HOME).unwrap();
     std::fs::create_dir_all(&codex_home).unwrap();
     let home = PathBuf::from(std::env::var_os("USERPROFILE").unwrap()).join("home");
     let project_root = home.join("app").to_string_lossy().into_owned();

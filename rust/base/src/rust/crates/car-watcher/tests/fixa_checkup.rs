@@ -166,6 +166,9 @@ fn a_codex_home(folder: &Path, name: &str) -> PathBuf {
 
 #[test]
 fn a_named_home_whose_reader_cannot_be_made_is_left_out_of_the_check() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     let folder =
         std::env::temp_dir().join(format!("car-v0627-fixa-checkup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);

@@ -255,7 +255,7 @@ fn settings_applicability() {
         ),
         ("recover_timeout", [Use::Active; 3]),
     ] {
-        let field = settings::field_named(name).unwrap();
+        let field = settings::FIELDS.iter().find(|f| f.name == name).unwrap();
         assert_eq!(
             [ANTIGRAVITY, settings::products::GROK, CLAUDE].map(|p| p.usage(field)),
             expected
@@ -324,10 +324,11 @@ fn stored_defaults_and_notice_gates() {
         assert!(!values.contains_key("codex_exe"));
         assert_eq!(values.get("max_recovery_attempts"), Some(&Value::from(4)));
     }
-    let values = settings::defaults();
+    let values = CODEX.defaults();
+    assert_eq!(settings::defaults(), THIS.defaults());
     assert_eq!(values.get("start_with_codex"), Some(&Value::Bool(false)));
     assert!(values.contains_key("codex_exe"));
-    assert!(!CODEX.offered(settings::field_named("start_with_codex").unwrap()));
+    assert!(!CODEX.offered(CODEX.fields().find(|f| f.name == CODEX.start).unwrap()));
     let stay = from_str(r#"{"notices_stay":["failed"]}"#).unwrap();
     assert!(settings::notice_kinds::stays("unknown", &stay));
     assert!(!settings::notice_kinds::stays("resumed", &stay));

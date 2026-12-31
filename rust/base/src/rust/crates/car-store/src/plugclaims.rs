@@ -13,7 +13,7 @@ use car_machine::json::Str;
 use car_machine::json::{Map, Value};
 use car_policy::plug::{Guarded, Point};
 
-use crate::claims::others_in_flight;
+use crate::claims::OwnerCheck;
 use crate::errors::{Error, Result};
 use crate::ledger::ledger_holds;
 use crate::machine::policy::gates::HELD;
@@ -66,10 +66,10 @@ impl Store {
             if permitted && let Some(held) = held {
                 permitted = !held().map_err(|class| Error::Python(class, String::new()))?;
             }
-            if permitted {
+            if permitted && self.indexed {
                 crate::reservations::carry::guarded(self, connection, || body(true))
             } else {
-                Ok(body(false))
+                Ok(body(permitted))
             }
         })
     }
@@ -114,8 +114,8 @@ impl Store {
                 Value::Str(id) => id.as_str().unwrap_or_default().to_owned(),
                 _ => String::new(),
             };
-            let others = others_in_flight(connection, &Value::from(thread.as_str()), &exclude)?;
-            let busy = self.check_open(connection, &thread, &exclude, others)?;
+            let (others, owner) =
+                self.claim_owners(connection, &Value::from(thread.as_str()), Some(&exclude))?;
             if others != 0 {
                 return Ok(refused("submission_safe", "other_recovery_in_flight"));
             }
@@ -129,7 +129,9 @@ impl Store {
             )? {
                 return Ok(refused("submission_safe", HELD));
             }
-            crate::reservations::grant_plug(self, connection, &thread, &exclude, busy)?;
+            if let OwnerCheck::Indexed { plug: busy } = owner {
+                crate::reservations::grant_plug(self, connection, &thread, &exclude, busy)?;
+            }
             Ok((true, None, None))
         })
     }
@@ -155,7 +157,7 @@ impl Store {
                     _ => true, // no row is found for an id that is not text
                 };
             }
-            if permitted {
+            if permitted && self.indexed {
                 let thread = crate::value::text_of(record, "thread_id");
                 let id = crate::value::text_of(record, "record_id");
                 permitted = match (thread, id) {

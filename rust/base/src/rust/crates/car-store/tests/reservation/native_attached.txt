@@ -1,0 +1,34 @@
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?
+SAVEPOINT claim_ledger
+PRAGMA database_list
+ATTACH ':memory:' AS advanced
+CREATE TABLE advanced.spend(n INTEGER)
+INSERT INTO advanced.spend VALUES(1)
+SELECT 1
+PRAGMA database_list
+PRAGMA "advanced".cache_size=-256;
+PRAGMA "advanced".cache_spill=-1791
+RELEASE claim_ledger
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+SAVEPOINT claim_ledger
+PRAGMA database_list
+SELECT n FROM advanced.spend
+SELECT 2
+PRAGMA database_list
+PRAGMA "advanced".cache_size=-256;
+PRAGMA "advanced".cache_spill=-1791
+RELEASE claim_ledger
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+UPDATE settings SET enabled=?, armed_at=? WHERE singleton=1
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+COMMIT

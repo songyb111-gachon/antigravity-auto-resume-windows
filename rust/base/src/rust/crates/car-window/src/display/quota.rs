@@ -12,7 +12,7 @@ impl Words<'_> {
 
 pub(crate) fn windows<'a>(reading: &'a Map, record: Option<&Map>) -> impl Iterator<Item = &'a Map> {
     let wanted = record.map(|r| pool(r.get("blocked_pool")));
-    items(reading, "windows").iter().filter_map(move |entry| {
+    car_words::words::grouped(items(reading, "windows")).filter_map(move |entry| {
         let Value::Object(window) = entry else {
             return None;
         };
@@ -38,4 +38,19 @@ pub(crate) fn weekly_reset(reading: &Map, record: &Map) -> f64 {
         })
         .map(|w| number(w, "reset_at"))
         .fold(0., f64::max)
+}
+
+#[test]
+fn product_contract_pool_groups() {
+    let [a, b, ..] = THIS.pools else { return };
+    let raw = r#"{"windows":[{"bucket":"B"},{"bucket":"A"},{"bucket":"B"}]}"#
+        .replace("A", a)
+        .replace("B", b);
+    let Value::Object(ref reading) = car_machine::json::from_str(&raw).unwrap() else {
+        panic!()
+    };
+    let buckets: Vec<_> = windows(reading, None)
+        .map(|w| pool(w.get("bucket")))
+        .collect();
+    assert_eq!(buckets, [Some(*a), Some(*b), Some(*b)]);
 }

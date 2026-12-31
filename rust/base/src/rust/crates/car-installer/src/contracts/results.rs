@@ -213,6 +213,9 @@ fn progress_and_finish_describe_the_same_job_and_only_one_watcher_outcome() {
 
 #[test]
 fn warnings_name_the_file_or_give_both_remedies_after_removal() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let clock = Clock::at_moment(Duration::ZERO);
     for (line, file) in [
         (

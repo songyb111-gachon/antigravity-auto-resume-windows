@@ -19,6 +19,9 @@ pub(super) fn running(f: Flow, c: &Clock) -> Window {
 
 #[test]
 fn hiding_catches_up_even_a_throttled_bar() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     for motion in [Motion::All, Motion::Nothing] {
         let c = Clock::new(motion);
         let mut w = running(Flow::setup(Facts::default(), &[]), &c);
@@ -77,6 +80,9 @@ fn every_success_fills_by_four_hundred_milliseconds() {
 
 #[test]
 fn both_scripts_read_the_requested_counts() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     for script in [
         include_str!("../../../../../../scripts/bootstrap.ps1"),
         include_str!("../../../../../setup/rust/install.ps1"),
@@ -132,6 +138,9 @@ pub(super) fn transcript(mode: Mode) -> &'static [(&'static str, u8, &'static st
 }
 #[test]
 fn counts_share_only_the_gap_to_the_next_higher_position() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     for f in routes() {
         let table = progress::milestones(f.mode);
         assert!(table.windows(2).all(|p| p[0].1 <= p[1].1));
@@ -162,6 +171,9 @@ fn counts_share_only_the_gap_to_the_next_higher_position() {
 
 #[test]
 fn plain_lines_and_unpacking_alone_advance_the_sheet() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     for (f, keys) in routes().into_iter().zip([
         "unpack codex prepare files plugin setup check",
         "unpack codex prepare watcher dashboard files plugin setup check",
@@ -272,6 +284,9 @@ fn a_clock_cannot_complete_a_step_and_skipped_steps_vanish() {
 
 #[test]
 fn the_plugin_question_precedes_the_wait_and_a_timeout_ends_the_calls() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let script = include_str!("../../../../../setup/rust/install.ps1");
     let defs = script
         .lines()

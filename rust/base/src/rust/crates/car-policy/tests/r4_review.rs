@@ -7,7 +7,7 @@ use car_machine::lax::Lax;
 use car_policy::classify::failures::{
     CODES, CodexFailure, FailureCategory, classify, classify_typed,
 };
-use car_policy::settings::{Coerce, FIELDS, FieldDefault, Settings, os::Os};
+use car_policy::settings::{Coerce, FieldDefault, Settings, os::Os, products::THIS};
 
 struct Plain;
 impl Os for Plain {
@@ -124,24 +124,25 @@ fn every_field_a_file_can_hold_reads_typed_as_its_own_kind() {
         "123456789012345678901234567890",
     ]
     .map(read);
-    for field in FIELDS {
+    for field in THIS.fields() {
+        let name = THIS.name(field);
         for raw in &raws {
             let mut given = Map::new();
-            given.insert(Str::from(field.name), raw.clone());
+            given.insert(Str::from(name), raw.clone());
             let settings = Settings::read(&Plain, &Value::Object(given));
-            let held = settings.to_map().get(field.name).unwrap().clone();
+            let held = settings.to_map().get(name).unwrap().clone();
             let typed = match (field.coerce, field.default) {
-                (Coerce::Boolean, _) => !settings.get::<bool>(field.name).is_odd(),
-                (Coerce::Int(..), _) => !settings.get::<i64>(field.name).is_odd(),
-                (Coerce::Number(..), _) => !settings.get::<f64>(field.name).is_odd(),
-                (_, FieldDefault::Str(_)) => !settings.get::<Str>(field.name).is_odd(),
+                (Coerce::Boolean, _) => !settings.get::<bool>(name).is_odd(),
+                (Coerce::Int(..), _) => !settings.get::<i64>(name).is_odd(),
+                (Coerce::Number(..), _) => !settings.get::<f64>(name).is_odd(),
+                (_, FieldDefault::Str(_)) => !settings.get::<Str>(name).is_odd(),
                 (_, FieldDefault::EmptyList) => matches!(held, Value::Array(_)),
-                (_, _) => match settings.get::<Str>(field.name) {
+                (_, _) => match settings.get::<Str>(name) {
                     Lax::Typed(_) | Lax::Odd(Value::Null) => true,
                     Lax::Odd(other) => matches!(other, Value::Object(_)),
                 },
             };
-            assert!(typed, "{} from {raw:?} is held as {held:?}", field.name);
+            assert!(typed, "{} from {raw:?} is held as {held:?}", name);
         }
     }
 }

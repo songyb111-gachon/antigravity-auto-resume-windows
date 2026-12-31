@@ -212,7 +212,7 @@ impl Engine {
             relaxed: relaxed.map(str::to_owned),
             resend: None,
             forced,
-            caps: self.caps(relaxed),
+            caps: self.submission_caps(forced, relaxed),
         };
         let (claimed, refusing, reason) =
             self.store.reserve_ledgered(&key, at, &claim, &self.plug)?;

@@ -71,7 +71,7 @@ const FACTS: [&str; 8] = [
     "compat.data",
 ];
 pub(super) struct Card {
-    facts: [Row; 8],
+    facts: Vec<Row>,
     wait: Group,
     notices: [(NodeId, NodeId); 3],
     lists: NodeId,
@@ -91,7 +91,7 @@ impl Card {
         rows::group(v, parent, Style::default().least(0., 14.));
         let card = rows::card(v, parent, "compat.title");
         let wait = Group::default();
-        let facts = FACTS.map(|k| Row::add(v, card, k, &wait, 120.));
+        let mut facts = FACTS.map(|k| Row::add(v, card, k, &wait, 120.)).to_vec();
         if car_brand::names::lacks("engine") {
             for i in [1, 4, 5] {
                 v.tree.show(facts[i].row, false);
@@ -105,6 +105,11 @@ impl Card {
                 f.label = Label::new("-", Role::Body, Token::Secondary);
                 Some(Change::Look)
             })
+        }
+        if !car_brand::names::IS_CODEX {
+            let extra = Row::add(v, card, "compat.additional", &wait, 120.);
+            v.tree.show(extra.row, false);
+            facts.push(extra);
         }
         let notices = std::array::from_fn(|_| {
             let holder = rows::group(v, card, below(rows::column(0.)));
@@ -181,6 +186,22 @@ impl Card {
         v.tree.change::<Label>(self.note, |l| l.set_text(note))
     }
     pub fn write(&self, v: &mut View<'_>, r: &Report, enter: bool) {
+        if !car_brand::names::IS_CODEX {
+            let mut visible = Vec::new();
+            for (i, &row) in self.facts.iter().enumerate() {
+                let shown = i < r.facts.len()
+                    && (!r.labels.is_empty()
+                        || !car_brand::names::lacks("engine")
+                        || !matches!(i, 1 | 4 | 5));
+                v.tree.show(row.row, shown);
+                if shown {
+                    let label = r.labels.get(i).cloned().unwrap_or_else(|| v.word(FACTS[i]));
+                    v.tree.change::<Label>(row.name, |l| l.set_text(&label));
+                    visible.push(row);
+                }
+            }
+            Row::align(v, &visible);
+        }
         for (&row, line) in self.facts.iter().zip(&r.facts) {
             row.write(v, line)
         }

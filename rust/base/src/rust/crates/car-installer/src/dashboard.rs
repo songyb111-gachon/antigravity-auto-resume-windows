@@ -108,6 +108,6 @@ fn the_new_dashboard_opens_on_the_page_the_old_one_stood_on() {
     let start = start(home, None).unwrap();
     assert_eq!(
         start.argv()[0],
-        r"D:\Example Folder\CodexAutoResumeSettings.exe"
+        home.join(car_brand::names::SETTINGS).to_str().unwrap()
     );
 }

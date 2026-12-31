@@ -80,7 +80,7 @@ impl Join {
                     }
                     match taken {
                         None => {
-                            rows.push(failed(thread, &stop));
+                            rows.push(failed(thread, &stop)?);
                             self.memory.borrow_mut().seen(thread, stop);
                         }
                         Some(reason) => passed.push(row(vec![
@@ -250,6 +250,7 @@ impl Join {
 fn passed_row(thread: &str, why: &PassedOver) -> Map {
     let reason = REASONS
         .into_iter()
+        .chain(car_machine::domain::skips::extra())
         .find(|reason| *reason == why.reason.as_str())
         .unwrap_or(UNKNOWN_CONVERSATION);
     let event = match &why.event {
@@ -272,4 +273,35 @@ fn passed_row(thread: &str, why: &PassedOver) -> Map {
         ("category", category),
         ("completed_at", at),
     ])
+}
+
+#[cfg(test)]
+#[test]
+fn product_boundary_named_skips_only() {
+    use car_machine::app::error::Reason;
+    let names = include!("../../car-brand/src/product.in");
+    let words = names
+        .entries()
+        .find(|(k, _)| *k == "extra_skips")
+        .map_or("", |(_, v)| v);
+    for word in words
+        .split_ascii_whitespace()
+        .chain(["newer_turn", "not_named"])
+    {
+        let row = passed_row(
+            "thread",
+            &PassedOver {
+                reason: Reason::new(word),
+                event: Answer::Unknown(Reason::EMPTY),
+                at: Answer::Unknown(Reason::EMPTY),
+                category: Answer::Unknown(Reason::EMPTY),
+            },
+        );
+        let expected = if word == "not_named" {
+            UNKNOWN_CONVERSATION
+        } else {
+            word
+        };
+        assert_eq!(row.get("reason"), Some(&Value::from(expected)));
+    }
 }

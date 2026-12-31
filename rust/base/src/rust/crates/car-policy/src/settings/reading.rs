@@ -124,7 +124,14 @@ fn read_checked(
     if let Some(stored) = history
         && let Value::Object(raw) = &raw
     {
-        stored.extend(historical(raw).map(|(field, value)| (Str::lit(field.name), value.clone())));
+        // Preserve even obsolete switches that the current schema never writes.
+        for field in FIELDS {
+            if products::THIS.usage(field) != products::Use::Active
+                && let Some(value) = raw.get(field.name)
+            {
+                stored.insert(Str::lit(field.name), value.clone());
+            }
+        }
     }
     let values = coerce(os, &Value::Object(migrate(&raw)));
     Ok((values, stamp))
@@ -139,11 +146,11 @@ fn historical(raw: &Map) -> impl Iterator<Item = (&'static Field, &Value)> {
         .filter_map(|field| raw.get(field.name).map(|value| (field, value)))
 }
 
-/// Only products with historical fields need a separate map for the file.
+/// Only products with inactive fields need a separate map for the file.
 pub(super) fn for_file(os: &dyn Os, raw: &Value, live: &Map) -> Option<Map> {
     if !FIELDS
         .iter()
-        .any(|f| products::THIS.usage(f) == products::Use::Historical)
+        .any(|f| products::THIS.usage(f) != products::Use::Active)
     {
         return None;
     }
@@ -159,11 +166,18 @@ pub(super) fn for_file(os: &dyn Os, raw: &Value, live: &Map) -> Option<Map> {
 
 /// What the file already holds of the inactive fields, as it is written there: the caller holds the save lock. An
 /// incomplete read must never discard a previous choice.
-pub(super) fn history(os: &dyn Os, path: &Path) -> Result<Map, SettingsError> {
+pub(super) fn history(os: &dyn Os, path: &Path, backed_up: bool) -> Result<Map, SettingsError> {
     let mut prior = Map::new();
-    read_checked(os, path, true, false, Some(&mut prior), |p| {
+    match read_checked(os, path, !backed_up, false, Some(&mut prior), |p| {
         car_machine::pyfile::open(p)
-    })?;
+    }) {
+        Ok(_) => {}
+        // Only an explicit reset with a complete backup may replace damaged settings.
+        Err(SettingsError::Unreadable {
+            transient: false, ..
+        }) if backed_up => {}
+        Err(error) => return Err(error),
+    }
     Ok(prior)
 }
 

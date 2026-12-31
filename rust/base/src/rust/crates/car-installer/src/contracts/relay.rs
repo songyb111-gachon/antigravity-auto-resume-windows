@@ -7,6 +7,9 @@ use car_ui::{
 
 #[test]
 fn the_relay_opens_at_verification_and_only_success_closes_it() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     for &locale in car_words::l10n::OFFERED {
         sheets::measure(locale, 1., |layout, _| {
@@ -105,6 +108,9 @@ fn only_well_formed_counts_disappear_from_the_log() {
 
 #[test]
 fn a_completed_count_does_not_swallow_the_next_step_at_the_same_percent() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::at_moment(Duration::ZERO);
     sheets::measure("en", 1., |layout, _| {
         let mut w = work::running(Flow::setup(Facts::default(), &[]), &c);

@@ -22,6 +22,9 @@ impl Drop for Scratch {
 }
 
 fn main() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version") {
         println!("codex-cli 0.0.0-home");

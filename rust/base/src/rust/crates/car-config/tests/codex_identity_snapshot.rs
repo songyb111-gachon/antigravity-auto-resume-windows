@@ -29,6 +29,9 @@ mod platform;
 
 #[test]
 fn watcher_objects_and_lock_files() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let (home, name) = ("user", "state");
     assert_eq!(platform::INSTALL_LOCK, r"Local\CodexAutoResume.Install");
     assert_eq!(
@@ -59,6 +62,9 @@ fn watcher_objects_and_lock_files() {
 
 #[test]
 fn both_published_markers_and_the_client_id() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let product = car_config::PRODUCT;
     assert_eq!(product.id, ProductId::Codex);
     assert_eq!(product.name, "Codex Auto Resume");
@@ -97,6 +103,9 @@ impl Links for Plain {
 
 #[test]
 fn the_same_installation_and_only_its_files() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let root = std::env::current_dir()
         .unwrap()
         .join(format!("snapshot-{}", std::process::id()));

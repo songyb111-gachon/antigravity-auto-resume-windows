@@ -22,13 +22,12 @@ use crate::bridge::{GENERIC_ERROR, encode, statistics_days};
 use crate::error::{ControlError, FALLBACK_CODE, Failure};
 use crate::layer::Control;
 
-use super::tools::{
-    PANEL_DISPLAY_MODES, PANEL_PREFERRED_MODE, SETTINGS_UI, object, plugged_tools, settings_schema,
-    tools,
-};
+use super::tools::{SETTINGS_UI, object, plugged_tools, settings_schema, tools};
 
 pub mod method;
 use method::{Method, RpcError};
+mod apart;
+pub use apart::{Apart, StartApart};
 mod snapshot;
 mod tool;
 
@@ -241,6 +240,7 @@ fn running_word(
 pub struct Server<'a> {
     control: &'a Control,
     pub initialized: bool,
+    apart: Option<&'a StartApart<'a>>,
 }
 
 impl<'a> Server<'a> {
@@ -248,6 +248,7 @@ impl<'a> Server<'a> {
         Server {
             control,
             initialized: false,
+            apart: None,
         }
     }
 
@@ -479,29 +480,7 @@ impl<'a> Server<'a> {
         .map_err(|_| Raised::Other)?;
         Ok(object([(
             "contents",
-            Value::Array(vec![object([
-                ("uri", Value::from(SETTINGS_UI)),
-                ("mimeType", Value::from("text/html+skybridge")),
-                ("text", Value::from(page)),
-                (
-                    "_meta",
-                    object([(
-                        "openai/ui",
-                        object([
-                            (
-                                "availableDisplayModes",
-                                Value::Array(
-                                    PANEL_DISPLAY_MODES
-                                        .iter()
-                                        .map(|m| Value::from(*m))
-                                        .collect(),
-                                ),
-                            ),
-                            ("preferredDisplayMode", Value::from(PANEL_PREFERRED_MODE)),
-                        ]),
-                    )]),
-                ),
-            ])]),
+            Value::Array(vec![super::page::content(page)]),
         )]))
     }
 
@@ -538,6 +517,18 @@ impl<'a> Server<'a> {
             return Err(Raised::Other);
         };
         if arguments.keys().any(|key| !offered.contains_key(key)) {
+            if !words::plugin()
+                && name.and_then(car_machine::pyval::text)
+                    == Some(car_config::names::TOOL_UPDATE_SETTINGS)
+            {
+                let mut keys: Vec<_> = arguments
+                    .keys()
+                    .filter(|key| !offered.contains_key(*key))
+                    .map(|key| String::from_utf8_lossy(key.as_bytes()))
+                    .collect();
+                keys.sort_unstable();
+                return refuse(format!("{}{}", words::restricted(), keys.join(", ")));
+            }
             return refuse("unrecognized tool arguments");
         }
         if let Some(required) = schema.and_then(|schema| field(schema, "required")) {
@@ -617,7 +608,9 @@ impl<'a> Server<'a> {
 
     fn status_from(&self, facts: crate::status::Observed) -> Out<Value> {
         let mut status = self.control.render_status(facts)?;
-        if car_config::names::lacks("compatibility") {
+        // A product may publish its own short summary without offering a registry card.
+        let summary_only = matches!(car_config::product_text!(mcp_summary_only, ""), "yes");
+        if !summary_only && car_config::names::lacks("compatibility") {
             return Ok(status);
         }
         let empty = Map::new();
@@ -629,7 +622,7 @@ impl<'a> Server<'a> {
         let view = host.compat_view(&self.control.state_dir(), settings);
         let mut summary = super::seam::mcp_view(&*host.parts(), &view).ok();
         // NU13: the summary says what this computer's own recoveries on this exact Codex came to, beside the registry's.
-        if let Some(Value::Object(map)) = summary.as_mut() {
+        if !summary_only && let Some(Value::Object(map)) = summary.as_mut() {
             map.insert(
                 Str::from("local"),
                 self.control.worked_here(&view).to_value(),

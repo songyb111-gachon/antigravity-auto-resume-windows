@@ -120,7 +120,7 @@ fn case(name: &str, names: Option<Names>, setting_on: bool, context: Value) -> C
     std::fs::write(home.join("watcher-launcher.py"), b"# launcher\n").unwrap();
     std::fs::create_dir_all(home.join("app").join("bin")).unwrap();
     std::fs::write(
-        home.join("app").join("bin").join("CodexAutoResume.exe"),
+        home.join("app").join("bin").join(car_config::names::HOST),
         b"host",
     )
     .unwrap();
@@ -194,7 +194,7 @@ fn a_named_route_is_carried_out_outside_the_job() {
         command,
         car_platform::startup::host_command(&case.made.control.paths.home)
     );
-    assert!(command.contains("CodexAutoResume.exe"), "{command}");
+    assert!(command.contains(car_config::names::HOST), "{command}");
     assert!(
         command.ends_with(" \"run\"") || command.ends_with(" run"),
         "{command}"

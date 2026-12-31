@@ -531,13 +531,16 @@ fn cleanup_only_passes_the_direct_copy_through_the_environment() {
     assert_eq!(plan.flags() & 0x08000018, 0x08000000);
     assert_ne!(plan.flags() & car_platform::spawn::CREATE_NO_WINDOW, 0);
     assert_eq!(plan.argv().last().unwrap(), TIDY);
-    assert!(TIDY.contains("(Split-Path -Leaf $f) -like 'CodexAutoResume-Uninstall-*'"));
+    assert!(TIDY.contains(&format!("(Split-Path -Leaf $f) -like '{PREFIX}*'")));
     assert!(TIDY.contains("(Split-Path -Parent $f) -eq $t"));
     assert!(plan.argv().iter().all(|s| !s.contains("reader's copy")));
     let env = plan.env().unwrap();
-    assert!(env.contains(&("CODEX_AR_UNINSTALL_FOLDER".into(), copy.into_os_string())));
     assert!(env.contains(&(
-        "CODEX_AR_UNINSTALL_PID".into(),
+        car_brand::names::ENV_CODEX_AR_UNINSTALL_FOLDER.into(),
+        copy.into_os_string()
+    )));
+    assert!(env.contains(&(
+        car_brand::names::ENV_CODEX_AR_UNINSTALL_PID.into(),
         std::process::id().to_string().into()
     )));
 }

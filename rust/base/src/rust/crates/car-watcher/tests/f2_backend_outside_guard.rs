@@ -235,6 +235,9 @@ fn fail(scratch: &Path, why: String) -> ! {
 }
 
 fn main() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args
         .iter()

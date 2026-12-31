@@ -246,7 +246,14 @@ fn each_failure_costs_only_its_original_part() {
         if name == "disabled" {
             db.execute_batch("UPDATE interruptions SET last_error='app_server_unmatched: example'")
                 .unwrap();
-            check("unmatched needs disabled", &[]);
+            check(
+                "unmatched needs disabled",
+                if car_config::names::lacks("engine") {
+                    tray
+                } else {
+                    &[]
+                },
+            );
         }
         db.execute_batch(restore).unwrap();
         check("restored", both);

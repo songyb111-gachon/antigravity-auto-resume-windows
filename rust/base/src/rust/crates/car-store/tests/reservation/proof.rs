@@ -50,6 +50,10 @@ fn record(index: usize, category: &str) -> Map {
     map
 }
 
+fn indexed(home: &Path) -> Store {
+    Store::open_indexed(home, crate::Options::new(Arc::new(StdLinks))).unwrap()
+}
+
 struct StdLinks;
 
 impl Links for StdLinks {
@@ -79,7 +83,7 @@ fn measure(event: TraceEvent<'_>) {
 #[test]
 fn writer_time() {
     let folder = scratch("writer");
-    let mut store = Store::open(&folder, Arc::new(StdLinks)).unwrap();
+    let mut store = indexed(&folder);
     store.set_enabled(true, NOW).unwrap();
     let id = key(0);
     store
@@ -115,4 +119,7 @@ fn writer_time() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+// The SQL fixtures belong to the published native Codex build.
+#[cfg(not(car_product_file))]
+mod native;
 mod one_open_reservation;

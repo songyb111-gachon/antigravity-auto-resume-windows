@@ -16,6 +16,14 @@ use crate::error::{Res, refuse, thread_id};
 use crate::layer::Control;
 use crate::status::other_class;
 
+/// Keep the published preview order even when the settings table groups its switches differently.
+pub(crate) fn offered_reasons() -> impl Iterator<Item = &'static str> {
+    reasons::RECOVERABLE
+        .iter()
+        .copied()
+        .filter(|word| settings::products::THIS.recovery.contains(word))
+}
+
 fn blank(value: &Value) -> bool {
     match value {
         Value::Str(text) => match text.as_str() {
@@ -45,7 +53,7 @@ impl Control {
         let recoverable = match category {
             Value::Str(text) => text
                 .as_str()
-                .is_some_and(|word| reasons::RECOVERABLE.contains(&word)),
+                .is_some_and(|word| offered_reasons().any(|reason| reason == word)),
             _ => false,
         };
         if !recoverable {

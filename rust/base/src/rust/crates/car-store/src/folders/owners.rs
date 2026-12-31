@@ -90,7 +90,9 @@ pub(super) fn owner(db: &Connection, id: &str) -> Result<Option<String>> {
 impl Store {
     /// The empty home_key alone cannot authorize use of a default's draft.
     /// Older records have only their role and the engine's exact local turn check.
-    pub fn owns_record(&self, id: &str, folder: &str) -> Result<bool> {
+    /// `steps`: a turn id may name the same position again after a person edits a message. Only a record of the same
+    /// time is then about the same stop; the attempt before it is no second owner.
+    pub fn owns_record(&self, id: &str, folder: &str, steps: bool) -> Result<bool> {
         self.read(|db| {
             // Two older watchers may already have created both ids. Neither
             // can override a decision or a send on the other. An extra's
@@ -107,6 +109,11 @@ impl Store {
                 }
                 "SELECT NULL AS interruption_id, NULL AS folder WHERE 0"
             };
+            let stop = if steps {
+                "AND other.completed_at=i.completed_at"
+            } else {
+                ""
+            };
             Ok(first(
                 db,
                 &format!(
@@ -115,7 +122,7 @@ impl Store {
                 WHERE i.interruption_id=? AND COALESCE(f.folder,NULLIF(i.home_key,''),?2)=?2
                 AND NOT EXISTS (
                     SELECT 1 FROM interruptions other LEFT JOIN folders g USING(interruption_id)
-                    WHERE other.thread_id=i.thread_id AND other.turn_id=i.turn_id
+                    WHERE other.thread_id=i.thread_id AND other.turn_id=i.turn_id {stop}
                     AND other.interruption_id<>i.interruption_id
                     AND (COALESCE(g.folder,NULLIF(other.home_key,''),?2)=?2
                          OR (i.home_key='' AND f.folder IS NULL)))"

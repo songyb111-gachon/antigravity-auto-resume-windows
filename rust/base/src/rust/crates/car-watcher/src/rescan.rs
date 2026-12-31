@@ -264,16 +264,22 @@ fn sources_for(control: &Control, parts: &dyn AppParts) -> Result<Vec<Keyed>, Ra
         let Some(Value::Str(path)) = entry.get("path") else {
             continue;
         };
-        let Ok(key) = car_policy::settings::homes::key(&*os, path) else {
-            continue;
-        };
-        if found.iter().any(|(keys, _)| keys.contains(&key)) {
+        let mut keys = path
+            .as_str()
+            .and_then(|home| parts.record_keys(home, false))
+            .unwrap_or_else(|| {
+                car_policy::settings::homes::key(&*os, path)
+                    .into_iter()
+                    .collect()
+            });
+        keys.retain(|key| !found.iter().any(|(prior, _)| prior.contains(key)));
+        if keys.is_empty() {
             continue;
         }
         let Ok(reader) = parts.home_reader(host, &chains, &crate::fail::lossy(path)) else {
             continue;
         };
-        found.push((vec![key], reader));
+        found.push((keys, reader));
     }
     Ok(found)
 }

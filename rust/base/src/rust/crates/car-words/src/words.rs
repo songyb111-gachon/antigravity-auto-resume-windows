@@ -214,6 +214,47 @@ pub fn left(window: &Value) -> Py<i64> {
     })
 }
 
+/// Keep the order within each pool, and never label a window with a
+/// neighbour's name when the meter interleaves its buckets.
+pub fn grouped(windows: &[Value]) -> impl Iterator<Item = &Value> {
+    let pools = car_machine::domain::profiles::THIS.pools;
+    let plain = windows
+        .iter()
+        .take(if pools.is_empty() { windows.len() } else { 0 });
+    plain.chain(
+        pools
+            .iter()
+            .flat_map(move |pool| windows.iter().filter(move |w| bucket(w) == Some(*pool))),
+    )
+}
+
+fn bucket(window: &Value) -> Option<&'static str> {
+    car_machine::domain::usage::pool(pyval::get(window, "bucket").ok())
+}
+
+/// Start each pool with its catalog label, falling back to its registered name.
+pub fn heading(
+    window: &Value,
+    previous: &mut Option<&'static str>,
+    say: Say,
+    name: String,
+) -> String {
+    let Some(pool) = bucket(window) else {
+        return name;
+    };
+    if previous.replace(pool) == Some(pool) {
+        return name;
+    }
+    let key = format!("usage.pool.{pool}");
+    let label = say(&key, &[]);
+    let label = if label.is_empty() || label == key {
+        pool
+    } else {
+        &label
+    };
+    format!("{label}: {name}")
+}
+
 /// `usage_windows(windows, say, now, keep)`: each window of a reading: its length, the share left of it, and when it
 /// resets where Codex said. `keep` is given each reset time before it goes into its sentence.
 pub fn usage_windows(
@@ -231,8 +272,10 @@ pub fn usage_windows(
         _ => return Err("TypeError"),
     };
     let today = Num::of(now).ok_or("TypeError")?.as_f64();
-    for window in listed {
+    let mut previous = None;
+    for window in grouped(listed) {
         let name = window_name(pyval::get(window, "window_minutes")?, say);
+        let name = heading(window, &mut previous, say, name);
         let reset = pyval::get(window, "reset_at")?;
         let percent = left(window)?.to_string();
         if pyval::truthy(reset) {
@@ -318,4 +361,39 @@ mod tests {
             "2026-11-26 09:05"
         );
     }
+}
+
+#[test]
+fn product_contract_pool_groups() {
+    let [a, b, ..] = car_machine::domain::profiles::THIS.pools else {
+        return;
+    };
+    let raw = r#"[{"bucket":"B","window_minutes":300,"used_percent":93,"reset_at":400},{"bucket":"A","window_minutes":300,"used_percent":47,"reset_at":220},{"bucket":"B","window_minutes":10080,"used_percent":13,"reset_at":170}]"#.replace("A", a).replace("B", b);
+    let windows = car_machine::json::from_str(&raw).unwrap();
+    let say = |key: &str, fields: &[(&str, String)]| {
+        if key.starts_with("usage.pool.") {
+            return format!("Label {key}");
+        }
+        fields
+            .iter()
+            .map(|(_, v)| v.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let line = usage_windows(
+        &windows,
+        &say,
+        &0.into(),
+        &|_| (2020, 1, 1, 0, 0),
+        &str::to_owned,
+    )
+    .unwrap();
+    for pool in [a, b] {
+        assert_eq!(
+            line.matches(&format!("usage.pool.{pool}")).count(),
+            1,
+            "{line}"
+        );
+    }
+    assert!(line.find(a) < line.find(b));
 }

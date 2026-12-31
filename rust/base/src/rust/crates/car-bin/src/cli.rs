@@ -264,6 +264,9 @@ impl App {
                     _ => None,
                 });
         let codex_home = match codex_home {
+            Some(path) if car_config::names::lacks("engine") && !Path::new(path).is_absolute() => {
+                return Err(CliError("the app home must be an absolute path".into()));
+            }
             Some(given) => os
                 .resolve(&given.encode_utf16().collect::<Vec<u16>>())
                 .map(|wide| String::from_utf16_lossy(&wide))
@@ -1290,14 +1293,7 @@ fn cmd_doctor(machine: &Machine, global: &Global, io: &mut Io) -> Done {
         }
     }
     progress(machine, io, "check", 6, DOCTOR_CHECKS);
-    match outside.history(&app, app.host().now() - 60.0) {
-        History::Readable => io.say("local history    : readable"),
-        History::NotYet => io.say(&format!("local history    : {HISTORY_NOT_YET}")),
-        History::Failed(class) => {
-            let line = format!("local history    : FAIL ({class})");
-            fail(&mut failed, io, line);
-        }
-    }
+    probes::history(&app, io, &mut failed);
     progress(machine, io, "check", 7, DOCTOR_CHECKS);
     match app.host().protocol_value() {
         Ok(None) => io.say("notification action: not registered (the button would do nothing)"),

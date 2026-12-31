@@ -108,7 +108,9 @@ pub fn log_lines(
 /// `engine_version_of(text)`: `ENGINE.search(text + " ")`'s group - `engine (codex-cli \d[0-9A-Za-z.\-]*?)[\s;,)]`.
 pub fn engine_version_of(text: &str) -> Option<String> {
     let padded: Vec<char> = text.chars().chain(std::iter::once(' ')).collect();
-    let prefix: Vec<char> = "engine codex-cli ".chars().collect();
+    let prefix: Vec<char> = format!("engine {}", car_config::names::APP_CLI)
+        .chars()
+        .collect();
     let class = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
     let ends = |c: char| is_space(c) || c == ';' || c == ',' || c == ')';
     for start in 0..padded.len() {

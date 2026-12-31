@@ -16,7 +16,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use car_machine::json::Value;
-use car_watcher::parts::{AppParts, CommandLine};
+use car_watcher::parts::{AppParts, CommandLine, Lines, Report};
 
 use crate::cli::App;
 
@@ -136,6 +136,9 @@ pub trait Outside: Send + Sync {
     }
 
     // ------------------------------------------------------------------ the engine and the watcher (S3.3, P6)
+    fn product_lines(&self, _app: &App, _report: Report<'_>) -> Option<Lines> {
+        None
+    }
     /// `app.backend()`: the engine, or the ConfigError/AdapterError it raised (`str(exc)`). `app` names the override
     /// (`app.codex_exe_override`) and the Codex home.
     fn backend(&self, app: &App) -> Result<Backend, Raised>;
@@ -379,6 +382,12 @@ impl Outside for SystemOutside {
     }
     fn addremove_remove_kept(&self, home: &str) -> bool {
         car_platform::addremove::remove_kept(Path::new(home))
+    }
+
+    fn product_lines(&self, app: &App, report: Report<'_>) -> Option<Lines> {
+        self.parts()
+            .commands()?
+            .lines(&command_app(app, &app.state_dir()), report)
     }
 
     fn backend(&self, app: &App) -> Result<Backend, Raised> {

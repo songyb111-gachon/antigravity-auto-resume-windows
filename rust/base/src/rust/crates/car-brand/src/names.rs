@@ -37,7 +37,18 @@ include!(env!("CAR_PRODUCT_NAMES"));
 
 /// Codex's own product: its plugin is registered through the marketplace command, its MCP connection starts the watcher,
 /// and its texts stay as they were published. A sister may well have a plugin; it brings its own steps and words.
-pub const IS_CODEX: bool = matches!(ID.as_bytes(), b"codex");
+pub const IS_CODEX: bool = THIS.is_codex();
+
+impl Product {
+    const fn is_codex(&self) -> bool {
+        matches!(self.id.as_bytes(), b"codex")
+    }
+
+    /// Boundary products share one open reservation per conversation across the core and advanced ledgers.
+    pub const fn reservation_index(&self) -> bool {
+        !self.is_codex()
+    }
+}
 
 /// What a product may be without: the card of measured compatibility, the version of the app's engine, more than one home
 /// of the app, and the count of its cloud tasks.

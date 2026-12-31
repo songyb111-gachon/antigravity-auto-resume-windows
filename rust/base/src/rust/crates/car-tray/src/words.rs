@@ -140,11 +140,14 @@ pub fn parts(snapshot: &Value, catalog: &Value, now: f64, edition: &str) -> Part
         }
     }
     if let Value::Array(windows) = get(get(get(snapshot, "advanced"), "meter"), "windows") {
-        p.meter = windows.iter().filter_map(|v| row(v, catalog)).collect()
+        let mut previous = None;
+        p.meter = car_words::words::grouped(windows)
+            .filter_map(|v| row(v, catalog, &mut previous))
+            .collect()
     }
     p
 }
-fn row(window: &Value, catalog: &Value) -> Option<Row> {
+fn row(window: &Value, catalog: &Value, previous: &mut Option<&'static str>) -> Option<Row> {
     let used = number(get(window, "used_percent"))?;
     let say = |key: &str, fields: &[(&str, String)]| {
         let mut word = text(catalog, key).to_owned();
@@ -161,6 +164,7 @@ fn row(window: &Value, catalog: &Value) -> Option<Row> {
         .unwrap_or_default() as i64;
     let label = window_name(&minutes.into(), &say);
     let percent = left(window).ok()?;
+    let label = car_words::words::heading(window, previous, &say, label);
     let phrase = |name: &str| {
         say(
             "usage.window",
@@ -322,4 +326,28 @@ fn tooltip_uses_the_recovery_label_for_a_mixed_count() {
             format!("{} 2", text(&catalog, "popup.count_recovering"))
         );
     }
+}
+
+#[test]
+fn product_contract_pool_groups() {
+    let [a, b, ..] = car_machine::domain::profiles::THIS.pools else {
+        return;
+    };
+    let raw = r#"[{"bucket":"B","window_minutes":300,"used_percent":93,"reset_at":400},{"bucket":"A","window_minutes":300,"used_percent":47,"reset_at":220},{"bucket":"B","window_minutes":10080,"used_percent":13,"reset_at":170}]"#.replace("A", a).replace("B", b);
+    let windows = car_machine::json::from_str(&raw).unwrap();
+    let mut snapshot =
+        car_machine::json::from_str(r#"{"advanced":{"meter":{"windows":[]}}}"#).unwrap();
+    if let Value::Object(root) = &mut snapshot {
+        let Some(Value::Object(advanced)) = root.get_mut("advanced") else {
+            panic!()
+        };
+        let Some(Value::Object(meter)) = advanced.get_mut("meter") else {
+            panic!()
+        };
+        meter.insert("windows".into(), windows);
+    }
+    let p = parts(&snapshot, &Value::Null, 10., "standard");
+    assert_eq!(p.meter.len(), 3);
+    assert!(p.meter[0].label.contains(a), "{}", p.joined());
+    assert!(p.meter[1].label.contains(b));
 }

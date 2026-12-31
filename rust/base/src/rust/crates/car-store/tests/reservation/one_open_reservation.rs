@@ -80,7 +80,7 @@ impl Plug for Edition {
 }
 
 fn fixture(home: &Path) -> Store {
-    let store = Store::open(home, Arc::new(StdLinks)).unwrap();
+    let store = indexed(home);
     store.set_enabled(true, NOW).unwrap();
     std::fs::create_dir(home.join("advanced")).unwrap();
     let db = Connection::open(path(home)).unwrap();
@@ -204,7 +204,7 @@ fn pair(a: usize, b: usize, race: bool) {
     prepare(&s, 0, a, THREAD);
     prepare(&s, 1, b, THREAD);
     prepare(&s, 2, b, NEXT);
-    let mut t = Store::open(&home, Arc::new(StdLinks)).unwrap();
+    let mut t = indexed(&home);
     let (first, second) = if race {
         let go = std::sync::Barrier::new(2);
         std::thread::scope(|scope| {
@@ -281,7 +281,7 @@ fn disagreement_is_local_and_restart_rebuilds_both_ledgers() {
             .contains("disagrees")
     );
     drop(s);
-    let s = Store::open(&home, Arc::new(StdLinks)).unwrap();
+    let s = indexed(&home);
     assert!(!claim(&s, 2, 1, THREAD));
     assert!(!claim(&s, 3, 0, NEXT));
     assert!(!s.reserve(&key(3), NOW, &Claim::default()).unwrap());
@@ -311,7 +311,7 @@ fn queue_evidence_and_old_writers() {
             rusqlite::params![state,queue,key(0)]).unwrap();
         raw.execute("DELETE FROM sqlite5_one_open_reservation", [])
             .unwrap();
-        let s = Store::open(&home, Arc::new(StdLinks)).unwrap();
+        let s = indexed(&home);
         assert_eq!(
             s.others_in_flight(THREAD, &key(1)).unwrap(),
             i64::from(held)
@@ -335,7 +335,7 @@ fn an_unknown_advanced_state_only_blocks_its_thread() {
     )
     .unwrap();
     drop(s);
-    let s = Store::open(&home, Arc::new(StdLinks)).unwrap();
+    let s = indexed(&home);
     db.execute("UPDATE records SET state='new_unknown_state'", [])
         .unwrap();
     assert!(
@@ -465,7 +465,7 @@ fn existing_double_owner_does_not_hide_the_next_thread() {
         )
         .unwrap();
     drop(s);
-    let s = Store::open(&home, Arc::new(StdLinks)).unwrap();
+    let s = indexed(&home);
     assert!(
         s.reserve(&key(0), NOW, &Claim::default())
             .unwrap_err()

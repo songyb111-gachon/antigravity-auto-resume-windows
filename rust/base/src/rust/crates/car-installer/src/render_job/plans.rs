@@ -40,6 +40,9 @@ fn layout<'a>(setter: &'a Typesetter, theme: &'a Theme) -> Layout<'a> {
 
 #[test]
 fn both_plans_walk_the_pages_and_hold_every_step() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let d = Drawing::new().unwrap();
     let theme = Theme::new(Appearance::Light, Design::Soft, None);
     for raw in PLANS {
@@ -219,7 +222,11 @@ with patch.object(Path, 'open', checked):
 "#;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
     // Cargo puts the folder of its programs first in PATH, and one of them is the installation's own `python.exe`.
-    let ours = root.join("src/rust/target").canonicalize().unwrap();
+    let ours = std::env::var_os("CARGO_TARGET_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| root.join("src/rust/target"))
+        .canonicalize()
+        .unwrap();
     let path = std::env::var_os("PATH").unwrap();
     let python = std::env::split_paths(&path)
         .filter(|folder| !folder.canonicalize().is_ok_and(|at| at.starts_with(&ours)))

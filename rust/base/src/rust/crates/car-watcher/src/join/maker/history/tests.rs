@@ -13,6 +13,9 @@ impl Drop for Home {
 
 #[test]
 fn growing_rollout_with_a_readable_but_idle_history_is_a_contradiction() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let home = Home(std::env::temp_dir().join(format!("car-still-history-{}", std::process::id())));
     let sessions = home.0.join("sessions");
     fs::create_dir(&home.0).unwrap();

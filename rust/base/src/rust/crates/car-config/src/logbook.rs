@@ -247,7 +247,10 @@ fn kind_word(word: &str) -> bool {
 /// `skipped(thread_id, turn_id, reason, kind)`: the one line for a failed turn not taken up.
 pub fn skipped(thread_id: &Value, turn_id: &Value, reason: &Value, kind: &Value) -> Py<String> {
     hashable(reason)?;
-    let known = |word: &str| SKIP_WORDS.iter().any(|(code, _)| *code == word);
+    let known = |word: &str| {
+        SKIP_WORDS.iter().any(|(code, _)| *code == word)
+            || car_machine::domain::skips::extra().any(|code| code == word)
+    };
     let reason = match text(reason) {
         Some(word) if known(word) => word.to_owned(),
         _ if matches!(reason, Value::Null) => "unknown_conversation".to_owned(),

@@ -105,6 +105,9 @@ mod tests {
     /// records and a stand-in status: no package of this PC is asked.
     #[test]
     fn a_store_package_is_the_installers_only_where_windows_calls_it_fine() {
+        if !car_config::names::IS_CODEX {
+            return;
+        }
         let app = "OpenAI.Codex_26.1200.1.0_x64__2p2nqsd0c76g0";
         let fine = |name: &str| name == app;
         let chosen =

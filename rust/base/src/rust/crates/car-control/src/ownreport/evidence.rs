@@ -109,7 +109,9 @@ pub fn states() -> Vec<&'static str> {
     RecordState::ALL.iter().map(|each| each.as_str()).collect()
 }
 pub fn reasons() -> Vec<&'static str> {
-    ReasonCode::ALL.iter().map(|each| each.as_str()).collect()
+    let mut codes: Vec<_> = ReasonCode::ALL.iter().map(|each| each.as_str()).collect();
+    codes.extend(car_machine::vocab_beta::extra_reasons());
+    codes
 }
 pub fn turn_statuses() -> Vec<&'static str> {
     TurnStatus::ALL.iter().map(|each| each.as_str()).collect()
@@ -205,7 +207,7 @@ pub fn full(version: &str) -> String {
     if version.starts_with(car_config::names::APP_CLI) {
         version.to_owned()
     } else {
-        format!("codex-cli {version}")
+        format!("{}{version}", car_config::names::APP_CLI)
     }
 }
 
@@ -297,7 +299,8 @@ pub fn canonical_version(value: &Value) -> Option<String> {
     }
     let [major, minor, patch, alpha, sub] = parts;
     let mut written = format!(
-        "codex-cli {}.{}.{}",
+        "{}{}.{}.{}",
+        car_config::names::APP_CLI,
         major.unwrap_or(0),
         minor.unwrap_or(0),
         patch.unwrap_or(0)
@@ -384,13 +387,9 @@ fn exercised(name: &str, row: &Row) -> Option<bool> {
     match name {
         "usage_limit_detection" => usage.then_some(true),
         "usage_reset_hint" => usage.then(|| {
-            let kind = col(row, "limit_type");
-            let text = if pyval::truthy(kind) {
-                py_str(kind)
-            } else {
-                String::new()
-            };
-            pyval::truthy(col(row, "reset_at")) && text.starts_with("codex:")
+            pyval::truthy(col(row, "reset_at"))
+                && (matches!(car_config::product_text!(report_written_reset, ""), "yes")
+                    || py_str(col(row, "limit_type")).starts_with("codex:"))
         }),
         "engine_present" => evaluated
             .then(|| gate_passed(row, "engine_compatible"))
@@ -715,7 +714,7 @@ pub fn body(
         );
     }
     Ok(object(vec![
-        ("codex_version", Value::from(version)),
+        (super::VERSION, Value::from(version)),
         ("verdict", Value::from(verdict)),
         ("local_checks", local),
         ("records", Value::Array(records)),

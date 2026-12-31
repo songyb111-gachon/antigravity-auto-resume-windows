@@ -13,7 +13,7 @@ const LATER: f64 = RESET + 12.0 * HOUR;
 /// A stop that was noticed, a moment before its reset.
 fn waiting() -> (Rc<World>, String, Rig) {
     let world = World::new(&ONE);
-    let thread = world.stopped(1, "plan");
+    let thread = world.stopped(1, PLAN);
     let mut rig = Rig::new(&world);
     rig.tick();
     assert_eq!(rig.state(0), "waiting_reset");
@@ -129,8 +129,8 @@ fn what_happens_between_the_look_and_the_act_stops_the_act() {
         ),
         (
             "the pool is used up again",
-            |world| world.pools.borrow_mut().get_mut("plan").unwrap().reset = RESET + HOUR,
-            |world| world.pools.borrow_mut().get_mut("plan").unwrap().reset = RESET,
+            |world| world.pools.borrow_mut().get_mut(PLAN).unwrap().reset = RESET + HOUR,
+            |world| world.pools.borrow_mut().get_mut(PLAN).unwrap().reset = RESET,
         ),
         (
             "the evidence is gone",
@@ -426,12 +426,12 @@ fn a_continuation_that_stops_again_is_known_as_ours_and_is_one_new_wait() {
     for apart in [false, true] {
         let world = World::new(&ONE);
         world.apart.set(apart);
-        let thread = world.stopped(1, "plan");
+        let thread = world.stopped(1, PLAN);
         let mut rig = Rig::new(&world);
         rig.run(RESET + 300.0, 15.0);
         assert_eq!(world.sent(), 1);
         let again = RESET + 5.0 * HOUR;
-        world.pools.borrow_mut().get_mut("plan").unwrap().reset = again;
+        world.pools.borrow_mut().get_mut(PLAN).unwrap().reset = again;
         world.end(
             &thread,
             TurnOutcome::Failed,
@@ -519,7 +519,7 @@ fn an_existing_persons_wait_continues_after_restart() {
 
 fn two_failures(second: f64) {
     let world = World::new(&ONE);
-    let thread = world.stopped(1, "plan");
+    let thread = world.stopped(1, PLAN);
     let mut rig = Rig::new(&world);
     rig.tick();
     world.clock.set(second);
@@ -574,7 +574,7 @@ fn the_meter_cannot_hide_eight_seconds_behind_a_rollback() {
 fn a_hex_receipt_survives_restart_for_pause_and_cancel() {
     for cancel in [false, true] {
         let world = World::new(&HEX);
-        let thread = world.stopped(1, "plan");
+        let thread = world.stopped(1, PLAN);
         world.takes_at_once.set(false);
         let mut rig = Rig::new(&world);
         rig.tick();
@@ -602,7 +602,7 @@ fn a_hex_receipt_survives_restart_for_pause_and_cancel() {
 #[test]
 fn a_hex_receipt_also_allows_ordinary_delivery() {
     let world = World::new(&HEX);
-    let thread = world.stopped(1, "plan");
+    let thread = world.stopped(1, PLAN);
     let mut rig = Rig::new(&world);
     rig.tick();
     world.clock.set(RESET);

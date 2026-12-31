@@ -278,11 +278,15 @@ impl Engine {
         marker_free: bool,
         resend: bool,
     ) -> Py<Option<String>> {
-        let words = if marker_free {
+        let mut words = if marker_free {
             message
         } else {
             format!("{message}\n\n{}", s(claim, "marker"))
         };
+        // The saved digest must cover exactly the bytes the argument carries.
+        if words.starts_with('-') && self.backend.as_argument() {
+            words.insert(0, ' ');
+        }
         if self.source.queue_fingerprints() {
             let key = s(claim, "interruption_id");
             let bind = || -> Py<()> {

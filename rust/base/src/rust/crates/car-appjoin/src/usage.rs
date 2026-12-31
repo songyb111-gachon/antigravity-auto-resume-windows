@@ -96,8 +96,9 @@ pub fn decide(quota: &QuotaSpec, stopped: &Stopped, usage: &Usage, now: Time) ->
             Answer::every([live, usage.paid.map(|paid| paid == PaidUse::Excluded)])
         }
         PaidRule::WrittenReset => match live {
-            Answer::Known(_) => live,
-            Answer::Unknown(_) => written(stopped, usage, now),
+            // A written reset says something about a limit only. Elsewhere the reading's own reason stands.
+            Answer::Unknown(_) if stopped.limit => written(stopped, usage, now),
+            _ => live,
         },
     };
     let reset_at = match &usage.live {
@@ -143,9 +144,6 @@ fn read(quota: &QuotaSpec, stopped: &Stopped, live: &Live, now: Time) -> Answer<
 /// could hold a newer one.
 fn written(stopped: &Stopped, usage: &Usage, now: Time) -> Answer<bool> {
     let ambiguous = Answer::Unknown(Reason::new("reset_not_unique"));
-    if !stopped.limit {
-        return Answer::Unknown(Reason::NOT_LOOKED_AT);
-    }
     if let Coverage::Partial(why) = usage.last_stop.coverage {
         return Answer::Unknown(why);
     }

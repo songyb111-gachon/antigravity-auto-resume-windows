@@ -35,7 +35,7 @@ fn usage(read_at: Option<f64>, windows: Vec<Window>, stops: &[Option<Reset>]) ->
     Usage {
         quota: QuotaKey {
             owner: Answer::of(None, "not_said"),
-            pool: PoolId::lit("one"),
+            pool: PoolId::lit(FIRST_POOL),
         },
         live: Answer::of(live, "not_read"),
         last_stop: Found::whole(stops.iter().map(stop).collect()),
@@ -107,6 +107,21 @@ fn a_reading_opens_only_when_it_is_whole_and_from_after_the_stop() {
 }
 
 #[test]
+fn a_stop_that_is_no_limit_says_why_nothing_was_read() {
+    let passing = Stopped {
+        limit: false,
+        ..stopped(None)
+    };
+    let quota = QuotaSpec {
+        paid: PaidRule::WrittenReset,
+        ..TWO.quotas[0].clone()
+    };
+    let none = usage(None, Vec::new(), &[]);
+    let said = decide(&quota, &passing, &none, at(RESET)).available;
+    assert_eq!(said.why_unknown().map(|why| why.as_str()), Some("not_read"));
+}
+
+#[test]
 fn a_written_reset_opens_only_a_limit_whose_every_reset_is_known_and_past() {
     let (past, ahead) = (
         Some(Reset::At(at(RESET))),
@@ -173,7 +188,7 @@ static OTHER_WORD: Spec = Spec {
             minimum: Duration::ZERO,
         },
     ],
-    ..car_machine::app::kit::fake::SPEC
+    ..crate::world::SPEC
 };
 
 fn joined(spec: &'static Spec, product: ProductId, route: &'static str) -> Option<NotJoined> {
@@ -199,7 +214,15 @@ fn a_product_that_does_not_fit_is_not_joined() {
     assert_eq!(joined(&TWO, P, "queue"), None);
     assert_eq!(joined(&ONE, P, "steer"), Some(NotJoined::Route));
     assert_eq!(
-        joined(&ONE, ProductId::Grok, "queue"),
+        joined(
+            &ONE,
+            if P == ProductId::Grok {
+                ProductId::Codex
+            } else {
+                ProductId::Grok
+            },
+            "queue"
+        ),
         Some(NotJoined::Scope)
     );
     assert_eq!(joined(&OTHER_WORD, P, "queue"), Some(NotJoined::LimitWord));

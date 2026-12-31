@@ -27,7 +27,7 @@ fn setup_first_page_after_a_cut_and_on_a_healthy_installation() {
         fs::create_dir_all(&app).unwrap();
         if let Some(text) = record {
             for dir in [&home, &app] {
-                fs::write(dir.join(".codex-auto-resume-installing"), text).unwrap();
+                fs::write(dir.join(car_brand::names::INSTALLING), text).unwrap();
             }
         }
         let mut facts = look::facts(&home, Edition::Advanced, "9.9.9".into());

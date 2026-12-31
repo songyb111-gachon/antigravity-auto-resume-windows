@@ -269,7 +269,8 @@ mod tests {
 
     #[test]
     fn counts() {
-        assert_eq!(record_columns().len(), 23 + 25 + 6 + 1);
+        let extra = if crate::SCHEMA_VERSION == 6 { 2 } else { 0 };
+        assert_eq!(record_columns().len(), 23 + 25 + 6 + 1 + extra);
         assert_eq!(watcher_columns().len(), 17);
     }
 }

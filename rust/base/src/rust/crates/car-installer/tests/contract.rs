@@ -51,7 +51,7 @@ fn observed_records_are_bounded_and_do_not_override_a_complete_installation() {
     assert_eq!(home_from("picked", "profile").to_str(), Some("picked"));
     assert_eq!(
         home_from(" ", "profile"),
-        std::path::Path::new("profile").join(".codex-auto-resume")
+        std::path::Path::new("profile").join(car_brand::names::INSTALL_ROOT)
     );
     let preferred = ["ja-JP".to_owned(), "en".to_owned()];
     assert_eq!(Words::resolve(Some("system"), &preferred).0, "ja");
@@ -74,7 +74,11 @@ fn startup_and_end_lines_are_distinct_from_script_output() {
     ] {
         assert!(Flow::progress_window(Facts::default(), &args).is_none());
     }
-    let folder = r"C:\Temp\codex-auto-resume-0123456789abcdef0123456789abcdef\unpacked";
+    let folder = concat!(
+        r"C:\Temp\",
+        car_brand::product_text!(slug),
+        r"-0123456789abcdef0123456789abcdef\unpacked"
+    );
     let line = format!(r"setup: start {folder}\Example\Setup.exe -Handover another");
     assert_eq!(handed_folder(&line), Some(folder));
     for wrong in [

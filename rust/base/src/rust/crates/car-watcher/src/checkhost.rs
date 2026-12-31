@@ -140,6 +140,9 @@ impl Host for WatcherHost {
     }
     fn rescan_judge(&self, home: &Path) -> Result<Box<dyn Judge>, Raised> {
         let control = self.control(home)?;
+        if let Some(judge) = self.parts.rescan_judge(&control, self.inner.now()) {
+            return judge;
+        }
         let judged = crate::rescan::judge_for(
             &control,
             self.inner.now(),

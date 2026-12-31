@@ -161,6 +161,9 @@ fn notes_are_the_only_question_during_an_update() {
 
 #[test]
 fn the_clock_follows_work_and_success_waits_for_the_fill() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     let c = Clock::new(Motion::All);
     let mut w = ready(Flow::setup(Facts::default(), &[]), &c);
     let mut last = 0.;
@@ -234,6 +237,9 @@ fn maintenance_back_and_disabled_consent_cannot_start_removal_or_switch() {
 
 #[test]
 fn the_relay_takes_up_the_bootstraps_last_milestone_and_keeps_every_step() {
+    if !car_brand::names::IS_CODEX {
+        return;
+    }
     use car_ui::controls::step::Stage::{Done, Now, Todo};
     let script = include_str!("../../../../../scripts/bootstrap.ps1");
     let (before, _) = script

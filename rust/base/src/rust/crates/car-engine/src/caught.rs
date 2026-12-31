@@ -107,8 +107,8 @@ impl Store for Caught<dyn Store> {
             .unwrap_or_else(|_| Err(Fault::from_class("Exception")))
     }
 
-    fn owns_record(&self, id: &str, folder: &str) -> Result<bool, Fault> {
-        catch(|| self.0.owns_record(id, folder))
+    fn owns_record(&self, id: &str, folder: &str, steps: bool) -> Result<bool, Fault> {
+        catch(|| self.0.owns_record(id, folder, steps))
             .unwrap_or_else(|_| Err(Fault::from_class("Exception")))
     }
 
@@ -236,6 +236,10 @@ impl Source for Caught<dyn Source> {
         catch(|| self.0.delivery_may_be_in_transit()).unwrap_or(true)
     }
 
+    fn reusable_steps(&self) -> bool {
+        catch(|| self.0.reusable_steps()).unwrap_or(false)
+    }
+
     fn launch_clear(
         &self,
         id: &str,
@@ -347,6 +351,9 @@ impl Backend for Caught<dyn Backend> {
         fn delete_queue(thread_id: &str, queue_id: &str) -> Value;
     }
 
+    fn as_argument(&self) -> bool {
+        catch(|| self.0.as_argument()).unwrap_or(false)
+    }
     fn pending_poll(&self, limits: &Value) -> Option<f64> {
         catch(|| self.0.pending_poll(limits)).ok().flatten()
     }

@@ -15,6 +15,9 @@ use crate::errors::{Error, Result};
 use crate::migrations::{add_pools, add_schema_3, add_schema_4, add_schema_5};
 use crate::value::{execute, integer, text, tuples};
 
+/// Whether core and advanced claims share the derived owner index in this build.
+pub const RESERVATION_INDEX: bool = include!("../../car-brand/src/product.in").reservation_index();
+
 /// The schema this version writes (D13): 5, and 6 where the product's records have more columns.
 pub const SCHEMA_VERSION: i64 = crate::codec::ProductCodec::THIS.layout();
 /// The oldest version whose reader may use a state this version wrote.
@@ -154,7 +157,7 @@ pub(crate) fn create_state(store: &crate::Store) -> Result<()> {
             "PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL",
         )?;
         begin(&db, crate::tx::Begin::Immediate, |db| {
-            create_schema(db)?;
+            create_schema_for(db, store.indexed)?;
             write_mark(db)?;
             Ok(())
         })?;
@@ -182,6 +185,10 @@ pub(crate) fn create_state(store: &crate::Store) -> Result<()> {
 
 /// `_create_schema(connection)`: a fresh state, made the way a migration makes it.
 pub fn create_schema(connection: &Connection) -> Result<()> {
+    create_schema_for(connection, RESERVATION_INDEX)
+}
+
+fn create_schema_for(connection: &Connection, indexed: bool) -> Result<()> {
     execute(
         connection,
         "CREATE TABLE settings (
@@ -208,7 +215,9 @@ pub fn create_schema(connection: &Connection) -> Result<()> {
     if SCHEMA_VERSION == 6 {
         add_pools(connection)?;
     }
-    crate::reservations::ensure(connection, true)?;
+    if indexed {
+        crate::reservations::ensure(connection, true)?;
+    }
     execute(
         connection,
         &format!("PRAGMA user_version={SCHEMA_VERSION}"),

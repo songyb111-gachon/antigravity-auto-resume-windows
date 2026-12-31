@@ -18,10 +18,31 @@ pub const KEEP_SECONDS: i64 = WINDOW_SECONDS + 86400;
 /// `OWN[STALL_FIELD]`: a stall of the person's own, in whole minutes, from 5 of them to a week.
 pub const OWN_STALL: Own = Own::new(OwnKind::Duration, 5 * 60, WINDOW_SECONDS, &["m", "h"]);
 
+// Each extra terminal kind shares an existing switch and next step. A table
+// cannot repurpose a standard kind or turn a recoverable failure into a notice.
+fn aliases() -> impl Iterator<Item = (&'static str, &'static str)> {
+    car_machine::product_text!(extra_notices, "")
+        .split_ascii_whitespace()
+        .filter_map(|pair| pair.split_once('='))
+        .filter(|(name, kind)| {
+            name.starts_with("terminal_") && !KINDS.contains(name) && KINDS.contains(kind)
+        })
+}
+
+fn original(kind: &str) -> Option<&str> {
+    if KINDS.contains(&kind) {
+        Some(kind)
+    } else {
+        aliases()
+            .find(|(name, _)| *name == kind)
+            .map(|(_, kind)| kind)
+    }
+}
+
 /// `KIND_FIELDS[kind]`: the setting that switches a kind.
 pub fn kind_field(kind: &str) -> Option<String> {
-    kind.strip_prefix("terminal_")
-        .filter(|_| KINDS.contains(&kind))
+    original(kind)?
+        .strip_prefix("terminal_")
         .map(|rest| format!("notify_needs_you_{rest}"))
 }
 
@@ -30,8 +51,8 @@ pub fn next_step(kind: &str) -> Option<String> {
     if kind == STALLED {
         return Some("msg.needs_you_stalled".to_owned());
     }
-    kind.strip_prefix("terminal_")
-        .filter(|_| KINDS.contains(&kind))
+    original(kind)?
+        .strip_prefix("terminal_")
         .map(|rest| format!("msg.needs_you_{rest}"))
 }
 
@@ -55,6 +76,7 @@ pub fn kinds(values: &Value) -> Vec<&'static str> {
     KINDS
         .iter()
         .copied()
+        .chain(aliases().map(|(name, _)| name))
         .filter(|kind| on(values, &kind_field(kind).expect("a kind has a field")))
         .collect()
 }

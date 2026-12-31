@@ -234,7 +234,7 @@ fn made_with(name: &str, shape: Shape, plug: Guarded) -> Made {
     if rust {
         std::fs::create_dir_all(home.join("app").join("bin")).unwrap();
         std::fs::write(
-            home.join("app").join("bin").join("CodexAutoResume.exe"),
+            home.join("app").join("bin").join(car_config::names::HOST),
             b"host",
         )
         .unwrap();
@@ -274,7 +274,7 @@ fn the_host_start(made: &Made) -> Vec<String> {
         Path::new(&home)
             .join("app")
             .join("bin")
-            .join("CodexAutoResume.exe")
+            .join(car_config::names::HOST)
             .to_string_lossy()
             .into_owned(),
         "--home".into(),
@@ -337,7 +337,7 @@ fn start_at_sign_in_writes_the_value_setup_writes() {
         let host = Path::new(&home)
             .join("app")
             .join("bin")
-            .join("CodexAutoResume.exe");
+            .join(car_config::names::HOST);
         assert_eq!(
             value,
             format!("\"{}\" \"--home\" \"{home}\" \"run\"", host.display())
@@ -524,7 +524,7 @@ fn the_start_with_codex_starts_a_rust_installation_that_has_no_launcher() {
     let host = Path::new(&home)
         .join("app")
         .join("bin")
-        .join("CodexAutoResume.exe");
+        .join(car_config::names::HOST);
     assert_eq!(
         routed.commands()[0][0],
         format!("\"{}\" \"--home\" \"{home}\" \"run\"", host.display())

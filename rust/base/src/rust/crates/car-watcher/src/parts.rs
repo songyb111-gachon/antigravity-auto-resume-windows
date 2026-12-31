@@ -8,7 +8,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use car_control::host::Host;
+use car_control::Control;
+use car_control::host::{Host, Judge, Raised};
 use car_machine::json::{Map, Value};
 use car_policy::plug::Guarded;
 
@@ -66,8 +67,27 @@ pub struct CommandApp<'a> {
     pub home: &'a str,
 }
 
+/// Product-specific probes and renderings. A compatibility result is already
+/// read, so wording cannot repeat an import or substitute another live check.
+#[derive(Clone, Copy)]
+pub enum Report<'a> {
+    Status,
+    Doctor,
+    CreditSafety,
+    Compatibility(&'a Value),
+    Import(&'a Value),
+}
+
+/// Display lines in order. Only the doctor uses the second field, as a problem.
+pub type Lines = Vec<(String, Option<String>)>;
+
 /// What `status`, `doctor` and the installer ask about the app's engine. Lines to log come back in order.
 pub trait CommandLine {
+    /// None uses the normal probe. Doctor covers the first four checks.
+    /// CreditSafety replaces the history check when Doctor already read history.
+    fn lines(&self, _app: &CommandApp<'_>, _report: Report<'_>) -> Option<Lines> {
+        None
+    }
     fn backend(
         &self,
         app: &CommandApp<'_>,
@@ -92,8 +112,12 @@ pub trait AppParts: car_control::parts::Parts {
     /// The engine join of one watcher.
     fn maker(&self) -> Box<dyn EngineMaker>;
     /// Current record key and any aliases proven to belong to this folder. No proof means no match.
-    fn primary_record_keys(&self, _home: &str) -> Vec<String> {
-        Vec::new()
+    fn primary_record_keys(&self, home: &str) -> Vec<String> {
+        self.record_keys(home, true).unwrap_or_default()
+    }
+    /// Isolate unreadable folders and report an incomplete search as unknown.
+    fn partial_checkup(&self) -> bool {
+        false
     }
     fn home_reader(
         &self,
@@ -108,6 +132,15 @@ pub trait AppParts: car_control::parts::Parts {
         chains_file: &str,
         home: &str,
     ) -> Res<Box<dyn car_engine::Source>>;
+    /// The product's own rules for Rescan: what still stands of each waiting record. `None`: an engine over [`Self::source`]
+    /// and [`HomeReader::rescan_evidence`] judges. A record is retired only on proof; what cannot be read leaves it waiting.
+    fn rescan_judge(
+        &self,
+        _control: &Control,
+        _now: f64,
+    ) -> Option<Result<Box<dyn Judge>, Raised>> {
+        None
+    }
     /// None: a command line has no engine to look for, and says so.
     fn commands(&self) -> Option<&dyn CommandLine>;
     /// Whether setup finds the app here. False leaves the installation unmade.

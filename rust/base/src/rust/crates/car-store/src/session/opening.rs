@@ -63,7 +63,7 @@ impl Store {
                     return Err(pending());
                 }
                 migrated_from = Some(version);
-                migrate(connection, version, clock.as_ref())?;
+                migrate_for(connection, version, clock.as_ref(), self.indexed)?;
             } else if version != SCHEMA_VERSION || found != table_set(TABLES_V4) {
                 return Err(Error::store("Unsupported or malformed state schema"));
             }

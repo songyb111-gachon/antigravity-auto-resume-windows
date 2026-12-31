@@ -4,6 +4,11 @@
 use crate::json::Value;
 use crate::pytext::py_str;
 
+/// Additional skip codes that may leave this product's reader and reach the log.
+pub fn extra() -> impl Iterator<Item = &'static str> {
+    product_text!(extra_skips, "").split_ascii_whitespace()
+}
+
 /// Whether `repr(value)` of a list or a dict holds the word: some text nested in it does, whatever else it holds.
 fn nested_subagent(value: &Value) -> bool {
     match value {

@@ -183,6 +183,13 @@ fn stop_before_enter(base: &Path, name: &str, before_reset: bool) {
 
 #[test]
 fn a_stop_ends_the_watcher_whenever_the_host_asks_it() {
+    if !car_config::names::IS_CODEX {
+        assert!(matches!(
+            Watcher::start(&Value::Null, car_watcher::api::null, ""),
+            Err(car_watcher::api::Refused::WrongProduct)
+        ));
+        return;
+    }
     let base = scratch();
 
     // 1. Before run_watcher: the launcher sits in the relaunch mark's 2 s wait; the stop ends it, and no watcher runs.

@@ -63,6 +63,9 @@ fn field(row: &car_machine::json::Value, name: &str) -> String {
 
 #[test]
 fn discovery_never_reaches_this_pcs_codex_while_the_switch_is_set() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     // SAFETY: this test binary's one test sets it before anything reads the environment.
     unsafe { std::env::set_var(realengine::SWITCH, "1") };
     let local = local_app_data();

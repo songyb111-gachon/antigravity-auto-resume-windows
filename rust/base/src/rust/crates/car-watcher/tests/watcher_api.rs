@@ -78,6 +78,13 @@ fn kind(event: &Value) -> String {
 
 #[test]
 fn a_watcher_starts_is_stopped_and_says_ended_last() {
+    if !car_config::names::IS_CODEX {
+        assert!(matches!(
+            Watcher::start(&Value::Null, car_watcher::api::null, ""),
+            Err(car_watcher::api::Refused::WrongProduct)
+        ));
+        return;
+    }
     let base = scratch();
     assert!(car_platform::powerdown::refuses());
     let home = base.join("home");

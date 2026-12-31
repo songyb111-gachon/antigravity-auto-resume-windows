@@ -47,9 +47,16 @@ pub fn is_send_error(word: &str) -> bool {
         || domain_vocabulary::SEND_ERRORS.contains(&word)
 }
 
+/// Additional reason codes with text in this product's catalog.
+pub fn extra_reasons() -> impl Iterator<Item = &'static str> {
+    product_text!(extra_reasons, "").split_ascii_whitespace()
+}
+
 /// Whether `word` is a reason (`machine.REASONS`, the tag's and a beta's).
 pub fn is_reason(word: &str) -> bool {
-    tag::REASONS.contains(&word) || domain_public::REASONS.contains(&word)
+    tag::REASONS.contains(&word)
+        || domain_public::REASONS.contains(&word)
+        || extra_reasons().any(|code| code == word)
 }
 
 /// Whether a running turn that has not recorded who started it holds back a take-back for `reason`

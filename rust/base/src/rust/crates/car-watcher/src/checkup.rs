@@ -8,7 +8,11 @@
 //! `_presence`, `_skip_lines`, `sources_for` and `run` gathering it, which car-control's `Host::checkup` answers
 //! through [`crate::checkhost::WatcherHost`].
 
+mod folders;
 mod logs;
+#[cfg(test)]
+mod pool_tests;
+use folders::sources_from;
 
 use car_machine::json::{Map, NULL, Value};
 use car_machine::pyval;
@@ -115,68 +119,8 @@ pub fn reason(code: &str, kind: Option<&str>, locale: &str) -> String {
     }
 }
 
-/// `_usage(status, now)`: the last usage reading the watcher's heartbeat kept.
-pub fn usage(status: &Value, now: f64) -> Value {
-    let reading = get(get(status, "watcher"), "usage");
-    let mut found = Map::new();
-    let windows = match (reading, get(reading, "windows")) {
-        (Value::Object(_), Value::Array(windows)) => windows.clone(),
-        _ => {
-            for (key, value) in [
-                ("read", Value::Bool(false)),
-                ("read_at", Value::Null),
-                ("five_hour", Value::Null),
-                ("weekly", Value::Null),
-                ("reset_at", Value::Null),
-            ] {
-                found.insert(key.into(), value);
-            }
-            return Value::Object(found);
-        }
-    };
-    found.insert("read".into(), Value::Bool(true));
-    found.insert("read_at".into(), get(reading, "read_at").clone());
-    found.insert("five_hour".into(), Value::Null);
-    found.insert("weekly".into(), Value::Null);
-    found.insert("reset_at".into(), Value::Null);
-    let mut resets: Vec<Value> = Vec::new();
-    for window in &windows {
-        if !matches!(window, Value::Object(_)) {
-            continue;
-        }
-        let minutes = get(window, "window_minutes");
-        let used = get(window, "used_percent");
-        let name = if pyval::eq(minutes, &Value::from(FIVE_HOURS)) {
-            Some("five_hour")
-        } else if pyval::eq(minutes, &Value::from(WEEK)) {
-            Some("weekly")
-        } else {
-            None
-        };
-        if let Some(name) = name
-            && matches!(found.get(name), Some(Value::Null))
-            && matches!(used, Value::Int(_) | Value::Float(_))
-        {
-            found.insert(name.into(), used.clone());
-        }
-        let reset = get(window, "reset_at");
-        if matches!(reset, Value::Int(_) | Value::Float(_))
-            && pyval::greater(reset, &Value::Float(now)).unwrap_or(false)
-        {
-            resets.push(reset.clone());
-        }
-    }
-    if let Some(first) = resets.first() {
-        let mut least = first.clone();
-        for each in &resets[1..] {
-            if pyval::less(each, &least).unwrap_or(false) {
-                least = each.clone();
-            }
-        }
-        found.insert("reset_at".into(), least);
-    }
-    Value::Object(found)
-}
+mod quota;
+pub use quota::usage;
 
 fn rows(result: &Value, key: &str) -> Vec<Value> {
     match get(result, key) {
@@ -300,7 +244,9 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
     if summary == "cloud" && lacks("cloud") {
         summary = "nothing".into();
     }
-    if matches!(summary.as_str(), "nothing" | "cloud" | "ready" | "taken") {
+    if summary == "unknown" {
+        said.push(t("check.unknown", locale, &[]));
+    } else if matches!(summary.as_str(), "nothing" | "cloud" | "ready" | "taken") {
         said.push(t(
             &format!("check.summary.{summary}"),
             locale,
@@ -319,7 +265,11 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
     if conversations.is_empty() {
         said.push(format!(
             "  {}",
-            t("check.none_recent", locale, &[("hours", hours.clone())])
+            if summary == "unknown" {
+                t("check.unknown", locale, &[])
+            } else {
+                t("check.none_recent", locale, &[("hours", hours.clone())])
+            }
         ));
     }
     let left = get(result, "left_out");
@@ -539,32 +489,7 @@ pub fn lines(result: &Value, now: f64, locale: &str) -> Vec<String> {
             t("check.cloud_none", locale, &[])
         });
     }
-    let reading = get(result, "usage");
-    if truthy(get(reading, "read")) {
-        let when = if truthy(get(reading, "read_at")) {
-            ago(number(get(reading, "read_at")).map(|at| now - at), locale)
-        } else {
-            "?".to_owned()
-        };
-        let reset = if truthy(get(reading, "reset_at")) {
-            number(get(reading, "reset_at"))
-                .map_or_else(|| "?".into(), |at| within(at - now, locale))
-        } else {
-            "?".to_owned()
-        };
-        said.push(t(
-            "check.usage",
-            locale,
-            &[
-                ("when", when),
-                ("five", percent(get(reading, "five_hour"))),
-                ("weekly", percent(get(reading, "weekly"))),
-                ("reset", reset),
-            ],
-        ));
-    } else {
-        said.push(t("check.usage_none", locale, &[]));
-    }
+    quota::lines(result, now, locale, &mut said);
     let notices = get(result, "notices");
     let word = |value: &Value, yes: &str, no: &str| match value {
         Value::Null => t("check.unknown", locale, &[]),
@@ -643,39 +568,10 @@ pub type Home = (Value, Box<dyn HomeReader>);
 /// `sources_for(control)`: (label, reader) for each Codex home the watcher knows - the default (label None) first,
 /// then each one Settings add, by its number (2, 3, ...).
 pub fn sources_for(control: &Control) -> Result<Vec<Home>, Raised> {
-    sources_from(control, &*crate::parts::codex::parts())
-}
-
-fn sources_from(control: &Control, parts: &dyn AppParts) -> Result<Vec<Home>, Raised> {
-    let chains = control.paths.split_chains_file.clone();
-    let host = &control.host;
-    let mut found = vec![(
-        Value::Null,
-        parts.home_reader(host, &chains, &host.codex_home())?,
-    )];
-    if lacks("homes") {
-        return Ok(found);
-    }
-    let named = control
-        .get_settings()
-        .ok()
-        .and_then(|values| values.get(car_policy::settings::homes::FIELD).cloned())
-        .unwrap_or(Value::Null);
-    if let Value::Array(entries) = &named {
-        for (number, entry) in (2i64..).zip(entries) {
-            if let Value::Object(entry) = entry
-                && let Some(Value::Str(path)) = entry.get("path")
-            {
-                let path = crate::fail::lossy(path);
-                // F19 (AUDIT-v0628): a named home whose reader cannot be made (a path Settings should have refused) is
-                // left out, as Rescan leaves it out - v0.6.26 ended the whole check on it.
-                if let Ok(source) = parts.home_reader(host, &chains, &path) {
-                    found.push((Value::from(number), source));
-                }
-            }
-        }
-    }
-    Ok(found)
+    Ok(sources_from(control, &*crate::parts::codex::parts())?
+        .into_iter()
+        .filter_map(|(label, source)| Some((label, source?)))
+        .collect())
 }
 
 /// `_presence()` over the probes' answers: how a notice reaches the person now - card or toast, Do not disturb,
@@ -744,7 +640,7 @@ struct Read {
 fn conversations(
     control: &Control,
     parts: &dyn AppParts,
-    sources: &[Home],
+    sources: &[folders::Folder],
     values: &Value,
     held: &car_policy::settings::managed::Managed,
     now: f64,
@@ -766,6 +662,11 @@ fn conversations(
             ("readable", Value::Bool(true)),
             ("cloud_tasks", Value::Null),
         ]);
+        let Some(source) = source else {
+            home.insert("readable".into(), Value::Bool(false));
+            homes.push(home);
+            continue;
+        };
         match source.written() {
             Ok(written) => {
                 let time = |at: Option<f64>| at.map_or(Value::Null, Value::Float);
@@ -785,17 +686,35 @@ fn conversations(
         homes.push(home);
         let at = homes.len() - 1;
         // `engine_for(store, source)`: the engine reads through a reader of its own over the same home.
+        let keys = folders::keys(control, parts, source.home(), matches!(label, Value::Null));
+        let key = keys
+            .as_ref()
+            .and_then(|k| k.first())
+            .map_or("", String::as_str);
         let reader = parts.source(
             &control.host,
             &control.paths.split_chains_file,
             source.home(),
-        )?;
-        let mut engine =
-            crate::reading::engine(&control.host, Some(Rc::clone(&store)), reader, now, "");
+        );
+        let mut engine = match reader {
+            Ok(reader) => {
+                crate::reading::engine(&control.host, Some(Rc::clone(&store)), reader, now, key)
+            }
+            Err(_) if parts.partial_checkup() => {
+                homes[at].insert("readable".into(), Value::Bool(false));
+                continue;
+            }
+            Err(error) => return Err(error.into()),
+        };
         engine.apply_policy(values, Some(held.clone()));
-        let since = engine
-            .detection_since(&stored)
-            .map_err(|class| Raised::new(class, ""))?;
+        let since = match engine.detection_since(&stored) {
+            Ok(since) => since,
+            Err(_) if parts.partial_checkup() => {
+                homes[at].insert("readable".into(), Value::Bool(false));
+                continue;
+            }
+            Err(class) => return Err(Raised::new(class, "")),
+        };
         let read = match source.passed_over(
             since,
             now - (HOURS * 3600) as f64,
@@ -816,6 +735,9 @@ fn conversations(
         };
         left.0 += count("more");
         left.1 += count("unchecked");
+        if parts.partial_checkup() && read.get("unreadable").is_some_and(truthy) {
+            homes[at].insert("readable".into(), Value::Bool(false));
+        }
         let passed = match read.get("passed") {
             Some(Value::Array(passed)) => passed.clone(),
             _ => Vec::new(),
@@ -846,6 +768,9 @@ fn conversations(
                     let of = |name: &str| record.get(name).unwrap_or(&NULL);
                     if pyval::eq(of("thread_id"), &field("thread_id"))
                         && pyval::eq(of("turn_id"), &field("turn_id"))
+                        && keys.as_ref().is_none_or(|keys| {
+                            text(of("home_key")).is_some_and(|key| keys.contains(&key))
+                        })
                     {
                         taken.push(of("state").clone());
                     }
@@ -980,8 +905,10 @@ pub fn run(control: &Control, asked: &Asked<'_>, parts: &dyn AppParts) -> Result
             ("app_allowed", Value::Null),
         ]))
     });
-    let codex = (!lacks("engine") && !lacks("compatibility"))
-        .then(|| codex_of(&control.bundle_compatibility()));
+    let codex = (!lacks("engine")
+        && !lacks("compatibility")
+        && matches!(get(&status, "desktop"), Value::Null))
+    .then(|| codex_of(&control.bundle_compatibility()));
     let cloud: Vec<i64> = read
         .homes
         .iter()
@@ -1013,7 +940,7 @@ pub fn run(control: &Control, asked: &Asked<'_>, parts: &dyn AppParts) -> Result
             ]))
         })
         .collect();
-    let said = summary(&read.rows, running, &Value::from(total));
+    let said = folders::verdict(&read, parts.partial_checkup(), running, total);
     let mut result = obj(vec![
         ("summary", Value::from(said.as_str())),
         ("watcher_running", Value::Bool(running)),
@@ -1043,6 +970,10 @@ pub fn run(control: &Control, asked: &Asked<'_>, parts: &dyn AppParts) -> Result
         ("codex", codex.unwrap_or(Value::Null)),
         ("skips", Value::Array(logs::skip_lines(control, &redact))),
     ]);
+    if let Value::Object(desktop) = get(&status, "desktop") {
+        result.shift_remove("codex");
+        result.insert("desktop".into(), Value::Object(desktop.clone()));
+    }
     visible::retain(&mut result);
     let mut words: Vec<Value> = lines(&Value::Object(result.clone()), now, &locale)
         .into_iter()

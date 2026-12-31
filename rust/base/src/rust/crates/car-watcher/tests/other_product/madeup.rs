@@ -5,7 +5,8 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use car_control::host::Host;
+use car_control::Control;
+use car_control::host::{Host, Judge, Raised};
 use car_control::parts::{Compatibility, Names, Parts, evidence};
 use car_machine::json::{Map, Str, Value};
 use car_machine::pyval::Py;
@@ -26,6 +27,7 @@ type Asked = Arc<Mutex<Vec<&'static str>>>;
 #[derive(Default)]
 pub struct Madeup {
     pub home: Mutex<String>,
+    pub scenario: Mutex<&'static str>,
     asked: Asked,
 }
 
@@ -39,7 +41,7 @@ impl Madeup {
     }
 }
 
-struct Talks;
+struct Talks(&'static str);
 impl Names for Talks {
     fn identities(&self, threads: &[&str]) -> BTreeMap<String, Map> {
         let name = Map::from_iter([(Str::from("name"), Value::from(NAME))]);
@@ -49,7 +51,7 @@ impl Names for Talks {
             .collect()
     }
     fn project_key(&self, _: &str) -> Option<String> {
-        None
+        (self.0 == "projects").then(|| "e".repeat(64))
     }
     fn elsewhere(&self, _: &str) -> Option<Box<dyn Names>> {
         None
@@ -63,6 +65,19 @@ impl Parts for Madeup {
     fn home(&self) -> String {
         self.home.lock().unwrap().clone()
     }
+    fn plugin_copy(&self, _: &str, _: &str) -> Option<Value> {
+        Some(Value::Object(Map::from_iter([
+            ("matches".into(), Value::Bool(false)),
+            ("reason".into(), Value::from("absent")),
+        ])))
+    }
+    fn record_keys(&self, home: &str, primary: bool) -> Option<Vec<String>> {
+        Some(if primary {
+            self.primary_record_keys(home)
+        } else {
+            vec![super::FOREIGN.into()]
+        })
+    }
     fn names(
         &self,
         _: Arc<dyn Os + Send + Sync>,
@@ -70,10 +85,20 @@ impl Parts for Madeup {
         _: Option<&str>,
     ) -> Option<Box<dyn Names>> {
         assert!(Path::new(home).ends_with("madeup data"), "{home}");
-        Some(Box::new(Talks))
+        Some(Box::new(Talks(*self.scenario.lock().unwrap())))
+    }
+    fn desktop(&self, _: &str) -> Option<Map> {
+        (*self.scenario.lock().unwrap() == "desktop").then(|| {
+            Map::from_iter([
+                ("version".into(), Value::from("1.2.3")),
+                ("relay".into(), Value::from("ready")),
+                ("home".into(), Value::from("private")),
+                ("identity".into(), Value::from("private")),
+            ])
+        })
     }
     fn compatibility(&self) -> Option<&dyn Compatibility> {
-        None
+        (*self.scenario.lock().unwrap() == "desktop").then_some(self)
     }
     fn app_running(&self) -> Option<bool> {
         None
@@ -84,6 +109,9 @@ impl Parts for Madeup {
 }
 
 impl AppParts for Madeup {
+    fn partial_checkup(&self) -> bool {
+        true
+    }
     fn maker(&self) -> Box<dyn EngineMaker> {
         self.note("maker");
         Box::new(Joined(self.asked.clone()))
@@ -94,10 +122,21 @@ impl AppParts for Madeup {
     }
     fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {
         assert_eq!(host.parts().app(), "madeup");
-        Ok(Box::new(Reader(home.to_owned(), self.asked.clone())))
+        Ok(Box::new(Reader(
+            home.to_owned(),
+            self.asked.clone(),
+            *self.scenario.lock().unwrap(),
+        )))
     }
     fn source(&self, _: &Arc<dyn Host>, _: &str, _: &str) -> Res<Box<dyn car_engine::Source>> {
+        if *self.scenario.lock().unwrap() == "missing" {
+            return Err(car_watcher::fail::Fault::named("Unreadable", "missing"));
+        }
         Ok(Box::new(Silent))
+    }
+    fn rescan_judge(&self, _: &Control, _: f64) -> Option<Result<Box<dyn Judge>, Raised>> {
+        (*self.scenario.lock().unwrap() == "judge")
+            .then(|| Ok(Box::new(Kept(self.asked.clone())) as Box<dyn Judge>))
     }
     fn commands(&self) -> Option<&dyn CommandLine> {
         panic!("no command line runs here")
@@ -107,7 +146,16 @@ impl AppParts for Madeup {
     }
 }
 
-struct Reader(String, Asked);
+/// A judge that ends nothing.
+struct Kept(Asked);
+impl Judge for Kept {
+    fn judge(&mut self, _: &Map, _: &[Map]) -> Result<(Value, Value), Raised> {
+        self.0.lock().unwrap().push("judge");
+        Ok((Value::from("waiting"), Value::Null))
+    }
+}
+
+struct Reader(String, Asked, &'static str);
 impl HomeReader for Reader {
     fn home(&self) -> &str {
         &self.0
@@ -122,7 +170,19 @@ impl HomeReader for Reader {
         None
     }
     fn passed_over(&self, _: f64, _: f64, _: usize, _: f64) -> Result<Map, Unread> {
-        Err(Unread::Failed)
+        match self.2 {
+            "unchecked" => Ok(Map::from_iter([("unchecked".into(), Value::from(2))])),
+            "unreadable" => Ok(Map::from_iter([("unreadable".into(), Value::Bool(true))])),
+            "copied" => {
+                let mut entry = super::waiting();
+                entry.insert("status".into(), Value::from("failed"));
+                Ok(Map::from_iter([(
+                    "passed".into(),
+                    Value::Array(vec![Value::Object(entry)]),
+                )]))
+            }
+            _ => Err(Unread::Failed),
+        }
     }
     fn rescan_evidence(&self, thread: &str, turn: &str) -> &'static str {
         self.1.lock().unwrap().push("evidence");
@@ -232,5 +292,54 @@ impl car_engine::Source for Silent {
         fn detect(&self, _: &Value) -> Option<Map>;
         fn admissible(&self, _: &Value) -> Option<Map>;
         fn needing(&self, _: &Value, _: &[&str]) -> Option<Map>;
+    }
+}
+
+impl Compatibility for Madeup {
+    fn view(&self, _: &car_control::parts::Installed<'_>, _: &Path, _: &Map) -> Value {
+        Value::Null
+    }
+    fn live(
+        &self,
+        _: &car_control::parts::Installed<'_>,
+        _: &Path,
+        _: &str,
+        _: &Value,
+    ) -> Result<Value, car_control::host::Raised> {
+        unreachable!()
+    }
+    fn import(
+        &self,
+        _: &car_control::parts::Installed<'_>,
+        _: &Path,
+        _: &Str,
+        _: &Value,
+    ) -> Result<Value, car_control::host::Raised> {
+        unreachable!()
+    }
+    fn refresh(&self, _: &str, _: &Path) -> Result<Value, car_control::host::Raised> {
+        unreachable!()
+    }
+    fn worked_here(
+        &self,
+        view: &Value,
+        _: &car_config::Paths,
+    ) -> Option<car_control::worked::Worked> {
+        use car_control::worked::{COUNTED, Worked};
+        // The fixture has one recovery placed on this exact desktop version.
+        Some(if super::at(view, "version") == &Value::from("1.2.3") {
+            Worked {
+                state: COUNTED,
+                recovered: 1,
+                failed: 0,
+                neither: 0,
+                last_day: None,
+            }
+        } else {
+            Worked::unavailable()
+        })
+    }
+    fn summary(&self, _: &Value) -> Option<Value> {
+        None
     }
 }

@@ -1,6 +1,6 @@
 //! `mcp/panel.py`: the settings panel Codex renders inside the conversation - one self-contained page, no network.
 //!
-//! The stylesheet and the script are `assets/panel.css` and `assets/panel.js` of this crate. The stylesheet is the
+//! The stylesheet and script default to this crate's `assets/panel.css` and `assets/panel.js`. The stylesheet is the
 //! bytes of the reference's `mcp/assets/` read with universal newlines, as `panel._asset` reads them, and so is the
 //! script but for the pieces `tests/rustdiff/panelscript.py` names (v0.6.29); `diffs_mcp.py` `PanelDiff` holds both,
 //! and `tests/test_rust_panel.py` runs the script in Node. The stylesheet's `@TOKEN@`s are filled from car-brand, as the
@@ -12,9 +12,15 @@ use car_machine::json::{Map, Options, Str, Value, to_string};
 
 use crate::host::Host;
 
-const STYLE_TEMPLATE: &str = include_str!("../../assets/panel.css");
+const STYLE_TEMPLATE: &str = include_str!(car_config::product_text!(
+    panel_style,
+    "../../assets/panel.css"
+));
 /// `_SCRIPT`.
-pub const SCRIPT: &str = include_str!("../../assets/panel.js");
+pub const SCRIPT: &str = include_str!(car_config::product_text!(
+    panel_script,
+    "../../assets/panel.js"
+));
 
 /// `textsize.HIGHEST`.
 const HIGHEST_TEXT: f64 = 225.0;

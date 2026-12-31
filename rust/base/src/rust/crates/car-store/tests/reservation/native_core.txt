@@ -1,0 +1,58 @@
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT * FROM interruptions WHERE interruption_id=?
+SELECT enabled FROM threads WHERE thread_id=?
+SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?
+UPDATE interruptions SET state='submitting', withdraw_reason=NULL, attempt_count=attempt_count+1, recovery_attempts=recovery_attempts+1, chain_continuations=chain_continuations+1, recovery_client_id=CASE WHEN recovery_client_id=? THEN recovery_client_id END, submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=coalesce(?, gate_eval), gate_eval_at=coalesce(?, gate_eval_at), chain_first_detected_at=? WHERE interruption_id=?
+INSERT INTO events (at, interruption_id, chain_origin_id, code, from_state, to_state, reason, actor, turn_ref, flags, value) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+DELETE FROM events WHERE at < ?
+DELETE FROM events WHERE event_id <= (SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1 OFFSET ?)
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM interruptions WHERE interruption_id=?
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM interruptions WHERE interruption_id=?
+UPDATE interruptions SET state=?, submitted_at=NULL, last_error=?, next_retry_at=?, recovery_attempts=max(0, recovery_attempts-1), chain_continuations=max(0, chain_continuations-1), cancel_requested=CASE WHEN ?='cancelled' THEN 1 ELSE cancel_requested END, outcome_at=coalesce(?, outcome_at) WHERE interruption_id=?
+INSERT INTO events (at, interruption_id, chain_origin_id, code, from_state, to_state, reason, actor, turn_ref, flags, value) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+DELETE FROM events WHERE at < ?
+DELETE FROM events WHERE event_id <= (SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1 OFFSET ?)
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT * FROM interruptions WHERE interruption_id=?
+SELECT enabled FROM threads WHERE thread_id=?
+SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?
+UPDATE interruptions SET state='submitting', withdraw_reason=NULL, attempt_count=attempt_count+1, recovery_attempts=recovery_attempts+1, chain_continuations=chain_continuations+1, recovery_client_id=CASE WHEN recovery_client_id=? THEN recovery_client_id END, submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=coalesce(?, gate_eval), gate_eval_at=coalesce(?, gate_eval_at), chain_first_detected_at=? WHERE interruption_id=?
+INSERT INTO events (at, interruption_id, chain_origin_id, code, from_state, to_state, reason, actor, turn_ref, flags, value) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+DELETE FROM events WHERE at < ?
+DELETE FROM events WHERE event_id <= (SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1 OFFSET ?)
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM interruptions WHERE interruption_id=?
+UPDATE interruptions SET state=?,last_error=? WHERE interruption_id=?
+INSERT INTO events (at, interruption_id, chain_origin_id, code, from_state, to_state, reason, actor, turn_ref, flags, value) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+DELETE FROM events WHERE at < ?
+DELETE FROM events WHERE event_id <= (SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1 OFFSET ?)
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT * FROM interruptions WHERE interruption_id=?
+SELECT enabled FROM threads WHERE thread_id=?
+SELECT state, queue_id FROM interruptions WHERE thread_id=? AND interruption_id<>?
+UPDATE interruptions SET state='submitting', withdraw_reason=NULL, attempt_count=attempt_count+1, submitted_at=?, last_claim_at=?, last_error=NULL, gate_eval=?, gate_eval_at=? WHERE interruption_id=?
+INSERT INTO events (at, interruption_id, chain_origin_id, code, from_state, to_state, reason, actor, turn_ref, flags, value) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+DELETE FROM events WHERE at < ?
+DELETE FROM events WHERE event_id <= (SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1 OFFSET ?)
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM interruptions WHERE interruption_id=?
+SELECT * FROM settings
+SELECT enabled FROM threads WHERE thread_id=?
+COMMIT
+BEGIN IMMEDIATE
+SELECT * FROM settings
+SELECT * FROM interruptions WHERE interruption_id=?
+COMMIT

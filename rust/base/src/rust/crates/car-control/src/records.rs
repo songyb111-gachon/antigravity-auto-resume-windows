@@ -202,13 +202,27 @@ pub(crate) fn other_homes(control: &Control, configured: &Value) -> Vec<(String,
         let (Some(Value::Str(path)), Some(alias)) = (map.get("path"), map.get("alias")) else {
             continue;
         };
-        let Ok(key) = homes::key(&*os, path) else {
-            continue;
-        };
-        found.retain(|(each, _)| *each != key);
-        found.push((key, (alias.clone(), path.clone())));
+        let keys = path
+            .as_str()
+            .and_then(|home| control.host.parts().record_keys(home, false))
+            .unwrap_or_else(|| homes::key(&*os, path).into_iter().collect());
+        for key in keys {
+            found.retain(|(each, _)| *each != key);
+            found.push((key, (alias.clone(), path.clone())));
+        }
     }
     found
+}
+
+/// Whether a record that no home in Settings claims is the main folder's own. A product without keys has no other.
+pub(crate) fn primary_records(control: &Control) -> impl Fn(&Row) -> bool + use<> {
+    let host = &control.host;
+    let primary = host.parts().record_keys(&host.codex_home(), true);
+    move |row| {
+        primary.as_ref().is_none_or(|keys| {
+            text_of(row, "home_key").is_some_and(|key| keys.iter().any(|k| k == key))
+        })
+    }
 }
 
 /// `_usage_check(check, row)`: a row's usage check, with whether the recovery has been continued since it lifted the
@@ -354,6 +368,7 @@ impl Control {
         let others = other_homes(self, values.get(homes::FIELD).unwrap_or(&Value::Null));
         // Each home's reader with the labels of every conversation listed from it, read at once (`Names::identities`).
         let mut readers: Vec<(Str, BTreeMap<String, Map>)> = Vec::new();
+        let belongs = primary_records(self);
         let home_of = |row: &Row| {
             let wanted = text_of(row, "home_key").unwrap_or_default();
             others
@@ -364,6 +379,7 @@ impl Control {
         let named = |reader: &dyn Names, path: Option<&Str>| -> BTreeMap<String, Map> {
             let threads: Vec<&str> = rows
                 .iter()
+                .filter(|row| path.is_some() || belongs(row.to_row()))
                 .filter(|row| home_of(row.to_row()).map(|(_, each)| each).as_ref() == path)
                 .map(|row| text_of(row.to_row(), "thread_id").unwrap_or_default())
                 .collect();
@@ -397,7 +413,9 @@ impl Control {
                 };
                 labels = &readers[at].1;
             }
-            let identity = labels.get(&thread);
+            let identity = labels
+                .get(&thread)
+                .filter(|_| home.is_some() || belongs(row));
             let thread_enabled = !disabled.contains(&thread);
             let said = |name: &str| {
                 identity

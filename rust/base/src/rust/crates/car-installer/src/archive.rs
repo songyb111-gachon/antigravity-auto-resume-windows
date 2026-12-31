@@ -297,7 +297,7 @@ mod observations {
                 entries: vec![
                     stored("payload/app/docs/CHANGELOG.md", &en),
                     stored("payload/app/docs/CHANGELOG.ko.md", &ko),
-                    stored("payload/app/.codex-plugin/plugin.json", &json),
+                    stored(car_brand::names::PAYLOAD_MANIFEST, &json),
                 ],
             };
             for (language, text) in [("en", "English"), ("ko", "한국어"), ("ar", "English")] {

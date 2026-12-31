@@ -43,12 +43,16 @@ fn schema_dumps_survive_open_and_migration() {
     std::fs::create_dir(&root).unwrap();
     let fresh = Connection::open_in_memory().unwrap();
     create_schema(&fresh).unwrap();
-    for version in [2, 3, 4, 5, 6] {
+    let current = car_store::SCHEMA_VERSION;
+    let future = current + 1;
+    let older: &[i64] = if current == 5 { &[2, 3, 4] } else { &[] };
+    assert_eq!(car_store::downgrade::TARGETS, older);
+    for version in older.iter().copied().chain([current, future]) {
         let home = root.join(version.to_string());
         drop(Store::open_with(&home, options(false)).unwrap());
         let raw = || Connection::open(home.join("state.sqlite")).unwrap();
         assert_eq!(dump(&raw()), dump(&fresh));
-        if version < 5 {
+        if version < current {
             downgrade_state_at(&home, version, 1_700_000_100.0, &NoLinks).unwrap();
             let before = dump(&raw());
             assert!(Store::open_with(&home, options(false)).is_err());
@@ -61,8 +65,8 @@ fn schema_dumps_survive_open_and_migration() {
             let expected = dump(&expected);
             drop(Store::open_with(&home, options(true)).unwrap());
             assert_eq!(dump(&raw()), expected);
-        } else if version == 6 {
-            raw().execute_batch(&format!("ALTER TABLE interruptions ADD COLUMN future TEXT; PRAGMA user_version=6; PRAGMA application_id={}", MARK | (6 << 8) | 5)).unwrap();
+        } else if version == future {
+            raw().execute_batch(&format!("ALTER TABLE interruptions ADD COLUMN future TEXT; PRAGMA user_version={future}; PRAGMA application_id={}", MARK | (future << 8) | 5)).unwrap();
         }
         let before = dump(&raw());
         drop(Store::open_with(&home, options(false)).unwrap());

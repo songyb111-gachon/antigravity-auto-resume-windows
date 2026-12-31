@@ -15,7 +15,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::columns::{notice_select, record_select};
 use crate::errors::{Error, Kind, Result};
-use crate::migrations::migrate;
+use crate::migrations::migrate_for;
 use crate::schema::{
     SCHEMA_VERSION, TABLES_V4, marked, readable_from, table_set, tables, validate_schema,
     write_mark,
@@ -142,6 +142,7 @@ impl Options {
 
 /// One connection to our own state database (`codex_auto_resume.store.Store`).
 pub struct Store {
+    pub(crate) indexed: bool,
     pub state_dir: PathBuf,
     pub path: PathBuf,
     pub(crate) clock: Clock,
@@ -163,7 +164,17 @@ impl Store {
 
     /// `Store(state_dir, migrate=..., check=..., clock=...)`.
     pub fn open_with(state_dir: &Path, options: Options) -> Result<Store> {
+        Self::open_for(state_dir, options, crate::schema::RESERVATION_INDEX)
+    }
+
+    /// Require the shared owner check even when exercising a boundary join in a native build.
+    pub fn open_indexed(state_dir: &Path, options: Options) -> Result<Store> {
+        Self::open_for(state_dir, options, true)
+    }
+
+    fn open_for(state_dir: &Path, options: Options, indexed: bool) -> Result<Store> {
         let mut store = Store {
+            indexed,
             state_dir: state_dir.to_path_buf(),
             path: state_dir.join(include!("../../car-brand/src/product.in").database),
             clock: options.clock,
@@ -410,23 +421,27 @@ fn integer_text(connection: &Connection, sql: &str) -> Result<String> {
 /// Every database ATTACHed to `connection` let go (`DETACH`): all but `main` and `temp`, in `PRAGMA database_list`'s
 /// order. Core attaches nothing of its own; what is here a plug's ledger attached. A list that cannot be read, or a file
 /// that cannot be let go, is left as it is.
-fn detach_attached(connection: &Connection) {
+fn detach_attached(connection: &Connection) -> bool {
     let names: Vec<String> = match connection.prepare("PRAGMA database_list") {
         Ok(mut statement) => match statement.query_map([], |row| row.get::<_, String>(1)) {
             Ok(rows) => rows.filter_map(std::result::Result::ok).collect(),
-            Err(_) => return,
+            Err(_) => return false,
         },
-        Err(_) => return,
+        Err(_) => return false,
     };
+    let mut detached = false;
     for name in names {
         if name == "main" || name == "temp" {
             continue;
         }
-        let _ = connection.execute_batch(&format!(
-            "DETACH DATABASE \"{}\"",
-            name.replace('"', "\"\"")
-        ));
+        detached |= connection
+            .execute_batch(&format!(
+                "DETACH DATABASE \"{}\"",
+                name.replace('"', "\"\"")
+            ))
+            .is_ok();
     }
+    detached
 }
 
 /// `_begin(statement)`: the statement, the body, COMMIT; on any error ROLLBACK where a transaction is open,
@@ -436,8 +451,39 @@ pub(crate) fn begin<T>(
     mode: Begin,
     body: impl FnOnce(&Connection) -> Result<T>,
 ) -> Result<T> {
+    begin_with(
+        connection,
+        mode,
+        matches!(car_machine::product_text!(retry_busy_ledger, ""), "yes"),
+        body,
+    )
+}
+
+fn begin_with<T>(
+    connection: &Connection,
+    mode: Begin,
+    retry: bool,
+    body: impl FnOnce(&Connection) -> Result<T>,
+) -> Result<T> {
     let outcome = (|| {
-        let tx = match Tx::begin(connection, mode) {
+        // Only acquisition can be repeated. A claim's body must attach its ledger again
+        // and neither the body nor COMMIT may be replayed.
+        let acquired = Tx::begin(connection, mode).or_else(|error| {
+            if retry
+                && matches!(mode, Begin::Immediate)
+                && matches!(
+                    error.sqlite_error_code(),
+                    Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked)
+                )
+                && connection.is_autocommit()
+                && detach_attached(connection)
+            {
+                Tx::begin(connection, mode)
+            } else {
+                Err(error)
+            }
+        });
+        let tx = match acquired {
             Ok(tx) => tx,
             Err(error) => {
                 Tx::rollback_open(connection)?;
@@ -460,6 +506,9 @@ pub(crate) fn begin<T>(
         other => other,
     })
 }
+
+#[cfg(test)]
+mod ledger_test;
 
 mod opening;
 mod settings;

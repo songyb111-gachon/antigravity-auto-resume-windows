@@ -92,9 +92,9 @@ fn finish_asks_the_installed_program_once_and_handles_refusal() {
             )
             .unwrap();
             let home = &folder.path;
-            let engine = home.join("app/bin/codex-auto-resume.exe");
+            let engine = home.join(car_brand::names::EXE_PATH);
             let link = home.join("stand-in.txt");
-            let target = home.join("CodexAutoResumeSettings.exe");
+            let target = home.join(car_brand::names::SETTINGS);
             if code != 1 {
                 fs::create_dir_all(engine.parent().unwrap()).unwrap();
                 fs::write(&engine, b"stand-in").unwrap();

@@ -37,7 +37,7 @@ fn open() -> Open {
 }
 
 fn send(both: &Both, guard: &Open) -> (String, usize) {
-    let words = Str::from(format!("Go on.\n{MARKER}"));
+    let words = Str::from(format!("Go on.\n{}", MARKER.as_str()));
     let answer = both.backend.send(&both.thread, &words, guard).unwrap();
     let Value::Object(answer) = &answer else {
         panic!("a send answers with a row");
@@ -142,9 +142,9 @@ fn the_guard_decides_and_what_was_prepared_is_dropped() {
 fn only_words_of_this_very_stop_leave() {
     for words in [
         "Go on.".to_owned(),
-        "Go on.\n[codex-auto-resume:00000000000000a2]".to_owned(),
-        format!("{}\n{MARKER}", "x".repeat(4096)),
-        format!("Go\0on.\n{MARKER}"),
+        format!("Go on.\n{}00000000000000a2]", P.marker_prefix()),
+        format!("{}\n{}", "x".repeat(4096), MARKER.as_str()),
+        format!("Go\0on.\n{}", MARKER.as_str()),
     ] {
         let both = Both::new(Stage::Stopped);
         let sent = both.backend.send(&both.thread, &Str::from(words), &open());
@@ -174,7 +174,7 @@ impl LaunchGuard for Twice {
 #[test]
 fn one_send_is_one_act_whatever_the_guard_does() {
     let both = Both::new(Stage::Stopped);
-    let words = Str::from(format!("Go on.\n{MARKER}"));
+    let words = Str::from(format!("Go on.\n{}", MARKER.as_str()));
     let sent = both.backend.send(&both.thread, &words, &Twice).unwrap();
     assert_eq!(both.world.sent(), 1);
     let Value::Object(answer) = &sent else {

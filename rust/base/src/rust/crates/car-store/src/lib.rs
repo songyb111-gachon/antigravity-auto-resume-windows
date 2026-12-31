@@ -1,6 +1,6 @@
 //! car-store: the state this product keeps - one SQLite file, `state.sqlite`, and the rules for writing it.
 //!
-//! The record layout matches the schema-5 Python store. A disposable table holds a derived index for
+//! The record layout matches the schema-5 Python store. Boundary products keep a derived index for
 //! core and advanced claims. An older writer can ignore it, so every open checks it again.
 //!
 //! | Python | here |
@@ -16,7 +16,7 @@
 //! | `openstate.py` | [`open`] (cut C3: the Windows calls come in as a trait) |
 //!
 //! The edition supplies P11 through car-policy's Plug. The ledger savepoint protects main.
-//! After P11 answers, core writes the reservation before releasing the consent transaction.
+//! On those products, core writes the reservation before releasing the consent transaction.
 //!
 //! Values are Python's: a row is car-machine's [`Value`](car_machine::json::Value) map, so the store's checks
 //! keep their dynamic meaning (a REAL column holding text fails its check, `1 == 1.0`). Times passed in are

@@ -162,7 +162,10 @@ fn both_removal_entries_observe_owned_links_and_saved_copies() {
                     (w.flow.facts.shortcut, w.flow.facts.accounts),
                     (owned, accounts)
                 );
-                for (key, present) in [("desktop_shortcut", owned), ("saved_accounts", accounts)] {
+                for (key, present) in [
+                    ("desktop_shortcut", owned),
+                    ("saved_accounts", accounts && car_brand::names::IS_CODEX),
+                ] {
                     let warning = w.words.say(&format!("installer.uninstall.{key}"));
                     assert_eq!(w.rows(w.page).iter().any(|r| r.text == warning), present);
                 }

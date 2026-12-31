@@ -12,6 +12,10 @@ pub mod document;
 pub mod evidence;
 pub mod reading;
 
+// The view names the installed engine. The report names its version in each entry and body.
+pub(crate) const ENGINE: &str = car_config::product_text!(report_engine, "engine");
+const VERSION: &str = car_config::product_text!(report_version, "codex_version");
+
 use car_machine::json::{Map, Str, Value};
 
 use crate::error::{Failure, Res};

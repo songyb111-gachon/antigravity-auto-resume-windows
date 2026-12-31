@@ -76,7 +76,7 @@ impl Host for Scratch {
     }
     fn environ(&self, name: &str) -> Option<String> {
         let pinned = self.pinned.lock().unwrap();
-        (name == "CODEX_AR_STILL_HOST")
+        (name == car_config::names::ENV_CODEX_AR_STILL_HOST)
             .then(|| pinned.map(str::to_owned))
             .flatten()
     }

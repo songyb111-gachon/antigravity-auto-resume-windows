@@ -65,7 +65,8 @@ impl Toasts {
         }
     }
 
-    pub(crate) fn tracked(mut self, pending: &Pending) -> Self {
+    /// Include this product's notices in the caller's shutdown wait.
+    pub fn tracked(mut self, pending: &Pending) -> Self {
         self.pending = pending.clone();
         self
     }

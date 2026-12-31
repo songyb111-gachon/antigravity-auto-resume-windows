@@ -1,5 +1,4 @@
-//! The panel's script is one file for every product. It reads what the page hands it under names of its own, so a
-//! product with another table gets the script with those names changed, and the page and the script agree.
+//! The selected script and the page must use the same global and registered tool names.
 
 use std::borrow::Cow;
 

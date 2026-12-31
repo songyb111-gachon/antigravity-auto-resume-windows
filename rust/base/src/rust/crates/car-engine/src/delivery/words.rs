@@ -290,7 +290,10 @@ impl Engine {
         // What a file held as a continuation was built is asked for in that same look: one whose claim was refused, or
         // given back before, leaves it behind.
         self.once_seen.clear();
-        if self.once_words.is_none() || !self.home_key.is_empty() {
+        // The main folder's engine: its key is empty, or the default's own in a product that gives that folder one.
+        if self.once_words.is_none()
+            || !(self.home_key.is_empty() || self.home_key == self.default_home_key)
+        {
             return;
         }
         let store = self.store.as_ref();

@@ -229,9 +229,11 @@ fn check_primary_key(shadowed: bool) {
     // visible rowid at creation, so it cannot identify the row for a second read.
     let schema = if shadowed {
         // A newer readable schema must keep this version's columns first.
+        let future = car_store::SCHEMA_VERSION + 1;
+        let mark = car_store::schema::MARK | (future << 8) | 5;
         let prefix = create.trim_end().strip_suffix(')').unwrap();
         format!(
-            "{prefix}, rowid INTEGER DEFAULT 1); PRAGMA user_version=6; PRAGMA application_id=0x43410605"
+            "{prefix}, rowid INTEGER DEFAULT 1); PRAGMA user_version={future}; PRAGMA application_id={mark}"
         )
     } else {
         format!("{create} WITHOUT ROWID")

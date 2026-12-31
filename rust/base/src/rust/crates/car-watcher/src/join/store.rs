@@ -164,9 +164,9 @@ impl car_engine::Store for EngineStore {
             .map_err(|error| Fault::from_class(error.class()))
     }
 
-    fn owns_record(&self, id: &str, folder: &str) -> Result<bool, Fault> {
+    fn owns_record(&self, id: &str, folder: &str, steps: bool) -> Result<bool, Fault> {
         self.0
-            .owns_record(id, folder)
+            .owns_record(id, folder, steps)
             .map_err(|error| Fault::from_class(error.class()))
     }
 

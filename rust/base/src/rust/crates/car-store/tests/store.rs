@@ -317,6 +317,9 @@ fn one_claim_then_possibly_sent() {
 
 #[test]
 fn an_existing_file_is_not_a_copy_of_the_state_being_upgraded() {
+    if car_store::SCHEMA_VERSION > 5 {
+        return;
+    }
     use car_store::session::{utc_stamp, wall_clock};
     let home = scratch("forensic");
     drop(Store::open_with(&home, pinned(true)).unwrap());
@@ -325,15 +328,10 @@ fn an_existing_file_is_not_a_copy_of_the_state_being_upgraded() {
     // Cover a change of second while the store opens.
     for offset in 0..30 {
         let stamp = utc_stamp(start + f64::from(offset));
-        std::fs::write(
-            home.join(format!("state.v4-backup-{stamp}.sqlite")),
-            b"unrelated",
-        )
-        .unwrap();
+        let backup = home.join(format!("state.v4-backup-{stamp}.sqlite"));
+        std::fs::write(backup, b"unrelated").unwrap();
     }
-    let opened = Store::open_with(&home, pinned(true));
-    let refused = opened.is_err();
-    drop(opened);
+    let refused = Store::open_with(&home, pinned(true)).is_err();
     let old = rusqlite::Connection::open(home.join("state.sqlite")).unwrap();
     let version: i64 = old
         .query_row("PRAGMA user_version", [], |r| r.get(0))
@@ -364,14 +362,15 @@ fn an_older_schema_waits_for_the_watcher_and_a_newer_one_is_refused() {
         let connection = rusqlite::Connection::open(&path).unwrap();
         connection.execute_batch(sql).unwrap();
     };
-    set("PRAGMA user_version=6; PRAGMA application_id=0;");
-    let refused = Store::open_with(&home, pinned(false))
-        .err()
-        .expect("refused");
+    let next = SCHEMA_VERSION + 1;
+    let version = "PRAGMA user_version";
+    set(&format!("{version}={next}; PRAGMA application_id=0;"));
+    let open = |migrate| Store::open_with(&home, pinned(migrate));
+    let refused = open(false).err().expect("refused");
     assert_eq!(refused.kind(), Some(Kind::StateFromNewerVersion));
-    set("PRAGMA user_version=5;");
+    set(&format!("{version}={SCHEMA_VERSION};"));
     assert!(
-        Store::open_with(&home, pinned(true)).is_ok(),
+        open(true).is_ok(),
         "a current state opens and is marked again"
     );
     std::fs::remove_dir_all(home).unwrap();

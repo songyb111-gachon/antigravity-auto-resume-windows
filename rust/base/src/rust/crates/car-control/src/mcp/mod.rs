@@ -10,6 +10,7 @@
 //! `mcpserver.py`'s `main` - the command line, the streams and the start with Codex beside the handshake - is
 //! `codex-auto-resume.exe mcp` (car-bin).
 
+mod page;
 pub mod panel;
 mod panel_names;
 pub mod seam;

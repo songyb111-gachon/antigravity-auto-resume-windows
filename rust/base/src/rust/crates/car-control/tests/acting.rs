@@ -180,6 +180,9 @@ fn iso_is_utc_seconds_rounded_as_python_rounds_them() {
 
 #[test]
 fn versions_are_read_as_the_reporter_reads_them() {
+    if !car_config::names::IS_CODEX {
+        return;
+    }
     let canonical = |text: &str| evidence::canonical_version(&Value::from(text));
     assert_eq!(canonical("0.130.0").as_deref(), Some("codex-cli 0.130.0"));
     assert_eq!(

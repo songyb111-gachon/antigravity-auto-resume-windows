@@ -50,6 +50,7 @@ pub struct AdvancedState {
     pub clock: Clock,
     /// `secrets.token_hex`, where a write makes an id of its own.
     pub tokens: Arc<dyn Tokens>,
+    pub(super) indexed: bool,
     connection: Mutex<Option<Connection>>,
     /// Set while `connection` holds an open, checked connection: written under the mutex, read without it
     /// (`_open`'s unlocked read of `self._connection`).
@@ -86,6 +87,7 @@ impl AdvancedState {
             path,
             clock,
             tokens,
+            indexed: car_store::schema::RESERVATION_INDEX,
             connection: Mutex::new(None),
             open: AtomicBool::new(false),
             standin: None,

@@ -5,7 +5,7 @@ use car_appjoin::{App, Filled};
 use car_machine::app::error::{FaultKind, Read, ReadFault};
 use car_machine::app::evidence::{Conversation, Ownership, Scope, TurnOutcome};
 use car_machine::app::ids::*;
-use car_machine::app::kit::fake::SPEC;
+use car_machine::app::kit::fake::SPEC as BASE;
 use car_machine::app::spec::*;
 use car_machine::app::traits::{Application, Undo};
 use std::cell::{Cell, RefCell};
@@ -15,7 +15,35 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-pub const P: ProductId = ProductId::Codex;
+// The store writes the selected product's marker. The reader must check that same product.
+pub const P: ProductId = ProductId::THIS;
+// The store validates the pool before a waiting record can be read back.
+// Keep the single-pool and two-pool fixtures distinct on unrestricted stores.
+const NAMES: (&str, &str, &str, &str) = match car_machine::domain::profiles::THIS.pools {
+    [] => ("plan", "one", "two", "premium"),
+    [first, second, ..] => (first, first, second, first),
+    _ => panic!("joined needs two independent pools"),
+};
+pub const PLAN: &str = NAMES.0;
+pub const FIRST_POOL: &str = NAMES.1;
+pub const SECOND_POOL: &str = NAMES.2;
+pub const BUCKET: &str = NAMES.3;
+
+pub const SPEC: Spec = Spec {
+    quotas: &[QuotaSpec {
+        pool: PoolId::lit(PLAN),
+        ..BASE.quotas[0]
+    }],
+    product: &ProductSpec {
+        id: P,
+        ..*BASE.product
+    },
+    identities: &IdentitySpec {
+        product: P,
+        ..*BASE.identities
+    },
+    ..BASE
+};
 /// The first stop, and when its limit ends.
 pub const STOP: f64 = 1_800_000_000.0;
 pub const RESET: f64 = STOP + 3_600.0;
@@ -65,12 +93,12 @@ pub static TWO: Spec = Spec {
     ],
     quotas: &[
         QuotaSpec {
-            pool: PoolId::lit("one"),
+            pool: PoolId::lit(FIRST_POOL),
             windows: WINDOWS,
             paid: PaidRule::WrittenReset,
         },
         QuotaSpec {
-            pool: PoolId::lit("two"),
+            pool: PoolId::lit(SECOND_POOL),
             windows: WINDOWS,
             paid: PaidRule::WrittenReset,
         },
@@ -236,12 +264,7 @@ impl World {
             left: 0.0,
             reset: RESET,
         };
-        let pools = spec.quotas.iter();
-        let names = ["plan", "one", "two"];
-        let pools = pools.map(|quota| {
-            let name = names.into_iter().find(|name| *name == quota.pool.as_str());
-            (name.unwrap(), pool)
-        });
+        let pools = spec.quotas.iter().map(|quota| (quota.pool.as_str(), pool));
         Rc::new(Self {
             spec,
             sample: Cell::new(None),
@@ -440,9 +463,9 @@ impl App for Lent {
             exclusive_claim: !self.0.told("exclusive"),
             refresh_delay: Some(Duration::from_secs(15)),
             windows: &[car_appjoin::WindowLabel {
-                pool: "plan",
+                pool: PLAN,
                 id: "5h",
-                bucket: "premium",
+                bucket: BUCKET,
                 slot: "primary",
             }],
         }

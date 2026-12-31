@@ -46,7 +46,16 @@ fn restoring_from_codex_keeps_dashboard_only_settings() {
     let saved = m.control.get_settings().unwrap();
     assert_eq!(saved["observe_only"], Value::Bool(false));
     for (key, value) in from_str(before).unwrap().into_object().unwrap() {
-        if key.as_str() != Some("observe_only") {
+        if key.as_str() == Some("codex_exe")
+            && car_policy::settings::products::THIS.executable.is_none()
+        {
+            assert!(!saved.contains_key(&key));
+            let disk = from_str(&fs::read_to_string(&path).unwrap())
+                .unwrap()
+                .into_object()
+                .unwrap();
+            assert_eq!(disk.get(&key), Some(&value));
+        } else if key.as_str() != Some("observe_only") {
             assert_eq!(saved.get(&key), Some(&value), "{key:?}");
         }
     }
@@ -90,7 +99,16 @@ fn newer_settings_are_never_lost_to_a_save() {
     // Restore defaults is the way out: the newer file whole beside it, the homes kept.
     let restored = m.control.restore_defaults().unwrap();
     assert_eq!(restored["observe_only"], Value::Bool(false));
-    assert!(matches!(&restored["codex_homes"], Value::Array(homes) if homes.len() == 1));
+    if car_config::names::lacks("homes") {
+        assert!(!restored.contains_key("codex_homes"));
+        let disk = from_str(&fs::read_to_string(&path).unwrap())
+            .unwrap()
+            .into_object()
+            .unwrap();
+        assert!(matches!(&disk["codex_homes"], Value::Array(homes) if homes.len() == 1));
+    } else {
+        assert!(matches!(&restored["codex_homes"], Value::Array(homes) if homes.len() == 1));
+    }
     let beside: Vec<_> = fs::read_dir(path.parent().unwrap())
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -102,6 +120,9 @@ fn newer_settings_are_never_lost_to_a_save() {
 
 #[test]
 fn disconnected_homes_can_be_removed_one_at_a_time() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     let m = made("restore-offline");
     let both = r#"{"codex_homes":[{"path":"Z:\\absent-a","alias":"A"},{"path":"Z:\\absent-b","alias":"B"}]}"#;
     fs::write(m.control.settings_path(), both).unwrap();
@@ -117,6 +138,9 @@ fn disconnected_homes_can_be_removed_one_at_a_time() {
 
 #[test]
 fn stale_home_lists_cannot_replace_the_current_one() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     use car_control::{bridge::Command, commands};
     let m = made("stale-list");
     let original = r#"{"codex_homes":[{"path":"Z:\\absent-a","alias":"A"}]}"#;
@@ -142,6 +166,9 @@ fn stale_home_lists_cannot_replace_the_current_one() {
 /// never by a save of anything else, and never for a file that could be read, whose homes stay.
 #[test]
 fn a_restore_says_that_the_list_of_homes_was_lost_until_one_is_saved() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     let m = made("restore-homes");
     let path = m.control.settings_path();
     let lost = path.with_file_name(car_policy::settings::homes::LOST);
@@ -183,6 +210,9 @@ fn a_restore_that_fails_does_not_say_that_the_homes_were_lost() {
 /// written.
 #[test]
 fn a_saved_list_takes_the_word_away_or_is_not_saved() {
+    if car_config::names::lacks("homes") {
+        return;
+    }
     use std::os::windows::fs::OpenOptionsExt;
     let m = made("homes-word");
     let path = m.control.settings_path();

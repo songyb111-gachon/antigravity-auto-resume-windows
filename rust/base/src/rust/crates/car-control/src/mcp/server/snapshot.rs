@@ -1,7 +1,5 @@
 //! What the server reads whole for the panel: its snapshot.
 
-use car_policy::classify::reasons::RECOVERABLE;
-
 use super::*;
 
 impl Server<'_> {
@@ -37,10 +35,7 @@ impl Server<'_> {
             ("schema", schema),
             ("settings", Value::Object(settings)),
             ("pending", Value::Array(pending)),
-            (
-                "reasons",
-                Value::Array(RECOVERABLE.iter().map(|each| Value::from(*each)).collect()),
-            ),
+            ("reasons", super::super::page::reasons()),
             ("endonyms", Value::Object(endonyms)),
             (
                 "system_language",
