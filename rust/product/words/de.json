@@ -181,5 +181,15 @@
  "desktop.found.running": "laufende App",
  "desktop.found.default_folder": "Standardordner",
  "desktop.found.none": "nicht gefunden",
- "compat.route.relay": "über das Antigravity-Plugin dieses Produkts"
+ "compat.route.relay": "über das Antigravity-Plugin dieses Produkts",
+ "field.notify_needs_you_policy": "Guthaben oder Ausgabenlimit",
+ "reason.terminal_policy": "Guthaben oder Ausgabenlimit",
+ "overlay.app_server_unmatched": "Relay der Desktop-App nicht zugeordnet",
+ "why.app_server_unmatched": "Die Desktop-App läuft, aber dieses Produkt konnte ihr Relay nicht zuordnen, daher wurde nichts gesendet.",
+ "why.app_server_unmatched:named_engine": "Die Desktop-App verwendet eine andere Engine als die in den Einstellungen festgelegte; die Wiederherstellung wartet, bis beide übereinstimmen.",
+ "selfcheck.unpaired_after_update": "Seit dieses Produkt von {version} aktualisiert wurde, war das Antigravity-Relay nicht aktiv, anders als in jener Version. Starten Sie Antigravity neu.",
+ "installer.options.delete_saved_accounts": "Auch die zum Wechseln gespeicherten Konten löschen",
+ "installer.options.saved_accounts": "Die zum Wechseln gespeicherten Konten bleiben auf diesem PC, versiegelt für diesen Windows-Benutzer, und die Edition Standard nutzt sie nicht.",
+ "installer.uninstall.saved_accounts": "Wenn angehakt, werden auch die zum Wechseln gespeicherten Konten gelöscht, samt ihren Anmeldungen.",
+ "msg.toast_switch_not_finished_body": "Öffnen Sie Antigravity und prüfen Sie, welches Google-Konto angemeldet ist. Die Wiederherstellung wartet auf das früheste Zurücksetzen, wie ohne Wechsel. Bis dahin wird nichts gesendet."
 }

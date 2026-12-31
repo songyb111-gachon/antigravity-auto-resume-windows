@@ -181,5 +181,15 @@
  "desktop.found.running": "uruchomiona aplikacja",
  "desktop.found.default_folder": "folder domyślny",
  "desktop.found.none": "nie znaleziono",
- "compat.route.relay": "przez wtyczkę Antigravity tego produktu"
+ "compat.route.relay": "przez wtyczkę Antigravity tego produktu",
+ "field.notify_needs_you_policy": "Kredyty lub limit wydatków",
+ "reason.terminal_policy": "Kredyty lub limit wydatków",
+ "overlay.app_server_unmatched": "nie dopasowano przekaźnika aplikacji desktopowej",
+ "why.app_server_unmatched": "Aplikacja desktopowa działa, ale ten produkt nie mógł dopasować jej przekaźnika, więc nic nie wysłano.",
+ "why.app_server_unmatched:named_engine": "Aplikacja desktopowa uruchamia inny silnik niż ustawiony w Ustawieniach; odzyskiwanie czeka, aż będą zgodne.",
+ "selfcheck.unpaired_after_update": "Od aktualizacji tego produktu z wersji {version} przekaźnik Antigravity nie był widoczny jako aktywny, choć tamta wersja go widziała. Uruchom ponownie Antigravity.",
+ "installer.options.delete_saved_accounts": "Usuń także konta zapisane do przełączania",
+ "installer.options.saved_accounts": "Konta zapisane do przełączania pozostają na tym komputerze, zapieczętowane dla tego użytkownika Windows, a edycja standardowa ich nie używa.",
+ "installer.uninstall.saved_accounts": "Po zaznaczeniu usuwane są też konta zapisane do przełączania, razem z ich danymi logowania.",
+ "msg.toast_switch_not_finished_body": "Otwórz Antigravity i sprawdź, które konto Google jest zalogowane. Odzyskiwanie czeka na najbliższe odnowienie limitu, jak bez przełączenia. Do tego czasu nic nie zostanie wysłane."
 }

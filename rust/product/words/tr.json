@@ -181,5 +181,15 @@
  "desktop.found.running": "çalışan uygulama",
  "desktop.found.default_folder": "varsayılan klasör",
  "desktop.found.none": "bulunamadı",
- "compat.route.relay": "bu ürünün Antigravity eklentisi üzerinden"
+ "compat.route.relay": "bu ürünün Antigravity eklentisi üzerinden",
+ "field.notify_needs_you_policy": "Krediler veya harcama sınırı",
+ "reason.terminal_policy": "Krediler veya harcama sınırı",
+ "overlay.app_server_unmatched": "Masaüstü uygulamasının aktarıcısı eşleştirilemedi",
+ "why.app_server_unmatched": "Masaüstü uygulaması çalışıyor, ancak bu ürün aktarıcısını eşleştiremedi, bu yüzden hiçbir şey gönderilmedi.",
+ "why.app_server_unmatched:named_engine": "Masaüstü uygulaması Ayarlar'da belirlenenden farklı bir motor çalıştırıyor; kurtarma ikisi eşleşene kadar bekler.",
+ "selfcheck.unpaired_after_update": "Bu ürün {version} sürümünden güncellendiğinden beri Antigravity aktarıcısı açık görülmedi; o sürüm görüyordu. Antigravity'yi yeniden başlatın.",
+ "installer.options.delete_saved_accounts": "Geçiş için kaydedilen hesapları da sil",
+ "installer.options.saved_accounts": "Geçiş için kaydettiğiniz hesaplar bu bilgisayarda kalır, bu Windows kullanıcısı için mühürlüdür; Standart sürüm bunları kullanmaz.",
+ "installer.uninstall.saved_accounts": "İşaretliyse, geçiş için kaydettiğiniz hesaplar da oturum açma bilgileriyle birlikte silinir.",
+ "msg.toast_switch_not_finished_body": "Antigravity'yi açın ve hangi Google hesabının oturum açtığını kontrol edin. Kurtarma, geçiş olmadan olduğu gibi en erken sıfırlamayı bekler. O zamana kadar hiçbir şey gönderilmez."
 }

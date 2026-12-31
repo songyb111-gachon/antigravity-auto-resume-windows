@@ -181,5 +181,15 @@
  "compat.route.relay": "이 제품의 Antigravity 플러그인을 통해",
  "help.style.detailed": "지금까지의 작업을 확인하고, 이미 끝난 일은 반복하지 말고 이어서 하라고도 요청합니다.",
  "help.style.minimal": "이유는 말하지 않고 다시 시도해 달라고만 합니다.",
- "help.style.standard": "작업이 멈춘 이유를 말한 뒤 다시 시도해 달라고 합니다. 권장합니다."
+ "help.style.standard": "작업이 멈춘 이유를 말한 뒤 다시 시도해 달라고 합니다. 권장합니다.",
+ "field.notify_needs_you_policy": "크레딧 또는 지출 한도",
+ "reason.terminal_policy": "크레딧 또는 지출 한도",
+ "overlay.app_server_unmatched": "데스크톱 앱 릴레이를 찾지 못함",
+ "why.app_server_unmatched": "데스크톱 앱이 실행 중이지만 이 제품이 릴레이를 맞추지 못해 아무것도 보내지 않았습니다.",
+ "why.app_server_unmatched:named_engine": "데스크톱 앱이 설정에서 지정한 것과 다른 엔진을 실행하고 있어, 둘이 같아질 때까지 복구가 기다립니다.",
+ "selfcheck.unpaired_after_update": "이 제품을 {version}에서 업데이트한 뒤로 Antigravity 릴레이가 켜진 것을 보지 못했습니다. 이전 버전에서는 켜져 있었습니다. Antigravity를 다시 시작해 주세요.",
+ "installer.options.delete_saved_accounts": "전환용으로 저장한 계정도 삭제",
+ "installer.options.saved_accounts": "전환용으로 저장한 계정은 이 Windows 사용자만 열 수 있도록 보호되어 이 PC에 남습니다. 표준판은 이 계정을 사용하지 않습니다.",
+ "installer.uninstall.saved_accounts": "선택하면 전환용으로 저장한 계정과 로그인 정보도 삭제됩니다.",
+ "msg.toast_switch_not_finished_body": "Antigravity를 열어 어느 Google 계정으로 로그인되어 있는지 확인하세요. 바꾸지 않았을 때처럼 복구는 가장 이른 재설정을 기다립니다. 그때까지 아무것도 보내지 않습니다."
 }

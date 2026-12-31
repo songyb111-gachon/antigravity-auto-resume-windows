@@ -181,5 +181,15 @@
  "desktop.found.running": "執行中的應用程式",
  "desktop.found.default_folder": "預設資料夾",
  "desktop.found.none": "找不到",
- "compat.route.relay": "透過本產品的 Antigravity 外掛"
+ "compat.route.relay": "透過本產品的 Antigravity 外掛",
+ "field.notify_needs_you_policy": "額度或支出上限",
+ "reason.terminal_policy": "額度或支出上限",
+ "overlay.app_server_unmatched": "無法比對桌面應用程式的中繼",
+ "why.app_server_unmatched": "桌面應用程式正在執行，但本產品無法比對其中繼，因此未傳送任何內容。",
+ "why.app_server_unmatched:named_engine": "桌面應用程式執行的引擎與設定中指定的不同；復原會等待兩者一致。",
+ "selfcheck.unpaired_after_update": "自本產品從 {version} 更新以來，一直未偵測到 Antigravity 中繼開啟，而先前的版本可以。請重新啟動 Antigravity。",
+ "installer.options.delete_saved_accounts": "同時刪除為切換而儲存的帳戶",
+ "installer.options.saved_accounts": "為切換而儲存的帳戶會保留在這台電腦上，並已針對此 Windows 使用者加密；標準版不會使用它們。",
+ "installer.uninstall.saved_accounts": "勾選後，為切換而儲存的帳戶及其登入資訊也會一併刪除。",
+ "msg.toast_switch_not_finished_body": "請開啟 Antigravity，查看目前登入的是哪個 Google 帳戶。復原會等待最早的重設，與不切換時相同。在此之前不會傳送任何內容。"
 }

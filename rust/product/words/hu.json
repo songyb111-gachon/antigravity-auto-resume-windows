@@ -181,5 +181,15 @@
  "desktop.found.running": "futó alkalmazás",
  "desktop.found.default_folder": "alapértelmezett mappa",
  "desktop.found.none": "nem található",
- "compat.route.relay": "a termék Antigravity-bővítményén keresztül"
+ "compat.route.relay": "a termék Antigravity-bővítményén keresztül",
+ "field.notify_needs_you_policy": "Kreditek vagy költési korlát",
+ "reason.terminal_policy": "Kreditek vagy költési korlát",
+ "overlay.app_server_unmatched": "az asztali alkalmazás átjátszója nem azonosítható",
+ "why.app_server_unmatched": "Az asztali alkalmazás fut, de ez a termék nem tudta azonosítani az átjátszóját, ezért semmi sem lett elküldve.",
+ "why.app_server_unmatched:named_engine": "Az asztali alkalmazás más motort futtat, mint amely a beállításokban meg van adva; a helyreállítás vár, amíg nem egyeznek.",
+ "selfcheck.unpaired_after_update": "Amióta ez a termék a(z) {version} verzióról frissült, az Antigravity átjátszója nem látszott bekapcsolva, pedig az a verzió látta. Indítsa újra az Antigravity alkalmazást.",
+ "installer.options.delete_saved_accounts": "A váltáshoz mentett fiókok törlése is",
+ "installer.options.saved_accounts": "A váltáshoz mentett fiókok ezen a számítógépen maradnak, ehhez a Windows-felhasználóhoz zárolva, és a standard kiadás nem használja őket.",
+ "installer.uninstall.saved_accounts": "Bejelölve a váltáshoz mentett fiókok is törlődnek, a bejelentkezéseikkel együtt.",
+ "msg.toast_switch_not_finished_body": "Nyissa meg az Antigravityt, és ellenőrizze, melyik Google-fiók van bejelentkezve. A helyreállítás a legkorábbi visszaállásig várakozik, ahogy váltás nélkül is tenné. Addig semmi sem lesz elküldve."
 }

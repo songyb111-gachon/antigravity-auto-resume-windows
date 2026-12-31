@@ -181,5 +181,15 @@
  "desktop.found.running": "التطبيق قيد التشغيل",
  "desktop.found.default_folder": "المجلد الافتراضي",
  "desktop.found.none": "غير موجود",
- "compat.route.relay": "عبر إضافة هذا المنتج في Antigravity"
+ "compat.route.relay": "عبر إضافة هذا المنتج في Antigravity",
+ "field.notify_needs_you_policy": "الرصيد أو حدّ الإنفاق",
+ "reason.terminal_policy": "الرصيد أو حدّ الإنفاق",
+ "overlay.app_server_unmatched": "لم تتم مطابقة مرحّل تطبيق سطح المكتب",
+ "why.app_server_unmatched": "تطبيق سطح المكتب يعمل، لكن هذا المنتج لم يتمكن من مطابقة مرحّله، لذلك لم يُرسل شيء.",
+ "why.app_server_unmatched:named_engine": "يشغّل تطبيق سطح المكتب محركًا مختلفًا عن المحدد في الإعدادات؛ تنتظر الاستعادة حتى يتطابقا.",
+ "selfcheck.unpaired_after_update": "منذ تحديث هذا المنتج من {version}، لم يُرَ مرحّل Antigravity قيد التشغيل كما رآه ذلك الإصدار. أعد تشغيل Antigravity.",
+ "installer.options.delete_saved_accounts": "احذف أيضًا الحسابات المحفوظة للتبديل",
+ "installer.options.saved_accounts": "تبقى الحسابات المحفوظة للتبديل على هذا الكمبيوتر، محمية لمستخدم Windows هذا، ولا يستخدمها الإصدار القياسي.",
+ "installer.uninstall.saved_accounts": "عند تحديده، تُحذف أيضًا الحسابات المحفوظة للتبديل، مع بيانات تسجيل الدخول الخاصة بها.",
+ "msg.toast_switch_not_finished_body": "افتح Antigravity وتحقق من حساب Google الذي سُجِّل الدخول به. تنتظر الاستعادة أقرب إعادة تعيين، كما لو لم يحدث تبديل. لا يُرسل شيء حتى ذلك الحين."
 }
