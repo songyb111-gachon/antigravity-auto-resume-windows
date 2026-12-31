@@ -6,7 +6,7 @@ use antigravity_io::reader::Desktop;
 use antigravity_io::relay::worker::Asked;
 use app::*;
 use app_antigravity::relay::name::{HomeKind, home_key};
-use app_contract::error::{Answer, Coverage, FaultKind, Read};
+use app_contract::error::{Coverage, FaultKind, Read};
 use app_contract::evidence::*;
 use app_contract::ids::{Sequence, Time, TurnId};
 use app_contract::traits::{CheckRequest, HistoryRequest, Reader};
@@ -454,19 +454,17 @@ fn the_end_of_our_turn_is_told() {
     );
     app.write(&again);
     let end = outcome(&again);
-    assert!(end.holds(|end| end.outcome == TurnOutcome::Failed && !end.progress.holds(|yes| *yes)));
+    assert!(end.holds(|e| e.outcome == TurnOutcome::Failed && e.progress.holds(|y| !y)));
     let mut runs = Talk::stopped(3);
     runs.push(14, EVENING + 60.0, &ours, None);
     app.write(&runs);
     assert!(outcome(&runs).holds(|end| end.outcome == TurnOutcome::Running));
-    // A turn of the person's: the part has no word for its end.
+    // A turn of the person's is judged too (needed for `/compact` and foreign turns).
     let mut theirs = Talk::stopped(4);
     theirs.turn(EVENING + 60.0, "Go on.", None);
     app.write(&theirs);
-    let Answer::Unknown(why) = outcome(&theirs) else {
-        panic!()
-    };
-    assert_eq!(why.as_str(), "turn_without_a_marker");
+    let end = outcome(&theirs);
+    assert!(end.holds(|e| e.outcome == TurnOutcome::Completed && e.progress.holds(|y| *y)));
 }
 
 #[test]

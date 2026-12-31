@@ -10,6 +10,8 @@ use serde_json::Value;
 /// The tool the model keeps its plan with.
 const PLAN_TOOL: &str = "update_steps";
 const SUBAGENT_TOOL: &str = "invoke_subagent";
+/// Tools whose completed call counts as progress (measured 2026-12-31 on Desktop 2.43.1).
+const PROGRESS_TOOLS: [&str; 3] = ["run_command", "write_file", "edit_file"];
 /// `CORTEX_STEP_STATUS_DONE`.
 const DONE: u64 = 3;
 
@@ -164,11 +166,12 @@ fn walk<'a>(value: &'a Value, lists: &mut Vec<&'a [Value]>, words: &mut usize) {
 /// (`PROGRESS_ITEM_TYPES`: an answer, a command, a changed file, an MCP call). `None` where that is not known, and for
 /// steps without a message.
 ///
-/// Which steps stand for commands, file changes and MCP calls was not recorded. One that nobody knows therefore never says
-/// yes, and a turn of such steps alone is not known. It takes nothing from an answer beside it: one of the four is enough.
+/// A done answer with words and a done `run_command`, `write_file` or `edit_file` call are progress. No MCP call was
+/// observed, so any other tool call or step type never says yes, and a turn of such steps alone is not known. It takes
+/// nothing from known progress beside it: one of the known kinds is enough.
 pub fn has_progress<P: AsRef<[u8]>>(steps: impl IntoIterator<Item = Recorded<P>>) -> Option<bool> {
     let mut above = None;
-    let (mut answered, mut unsure) = (false, false);
+    let (mut progressed, mut unsure) = (false, false);
     for step in steps {
         if !follows(&mut above, step.index) {
             return None;
@@ -176,23 +179,31 @@ pub fn has_progress<P: AsRef<[u8]>>(steps: impl IntoIterator<Item = Recorded<P>>
         let read = || decode(step.payload.as_ref()?.as_ref(), 0);
         match step.step_type {
             // USER_INPUT
-            14 => return (answered || !unsure).then_some(answered),
+            14 => return (progressed || !unsure).then_some(progressed),
             // PLANNER_RESPONSE
             15 => match read()
                 .filter(|_| step.status == Some(DONE))
                 .as_ref()
                 .and_then(has_words)
             {
-                Some(words) => answered |= words,
+                Some(words) => progressed |= words,
                 None => unsure = true,
             },
-            // GENERIC. v0.6.26 counts neither a plan nor a subagent's start.
-            132 => {
-                let idle = read().as_ref().and_then(call).is_some_and(|call| {
-                    matches!(call, Call::Tool { name, .. } if matches!(name, PLAN_TOOL | SUBAGENT_TOOL))
-                });
-                unsure |= !idle;
-            }
+            // GENERIC. A completed command or file change is progress; a plan or subagent start is not.
+            132 => match read().as_ref().and_then(call) {
+                Some(Call::Tool { name, .. }) if PROGRESS_TOOLS.contains(&name) => {
+                    if step.status == Some(DONE) {
+                        progressed = true;
+                    } else {
+                        unsure = true;
+                    }
+                }
+                Some(Call::Tool {
+                    name: PLAN_TOOL | SUBAGENT_TOOL,
+                    ..
+                }) => {}
+                _ => unsure = true,
+            },
             // ERROR_MESSAGE, CHECKPOINT and SYSTEM_MESSAGE are not the model's work.
             17 | 23 | 101 => {}
             _ => unsure = true,

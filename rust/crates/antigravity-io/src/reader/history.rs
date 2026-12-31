@@ -2,8 +2,12 @@
 use super::words::{PRODUCT, position, time, told, turn};
 use crate::data::picture::Picture;
 use crate::data::steps::Steps;
-use app_antigravity::delivery::{Transcript, TurnStatus, UserInput, marker_rows, user_input_after};
-use app_antigravity::steps::LatestError;
+use app_antigravity::delivery::{
+    Transcript, TurnStatus, TurnType, UserInput, slice_status, user_input_after,
+};
+use app_antigravity::listing::Row;
+use app_antigravity::steps::{LatestError, is_idle_status};
+use app_antigravity::turns::summary_is_running;
 use app_contract::error::{Answer, FaultKind, Found, Read, ReadFault};
 use app_contract::evidence::{Copies, FirstMessage, LaterTurn, ProofCounts};
 use app_contract::evidence::{History, Message, Origin, TurnEnd, TurnOutcome};
@@ -94,6 +98,12 @@ pub(super) fn after(request: &HistoryRequest, picture: &Picture) -> Read<History
         .iter()
         .map(|(step, user)| message(id, Some(*step), *user))
         .collect();
+    let summary = picture
+        .summary
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .and_then(|s| s.row.as_deref());
     let why = if !picture.settled {
         Some("changed_while_read")
     } else if users.values().any(Option::is_none) {
@@ -102,15 +112,7 @@ pub(super) fn after(request: &HistoryRequest, picture: &Picture) -> Read<History
     } else if !users.keys().copied().eq(steps.users_after(behind)) {
         // The database has a message the transcript does not show yet, or the other way round.
         Some("transcript_behind")
-    } else if !app_antigravity::listing::projection_agrees(
-        picture
-            .summary
-            .as_ref()
-            .ok()
-            .and_then(Option::as_ref)
-            .and_then(|s| s.row.as_deref()),
-        Some(parsed),
-    ) {
+    } else if !app_antigravity::listing::projection_agrees(summary, Some(parsed)) {
         // The list can show the next user before either history does.
         Some("projection_stale")
     } else {
@@ -121,6 +123,7 @@ pub(super) fn after(request: &HistoryRequest, picture: &Picture) -> Read<History
             request,
             parsed,
             steps,
+            summary,
             why.or((!readable).then_some("unverified_requests")),
         ),
         conversation: request.conversation.clone(),
@@ -130,7 +133,7 @@ pub(super) fn after(request: &HistoryRequest, picture: &Picture) -> Read<History
         },
         outcome: match &request.outcome_of {
             None => Answer::of(None, "not_asked"),
-            Some(wanted) => outcome(id, wanted, parsed, steps),
+            Some(wanted) => outcome(id, wanted, parsed, steps, summary, why),
         },
     })
 }
@@ -139,6 +142,7 @@ fn later(
     request: &HistoryRequest,
     parsed: &Transcript,
     steps: &Steps,
+    summary: Option<&Row>,
     why: Option<&'static str>,
 ) -> Answer<Found<LaterTurn>> {
     let id = request.conversation.id();
@@ -173,8 +177,11 @@ fn later(
         let outcome = if why.is_none() {
             status(
                 step,
-                app_antigravity::delivery::slice_status(parsed, step),
+                slice_status(parsed, step),
+                parsed,
                 steps,
+                summary,
+                true,
             )
         } else {
             Answer::of(None, "turn_incomplete")
@@ -212,45 +219,99 @@ fn message(id: &ConversationId, step: Option<u64>, user: Option<&UserInput>) -> 
     }
 }
 
-/// How the turn of a message ended. The part tells it for a message with a marker of ours alone.
+/// How the turn of a message ended.
 fn outcome(
     id: &ConversationId,
     wanted: &TurnId,
     parsed: &Transcript,
     steps: &Steps,
+    summary: Option<&Row>,
+    why: Option<&'static str>,
 ) -> Answer<TurnEnd> {
+    if !parsed.complete {
+        return Answer::of(None, "transcript_incomplete");
+    }
     let named = |step: &u64| turn(id, *step).is_some_and(|turn| turn == *wanted);
-    let mut users = parsed.users.iter();
-    let Some(user) = users.find(|user| user.step_index.as_ref().is_some_and(named)) else {
+    let Some(begun) = parsed
+        .users
+        .iter()
+        .filter_map(|user| user.step_index)
+        .find(named)
+    else {
         return Answer::of(None, "turn_not_found");
     };
-    let rows = user
-        .markers
-        .first()
-        .and_then(|marker| marker_rows(id.as_str(), marker, parsed));
-    let row = rows.and_then(|rows| {
-        rows.into_iter()
-            .find(|row| Some(row.ordinal) == user.step_index)
-    });
-    let Some(row) = row else {
-        return Answer::of(None, "turn_without_a_marker");
-    };
-    let begun = row.ordinal;
-    let Answer::Known(outcome) = status(begun, row.status, steps) else {
+    let next = next_user(steps, begun);
+    let whole = why.is_none()
+        && steps.latest != LatestError::Unknown
+        && steps
+            .all
+            .iter()
+            .any(|step| step.index == begun && step.step_type == 14)
+        && !parsed
+            .users
+            .iter()
+            .filter_map(|user| user.step_index)
+            .any(|step| step > begun && next.is_none_or(|next| step < next));
+    let Answer::Known(outcome) = status(
+        begun,
+        slice_status(parsed, begun),
+        parsed,
+        steps,
+        summary,
+        whole,
+    ) else {
         return Answer::of(None, "turn_status_not_known");
     };
-    let next = steps
+    let within = |step: u64| step >= begun && next.is_none_or(|next| step < next);
+    let answered = parsed.turns.iter().any(|turn| {
+        turn.kind == TurnType::PlannerResponse
+            && turn
+                .step_index
+                .is_some_and(|step| step > begun && within(step))
+            && turn.status.as_deref() == Some("DONE")
+    });
+    let ended = outcome != TurnOutcome::Running;
+    // `Known(false)` can lead to another continuation, so require a whole ordered history whose slice holds only
+    // non-work step types in both the database and the transcript.
+    let steps_idle = steps
         .all
         .iter()
-        .filter(|step| step.step_type == 14 && step.index > begun)
-        .map(|step| step.index)
-        .min();
-    let within = |step: u64| step >= begun && next.is_none_or(|next| step < next);
-    let mut answers = parsed.turns.iter().filter(|turn| {
-        turn.step_index
-            .is_some_and(|step| step > begun && within(step))
-    });
-    let answered = answers.any(|turn| turn.status.as_deref() == Some("DONE"));
+        .filter(|step| within(step.index))
+        .all(|step| matches!(step.step_type, 14 | 17 | 23 | 101));
+    let tx_no_answer = !parsed
+        .turns
+        .iter()
+        .any(|turn| turn.kind == TurnType::PlannerResponse && turn.step_index.is_some_and(within));
+    let tx_errors_idle = parsed
+        .errors
+        .iter()
+        .filter(|err| err.step_index.is_some_and(within))
+        .all(|err| {
+            matches!(
+                err.kind.as_deref(),
+                Some("USER_INPUT" | "ERROR_MESSAGE" | "CHECKPOINT" | "SYSTEM_MESSAGE")
+            )
+        });
+    let progress = if answered {
+        Answer::Known(true)
+    } else if ended && whole && steps_idle && tx_no_answer && tx_errors_idle {
+        Answer::Known(false)
+    } else {
+        Answer::of(None, why.unwrap_or("no_answer_seen"))
+    };
+    let only_compacted = if ended && is_compacted_slice(begun, next, parsed, steps, whole) {
+        Answer::Known(true)
+    } else if whole
+        && steps
+            .all
+            .iter()
+            .filter(|step| step.index > begun && within(step.index))
+            .any(|step| matches!(step.step_type, 15 | 17 | 132))
+    {
+        Answer::Known(false)
+    } else {
+        Answer::of(None, why.unwrap_or("compaction_not_known"))
+    };
     let newest_epoch = parsed
         .turns
         .iter()
@@ -268,21 +329,75 @@ fn outcome(
     Answer::Known(TurnEnd {
         outcome,
         position: Answer::of(position(id, begun), "no_place"),
-        // An answer is something. Without one a tool may still have worked, and nothing read here says so.
-        progress: Answer::of(answered.then_some(true), "no_answer_seen"),
+        progress,
         joined: Answer::of(None, "not_in_the_part"),
         ended_at: Answer::of(time(newest_epoch), "not_said"),
-        only_compacted: Answer::of(None, "not_in_the_part"),
+        only_compacted,
     })
 }
 
-fn status(begun: u64, state: TurnStatus, steps: &Steps) -> Answer<TurnOutcome> {
-    let next = steps
+fn next_user(steps: &Steps, begun: u64) -> Option<u64> {
+    steps
         .all
         .iter()
         .filter(|step| step.step_type == 14 && step.index > begun)
         .map(|step| step.index)
-        .min();
+        .min()
+}
+
+/// Whether the slice after `begun` holds only one or more checkpoint steps (23) and the transcript has neither an answer
+/// nor an error for it.
+fn is_compacted_slice(
+    begun: u64,
+    next: Option<u64>,
+    parsed: &Transcript,
+    steps: &Steps,
+    whole: bool,
+) -> bool {
+    if !whole {
+        return false;
+    }
+    let within = |step: u64| step >= begun && next.is_none_or(|next| step < next);
+    let mut after = steps
+        .all
+        .iter()
+        .filter(|step| step.index > begun && within(step.index))
+        .peekable();
+    let only_checkpoints = after.peek().is_some() && after.all(|step| step.step_type == 23);
+    let has_tx_answer = parsed
+        .turns
+        .iter()
+        .any(|turn| turn.kind == TurnType::PlannerResponse && turn.step_index.is_some_and(within));
+    let has_tx_error = parsed
+        .errors
+        .iter()
+        .any(|err| err.step_index.is_some_and(within));
+    only_checkpoints && !has_tx_answer && !has_tx_error
+}
+
+/// Whether the summary row confirms that the app's own `/compact` ended: IDLE, `not_fully_idle` 0, termination reason 9.
+fn compacted_idle(row: &Row) -> bool {
+    let s = &row.summary;
+    !summary_is_running(row)
+        && is_idle_status(&row.status) == Some(true)
+        && matches!(s.summary_status, None | Some(1))
+        && row.not_fully_idle == Some(false)
+        && !row.has_unknown_state()
+        && !s.cut_off
+        && !s.summary_unreadable
+        && row.killed == Some(false)
+        && s.termination_reason == Some(9)
+}
+
+fn status(
+    begun: u64,
+    state: TurnStatus,
+    parsed: &Transcript,
+    steps: &Steps,
+    summary: Option<&Row>,
+    whole: bool,
+) -> Answer<TurnOutcome> {
+    let next = next_user(steps, begun);
     let within = |step: u64| step >= begun && next.is_none_or(|next| step < next);
     let turns = steps.all.iter().filter(|step| within(step.index));
     let newest = turns
@@ -290,9 +405,15 @@ fn status(begun: u64, state: TurnStatus, steps: &Steps) -> Answer<TurnOutcome> {
         .max_by_key(|step| step.index);
     // A step that stopped stands in the database alone; the transcript has no line for it.
     let stopped = newest.is_some_and(|step| step.step_type == 17);
+    // The app's own `/compact` leaves step 14, then step 23, and no answer.
+    let compacted_done = !stopped
+        && state == TurnStatus::InProgress
+        && is_compacted_slice(begun, next, parsed, steps, whole)
+        && (next.is_some() || summary.is_some_and(compacted_idle));
     let outcome = match state {
         TurnStatus::Failed => TurnOutcome::Failed,
         TurnStatus::InProgress | TurnStatus::Completed if stopped => TurnOutcome::Failed,
+        TurnStatus::InProgress if compacted_done => TurnOutcome::Completed,
         TurnStatus::InProgress => TurnOutcome::Running,
         TurnStatus::Completed => TurnOutcome::Completed,
         TurnStatus::Unknown => return Answer::of(None, "turn_status_not_known"),

@@ -16,6 +16,7 @@ pub mod db;
 pub mod git;
 pub mod json;
 pub mod picture;
+pub mod settings;
 pub mod steps;
 pub mod summaries;
 pub mod transcript;

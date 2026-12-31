@@ -206,3 +206,52 @@ fn what_is_not_known_to_be_progress_is_unknown() {
     );
     assert_eq!(has_progress([answer(5, "ok")]), None);
 }
+
+#[test]
+fn completed_command_and_file_tools_are_progress() {
+    let turn =
+        |above: Vec<Step>| has_progress(above.into_iter().chain([user(3), answer(2, "old")]));
+    for name in ["run_command", "write_file", "edit_file"] {
+        assert_eq!(turn(vec![tool(4, name, "{}")]), Some(true), "{name}");
+        // Known progress beside an unknown tool or an empty answer still counts as progress.
+        assert_eq!(
+            turn(vec![tool(5, "other", "{}"), tool(4, name, "{}")]),
+            Some(true),
+            "{name} beside other"
+        );
+        assert_eq!(
+            turn(vec![answer(5, ""), tool(4, name, "{}")]),
+            Some(true),
+            "{name} beside empty answer"
+        );
+    }
+    // Plan and subagent calls stay non-progress; any other tool stays unknown.
+    assert_eq!(turn(vec![plan(4, &["done"])]), Some(false));
+    assert_eq!(turn(vec![tool(4, "invoke_subagent", "{}")]), Some(false));
+    assert_eq!(turn(vec![tool(4, "read_file", "{}")]), None);
+}
+
+#[test]
+fn unfinished_progress_tool_is_unknown() {
+    let cancelled = Step {
+        status: Some(6),
+        ..tool(4, "write_file", "{}")
+    };
+    assert_eq!(has_progress([cancelled.clone(), user(3)]), None);
+    for (name, status) in [
+        ("run_command", Some(2)),
+        ("edit_file", Some(6)),
+        ("write_file", None),
+    ] {
+        let step = Step {
+            status,
+            ..tool(4, name, "{}")
+        };
+        assert_eq!(has_progress([step, user(3)]), None, "{name} {status:?}");
+    }
+    // A cancelled write_file does not take away progress from a completed edit_file beside it.
+    assert_eq!(
+        has_progress([tool(5, "edit_file", "{}"), cancelled, user(3)]),
+        Some(true)
+    );
+}
