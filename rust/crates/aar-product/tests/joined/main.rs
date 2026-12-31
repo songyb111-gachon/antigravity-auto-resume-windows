@@ -6,6 +6,7 @@ mod evening;
 mod native;
 mod parts;
 mod published;
+mod rescan;
 mod reservation;
 mod rules;
 mod scenes;

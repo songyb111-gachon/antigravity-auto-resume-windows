@@ -32,6 +32,7 @@ mod chat;
 mod check;
 mod history;
 mod notes;
+pub mod rescan;
 mod stop;
 pub mod tokens;
 mod turns;
@@ -57,6 +58,7 @@ pub struct Desktop<'a> {
     desktop_processes: Option<&'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync)>,
     /// Whether this edition also answers for `agy`'s conversations. The desktop lists each of them, without a history.
     cli_engine: bool,
+    only_looks: bool,
     notes: Option<&'a Notes>,
     clock: &'a dyn Clock,
 }
@@ -69,6 +71,7 @@ impl<'a> Desktop<'a> {
             relay_root: None,
             desktop_processes: None,
             cli_engine: false,
+            only_looks: false,
             notes: None,
             clock,
         }
@@ -93,6 +96,11 @@ impl<'a> Desktop<'a> {
     /// Keep there what a check saw of the stop and has no field for.
     pub fn with_notes(mut self, notes: &'a Notes) -> Self {
         self.notes = Some(notes);
+        self
+    }
+    /// For one who sends nothing and has no relay folder to ask who has a conversation: whoever it is, it is not they.
+    pub fn only_looking(mut self) -> Self {
+        self.only_looks = true;
         self
     }
     pub fn beside_cli_engine(mut self) -> Self {

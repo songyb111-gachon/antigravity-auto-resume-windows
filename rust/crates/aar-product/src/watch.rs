@@ -40,8 +40,9 @@ impl App for ReadOnly {
     }
 
     fn with(&self, ask: &mut dyn FnMut(&Application<'_>)) {
-        let desktop =
-            Desktop::new(self.1.clone(), self.0.clone(), &SystemClock).with_notes(&self.2);
+        let desktop = Desktop::new(self.1.clone(), self.0.clone(), &SystemClock)
+            .with_notes(&self.2)
+            .only_looking();
         ask(&Application {
             reader: Some(&desktop),
             sender: None,
@@ -85,7 +86,8 @@ impl AppParts for Antigravity {
 
     fn source(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn EngineSource>> {
         let missing = || not_offered("Antigravity history");
-        let folder = reader(host, home)?.open().map_err(|_| missing())?;
+        let reader = reader(host, home)?;
+        let folder = Home::inspection(Path::new(&reader.0)).map_err(|_| missing())?;
         let key = home::key(HomeKind::Record, folder.root()).map_err(|_| missing())?;
         let scope = Scope {
             root: SPEC.identities.root(&key).ok_or_else(missing)?,

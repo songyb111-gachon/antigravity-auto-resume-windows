@@ -11,6 +11,7 @@ mod history;
 mod maker;
 mod parts;
 mod relay;
+pub mod rescan;
 mod rules;
 mod spec;
 mod watch;
