@@ -528,7 +528,7 @@ mod tests {
         // Rescan looks for the records of a folder by the key this engine writes into them.
         assert_eq!(
             product.primary_record_keys(folder.to_str().unwrap()),
-            [engine.home_key.clone()]
+            std::slice::from_ref(&engine.home_key)
         );
         assert!(!(engine.home_lock)().unwrap());
         assert_eq!((engine.engine_state)().unwrap(), Value::from("unknown"));
