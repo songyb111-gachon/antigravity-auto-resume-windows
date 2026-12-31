@@ -1,91 +1,12 @@
 //! ErrorInfo and RetryInfo from protobuf Any or JSON (`errors._details`).
 use crate::wire::{Field, MAX_DEPTH, Message};
 use serde_json::{Map, Value};
-use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(crate) struct Details {
     pub reason: Option<String>,
     pub metadata: Map<String, Value>,
     pub delay: Option<f64>,
-}
-
-// serde_json validates the syntax. This second traversal rejects duplicate object keys and excess depth.
-fn unique(data: &[u8], pos: &mut usize, depth: usize) -> Option<()> {
-    fn ws(data: &[u8], pos: &mut usize) {
-        while data.get(*pos).is_some_and(u8::is_ascii_whitespace) {
-            *pos += 1;
-        }
-    }
-    fn string(data: &[u8], pos: &mut usize) -> Option<String> {
-        let start = *pos;
-        if *data.get(*pos)? != b'"' {
-            return None;
-        }
-        *pos += 1;
-        loop {
-            let b = *data.get(*pos)?;
-            *pos += 1;
-            match b {
-                b'"' => break,
-                b'\\' => *pos += 1,
-                _ => (),
-            }
-        }
-        serde_json::from_slice(data.get(start..*pos)?).ok()
-    }
-    ws(data, pos);
-    match *data.get(*pos)? {
-        b'{' | b'[' => {
-            if depth > MAX_DEPTH {
-                return None;
-            }
-            let object = data.get(*pos) == Some(&b'{');
-            let end = if object { b'}' } else { b']' };
-            *pos += 1;
-            let mut keys = BTreeSet::new();
-            ws(data, pos);
-            if data.get(*pos) == Some(&end) {
-                *pos += 1;
-                return Some(());
-            }
-            loop {
-                ws(data, pos);
-                if object {
-                    if !keys.insert(string(data, pos)?) {
-                        return None;
-                    }
-                    ws(data, pos);
-                    if *data.get(*pos)? != b':' {
-                        return None;
-                    }
-                    *pos += 1;
-                }
-                unique(data, pos, depth + 1)?;
-                ws(data, pos);
-                let next = *data.get(*pos)?;
-                *pos += 1;
-                if next == end {
-                    break;
-                }
-                if next != b',' {
-                    return None;
-                }
-            }
-        }
-        b'"' => {
-            string(data, pos)?;
-        }
-        _ => {
-            while data
-                .get(*pos)
-                .is_some_and(|b| !b.is_ascii_whitespace() && !matches!(b, b',' | b']' | b'}'))
-            {
-                *pos += 1;
-            }
-        }
-    }
-    Some(())
 }
 
 fn delay(s: &str) -> Option<f64> {
@@ -110,8 +31,8 @@ pub(crate) fn parse(error: &Message<'_>) -> Option<Details> {
             raw.iter().find(|b| !b.is_ascii_whitespace()),
             Some(b'{' | b'[')
         ) {
-            let value = crate::json_input::parse(raw)?;
-            unique(raw, &mut 0, 3)?;
+            // The two levels of the message around it count as well.
+            let value = crate::json_input::parse_unique(raw, MAX_DEPTH - 2)?;
             let entries = match value {
                 Value::Array(a) => a,
                 v => vec![v],

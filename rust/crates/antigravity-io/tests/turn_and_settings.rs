@@ -179,6 +179,23 @@ fn failed_turn_progress_is_false_when_clean_and_unknown_otherwise() {
         }),
         "{end:?}"
     );
+
+    // 6: The failed turn of 1 while the list says that the conversation works -> the app may try again: not known.
+    let mut retried = Talk::stopped(7);
+    retried.turn(
+        EVENING + 60.0,
+        &ours,
+        Some(Error::Limit(GEMINI, EVENING + 7200.0)),
+    );
+    retried.over = json!({"status": "CASCADE_RUN_STATUS_RUNNING"});
+    app.write(&retried);
+    let end = outcome_at(&app, &retried, 3, 4);
+    assert!(
+        end.holds(|end| {
+            end.outcome == TurnOutcome::Failed && end.progress.why_unknown().is_some()
+        }),
+        "{end:?}"
+    );
 }
 
 #[test]

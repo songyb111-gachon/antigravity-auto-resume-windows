@@ -270,7 +270,9 @@ fn outcome(
                 .is_some_and(|step| step > begun && within(step))
             && turn.status.as_deref() == Some("DONE")
     });
-    let ended = outcome != TurnOutcome::Running;
+    // An error is not the end while the list says that the conversation works: the app may be trying again by itself.
+    let ended = outcome != TurnOutcome::Running
+        && (next.is_some() || !summary.is_some_and(summary_is_running));
     // `Known(false)` can lead to another continuation, so require a whole ordered history whose slice holds only
     // non-work step types in both the database and the transcript.
     let steps_idle = steps
