@@ -136,6 +136,8 @@ fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
 
 /// Supply the resolved installation and the final plugin directory. None means
 /// setup must wait for a complete inventory. No command line leaves this call.
+/// An empty list is no promise that the folder can be renamed: a program that only stands in it (its working folder) holds
+/// it too and is not seen here, so setup still has to take a refused move for "in use".
 pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
     let files = plug_inst::inventory(plugin, 4096).ok()?;
     let programs = plug_inst::inventory(home, 65536).ok()?;

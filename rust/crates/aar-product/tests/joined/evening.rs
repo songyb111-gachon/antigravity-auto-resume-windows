@@ -75,6 +75,8 @@ pub struct Evening {
     pub other: RefCell<Option<Talk>>,
     pub requests: RefCell<Vec<String>>,
     pub left: Cell<Option<f64>>,
+    /// The limit is over before its written reset: `agy` says so.
+    pub lifted: Cell<bool>,
 }
 
 impl Evening {
@@ -92,12 +94,14 @@ impl Evening {
             requests: RefCell::default(),
             other: RefCell::default(),
             left: Cell::new(Some(1.0)),
+            lifted: Cell::new(false),
         })
     }
     fn reading(&self) -> Option<Reading> {
         let now = self.clock.get();
-        let left = if now < RESET { 0.0 } else { self.left.get()? };
-        let next = iso(if now < RESET { RESET } else { now + 18_000.0 });
+        let used_up = now < RESET && !self.lifted.get();
+        let left = if used_up { 0.0 } else { self.left.get()? };
+        let next = iso(if used_up { RESET } else { now + 18_000.0 });
         let bucket = |id: &str, window: &str, left: f64, reset: &str| json!({"id": id, "window": window, "remaining_fraction": left, "reset_time": reset});
         let week = iso(EVENING + 5.0 * 86_400.0);
         let output = json!({"command": {"data": {"groups": [{"buckets": [

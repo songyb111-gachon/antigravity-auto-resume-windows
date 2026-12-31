@@ -121,7 +121,7 @@ pub(super) fn reserve(path: &Path, dir: bool) -> Result<File> {
         .open(path)?;
     let meta = file.metadata()?;
     require(
-        meta.file_attributes() & 0x401 == 0 && meta.is_dir() == dir,
+        meta.file_attributes() & 0x400 == 0 && meta.is_dir() == dir,
         "unsafe archive member",
     )?;
     if !dir {

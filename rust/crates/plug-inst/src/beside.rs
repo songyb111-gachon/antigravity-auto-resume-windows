@@ -182,8 +182,8 @@ impl Copies {
     }
 }
 
-/// A cut while writing can leave a prefix. Extend only an exact prefix,
-/// never truncate an unexpected file or follow a reparse point.
+/// A cut while writing can leave a prefix, and a power cut its length with zeros where nothing was written yet. Go on
+/// only from there, never truncate an unexpected file or follow a reparse point.
 fn checked_copy(to: &Path, data: &[u8], sealed: bool, event: &impl Fn(&str)) -> Result<File> {
     let mut file = File::options()
         .read(true)
@@ -198,10 +198,14 @@ fn checked_copy(to: &Path, data: &[u8], sealed: bool, event: &impl Fn(&str)) -> 
     let limit = (data.len() as u64).saturating_add(1);
     (&file).take(limit).read_to_end(&mut bytes)?;
     if !sealed {
-        let rest = data
-            .strip_prefix(bytes.as_slice())
-            .ok_or_else(|| bad("copy changed"))?;
-        file.write_all(rest)?;
+        let same = data.iter().zip(&bytes).take_while(|(a, b)| a == b).count();
+        let (written, blank) = bytes.split_at(same);
+        require(
+            bytes.len() <= data.len() && blank.iter().all(|byte| *byte == 0),
+            "copy changed",
+        )?;
+        file.seek(io::SeekFrom::Start(written.len() as u64))?;
+        file.write_all(&data[written.len()..])?;
         file.sync_all()?;
         event("copied-file");
         file.rewind()?;

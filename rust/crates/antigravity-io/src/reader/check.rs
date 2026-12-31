@@ -79,11 +79,17 @@ impl Desktop<'_> {
                 (Ok(Some(steps)), _) if steps.ends_unreadable() => {
                     Answer::of(None, "error_not_readable")
                 }
-                // A person's message names no model, so the stop's own is the one it was sent to.
+                // A person's message names no model, so the stop's own is the one it was sent to. An error that does not say
+                // whose quota is used up opens none (`pools.pool_ready`: "unknown_blocked_pool").
                 (_, Some(stop))
                     if event(id, stop.step_index).as_ref() == Some(&request.stop.event) =>
                 {
-                    pool(stop.classified.conversation_pool)
+                    let told = &stop.classified;
+                    if told.blocked_pool == told.conversation_pool {
+                        pool(told.blocked_pool)
+                    } else {
+                        Answer::of(None, "stopped_pool_not_known")
+                    }
                 }
                 _ => parsed.as_ref().and_then(|one| pool(one.conversation_pool)),
             },

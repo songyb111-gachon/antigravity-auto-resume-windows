@@ -156,10 +156,33 @@ pub fn stop(helper: Helper, expected: &Path) -> Result<()> {
 }
 
 /// Delete the very object we checked. No path is resolved again.
+/// A file somebody made read-only goes too: it was copied or is an old copy, and it would stop every later step.
 pub fn discard(file: File) -> Result<()> {
     use windows_sys::Win32::Storage::FileSystem::{
-        FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
+        FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
+        FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX, FileDispositionInfo,
+        FileDispositionInfoEx, SetFileInformationByHandle,
     };
+    let info = FILE_DISPOSITION_INFO_EX {
+        Flags: FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
+    };
+    // This handle has DELETE access and the record lives through the call.
+    if unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileDispositionInfoEx,
+            (&info as *const FILE_DISPOSITION_INFO_EX).cast(),
+            std::mem::size_of_val(&info) as u32,
+        )
+    } != 0
+    {
+        return Ok(());
+    }
+    let error = io::Error::last_os_error();
+    // Only NTFS knows that call: invalid function, not supported, invalid parameter.
+    if !matches!(error.raw_os_error(), Some(1 | 50 | 87)) {
+        return Err(error);
+    }
     let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // This handle has DELETE access and the record lives through the call.
     if unsafe {

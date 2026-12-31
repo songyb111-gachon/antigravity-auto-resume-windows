@@ -28,10 +28,11 @@ fn a_used_up_limit_is_waited_for_and_continued_once_by_the_relay() {
     assert_eq!(rig.state(), "recovered", "{log}");
 }
 
-/// What the engine asks before it sends, each question for itself: told with `--nocapture`.
+/// What the engine asks before it sends, each question for itself: one of them without an answer would stop every send.
 #[test]
 fn every_question_before_a_send_has_an_answer() {
     use car_appjoin::{AppBackend, AppSource, Backend, Source};
+    use car_machine::json::Value;
     let evening = Evening::new("questions");
     let mut rig = Rig::new(&evening);
     rig.tick();
@@ -40,20 +41,35 @@ fn every_question_before_a_send_has_an_answer() {
     let thread = evening.talk.borrow().id.as_str().to_owned();
     let backend = AppBackend(rig.join.clone());
     let source = AppSource(rig.join.clone());
-    println!(
-        "latest {:?}",
-        source.latest(&thread).map(|row| row.is_some())
+    let latest = source.latest(&thread).unwrap().expect("it still stands");
+    assert_eq!(
+        latest.get("turn_id"),
+        rig.records()[0].get("turn_id"),
+        "the stop that was recorded"
     );
-    println!("gone {:?}", source.gone(&thread));
-    println!("facts {:?}", source.task_facts(&thread, true, true));
-    println!("projection {:?}", source.projection(&thread));
-    println!("app_identity {:?}", backend.app_identity());
-    let serves = backend.app_for_thread(&thread);
-    println!("app_for_thread {serves:?}");
-    println!("loaded {:?}", backend.loaded(&thread, &serves.unwrap()));
-    println!("usage_about {:?}", backend.usage_about(&thread));
-    println!("usage {:?}", backend.usage());
-    println!("queue_ready {:?}", backend.queue_ready());
+    assert_eq!(source.gone(&thread), Some(false));
+    let facts = source.task_facts(&thread, true, true).unwrap();
+    assert!(text(&facts, "print").len() > 16, "{facts:?}");
+    assert_eq!(facts.get("tokens"), Some(&Value::from(15)));
+    let view = source.projection(&thread).unwrap();
+    assert_eq!(view.get("table"), Some(&Value::Bool(true)));
+    assert_eq!(view.get("fresh"), Some(&Value::Bool(true)));
+    // The app's files name no process: the watcher asks the relay for one, and a send is bound by what was prepared.
+    assert!(backend.app_identity().is_err());
+    let serves = backend.app_for_thread(&thread).unwrap();
+    assert_eq!(serves, Value::from("process_not_named"));
+    assert_eq!(
+        backend.loaded(&thread, &serves).unwrap(),
+        Value::from("loaded")
+    );
+    backend.usage_about(&thread);
+    let usage = backend.usage().unwrap();
+    let Value::Object(usage) = &usage else {
+        panic!("a reading")
+    };
+    assert_eq!(usage.get("available"), Some(&Value::Bool(true)));
+    assert_eq!(usage.get("limit_type"), Some(&Value::from("gemini")));
+    assert!(backend.queue_ready());
 }
 
 /// What the record says once a scene is over: state, last error, and how often it was sent.

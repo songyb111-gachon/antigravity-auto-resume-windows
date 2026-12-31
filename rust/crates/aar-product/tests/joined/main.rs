@@ -5,6 +5,7 @@ mod app;
 mod evening;
 mod parts;
 mod published;
+mod rules;
 mod scenes;
 #[path = "../../../../base/src/rust/crates/car-watcher/src/join/store.rs"]
 #[allow(dead_code)]

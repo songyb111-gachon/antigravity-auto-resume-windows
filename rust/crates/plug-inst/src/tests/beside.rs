@@ -134,3 +134,65 @@ fn rollback_can_be_interrupted_too() {
     across(&s, install(&old), |_| {}).unwrap();
     assert_eq!(tree(&s.parent), before);
 }
+
+/// A power cut keeps a file's new length and gives zeros where nothing was written yet. That is still this step's copy.
+#[test]
+fn a_copy_torn_by_a_power_cut_is_written_again() {
+    let (_home, s) = home(Product::Antigravity);
+    s.apply(install(&payload(s.product, V1)), None).unwrap();
+    let previous = tree(&s.target());
+    let stop = std::panic::catch_unwind(|| {
+        across(&s, Action::Uninstall, |event| {
+            assert_ne!(event, "copied-file")
+        })
+    });
+    assert!(stop.is_err());
+    let copies = s.state.join(r"active\previous");
+    let first = tree(&copies).into_iter().find(|(_, data)| data.len() > 8);
+    let (name, bytes) = first.expect("the file the copy stopped at");
+    let saved = copies.join(name);
+    let mut torn = bytes.clone();
+    torn[bytes.len() / 2..].fill(0);
+    // One byte more than the source is not a cut, whatever it is.
+    fs::write(&saved, [&torn[..], b"\0"].concat()).unwrap();
+    assert!(across(&s, Action::Uninstall, |_| {}).is_err());
+    fs::write(&saved, &torn).unwrap();
+    let out = across(&s, Action::Uninstall, |_| {}).unwrap();
+    assert_eq!(tree(&out.archive.unwrap().join("previous")), previous);
+    // Only the other plugin the home begins with.
+    assert_eq!(fs::read_dir(&s.parent).unwrap().count(), 1);
+}
+
+/// A read-only attribute on a file of the old plugin stops neither the step across drives nor the pruning of old copies.
+#[test]
+fn a_read_only_file_goes_with_the_old_plugin() {
+    for beside in [true, false] {
+        let (_home, s) = home(Product::Antigravity);
+        let versions = [payload(s.product, V1), payload(s.product, V2)];
+        s.apply(install(&versions[0]), None).unwrap();
+        for turn in 1..=4 {
+            let file = s.target().join("plugin.json");
+            let mut rights = fs::metadata(&file).unwrap().permissions();
+            rights.set_readonly(true);
+            fs::set_permissions(&file, rights).unwrap();
+            let next = force(&versions[turn % 2]);
+            let out = transaction::run_on(&s, next, None, &[], |_| {}, beside).unwrap();
+            assert_eq!(out.kept, Vec::<PathBuf>::new(), "{beside} {turn}");
+            assert_eq!(fs::read_dir(&s.parent).unwrap().count(), 2);
+        }
+        let done = fs::read_dir(&s.state).unwrap().flatten();
+        let done = done.filter(|one| one.file_name().to_string_lossy().starts_with("done-"));
+        let done: Vec<_> = done.map(|one| one.path()).collect();
+        assert!(done.len() <= 3, "{done:?}");
+        // The test's own folder is removed by a plain call, which a read-only file would stop.
+        for folder in done {
+            let file = folder.join(r"previous\plugin.json");
+            if let Ok(found) = fs::metadata(&file) {
+                let mut rights = found.permissions();
+                #[allow(clippy::permissions_set_readonly_false)]
+                rights.set_readonly(false);
+                fs::set_permissions(&file, rights).unwrap();
+            }
+        }
+    }
+}
