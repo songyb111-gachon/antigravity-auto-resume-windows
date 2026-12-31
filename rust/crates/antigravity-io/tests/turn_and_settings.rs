@@ -180,22 +180,32 @@ fn failed_turn_progress_is_false_when_clean_and_unknown_otherwise() {
         "{end:?}"
     );
 
-    // 6: The failed turn of 1 while the list says that the conversation works -> the app may try again: not known.
-    let mut retried = Talk::stopped(7);
-    retried.turn(
-        EVENING + 60.0,
-        &ours,
-        Some(Error::Limit(GEMINI, EVENING + 7200.0)),
-    );
-    retried.over = json!({"status": "CASCADE_RUN_STATUS_RUNNING"});
-    app.write(&retried);
-    let end = outcome_at(&app, &retried, 3, 4);
-    assert!(
-        end.holds(|end| {
-            end.outcome == TurnOutcome::Failed && end.progress.why_unknown().is_some()
-        }),
-        "{end:?}"
-    );
+    // 6: The failed turn of 1 while the list says that the conversation works, or does not say that it is over -> the app
+    // may try again: not known.
+    let states = [
+        json!({"status": "CASCADE_RUN_STATUS_RUNNING"}),
+        json!({"status": "CASCADE_RUN_STATUS_NEW"}),
+        json!({"killed": null}),
+        json!({"not_fully_idle": null}),
+    ];
+    for (n, over) in (7..).zip(states) {
+        let mut retried = Talk::stopped(n);
+        retried.turn(
+            EVENING + 60.0,
+            &ours,
+            Some(Error::Limit(GEMINI, EVENING + 7200.0)),
+        );
+        retried.over = over;
+        app.write(&retried);
+        let end = outcome_at(&app, &retried, 3, 4);
+        assert!(
+            end.holds(|end| {
+                end.outcome == TurnOutcome::Failed && end.progress.why_unknown().is_some()
+            }),
+            "{}: {end:?}",
+            retried.over
+        );
+    }
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! One file per attempt. Never erase a claim or reuse a number. Only a complete
 //! closing line on the same handle permits another attempt under run.guard.
 use super::*;
-use antigravity_io::files::{self, Sharing};
+use antigravity_io::files::{self, Sharing, write_whole};
 use std::fs::File;
 use std::io::{Read, Write};
 
@@ -135,16 +135,17 @@ pub(super) fn write_settings(path: &Path) -> Option<File> {
     if !plain(path) {
         return None;
     }
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .share_mode(0)
-        .open(path)
-        .ok()?;
-    file.write_all(document.as_bytes()).ok()?;
-    file.sync_all().ok()?;
-    drop(file);
+    // A new file in its place, never new words in the old one: that may have another name somewhere, in a backup made of
+    // hard links for one.
+    let name = path.file_name()?.to_str()?;
+    write_whole(
+        path.parent()?,
+        name,
+        document.as_bytes(),
+        std::thread::sleep,
+        || (),
+    )
+    .ok()?;
     let mut file = OpenOptions::new()
         .read(true)
         .share_mode(1)

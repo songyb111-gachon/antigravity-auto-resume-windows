@@ -79,6 +79,11 @@ fn golden_renewed_rows() {
         assert_eq!(json!(ours), c["answer"], "{c}");
     }
     assert_eq!(all.len(), 420);
+    // No recorded row is switched off. The reference refuses one as well.
+    let row = json!({"used_percent": 1.0, "reset_at": null});
+    assert!(Seen::in_row(&row).is_some());
+    let off = json!({"used_percent": 1.0, "reset_at": null, "disabled": true});
+    assert_eq!(Seen::in_row(&off), None);
 }
 
 /// Our switch for a case, with what was asked for on the way.

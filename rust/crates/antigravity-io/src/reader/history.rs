@@ -6,8 +6,8 @@ use app_antigravity::delivery::{
     Transcript, TurnStatus, TurnType, UserInput, slice_status, user_input_after,
 };
 use app_antigravity::listing::Row;
-use app_antigravity::steps::{LatestError, is_idle_status};
-use app_antigravity::turns::summary_is_running;
+use app_antigravity::steps::LatestError;
+use app_antigravity::turns::summary_is_over;
 use app_contract::error::{Answer, FaultKind, Found, Read, ReadFault};
 use app_contract::evidence::{Copies, FirstMessage, LaterTurn, ProofCounts};
 use app_contract::evidence::{History, Message, Origin, TurnEnd, TurnOutcome};
@@ -270,9 +270,10 @@ fn outcome(
                 .is_some_and(|step| step > begun && within(step))
             && turn.status.as_deref() == Some("DONE")
     });
-    // An error is not the end while the list says that the conversation works: the app may be trying again by itself.
-    let ended = outcome != TurnOutcome::Running
-        && (next.is_some() || !summary.is_some_and(summary_is_running));
+    // An error is the end only where a message follows or the list says that the work is over: the app may be trying again
+    // by itself.
+    let ended =
+        outcome != TurnOutcome::Running && (next.is_some() || summary.is_some_and(summary_is_over));
     // `Known(false)` can lead to another continuation, so require a whole ordered history whose slice holds only
     // non-work step types in both the database and the transcript.
     let steps_idle = steps
@@ -379,16 +380,7 @@ fn is_compacted_slice(
 
 /// Whether the summary row confirms that the app's own `/compact` ended: IDLE, `not_fully_idle` 0, termination reason 9.
 fn compacted_idle(row: &Row) -> bool {
-    let s = &row.summary;
-    !summary_is_running(row)
-        && is_idle_status(&row.status) == Some(true)
-        && matches!(s.summary_status, None | Some(1))
-        && row.not_fully_idle == Some(false)
-        && !row.has_unknown_state()
-        && !s.cut_off
-        && !s.summary_unreadable
-        && row.killed == Some(false)
-        && s.termination_reason == Some(9)
+    summary_is_over(row) && row.summary.termination_reason == Some(9)
 }
 
 fn status(

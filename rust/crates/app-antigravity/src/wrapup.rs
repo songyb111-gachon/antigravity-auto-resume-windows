@@ -111,8 +111,11 @@ impl Seen {
             reset_at: bucket.reset_at,
         })
     }
-    /// A row of the usage meter.
+    /// A row of the usage meter. `None` where it is switched off.
     pub fn in_row(row: &Value) -> Option<Self> {
+        if row["disabled"] == true {
+            return None;
+        }
         let reset = &row["reset_at"];
         let reset_at = reset.as_f64();
         (reset_at.is_some() || reset.is_null()).then_some(Self {

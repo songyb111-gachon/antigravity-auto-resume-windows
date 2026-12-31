@@ -2,7 +2,7 @@
 use super::Home;
 use super::db::{Db, blob, bounded, columns, fault, value};
 use crate::files::Fault;
-use app_antigravity::errors::{Category, ErrorRow, Pool, classify_error};
+use app_antigravity::errors::{Category, ErrorRow, Pool, classify_error, is_readable};
 use app_antigravity::listing::LatestStep;
 use app_antigravity::plan::{self, Plan, Recorded};
 use app_antigravity::steps::{LatestError, Step, StepTimes, latest_error, step_times};
@@ -47,6 +47,13 @@ impl Steps {
             .iter()
             .filter(|step| matches!(step.step_type, 14 | 15 | 17));
         turns.map(|step| step.index).max()
+    }
+    /// Whether the newest turn ended in an error that nobody can read: it may be a stop on another model than the last
+    /// answer's.
+    pub fn ends_unreadable(&self) -> bool {
+        self.error.as_ref().is_some_and(|error| {
+            self.latest_turn() == Some(error.index) && !is_readable(error.payload.as_deref())
+        })
     }
     /// The messages after a step, in their order.
     pub fn users_after(&self, after: i64) -> Vec<u64> {
@@ -177,9 +184,9 @@ impl Conversation {
             let errors = shape.errors(connection, None, MAX_ERRORS + 1)?;
             let mut out = Stops::default();
             for step in errors.iter().take(MAX_ERRORS) {
-                // The SQL bound substitutes NULL for an unreadable payload. It may be the newest stop of any pool that
-                // has none yet, and is older than the stop of one that has.
-                if step.payload.is_none() {
+                // The SQL bound substitutes NULL for a payload that is too large or no blob. Like one that is cut, it may be
+                // the newest stop of any pool that has none yet, and is older than the stop of one that has.
+                if !is_readable(step.payload.as_deref()) {
                     out.hide(step.times.stop_epoch(), Fault::Malformed);
                     continue;
                 }

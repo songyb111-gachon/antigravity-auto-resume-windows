@@ -191,6 +191,13 @@ fn one_settings_file_serves_every_run() {
         "{\"useG1Credits\":true,\"toolPermission\":\"request-review\",\"more\":\"and longer\"}",
     )
     .unwrap();
+    // A backup made of hard links has the same file under another name.
+    let (settings, backup) = (
+        root.join("product/cli-run-settings.json"),
+        root.join("kept"),
+    );
+    fs::hard_link(&settings, &backup).unwrap();
+    let before = fs::read(&backup).unwrap();
     fs::write(root.join("mode"), "normal").unwrap();
     let (stop, prepared) = prepare(&cli).unwrap();
     let wire = body(&prepared).0;
@@ -200,6 +207,7 @@ fn one_settings_file_serves_every_run() {
     );
     wait_for(|| cli.proven(&stop, &marker()).holds(|yes| *yes));
     assert_eq!(settings_files(root), ["cli-run-settings.json"]);
+    assert_eq!(fs::read(&backup).unwrap(), before);
 }
 
 #[test]
