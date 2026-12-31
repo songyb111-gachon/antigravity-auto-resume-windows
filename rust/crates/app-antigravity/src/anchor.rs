@@ -7,6 +7,11 @@ use crate::{
 use serde_json::Value;
 use std::collections::BTreeSet;
 
+mod decision;
+mod occasion;
+pub use decision::*;
+pub use occasion::*;
+
 pub fn encode_time(hour: i64, minute: i64) -> Option<i64> {
     ((0..24).contains(&hour) && (0..60).contains(&minute)).then(|| hour * 60 + minute + 2)
 }
@@ -61,7 +66,7 @@ pub fn reset_due(options: &Value, now: f64, seen: Option<i64>, done: Option<i64>
     })
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Debug, PartialEq)]
 pub struct Stamps {
     pub slot_done: Option<i64>,
     pub seen_reset: Option<i64>,

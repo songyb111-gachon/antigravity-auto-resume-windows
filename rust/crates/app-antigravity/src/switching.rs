@@ -154,6 +154,7 @@ pub enum Decision {
 }
 
 /// All pure facts needed by `decide` (`_decide_switch`, `_decide_return`, `_offer`).
+#[derive(Clone, Copy)]
 pub struct Facts<'a> {
     pub model_due: bool,
     pub blocked_pool: Pool,
@@ -271,7 +272,7 @@ where
 }
 
 #[allow(clippy::too_many_arguments)]
-fn offer<F>(
+pub(crate) fn offer<F>(
     facts: &Facts<'_>,
     model: &str,
     pool: Pool,
@@ -349,13 +350,7 @@ pub struct RecheckFacts<'a> {
 /// Re-check armed state, paid-use exclusion, pick or return path, pool prefix, and cached listing freshness.
 /// Any doubt (`None`, non-finite time, stale listing) returns `false`.
 pub fn recheck(facts: &RecheckFacts<'_>) -> bool {
-    if facts.armed != Some(true) || facts.credits_safe != Some(true) {
-        return false;
-    }
-    if facts.target_pool == Pool::Unknown
-        || !valid_id(facts.model)
-        || prefix(facts.model) != facts.target_pool
-    {
+    if !recheck_model(facts) {
         return false;
     }
     if facts.returning {
@@ -365,16 +360,25 @@ pub fn recheck(facts: &RecheckFacts<'_>) -> bool {
         let Some(active) = facts.active else {
             return false;
         };
-        if active.from_model != Some(facts.model) {
-            return false;
-        }
+        active.from_model == Some(facts.model)
     } else {
         let Some((Some(picked), pool)) = facts.picks.for_pool(facts.from_pool) else {
             return false;
         };
-        if picked != facts.model || pool != facts.target_pool {
-            return false;
-        }
+        picked == facts.model && pool == facts.target_pool
+    }
+}
+
+/// The launch guard shared by both model-changing capabilities.
+pub(crate) fn recheck_model(facts: &RecheckFacts<'_>) -> bool {
+    if facts.armed != Some(true) || facts.credits_safe != Some(true) {
+        return false;
+    }
+    if facts.target_pool == Pool::Unknown
+        || !valid_id(facts.model)
+        || prefix(facts.model) != facts.target_pool
+    {
+        return false;
     }
     let Some(fresh) = facts.fresh_listing else {
         return false;
