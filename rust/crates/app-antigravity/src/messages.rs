@@ -1,6 +1,7 @@
 //! Queue and Chat admission and ordering. Actual words, claims and delivery remain core's.
 use crate::resets::RecordState;
 
+pub mod advanced;
 mod queue;
 mod series;
 pub use queue::*;
