@@ -180,6 +180,8 @@ fn python_reset_decisions() {
             MessageDecision::Wait => "wait",
             MessageDecision::Unknown => {
                 stricter += 1;
+                // Only what is not known may be held back: a due message with every fact in hand goes.
+                assert!(c["on"].is_null() || c["rule"]["base"].is_null(), "{c}");
                 assert!(
                     matches!(c["expected"].as_str(), Some("wait" | "waiting")),
                     "{c}"

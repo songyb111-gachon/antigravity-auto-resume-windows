@@ -50,20 +50,21 @@ pub fn catch_up(series: Series, now: f64) -> Occurrence {
     };
     if !(0.0..=253402300799.0).contains(&now)
         || series.until.is_some_and(|at| !at.is_finite())
-        || series.used >= series.occurrences
         || !(1..=MAX_OCCURRENCES).contains(&series.occurrences)
+        || series.trigger == Trigger::Unknown
     {
         return Occurrence::Unknown;
     }
+    // An edit may lower the count to what was sent already. Such a row is over; held as unknown it would stand
+    // before the rest of its conversation's queue for good.
+    if series.used >= series.occurrences {
+        return Occurrence::Done { used: series.used };
+    }
     let Trigger::Recurring(period) = series.trigger else {
-        return if series.trigger == Trigger::Unknown {
-            Occurrence::Unknown
-        } else {
-            Occurrence::Due {
-                at: due,
-                used: series.used,
-                missed: false,
-            }
+        return Occurrence::Due {
+            at: due,
+            used: series.used,
+            missed: false,
         };
     };
     let late = ((now - due) / period.seconds()).floor();

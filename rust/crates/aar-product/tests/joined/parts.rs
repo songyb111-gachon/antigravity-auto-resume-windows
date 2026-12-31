@@ -10,17 +10,25 @@ use app_contract::{
     ids::{PoolId, Time},
 };
 use car_appjoin::{Filled, hands::Did};
-use std::sync::Arc;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::{Duration, Instant},
+};
 
 #[test]
-fn the_meter_uses_the_latest_completed_reading_without_a_launch() {
+fn the_meter_answers_from_the_last_reading_and_only_its_question_starts_another() {
     let files = App::new("cached");
     files.write(&Talk::stopped(1));
     let root = &files.scene.root;
-    // A regular file with no executable code. No command is started.
+    // A regular file with no executable code, trusted when it is found and never again: no command is started.
     let fake = root.join("agy.exe");
     std::fs::write(&fake, b"fixture").unwrap();
-    let program = Arc::new(Program::named(&fake, root, root, |_, _| true).unwrap());
+    let looks = AtomicUsize::new(0);
+    let trust = move |_: &_, _: &_| looks.fetch_add(1, Ordering::Relaxed) == 0;
+    let program = Arc::new(Program::named(&fake, root, root, trust).unwrap());
     let standard = aar_product::Standard::new(program.clone());
     let parts = standard.parts(&files.home(), root).unwrap();
     let check = || {
@@ -35,7 +43,17 @@ fn the_meter_uses_the_latest_completed_reading_without_a_launch() {
         });
         seen.unwrap()
     };
+    // Who looks at a conversation or at what runs asks nothing about the quota.
+    parts.app.with(&mut |app| assert!(app.meter.is_some()));
+    let glance = standard.newest();
+    assert!(!glance.refreshing && glance.trouble.is_none());
+    // The engine asked: `agy` is to be read, beside the look and not in it.
     assert!(matches!(check(), Answer::Unknown(_)));
+    let begun = Instant::now();
+    while standard.newest().trouble.is_none() {
+        assert!(begun.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let now = SystemClock.wall();
     for (age, remaining, expected) in [
         (600., 1., None),

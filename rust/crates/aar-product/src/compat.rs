@@ -1,6 +1,6 @@
 //! The window and the command line ask for the same desktop facts. Only a
 //! private, local answer can include the home and the heartbeat identity.
-use crate::Antigravity;
+use crate::{Antigravity, parts::running, starts};
 use antigravity_cli::Program;
 use antigravity_io::{
     compat::{self, Reports},
@@ -21,6 +21,7 @@ use host_proc::{
 use std::{
     env,
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
 
 pub(crate) fn object<const N: usize>(items: [(&str, Value); N]) -> Value {
@@ -48,7 +49,10 @@ pub(crate) fn discover() -> Option<Choice> {
     if !local.is_absolute() {
         return None;
     }
-    Some(discover_held(&Snapshot::take()?, &Trust::default(), &local))
+    // Windows' signature check reads the whole program, and the gate asks at every tick. The answer is kept by the file
+    // itself, so one that was replaced is checked again.
+    static TRUST: LazyLock<Trust> = LazyLock::new(Trust::default);
+    Some(discover_held(&Snapshot::take()?, &TRUST, &local))
 }
 
 pub(crate) fn installed(choice: &Choice) -> Option<(&Path, Executable)> {
@@ -107,10 +111,17 @@ pub(crate) struct Desktop {
     pub relay: Option<RelayStatus>,
     pub version: Option<String>,
     pub source: Executable,
+    /// An Antigravity runs that nobody could check, or two different ones, or the process list could not be read.
+    pub unsure: bool,
     pub agy: bool,
 }
 
 impl Desktop {
+    /// Whether Antigravity runs, as far as it is known.
+    pub fn runs(&self) -> Option<bool> {
+        (!self.unsure).then_some(self.source == Executable::Running)
+    }
+
     pub fn read(state: &Path, home: &str, named: Option<&str>, now: f64) -> Self {
         let choice = discover();
         let source = choice
@@ -123,6 +134,7 @@ impl Desktop {
                 .map(|folder| folder.root().to_owned()),
             relay: relay(state, now),
             version: choice.and_then(|found| found.file_version()),
+            unsure: source != Executable::Running && running(starts().as_deref()) != Some(false),
             source,
             agy: located(state, named),
         }
@@ -308,6 +320,7 @@ mod tests {
             })),
             version: Some("2.3.4".into()),
             source: Executable::Running,
+            unsure: false,
             agy: true,
         }
     }

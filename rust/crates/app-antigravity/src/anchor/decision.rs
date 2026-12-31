@@ -1,13 +1,13 @@
 //! Preflight, second reading and verification of a pool anchor. All observations are supplied by the caller.
 use super::{
-    AFTER_RESET, Count, First, Kind, Memory, OFFSET_TOLERANCE, Occasion, PER_DAY, STEADY_GAP, Skip,
-    Stamp, State, Stored, WINDOW_SECONDS, Writes, daily_count, finish_occasion, hold_or_finish,
-    judge_one, reserve, reset,
+    AFTER_RESET, Count, First, Kind, Memory, OFFSET_TOLERANCE, Occasion, PER_DAY, SLOT_GRACE,
+    STEADY_GAP, Skip, Stamp, State, Stored, WINDOW_SECONDS, Writes, daily_count, finish_occasion,
+    hold_or_finish, judge_one, reserve, reset,
 };
 use crate::{
     errors::Pool,
     models,
-    quota::{Pools, Window},
+    quota::{Bucket, Pools, Window},
     switching::Listed,
 };
 
@@ -112,20 +112,28 @@ fn fresh(now: f64, at: f64) -> bool {
     (0.0..=STEADY_GAP).contains(&(now - at))
 }
 
-// An amount is not a full fraction. The general judge already refuses impossible fractions.
+// An amount is not a full fraction. The judge of a window goes by its last bucket, as the reference does; a launch
+// spends, so every bucket that names the window has to say the same, and the pool itself that it can be used.
 fn idle_fractions(pool: Pool, pools: &Pools) -> bool {
     pools.get(pool).is_some_and(|r| {
-        [Window::FiveHours, Window::Weekly]
-            .into_iter()
-            .all(|window| {
-                r.buckets
-                    .iter()
-                    .rev()
-                    .find(|b| b.window == Some(window))
-                    .is_some_and(|b| {
-                        b.fraction && b.remaining.is_some_and(|left| (0.0..=1.0).contains(&left))
-                    })
-            })
+        let idle = |b: &Bucket| {
+            b.fraction
+                && !b.disabled
+                && b.remaining.is_some_and(|left| {
+                    if b.window == Some(Window::FiveHours) {
+                        b.reset_at.is_none() && left == 1.0
+                    } else {
+                        left > 0.0 && left <= 1.0
+                    }
+                })
+        };
+        r.available == Some(true)
+            && [Window::FiveHours, Window::Weekly]
+                .into_iter()
+                .all(|window| {
+                    let mut named = r.buckets.iter().filter(|b| b.window == Some(window));
+                    named.clone().next().is_some() && named.all(idle)
+                })
     })
 }
 
@@ -187,6 +195,17 @@ pub fn try_occasion(memory: &mut Memory, f: &AttemptFacts<'_>) -> Decision {
     }
     if f.version_safe != Some(true) {
         return skip(memory, f, Skip::Home, None, None);
+    }
+    // Asleep between its two looks, the PC can wake days later. A first look that old proves no five steady minutes,
+    // and a time of day that has passed is not made up for.
+    if memory
+        .first
+        .is_some_and(|first| f.now - first.at >= SLOT_GRACE)
+    {
+        if f.occasion.kind == Kind::Slot && f.now >= f.occasion.at as f64 + SLOT_GRACE {
+            return finish(memory, f, Skip::Unreadable);
+        }
+        memory.first = None;
     }
     let (at, pools) = match f.read {
         Read::Unsupported => return skip(memory, f, Skip::Unreadable, None, None),

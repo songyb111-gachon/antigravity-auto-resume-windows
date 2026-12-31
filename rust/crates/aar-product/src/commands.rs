@@ -30,6 +30,8 @@ use car_watcher::{
 use std::{path::Path, time::Duration};
 
 const NO_RELAY: &str = "Antigravity is running without it: restart Antigravity, and check that the plugin is turned on there";
+const UNSURE: &str =
+    "Antigravity seems to run, but Windows did not say which one, or whether it is the real one";
 const CLOSED: &str = "not a problem while Antigravity is closed: recoveries wait until it opens";
 const NO_AGY: &str = "Without agy, tasks stopped by temporary errors (rate limits, server errors, timeouts) are not continued. Tasks stopped by a usage limit still are, after the reset.";
 const NO_HISTORY: &str = "conversations are there, but the list of them is missing";
@@ -60,7 +62,7 @@ fn doctor(app: &CommandApp<'_>) -> Desktop {
 fn relay(desktop: &Desktop) -> &'static str {
     // "none" is a version source in views.py, distinct from a missing key.
     desktop.relay.as_ref().map_or("unknown", |status| {
-        relay_word(status, Some(desktop.source == Executable::Running)).as_str()
+        relay_word(status, desktop.runs()).as_str()
     })
 }
 
@@ -129,11 +131,13 @@ fn lines(app: &CommandApp<'_>, found: &Desktop) -> Vec<Check> {
     let mut out = vec![(line.clone(), home.is_none().then_some(line))];
     let beat = found.relay.as_ref();
     let id = beat.and_then(RelayStatus::identity);
-    let missing = id.is_none() && found.source == Executable::Running;
-    let reach = match (id, missing) {
+    let runs = found.runs();
+    let missing = id.is_none() && runs != Some(false);
+    let reach = match (id, runs) {
         (Some(_), _) => "reachable".into(),
-        (_, true) => format!("not reachable; {NO_RELAY}"),
-        (_, false) => format!("not reachable; {CLOSED}"),
+        (_, Some(true)) => format!("not reachable; {NO_RELAY}"),
+        (_, Some(false)) => format!("not reachable; {CLOSED}"),
+        (_, None) => format!("not reachable; {UNSURE}"),
     };
     let raw = beat.map_or("unknown", RelayStatus::as_str);
     let line = format!("Desktop relay    : {raw} ({reach})");
@@ -279,6 +283,7 @@ mod tests {
             relay: Some(RelayStatus::Off),
             version: Some("2.3.4".into()),
             source: Executable::Running,
+            unsure: false,
             agy: true,
         }
     }
@@ -308,6 +313,21 @@ mod tests {
         });
         assert_eq!(timer.steady(), Duration::from_millis(500));
         assert_eq!(relay(&desktop), "on");
+    }
+
+    #[test]
+    fn an_app_nobody_could_check_is_not_called_closed() {
+        let dir = Scratch::new("unsure");
+        let mut desktop = example();
+        desktop.source = Executable::NotFound;
+        let said = |desktop: &Desktop| lines(&app(&dir), desktop).swap_remove(1);
+        let (line, problem) = said(&desktop);
+        assert!(line.contains(CLOSED) && problem.is_none(), "{line}");
+        desktop.unsure = true;
+        let (line, problem) = said(&desktop);
+        assert!(line.contains(UNSURE), "{line}");
+        assert_eq!(problem, Some(line));
+        assert_eq!(relay(&desktop), "off");
     }
 
     #[test]

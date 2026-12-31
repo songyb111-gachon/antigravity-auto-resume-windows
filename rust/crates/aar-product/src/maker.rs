@@ -1,11 +1,15 @@
 //! One bound desktop, one memory of quota and one dispatch lock per watcher.
-use crate::{Antigravity, Standard, compat, desktop_parts, joined};
-use antigravity_io::{clock::SystemClock, compat::DesktopVerdict};
+use crate::{
+    Antigravity, Standard, compat, desktop_parts, joined,
+    parts::{Updated, running},
+    starts,
+};
+use antigravity_io::{clock::SystemClock, compat::DesktopVerdict, relay::seen::RelaySeen};
 use app_antigravity::{
     readiness::{CreditGuard, compat::Verdict},
     relay::document::RelayStatus,
 };
-use car_engine::{Engine, Given};
+use car_engine::{Engine, Given, impossible::LOOK_EVERY_SECONDS};
 use car_machine::json::{Map, Value};
 use car_policy::{plug::Guarded, settings::managed::Managed};
 use car_store::Store;
@@ -33,6 +37,40 @@ struct Gate {
     verdict: RefCell<DesktopVerdict>,
     desktop: PathBuf,
     log: SharedLog,
+    seen: RefCell<Seen>,
+}
+
+/// The memory of a relay seen on, and the last two looks for a running app (`_relay_seen`, `_desktop_looks`).
+struct Seen {
+    memory: RelaySeen,
+    asked: Option<f64>,
+    before: bool,
+    open: bool,
+}
+
+impl Seen {
+    fn new(memory: RelaySeen) -> Self {
+        Self {
+            memory,
+            asked: None,
+            before: false,
+            open: false,
+        }
+    }
+
+    /// Whether Antigravity runs, and ran at the look a minute before: its relay needs a moment after a start
+    /// (`_desktop_stays_open`).
+    fn stays_open(&mut self, now: f64, open: impl FnOnce() -> Option<bool>) -> bool {
+        if self
+            .asked
+            .is_none_or(|at| now < at || now - at >= LOOK_EVERY_SECONDS)
+        {
+            self.before = self.open;
+            self.open = open() == Some(true);
+            self.asked = Some(now);
+        }
+        self.before && self.open
+    }
 }
 
 fn state(
@@ -47,6 +85,19 @@ fn state(
 }
 
 impl Gate {
+    /// The version before an update, while the relay that version saw has not come on again and Antigravity runs: only a
+    /// restart of Antigravity takes the new relay.
+    fn unseen(&self, now: f64, open: impl FnOnce() -> Option<bool>) -> Option<String> {
+        let mut seen = self.seen.try_borrow_mut().ok()?;
+        if seen.memory.seen_current() {
+            return None;
+        }
+        let on = matches!(compat::relay(&self.state, now)?, RelayStatus::On(_));
+        let stays = !on && seen.memory.updated_from().is_some() && seen.stays_open(now, open);
+        seen.memory
+            .look(Some(on), Some(stays), |line| self.log.info(line))
+    }
+
     fn word(&self) -> &'static str {
         if antigravity_io::data::Home::open(&self.desktop).is_err() {
             return "unknown";
@@ -73,23 +124,18 @@ pub(crate) struct Maker {
     bound: Option<Bound>,
     gate: Option<Rc<Gate>>,
     quota: Option<Rc<Standard>>,
-    refresh: Option<Box<dyn Fn()>>,
+    updated: Updated,
     dispatch: Arc<Mutex<()>>,
 }
 
 impl Maker {
     pub fn new(product: &Antigravity) -> Self {
         let quota = product.program.clone().map(Standard::new).map(Rc::new);
-        let refresh = quota.clone().map(|reader| {
-            Box::new(move || {
-                reader.refresh(None);
-            }) as Box<dyn Fn()>
-        });
         Self {
             bound: None,
             gate: None,
             quota,
-            refresh,
+            updated: product.updated.clone(),
             dispatch: Arc::default(),
         }
     }
@@ -214,7 +260,12 @@ impl EngineMaker for Maker {
         if bound.host.parts().app() == car_brand::names::THIS.id {
             let state = PathBuf::from(&bound.paths.state_dir);
             let bundled = compat::data(&bound.project_root).join(product_names::COMPAT_DATA);
+            let version = car_config::codex::version(&bound.project_root, &mut |line| {
+                bound.log.info(line);
+            });
+            let memory = RelaySeen::open(state.join(product_names::RELAY_SEEN), Some(&version));
             self.gate = Some(Rc::new(Gate {
+                seen: RefCell::new(Seen::new(memory)),
                 verdict: RefCell::new(DesktopVerdict::new(&bundled, &compat::cache(&state))),
                 state,
                 desktop: PathBuf::from(&bound.codex_home),
@@ -235,13 +286,9 @@ impl EngineMaker for Maker {
     }
 
     fn compatibility_tick(&mut self) {
-        // QuotaReader starts its worker only for an old or absent reading.
-        // No look or store lock waits for the process.
-        if let Some(refresh) = &self.refresh
-            && let Some(gate) = &self.gate
-            && matches!(compat::relay(&gate.state, wall()), Some(RelayStatus::On(_)))
-        {
-            refresh();
+        if let Some(gate) = &self.gate {
+            self.updated
+                .set(gate.unseen(wall(), || running(starts().as_deref())));
         }
     }
 
@@ -272,7 +319,7 @@ mod tests {
         document::{Beat, Identity},
         name::HomeKind,
     };
-    use car_control::host::SystemHost;
+    use car_control::{host::SystemHost, parts::Parts};
     use car_watcher::{clock::LogClock, parts::AppParts};
 
     #[test]
@@ -361,9 +408,18 @@ mod tests {
                 .engine(&store, &settings, &held, plug.clone())
                 .is_err()
         );
-        let asked = Rc::new(std::cell::Cell::new(false));
-        let observe = asked.clone();
-        maker.refresh = Some(Box::new(move || observe.set(true)));
+        let manifest = scratch.0.join(product_names::MANIFEST_PATH);
+        std::fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+        std::fs::write(manifest, r#"{"name":"example","version":"0.1.5"}"#).unwrap();
+        let kept = Path::new(&bound.paths.state_dir).join(product_names::RELAY_SEEN);
+        std::fs::write(
+            &kept,
+            format!(
+                r#"{{"format":"{}","code_version":"0.1.4","last_seen_version":"0.1.4","updated_from":null,"unseen_after_update":false}}"#,
+                product_names::RELAY_SEEN_FORMAT
+            ),
+        )
+        .unwrap();
         maker.bind(bound);
         maker.compatibility_tick();
         let engine = maker
@@ -377,9 +433,33 @@ mod tests {
         assert!(!(engine.home_lock)().unwrap());
         assert_eq!((engine.engine_state)().unwrap(), Value::from("unknown"));
         assert_eq!(maker.unmatched(), None);
-        assert!(!asked.get());
         assert_eq!(maker.app_identity().ok(), Some(Value::Null));
         let now = wall().floor();
+        // Updated under a running Antigravity: said once it has stayed open for a minute, and not while it is closed or
+        // while nobody can tell.
+        let gate = maker.gate.clone().unwrap();
+        // The tick above looked at this PC, where the real app may run.
+        gate.seen.borrow_mut().asked = None;
+        gate.seen.borrow_mut().open = false;
+        let later = |minutes: f64| now + minutes * LOOK_EVERY_SECONDS;
+        assert_eq!(gate.unseen(later(1.0), || Some(true)), None);
+        assert_eq!(
+            gate.unseen(later(1.5), || panic!("asked twice in a minute")),
+            None
+        );
+        let said = gate.unseen(later(2.0), || Some(true));
+        assert_eq!(said.as_deref(), Some("0.1.4"));
+        maker.updated.set(said);
+        assert_eq!(
+            product.layout("unused"),
+            Value::Object(Map::from_iter([
+                ("unpaired_after_update".into(), true.into()),
+                ("updated_from".into(), "0.1.4".into()),
+            ]))
+        );
+        assert_eq!(gate.unseen(later(3.0), || Some(false)), None);
+        assert_eq!(gate.unseen(later(4.0), || Some(true)), None);
+        assert_eq!(gate.unseen(later(5.0), || None), None);
         let beat = app_antigravity::relay::document::beat_document(
             Identity {
                 pid: 42,
@@ -398,7 +478,10 @@ mod tests {
         )
         .unwrap();
         maker.compatibility_tick();
-        assert!(asked.get());
+        assert_eq!(product.layout("unused"), Value::Null);
+        assert!(gate.seen.borrow().memory.seen_current());
+        let kept = antigravity_io::relay::seen::read_relay_seen(&kept).unwrap();
+        assert_eq!(kept.last_seen_version.as_deref(), Some("0.1.5"));
         assert_eq!(
             maker.app_identity().ok(),
             Some(Value::Array(vec![42.into(), now.into()]))

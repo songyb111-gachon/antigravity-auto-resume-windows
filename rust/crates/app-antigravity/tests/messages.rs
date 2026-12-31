@@ -1,6 +1,6 @@
 mod fixtures;
 use app_antigravity::{messages::*, resets::RecordState};
-use serde_json::Value;
+use serde_json::{Value, json};
 const NOW: f64 = 3_000_000.0;
 
 fn trigger(v: &Value) -> Trigger {
@@ -88,9 +88,8 @@ fn python_queue_chat_and_occasion_decisions() {
             )
         });
         assert_eq!(keep(&initial, NOW, held), expected_keep, "{c}");
-        let got = first(&rows, NOW, c["on"].as_bool(), c["long"].as_bool(), held)
-            .map(|(_, action)| action)
-            .unwrap_or(Action::None);
+        let chosen = first(&rows, NOW, c["on"].as_bool(), c["long"].as_bool(), held);
+        let got = chosen.map_or(Action::None, |(_, action)| action);
         if got == Action::Unknown && c["on"].is_null() {
             strict += 1;
             continue;
@@ -98,6 +97,14 @@ fn python_queue_chat_and_occasion_decisions() {
         let changes = c["changes"].as_array().unwrap();
         let last = changes.last().map(|edit| &edit[1]);
         let occurs = c["occurs"].as_array().unwrap();
+        // The message that Python wrote on, or handed over, is the one that was chosen here.
+        let written = occurs.first().or(changes.last()).map(|edit| &edit[0]);
+        // Handed over without a write: the row that was ready with a record of its own.
+        let ready = |row: &&Value| c["sent"] == true && row["record_id"].is_string();
+        let handed = || c["rows"].as_array()?.iter().find(ready);
+        if let Some(id) = written.or_else(|| Some(&handed()?["prompt_id"])) {
+            assert_eq!(chosen.map(|(id, _)| id), id.as_u64(), "{c}");
+        }
         if let Some(occur) = occurs.first() {
             let row = rows
                 .iter()
@@ -296,6 +303,42 @@ fn evening_weekly_message_catches_up_without_sending_twice() {
         Following::Done { used: 3 }
     );
     assert_eq!(following(series, true), Following::Done { used: 1 });
+}
+
+#[test]
+fn a_count_lowered_to_what_was_sent_ends_the_row_and_frees_the_queue() {
+    for trigger in [Trigger::Recurring(Period::Day), Trigger::AtTime] {
+        for due in [NOW - 2.0 * DAY, NOW, NOW + 60.0] {
+            let series = Series {
+                trigger,
+                due: Some(due),
+                used: 2,
+                occurrences: 2,
+                until: None,
+            };
+            assert_eq!(catch_up(series, NOW), Occurrence::Done { used: 2 });
+        }
+    }
+    let none = Series {
+        trigger: Trigger::Unknown,
+        due: Some(NOW),
+        used: 2,
+        occurrences: 2,
+        until: None,
+    };
+    assert_eq!(catch_up(none, NOW), Occurrence::Unknown);
+    let row = json!({"prompt_id":1,"position":0,"thread_id":"example","state":"waiting","trigger":"recurring","every":"day",
+ "depends":false,"words":"example","created_at":NOW-100.0,"due_at":NOW-1.0,"sent_count":2,"occurrences":2});
+    let mut over = prompt(&row, Some(true));
+    let held = holds(Some(false), Some(false));
+    let got = first(&[over], NOW, Some(true), Some(true), held);
+    assert_eq!(got, Some((1, Action::Missed { used: 2 })));
+    over.occurrences = 3;
+    let got = first(&[over], NOW, Some(true), Some(true), held);
+    assert!(
+        matches!(got, Some((1, Action::MakeOccurrence { used: 2, .. }))),
+        "{got:?}"
+    );
 }
 
 #[test]

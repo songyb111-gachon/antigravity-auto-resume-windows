@@ -109,6 +109,7 @@ fn pools(kind: &str) -> Pools {
         "fractional_late" => five.reset_at = Some(NOW + 18595.5),
         _ => {}
     }
+    p.gemini.available = Some(!matches!(kind, "weekly" | "weekly_unknown"));
     p.gemini.buckets = vec![five, week];
     p
 }
@@ -341,6 +342,109 @@ fn evening_a_pool_switch_already_started_the_window() {
         ),
         None
     );
+}
+
+fn attempt<'a>(now: f64, occasion: Occasion, p: &'a Pools) -> AttemptFacts<'a> {
+    AttemptFacts {
+        pool: Pool::Gemini,
+        model: "gemini-example",
+        now,
+        occasion,
+        stored: Stored::default(),
+        stored_known: true,
+        enabled: Some(true),
+        observe_only: Some(false),
+        recent_switch: ObservedTime::None,
+        paused_reset: ObservedTime::None,
+        running: Some(false),
+        version_safe: Some(true),
+        read: Read::Sample { at: now, pools: p },
+        listed: Some(Listed::Present),
+        folder_safe: GateFact::Yes,
+        guard: GateFact::Yes,
+    }
+}
+
+#[test]
+fn a_window_named_twice_is_idle_only_when_both_say_so() {
+    let occ = Occasion {
+        kind: Kind::Reset,
+        at: NOW as i64 - 100,
+    };
+    let look = |p: &Pools| {
+        let mut m = Memory {
+            first: Some(First {
+                at: NOW - STEADY_GAP,
+                occasion: occ,
+            }),
+            ..Memory::default()
+        };
+        try_occasion(&mut m, &attempt(NOW, occ, p)).action
+    };
+    let plain = pools("idle");
+    assert_eq!(look(&plain), Action::Reserve);
+    let twice = |window: usize, change: fn(&mut Bucket)| {
+        let mut p = plain.clone();
+        let mut other = p.gemini.buckets[window].clone();
+        change(&mut other);
+        p.gemini.buckets.insert(0, other);
+        look(&p)
+    };
+    assert_eq!(twice(0, |_| {}), Action::Reserve);
+    assert_eq!(twice(1, |b| b.remaining = Some(0.4)), Action::Reserve);
+    type Change = fn(&mut Bucket);
+    let refused: [(usize, Change); 7] = [
+        (0, |b| b.remaining = Some(0.0)),
+        (0, |b| b.remaining = Some(0.9)),
+        (0, |b| b.reset_at = Some(NOW + 900.0)),
+        (0, |b| b.disabled = true),
+        (0, |b| b.fraction = false),
+        (1, |b| b.remaining = Some(0.0)),
+        (1, |b| b.disabled = true),
+    ];
+    for (n, (window, change)) in refused.into_iter().enumerate() {
+        assert_ne!(twice(window, change), Action::Reserve, "{n}");
+    }
+    for available in [None, Some(false)] {
+        let mut p = plain.clone();
+        p.gemini.available = available;
+        assert_ne!(look(&p), Action::Reserve, "{available:?}");
+    }
+}
+
+#[test]
+fn a_first_look_from_before_the_pc_slept_does_not_start_a_window_days_later() {
+    let p = pools("idle");
+    for (kind, days) in [(Kind::Slot, 3.0), (Kind::Reset, 3.0), (Kind::Slot, 0.0)] {
+        let occ = Occasion {
+            kind,
+            at: NOW as i64,
+        };
+        let mut m = Memory::default();
+        assert_eq!(
+            try_occasion(&mut m, &attempt(NOW, occ, &p)).action,
+            Action::WaitSecond
+        );
+        let later = NOW + days * DAY + STEADY_GAP;
+        let got = try_occasion(&mut m, &attempt(later, occ, &p));
+        let expected = match (kind, days > 0.0) {
+            (_, false) => Action::Reserve,
+            // The time of day is over.
+            (Kind::Slot, true) => Action::Finished,
+            // Still wanted after a reset, from two looks of its own.
+            (Kind::Reset, true) => Action::WaitSecond,
+        };
+        assert_eq!(got.action, expected, "{kind:?} {days}");
+        if expected == Action::Finished {
+            assert!(got.writes.stamps.contains(&(Stamp::SlotDone, Some(occ.at))));
+        }
+        if expected == Action::WaitSecond {
+            assert_eq!(
+                try_occasion(&mut m, &attempt(later + STEADY_GAP, occ, &p)).action,
+                Action::Reserve
+            );
+        }
+    }
 }
 
 #[test]

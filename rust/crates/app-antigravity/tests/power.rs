@@ -309,5 +309,12 @@ fn evening_a_recovery_cannot_bind_the_task_to_an_older_turn() {
     };
     assert_eq!(end_of(THREAD, newer_turn, &[record], &turns), End::Unknown);
     assert_eq!(newer(newer_turn, 2, Some(&(FIRST.to_owned(), 1))), None);
-    assert!(document(b"{\"nonce\":\"a\",\"nonce\":\"b\"}").is_none());
+    // Whole but for one key said twice: the first must not win, and neither must the last.
+    let task = format!(r#""tasks":[{{"thread_id":"{THREAD}","turn_id":"{FIRST}"}}]"#);
+    let rest = format!(
+        r#""format":"{FORMAT}","armed_at":{NOW},"failed":false,"interrupted":false,{task}"#
+    );
+    let nonce = format!(r#""nonce":"{}""#, "a".repeat(16));
+    assert!(document(format!("{{{nonce},{rest}}}").as_bytes()).is_some());
+    assert!(document(format!("{{{nonce},{nonce},{rest}}}").as_bytes()).is_none());
 }

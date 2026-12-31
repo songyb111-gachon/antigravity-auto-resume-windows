@@ -1,4 +1,4 @@
-//! Standard desktop composition. Quota refresh belongs beside an engine tick.
+//! Standard desktop composition. The quota is read when the engine asks for it.
 #![forbid(unsafe_code)]
 
 pub mod commands;
@@ -24,10 +24,11 @@ use antigravity_io::{
 };
 use app_antigravity::relay::name::HomeKind;
 use app_contract::{
-    evidence::Scope,
+    error::Read,
+    evidence::{QuotaKey, Scope, Usage},
     ids::{RouteId, SurfaceId, Time},
     spec::Edition,
-    traits::Application,
+    traits::{Application, Meter},
 };
 use car_appjoin::{App, AppBackend, AppSource, Join, NotJoined, Parts};
 use host_proc::{Snapshot, antigravity::desktop_starts};
@@ -53,15 +54,17 @@ impl Standard {
         }
     }
 
-    /// Called separately. A slow agy never holds the store or a last look.
-    pub fn refresh(&self, longest: Option<f64>) -> Glance {
-        self.quota.read(longest)
+    pub fn newest(&self) -> Glance {
+        self.quota.newest()
     }
 
+    /// The reading held now answers. One that is old or absent is read again on a thread of the reader's own, so a slow
+    /// `agy` never holds the store or a last look; and with nothing waiting for a quota, nobody asks and nothing starts
+    /// (`transport.usage`).
     pub fn parts(&self, desktop: &Path, product: &Path) -> Result<Parts, Fault> {
         let quota = self.quota.clone();
         desktop_parts(desktop, product, Arc::new(SystemClock), move |now| {
-            Some(quota.newest().fresh(now).0)
+            Some(quota.read(None).fresh(now).0)
         })
     }
 }
@@ -89,8 +92,10 @@ impl App for Local {
         let desktop = Desktop::new(self.scope.clone(), self.home.clone(), self.clock.as_ref())
             .with_relay(self.relay.clone())
             .with_desktop_processes(&starts);
-        let reading = Time::new(self.clock.wall()).and_then(&self.reading);
-        let gauge = Gauge::new(&desktop, reading);
+        let gauge = Asked {
+            desktop: &desktop,
+            local: self,
+        };
         ask(&Application {
             reader: Some(&desktop),
             sender: Some(&desktop),
@@ -98,6 +103,19 @@ impl App for Local {
             activity: Some(&desktop),
             pending: None,
         });
+    }
+}
+
+/// A look at a conversation or at what runs asks nothing about the quota, so it takes no reading and starts none.
+struct Asked<'a> {
+    desktop: &'a Desktop<'a>,
+    local: &'a Local,
+}
+
+impl Meter for Asked<'_> {
+    fn usage(&self, scope: &Scope, quota: &QuotaKey) -> Read<Usage> {
+        let reading = Time::new(self.local.clock.wall()).and_then(&self.local.reading);
+        Gauge::new(self.desktop, reading).usage(scope, quota)
     }
 }
 

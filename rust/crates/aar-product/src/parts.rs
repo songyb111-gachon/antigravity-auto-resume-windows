@@ -9,12 +9,30 @@ use car_policy::settings::os::Os;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex, PoisonError},
 };
 
 #[derive(Default)]
 pub struct Antigravity {
     pub(crate) program: Option<Arc<antigravity_cli::Program>>,
+    pub(crate) updated: Updated,
+}
+
+/// The version this product was updated from while Antigravity still runs its old relay. The watcher's look sets it and
+/// its self-check says it; another process has no look of its own and says nothing.
+#[derive(Clone, Default)]
+pub(crate) struct Updated(Arc<Mutex<Option<String>>>);
+
+impl Updated {
+    pub(crate) fn set(&self, from: Option<String>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = from;
+    }
+    fn get(&self) -> Option<String> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
 }
 
 impl Antigravity {
@@ -23,6 +41,7 @@ impl Antigravity {
     pub fn with_quota(program: Arc<antigravity_cli::Program>) -> Self {
         Self {
             program: Some(program),
+            ..Self::default()
         }
     }
 }
@@ -86,12 +105,18 @@ impl Parts for Antigravity {
     fn app_running(&self) -> Option<bool> {
         running(starts().as_deref())
     }
+    /// Antigravity has no layout to test. The self-check takes the update's own warning from the same answer.
     fn layout(&self, _: &str) -> Value {
-        Value::Null
+        self.updated.get().map_or(Value::Null, |from| {
+            Value::Object(Map::from_iter([
+                ("unpaired_after_update".into(), true.into()),
+                ("updated_from".into(), from.into()),
+            ]))
+        })
     }
 }
 
-fn running(processes: Option<&[Option<u64>]>) -> Option<bool> {
+pub(crate) fn running(processes: Option<&[Option<u64>]>) -> Option<bool> {
     listing::Desktop::read(processes, None).running
 }
 

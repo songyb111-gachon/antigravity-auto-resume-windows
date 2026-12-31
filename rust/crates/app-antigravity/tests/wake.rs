@@ -49,7 +49,21 @@ fn python_wake_decisions() {
             stricter += 1;
         }
     }
-    for c in all["pools"].as_array().unwrap() {
+    // What each recorded case is, in its own words: a time is only ever unknown where a fact is missing.
+    let pools_due = [
+        Due::At(NOW + 300.0), // spent, and back before the first
+        Due::None,            // usable now
+        Due::Unknown,         // nobody knows whether it is spent
+        Due::None,            // already back
+        Due::Unknown,         // spent, with no time
+        Due::None,            // no model chosen
+        Due::Unknown,         // the chosen model belongs to the quota that stopped
+        Due::None,            // held by a person
+        Due::At(NOW + 700.0), // not before the time a person set
+    ];
+    let cases = all["pools"].as_array().unwrap();
+    assert_eq!(cases.len(), pools_due.len());
+    for (c, due) in cases.iter().zip(pools_due) {
         n += 1;
         let mut pools = quota::unread(QuotaReason::LiveReading);
         pools.claude_gpt.available = c["available"].as_bool();
@@ -64,19 +78,10 @@ fn python_wake_decisions() {
             Some(&pools),
             NOW,
         );
-        if got == Due::Unknown || !c["row"]["hold"].is_null() || !c["row"]["not_before"].is_null() {
+        assert_eq!(got, due, "{c}");
+        if due != c["expected"].as_f64().map_or(Due::None, Due::At) {
             stricter += 1;
-            assert!(
-                got == Due::Unknown || got == Due::None || got == Due::At(NOW + 700.0),
-                "{c}"
-            );
-            continue;
         }
-        assert_eq!(
-            got,
-            c["expected"].as_f64().map_or(Due::None, Due::At),
-            "{c}"
-        );
     }
     for c in all["combined"].as_array().unwrap() {
         n += 1;
