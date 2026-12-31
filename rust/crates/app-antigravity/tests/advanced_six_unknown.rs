@@ -78,7 +78,7 @@ fn subagent_unreadable_facts() {
         parent_ordinal: Some(10),
         parent_ended_at: Some(100.0),
         now: 160.0,
-        recovery_words: None,
+        carrier: None,
         measured: subagent::Measurement::Passed,
         children: Some(&child),
     };
@@ -171,10 +171,6 @@ fn parallel_unreadable_budget_and_candidate() {
             pace_left: None,
             ..budget
         },
-        parallel::Budget {
-            parallel_left: None,
-            ..budget
-        },
     ] {
         assert_eq!(
             parallel::partition(Some(true), Some(2), Some(&[]), &[a, b], unknown).records,
@@ -196,7 +192,7 @@ fn parallel_unreadable_budget_and_candidate() {
             parallel::partition(Some(true), Some(2), Some(&[]), &[unknown, b], budget).records,
             [
                 ("a", parallel::Gate::Unknown),
-                ("b", parallel::Gate::Start { pooled: true })
+                ("b", parallel::Gate::Start { pooled: false })
             ]
         );
     }

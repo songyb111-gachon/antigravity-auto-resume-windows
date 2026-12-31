@@ -4,6 +4,7 @@ use crate::{
     parent::{Obstacle, Telling},
     step_id::is_uuid,
     turns::End,
+    turns::is_taken,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -61,7 +62,8 @@ pub struct Stop {
 pub struct State {
     pub parent: String,
     pub told: BTreeSet<Stop>,
-    pub followed_through: Option<u64>,
+    /// The last followed turn and when it ended.
+    pub followed_through: Option<(u64, f64)>,
     /// A missing look or restart breaks the chain of sightings.
     pub first_seen: BTreeMap<Stop, f64>,
 }
@@ -88,27 +90,29 @@ pub struct Facts<'a> {
     pub enabled: Option<bool>,
     pub conversation_enabled: Option<bool>,
     pub clear: Option<bool>,
-    /// The prior stop for an eligible recovery; the latest turn for a standalone follow-up.
+    /// The parent's latest turn.
     pub parent_end: End,
     pub parent_ordinal: Option<u64>,
     pub parent_ended_at: Option<f64>,
     pub now: f64,
-    /// Present only for an ordinary continuation that already has an eligible claim.
-    pub recovery_words: Option<&'a str>,
+    /// The words of an automatic continuation that has an eligible claim already and takes the lines along
+    /// (`messages::advanced::rule` says `Merge`). Never a person's own message.
+    pub carrier: Option<&'a str>,
     pub measured: Measurement,
     pub children: Option<&'a [Child<'a>]>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Proposal {
     pub parent: String,
     pub ordinal: u64,
+    pub ended_at: Option<f64>,
     pub words: String,
     pub stops: Vec<Stop>,
     pub followup: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Decision {
     Unknown,
     Disabled,
@@ -133,7 +137,13 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
     if state.parent != facts.parent || !is_uuid(facts.parent) {
         return Unknown;
     }
-    let before = std::mem::take(&mut state.first_seen);
+    let followup = facts.carrier.is_none();
+    // Lines that go with another continuation leave the sightings alone.
+    let before = if followup {
+        std::mem::take(&mut state.first_seen)
+    } else {
+        BTreeMap::new()
+    };
     if facts.enabled == Some(false) || facts.conversation_enabled == Some(false) {
         return Disabled;
     }
@@ -148,15 +158,16 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
     let (Some(ordinal), Some(children)) = (facts.parent_ordinal, facts.children) else {
         return Unknown;
     };
-    let followup = facts.recovery_words.is_none();
+    match facts.parent_end {
+        End::Unknown => return Unknown,
+        End::Running => return Wait,
+        End::Completed | End::Failed | End::Interrupted => {}
+    }
     if followup {
-        if facts.measured == Measurement::Unknown || facts.parent_end == End::Unknown {
+        if facts.measured == Measurement::Unknown {
             return Unknown;
         }
-        if facts.measured == Measurement::Failed
-            || facts.parent_end != End::Completed
-            || state.followed_through.is_some_and(|n| ordinal <= n)
-        {
+        if facts.measured == Measurement::Failed || facts.parent_end != End::Completed {
             return Wait;
         }
         let Some(at) = facts.parent_ended_at else {
@@ -165,15 +176,9 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
         if !facts.now.is_finite() || !at.is_finite() || facts.now < at {
             return Unknown;
         }
-        if facts.now - at > RECENT {
+        if facts.now - at > RECENT || is_taken(state.followed_through, ordinal, at) {
             return Wait;
         }
-    } else if facts.parent_end != End::Failed {
-        return if facts.parent_end == End::Unknown {
-            Unknown
-        } else {
-            Wait
-        };
     }
     let checking = followup && facts.measured == Measurement::Unsettled;
     let mut ids = BTreeSet::new();
@@ -240,7 +245,7 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
     }
     let lines = words.join("\n");
     let words = facts
-        .recovery_words
+        .carrier
         .map_or_else(|| lines.clone(), |base| format!("{base}\n\n{lines}"));
     if words.chars().count() > WORDS_LIMIT {
         return TooLong;
@@ -249,6 +254,7 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
         Some(true) => Offer(Proposal {
             parent: facts.parent.to_owned(),
             ordinal,
+            ended_at: facts.parent_ended_at,
             words,
             stops,
             followup,
@@ -274,14 +280,19 @@ pub fn committed(
         || offered.stops.is_empty()
         || offered.stops.len() > MAX_LINES
         || offered.stops.iter().any(|key| state.told.contains(key))
-        || (offered.followup && state.followed_through.is_some_and(|n| ordinal <= n))
     {
         return false;
     }
-    state.told.extend(offered.stops.iter().cloned());
     if offered.followup {
-        state.followed_through = Some(ordinal);
+        let Some(at) = offered.ended_at else {
+            return false;
+        };
+        if is_taken(state.followed_through, ordinal, at) {
+            return false;
+        }
+        state.followed_through = Some((ordinal, at));
     }
+    state.told.extend(offered.stops.iter().cloned());
     true
 }
 
@@ -317,7 +328,7 @@ mod tests {
             parent_ordinal: Some(10),
             parent_ended_at: Some(100.0),
             now: 160.0,
-            recovery_words: None,
+            carrier: None,
             measured: Measurement::Passed,
             children: Some(children),
         }
@@ -422,15 +433,57 @@ mod tests {
     fn recovery_joins_and_words_limit() {
         let children = [child(C)];
         let mut f = facts(&children);
-        f.parent_end = End::Failed;
-        f.recovery_words = Some("Continue.");
+        f.carrier = Some("Continue.");
         f.measured = Measurement::Failed;
         let p = offer(&mut state(), &f);
         assert!(!p.followup);
         assert!(p.words.starts_with("Continue.\n\nSubagent "));
+        // A continuation of its own has an hour and a measured route to keep to; lines with another one do not.
+        f.now += RECENT;
+        for (end, expected) in [
+            (End::Completed, true),
+            (End::Failed, true),
+            (End::Running, false),
+            (End::Unknown, false),
+        ] {
+            f.parent_end = end;
+            let answer = decide(&mut state(), &f);
+            assert_eq!(matches!(answer, Decision::Offer(_)), expected, "{end:?}");
+        }
+        f.parent_end = End::Completed;
         let long = "x".repeat(2000);
-        f.recovery_words = Some(&long);
+        f.carrier = Some(&long);
         assert_eq!(decide(&mut state(), &f), Decision::TooLong);
+    }
+    #[test]
+    fn lines_with_another_continuation_keep_the_sightings() {
+        let children = [child(C)];
+        let mut own = facts(&children);
+        own.measured = Measurement::Unsettled;
+        let mut s = state();
+        assert_eq!(decide(&mut s, &own), Decision::Wait);
+        let mut with = facts(&children);
+        with.carrier = Some("Continue.");
+        with.now += 15.0;
+        assert!(matches!(decide(&mut s, &with), Decision::Offer(_)));
+        own.now += SECOND_LOOK;
+        assert!(matches!(decide(&mut s, &own), Decision::Offer(_)));
+    }
+    #[test]
+    fn an_edited_message_gives_a_new_turn() {
+        let children = [child(C)];
+        let mut s = State {
+            followed_through: Some((10, 100.0)),
+            ..state()
+        };
+        let mut f = facts(&children);
+        assert_eq!(decide(&mut s, &f), Decision::Wait);
+        f.parent_ordinal = Some(8);
+        assert_eq!(decide(&mut s, &f), Decision::Wait);
+        f.parent_ended_at = Some(150.0);
+        let p = offer(&mut s, &f);
+        assert!(committed(&mut s, &p, P, 8, Some(&p.words)));
+        assert_eq!(s.followed_through, Some((8, 150.0)));
     }
     #[test]
     fn no_more_than_five_in_one_message() {

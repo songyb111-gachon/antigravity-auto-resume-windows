@@ -1,7 +1,8 @@
 //! Interactions of the additional continuation routes with the existing message order.
 //!
 //! The caller first asks the ordinary gates (including the reset and chat/queue order), then uses this table for
-//! competing feasible answers. A held claim keeps its conversation closed to all new sends.
+//! competing feasible answers. A held claim keeps its conversation closed to all new sends. `usage_pause` and a power
+//! task send nothing themselves: they reach this table through `clear`.
 use crate::step_id::is_uuid;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,42 +29,10 @@ impl Feature {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Moment {
-    Editor,
-    Running,
-    NearLimit,
-    Limit,
-    OtherFailure,
-    Waiting,
-    Reset,
-    TurnEnd,
-    Send,
-}
-
-/// The points at which the capabilities can meet. All actual sends use the same last-look fence.
-pub fn moments(feature: Feature) -> &'static [Moment] {
-    use Moment::*;
-    match feature {
-        Feature::KeepGoing => &[TurnEnd, Waiting, Send],
-        Feature::Subagent => &[OtherFailure, Limit, TurnEnd, Send],
-        Feature::Parallel => &[Waiting, Send],
-        Feature::LongText => &[Editor, Waiting, Send],
-        Feature::Steer => &[Editor, Running, Send],
-        Feature::CompactDone => &[OtherFailure, Waiting, TurnEnd, Send],
-        Feature::Recovery => &[Limit, OtherFailure, Waiting, Reset, Send],
-        Feature::WrapUp => &[NearLimit, Running, Waiting, Reset, TurnEnd, Send],
-        Feature::Queue | Feature::Chat => &[Editor, Waiting, TurnEnd, Send],
-        Feature::PoolSwitch => &[Limit, Waiting, Reset, Send],
-        Feature::Capacity => &[OtherFailure, Waiting, Send],
-        Feature::Reset => &[Editor, Waiting, Reset, Send],
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rule {
     /// The preferred route has one claim. The other is asked again only for a later event.
     First(Feature),
-    /// Add the child's lines to the primary continuation, with one claim for both.
+    /// The child's lines go with the primary continuation (`subagent::Facts::carrier`), with one claim for both.
     Merge(Feature),
     /// A modifier acts on the selected send; it never generates one of its own.
     Apply(Feature),
@@ -115,7 +84,9 @@ pub fn rule(a: Feature, b: Feature) -> Rule {
         (LongText, CompactDone | Recovery | WrapUp | Chat | PoolSwitch | Capacity) => Unaffected,
         (Steer, CompactDone | Recovery | Queue | Chat | PoolSwitch | Capacity | Reset) => Split,
         (Steer, WrapUp) => First(Steer),
-        (CompactDone, Recovery | WrapUp | Queue | Chat | Reset) => First(CompactDone),
+        (CompactDone, Recovery | WrapUp | Queue | Chat) => First(CompactDone),
+        // `resets::messages::recovery_gate` holds every recovery of the conversation while its message is due.
+        (CompactDone, Reset) => First(Reset),
         (CompactDone, PoolSwitch | Capacity) => Split,
         _ => Existing,
     }
@@ -160,6 +131,22 @@ fn alone(feature: Feature) -> Choice {
     }
 }
 
+/// `ready` goes where the other one, which cannot be read, could only have come after it or gone with it.
+fn beside_unknown(ready: Feature, other: Feature) -> Choice {
+    let goes = match rule(ready, other) {
+        Rule::First(first) | Rule::Merge(first) => first == ready,
+        // Without it the send is an ordinary one, on its own.
+        Rule::Apply(by) => by == Feature::Parallel && other == by,
+        Rule::Unaffected => other == Feature::LongText,
+        Rule::Together | Rule::Split | Rule::Existing => false,
+    };
+    if goes {
+        Choice::One(ready)
+    } else {
+        Choice::Unknown
+    }
+}
+
 /// The disposition of two offers. `Separate` leaves the original order to the parallel partition. An unavailable
 /// offer is told to stand aside; an existing scope hold is supplied through `clear` before either can be chosen.
 pub fn choose(a: Offer<'_>, b: Offer<'_>, facts: Facts) -> Choice {
@@ -177,9 +164,11 @@ pub fn choose(a: Offer<'_>, b: Offer<'_>, facts: Facts) -> Choice {
     }
     match (a.ready, b.ready) {
         (Some(true), Some(true)) => {}
-        (Some(true), _) => return alone(a.feature),
-        (_, Some(true)) => return alone(b.feature),
+        (Some(true), Some(false)) => return alone(a.feature),
+        (Some(false), Some(true)) => return alone(b.feature),
         (Some(false), Some(false)) => return NoSend,
+        (Some(true), None) => return beside_unknown(a.feature, b.feature),
+        (None, Some(true)) => return beside_unknown(b.feature, a.feature),
         _ => return Unknown,
     }
     let other = |feature| {
@@ -191,13 +180,12 @@ pub fn choose(a: Offer<'_>, b: Offer<'_>, facts: Facts) -> Choice {
     };
     match rule(a.feature, b.feature) {
         Rule::First(primary) => One(primary),
-        Rule::Merge(primary)
-            if facts.same_event == Some(true) && facts.merged_words_valid == Some(true) =>
-        {
-            Merged { primary }
-        }
-        Rule::Merge(primary) if facts.same_event == Some(true) => One(primary),
-        Rule::Merge(_) => Conflict,
+        Rule::Merge(primary) => match (facts.same_event, facts.merged_words_valid) {
+            (Some(true), Some(true)) => Merged { primary },
+            (Some(true), Some(false)) => One(primary),
+            (Some(false), _) => Conflict,
+            _ => Unknown,
+        },
         Rule::Apply(by) => Modified {
             send: other(by),
             by,
@@ -207,32 +195,6 @@ pub fn choose(a: Offer<'_>, b: Offer<'_>, facts: Facts) -> Choice {
         Rule::Split => Conflict,
         Rule::Existing => Existing,
     }
-}
-
-/// An ordinary continuation joined with a child follow-up retains the primary words verbatim.
-/// User-authored Reset, Queue, Chat and Steer text is never decorated with a child line.
-pub fn merge_child_words(
-    primary: Feature,
-    words: &str,
-    child: &crate::subagent::Proposal,
-    parent: &str,
-    ordinal: u64,
-) -> Option<crate::subagent::Proposal> {
-    if !child.followup
-        || child.stops.is_empty()
-        || rule(primary, Feature::Subagent) != Rule::Merge(primary)
-        || child.parent != parent
-        || child.ordinal != ordinal
-    {
-        return None;
-    }
-    let joined = format!("{words}\n\n{}", child.words);
-    if joined.chars().count() > crate::subagent::WORDS_LIMIT {
-        return None;
-    }
-    let mut proposal = child.clone();
-    proposal.words = joined;
-    Some(proposal)
 }
 
 #[cfg(test)]
@@ -330,7 +292,7 @@ mod tests {
         compact_chat: CompactDone, Chat => First(CompactDone), One(CompactDone);
         compact_switch: CompactDone, PoolSwitch => Split, Conflict;
         compact_capacity: CompactDone, Capacity => Split, Conflict;
-        compact_reset: CompactDone, Reset => First(CompactDone), One(CompactDone);
+        compact_reset: CompactDone, Reset => First(Reset), One(Reset);
     }
     #[test]
     fn a_failed_merge_leaves_the_primary() {
@@ -346,28 +308,60 @@ mod tests {
             ),
             One(KeepGoing)
         );
-        assert_eq!(
-            choose(
-                a,
-                b,
-                Facts {
-                    same_event: None,
-                    ..facts()
-                }
-            ),
-            Conflict
-        );
-        assert_eq!(
-            choose(
-                a,
-                b,
-                Facts {
-                    clear: None,
-                    ..facts()
-                }
-            ),
-            Choice::Unknown
-        );
+        let apart = Facts {
+            same_event: Some(false),
+            ..facts()
+        };
+        assert_eq!(choose(a, b, apart), Conflict);
+        for unread in [
+            Facts {
+                same_event: None,
+                ..facts()
+            },
+            Facts {
+                merged_words_valid: None,
+                ..facts()
+            },
+            Facts {
+                clear: None,
+                ..facts()
+            },
+        ] {
+            assert_eq!(choose(a, b, unread), Choice::Unknown);
+        }
+    }
+    #[test]
+    fn an_unread_offer_holds_what_it_could_have_gone_before() {
+        for (ready, unread, goes) in [
+            (KeepGoing, Recovery, false),
+            (KeepGoing, Queue, false),
+            (KeepGoing, Steer, false),
+            (KeepGoing, Subagent, true),
+            (Subagent, KeepGoing, false),
+            (Recovery, KeepGoing, true),
+            (Recovery, Parallel, true),
+            (Queue, LongText, false),
+            (Recovery, LongText, true),
+            (CompactDone, Reset, false),
+            (Parallel, Queue, false),
+            (LongText, Recovery, false),
+        ] {
+            let b = Offer {
+                ready: None,
+                ..offer(unread)
+            };
+            let expected = if goes { One(ready) } else { Choice::Unknown };
+            assert_eq!(
+                choose(offer(ready), b, facts()),
+                expected,
+                "{ready:?} {unread:?}"
+            );
+            assert_eq!(
+                choose(b, offer(ready), facts()),
+                expected,
+                "{ready:?} {unread:?}"
+            );
+        }
     }
     #[test]
     fn all_additional_pairs_have_a_rule() {
@@ -389,55 +383,10 @@ mod tests {
         let mut count = 0;
         for (i, a) in all.iter().copied().enumerate().take(6) {
             for b in all.iter().copied().skip(i + 1) {
-                assert!(moments(a).iter().any(|moment| moments(b).contains(moment)));
                 assert_ne!(rule(a, b), Rule::Existing);
                 count += 1;
             }
         }
         assert_eq!(count, 57);
-    }
-    #[test]
-    fn child_lines_in_one_claim() {
-        let child = crate::subagent::Proposal {
-            parent: C.to_owned(),
-            ordinal: 10,
-            words: "Example child line".to_owned(),
-            stops: vec![crate::subagent::Stop {
-                child: OTHER.to_owned(),
-                ordinal: 5,
-            }],
-            followup: true,
-        };
-        let joined = merge_child_words(KeepGoing, crate::keepgoing::WORDS, &child, C, 10).unwrap();
-        assert_eq!(
-            joined.words,
-            format!("{}\n\nExample child line", crate::keepgoing::WORDS)
-        );
-        assert!(merge_child_words(Reset, "Example reset words", &child, C, 10).is_none());
-        assert!(merge_child_words(KeepGoing, &"x".repeat(2000), &child, C, 10).is_none());
-        assert!(merge_child_words(KeepGoing, "Example", &child, OTHER, 10).is_none());
-        let already_joined = crate::subagent::Proposal {
-            followup: false,
-            ..child.clone()
-        };
-        assert!(merge_child_words(KeepGoing, "Example", &already_joined, C, 10).is_none());
-        let mut state = crate::subagent::State {
-            parent: C.to_owned(),
-            ..crate::subagent::State::default()
-        };
-        assert!(crate::subagent::committed(
-            &mut state,
-            &joined,
-            C,
-            10,
-            Some(&joined.words)
-        ));
-        assert!(!crate::subagent::committed(
-            &mut state,
-            &joined,
-            C,
-            10,
-            Some(&joined.words)
-        ));
     }
 }

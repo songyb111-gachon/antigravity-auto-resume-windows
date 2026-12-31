@@ -6,12 +6,13 @@ pub const MAX_WORKERS: usize = 2;
 pub const PER_CONVERSATION: usize = 5;
 pub const PER_DAY: usize = 96;
 
-/// Antigravity has only been measured with two concurrent sends.
-pub fn workers(enabled: Option<bool>, chosen: Option<usize>, due: usize) -> Option<usize> {
-    match (enabled, chosen) {
-        (Some(false), _) => Some(1),
-        (Some(true), Some(2..=8)) => Some(if due >= 2 { MAX_WORKERS } else { 1 }),
-        _ => None,
+/// Antigravity has only been measured with two concurrent sends, so every choice (`chosen`: 2 to 8, 2 where it is
+/// none of them) comes to two. What cannot be read leaves the ordinary one at a time.
+pub fn workers(enabled: Option<bool>, chosen: Option<usize>, due: usize) -> usize {
+    if enabled == Some(true) && chosen.is_some() && due >= 2 {
+        MAX_WORKERS
+    } else {
+        1
     }
 }
 
@@ -83,6 +84,13 @@ pub fn partition<'a>(
     let Some(open) = open else {
         return unknown();
     };
+    let turn_off = open
+        .iter()
+        .any(|r| r.pooled && r.receipt == Receipt::DeliveryUnknown);
+    let unknown = || Partition {
+        turn_off,
+        ..unknown()
+    };
     let mut ids = BTreeSet::new();
     let mut conversations = BTreeSet::new();
     if open.iter().any(|r| {
@@ -93,36 +101,22 @@ pub fn partition<'a>(
     }) {
         return unknown();
     }
-    let turn_off = open
-        .iter()
-        .any(|r| r.pooled && r.receipt == Receipt::DeliveryUnknown);
     let busy = open
         .iter()
         .filter(|r| r.receipt == Receipt::Waiting)
         .count();
-    let Some(mut workers) = workers(
-        if turn_off { Some(false) } else { enabled },
-        chosen,
-        waiting.len().saturating_add(busy),
-    ) else {
+    let (Some(mut daily), Some(mut pace)) = (budget.daily_left, budget.pace_left) else {
         return unknown();
     };
-    let (Some(mut daily), Some(mut pace)) = (budget.daily_left, budget.pace_left) else {
-        let mut result = unknown();
-        result.turn_off = turn_off;
-        return result;
-    };
-    let mut parallel = match (workers, budget.parallel_left) {
-        (1, _) => 0,
-        (_, Some(0)) => {
-            workers = 1;
-            0
-        }
-        (_, Some(left)) => left,
-        _ => return unknown(),
+    let mut parallel = budget.parallel_left.unwrap_or(0);
+    let mut workers = if turn_off || parallel == 0 {
+        1
+    } else {
+        workers(enabled, chosen, waiting.len().saturating_add(busy))
     };
     let mut slots = workers.saturating_sub(busy);
     let mut records = Vec::with_capacity(waiting.len());
+    let mut started = 0_usize;
     for r in waiting {
         let gate = if r.id.is_empty()
             || !is_uuid(r.conversation)
@@ -130,6 +124,8 @@ pub fn partition<'a>(
             || r.pace.is_none()
             || r.conversation_left.is_none()
         {
+            // What waits behind it in the same conversation does not go first.
+            conversations.insert(r.conversation);
             Gate::Unknown
         } else if ids.contains(r.id) || conversations.contains(r.conversation) {
             Gate::Conversation
@@ -145,6 +141,7 @@ pub fn partition<'a>(
             let pooled = workers > 1;
             ids.insert(r.id);
             conversations.insert(r.conversation);
+            started += 1;
             slots = slots.saturating_sub(1);
             daily = daily.saturating_sub(1);
             pace = pace.saturating_sub(1);
@@ -154,6 +151,15 @@ pub fn partition<'a>(
             Gate::Start { pooled }
         };
         records.push((r.id, gate));
+    }
+    // One send alone is an ordinary one: it spends none of the capability's own count.
+    if busy == 0 && started == 1 {
+        workers = 1;
+        for (_, gate) in &mut records {
+            if matches!(gate, Gate::Start { .. }) {
+                *gate = Gate::Start { pooled: false };
+            }
+        }
     }
     Partition {
         workers: Some(workers),
@@ -169,6 +175,7 @@ mod tests {
     const B: &str = "00000000-0000-4000-8000-000000000002";
     const C: &str = "00000000-0000-4000-8000-000000000003";
     const START: Gate = Gate::Start { pooled: true };
+    const ALONE: Gate = Gate::Start { pooled: false };
     fn row<'a>(id: &'a str, conversation: &'a str) -> Waiting<'a> {
         Waiting {
             id,
@@ -248,7 +255,7 @@ mod tests {
         };
         assert_eq!(
             partition(Some(true), Some(2), Some(&[]), &rows, b).records,
-            [("a", START), ("b", Gate::Daily)]
+            [("a", ALONE), ("b", Gate::Daily)]
         );
     }
     #[test]
@@ -260,33 +267,76 @@ mod tests {
         };
         assert_eq!(
             partition(Some(true), Some(2), Some(&[]), &rows, b).records,
-            [("a", START), ("b", Gate::Pace)]
+            [("a", ALONE), ("b", Gate::Pace)]
         );
     }
     #[test]
-    fn no_parallel_units_leaves_serial_and_unknown_does_not() {
+    fn no_parallel_units_leaves_serial_and_an_unknown_census_does_not() {
         let rows = [row("a", A), row("b", B)];
-        let b = Budget {
-            parallel_left: Some(0),
-            ..budget()
-        };
-        assert_eq!(
-            partition(Some(true), Some(2), Some(&[]), &rows, b).records,
-            [("a", Gate::Start { pooled: false }), ("b", Gate::Capacity)]
-        );
+        for (enabled, chosen, parallel_left) in [
+            (Some(true), Some(2), Some(0)),
+            (Some(true), Some(2), None),
+            (Some(true), None, Some(10)),
+            (None, Some(2), Some(10)),
+        ] {
+            let b = Budget {
+                parallel_left,
+                ..budget()
+            };
+            let result = partition(enabled, chosen, Some(&[]), &rows, b);
+            assert_eq!(result.workers, Some(1));
+            assert_eq!(result.records, [("a", ALONE), ("b", Gate::Capacity)]);
+        }
+        let b = budget();
         let unknown = partition(Some(true), Some(2), None, &rows, b);
         assert_eq!(
             unknown.records,
             [("a", Gate::Unknown), ("b", Gate::Unknown)]
         );
-        let b = Budget {
-            parallel_left: None,
-            ..budget()
+    }
+    #[test]
+    fn one_send_alone_is_not_pooled() {
+        let held = Waiting {
+            clear: Some(false),
+            ..row("a", A)
         };
-        assert_eq!(
-            partition(Some(true), Some(2), Some(&[]), &rows, b).workers,
-            None
-        );
+        for (rows, b, expected) in [
+            (
+                [row("a", A), row("a2", A)],
+                budget(),
+                [("a", ALONE), ("a2", Gate::Conversation)],
+            ),
+            (
+                [held, row("b", B)],
+                budget(),
+                [("a", Gate::Held), ("b", ALONE)],
+            ),
+            (
+                [row("a", A), row("b", B)],
+                Budget {
+                    parallel_left: Some(1),
+                    ..budget()
+                },
+                [("a", ALONE), ("b", Gate::Capacity)],
+            ),
+        ] {
+            let result = partition(Some(true), Some(2), Some(&[]), &rows, b);
+            assert_eq!(result.records, expected);
+            assert_eq!(result.workers, Some(1));
+        }
+    }
+    #[test]
+    fn a_damaged_census_still_turns_it_off() {
+        let lost = Open {
+            id: "a",
+            conversation: A,
+            receipt: Receipt::DeliveryUnknown,
+            pooled: true,
+        };
+        let open = [lost, Open { id: "a2", ..lost }];
+        let result = partition(Some(true), Some(2), Some(&open), &[row("b", B)], budget());
+        assert!(result.turn_off);
+        assert_eq!(result.records, [("b", Gate::Unknown)]);
     }
     #[test]
     fn unknown_candidate_does_not_hide_another() {
@@ -295,11 +345,16 @@ mod tests {
                 clear: None,
                 ..row("a", A)
             },
+            row("a2", A),
             row("b", B),
         ];
         assert_eq!(
             partition(Some(true), Some(2), Some(&[]), &rows, budget()).records,
-            [("a", Gate::Unknown), ("b", START)]
+            [
+                ("a", Gate::Unknown),
+                ("a2", Gate::Conversation),
+                ("b", ALONE)
+            ]
         );
     }
     #[test]
@@ -307,17 +362,14 @@ mod tests {
         let rows: serde_json::Value =
             serde_json::from_str(include_str!("../tests/golden/parallel.json")).unwrap();
         for row in rows.as_array().unwrap() {
-            let chosen = row["chosen"].as_u64().map(|n| n as usize);
+            let chosen = Some(row["chosen"].as_u64().map_or(0, |n| n as usize));
             let due = row["due"].as_u64().unwrap() as usize;
             let expected = row["expected"].as_u64().unwrap() as usize;
-            let observed = workers(Some(true), chosen, due);
-            if matches!(chosen, Some(2..=8)) {
-                assert_eq!(observed, Some(expected.min(MAX_WORKERS)), "{row}");
-            } else {
-                assert_eq!(observed, None, "{row}");
-            }
+            assert_eq!(
+                workers(Some(true), chosen, due),
+                expected.min(MAX_WORKERS),
+                "{row}"
+            );
         }
-        assert_eq!(workers(None, Some(2), 2), None);
-        assert_eq!(workers(Some(false), None, 2), Some(1));
     }
 }

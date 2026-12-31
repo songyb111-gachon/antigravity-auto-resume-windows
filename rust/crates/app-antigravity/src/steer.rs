@@ -94,8 +94,9 @@ pub fn request_limit(
 fn answer(request: &Request<'_>, f: &Facts<'_>) -> Decision {
     use Decision::*;
     match request.state {
-        State::Claimed(_) | State::Unconfirmed => return Watch,
-        State::Seen | State::Refused(_) => return Finished,
+        State::Claimed(_) => return Watch,
+        // Never sent again, and it holds no place: the next line may be written.
+        State::Seen | State::Unconfirmed | State::Refused(_) => return Finished,
         State::Requested => {}
     }
     if request.conversation != f.conversation || !is_uuid(f.conversation) {
@@ -283,7 +284,7 @@ mod tests {
         assert_eq!(decide(&r, &f).0, Decision::Watch);
         r.state = settled(r.state, Evidence::EndedWithoutMarker);
         assert_eq!(r.state, State::Unconfirmed);
-        assert_eq!(decide(&r, &f).0, Decision::Watch);
+        assert_eq!(decide(&r, &f), (Decision::Finished, r.state));
         assert_eq!(settled(r.state, Evidence::MarkerSeen), State::Seen);
     }
     #[test]

@@ -19,6 +19,12 @@ pub enum End {
 }
 use End::*;
 
+/// Whether this turn, or one after it, was taken already. An edited message gives its numbers out again, so a lower
+/// number is a new turn when it ended later; the same number stays taken, for a late row can move a turn's end.
+pub(crate) fn is_taken(taken: Option<(u64, f64)>, ordinal: u64, ended_at: f64) -> bool {
+    taken.is_some_and(|(last, at)| ordinal == last || (ordinal < last && ended_at <= at))
+}
+
 pub fn summary_is_running(row: &Row) -> bool {
     let s = &row.summary;
     is_idle_status(&row.status) == Some(false)

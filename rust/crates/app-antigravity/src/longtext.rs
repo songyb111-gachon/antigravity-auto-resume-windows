@@ -98,14 +98,14 @@ pub struct Facts<'a> {
     pub request_bytes: Option<usize>,
 }
 
-/// No truncation: the accepted text includes the exact original words and the caller's marker.
+/// No truncation: the accepted text is the exact original words and the caller's marker, after the one space that
+/// words beginning with a dash need (`models::carried`).
 pub fn check(f: &Facts<'_>) -> Decision {
     use Decision::*;
     let Some(words) = f.words else {
         return Unknown;
     };
     if strip(words).is_empty()
-        || words.starts_with('-')
         || words.contains("[antigravity-auto-resume:")
         || words
             .chars()
@@ -131,7 +131,8 @@ pub fn check(f: &Facts<'_>) -> Decision {
     } else {
         crate::relay::MAX_TEXT
     };
-    let maximum = marked_limit.saturating_sub(marker.chars().count().saturating_add(2));
+    let space = if words.starts_with('-') { " " } else { "" };
+    let maximum = marked_limit.saturating_sub(marker.chars().count() + 2 + space.len());
     let maximum = if longer {
         maximum
     } else {
@@ -141,7 +142,7 @@ pub fn check(f: &Facts<'_>) -> Decision {
     if actual > maximum {
         return TooManyCharacters { actual, maximum };
     }
-    let marked = format!("{words}\n\n{marker}");
+    let marked = format!("{space}{words}\n\n{marker}");
     let Some(units) = command_units(launch, &marked) else {
         return Unknown;
     };
@@ -348,10 +349,32 @@ mod tests {
         assert_eq!(waiting(Some(&long), None, Some(true)), Waiting::Unknown);
     }
     #[test]
+    fn a_leading_dash_goes_after_one_space() {
+        let p: Vec<_> = "C:\\Example\\agentapi.exe".encode_utf16().collect();
+        let l = launch(&p);
+        let list = "- Example one\n- Example two";
+        let Decision::Accept { marked, .. } = check(&facts(list, &l)) else {
+            panic!("refused");
+        };
+        assert_eq!(Some(marked), crate::models::carried(list, MARKER));
+        let longest = format!("-{}", "x".repeat(29_954));
+        assert!(matches!(
+            check(&facts(&longest, &l)),
+            Decision::Accept { .. }
+        ));
+        assert_eq!(
+            check(&facts(&format!("{longest}x"), &l)),
+            Decision::TooManyCharacters {
+                actual: 29_956,
+                maximum: 29_955
+            }
+        );
+    }
+    #[test]
     fn refusal_and_unknown() {
         let p: Vec<_> = "C:\\Example\\agentapi.exe".encode_utf16().collect();
         let l = launch(&p);
-        for bad in ["", "   ", "-x", "x\0y", MARKER] {
+        for bad in ["", "   ", "x\0y", MARKER] {
             assert_eq!(check(&facts(bad, &l)), Decision::InvalidText);
         }
         let mut f = facts("word", &l);
@@ -411,8 +434,6 @@ mod tests {
                     matches!(result, Decision::TooManyCharacters { .. }),
                     "{row}"
                 );
-            } else if arg == "-x" {
-                assert_eq!(result, Decision::InvalidText);
             } else if expected == "accept" {
                 assert!(matches!(result, Decision::Accept { .. }), "{row}");
             } else {

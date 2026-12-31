@@ -1,5 +1,9 @@
 //! Continue an idle turn of a conversation the person chose to keep going.
-use crate::{plan::Plan, step_id::is_uuid, turns::End};
+use crate::{
+    plan::Plan,
+    step_id::is_uuid,
+    turns::{End, is_taken},
+};
 
 pub const WORDS: &str = "Carry on with the next step of the plan.";
 pub const IDLE_FOR: f64 = 60.0;
@@ -64,7 +68,8 @@ pub struct State<'a> {
     pub conversation: &'a str,
     pub count: u8,
     pub used: u8,
-    pub claimed_through: Option<u64>,
+    /// The last claimed turn and when it ended.
+    pub claimed_through: Option<(u64, f64)>,
     pub stopped: Option<Stop>,
 }
 
@@ -120,7 +125,7 @@ fn answer(state: &State<'_>, f: &Facts<'_>) -> Decision {
     if !f.now.is_finite() || !ended_at.is_finite() || ended_at > f.now {
         return Unknown;
     }
-    if f.now - ended_at < IDLE_FOR || state.claimed_through.is_some_and(|n| ordinal <= n) {
+    if f.now - ended_at < IDLE_FOR || is_taken(state.claimed_through, ordinal, ended_at) {
         return Wait;
     }
     match f.progress {
@@ -154,8 +159,11 @@ pub fn decide<'a>(mut state: State<'a>, facts: &Facts<'_>) -> (Decision, State<'
     let decision = answer(&state, facts);
     match decision {
         Decision::Continue(ordinal) => {
-            state.claimed_through = Some(ordinal);
+            state.claimed_through = facts.ended_at.map(|at| (ordinal, at));
             state.used = state.used.saturating_add(1);
+            if state.used >= state.count {
+                state.stopped = Some(Stop::CountSpent);
+            }
         }
         Decision::Stop(reason) => state.stopped = Some(reason),
         _ => {}
@@ -205,7 +213,11 @@ mod tests {
         assert_eq!(next.used, 1);
         assert_eq!(decide(next.clone(), &f).0, Decision::Wait);
         f.ordinal = Some(9);
-        assert_eq!(decide(next, &f).0, Decision::Wait);
+        assert_eq!(decide(next.clone(), &f).0, Decision::Wait);
+        // The person edited an earlier message: turn 9 is another turn than before.
+        f.ended_at = Some(150.0);
+        f.now = 210.0;
+        assert_eq!(decide(next, &f).0, Decision::Continue(9));
     }
     #[test]
     fn no_progress() {
@@ -254,6 +266,15 @@ mod tests {
         assert_eq!(decide(s.clone(), &f).0, Decision::Stop(Stop::CountSpent));
         f.measured = Measurement::Passed;
         assert_eq!(decide(s, &f).0, Decision::Continue(10));
+        // The last one ends the series at once, whatever becomes of its turn.
+        let last = State {
+            count: 1,
+            ..state()
+        };
+        let (answer, spent) = decide(last, &f);
+        assert_eq!(answer, Decision::Continue(10));
+        f.end = End::Failed;
+        assert_eq!(decide(spent, &f).0, Decision::Stop(Stop::CountSpent));
     }
     #[test]
     fn unknown_or_held_does_not_reserve() {
@@ -339,7 +360,7 @@ mod tests {
             let mut s = state();
             s.count = row["count"].as_u64().unwrap() as u8;
             s.used = row["used"].as_u64().unwrap() as u8;
-            s.claimed_through = row["already"].as_bool().unwrap().then_some(10);
+            s.claimed_through = row["already"].as_bool().unwrap().then_some((10, 100.0));
             let mut f = facts(&plan);
             f.conversation_enabled = row["enabled"].as_bool();
             f.progress = row["progress"].as_bool();

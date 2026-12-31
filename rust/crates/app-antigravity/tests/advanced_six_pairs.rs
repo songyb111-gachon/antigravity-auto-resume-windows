@@ -75,14 +75,15 @@ fn keepgoing_and_child_notice_share_the_claim() {
         parent_ordinal: Some(10),
         parent_ended_at: Some(100.0),
         now: 160.0,
-        recovery_words: None,
+        carrier: None,
         measured: subagent::Measurement::Passed,
         children: Some(&child),
     };
     let (decision, reserved) = keepgoing::decide(kept, &turn);
-    let subagent::Decision::Offer(proposal) = subagent::decide(&mut children, &facts) else {
-        panic!("no child offer");
-    };
+    assert!(matches!(
+        subagent::decide(&mut children, &facts),
+        subagent::Decision::Offer(_)
+    ));
     assert_eq!(
         advanced::choose(
             offer(
@@ -96,9 +97,13 @@ fn keepgoing_and_child_notice_share_the_claim() {
             primary: Feature::KeepGoing
         }
     );
-    let joined =
-        advanced::merge_child_words(Feature::KeepGoing, keepgoing::WORDS, &proposal, A, 10)
-            .unwrap();
+    let with = subagent::Facts {
+        carrier: Some(keepgoing::WORDS),
+        ..facts
+    };
+    let subagent::Decision::Offer(joined) = subagent::decide(&mut children, &with) else {
+        panic!("no lines with it");
+    };
     assert!(joined.words.starts_with(keepgoing::WORDS));
     assert!(joined.words.contains(B));
     assert!(subagent::committed(
@@ -112,10 +117,76 @@ fn keepgoing_and_child_notice_share_the_claim() {
         keepgoing::decide(reserved, &turn).0,
         keepgoing::Decision::Wait
     );
+    let own = subagent::Facts {
+        carrier: None,
+        ..with
+    };
     assert_eq!(
-        subagent::decide(&mut children, &facts),
-        subagent::Decision::Wait
+        subagent::decide(&mut children, &own),
+        subagent::Decision::NoFailures
     );
+}
+
+/// Whatever goes on by itself takes the lines along: right after a stop or long after a good end, and with no
+/// measured route of the lines' own.
+#[test]
+fn every_automatic_continuation_takes_the_child_lines() {
+    let child = [subagent::Child {
+        id: B,
+        parent: Some(A),
+        ordinal: Some(5),
+        end: End::Failed,
+        category: None,
+    }];
+    for primary in [
+        Feature::KeepGoing,
+        Feature::CompactDone,
+        Feature::Recovery,
+        Feature::WrapUp,
+        Feature::PoolSwitch,
+        Feature::Capacity,
+    ] {
+        assert_eq!(
+            advanced::rule(primary, Feature::Subagent),
+            advanced::Rule::Merge(primary)
+        );
+        for parent_end in [End::Completed, End::Failed] {
+            let mut state = subagent::State {
+                parent: A.to_owned(),
+                ..subagent::State::default()
+            };
+            let facts = subagent::Facts {
+                parent: A,
+                telling: Telling::Now,
+                enabled: Some(true),
+                conversation_enabled: Some(true),
+                clear: Some(true),
+                parent_end,
+                parent_ordinal: Some(10),
+                parent_ended_at: Some(100.0),
+                now: 7_300.0,
+                carrier: Some("Example words."),
+                measured: subagent::Measurement::Failed,
+                children: Some(&child),
+            };
+            let subagent::Decision::Offer(joined) = subagent::decide(&mut state, &facts) else {
+                panic!("{primary:?} {parent_end:?}");
+            };
+            assert!(joined.words.starts_with("Example words.\n\n"));
+            assert!(subagent::committed(
+                &mut state,
+                &joined,
+                A,
+                10,
+                Some(&joined.words)
+            ));
+            assert_eq!(state.followed_through, None);
+            assert_eq!(
+                subagent::decide(&mut state, &facts),
+                subagent::Decision::NoFailures
+            );
+        }
+    }
 }
 
 #[test]
@@ -295,5 +366,5 @@ fn a_steer_claim_holds_the_wrapup_and_cannot_be_repeated() {
         Choice::Held
     );
     request.state = steer::settled(claim, steer::Evidence::Unknown);
-    assert_eq!(steer::decide(&request, &facts).0, steer::Decision::Watch);
+    assert_eq!(steer::decide(&request, &facts).0, steer::Decision::Finished);
 }

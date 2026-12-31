@@ -20,7 +20,6 @@ pub enum Reason {
     Superseded,
     Expired,
     CompactionFailed,
-    Interrupted,
     TooSlow,
 }
 
@@ -128,8 +127,16 @@ fn answer(state: &State<'_>, f: &Facts<'_>) -> Decision {
     let (Some(user), Some(previous)) = (c.user_step, c.previous_failure) else {
         return Unknown;
     };
-    if previous != state.failure || user <= state.failure {
-        return Decision::End(Reason::Superseded);
+    // What the person did before the stop answers nothing: their `/compact` is still to come.
+    if user <= state.failure {
+        return WaitForCompact;
+    }
+    if previous != state.failure {
+        return if previous > state.failure {
+            Decision::End(Reason::Superseded)
+        } else {
+            Unknown
+        };
     }
     match c.person_compacted {
         Some(false) => return WaitForCompact,
@@ -138,7 +145,7 @@ fn answer(state: &State<'_>, f: &Facts<'_>) -> Decision {
     }
     match c.end {
         End::Failed => return Decision::End(Reason::CompactionFailed),
-        End::Interrupted => return Decision::End(Reason::Interrupted),
+        End::Interrupted => return WaitForCompact,
         End::Running => {
             let Some(start) = c.started_at else {
                 return Unknown;
@@ -167,13 +174,11 @@ fn answer(state: &State<'_>, f: &Facts<'_>) -> Decision {
     if latest_user > user {
         return Decision::End(Reason::Superseded);
     }
-    if kind != 23
-        || reason != 9
-        || checkpoint <= user
-        || latest != checkpoint
-        || latest_user != user
-        || c.only_compacted == Some(false)
-    {
+    // Two readings of different moments.
+    if latest_user < user || checkpoint <= user || latest < checkpoint {
+        return Unknown;
+    }
+    if kind != 23 || reason != 9 || latest != checkpoint || c.only_compacted == Some(false) {
         return WaitForCompact;
     }
     if c.only_compacted != Some(true) || c.idle.is_none() {
@@ -269,13 +274,28 @@ mod tests {
     }
     #[test]
     fn only_after_the_failure() {
-        let c = Compaction {
-            previous_failure: Some(9),
+        for (previous, expected) in [
+            (12, Decision::End(Reason::Superseded)),
+            (9, Decision::Unknown),
+        ] {
+            let c = Compaction {
+                previous_failure: Some(previous),
+                user_step: Some(13),
+                ..compact()
+            };
+            assert_eq!(decide(state(), &facts(Look::Found(c))).0, expected);
+        }
+        // An older `/compact`, then the one after the stop.
+        let older = Compaction {
+            user_step: Some(5),
+            previous_failure: Some(4),
             ..compact()
         };
+        let (answer, waiting) = decide(state(), &facts(Look::Found(older)));
+        assert_eq!(answer, Decision::WaitForCompact);
         assert_eq!(
-            decide(state(), &facts(Look::Found(c))).0,
-            Decision::End(Reason::Superseded)
+            decide(waiting, &facts(Look::Found(compact()))).0,
+            Decision::Continue(12)
         );
         let mut s = state();
         s.cause = Cause::Other;
@@ -341,7 +361,10 @@ mod tests {
             end: End::Interrupted,
             ..compact()
         });
-        assert_eq!(decide(state(), &f).0, Decision::End(Reason::Interrupted));
+        let (answer, waiting) = decide(state(), &f);
+        assert_eq!(answer, Decision::WaitForCompact);
+        let again = facts(Look::Found(compact()));
+        assert_eq!(decide(waiting, &again).0, Decision::Continue(12));
         f.look = Look::None;
         f.now = 100.0 + GIVE_UP;
         assert_eq!(decide(state(), &f).0, Decision::End(Reason::Expired));
@@ -371,6 +394,19 @@ mod tests {
             },
             Compaction {
                 termination_reason: None,
+                ..compact()
+            },
+            Compaction {
+                latest_user: Some(9),
+                ..compact()
+            },
+            Compaction {
+                checkpoint: Some(11),
+                latest_step: Some(11),
+                ..compact()
+            },
+            Compaction {
+                latest_step: Some(11),
                 ..compact()
             },
         ] {
@@ -410,26 +446,28 @@ mod tests {
             let only = kinds.len() == 1 && kinds.contains_key("contextCompaction");
             let look = match n {
                 None => Look::Unknown,
-                Some(0..=10) => Look::None,
-                Some(_) => Look::Found(Compaction {
+                Some(n) => Look::Found(Compaction {
                     end,
+                    user_step: Some(n),
+                    checkpoint: Some(n + 1),
+                    latest_step: Some(n + 1),
+                    latest_user: Some(n),
                     person_compacted: Some(only),
                     ..compact()
                 }),
             };
             let result = decide(state(), &facts(look)).0;
-            if n == Some(11) && only {
-                let expected = match (row["expected"].as_bool(), row["expected"].as_str(), end) {
-                    (Some(true), _, _) => Decision::Continue(12),
-                    (_, Some("failed"), _) => Decision::End(Reason::CompactionFailed),
-                    (_, _, End::Interrupted) => Decision::End(Reason::Interrupted),
-                    (_, _, End::Running) => Decision::WaitForEnd,
-                    _ => Decision::Unknown,
-                };
-                assert_eq!(result, expected, "{row}");
-            } else {
-                assert!(!matches!(result, Decision::Continue(_)), "{row}");
-            }
+            let expected = match (&row["expected"], n) {
+                (serde_json::Value::Null, None) => Decision::Unknown,
+                // Codex counts a turn with other work beside the compaction; here nothing else may be in it.
+                _ if !only => Decision::WaitForCompact,
+                (serde_json::Value::Bool(true), Some(n)) => Decision::Continue(n + 1),
+                (serde_json::Value::Bool(false), _) => Decision::WaitForCompact,
+                (serde_json::Value::String(_), _) => Decision::End(Reason::CompactionFailed),
+                _ if end == End::Running => Decision::WaitForEnd,
+                _ => Decision::Unknown,
+            };
+            assert_eq!(result, expected, "{row}");
         }
     }
 }
