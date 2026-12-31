@@ -14,14 +14,12 @@ fn keepgoing_unreadable_facts() {
         count: 5,
         used: 0,
         claimed_through: None,
-        deadline: keepgoing::Deadline::None,
         stopped: None,
     };
     let f = || keepgoing::Facts {
         conversation: A,
         enabled: Some(true),
         conversation_enabled: Some(true),
-        person_wrote: Some(false),
         end: End::Completed,
         ordinal: Some(10),
         ended_at: Some(100.0),
@@ -59,17 +57,6 @@ fn keepgoing_unreadable_facts() {
             (keepgoing::Decision::Unknown, state.clone())
         );
     }
-    assert_eq!(
-        keepgoing::decide(
-            keepgoing::State {
-                deadline: keepgoing::Deadline::Unknown,
-                ..state
-            },
-            &f()
-        )
-        .0,
-        keepgoing::Decision::Unknown
-    );
 }
 
 #[test]
@@ -86,7 +73,6 @@ fn subagent_unreadable_facts() {
         telling: Telling::Now,
         enabled: Some(true),
         conversation_enabled: Some(true),
-        person_wrote: Some(false),
         clear: Some(true),
         parent_end: End::Completed,
         parent_ordinal: Some(10),
@@ -107,10 +93,6 @@ fn subagent_unreadable_facts() {
         },
         subagent::Facts {
             conversation_enabled: None,
-            ..f()
-        },
-        subagent::Facts {
-            person_wrote: None,
             ..f()
         },
         subagent::Facts { clear: None, ..f() },
@@ -289,7 +271,6 @@ fn steer_unreadable_facts() {
         phase: steer::Phase::Tool,
         setting: QueuedDelivery::NextInvocation,
         wait_acknowledged: None,
-        newer_input: Some(false),
         valid_words: Some(true),
         clear: Some(true),
     };
@@ -325,10 +306,6 @@ fn steer_unreadable_facts() {
         },
         steer::Facts {
             setting: QueuedDelivery::Unknown,
-            ..f()
-        },
-        steer::Facts {
-            newer_input: None,
             ..f()
         },
         steer::Facts {

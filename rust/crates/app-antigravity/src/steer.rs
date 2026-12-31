@@ -25,7 +25,6 @@ pub enum Refusal {
     NotHeld,
     Held,
     QueuedSetting,
-    Superseded,
     InvalidText,
     Full,
     AlreadyWaiting,
@@ -61,7 +60,6 @@ pub struct Facts<'a> {
     pub setting: QueuedDelivery,
     /// The editor has told the person that an answer in progress must finish first.
     pub wait_acknowledged: Option<bool>,
-    pub newer_input: Option<bool>,
     pub valid_words: Option<bool>,
     /// Includes the last consent, credit, quota and same-conversation claim checks.
     pub clear: Option<bool>,
@@ -115,9 +113,6 @@ fn answer(request: &Request<'_>, f: &Facts<'_>) -> Decision {
     if f.conversation_enabled == Some(false) {
         return Refuse(Refusal::ConversationOff);
     }
-    if f.newer_input == Some(true) {
-        return Refuse(Refusal::Superseded);
-    }
     if f.valid_words == Some(false) {
         return Refuse(Refusal::InvalidText);
     }
@@ -128,7 +123,6 @@ fn answer(request: &Request<'_>, f: &Facts<'_>) -> Decision {
         f.valid_words,
     ]
     .contains(&None)
-        || f.newer_input != Some(false)
     {
         return Unknown;
     }
@@ -225,7 +219,6 @@ mod tests {
             phase: Phase::Tool,
             setting: QueuedDelivery::NextInvocation,
             wait_acknowledged: None,
-            newer_input: Some(false),
             valid_words: Some(true),
             clear: Some(true),
         }
@@ -294,14 +287,8 @@ mod tests {
         assert_eq!(settled(r.state, Evidence::MarkerSeen), State::Seen);
     }
     #[test]
-    fn person_and_guards() {
+    fn guards() {
         let mut f = facts();
-        f.newer_input = Some(true);
-        assert_eq!(
-            decide(&request(), &f).0,
-            Decision::Refuse(Refusal::Superseded)
-        );
-        f.newer_input = Some(false);
         f.clear = Some(false);
         assert_eq!(decide(&request(), &f).0, Decision::Refuse(Refusal::Held));
         f.clear = None;

@@ -39,14 +39,12 @@ fn keepgoing_and_child_notice_share_the_claim() {
         count: 3,
         used: 0,
         claimed_through: None,
-        deadline: keepgoing::Deadline::None,
         stopped: None,
     };
     let turn = keepgoing::Facts {
         conversation: A,
         enabled: Some(true),
         conversation_enabled: Some(true),
-        person_wrote: Some(false),
         end: End::Completed,
         ordinal: Some(10),
         ended_at: Some(100.0),
@@ -72,7 +70,6 @@ fn keepgoing_and_child_notice_share_the_claim() {
         telling: Telling::Now,
         enabled: Some(true),
         conversation_enabled: Some(true),
-        person_wrote: Some(false),
         clear: Some(true),
         parent_end: End::Completed,
         parent_ordinal: Some(10),
@@ -269,7 +266,6 @@ fn a_steer_claim_holds_the_wrapup_and_cannot_be_repeated() {
         phase: steer::Phase::Tool,
         setting: QueuedDelivery::NextInvocation,
         wait_acknowledged: None,
-        newer_input: Some(false),
         valid_words: Some(true),
         clear: Some(true),
     };

@@ -47,13 +47,6 @@ pub fn allowed(count: u8, measured: Measurement, plan: &Plan) -> Option<u8> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Deadline {
-    None,
-    At(f64),
-    Unknown,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
     TurnedOff,
@@ -64,7 +57,6 @@ pub enum Stop {
     PlanDone,
     PlanUnreadable,
     CountSpent,
-    EndTime,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,7 +65,6 @@ pub struct State<'a> {
     pub count: u8,
     pub used: u8,
     pub claimed_through: Option<u64>,
-    pub deadline: Deadline,
     pub stopped: Option<Stop>,
 }
 
@@ -81,7 +72,7 @@ pub struct Facts<'a> {
     pub conversation: &'a str,
     pub enabled: Option<bool>,
     pub conversation_enabled: Option<bool>,
-    pub person_wrote: Option<bool>,
+    /// The conversation's latest turn, whoever began it: a turn of the person's own goes on being kept going.
     pub end: End,
     pub ordinal: Option<u64>,
     pub ended_at: Option<f64>,
@@ -110,19 +101,10 @@ fn answer(state: &State<'_>, f: &Facts<'_>) -> Decision {
     if let Some(reason) = state.stopped {
         return Decision::Stop(reason);
     }
-    match (f.enabled, f.conversation_enabled, f.person_wrote) {
-        (Some(false), _, _) => return Decision::Stop(Stop::TurnedOff),
-        (_, Some(false), _) => return Decision::Stop(Stop::ConversationOff),
-        (_, _, Some(true)) => return Decision::Stop(Stop::ByPerson),
-        (Some(true), Some(true), Some(false)) => {}
-        _ => return Unknown,
-    }
-    match state.deadline {
-        Deadline::At(at) if at.is_finite() && f.now >= at => {
-            return Decision::Stop(Stop::EndTime);
-        }
-        Deadline::None => {}
-        Deadline::At(at) if at.is_finite() => {}
+    match (f.enabled, f.conversation_enabled) {
+        (Some(false), _) => return Decision::Stop(Stop::TurnedOff),
+        (_, Some(false)) => return Decision::Stop(Stop::ConversationOff),
+        (Some(true), Some(true)) => {}
         _ => return Unknown,
     }
     match f.end {
@@ -193,7 +175,6 @@ mod tests {
             count: 5,
             used: 0,
             claimed_through: None,
-            deadline: Deadline::None,
             stopped: None,
         }
     }
@@ -202,7 +183,6 @@ mod tests {
             conversation: C,
             enabled: Some(true),
             conversation_enabled: Some(true),
-            person_wrote: Some(false),
             end: End::Completed,
             ordinal: Some(10),
             ended_at: Some(100.0),
@@ -259,11 +239,6 @@ mod tests {
             assert_eq!(decide(state(), &f).0, expected);
         }
         f.end = End::Completed;
-        f.person_wrote = Some(true);
-        assert_eq!(decide(state(), &f).0, Decision::Stop(Stop::ByPerson));
-        f.person_wrote = None;
-        assert_eq!(decide(state(), &f).0, Decision::Unknown);
-        f.person_wrote = Some(false);
         f.conversation_enabled = Some(false);
         assert_eq!(decide(state(), &f).0, Decision::Stop(Stop::ConversationOff));
         f.conversation_enabled = Some(true);
@@ -271,16 +246,14 @@ mod tests {
         assert_eq!(decide(state(), &f).0, Decision::Stop(Stop::TurnedOff));
     }
     #[test]
-    fn count_and_deadline() {
+    fn count() {
         let mut s = state();
         let mut f = facts(&Plan::Absent);
         s.used = 3;
         f.measured = Measurement::Failed;
         assert_eq!(decide(s.clone(), &f).0, Decision::Stop(Stop::CountSpent));
         f.measured = Measurement::Passed;
-        assert_eq!(decide(s.clone(), &f).0, Decision::Continue(10));
-        s.deadline = Deadline::At(160.0);
-        assert_eq!(decide(s, &f).0, Decision::Stop(Stop::EndTime));
+        assert_eq!(decide(s, &f).0, Decision::Continue(10));
     }
     #[test]
     fn unknown_or_held_does_not_reserve() {

@@ -19,12 +19,15 @@ const SEEN_LIMIT: usize = 256;
 pub enum Kind {
     UsageLimit,
     Temporary,
+    Interrupted,
     Error,
 }
 
 pub fn kind_of(end: End, category: Option<Category>) -> Option<Kind> {
-    if end != End::Failed {
-        return None;
+    match end {
+        End::Failed => {}
+        End::Interrupted => return Some(Kind::Interrupted),
+        End::Completed | End::Running | End::Unknown => return None,
     }
     Some(match category {
         Some(Category::UsageLimit) => Kind::UsageLimit,
@@ -40,6 +43,7 @@ pub fn line(child: &str, kind: Kind) -> Option<String> {
     let why = match kind {
         Kind::UsageLimit => "usage limit",
         Kind::Temporary => "temporary error",
+        Kind::Interrupted => "interrupted",
         Kind::Error => "error",
     };
     Some(format!(
@@ -83,7 +87,6 @@ pub struct Facts<'a> {
     pub telling: Telling,
     pub enabled: Option<bool>,
     pub conversation_enabled: Option<bool>,
-    pub person_wrote: Option<bool>,
     pub clear: Option<bool>,
     /// The prior stop for an eligible recovery; the latest turn for a standalone follow-up.
     pub parent_end: End,
@@ -121,7 +124,7 @@ fn known(child: &Child<'_>, parent: &str) -> bool {
         && is_uuid(child.id)
         && child.id != parent
         && child.end != End::Unknown
-        && (child.end != End::Failed || child.ordinal.is_some())
+        && (child.end == End::Completed || child.ordinal.is_some())
 }
 
 /// The first sightings are returned even while the follow-up waits for a second look.
@@ -131,16 +134,10 @@ pub fn decide(state: &mut State, facts: &Facts<'_>) -> Decision {
         return Unknown;
     }
     let before = std::mem::take(&mut state.first_seen);
-    if facts.enabled == Some(false)
-        || facts.conversation_enabled == Some(false)
-        || facts.person_wrote == Some(true)
-    {
+    if facts.enabled == Some(false) || facts.conversation_enabled == Some(false) {
         return Disabled;
     }
-    if facts.enabled != Some(true)
-        || facts.conversation_enabled != Some(true)
-        || facts.person_wrote != Some(false)
-    {
+    if facts.enabled != Some(true) || facts.conversation_enabled != Some(true) {
         return Unknown;
     }
     match facts.telling {
@@ -315,7 +312,6 @@ mod tests {
             telling: Telling::Now,
             enabled: Some(true),
             conversation_enabled: Some(true),
-            person_wrote: Some(false),
             clear: Some(true),
             parent_end: End::Completed,
             parent_ordinal: Some(10),
@@ -333,8 +329,8 @@ mod tests {
         }
     }
     #[test]
-    fn unknown_and_person_stopped_child() {
-        for end in [End::Unknown, End::Interrupted, End::Completed] {
+    fn unknown_and_finished_child() {
+        for end in [End::Unknown, End::Completed] {
             let children = [Child { end, ..child(C) }];
             assert!(!matches!(
                 decide(&mut state(), &facts(&children)),
@@ -345,11 +341,21 @@ mod tests {
             kind_of(End::Failed, Some(Category::Timeout)),
             Some(Kind::Temporary)
         );
+        for end in [End::Failed, End::Interrupted] {
+            let children = [Child {
+                ordinal: None,
+                end,
+                ..child(C)
+            }];
+            assert_eq!(decide(&mut state(), &facts(&children)), Decision::Unknown);
+        }
         let children = [Child {
-            ordinal: None,
+            end: End::Interrupted,
+            category: None,
             ..child(C)
         }];
-        assert_eq!(decide(&mut state(), &facts(&children)), Decision::Unknown);
+        let words = offer(&mut state(), &facts(&children)).words;
+        assert!(words.contains("stopped: interrupted."), "{words}");
     }
     #[test]
     fn parent_obstacles() {
@@ -455,22 +461,19 @@ mod tests {
                 _ => None,
             };
             let kind = kind_of(end, category);
-            if end == End::Interrupted {
-                assert!(kind.is_none(), "{row}");
-            } else {
-                let name = kind.map(|k| match k {
-                    Kind::UsageLimit => "usage_limit",
-                    Kind::Temporary => "temporary",
-                    Kind::Error => "error",
-                });
-                assert_eq!(name, row["kind"].as_str(), "{row}");
-                assert_eq!(
-                    kind.and_then(|k| line(row["child"].as_str().unwrap(), k))
-                        .as_deref(),
-                    row["line"].as_str(),
-                    "{row}"
-                );
-            }
+            let name = kind.map(|k| match k {
+                Kind::UsageLimit => "usage_limit",
+                Kind::Temporary => "temporary",
+                Kind::Interrupted => "interrupted",
+                Kind::Error => "error",
+            });
+            assert_eq!(name, row["kind"].as_str(), "{row}");
+            assert_eq!(
+                kind.and_then(|k| line(row["child"].as_str().unwrap(), k))
+                    .as_deref(),
+                row["line"].as_str(),
+                "{row}"
+            );
         }
     }
 }

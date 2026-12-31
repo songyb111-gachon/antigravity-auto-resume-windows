@@ -200,12 +200,12 @@ pub struct Evidence<'a> {
 pub fn record_markers(interruption_id: Option<&str>, extra: &[&str]) -> Vec<String> {
     let mut found = BTreeSet::new();
     if let Some(key) = interruption_id {
-        if is_digest(key) {
-            if let Some(prefix) = key.get(..16) {
-                let short = format!("[antigravity-auto-resume:{prefix}]");
-                if delivery::is_marker(&short) {
-                    found.insert(short);
-                }
+        if is_digest(key)
+            && let Some(prefix) = key.get(..16)
+        {
+            let short = format!("[antigravity-auto-resume:{prefix}]");
+            if delivery::is_marker(&short) {
+                found.insert(short);
             }
         }
         let full = format!("[antigravity-auto-resume:{key}]");
