@@ -1,16 +1,28 @@
 //! One bound desktop, one memory of quota and one dispatch lock per watcher.
 use crate::{
-    Antigravity, Standard, compat, desktop_parts, joined,
+    Antigravity, Standard, bind, compat, joined,
     parts::{Updated, running},
+    relay::Last,
     starts,
 };
-use antigravity_io::{clock::SystemClock, compat::DesktopVerdict, relay::seen::RelaySeen};
+use antigravity_io::{clock::SystemClock, compat::DesktopVerdict, home, relay::seen::RelaySeen};
 use app_antigravity::{
     readiness::{CreditGuard, compat::Verdict},
-    relay::document::RelayStatus,
+    relay::name::HomeKind,
+    relay::{
+        Outcome,
+        document::{Identity, RelayStatus},
+    },
 };
-use car_engine::{Engine, Given, impossible::LOOK_EVERY_SECONDS};
-use car_machine::json::{Map, Value};
+use car_engine::{
+    Engine, Given,
+    impossible::{LOOK_EVERY_SECONDS, USAGE_BROKEN_REASONS, relay_facts},
+};
+use car_machine::{
+    domain::profiles::THIS,
+    json::{Map, Value},
+    vocab_gen::domain_states::WAITING,
+};
 use car_policy::{plug::Guarded, settings::managed::Managed};
 use car_store::Store;
 use car_watcher::{
@@ -23,10 +35,11 @@ use car_watcher::{
         store::EngineStore,
     },
     toasts::Toasts,
-    watchloop::TickEngine,
+    watchloop::{RecoveryFacts, TickEngine},
 };
 use std::{
     cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     rc::Rc,
     sync::{Arc, Mutex},
@@ -71,6 +84,31 @@ impl Seen {
         }
         self.before && self.open
     }
+}
+
+/// `_recovery_facts` for the reasons the waiting records carry: whether the relay is on, and what holds against it. The
+/// last answer counts only against the relay that gave it.
+fn facts(
+    reasons: &BTreeSet<String>,
+    on: impl FnOnce() -> Option<Identity>,
+    last: Option<(Outcome, Identity)>,
+) -> RecoveryFacts {
+    let told = |each: &&str| reasons.contains(*each);
+    if !THIS
+        .relay_waits
+        .iter()
+        .chain(USAGE_BROKEN_REASONS)
+        .any(told)
+    {
+        return (None, BTreeMap::new());
+    }
+    let on = on();
+    let same = on.is_some() && on == last.map(|(_, relay)| relay);
+    let end = last.map(|(end, _)| end.text());
+    (
+        Some(on.is_some()),
+        relay_facts(reasons, end.as_deref(), Some(same)),
+    )
 }
 
 fn state(
@@ -126,6 +164,7 @@ pub(crate) struct Maker {
     quota: Option<Rc<Standard>>,
     updated: Updated,
     dispatch: Arc<Mutex<()>>,
+    last: Last,
 }
 
 impl Maker {
@@ -137,6 +176,7 @@ impl Maker {
             quota,
             updated: product.updated.clone(),
             dispatch: Arc::default(),
+            last: Last::default(),
         }
     }
 
@@ -152,10 +192,11 @@ impl Maker {
         let gate = Rc::clone(self.gate.as_ref().ok_or_else(missing)?);
         let home = Path::new(&bound.codex_home);
         let product = Path::new(&bound.paths.home);
+        let last = self.last.clone();
         let parts = match &self.quota {
-            Some(standard) => standard.parts(home, product),
+            Some(standard) => standard.parts_with(home, product, last),
             // The absence of an approved quota CLI is not a reading.
-            None => desktop_parts(home, product, Arc::new(SystemClock), |_| None),
+            None => bind(home, product, Arc::new(SystemClock), |_, _| None, last),
         }
         .map_err(|_| missing())?;
         let key = parts.scope.root.as_str().to_owned();
@@ -303,6 +344,23 @@ impl EngineMaker for Maker {
         }))
     }
 
+    fn recovery_facts(&mut self, store: &Store, engine: &mut dyn TickEngine) -> Res<RecoveryFacts> {
+        let missing = || Fault::named("EngineNotJoined", "");
+        let gate = self.gate.as_ref().ok_or_else(missing)?;
+        let key = home::key(HomeKind::Record, &gate.desktop).map_err(|_| missing())?;
+        let waiting = WAITING.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let rows = store.records_in(&waiting, Some(&key))?;
+        let held = rows.iter().filter_map(|row| row.get("last_error"));
+        let handed = engine.handed_waits();
+        let reasons = held
+            .chain(handed.iter().map(|(_, reason)| reason))
+            .filter_map(car_watcher::join::text)
+            .map(str::to_owned)
+            .collect();
+        let on = || compat::relay(&gate.state, wall())?.identity();
+        Ok(facts(&reasons, on, self.last.get()))
+    }
+
     fn engine_state(&self) -> String {
         self.gate
             .as_ref()
@@ -355,6 +413,43 @@ mod tests {
             state(on(), safe, || Verdict::Compatible),
             "structurally_compatible"
         );
+    }
+
+    #[test]
+    fn only_the_running_relay_is_held_to_what_it_answered() {
+        use app_antigravity::relay::Refusal::{Consent, Format};
+        let relay = |pid| Identity {
+            pid,
+            started_at: 1760000000.0,
+        };
+        let ask = |reason: &str, on: Option<u64>, last: Option<(Outcome, u64)>| {
+            let last = last.map(|(end, pid)| (end, relay(pid)));
+            facts(&BTreeSet::from([reason.to_owned()]), || on.map(relay), last)
+        };
+        let waits = "queue_process_not_started";
+        let broken = Some((Outcome::Refused(Format), 7));
+        for (on, last, refuses) in [
+            (Some(7), broken, Some(true)),
+            (Some(8), broken, Some(false)),
+            (None, broken, Some(false)),
+            (Some(7), None, Some(false)),
+            (Some(7), Some((Outcome::Refused(Consent), 7)), Some(false)),
+            (Some(7), Some((Outcome::Unanswered, 7)), Some(false)),
+        ] {
+            let (runs, found) = ask(waits, on, last);
+            assert_eq!(runs, Some(on.is_some()));
+            assert_eq!(found["relay_refuses"], refuses, "{on:?} {last:?}");
+            assert_eq!(found["usage_protocol"], Some(false));
+        }
+        let (runs, found) = ask("usage_probe_broken_answer", Some(7), broken);
+        assert_eq!((runs, found["usage_protocol"]), (Some(true), Some(true)));
+        assert_eq!(found["relay_refuses"], Some(false));
+        let nothing = facts(
+            &BTreeSet::from(["usage_exhausted".into()]),
+            || panic!("asked for nothing"),
+            None,
+        );
+        assert_eq!(nothing, (None, BTreeMap::new()));
     }
 
     struct NoLinks;
@@ -429,6 +524,11 @@ mod tests {
         assert_eq!(
             engine.home_key,
             antigravity_io::home::key(HomeKind::Record, &folder).unwrap()
+        );
+        // Rescan looks for the records of a folder by the key this engine writes into them.
+        assert_eq!(
+            product.primary_record_keys(folder.to_str().unwrap()),
+            [engine.home_key.clone()]
         );
         assert!(!(engine.home_lock)().unwrap());
         assert_eq!((engine.engine_state)().unwrap(), Value::from("unknown"));

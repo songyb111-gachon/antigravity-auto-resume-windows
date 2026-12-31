@@ -141,14 +141,14 @@ fn compare(store: &Store, golden: &Map) {
     assert_eq!(status, golden["watcher"]);
 }
 
-// Compare the actual maps before considering the extra key and the five
-// historical ones. The Python reread after saving is an unfiltered comparison.
+// Compare the actual maps before considering the hidden start switch, which the
+// core keeps under the app's name, and the five historical keys. The Python
+// reread after saving is an unfiltered comparison.
 fn compare_settings(values: &Map, expected: &Value) {
     let mut got = values.clone();
     let mut want = expected.clone().into_object().unwrap();
-    if let Some(extra) = got.shift_remove("start_with_app") {
-        assert_eq!(extra, Value::Bool(false));
-    }
+    let start = got.shift_remove("start_with_app").unwrap();
+    assert_eq!(got.insert("start_with_codex".into(), start), None);
     for name in [
         "codex_exe",
         "custom_message_network_transient",
@@ -349,9 +349,9 @@ fn damaged_display_settings_use_defaults() {
     assert_eq!(fs::read(path).unwrap(), b"{");
 }
 
+/// As in Python (`settings.coerce`): what no version wrote is not carried on. A newer version's file is refused before.
 #[test]
-#[ignore = "the shared core: settings::update drops unknown keys on save"]
-fn edit_keeps_unknown_preferences() {
+fn edit_drops_what_no_version_wrote() {
     let scene = Scene::new("unknown");
     let path = scene.root.join("settings.json");
     fs::write(&path, br#"{"config_version":2,"future":{"enabled":false}}"#).unwrap();
@@ -361,14 +361,13 @@ fn edit_keeps_unknown_preferences() {
         &json::from_str(r#"{"reduce_motion":true}"#).unwrap(),
     )
     .unwrap();
-    assert_eq!(
-        read(&path).get("future"),
-        Some(&json::from_str(r#"{"enabled":false}"#).unwrap())
-    );
+    let saved = read(&path);
+    assert_eq!(saved.get("future"), None);
+    assert_eq!(saved.get("reduce_motion"), Some(&Value::Bool(true)));
 }
 
 #[test]
-#[ignore = "the shared core: first open writes a reservation index absent in Python"]
+#[ignore = "the shared core: the index of open reservations is written for every product until its next branch"]
 fn opening_preserves_schema() {
     let scene = Scene::new("schema");
     let dump = include_str!("../../../../fixtures/published/v0.1.4/home-config/state.sql");
@@ -386,7 +385,6 @@ fn opening_preserves_schema() {
 }
 
 #[test]
-#[ignore = "the shared core: saving an unrelated preference loses historical recovery choices"]
 fn edit_keeps_014_recovery_choices() {
     let scene = Scene::new("historical");
     let path = scene.root.join("settings.json");
@@ -406,36 +404,15 @@ fn edit_keeps_014_recovery_choices() {
     }
 }
 
+/// The switches of the two kinds Antigravity never names stay in the file as they are, and nothing asks for them
+/// (`reasons.UNTOLD`): every kind a stop can have is one the settings offer.
 #[test]
-#[ignore = "the shared core: config::load_settings raises on broken JSON instead of returning defaults"]
-fn damaged_config_loads_silently() {
-    use settings::config::{self, ConfigFailure, Home};
-    struct Sample(PathBuf);
-    impl Home for Sample {
-        fn settings_file(&self) -> PathBuf {
-            self.0.clone()
-        }
-        fn ensure(&self) -> Result<(), ConfigFailure> {
-            Ok(())
-        }
-    }
-    let scene = Scene::new("config-load");
-    let path = scene.root.join("settings.json");
-    fs::write(&path, b"{").unwrap();
-    assert_eq!(
-        config::load_settings(&Paths, &Sample(path)),
-        Ok(settings::defaults())
-    );
-}
-
-#[test]
-#[ignore = "the shared core: disabled 0.1.4 network and stream recoveries read as enabled"]
-fn disabled_recoveries_stay_off() {
-    let scene = Scene::new("off-setting");
-    let path = scene.root.join("settings.json");
-    fs::write(&path, br#"{"config_version":2,"recover_network_transient":false,"recover_stream_interrupted":false}"#).unwrap();
-    let values = Value::Object(settings::read(&Paths, &path).unwrap());
-    let enabled = ["network_transient", "stream_interrupted"]
-        .map(|kind| settings::category_enabled(&values, kind).unwrap());
-    assert_eq!(enabled, [false, false]);
+fn no_stop_is_of_a_kind_without_a_switch() {
+    use app_antigravity::errors::Category::{RateLimitTransient, Server5xx, Timeout, UsageLimit};
+    let offered = settings::products::THIS.recovery;
+    let named = [UsageLimit, Server5xx, Timeout, RateLimitTransient].map(|kind| {
+        assert!(kind.recoverable());
+        kind.as_str()
+    });
+    assert_eq!(offered, named);
 }

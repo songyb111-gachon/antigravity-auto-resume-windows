@@ -9,7 +9,7 @@ use antigravity_io::{
 };
 use app_antigravity::relay::{
     MAX_RECORD, Outcome,
-    document::{RelayStatus, Request},
+    document::{Identity, RelayStatus, Request},
     name::HomeKind,
     watcher::{LEGACY_BELIEVED, confirmed, withdraw},
     worker::Created,
@@ -22,19 +22,43 @@ use car_appjoin::{
     Filled,
     hands::{Answering, Did, Hands, Reply},
 };
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError},
+    time::Duration,
+};
+
+/// What became of the last request, and the relay it was for (`transport.last_relay_result`).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Last(Arc<Mutex<Option<(Outcome, Identity)>>>);
+
+impl Last {
+    pub fn get(&self) -> Option<(Outcome, Identity)> {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    fn set(&self, to: Option<(Outcome, Identity)>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = to;
+    }
+}
 
 pub(crate) struct Relay {
     root: PathBuf,
     key: String,
     home: Home,
     clock: Arc<dyn Clock>,
+    last: Last,
 }
 
 impl Relay {
-    pub(crate) fn new(root: PathBuf, home: &Home, clock: Arc<dyn Clock>) -> Result<Self, Fault> {
+    pub(crate) fn new(
+        root: PathBuf,
+        home: &Home,
+        clock: Arc<dyn Clock>,
+        last: Last,
+    ) -> Result<Self, Fault> {
         Ok(Self {
             root,
+            last,
             home: home.clone(),
             key: home::key(HomeKind::Relay, home.root())?,
             clock,
@@ -84,15 +108,19 @@ impl Relay {
             durable: beat.drop_folder == app_antigravity::relay::document::ROUTED,
             request,
             clock: self.clock.clone(),
+            last: self.last.clone(),
         })
     }
 }
 
 impl Hands for Relay {
     fn act(&self, what: &Filled) -> Did {
+        // What an earlier relay answer said is over with this attempt.
+        self.last.set(None);
         let Some(pending) = self.bound(what) else {
             return Did::Untouched("relay_unbound");
         };
+        pending.heard(Outcome::Unanswered);
         pending.write()
     }
 
@@ -107,9 +135,14 @@ struct Pending {
     durable: bool,
     request: Request,
     clock: Arc<dyn Clock>,
+    last: Last,
 }
 
 impl Pending {
+    fn heard(&self, end: Outcome) {
+        self.last.set(Some((end, self.request.relay())));
+    }
+
     fn write(self) -> Did {
         let (Some(folder), Some(name)) = (
             self.file.parent(),
@@ -152,10 +185,13 @@ impl Pending {
         let removed = marker == Created::Made && std::fs::remove_file(&self.file).is_ok();
         let end = withdraw(removed, marker, self.request.created_at(), at);
         match confirmed(end, self.durable, false) {
-            Outcome::Withdrawn => Some(Reply {
-                bytes: self.request.late_answer(at).to_string().into_bytes(),
-                exit: None,
-            }),
+            Outcome::Withdrawn => {
+                self.heard(Outcome::Withdrawn);
+                Some(Reply {
+                    bytes: self.request.late_answer(at).to_string().into_bytes(),
+                    exit: None,
+                })
+            }
             _ => self.answered(gone),
         }
     }
@@ -168,6 +204,7 @@ impl Pending {
         if confirmed(end, self.durable, soon) != end {
             return None;
         }
+        self.heard(end);
         Some(Reply { bytes, exit: None })
     }
 }
@@ -186,5 +223,81 @@ impl Answering for Pending {
             }
             self.clock.sleep(left.min(Duration::from_millis(100)));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use app_antigravity::relay::{
+        Refusal,
+        document::{REQUEST_FORMAT, RESULT_FORMAT},
+    };
+    use serde_json::json;
+
+    const AT: f64 = 1_797_768_000.0;
+    struct Still;
+    impl Clock for Still {
+        fn wall(&self) -> f64 {
+            AT
+        }
+        fn steady(&self) -> Duration {
+            Duration::ZERO
+        }
+        fn sleep(&self, _: Duration) {}
+    }
+
+    /// The watcher's own look at the relay goes by what the relay said last, and by whose word it was.
+    #[test]
+    fn the_last_answer_is_remembered_with_its_relay() {
+        let scratch = crate::fixture::Scratch::new("last");
+        let last = Last::default();
+        assert_eq!(last.get(), None);
+        let relay = Identity {
+            pid: 7,
+            started_at: AT - 60.0,
+        };
+        let id = "0123456789abcdef0123456789abcdef";
+        let key = "a".repeat(64);
+        let body = json!({"format": REQUEST_FORMAT, "request_id": id, "text": "Go on.",
+            "conversation_id": "00000001-0000-4000-8000-000000000000",
+            "relay_identity": [relay.pid, relay.started_at], "target_home_key": key,
+            "created_at": AT, "expires_at": AT + 30.0});
+        let at = |name: &str| scratch.0.join(name);
+        let ask = |answer: Option<&str>| {
+            for name in ["answer.json", "marker"] {
+                let _ = std::fs::remove_file(at(name));
+            }
+            let request = Request::read(Some(body.to_string().as_bytes()), id, AT).unwrap();
+            let pending = Pending {
+                file: at("request.json"),
+                answer: at("answer.json"),
+                marker: at("marker"),
+                durable: true,
+                request,
+                clock: Arc::new(Still),
+                last: last.clone(),
+            };
+            pending.heard(Outcome::Unanswered);
+            let Did::Done(waits) = pending.write() else {
+                panic!()
+            };
+            if let Some(outcome) = answer {
+                let row = json!({"format": RESULT_FORMAT, "request_id": id, "outcome": outcome,
+                    "relay_identity": [relay.pid, relay.started_at], "target_home_key": key,
+                    "finished_at": AT});
+                std::fs::write(at("marker"), "").unwrap();
+                std::fs::write(at("answer.json"), row.to_string()).unwrap();
+                std::fs::remove_file(at("request.json")).unwrap();
+            }
+            waits.reply(Duration::ZERO);
+            last.get()
+        };
+        let format = Outcome::Refused(Refusal::Format);
+        assert_eq!(ask(Some("refused:format")), Some((format, relay)));
+        assert_eq!(ask(None), Some((Outcome::Withdrawn, relay)));
+        assert_eq!(ask(Some("sent")), Some((Outcome::Sent, relay)));
+        // An answer that is none leaves the attempt as it was: nobody knows.
+        assert_eq!(ask(Some("odd")), Some((Outcome::Unanswered, relay)));
     }
 }

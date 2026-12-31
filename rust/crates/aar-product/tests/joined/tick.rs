@@ -1,4 +1,6 @@
+use crate::app::{EVENING, Error, GEMINI, Talk, id};
 use crate::evening::*;
+use car_engine::Row;
 
 #[test]
 fn a_used_up_limit_is_waited_for_and_continued_once_by_the_relay() {
@@ -70,6 +72,37 @@ fn every_question_before_a_send_has_an_answer() {
     assert_eq!(usage.get("available"), Some(&Value::Bool(true)));
     assert_eq!(usage.get("limit_type"), Some(&Value::from("gemini")));
     assert!(backend.queue_ready());
+}
+
+/// `agy` takes its time to answer (up to 100 s on a busy PC). A limit whose reset has passed needs no answer
+/// (`usage._combined`); another failure does, and looks again in 15 s, not at the next poll (`livequota.READING_WAIT`).
+#[test]
+fn a_reading_on_its_way_holds_only_what_needs_it() {
+    let evening = Evening::new("limit, on its way");
+    let mut rig = Rig::new(&evening);
+    rig.tick();
+    evening.asked.set(true);
+    evening.clock.set(RESET);
+    rig.run(RESET + 90.0, 15.0);
+    assert_eq!(evening.sent.borrow().len(), 1, "{:?}", rig.told());
+
+    let evening = Evening::new("failure, on its way");
+    let mut talk = Talk::new(3, &[(EVENING - 900.0, None)]);
+    talk.turn(EVENING + 30.0, "Go on.", Some(Error::Server(GEMINI)));
+    evening.files.write(&talk);
+    evening.other.replace(Some(talk));
+    evening.lifted.set(true);
+    evening.asked.set(true);
+    let mut rig = Rig::new(&evening);
+    rig.run(EVENING + 600.0, 15.0);
+    let ours = |row: &&Row| text(row, "thread_id") == id(3).as_str();
+    let row = rig.records().iter().find(ours).cloned().unwrap();
+    let told = (text(&row, "state"), text(&row, "last_error"));
+    assert_eq!(evening.sent.borrow().len(), 0);
+    assert_eq!(told.0, "waiting_for_usage", "{told:?}");
+    evening.asked.set(false);
+    rig.run(EVENING + 630.0, 5.0);
+    assert_eq!(evening.sent.borrow().len(), 1, "{told:?} {:?}", rig.told());
 }
 
 /// What the record says once a scene is over: state, last error, and how often it was sent.

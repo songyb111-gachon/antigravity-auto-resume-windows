@@ -40,7 +40,6 @@ fn a_stop_of_an_unknown_pool_is_never_continued() {
 /// 0.1.0 to 0.1.4 wrote when a turn stopped into `completed_at` and made the record's id from the time of the person's
 /// message (`errors.identify`). After pause and resume the stop lies before the scan's window, so only the record tells of it.
 #[test]
-#[ignore = "the shared core reads a record's completed_at as the stop's identity (car-appjoin memory.rs)"]
 fn a_record_of_the_python_program_is_still_the_same_stop_after_a_pause() {
     for python in [false, true] {
         let evening = Evening::new("python-record");
@@ -76,7 +75,6 @@ fn a_record_of_the_python_program_is_still_the_same_stop_after_a_pause() {
 /// A passing error after the pool's last limit: the quota was there again for it, whatever that limit's reset says, so
 /// the live reading decides and not a reset two hours away (`livequota._failed_since_stop`).
 #[test]
-#[ignore = "the shared core lets an earlier limit's reset refuse a passing error (car-appjoin usage.rs)"]
 fn a_passing_error_after_a_limit_needs_only_a_live_reading() {
     let evening = Evening::new("since-stop");
     let mut talk = Talk::new(3, &[(EVENING - 900., None)]);
@@ -106,7 +104,6 @@ fn a_passing_error_after_a_limit_needs_only_a_live_reading() {
 /// The person edits the message that stopped and tries again: the app takes the same step numbers, and the new turn stops as
 /// well. The old wait is over, the new stop is continued once (`errors.identify` goes by the time of the message).
 #[test]
-#[ignore = "the shared core takes a second stop of the same step for one it knows (car-store known_otherwise)"]
 fn a_message_tried_again_that_stops_again_is_one_wait() {
     for watched in [true, false] {
         let evening = Evening::new("tried-again");

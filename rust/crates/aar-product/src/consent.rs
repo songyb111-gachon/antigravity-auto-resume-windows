@@ -46,6 +46,9 @@ impl Backend for DesktopBackend {
     fn usage(&self) -> Py<Value> {
         self.app().usage()
     }
+    fn pending_poll(&self, limits: &Value) -> Option<f64> {
+        self.app().pending_poll(limits)
+    }
     fn queue_ready(&self) -> bool {
         self.app().queue_ready()
     }

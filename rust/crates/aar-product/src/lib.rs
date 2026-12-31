@@ -11,6 +11,7 @@ mod history;
 mod maker;
 mod parts;
 mod relay;
+mod rules;
 mod spec;
 mod watch;
 
@@ -21,18 +22,18 @@ use antigravity_io::{
     files::Fault,
     home,
     meter::{Gauge, Reading},
-    reader::Desktop,
+    reader::{Desktop, Notes},
     relay::Folders,
 };
 use app_antigravity::relay::name::HomeKind;
 use app_contract::{
-    error::Read,
-    evidence::{QuotaKey, Scope, Usage},
+    error::{Answer, Read},
+    evidence::{Check, QuotaKey, Scope, Usage},
     ids::{RouteId, SurfaceId, Time},
     spec::Edition,
     traits::{Application, Meter},
 };
-use car_appjoin::{App, AppSource, Join, NotJoined, Parts};
+use car_appjoin::{App, AppSource, Join, NotJoined, Parts, Rules};
 use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
@@ -64,10 +65,18 @@ impl Standard {
     /// `agy` never holds the store or a last look; and with nothing waiting for a quota, nobody asks and nothing starts
     /// (`transport.usage`).
     pub fn parts(&self, desktop: &Path, product: &Path) -> Result<Parts, Fault> {
+        self.parts_with(desktop, product, relay::Last::default())
+    }
+
+    fn parts_with(
+        &self,
+        desktop: &Path,
+        product: &Path,
+        last: relay::Last,
+    ) -> Result<Parts, Fault> {
         let quota = self.quota.clone();
-        desktop_parts(desktop, product, Arc::new(SystemClock), move |now| {
-            Some(quota.read(None).fresh(now).0)
-        })
+        let reading = move |now, since| Some(quota.read_since(since).fresh(now, since).0);
+        bind(desktop, product, Arc::new(SystemClock), reading, last)
     }
 }
 
@@ -77,12 +86,17 @@ pub fn joined(parts: Parts) -> Result<(AppSource, DesktopBackend), NotJoined> {
     Ok((AppSource(join.clone()), DesktopBackend(join)))
 }
 
+/// What `agy` said last, asked for at the first time and, where the second is given, no older than that.
+type Held = Box<dyn Fn(Time, Option<Time>) -> Option<Reading>>;
+
 struct Local {
     scope: Scope,
     home: Home,
     relay: Folders,
     clock: Arc<dyn Clock>,
-    reading: Box<dyn Fn(Time) -> Option<Reading>>,
+    reading: Held,
+    notes: Notes,
+    errors: rules::FirstAsked,
 }
 
 fn starts() -> Option<Vec<Option<u64>>> {
@@ -90,8 +104,23 @@ fn starts() -> Option<Vec<Option<u64>>> {
 }
 
 impl App for Local {
+    fn rules(&self) -> Rules {
+        rules::RULES
+    }
+
+    fn step_identity(&self, seen: &Check) -> Answer<Time> {
+        self.notes.began(seen)
+    }
+
+    /// A request, its claim and its answer are named by 128 random bits made for that request alone (`Desktop::prepare`),
+    /// and our own hands take back exactly the file they wrote.
+    fn safe_relay_cleanup(&self) -> bool {
+        true
+    }
+
     fn with(&self, ask: &mut dyn FnMut(&Application<'_>)) {
         let desktop = Desktop::new(self.scope.clone(), self.home.clone(), self.clock.as_ref())
+            .with_notes(&self.notes)
             .with_relay(self.relay.clone())
             .with_desktop_processes(&starts);
         let gauge = Asked {
@@ -116,8 +145,17 @@ struct Asked<'a> {
 
 impl Meter for Asked<'_> {
     fn usage(&self, scope: &Scope, quota: &QuotaKey) -> Read<Usage> {
-        let reading = Time::new(self.local.clock.wall()).and_then(&self.local.reading);
-        Gauge::new(self.desktop, reading).usage(scope, quota)
+        let local = self.local;
+        let Some(now) = Time::new(local.clock.wall()) else {
+            return Gauge::new(self.desktop, None).usage(scope, quota);
+        };
+        let last = local.notes.last();
+        let stop = last.as_ref().and_then(|note| note.stop.clone());
+        let since = local.errors.since(last, now);
+        let reading = (local.reading)(now, since);
+        let mut usage = Gauge::new(self.desktop, reading).usage(scope, quota)?;
+        rules::unread(&mut usage, stop.as_ref(), now);
+        Ok(usage)
     }
 }
 
@@ -126,7 +164,17 @@ pub fn desktop_parts(
     desktop: &Path,
     product: &Path,
     clock: Arc<dyn Clock>,
-    reading: impl Fn(Time) -> Option<Reading> + 'static,
+    reading: impl Fn(Time, Option<Time>) -> Option<Reading> + 'static,
+) -> Result<Parts, Fault> {
+    bind(desktop, product, clock, reading, relay::Last::default())
+}
+
+fn bind(
+    desktop: &Path,
+    product: &Path,
+    clock: Arc<dyn Clock>,
+    reading: impl Fn(Time, Option<Time>) -> Option<Reading> + 'static,
+    last: relay::Last,
 ) -> Result<Parts, Fault> {
     let home = Home::open(desktop)?;
     let key = home::key(HomeKind::Record, home.root())?;
@@ -136,7 +184,7 @@ pub fn desktop_parts(
     };
     let root = product.join(product_names::RELAY_DIR);
     let relay = Folders::open(&root)?;
-    let hands = relay::Relay::new(root, &home, clock.clone())?;
+    let hands = relay::Relay::new(root, &home, clock.clone(), last)?;
     Ok(Parts {
         spec: &SPEC,
         scope: scope.clone(),
@@ -148,6 +196,8 @@ pub fn desktop_parts(
             relay,
             clock: clock.clone(),
             reading: Box::new(reading),
+            notes: Notes::default(),
+            errors: rules::FirstAsked::default(),
         }),
         hands: Box::new(hands),
         clock: Box::new(move || clock.wall()),

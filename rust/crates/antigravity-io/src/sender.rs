@@ -124,6 +124,13 @@ impl Desktop<'_> {
 }
 
 impl Sender for Desktop<'_> {
+    /// The relay does the sending, and it looks for itself under the store's lock, right before its child starts: that the
+    /// conversation still stands at the very stop of the claim, with no trace of this send. Python's relay of every version
+    /// (`run_relay.py`, `source.failure_matches`) and this one (`antigravity-plugin` `Reservations`) refuse otherwise.
+    fn conditional(&self, _: &Prepared) -> bool {
+        true
+    }
+
     fn prepare(&self, request: &PrepareRequest<'_>) -> Read<Prepared> {
         self.prepare_for(request, None)
     }

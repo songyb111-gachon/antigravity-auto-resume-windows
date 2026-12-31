@@ -1,6 +1,6 @@
 //! A second look at one stop.
 use super::words::{event, pool, unsaid};
-use super::{Desktop, Need, stop};
+use super::{Desktop, Need, notes::Noted, stop};
 use crate::data::git::workspace_head_digest;
 use crate::data::steps::Steps;
 use crate::data::summaries::Summary;
@@ -31,6 +31,11 @@ impl Desktop<'_> {
         let summary = picture.summary.as_ref().map(Option::as_ref);
         let steps = picture.steps.as_ref().map(Option::as_ref);
         let text = picture.transcript.as_ref().map(Option::as_ref);
+        let newest = stop::newest(id, &picture, observed_at);
+        if let Some(notes) = self.notes {
+            notes.keep(Noted::of(id, newest.as_ref(), observed_at));
+        }
+        let standing = newest.and_then(|judged| judged.verdict.ok());
 
         let owner =
             if let (Ok(None), Ok(None), Ok(None), true) = (summary, steps, text, picture.settled) {
@@ -73,7 +78,7 @@ impl Desktop<'_> {
             instance: Answer::of(None, "not_in_its_files"),
             history: Answer::Known(HistoryId::of(id)),
             account: Answer::of(None, "not_in_its_files"),
-            pool: match (steps, stop::standing(id, &picture, observed_at)) {
+            pool: match (steps, standing) {
                 // They may hold a stop on another model than the last answer's.
                 (Err(fault), _) => unsaid(*fault),
                 (Ok(Some(steps)), _) if steps.ends_unreadable() => {

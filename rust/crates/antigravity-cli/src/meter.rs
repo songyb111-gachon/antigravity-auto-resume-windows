@@ -172,7 +172,7 @@ impl Meter for Cli<'_> {
         let pool = pool_named(&key.pool).ok_or(no("unknown_pool"))?;
         let at = self.now()?;
         let (reading, at) = match self.quota {
-            Some(reader) => reader.read(None).fresh(at),
+            Some(reader) => reader.read(None).fresh(at, None),
             None => (self.program.ask(at, USAGE_LIMIT), at),
         };
         let live = live(reading.pools().get(pool).ok_or(no("no_pool"))?, at);

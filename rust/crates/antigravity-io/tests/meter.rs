@@ -88,7 +88,8 @@ fn the_output_of_agy_is_a_reading_of_each_pool() {
     for bad in [cut, sign_in, &huge, b"", &output(json!(2), json!(1))] {
         assert_eq!(left(&ask(&app, Some(bad), "gemini")), None);
     }
-    assert_eq!(left(&ask(&app, None, "gemini")), None);
+    let unread = |usage: Usage| usage.live.why_unknown().unwrap().as_str();
+    assert_eq!(unread(ask(&app, None, "gemini")), "agy_missing");
     let desktop = app.desktop();
     let late = Reading::missing(QuotaReason::AgyTimeout, time(NOW));
     let key = |pool| QuotaKey {
@@ -97,7 +98,11 @@ fn the_output_of_agy_is_a_reading_of_each_pool() {
     };
     let gauge = Gauge::new(&desktop, Some(late));
     let usage = gauge.usage(&scope(), &key("gemini")).unwrap();
-    assert_eq!(usage.live.why_unknown().unwrap().as_str(), "agy_timeout");
+    assert_eq!(unread(usage), "agy_timeout");
+    // One on its way is asked for again in a moment, and nothing else is.
+    let soon = Reading::missing(QuotaReason::AgyReadingPending, time(NOW));
+    let usage = Gauge::new(&desktop, Some(soon)).usage(&scope(), &key("gemini"));
+    assert_eq!(unread(usage.unwrap()), "refresh_pending");
     assert_eq!(
         gauge.usage(&scope(), &key("other")).unwrap_err().kind,
         FaultKind::Undetermined

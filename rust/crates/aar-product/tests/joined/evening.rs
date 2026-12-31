@@ -78,6 +78,8 @@ pub struct Evening {
     pub other: RefCell<Option<Talk>>,
     pub requests: RefCell<Vec<String>>,
     pub left: Cell<Option<f64>>,
+    /// `agy` was started and has not answered yet.
+    pub asked: Cell<bool>,
     /// The limit is over before its written reset: `agy` says so.
     pub lifted: Cell<bool>,
 }
@@ -99,11 +101,16 @@ impl Evening {
             requests: RefCell::default(),
             other: RefCell::default(),
             left: Cell::new(Some(1.0)),
+            asked: Cell::new(false),
             lifted: Cell::new(false),
         })
     }
     fn reading(&self) -> Option<Reading> {
         let now = self.clock.get();
+        if self.asked.get() {
+            let why = app_antigravity::quota::QuotaReason::AgyReadingPending;
+            return Some(Reading::missing(why, Time::new(now)?));
+        }
         let used_up = now < RESET && !self.lifted.get();
         let left = if used_up { 0.0 } else { self.left.get()? };
         let next = iso(if used_up { RESET } else { now + 18_000.0 });
@@ -165,7 +172,7 @@ impl Evening {
             &self.files.home(),
             &self.files.scene.root,
             self.clock.clone(),
-            move |_| held.reading(),
+            move |_, _| held.reading(),
         )
         .unwrap()
     }

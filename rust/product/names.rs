@@ -141,7 +141,20 @@ macro_rules! adapt {
             homes_lost HOMES_LOST = "homes-lost.txt";
             panel_global PANEL_GLOBAL = "__ANTIGRAVITY_AUTO_RESUME";
             lacks LACKS = "compatibility engine homes cloud";
+            handover_alias HANDOVER_ALIAS = "-Force";
+            plugin_order PLUGIN_ORDER = "before";
+            setup_part SETUP_PART = "../../../../../product/setup.json";
         }
+    };
+    // The published row is the Python program's file. The core starts its own.
+    (($($rows:tt)*) (launcher $name:ident = $_old:literal;) $($rest:tt)*) => {
+        adapt! { ($($rows)* launcher $name = "antigravity-auto-resume.exe";) $($rest)* }
+    };
+    (($($rows:tt)*) (setup_stem $name:ident = $_old:literal;) $($rest:tt)*) => {
+        adapt! { ($($rows)* setup_stem $name = "antigravity-auto-resume-setup";) $($rest)* }
+    };
+    (($($rows:tt)*) (setup_prefix $name:ident = $_old:literal;) $($rest:tt)*) => {
+        adapt! { ($($rows)* setup_prefix $name = "\\antigravity-auto-resume-";) $($rest)* }
     };
     (($($rows:tt)*) (home_locks $name:ident = $_old:literal;) $($rest:tt)*) => {
         adapt! { ($($rows)* home_locks $name = "{local}\\antigravity-auto-resume\\homes";) $($rest)* }

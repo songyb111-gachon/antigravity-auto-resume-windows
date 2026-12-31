@@ -56,6 +56,35 @@ fn a_look_never_waits_for_a_reading() {
     assert!(reader.newest().reading.is_none(), "from the future");
 }
 
+/// A wait that began after the held reading needs another one, and that one starts at once.
+#[test]
+fn a_wait_needs_a_reading_from_after_it_began() {
+    let a = setup("normal", false);
+    let root = &a.scene.root;
+    let clock = MoveClock::new(NOW);
+    let reader = QuotaReader::new(Arc::new(fake(root)), &clock);
+    reader.read(None);
+    settled(&reader);
+    clock.set(NOW + 60.0);
+    let (since, now) = (Some(time(NOW + 30.0)), time(NOW + 60.0));
+    assert!(!reader.read_since(Some(time(NOW))).refreshing);
+    let seen = reader.read_since(since);
+    assert!(seen.refreshing);
+    let why = |since| seen.fresh(now, since).0.pools().gemini.reason;
+    assert_eq!(why(since), QuotaReason::AgyReadingPending);
+    assert_ne!(why(None), QuotaReason::AgyReadingPending);
+    settled(&reader);
+    assert_eq!(calls(root), 2);
+    let seen = reader.read_since(since);
+    assert!(!seen.refreshing);
+    let (reading, at) = seen.fresh(now, since);
+    assert_ne!(
+        reading.pools().gemini.reason,
+        QuotaReason::AgyReadingPending
+    );
+    assert_eq!(at, now);
+}
+
 #[test]
 fn a_failed_reading_is_tried_once_more_and_says_why() {
     let a = setup("exit", false);
@@ -78,7 +107,7 @@ fn a_failed_reading_is_tried_once_more_and_says_why() {
     assert_eq!(calls(root), 2);
     let seen = next.newest();
     assert_eq!(seen.trouble.unwrap().reason, QuotaReason::AgyFailed);
-    let (reading, _) = seen.fresh(time(NOW + 200.0));
+    let (reading, _) = seen.fresh(time(NOW + 200.0), None);
     assert_eq!(reading.pools().gemini.reason, QuotaReason::AgyFailed);
 
     clock.set(NOW + 400.0);
@@ -147,7 +176,7 @@ fn no_send_leans_on_an_old_reading() {
     let live = |cli: &Cli| cli.usage(cli.scope(), &gemini()).unwrap().live;
     assert_eq!(
         live(&cli).why_unknown().unwrap().as_str(),
-        "agy_reading_pending"
+        "refresh_pending"
     );
     settled(&reader);
     assert!(live(&cli).holds(|live| live.read_at == time(NOW - 400.0)));

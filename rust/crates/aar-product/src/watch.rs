@@ -1,16 +1,22 @@
 //! Reading for Checkup and Rescan cannot create a relay directory or acquire
 //! a sending backend. The watcher gets its own, separately bound join.
-use crate::{Antigravity, SPEC, compat, history::History, maker::Maker};
-use antigravity_io::{clock::SystemClock, data::Home, home, reader::Desktop};
+use crate::{Antigravity, SPEC, compat, history::History, maker::Maker, rules::RULES};
+use antigravity_io::{
+    clock::SystemClock,
+    data::Home,
+    home,
+    reader::{Desktop, Notes},
+};
 use app_antigravity::relay::name::HomeKind;
 use app_contract::{
-    evidence::Scope,
-    ids::{RouteId, SurfaceId},
+    error::Answer,
+    evidence::{Check, Scope},
+    ids::{RouteId, SurfaceId, Time},
     spec::Edition,
     traits::{Application, Undo},
 };
 use car_appjoin::{
-    App, AppSource, Filled, Join, Parts,
+    App, AppSource, Filled, Join, Parts, Rules,
     hands::{Did, Hands},
 };
 use car_control::host::Host;
@@ -22,11 +28,20 @@ use car_watcher::{
 };
 use std::{path::Path, sync::Arc, time::Duration};
 
-struct ReadOnly(Home, Scope);
+struct ReadOnly(Home, Scope, Notes);
 
 impl App for ReadOnly {
+    fn rules(&self) -> Rules {
+        RULES
+    }
+
+    fn step_identity(&self, seen: &Check) -> Answer<Time> {
+        self.2.began(seen)
+    }
+
     fn with(&self, ask: &mut dyn FnMut(&Application<'_>)) {
-        let desktop = Desktop::new(self.1.clone(), self.0.clone(), &SystemClock);
+        let desktop =
+            Desktop::new(self.1.clone(), self.0.clone(), &SystemClock).with_notes(&self.2);
         ask(&Application {
             reader: Some(&desktop),
             sender: None,
@@ -57,6 +72,13 @@ impl AppParts for Antigravity {
         Box::new(Maker::new(self))
     }
 
+    /// The one key a record of this folder carries (`rescan.sources_for`). None where the folder cannot be named.
+    fn primary_record_keys(&self, home: &str) -> Vec<String> {
+        home::key(HomeKind::Record, Path::new(home))
+            .into_iter()
+            .collect()
+    }
+
     fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {
         Ok(Box::new(reader(host, home)?))
     }
@@ -74,7 +96,7 @@ impl AppParts for Antigravity {
             scope: scope.clone(),
             edition: Edition::Standard,
             route: RouteId::lit("relay"),
-            app: Box::new(ReadOnly(folder, scope)),
+            app: Box::new(ReadOnly(folder, scope, Notes::default())),
             hands: Box::new(NoSend),
             clock: Box::new(wall),
         })

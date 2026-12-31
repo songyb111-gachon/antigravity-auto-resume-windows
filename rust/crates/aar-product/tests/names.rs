@@ -21,6 +21,10 @@ fn core_form(field: &str, value: &str) -> String {
         "build_manifest" | "build_icon" => format!("../../../../../../{value}"),
         // Advanced's historical foreign lookup is not a standard launch target.
         "hook" | "hook_stem" | "app_compat_path" => value.replace("codex", "antigravity"),
+        // Python's launcher is a script and its setup program carries the version in its name. These are the core's.
+        "launcher" => format!("{}.exe", ANTIGRAVITY.slug),
+        "setup_stem" => format!("{}-setup", ANTIGRAVITY.slug),
+        "setup_prefix" => format!(r"\{value}"),
         _ => value.replace("%s", "{}").replace("%d", "{}"),
     }
 }

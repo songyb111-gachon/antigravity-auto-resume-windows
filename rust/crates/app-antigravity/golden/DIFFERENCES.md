@@ -108,3 +108,11 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 ## Rescan
 
 - `rescan::judge` stays unresolved (`projection_stale`) when the cross-file read did not stand still (`history_settled != Some(true)`) or when an incomplete transcript is paired with a fresh summary flag, rejects duplicate or oversized (> 1,000,000) database step indices as `unreadable`, and fails closed to `out_of_time` if an active deadline has a missing or non-finite clock (5 stricter projections in `rescan.json`). Python's `_desktop_judge` does not check cross-file stability, ignores duplicate step indices, and lets IEEE `NaN > deadline` evaluate false.
+
+## The shared engine with our answers (`aar-product`, 2027-01-01)
+
+- The store has the index `sqlite5_one_open_reservation`, which the published stores do not have. No data and no answer changes, and the published Python opens such a store.
+- The hidden setting `start_with_codex` is written under the app's name, `start_with_app`, and read under both. A Python version after a way back finds no value and takes its default, off. No screen offers it (`NOT_YET_OFFERED`).
+- A failure that is no used-up limit goes on by a reading taken after the watcher first asked about that failure (`aar-product/src/rules.rs` `FirstAsked`). Python takes one from after the failure was found; the first question comes after that, so ours is the same or a moment later. After a restart both start with a new reading.
+- The person edits a message that stopped and tries again: the new attempt has the old step numbers and another time. While the app's files do not tell the same yet, which of the two stands is unknown, and nothing is sent (`reader/notes.rs`).
+- The word kept for a refusal by the relay before anyone took the request is the same as in Python; the words the watcher keeps in memory about the relay's last answer also name the relay (its pid and start), so an answer of a relay that ended is not held against the next one.

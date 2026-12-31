@@ -29,11 +29,13 @@ mod binding;
 mod chat;
 mod check;
 mod history;
+mod notes;
 mod stop;
 pub mod tokens;
 mod turns;
 pub use binding::MessageClaimBinding;
 pub use check::app_continues;
+pub use notes::{Attempt, Noted, Notes};
 pub use stop::look;
 pub mod words;
 use words::{PERSONS, PRODUCT, SUBAGENTS, told, word};
@@ -53,6 +55,7 @@ pub struct Desktop<'a> {
     desktop_processes: Option<&'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync)>,
     /// Whether this edition also answers for `agy`'s conversations. The desktop lists each of them, without a history.
     cli_engine: bool,
+    notes: Option<&'a Notes>,
     clock: &'a dyn Clock,
 }
 impl<'a> Desktop<'a> {
@@ -64,6 +67,7 @@ impl<'a> Desktop<'a> {
             relay_root: None,
             desktop_processes: None,
             cli_engine: false,
+            notes: None,
             clock,
         }
     }
@@ -82,6 +86,11 @@ impl<'a> Desktop<'a> {
         processes: &'a (dyn Fn() -> Option<Vec<Option<u64>>> + Sync),
     ) -> Self {
         self.desktop_processes = Some(processes);
+        self
+    }
+    /// Keep there what a check saw of the stop and has no field for.
+    pub fn with_notes(mut self, notes: &'a Notes) -> Self {
+        self.notes = Some(notes);
         self
     }
     pub fn beside_cli_engine(mut self) -> Self {

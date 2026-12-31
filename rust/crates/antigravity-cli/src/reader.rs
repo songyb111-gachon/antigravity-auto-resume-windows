@@ -36,10 +36,11 @@ pub struct Glance {
     pub trouble: Option<Trouble>,
 }
 impl Glance {
-    /// What a send may go by: a reading of the last 300 seconds, or why there is none.
-    pub fn fresh(&self, now: Time) -> (Reading, Time) {
+    /// What a send may go by: a reading of the last 300 seconds, or why there is none. Where the wait is for something
+    /// first seen at `since`, one from before it is none (`livequota._oldest_reading`).
+    pub fn fresh(&self, now: Time, since: Option<Time>) -> (Reading, Time) {
         match &self.reading {
-            Some(live) if live.age.is_some_and(|age| age <= READING_SECONDS) => {
+            Some(live) if usable(live, READING_SECONDS, since) => {
                 (live.reading.clone(), live.read_at)
             }
             _ => {
@@ -51,6 +52,10 @@ impl Glance {
             }
         }
     }
+}
+
+fn usable(live: &LiveQuota, longest: f64, since: Option<Time>) -> bool {
+    live.age.is_some_and(|age| age <= longest) && since.is_none_or(|since| live.read_at >= since)
 }
 
 #[derive(Default)]
@@ -104,10 +109,20 @@ impl<'a> QuotaReader<'a> {
     /// What is held. One older than `longest` seconds, or than 300, starts a refresh unless one runs
     /// (`QuotaReader.read`).
     pub fn read(&self, longest: Option<f64>) -> Glance {
+        self.ask(longest, None)
+    }
+    /// The same for a wait that began at `since`: a reading from before it starts another at once.
+    pub fn read_since(&self, since: Option<Time>) -> Glance {
+        self.ask(None, since)
+    }
+    fn ask(&self, longest: Option<f64>, since: Option<Time>) -> Glance {
         let found = self.newest();
         let longest = longest.map_or(READING_SECONDS, |limit| limit.min(READING_SECONDS));
-        let held = found.reading.as_ref().and_then(|live| live.age);
-        if held.is_some_and(|age| age <= longest) {
+        if found
+            .reading
+            .as_ref()
+            .is_some_and(|live| usable(live, longest, since))
+        {
             return found;
         }
         if let Some(now) = Time::new(self.clock.wall()) {

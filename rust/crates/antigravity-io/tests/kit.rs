@@ -155,6 +155,7 @@ fn a_prepared_request_and_its_answer_are_the_relays_own() {
         }
         for own in [false, true] {
             let prepared = prepared(&app, &talk, own);
+            assert!(desktop.conditional(&prepared), "the relay looks again");
             let Act::Publish(publish) = prepared.act() else {
                 panic!()
             };

@@ -51,13 +51,18 @@ fn judged(
 
 /// The stop the conversation stands at, where it is one that is recovered.
 pub(super) fn standing(id: &ConversationId, picture: &Picture, now: Time) -> Option<Record> {
+    newest(id, picture, now)?.verdict.ok().map(|record| *record)
+}
+
+/// The conversation's newest error, whatever it is.
+pub(super) fn newest(id: &ConversationId, picture: &Picture, now: Time) -> Option<Judged> {
     let steps = picture.steps.as_ref().ok()?.as_ref()?;
     let LatestError::Found(found) = &steps.latest else {
         return None;
     };
     let text = picture.transcript.as_ref().ok()?.as_ref();
     let row = picture.summary.as_ref().ok()?.as_ref();
-    let judged = judged(
+    judged(
         id,
         steps,
         found,
@@ -65,8 +70,7 @@ pub(super) fn standing(id: &ConversationId, picture: &Picture, now: Time) -> Opt
         text.map(|text| &text.parsed),
         row.and_then(|one| one.row.as_deref()),
         now,
-    )?;
-    judged.verdict.ok().map(|record| *record)
+    )
 }
 
 /// `None` where nothing is wrong with the conversation.

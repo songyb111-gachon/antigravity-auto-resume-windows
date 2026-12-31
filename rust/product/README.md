@@ -25,6 +25,11 @@ tighter: an older look is made again, a request with less than half its life
 is made again. Before a release the look-only program has to show on real
 conversations that a look takes less than `look_age`, or nothing is sent.
 
+What the core asks of a product before it sends is answered in
+`crates/aar-product/src/rules.rs`, `step_identity` and
+`safe_relay_cleanup`, each with the evidence beside it. Unanswered, most of
+them mean that nothing is sent.
+
 ## Settings
 
 The reference table here is `src/antigravity_auto_resume/settings.py`
@@ -33,8 +38,8 @@ table in `car-policy/src/settings/products.rs:150-345`. There are no
 additional Python fields to register. The shared table adds
 `allow_agent_created_threads`, `codex_homes`, `home_suggestions` and
 `home_suggestions_dismissed`. The Antigravity selection omits all four.
-It also renames the hidden `start_with_codex` to `start_with_app`,
-treats `codex_exe` as historical and leaves out both `recover_` and
+It also renames the hidden `start_with_codex` to `start_with_app` (the
+old name in a file is still read, and means the same), treats `codex_exe` as historical and leaves out both `recover_` and
 `custom_message_` for `network_transient` and `stream_interrupted`.
 Python retains those four hidden fields. The product table has no
 extension point for new fields. The documented history reader is a
@@ -57,6 +62,13 @@ The agy path and suffix follow antigravity/quota.py:67-86. The core's
 package and engine lookup conventions do not locate this app.
 The pipe is an unused product-specific name. The reference has no relay
 pipe, status service or desktop deep link for these core rows.
+
+`launcher`, `setup_stem` and `setup_prefix` name programs that do not exist
+in Python: `antigravity-auto-resume.exe` and the setup beside it.
+`handover_alias` is `-Force`, what the published bootstraps of 0.1.0-0.1.4
+hand to a setup. `setup_part` points at `setup.json`: what the setup may
+replace and from which versions. It is `dry_only` until the installer's step
+(R11) fills in the real payload, so no setup built today changes anything.
 
 ### Required core rows without a published equivalent
 

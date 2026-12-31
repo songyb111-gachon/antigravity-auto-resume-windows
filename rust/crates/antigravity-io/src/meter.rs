@@ -108,10 +108,20 @@ impl<'a> Gauge<'a> {
     }
 }
 
+/// The boundary's word for a reading that is being taken now: the engine looks again in a moment.
+pub const ON_ITS_WAY: &str = "refresh_pending";
+
+fn unread(why: QuotaReason) -> Reason {
+    Reason::new(match why {
+        QuotaReason::AgyReadingPending => ON_ITS_WAY,
+        why => why.as_str(),
+    })
+}
+
 pub fn live(reading: &quota::Reading, read_at: Time) -> Answer<Live> {
     // Also where it was impossible: the part then keeps no bucket of it.
     if reading.buckets.iter().all(|bucket| bucket.disabled) {
-        return Answer::Unknown(Reason::new(reading.reason.as_str()));
+        return Answer::Unknown(unread(reading.reason));
     }
     let window = |bucket: &Bucket| Window {
         used_percent: Answer::of(None, "remaining_only"),
@@ -156,7 +166,8 @@ impl Meter for Gauge<'_> {
         let pool = pool_named(&quota.pool)
             .ok_or(ReadFault::new(FaultKind::Undetermined, "pool_not_known"))?;
         let live = match &self.reading {
-            None => Answer::of(None, QuotaReason::AgyReadingPending.as_str()),
+            // The caller has no `agy` to ask, so none is on its way.
+            None => Answer::of(None, QuotaReason::AgyMissing.as_str()),
             Some(reading) => match reading.pools.get(pool) {
                 Some(one) => live(one, reading.read_at),
                 None => Answer::of(None, "pool_not_known"),
