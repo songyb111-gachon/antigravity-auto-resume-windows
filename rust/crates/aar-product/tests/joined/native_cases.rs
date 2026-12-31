@@ -78,7 +78,7 @@ refused!(old_generation, Older, "waiting_retry");
 refused!(expired, Expired, "waiting_retry");
 refused!(named_model, Model, "waiting_retry");
 refused!(unverified_advanced_model, Advanced, "waiting_retry");
-refused!(lost_owner, Owner, "waiting_poll");
+refused!(index_names_a_plug, PlugIndex, "waiting_poll");
 refused!(wrong_folder, WrongFolder, "waiting_poll");
 refused!(wrong_pool, Pool, "waiting_retry");
 refused!(different_turn, ChangedTurn, "waiting_retry");
@@ -89,6 +89,15 @@ refused!(missing_pool, MissingPool, "waiting_retry");
 fn other_home_or_conversation() {
     for scene in [Scene::Home, Scene::WrongThread] {
         assert!(start(scene).evening.sent.borrow().is_empty());
+    }
+}
+
+// A watcher in Python keeps no index of open reservations, and an old conversation keeps every recovery it had
+// (run_relay.py:213-219 counts neither).
+#[test]
+fn claims_of_a_python_watcher_and_of_a_long_life() {
+    for scene in [Scene::Owner, Scene::NoIndex, Scene::LongLife] {
+        assert_eq!(start(scene).evening.sent.borrow().len(), 1, "{scene:?}");
     }
 }
 

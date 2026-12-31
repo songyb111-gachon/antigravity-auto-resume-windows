@@ -161,6 +161,29 @@ fn refusal_never_delivers() {
     assert!(rig.evening.sent.borrow().is_empty());
 }
 
+/// While 0.1.4's relay still runs beside this watcher, its refusal keeps the wait as it did under 0.1.4, and a request it
+/// never answered stays "perhaps sent" (`relay::watcher::confirmed`).
+#[test]
+fn a_relay_of_the_python_version_refuses_and_the_wait_goes_on() {
+    let mut rig = stopped("old-relay");
+    rig.evening.old.set(true);
+    rig.evening.relay.set(Relay::Refuses);
+    at(&mut rig, RESET + 60.);
+    assert_eq!(rig.state(), "waiting_retry", "{:?}", report(&rig));
+    rig.evening.relay.set(Relay::Sends);
+    for delta in [180., 600., 1200., 1800., 7200.] {
+        at(&mut rig, RESET + delta);
+    }
+    assert_eq!(rig.evening.sent.borrow().len(), 1);
+    assert_eq!(rig.state(), "recovered");
+
+    let mut rig = stopped("old-relay-silent");
+    rig.evening.old.set(true);
+    rig.evening.relay.set(Relay::Silent);
+    at(&mut rig, RESET + 60.);
+    assert_eq!(rig.state(), "submission_unknown");
+}
+
 /// The relay's program can be stuck behind a living heartbeat. The marker is ours, so nothing was sent and nothing will be:
 /// the conversation is still waited for, and continued once when the relay is back (`relay.request_send`: "withdrawn").
 #[test]

@@ -40,7 +40,7 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - The watcher checks the conversation and short marker before publishing (286 preflight refusals). The Python fixture calls the inner send function directly.
 - A fault releasing the guard (10 cases) preserves the specific earlier reason. In one case an existing attempt makes the outcome unclear.
 - Rust retains request and attempt markers because a relay can wake holding a copy. Read-only creation protects them from the Python sidecar's age sweep.
-- A legacy relay can erase its own claim. A timeout or negative reply on that route cannot rule out an earlier send. A routed refusal or withdrawal has no age limit.
+- A legacy relay can erase its own claim after an hour. On that route a withdrawal cannot rule out an earlier send, and a negative reply can only within half an hour of the request. A routed refusal or withdrawal has no age limit.
 - A backward or invalid clock during withdrawal cannot establish the order of the claim and the request.
 - Model switches require a matching relay capability, a recognized pool and the reserved choice. An unsupported or changed choice must never spend the default pool. The chosen id needs a pool by its prefix. The model that is left needs only a known quota, so an Orchestrator can be left and never chosen, as in Python.
 - A message of the edition's own that names a model is refused by the relay. Python's relay would send it, though nothing there writes one.

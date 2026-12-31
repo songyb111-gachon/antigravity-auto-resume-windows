@@ -205,10 +205,10 @@ fn a_prepared_request_and_its_answer_are_the_relays_own() {
             let row: Value = serde_json::from_str(&raw).unwrap();
             let lower = app.home().display().to_string().to_lowercase();
             assert_eq!(row["target_home_key"], home_key(HomeKind::Relay, &lower));
-            let answer = |id: &str, outcome: &str, pid: u64| {
+            let answer_at = |id: &str, outcome: &str, pid: u64, at: f64| {
                 let raw = json!({"format": RESULT_FORMAT, "request_id": id, "outcome": outcome,
                 "relay_identity": [pid, request.relay().started_at],
-                "target_home_key": row["target_home_key"], "finished_at": NOW})
+                "target_home_key": row["target_home_key"], "finished_at": at})
                 .to_string();
                 desktop.receipt(
                     &prepared,
@@ -218,12 +218,21 @@ fn a_prepared_request_and_its_answer_are_the_relays_own() {
                     },
                 )
             };
+            let answer = |id: &str, outcome: &str, pid: u64| answer_at(id, outcome, pid, NOW);
             assert!(answer(&id, "sent", 7).holds(|one| *one == Receipt::Accepted(None)));
-            let expired = answer(&id, "expired", 7);
-            if routed {
-                assert!(expired.holds(|one| matches!(one, Receipt::Refused { .. })));
-            } else {
-                assert!(expired.why_unknown().is_some());
+            // A relay in Python is believed at once, and not once the claim that keeps it from a second copy may be gone.
+            for word in ["expired", "refused:launch"] {
+                for (at, known) in [(NOW, true), (NOW + 1799.0, true), (NOW + 1800.0, routed)] {
+                    let end = answer_at(&id, word, 7, at);
+                    if known {
+                        assert!(
+                            end.holds(|one| matches!(one, Receipt::Refused { .. })),
+                            "{at}"
+                        );
+                    } else {
+                        assert!(end.why_unknown().is_some(), "{at}");
+                    }
+                }
             }
             assert!(answer(&id, "timeout", 7).why_unknown().is_some());
             // Another run's, and another request's.

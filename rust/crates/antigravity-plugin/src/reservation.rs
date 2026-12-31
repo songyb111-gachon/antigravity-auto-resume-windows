@@ -153,19 +153,14 @@ impl<'a> Native<'a> {
                 still_bound,
             });
         } else {
-            // Bound memory per conversation. A partial list cannot grant a claim.
+            // The claims that can be this one. All that this conversation ever had grow without end.
             let claims = checked(
                 &tx,
-                "SELECT * FROM interruptions WHERE thread_id=? AND
-                 (last_claim_at IS NOT NULL OR submitted_at IS NOT NULL OR legacy=1)
-                 ORDER BY detected_at LIMIT 1025",
+                "SELECT * FROM interruptions WHERE thread_id=? AND state='submitting' LIMIT 3",
                 &[string(id.as_str())],
                 validate::validated_record,
             )
             .ok()?;
-            if claims.len() > 1024 {
-                return None;
-            }
             let rows = claims.iter().map(as_claim).collect::<Option<Vec<_>>>()?;
             let mut fitting = rows.iter().zip(&claims).filter(|(r, _)| {
                 r.marker == marker && r.home_key == key && r.submitting && !r.legacy
@@ -182,7 +177,7 @@ impl<'a> Native<'a> {
             .ok()?;
             let unchanged = again.as_slice() == std::slice::from_ref(row);
             let consent = switches
-                && owner.owns("core", claim.interruption_id)
+                && !owner.is_a_plug()
                 && (!folders || folder_matches(&tx, claim.interruption_id, &key)?)
                 && open_claims(&tx, id.as_str())? == 1
                 && submission(row)
@@ -441,6 +436,15 @@ fn submission(row: &Row) -> bool {
 
 struct Owner(Vec<Row>);
 impl Owner {
+    /// The index is derived, and only this program's own store keeps it: after a way back the watcher is Python's, and its
+    /// claims are not in it. So it can take a recovery's reservation away, and never has to confirm one: that this claim is
+    /// the only open one of the conversation is counted in the records (`open_claims`, `no_plug_owner`).
+    fn is_a_plug(&self) -> bool {
+        self.0
+            .iter()
+            .any(|row| text_of(row, "ledger") != Some("core"))
+    }
+
     fn owns(&self, ledger: &str, id: &str) -> bool {
         let [row] = self.0.as_slice() else {
             return false;
@@ -453,6 +457,10 @@ impl Owner {
 }
 
 fn owner(db: &Connection, thread: &str) -> Option<Owner> {
+    let kept = "SELECT count(*) FROM sqlite_master WHERE name='sqlite5_one_open_reservation'";
+    if car_store::value::integer(db, kept, &[]).ok()? == 0 {
+        return Some(Owner(Vec::new()));
+    }
     rows(
         db,
         "SELECT ledger,owner,generation FROM sqlite5_one_open_reservation

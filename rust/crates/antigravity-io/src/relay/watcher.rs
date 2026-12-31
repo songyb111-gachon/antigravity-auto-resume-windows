@@ -208,7 +208,8 @@ impl Waiting<'_> {
         // The relay's clean-up removes one that cannot be removed here.
         let _ = fs::remove_file(&self.answer);
         (self.told)(Step::AnswerRead);
-        Some(watcher::confirmed(outcome, self.durable))
+        let soon = self.gone_by().as_secs_f64() < watcher::LEGACY_BELIEVED;
+        Some(watcher::confirmed(outcome, self.durable, soon))
     }
 
     /// Nobody answered in time: take the request back and end its ID for good (`watcher::withdraw`).
@@ -222,7 +223,7 @@ impl Waiting<'_> {
             && fs::remove_file(&self.pending).is_ok();
         (self.told)(Step::TakenBack);
         let end = watcher::withdraw(removed, marker, self.request.created_at(), marked_at);
-        match watcher::confirmed(end, self.durable) {
+        match watcher::confirmed(end, self.durable, false) {
             // The relay had begun. It may have answered between the last look and the marker.
             Outcome::Unanswered => self.answered().unwrap_or(Outcome::Unanswered),
             end => end,

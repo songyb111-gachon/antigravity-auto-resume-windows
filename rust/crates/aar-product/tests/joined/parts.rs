@@ -154,13 +154,9 @@ fn claims_and_foreign_receipts_cannot_be_reused() {
     row["finished_at"] = json!(now + 1.);
     row["relay_identity"] = json!([8, EVENING - 60.0]);
     fs::write(files.scene.at(&answer_at), row.to_string()).unwrap();
-    // Another relay's "sent" is nobody's answer here. What comes back is our own word, by our own marker: nobody began.
-    let end = waiting.reply(Duration::ZERO).expect("taken back");
-    let end: serde_json::Value = serde_json::from_slice(&end.bytes).unwrap();
-    assert_eq!(
-        (&end["outcome"], &end["relay_identity"]),
-        (&json!("expired"), &json!([7, EVENING - 60.0]))
-    );
+    // Another relay's "sent" is nobody's answer here. The request is taken back, and to a relay of the older kind our marker
+    // says nothing: it may have begun (`scenes::a_request_nobody_took_is_taken_back_and_tried_again` has the newer kind).
+    assert!(waiting.reply(Duration::ZERO).is_none());
     assert!(!files.scene.at(&file).exists());
     assert!(files.scene.at(&format!("claims\\{name}")).exists());
 

@@ -57,6 +57,9 @@ enum Scene {
     Expired,
     Model,
     Owner,
+    NoIndex,
+    PlugIndex,
+    LongLife,
     Pool,
     Short,
     Long,
@@ -153,6 +156,7 @@ impl Answering for Published {
 
         let root = &e.files.scene.root;
         let now = e.clock.get();
+        let mut index = None;
         let db = || Connection::open(root.join("config/state.sqlite")).unwrap();
         match scene {
             Scene::WrongFolder => db()
@@ -195,6 +199,61 @@ impl Answering for Published {
             Scene::Owner => db()
                 .execute_batch("DELETE FROM sqlite5_one_open_reservation")
                 .unwrap(),
+            Scene::PlugIndex => db()
+                .execute_batch(
+                    "UPDATE sqlite5_one_open_reservation SET ledger='plug', generation=1",
+                )
+                .unwrap(),
+            Scene::NoIndex => {
+                let db = db();
+                let table: String = db
+                    .query_row(
+                        "SELECT sql FROM sqlite_master WHERE name='sqlite5_one_open_reservation'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                db.execute_batch(
+                    "CREATE TABLE sqlite5_kept AS SELECT * FROM sqlite5_one_open_reservation;
+                     DROP TABLE sqlite5_one_open_reservation",
+                )
+                .unwrap();
+                index = Some(format!(
+                    "{table}; INSERT INTO sqlite5_one_open_reservation SELECT * FROM sqlite5_kept; DROP TABLE sqlite5_kept"
+                ));
+            }
+            // More recoveries in one conversation than anybody will have, each long over.
+            Scene::LongLife => {
+                let db = db();
+                let columns: Vec<String> = db
+                    .prepare("SELECT name FROM pragma_table_info('interruptions')")
+                    .unwrap()
+                    .query_map([], |r| r.get(0))
+                    .unwrap()
+                    .map(Result::unwrap)
+                    .collect();
+                let values: Vec<_> = columns
+                    .iter()
+                    .map(|name| match name.as_str() {
+                        "interruption_id" => "printf('%064x', n)".to_owned(),
+                        "chain_origin_id" => "printf('%064x', n)".to_owned(),
+                        "turn_id" => "printf('00000000-0000-4000-8000-%012x', n)".to_owned(),
+                        "marker" => "printf('[antigravity-auto-resume:%016x]', n)".to_owned(),
+                        "state" => "'recovered'".to_owned(),
+                        _ => format!("i.{name}"),
+                    })
+                    .collect();
+                db.execute(
+                    &format!(
+                        "INSERT INTO interruptions ({}) WITH RECURSIVE one(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM one
+                         WHERE n<1100) SELECT {} FROM interruptions i, one WHERE i.thread_id=?",
+                        columns.join(","),
+                        values.join(",")
+                    ),
+                    [&thread_id],
+                )
+                .unwrap();
+            }
             Scene::MissingPool => db()
                 .execute_batch("UPDATE interruptions SET blocked_pool=''")
                 .unwrap(),
@@ -280,6 +339,7 @@ impl Answering for Published {
             Scene::Short | Scene::Long => {
                 let db = writer(root).unwrap();
                 let seconds = if scene == Scene::Short { 1 } else { 30 };
+                let began = std::time::Instant::now();
                 thread::scope(|s| {
                     let release = s.spawn(move || {
                         thread::sleep(Duration::from_secs(seconds));
@@ -293,6 +353,8 @@ impl Answering for Published {
                             refused(Refusal::Consent)
                         }
                     );
+                    // Its own three seconds, and not until the other one lets go.
+                    assert!(began.elapsed() < Duration::from_secs(10));
                     release.join().unwrap();
                 });
             }
@@ -305,7 +367,11 @@ impl Answering for Published {
             }
             Scene::Expired => assert_eq!(take(), done(Outcome::Expired)),
             Scene::Model | Scene::Advanced => assert_eq!(take(), refused(Refusal::Model)),
-            Scene::Send => assert_eq!(take(), sent),
+            Scene::Send | Scene::Owner | Scene::LongLife => assert_eq!(take(), sent),
+            Scene::NoIndex => {
+                assert_eq!(take(), sent);
+                db().execute_batch(&index.unwrap()).unwrap();
+            }
             _ => assert_eq!(take(), refused(Refusal::Consent)),
         }
         for args in host.starts.into_inner().unwrap() {
@@ -331,6 +397,20 @@ impl Answering for Published {
     }
 }
 
+/// Only its own time limit may keep the relay from a lock nobody holds. On a PC that has no time left it is asked again, as
+/// the engine does (`consent.rs`: such a refusal costs no try).
+pub fn patient(mut take: impl FnMut() -> bool) {
+    for _ in 0..20 {
+        let began = std::time::Instant::now();
+        if take() {
+            return;
+        }
+        let took = began.elapsed();
+        assert!(took >= Duration::from_secs(3), "refused after {took:?}");
+    }
+    panic!("never in time");
+}
+
 // One real reservation per conversation. Take and release the same lock
 // 25 times each before letting the normal worker spend either claim.
 fn contend(store: &car_store::Store, host: &Host<'_>, row: &Value) {
@@ -345,17 +425,19 @@ fn contend(store: &car_store::Store, host: &Host<'_>, row: &Value) {
     let key = text(&claimed[0], "interruption_id");
     let consent = || store.submission_consent(&key, |answer| answer).unwrap();
     for _ in 0..25 {
-        assert!(host.store.under_lock(&asked, &mut |proof| {
-            assert!(matches!(
-                proof,
-                Evidence::Recovery {
-                    permitted: Some(true),
-                    same_stop: Some(true),
-                    ..
-                }
-            ));
-            assert_eq!(consent(), None);
-        }));
+        patient(|| {
+            host.store.under_lock(&asked, &mut |proof| {
+                assert!(matches!(
+                    proof,
+                    Evidence::Recovery {
+                        permitted: Some(true),
+                        same_stop: Some(true),
+                        ..
+                    }
+                ));
+                assert_eq!(consent(), None);
+            })
+        });
         assert_eq!(consent(), Some(true));
     }
 }

@@ -154,8 +154,12 @@ impl Sender for Desktop<'_> {
             let made = Request::read(Some(raw.as_bytes()), id, row["created_at"].as_f64()?).ok()?;
             let folder = publish.file.split_once('\\')?.0;
             let durable = folder == app_antigravity::relay::document::ROUTED;
+            // The hands that read the file keep a late one back by a clock nobody can set (`aar-product` `Pending`).
+            let answered: Value = serde_json::from_slice(reply.bytes).ok()?;
+            let soon = answered["finished_at"].as_f64()? - row["created_at"].as_f64()?
+                < app_antigravity::relay::watcher::LEGACY_BELIEVED;
             made.read_answer(reply.bytes)
-                .map(|end| app_antigravity::relay::watcher::confirmed(end, durable))
+                .map(|end| app_antigravity::relay::watcher::confirmed(end, durable, soon))
         };
         Answer::of(read(), "no_answer_to_this").and_then(receipt)
     }

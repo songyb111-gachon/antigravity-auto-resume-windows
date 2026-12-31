@@ -3,6 +3,7 @@
 use crate::{
     app::*,
     evening::{Evening, RESET, Rig},
+    native::patient,
 };
 use antigravity_io::relay::worker::Asked;
 use antigravity_plugin::{Store, reservation::Native};
@@ -75,7 +76,6 @@ fn missing_or_damaged_state_never_gets_created_or_repaired() {
         "PRAGMA user_version=7",
         "PRAGMA application_id=0",
         "ALTER TABLE interruptions RENAME COLUMN blocked_pool TO foreign_column",
-        "DROP TABLE sqlite5_one_open_reservation",
         "DELETE FROM settings",
     ] {
         fs::write(&path, &good).unwrap();
@@ -112,19 +112,21 @@ fn even_a_matching_plug_owner_needs_the_advanced_ledger() {
     .unwrap();
     for expected in [None, Some(false)] {
         let mut called = false;
-        assert!(store.under_lock(&ask, &mut |proof| {
-            called = true;
-            assert_eq!(
-                proof,
-                Evidence::Record {
-                    attempted: None,
-                    bound: Some(true),
-                    permitted: expected,
-                    still_bound: Some(true),
-                }
-            );
-            assert!(store.model(&ask).is_none());
-        }));
+        patient(|| {
+            store.under_lock(&ask, &mut |proof| {
+                called = true;
+                assert_eq!(
+                    proof,
+                    Evidence::Record {
+                        attempted: None,
+                        bound: Some(true),
+                        permitted: expected,
+                        still_bound: Some(true),
+                    }
+                );
+                assert!(store.model(&ask).is_none());
+            })
+        });
         assert!(called);
         rig.store.set_enabled(false, RESET + 61.).unwrap();
     }

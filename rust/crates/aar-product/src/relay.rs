@@ -11,7 +11,7 @@ use app_antigravity::relay::{
     MAX_RECORD, Outcome,
     document::{RelayStatus, Request},
     name::HomeKind,
-    watcher::withdraw,
+    watcher::{LEGACY_BELIEVED, confirmed, withdraw},
     worker::Created,
 };
 use app_contract::{
@@ -81,6 +81,7 @@ impl Relay {
             file: self.root.join(file),
             answer: self.root.join(answer_at),
             marker: self.root.join(&claim.make),
+            durable: beat.drop_folder == app_antigravity::relay::document::ROUTED,
             request,
             clock: self.clock.clone(),
         })
@@ -103,6 +104,7 @@ struct Pending {
     file: PathBuf,
     answer: PathBuf,
     marker: PathBuf,
+    durable: bool,
     request: Request,
     clock: Arc<dyn Clock>,
 }
@@ -134,7 +136,7 @@ impl Pending {
             Ok(()) => Did::Done(Box::new(self)),
             Err(NotPublished::Before(_)) => Did::Untouched("request_not_written"),
             Err(NotPublished::AtTheName(_)) => {
-                let _ = self.end();
+                let _ = self.end(Duration::ZERO);
                 Did::Unclear("publication_uncertain")
             }
         }
@@ -142,24 +144,30 @@ impl Pending {
 
     /// Nobody answered: take the request back. Only a marker of our own proves that the relay has not begun and never will.
     /// Then the engine is told so (`relay.request_send`: "withdrawn"), or the wait for the limit would end as "perhaps sent"
-    /// each time the relay is away. Without it an answer may still have come at the last moment.
-    fn end(&self) -> Option<Reply> {
+    /// each time the relay is away. Without it an answer may still have come at the last moment. To a relay in Python the
+    /// marker says nothing (`watcher::confirmed`).
+    fn end(&self, gone: Duration) -> Option<Reply> {
         let marker = files::make_marker(&self.marker);
         let at = self.clock.wall();
         let removed = marker == Created::Made && std::fs::remove_file(&self.file).is_ok();
-        match withdraw(removed, marker, self.request.created_at(), at) {
+        let end = withdraw(removed, marker, self.request.created_at(), at);
+        match confirmed(end, self.durable, false) {
             Outcome::Withdrawn => Some(Reply {
                 bytes: self.request.late_answer(at).to_string().into_bytes(),
                 exit: None,
             }),
-            _ => self.answered(),
+            _ => self.answered(gone),
         }
     }
 
-    fn answered(&self) -> Option<Reply> {
+    fn answered(&self, gone: Duration) -> Option<Reply> {
         let bytes = files::read(&self.answer, MAX_RECORD, Sharing::Everyone).ok()?;
-        self.request.read_answer(&bytes)?;
+        let end = self.request.read_answer(&bytes)?;
         let _ = std::fs::remove_file(&self.answer);
+        let soon = gone.as_secs_f64() < LEGACY_BELIEVED;
+        if confirmed(end, self.durable, soon) != end {
+            return None;
+        }
         Some(Reply { bytes, exit: None })
     }
 }
@@ -168,12 +176,13 @@ impl Answering for Pending {
     fn reply(self: Box<Self>, wait: Duration) -> Option<Reply> {
         let start = self.clock.steady();
         loop {
-            if let Some(reply) = self.answered() {
+            let gone = self.clock.steady().saturating_sub(start);
+            if let Some(reply) = self.answered(gone) {
                 return Some(reply);
             }
-            let left = wait.saturating_sub(self.clock.steady().saturating_sub(start));
+            let left = wait.saturating_sub(gone);
             if left.is_zero() {
-                return self.end();
+                return self.end(gone);
             }
             self.clock.sleep(left.min(Duration::from_millis(100)));
         }

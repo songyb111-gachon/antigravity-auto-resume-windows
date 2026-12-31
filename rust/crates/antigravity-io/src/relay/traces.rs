@@ -47,7 +47,7 @@ pub fn read(
     let answer = files::read(&folders.results.join(&file), MAX_RECORD, Sharing::Everyone)
         .ok()
         .and_then(|raw| request.read_answer(&raw))
-        .map(|end| app_antigravity::relay::watcher::confirmed(end, durable));
+        .map(|end| app_antigravity::relay::watcher::confirmed(end, durable, false));
     Traces {
         pending,
         taken,

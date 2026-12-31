@@ -81,7 +81,7 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
         W::Waiting => {
             if let Some(meaning) = s.answer {
                 let meaning = if watch == Watch::Crate && meaning == Meaning::NotStarted {
-                    confirmed(Outcome::Expired, durable).meaning()
+                    confirmed(Outcome::Expired, durable, !s.late).meaning()
                 } else {
                     meaning
                 };
@@ -112,7 +112,9 @@ fn next(s: S, watch: Watch, side: [Side; 2]) -> Vec<(&'static str, S)> {
             let end = match watch {
                 Watch::Published if removed => Outcome::Withdrawn,
                 Watch::Published => Outcome::Unanswered,
-                Watch::Crate => confirmed(withdraw(removed, made, 1000.0, marked_at), durable),
+                Watch::Crate => {
+                    confirmed(withdraw(removed, made, 1000.0, marked_at), durable, false)
+                }
             };
             n.marked |= watch != Watch::Published;
             assert!(matches!(end, Outcome::Withdrawn | Outcome::Unanswered));

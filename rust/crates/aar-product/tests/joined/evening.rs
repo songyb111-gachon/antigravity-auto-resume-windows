@@ -70,6 +70,8 @@ pub struct Evening {
     pub relay: Cell<Relay>,
     pub beats: Cell<bool>,
     pub native: Cell<bool>,
+    /// The relay of 0.1.4 goes on inside Antigravity until it is started again: it takes requests from the older folder.
+    pub old: Cell<bool>,
     /// The words of every request the relay took.
     pub sent: RefCell<Vec<String>>,
     /// What is left of each pool's 5 hours, as `agy` would say it. None: `agy` gave nothing.
@@ -92,6 +94,7 @@ impl Evening {
             relay: Cell::new(Relay::Sends),
             beats: Cell::new(true),
             native: Cell::new(false),
+            old: Cell::new(false),
             sent: RefCell::default(),
             requests: RefCell::default(),
             other: RefCell::default(),
@@ -122,7 +125,7 @@ impl Evening {
                 pid: 7,
                 started_at: EVENING - 60.,
             };
-            let beat = if self.native.get() {
+            let mut beat = if self.native.get() {
                 let now = self.clock.get();
                 beat_document(
                     Identity {
@@ -136,6 +139,9 @@ impl Evening {
                 beat_document(own, self.clock.get() - 1., "1")
             }
             .unwrap();
+            if self.old.get() {
+                beat["takes"] = json!(["record_claim", "model"]);
+            }
             std::fs::write(self.files.scene.at("heartbeat.json"), beat.to_string()).unwrap();
         }
     }

@@ -165,10 +165,15 @@ pub fn withdraw(_removed: bool, marker: Created, created_at: f64, marked_at: f64
     }
 }
 
-/// The legacy drop lets a Python relay take the request and later erase its own
-/// claim. Neither a fresh marker nor a second copy's refusal then rules out a send.
-pub fn confirmed(end: Outcome, durable: bool) -> Outcome {
-    if !durable && end.meaning() == super::Meaning::NotStarted {
+/// How long after the start of a wait a relay in Python is believed that it started nothing. It keeps the claim of a
+/// request's ID for an hour, and while the claim is there a second copy of the request is not looked at.
+pub const LEGACY_BELIEVED: f64 = 1800.0;
+
+/// What an end proves. The legacy drop belongs to a relay in Python: it removes the claim of an ID after an hour, and
+/// the watcher's own marker does not keep it from a request it has taken. So there "nothing was sent" holds only as the
+/// relay's own answer, `soon` after the request was made, as the reference takes it. A withdrawal is never `soon`.
+pub fn confirmed(end: Outcome, durable: bool, soon: bool) -> Outcome {
+    if !durable && !soon && end.meaning() == super::Meaning::NotStarted {
         Outcome::Unanswered
     } else {
         end
