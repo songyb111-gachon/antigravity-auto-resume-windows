@@ -91,3 +91,37 @@ pub fn allowed(path: &Path) -> Result<PathBuf, Fault> {
     judge(&real)?;
     Ok(real)
 }
+
+// The index can be absent before the first conversation. A missing
+// index beside existing databases cannot stand for an empty history.
+impl Home {
+    pub fn index_written(&self) -> Result<Option<f64>, Fault> {
+        use crate::files::{self, Stamp};
+        match Stamp::read(&self.summaries()) {
+            Ok(stamp) => Ok(Some(stamp.changed_ns() as f64 / 1e9)),
+            Err(Fault::NotFound) => {
+                let dir = self.conversations();
+                match files::plain_folder(&dir, false) {
+                    Err(Fault::NotFound) => return Ok(None),
+                    check => check?,
+                }
+                // One file suffices. A directory entry with no readable
+                // name cannot prove there are no conversations.
+                for entry in std::fs::read_dir(dir)?
+                    .take(summaries::MAX_CONVERSATIONS.saturating_add(1))
+                    .enumerate()
+                {
+                    let (i, entry) = entry;
+                    let name = entry?.file_name();
+                    if i == summaries::MAX_CONVERSATIONS
+                        || name.to_str().is_none_or(|s| s.ends_with(".db"))
+                    {
+                        return Err(Fault::Malformed);
+                    }
+                }
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+}

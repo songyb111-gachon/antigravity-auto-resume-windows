@@ -12,11 +12,16 @@ dependencies = [
  "app-contract",
  "car-appjoin",
  "car-brand",
+ "car-config",
+ "car-control",
  "car-engine",
  "car-machine",
+ "car-platform",
  "car-policy",
  "car-scheduler",
  "car-store",
+ "car-watcher",
+ "car-words",
  "host-proc",
  "product-names",
  "rusqlite",
@@ -107,6 +112,41 @@ name = "car-brand"
 version = "0.0.0"
 
 [[package]]
+name = "car-codex"
+version = "0.0.0"
+dependencies = [
+ "car-config",
+ "car-machine",
+ "car-platform",
+ "car-policy",
+ "indexmap",
+ "rusqlite",
+]
+
+[[package]]
+name = "car-config"
+version = "0.0.0"
+dependencies = [
+ "car-machine",
+]
+
+[[package]]
+name = "car-control"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-codex",
+ "car-config",
+ "car-machine",
+ "car-platform",
+ "car-policy",
+ "car-store",
+ "car-surface",
+ "car-words",
+ "rusqlite",
+]
+
+[[package]]
 name = "car-engine"
 version = "0.0.0"
 dependencies = [
@@ -158,6 +198,35 @@ dependencies = [
  "car-machine",
  "car-policy",
  "rusqlite",
+]
+
+[[package]]
+name = "car-surface"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-machine",
+ "car-platform",
+ "car-policy",
+ "car-words",
+ "indexmap",
+]
+
+[[package]]
+name = "car-watcher"
+version = "0.0.0"
+dependencies = [
+ "car-codex",
+ "car-config",
+ "car-control",
+ "car-engine",
+ "car-machine",
+ "car-platform",
+ "car-policy",
+ "car-scheduler",
+ "car-store",
+ "car-surface",
+ "car-words",
 ]
 
 [[package]]

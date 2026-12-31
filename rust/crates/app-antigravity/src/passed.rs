@@ -2,6 +2,7 @@
 //!
 //! `judge` decides one error step, for detection and for the skipped list alike, so the two cannot disagree. `window`
 //! puts the decisions of many conversations together.
+pub mod diagnostics;
 pub mod window;
 
 use crate::{

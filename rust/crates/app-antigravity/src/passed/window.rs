@@ -65,7 +65,7 @@ impl Status {
             Self::InProgress => "inProgress",
         }
     }
-    fn read(raw: Option<&str>) -> Self {
+    pub(super) fn read(raw: Option<&str>) -> Self {
         match raw {
             Some("DONE") => Self::Completed,
             Some("ERROR") => Self::Failed,
