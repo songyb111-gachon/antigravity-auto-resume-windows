@@ -8,6 +8,7 @@ pub mod cli;
 pub mod delivery;
 mod delivery_budget;
 mod digest;
+pub mod early;
 mod error_detail;
 mod error_kind;
 pub mod errors;

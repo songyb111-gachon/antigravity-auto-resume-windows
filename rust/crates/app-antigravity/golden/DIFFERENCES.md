@@ -54,6 +54,8 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - A program file Windows cannot judge (not a program at all, or damaged) leaves its signature unknown instead of "not signed". Either way its version counts for nothing, so no send opens on it.
 - An error step that nobody can read holds a quota while it may be a newer stop than all that can be read: one with an earlier step time than a stop of that quota, in its own conversation or another, holds nothing. Python passes over it always (12 of 560 comparisons in `stops.json`). A conversation of more than 1,000 errors counts as holding one. `agy`'s gate goes by the same rule. Bytes that were cut or are no message count as such a step, like a payload that is too large.
 
+- Early reset needs an identified record, a known blocked pool and stop time, and a positive reading taken after the probe began and at or after the stop. The two readings themselves as well as their looks must be five minutes apart. Python counts look times and accepts a missing stop time or pool (11 probe events in `early.json` are held as unknown). An inaccessible Pending collection has an unknown waiting count instead of zero.
+
 ## `agy`
 
 - A stop without a readable time holds until its own reset. A newer stop whose time is known must still be older than the reading. Python's unknown time drops that second check.
