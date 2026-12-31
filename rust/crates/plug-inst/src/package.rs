@@ -72,8 +72,20 @@ impl Manifest {
                 .filter(|v| !v.is_empty())
                 .ok_or_else(|| bad("missing required file"))
         };
+        // Keep accepting a complete Python payload, never a mixture
+        // standing in for a missing native program.
+        let python = matches!(site.product, Product::Antigravity)
+            && !spec
+                .required
+                .iter()
+                .any(|p| p.ends_with(".exe") && files.contains_key(*p));
         for path in spec.required {
-            get(path)?;
+            get(match (*path, python) {
+                ("scripts/on_stop.exe", true) => "scripts/on_stop.py",
+                ("sidecars/relay/relay.exe", true) => "sidecars/relay/run_relay.py",
+                ("mcp/run_mcp.exe", true) => "mcp/run_mcp.py",
+                _ => path,
+            })?;
         }
         let row = settings::object(get(spec.descriptor)?)?;
         require(

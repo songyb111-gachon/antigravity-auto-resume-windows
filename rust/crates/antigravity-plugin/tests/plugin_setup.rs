@@ -63,8 +63,24 @@ fn plugin_files_and_edition_switching_match_python_golden() {
     let stop = fs::read(STOP).unwrap();
 
     // Standard -> Advanced -> Standard: the advanced skill appears and then disappears cleanly.
-    let std_files = payload::payload(&product, &target, Edition::Standard, &relay, &stop).unwrap();
-    let adv_files = payload::payload(&product, &target, Edition::Advanced, &relay, &stop).unwrap();
+    let std_files = payload::payload(
+        &product,
+        &target,
+        Edition::Standard,
+        &relay,
+        &stop,
+        b"server",
+    )
+    .unwrap();
+    let adv_files = payload::payload(
+        &product,
+        &target,
+        Edition::Advanced,
+        &relay,
+        &stop,
+        b"server",
+    )
+    .unwrap();
     site.apply(
         Action::Install {
             files: &std_files,
@@ -163,7 +179,15 @@ fn remove_antigravity_plugin_handles_owned_foreign_held_and_sidecar_data() {
         fs::create_dir_all(&site.parent).unwrap();
         fs::create_dir_all(&site.state).unwrap();
         let target = site.target();
-        let files = payload::payload(&product, &target, Edition::Advanced, &relay, &stop).unwrap();
+        let files = payload::payload(
+            &product,
+            &target,
+            Edition::Advanced,
+            &relay,
+            &stop,
+            b"server",
+        )
+        .unwrap();
         site.apply(
             Action::Install {
                 files: &files,
@@ -291,7 +315,15 @@ fn remove_antigravity_plugin_handles_owned_foreign_held_and_sidecar_data() {
         fs::create_dir_all(&site.parent).unwrap();
         fs::create_dir_all(&site.state).unwrap();
         let target = site.target();
-        let files = payload::payload(&product, &target, Edition::Standard, &relay, &stop).unwrap();
+        let files = payload::payload(
+            &product,
+            &target,
+            Edition::Standard,
+            &relay,
+            &stop,
+            b"server",
+        )
+        .unwrap();
         site.apply(
             Action::Install {
                 files: &files,
@@ -374,7 +406,15 @@ fn what_stands_in_the_way_is_told_apart() {
         fs::create_dir_all(folder).unwrap();
     }
     let target = site.target();
-    let files = payload::payload(&product, &target, Edition::Standard, b"relay", b"stop").unwrap();
+    let files = payload::payload(
+        &product,
+        &target,
+        Edition::Standard,
+        b"relay",
+        b"stop",
+        b"server",
+    )
+    .unwrap();
     let install = || {
         let action = Action::Install {
             files: &files,

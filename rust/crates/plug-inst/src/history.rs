@@ -113,7 +113,7 @@ fn personal(site: &Site, path: &Path, kind: &str) -> Result<bool> {
 
 // Open every component itself and reserve delete access before removing even
 // one file. A held file or junction anywhere leaves the whole copy in place.
-fn reserve(path: &Path, dir: bool) -> Result<File> {
+pub(super) fn reserve(path: &Path, dir: bool) -> Result<File> {
     let file = File::options()
         .access_mode(0x10081) // DELETE, read attributes and read data/list
         .share_mode(if dir { 3 } else { 1 })
@@ -172,6 +172,11 @@ fn remove(copy: &Copy) -> Result<()> {
             {
                 held.push(reserve(&entry.path(), true)?);
                 collect(&entry.path(), 1, &mut held)?;
+            }
+            Some("created" | "ready" | "saved" | "undone" | "aside")
+                if plan.is_some_and(|p| p.beside) =>
+            {
+                held.push(reserve(&entry.path(), true)?);
             }
             Some("settings.before") if plan.is_none_or(|p| p.edit) => {
                 held.push(reserve(&entry.path(), false)?);

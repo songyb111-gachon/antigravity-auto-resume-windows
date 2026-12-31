@@ -10,6 +10,56 @@ use std::{
 };
 use support::*;
 
+#[test]
+fn native_requires_three_programs_and_checks_the_installed_bytes() {
+    let test = Scratch::new();
+    let site = Site {
+        product: Product::Antigravity,
+        parent: test.0.join("plugins"),
+        state: test.0.join("state"),
+        settings: None,
+    };
+    fs::create_dir(&site.parent).unwrap();
+    fs::create_dir(&site.state).unwrap();
+    let target = site.target();
+    let render =
+        |mcp: &[u8]| payload::payload(&test.0, &target, Edition::Standard, b"r", b"s", mcp);
+    assert!(render(&[]).is_none());
+    let files = render(b"first").unwrap();
+    assert!(files.keys().all(|n| !n.ends_with(".py")));
+    let server = serde_json::from_slice::<serde_json::Value>(&files["mcp_config.json"]).unwrap();
+    assert_eq!(
+        server["mcpServers"]["resume"]["args"],
+        serde_json::json!([test.0])
+    );
+    let apply = |files: &plug_inst::Payload| {
+        site.apply(
+            Action::Install {
+                files,
+                force: false,
+            },
+            None,
+        )
+    };
+    for file in [
+        "scripts/on_stop.exe",
+        "sidecars/relay/relay.exe",
+        "mcp/run_mcp.exe",
+    ] {
+        let mut partial = files.clone();
+        partial.remove(file);
+        assert!(apply(&partial).is_err());
+    }
+    apply(&files).unwrap();
+    let next = render(b"second").unwrap();
+    apply(&next).unwrap();
+    let path = target.join("mcp/run_mcp.exe");
+    assert_eq!(fs::read(&path).unwrap(), b"second");
+    fs::write(&path, b"third").unwrap();
+    assert!(apply(&files).is_err());
+    assert_eq!(fs::read(path).unwrap(), b"third");
+}
+
 fn file_count(path: &Path) -> usize {
     fs::read_dir(path)
         .unwrap()
@@ -55,12 +105,20 @@ fn installer_bytes_and_upgrade() {
         }
         let relay = fs::read(RELAY).unwrap();
         let stop = fs::read(STOP).unwrap();
-        let files = payload::payload(&product, &target, edition, &relay, &stop).unwrap();
-        assert_eq!(files.len(), python.len() + 2);
-        for name in ["plugin.json", "mcp_config.json", "mcp/run_mcp.py"] {
-            assert!(files[name] == python[name]);
-        }
+        let mcp = fs::read(env!("CARGO_BIN_EXE_mcp")).unwrap();
+        let files = payload::payload(&product, &target, edition, &relay, &stop, &mcp).unwrap();
+        assert_eq!(files.len(), python.len());
+        assert!(files.keys().all(|name| !name.ends_with(".py")));
+        assert_eq!(files["plugin.json"], python["plugin.json"]);
+        assert!(files["mcp/run_mcp.exe"] == mcp);
         let json = |name: &str| serde_json::from_slice::<serde_json::Value>(&files[name]).unwrap();
+        let server = &json("mcp_config.json")["mcpServers"]["resume"];
+        assert_eq!(
+            server["command"],
+            target.join(r"mcp\run_mcp.exe").to_str().unwrap()
+        );
+        assert_eq!(server["args"], serde_json::json!([product]));
+        assert_eq!(server["cwd"], product.to_str().unwrap());
         let side = json("sidecars/relay/sidecar.json");
         assert_eq!(
             side["command"],
@@ -91,6 +149,23 @@ fn installer_bytes_and_upgrade() {
         .unwrap();
         assert!(fs::read(target.join("sidecars/relay/relay.exe")).unwrap() == relay);
         assert!(fs::read(target.join("scripts/on_stop.exe")).unwrap() == stop);
+        let again = || {
+            site.apply(
+                Action::Install {
+                    files: &files,
+                    force: false,
+                },
+                None,
+            )
+        };
+        assert!(again().unwrap().archive.is_none());
+        let exe = target.join("mcp/run_mcp.exe");
+        fs::write(&exe, b"edited").unwrap();
+        assert_eq!(
+            plug_inst::cause(&again().unwrap_err()),
+            plug_inst::Cause::Foreign
+        );
+        assert_eq!(fs::read(exe).unwrap(), b"edited");
         for bad in ["bad%name", "bad!name", "bad\"name", "bad\nname"] {
             assert!(payload::python(&product.join(bad), &target, edition).is_none());
         }
@@ -98,8 +173,8 @@ fn installer_bytes_and_upgrade() {
 }
 
 #[test]
-fn both_entry_points_are_windowless() {
-    for image in [STOP, RELAY] {
+fn all_entry_points_are_windowless() {
+    for image in [STOP, RELAY, env!("CARGO_BIN_EXE_mcp")] {
         let data = fs::read(image).unwrap();
         let pe = u32::from_le_bytes(data[60..64].try_into().unwrap()) as usize;
         assert_eq!(&data[pe..pe + 4], b"PE\0\0");

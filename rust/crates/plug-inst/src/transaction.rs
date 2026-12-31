@@ -1,4 +1,6 @@
 use super::*;
+#[path = "beside.rs"]
+mod beside;
 #[path = "history.rs"]
 mod history;
 use disk::{LIMIT, directory, exists, read, write};
@@ -8,6 +10,8 @@ use windows::{digest, move_to};
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    beside: bool,
     id: String,
     target: PathBuf,
     settings: Option<PathBuf>,
@@ -17,44 +21,9 @@ struct Plan {
     changed: Vec<String>,
 }
 
-fn disjoint(a: &Path, b: &Path) -> Result<()> {
-    let a = PathBuf::from(text(a)?.to_uppercase());
-    let b = PathBuf::from(text(b)?.to_uppercase());
-    require(
-        !a.starts_with(&b) && !b.starts_with(&a),
-        "overlapping paths",
-    )
-}
-
-fn roots(site: &Site) -> Result<Vec<File>> {
-    let mut held = disk::pin(&site.parent)?;
-    held.extend(disk::pin(&site.state)?);
-    disjoint(&site.state, &site.target())?;
-    let drive = |p: &Path| p.components().next().map(|c| c.as_os_str().to_owned());
-    require(
-        drive(&site.parent) == drive(&site.state),
-        "different volumes",
-    )?;
-    require(
-        site.product.spec().setting.is_some() == site.settings.is_some(),
-        "settings argument",
-    )?;
-    if let Some(path) = &site.settings {
-        disk::absolute(path)?;
-        require(
-            path.file_name().is_some_and(|n| n == "settings.json")
-                && drive(path) == drive(&site.state),
-            "settings path",
-        )?;
-        disjoint(path, &site.target())?;
-        disjoint(path, &site.state)?;
-        held.extend(disk::pin(
-            path.parent().ok_or_else(|| bad("settings parent"))?,
-        )?);
-    }
-    held.push(disk::lock(&site.state.join("publisher.lock"))?);
-    Ok(held)
-}
+#[path = "roots.rs"]
+mod roots;
+use roots::roots;
 
 fn current(path: &Path) -> Result<Option<Vec<u8>>> {
     if exists(path)? {
@@ -93,6 +62,7 @@ fn read_plan(site: &Site, folder: &Path) -> Result<Plan> {
     let plan: Plan = decode(&data)?;
     require(
         plan.target == site.target()
+            && (!plan.beside || matches!(site.product, Product::Antigravity))
             && plan.settings == site.settings
             && encode(&plan)? == data
             && (plan.old.is_some() || plan.new.is_some())
@@ -172,9 +142,16 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
     }
     let mut wait = SwapWait::default();
     let mut done = false;
+    let mut crossing = false;
+    let mut set_aside = false;
     let mut look = || -> Result<Plan> {
         let _held = directory(&active)?;
         let plan = read_plan(site, &active)?;
+        if plan.beside {
+            crossing = true;
+            (done, set_aside) = beside::settle(site, &plan, &mut wait, event)?;
+            return Ok(plan);
+        }
         done = committed(&active, &site.target(), &plan)?;
         if !done {
             wait.retry(|| roll_back(site, &active, &plan, event))?;
@@ -183,7 +160,8 @@ fn recover(site: &Site, event: &impl Fn(&str)) -> Result<Option<Recovered>> {
     };
     let (id, aside, uninstalled, changed) = match look() {
         Ok(plan) if done => (plan.id, false, plan.new.is_none(), plan.changed),
-        Ok(plan) => (plan.id, false, false, Vec::new()),
+        Ok(plan) => (plan.id, set_aside, false, Vec::new()),
+        Err(e) if crossing => return Err(e),
         // What is there now is not this step's to change. It would stop every later one if it stayed.
         Err(e) if misfit(&e) => {
             let id = match read_plan(site, &active) {
@@ -215,8 +193,12 @@ fn run_id() -> Result<String> {
     digest(format!("{}:{}", std::process::id(), now.as_nanos()).as_bytes())
 }
 
-fn fresh(site: &Site) -> Result<(String, PathBuf)> {
-    let id = run_id()?;
+fn fresh(site: &Site, beside: bool) -> Result<(String, PathBuf)> {
+    let id = if beside {
+        windows::random_id()?
+    } else {
+        run_id()?
+    };
     let draft = site.state.join(format!("draft-{id}"));
     fs::create_dir(&draft)?;
     Ok((id, draft))
@@ -277,7 +259,7 @@ fn swap(
     event: &impl Fn(&str),
     wait: &mut SwapWait,
 ) -> Result<()> {
-    let active = site.state.join("active");
+    let active = beside::place(site, plan);
     let _held = directory(&active)?;
     let target = site.target();
     wait.retry(|| {
@@ -334,9 +316,28 @@ pub fn run(
     originals: &[Original],
     event: impl Fn(&str),
 ) -> Result<Outcome> {
-    let _pins = roots(site)?;
+    let drive = |p: &Path| p.components().next().map(|c| c.as_os_str().to_owned());
+    run_on(
+        site,
+        action,
+        helper,
+        originals,
+        event,
+        drive(&site.parent) != drive(&site.state),
+    )
+}
+
+pub(super) fn run_on(
+    site: &Site,
+    action: Action<'_>,
+    helper: Option<Helper>,
+    originals: &[Original],
+    event: impl Fn(&str),
+    beside: bool,
+) -> Result<Outcome> {
+    let _pins = roots(site, beside)?;
     let mut out = Outcome::default();
-    let result = work(site, action, helper, originals, &event, &mut out);
+    let result = work(site, action, helper, originals, &event, &mut out, beside);
     // Before the old copies join it, this names only what this run left behind.
     let left = out.kept.first().cloned();
     let newest = out.archive.as_ref().or(out.recovered.as_ref()).cloned();
@@ -361,6 +362,7 @@ fn work(
     originals: &[Original],
     event: &impl Fn(&str),
     out: &mut Outcome,
+    beside: bool,
 ) -> Result<()> {
     let mut untidy = None;
     let mut uninstalled = false;
@@ -407,10 +409,10 @@ fn work(
     if let Some(e) = untidy {
         return Err(e);
     }
-    let (id, draft) = fresh(site)?;
+    let (id, draft) = fresh(site, beside)?;
     let held = directory(&draft)?;
     event("draft");
-    if let Some((files, m)) = &incoming {
+    if !beside && let Some((files, m)) = &incoming {
         stage(site, &draft, files, m, event)?;
     }
     let backup = edit.as_ref().and_then(|e| e.before.as_ref());
@@ -423,6 +425,7 @@ fn work(
         event("prepared");
     }
     let plan = Plan {
+        beside,
         id,
         target: target.clone(),
         settings: site.settings.clone(),
@@ -438,6 +441,9 @@ fn work(
     event("armed");
     let mut wait = SwapWait::default();
     let mut publish = || -> Result<()> {
+        if beside {
+            beside::prepare(site, &plan, incoming.as_ref(), event)?;
+        }
         if let Some(helper) = helper {
             let prior = old.as_ref().ok_or_else(|| bad("no old helper"))?;
             let name = site.product.spec().helper;
@@ -462,6 +468,12 @@ fn work(
                 &site.state.join("active"),
             ),
         });
+    }
+    if beside {
+        require(
+            beside::settle(site, &plan, &mut wait, event)?.0,
+            "publication incomplete",
+        )?;
     }
     // The change is complete. If a program holds the folder, the next run moves it away.
     let history = archive(site, &plan.id, true, &mut wait).unwrap_or_else(|_| {

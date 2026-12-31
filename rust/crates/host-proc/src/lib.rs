@@ -2,6 +2,8 @@
 //! Take one inventory per pass. Hold on to Id, never just a pid, between passes.
 #![deny(unsafe_code)]
 pub mod antigravity;
+#[allow(unsafe_code)]
+pub mod rm;
 #[cfg(test)]
 mod tests;
 pub mod trust;
@@ -100,13 +102,41 @@ fn local(path: &str) -> bool {
 impl Snapshot {
     /// None means the inventory itself was incomplete. It is never an empty listing.
     pub fn take() -> Option<Self> {
+        Self::matching(&Default::default()).map(|(snapshot, _)| snapshot)
+    }
+
+    /// Only image names found in the two supplied trees warrant further queries.
+    pub fn matching(names: &std::collections::HashSet<String>) -> Option<(Self, Vec<Id>)> {
         let mut map = HashMap::new();
-        for row in win::rows()? {
+        let mut matches = Vec::new();
+        for row in win::rows(|id, bytes| {
+            if names.is_empty() {
+                return;
+            }
+            let units: Vec<_> = bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .copied()
+                .map(u16::from_le_bytes)
+                .collect();
+            if let Ok(name) = String::from_utf16(&units)
+                && names.contains(&name.to_uppercase())
+            {
+                matches.push(id);
+            }
+        })? {
             if map.insert(row.id.pid, row).is_some() {
                 return None;
             }
         }
-        Some(Self(map))
+        Some((Self(map), matches))
+    }
+
+    pub fn image(&self, id: Id) -> Option<PathBuf> {
+        let process = win::Process::open(self.row(id)?)?;
+        let image = process.image()?;
+        process.live().then(|| image.into())
     }
     pub fn count(&self) -> usize {
         self.0.len()
@@ -129,7 +159,7 @@ impl Snapshot {
     fn row(&self, id: Id) -> Option<Row> {
         self.0.get(&id.pid).copied().filter(|row| row.id == id)
     }
-    fn parent(&self, child: Id) -> Option<Id> {
+    pub fn parent(&self, child: Id) -> Option<Id> {
         let row = self.row(child)?;
         let parent = self.0.get(&row.parent)?;
         (parent.session == row.session && parent.id.created < child.created).then_some(parent.id)
