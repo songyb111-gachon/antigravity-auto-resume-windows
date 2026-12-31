@@ -29,6 +29,7 @@ pub mod quota;
 mod quota_parse;
 pub mod readiness;
 pub mod relay;
+pub mod rescan;
 pub mod resets;
 pub mod settings;
 mod step_id;
