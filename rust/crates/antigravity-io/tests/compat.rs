@@ -129,6 +129,25 @@ fn whole_or_unchanged() {
 }
 
 #[test]
+fn importing_bundled_sequence_keeps_bundled_source_and_extension_rules() {
+    let s = Scratch::new();
+    let (bundle, cache, _) = s.paths();
+    fs::write(&bundle, data(6)).unwrap();
+    let answer = import_desktop_data(&bundle, &cache, &bundle);
+    assert!(answer.imported());
+    assert_eq!(answer.sequence, Some(6));
+    let selected = desktop_data(&bundle, &cache);
+    assert_eq!(selected.source.as_str(), "bundled");
+    for bad in [s.0.join("download"), s.0.join("download.txt"), PathBuf::new()] {
+        assert_eq!(
+            import_desktop_data(&bundle, &cache, &bad).reason,
+            Some(Refusal::NotAJsonFile),
+            "{bad:?}"
+        );
+    }
+}
+
+#[test]
 fn counts() {
     let s = Scratch::new();
     let file = s.0.join("reports.json");

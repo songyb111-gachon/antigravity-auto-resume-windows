@@ -249,3 +249,58 @@ fn desktop_engine() {
     );
     assert!(maker.engine(&store, &settings, &held, plug).is_ok());
 }
+
+#[test]
+fn self_check_judge_thresholds_and_antigravity_rules() {
+    use car_engine::impossible::{GAP_SECONDS, Judge};
+    let held = BTreeMap::from([("relay_refuses", Some(true)), ("usage_protocol", Some(true))]);
+    // With the relay off, nothing is judged even past 30 minutes.
+    let mut off = Judge::new();
+    for step in 0..=31 {
+        off.look(1000.0 + 60.0 * f64::from(step), false, &held);
+    }
+    assert_eq!(off.word(1000.0 + 31.0 * 60.0), None);
+    // Four looks over 10 minutes is not enough; the fifth look raises relay_refuses, one clear clears it.
+    let mut judge = Judge::new();
+    let relay_only = BTreeMap::from([("relay_refuses", Some(true))]);
+    for offset in [0.0, 200.0, 400.0, 600.0] {
+        judge.look(1000.0 + offset, true, &relay_only);
+    }
+    assert_eq!(judge.word(1600.0), None);
+    judge.look(1700.0, true, &relay_only);
+    assert_eq!(
+        judge.word(1700.0).as_deref(),
+        Some("recovery_blocked:relay_refuses")
+    );
+    judge.look(1760.0, true, &BTreeMap::from([("relay_refuses", Some(false))]));
+    assert_eq!(judge.word(1760.0), None);
+    // Looks farther apart than GAP_SECONDS restart the count.
+    let mut gapped = Judge::new();
+    gapped.look(1000.0, true, &relay_only);
+    gapped.look(1000.0 + GAP_SECONDS + 100.0, true, &relay_only);
+    assert_eq!(gapped.word(1000.0 + GAP_SECONDS + 100.0), None);
+    // usage_protocol holds at 30 minutes, not 29, and clears on false.
+    let mut usage = Judge::new();
+    let broken = BTreeMap::from([("usage_protocol", Some(true))]);
+    for step in 0..=29 {
+        usage.look(1000.0 + 60.0 * f64::from(step), true, &broken);
+    }
+    assert_eq!(usage.word(1000.0 + 29.0 * 60.0), None);
+    usage.look(1000.0 + 30.0 * 60.0, true, &broken);
+    assert_eq!(
+        usage.word(1000.0 + 30.0 * 60.0).as_deref(),
+        Some("recovery_blocked:usage_protocol")
+    );
+    usage.look(
+        1000.0 + 31.0 * 60.0,
+        true,
+        &BTreeMap::from([("usage_protocol", Some(false))]),
+    );
+    assert_eq!(usage.word(1000.0 + 31.0 * 60.0), None);
+    // Codex-only rules are gone from Antigravity's public profile.
+    assert_eq!(THIS.recovery_rules, ["relay_refuses", "usage_protocol"]);
+    for gone in ["held_elsewhere", "locks_unread", "stale_database"] {
+        assert!(!THIS.recovery_rules.contains(&gone));
+        assert!(!THIS.words.contains(&format!("recovery_blocked:{gone}").as_str()));
+    }
+}

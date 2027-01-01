@@ -104,3 +104,164 @@ fn default_parts_use_the_named_desktop() {
         explicit.to_str().unwrap()
     );
 }
+
+#[test]
+fn named_paths_cli_refusal_and_desktop_facts() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap()
+        .join("target/scratch")
+        .join(format!("bin-named-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let product = base.join("product");
+    let named_home = base.join("named");
+    let agy_file = base.join("named-agy/agy.exe");
+    std::fs::create_dir_all(&named_home).unwrap();
+    std::fs::create_dir_all(agy_file.parent().unwrap()).unwrap();
+    std::fs::write(&agy_file, b"fixture").unwrap();
+
+    let run_cli = |argv: &[&str]| {
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let parsed = cli(argv).unwrap();
+        let code = {
+            let mut streams = Io {
+                out: &mut out,
+                err: &mut err,
+                silent: false,
+            };
+            command(parsed, &mut streams)
+        };
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    };
+
+    // Missing --agy-exe exits 1 with exact error and never falls back to another executable.
+    let gone = base.join("gone/agy.exe");
+    let (code, _, err) = run_cli(&[
+        "--home",
+        product.to_str().unwrap(),
+        "--quiet",
+        "--agy-exe",
+        gone.to_str().unwrap(),
+        "status",
+    ]);
+    assert_eq!(code, 1);
+    assert_eq!(err.trim(), "error: Configured agy.exe does not exist");
+
+    let parse_obj = |text: &str| {
+        car_machine::json::from_str(text)
+            .unwrap()
+            .into_object()
+            .unwrap()
+    };
+
+    // Named --antigravity-home and --agy-exe reach `compat --json`.
+    let (code, out, err) = run_cli(&[
+        "--home",
+        product.to_str().unwrap(),
+        "--quiet",
+        "--antigravity-home",
+        named_home.to_str().unwrap(),
+        "--agy-exe",
+        agy_file.to_str().unwrap(),
+        "compat",
+        "--json",
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let view = parse_obj(&out);
+    assert_eq!(
+        PathBuf::from(car_machine::pyval::text(&view["home"]).unwrap()),
+        std::fs::canonicalize(&named_home)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .strip_prefix(r"\\?\")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| named_home.clone())
+    );
+    assert_eq!(view["agy_found"], car_machine::json::Value::Bool(true));
+
+    // Remote UNC or legacy foreign --antigravity-home is refused before lookup and never falls back.
+    for bad in [
+        r"\\server\share\antigravity",
+        r"C:\Users\Example User\.codex",
+        r"C:\Users\Example User\.codex-auto-resume",
+    ] {
+        let mut parsed = cli(&[
+            "--home",
+            product.to_str().unwrap(),
+            "--quiet",
+            "--antigravity-home",
+            bad,
+            "compat",
+            "--json",
+        ])
+        .unwrap();
+        assert_eq!(prepare_named(&mut parsed), Ok(true), "{bad}");
+        assert!(parsed.get("codex_home").text().is_none(), "{bad}");
+
+        let (code, out, err) = run_cli(&[
+            "--home",
+            product.to_str().unwrap(),
+            "--quiet",
+            "--antigravity-home",
+            bad,
+            "compat",
+            "--json",
+        ]);
+        assert_eq!(code, 0, "{bad}: {err}");
+        let view = parse_obj(&out);
+        assert_eq!(view["home"], car_machine::json::Value::Null, "{bad}: {view:?}");
+        assert_eq!(view["home_found"], car_machine::json::Value::Bool(false), "{bad}");
+    }
+
+    // Diagnostics export carries compatibility (without home/identity) and compatibility_report.
+    let export_path = base.join("diag.json");
+    let (code, _, err) = run_cli(&[
+        "--home",
+        product.to_str().unwrap(),
+        "--quiet",
+        "--antigravity-home",
+        named_home.to_str().unwrap(),
+        "diagnostics",
+        "--out",
+        export_path.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let exported = parse_obj(&std::fs::read_to_string(&export_path).unwrap());
+    assert!(exported.contains_key("compatibility_report"));
+    let car_machine::json::Value::Object(compat) = &exported["compatibility"] else {
+        panic!("{exported:?}")
+    };
+    assert!(!compat.contains_key("home"));
+    assert!(!compat.contains_key("identity"));
+
+    // Doctor with multiple failures (unavailable home + unreadable history) names only the first in `health check`.
+    let broken = base.join("broken-doctor");
+    std::fs::create_dir_all(broken.join("config")).unwrap();
+    let (code, out, err) = run_cli(&[
+        "--home",
+        broken.to_str().unwrap(),
+        "--antigravity-home",
+        r"\\server\share\antigravity",
+        "doctor",
+    ]);
+    assert_eq!(code, 1, "out={out}\nerr={err}");
+    assert!(out.contains("Antigravity home : unavailable"), "{out}");
+    assert!(out.contains("local history    : unavailable"), "{out}");
+    let summary = out
+        .lines()
+        .rfind(|line| !line.trim().is_empty())
+        .unwrap_or_else(|| panic!("empty doctor output; err={err}"));
+    assert_eq!(
+        summary,
+        "health check     : problem - Antigravity home : unavailable",
+        "{out}"
+    );
+    let _ = std::fs::remove_dir_all(&base);
+}

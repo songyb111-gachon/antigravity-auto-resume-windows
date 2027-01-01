@@ -143,28 +143,55 @@ fn absolute(value: &str) -> Option<String> {
         .ok()
 }
 
-fn command(mut args: Namespace, streams: &mut Io) -> i32 {
+fn prepare_named(args: &mut Namespace) -> Result<bool, &'static str> {
+    let mut refused_home = false;
     for key in ["codex_home", "codex_exe"] {
         if let Some(value) = args.get(key).text() {
             if value.is_empty() {
                 args.values.remove(key);
                 continue;
             }
+            if key == "codex_home" && !aar_product::valid_desktop_home(Path::new(value)) {
+                // Refuse UNC and legacy foreign paths before any filesystem resolution or account fallback.
+                let expanded =
+                    absolute(value).filter(|p| aar_product::valid_desktop_home(Path::new(p)));
+                match expanded {
+                    Some(path) => {
+                        args.values.insert(key, Got::Text(path));
+                    }
+                    None => {
+                        args.values.remove(key);
+                        refused_home = true;
+                    }
+                }
+                continue;
+            }
             let Some(path) = absolute(value) else {
-                streams.warn("error: the path could not be resolved");
-                return 1;
+                return Err("error: the path could not be resolved");
             };
             if key == "codex_exe" && !std::path::Path::new(&path).is_file() {
-                streams.warn("error: Configured agy.exe does not exist");
-                return 1;
+                return Err("error: Configured agy.exe does not exist");
             }
             args.values.insert(key, Got::Text(path));
         }
     }
+    Ok(refused_home)
+}
+
+fn command(mut args: Namespace, streams: &mut Io) -> i32 {
+    let refused_home = match prepare_named(&mut args) {
+        Ok(refused) => refused,
+        Err(message) => {
+            streams.warn(message);
+            return 1;
+        }
+    };
     let named = args.get("codex_exe").text().map(PathBuf::from);
     let mut product =
         Antigravity::with_quota(finder::approved(named.clone())).with_command_program(named);
-    if let Some(home) = args.get("codex_home").text() {
+    if refused_home {
+        product = product.with_desktop(PathBuf::new());
+    } else if let Some(home) = args.get("codex_home").text() {
         product = product.with_desktop(home.into());
     }
     let exporting = args.get("command").text() == Some("diagnostics");

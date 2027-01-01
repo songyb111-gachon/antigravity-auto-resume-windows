@@ -181,3 +181,51 @@ fn usage() {
         assert_eq!(usage_reason(row[0].as_str()), row[1]);
     }
 }
+
+#[test]
+fn bundled_data_and_vocabulary_contract() {
+    let raw = include_bytes!("../../../../src/antigravity_auto_resume/data/antigravity_compat.json");
+    let doc = parse_desktop_data(raw).expect("bundled data valid");
+    assert!(doc.sequence() >= 1);
+    assert_eq!(doc.fields()["default"], json!("COMPATIBLE"));
+    assert_eq!(doc.fields()["versions"], json!({}));
+
+    let all = [
+        (Verdict::Verified, "VERIFIED", "verified"),
+        (Verdict::Checked, "CHECKED", "checked"),
+        (Verdict::Compatible, "COMPATIBLE", "structurally_compatible"),
+        (Verdict::FailedHere, "FAILED_HERE", "failed_here"),
+        (Verdict::Incompatible, "INCOMPATIBLE", "incompatible"),
+        (Verdict::Unknown, "UNKNOWN", "unknown"),
+    ];
+    for (verdict, word, gate) in all {
+        assert_eq!(verdict.as_str(), word);
+        assert_eq!(verdict.gate_word(), gate);
+        assert_eq!(Verdict::named(word), Some(verdict));
+    }
+    // No readable data still accepts readable versions as compatible; unreadable versions stay unknown.
+    assert_eq!(verdict_for(Some("2.38.0"), None), Verdict::Compatible);
+    for v in ["2.38.0", "0.0.1", "65535.65535.65535.65535"] {
+        assert_eq!(verdict_for(Some(v), Some(doc.fields())), Verdict::Compatible, "{v}");
+    }
+    for bad in [None, Some(""), Some("2.38"), Some("v2.38.0"), Some("2.38.0 ")] {
+        assert_eq!(verdict_for(bad, Some(doc.fields())), Verdict::Unknown, "{bad:?}");
+        assert_eq!(verdict_for(bad, None), Verdict::Unknown, "{bad:?}");
+    }
+}
+
+#[test]
+fn bootstrap_constants_match_script() {
+    let script = include_str!("../../../../scripts/bootstrap.ps1");
+    assert!(script.contains("$ExitCompatibilityRefused = 13"));
+    assert!(script.contains("$ExitUnavailable = 12"));
+    assert!(script.contains(&format!("$CompatibilityMaxBytes = {MAX_BYTES}")));
+    assert_eq!(
+        refresh_from_main("compatibility: refused rollback\n", 13),
+        Refresh::Refused(Some(Refusal::Rollback))
+    );
+    assert_eq!(
+        refresh_from_main("compatibility: unavailable\n", 12),
+        Refresh::Unavailable
+    );
+}

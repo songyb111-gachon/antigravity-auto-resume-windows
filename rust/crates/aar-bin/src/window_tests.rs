@@ -54,6 +54,44 @@ fn window_usage_keeps_the_age_and_both_pools() {
 }
 
 #[test]
+fn every_language_names_each_pool_once_gemini_first() {
+    let mut data = Data::new();
+    data.now = 1_800_000_180.;
+    let reading = car_machine::json::from_str(
+        r#"{
+        "read_at":1800000000,
+        "windows":[
+            {"bucket":"claude_gpt","window":"primary","window_minutes":300,"used_percent":40,"reset_at":null},
+            {"bucket":"claude_gpt","window":"secondary","window_minutes":10080,"used_percent":40,"reset_at":null},
+            {"bucket":"gemini","window":"primary","window_minutes":300,"used_percent":99.999999,"reset_at":null},
+            {"bucket":"gemini","window":"secondary","window_minutes":10080,"used_percent":40,"reset_at":null}
+        ]
+    }"#,
+    )
+    .unwrap()
+    .into_object()
+    .unwrap();
+    for locale in car_words::l10n::LOCALES {
+        let w = Words {
+            locale,
+            data: &data,
+        };
+        let line = w.usage(&reading).expect(locale);
+        let gemini = format!("{}: ", w.s("usage.pool.gemini"));
+        let third = format!("{}: ", w.s("usage.pool.claude_gpt"));
+        assert_eq!(line.matches(&gemini).count(), 1, "{locale}: {line}");
+        assert_eq!(line.matches(&third).count(), 1, "{locale}: {line}");
+        assert!(
+            line.find(&gemini).unwrap() < line.find(&third).unwrap(),
+            "{locale}: {line}"
+        );
+        if *locale == "en" {
+            assert!(line.contains("5-hour 1% left"), "{line}");
+        }
+    }
+}
+
+#[test]
 fn window_resources_contain_every_product_size() {
     let ico = include_bytes!("../../../../assets/antigravity-auto-resume.ico");
     let count = u16::from_le_bytes(ico[4..6].try_into().unwrap());

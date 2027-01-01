@@ -32,6 +32,9 @@ pub struct Home {
 impl Home {
     /// A folder that is there, on a drive of this PC: a database with a write-ahead log cannot be shared over a network.
     pub fn open(folder: &Path) -> Result<Self, Fault> {
+        if folder.to_str().is_none_or(|text| text.starts_with(['\\', '/'])) {
+            return Err(Fault::Refused);
+        }
         let root = allowed(folder)?;
         if root.to_str().is_none_or(|text| text.starts_with('\\')) {
             return Err(Fault::Refused);

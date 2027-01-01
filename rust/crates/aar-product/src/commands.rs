@@ -275,6 +275,10 @@ impl CommandLine for Antigravity {
 }
 
 #[cfg(test)]
+#[path = "commands_tests.rs"]
+mod more_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::fixture::{Scratch, facts};
