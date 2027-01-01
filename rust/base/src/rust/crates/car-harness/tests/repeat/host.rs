@@ -539,7 +539,10 @@ pub fn all(edition: &str, more: &[Command], bounded: &Bounded, ready: &dyn Fn())
     run.judge("host-tick", &mut || tick(&wake));
     run.rounds = asked("CAR_REPEAT_ROUNDS", ROUNDS) as usize;
     assert!(
-        !common::log(&home).contains("initialising Codex adapter failed"),
+        !common::log(&home).contains(concat!(
+            car_config::product_text!(log_adapter, "initialising Codex adapter"),
+            " failed"
+        )),
         "{}",
         common::log(&home)
     );

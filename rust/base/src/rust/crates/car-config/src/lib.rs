@@ -23,7 +23,11 @@ pub const PRODUCT: car_machine::app::spec::ProductSpec = car_machine::app::spec:
 };
 
 pub mod codex;
+#[cfg(test)]
+#[path = "../log_words.rs"]
+mod log_words;
 pub mod logbook;
+mod recorded;
 #[rustfmt::skip]
 mod logbook_gen;
 pub mod paths;

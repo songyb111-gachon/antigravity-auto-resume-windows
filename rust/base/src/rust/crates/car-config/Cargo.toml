@@ -10,3 +10,6 @@ workspace = true
 
 [dependencies]
 car-machine = { path = "../car-machine" }
+
+[build-dependencies]
+car-machine = { path = "../car-machine" }

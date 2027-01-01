@@ -174,7 +174,10 @@ fn the_exports_drive_one_watcher_from_start_to_ended() {
     assert!(log.contains("watcher started (pid"), "{log}");
     // The engine join: the product's maker reached discovery, which refused the named codex.exe that is not there.
     assert!(
-        log.contains("initialising Codex adapter failed (ConfigError)"),
+        log.contains(&format!(
+            "{} failed (ConfigError)",
+            car_watcher::watchloop::log::LOG_ADAPTER
+        )),
         "{log}"
     );
     assert!(!log.contains("EngineNotJoined"), "{log}");

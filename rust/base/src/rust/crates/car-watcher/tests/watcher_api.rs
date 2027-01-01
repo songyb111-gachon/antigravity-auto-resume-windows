@@ -154,7 +154,10 @@ fn a_watcher_starts_is_stopped_and_says_ended_last() {
             if !stopped && home.join("logs").join("auto-resume.log").is_file() {
                 let log = std::fs::read_to_string(home.join("logs").join("auto-resume.log"))
                     .unwrap_or_default();
-                if log.contains("initialising Codex adapter failed (EngineNotJoined)") {
+                if log.contains(concat!(
+                    car_config::product_text!(log_adapter, "initialising Codex adapter"),
+                    " failed (EngineNotJoined)"
+                )) {
                     assert_eq!(watcher.stop(), 1, "the stop event is held by the watcher");
                     stopped = true;
                 }

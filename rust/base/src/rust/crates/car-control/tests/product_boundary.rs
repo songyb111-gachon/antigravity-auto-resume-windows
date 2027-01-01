@@ -184,6 +184,18 @@ fn product_boundary_desktop_version() {
     )
     .unwrap();
     let report = made.control.own_report_with(Some(Some(view))).unwrap();
+    let text = car_machine::pyval::text(field(&report, "text")).unwrap();
+    let document = car_machine::json::from_str(text).unwrap();
+    assert_eq!(field(&document, "rule"), &Value::from(option("report_rule").unwrap_or("a record counts for this version only when the product's engine reports before and after it - or the version installed now - name this version and no other")));
+    assert_eq!(field(&document, "note"), &Value::from(option("report_note").unwrap_or("Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation text, identifiers, paths or names. progress_items are null: the Dashboard does not read Codex's history.")));
+    for key in ["rule", "note"] {
+        let mut changed = document.clone();
+        let Value::Object(map) = &mut changed else {
+            unreachable!()
+        };
+        map.insert(key.into(), Value::Null);
+        assert!(car_control::ownreport::document::check(&changed).is_err());
+    }
     let Value::Array(entries) = field(&report, "versions") else {
         panic!("{report:?}")
     };
@@ -414,4 +426,20 @@ fn product_boundary_start_uses_the_other_parent_once() {
         );
         assert!(made.host.launched.lock().unwrap().is_empty());
     }
+}
+
+#[test]
+fn product_boundary_windows_build() {
+    use car_control::host::{Host, SystemHost};
+    let expected = if option("report_windows") == Some("yes") {
+        car_platform::measurehands::windows_build()
+    } else {
+        None
+    };
+    let host = SystemHost::new(".");
+    assert_eq!(host.windows_version(), expected);
+    assert_eq!(
+        field(&host.system(), "windows"),
+        &expected.map_or(Value::Null, Value::from)
+    );
 }

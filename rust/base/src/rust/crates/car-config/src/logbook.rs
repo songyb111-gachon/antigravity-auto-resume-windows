@@ -129,8 +129,11 @@ fn safe_detail(detail: &Value) -> String {
     }
 }
 
-// The generated table is the reference tag verbatim. Keep later events beside it.
-const RECORDED_ONLY: &str = "detection_unavailable_recorded_only";
+use crate::recorded::{RECORDED_ONLY, RECORDED_TEXT};
+
+fn replacement(code: &str, reason: Option<&str>) -> Option<&'static str> {
+    include!(concat!(env!("OUT_DIR"), "/log_words.rs"))
+}
 
 /// Only registered event names can reach the watcher's log.
 pub fn watcher_code(code: &str) -> &str {
@@ -158,10 +161,11 @@ pub fn watcher_code(code: &str) -> &str {
 }
 
 fn template(code: &str, reason: Option<&str>) -> Option<&'static str> {
+    if let Some(sentence) = replacement(code, reason) {
+        return Some(sentence);
+    }
     if code == RECORDED_ONLY && reason.is_none() {
-        return Some(
-            "New interruptions could not be detected. Recorded recoveries are still checked.",
-        );
+        return Some(RECORDED_TEXT);
     }
     MESSAGES
         .iter()
@@ -270,10 +274,12 @@ pub fn skipped(thread_id: &Value, turn_id: &Value, reason: &Value, kind: &Value)
     } else {
         String::new()
     };
-    let words = SKIP_WORDS
-        .iter()
-        .find(|(code, _)| *code == reason)
-        .map_or("unspecified", |(_, sentence)| sentence);
+    let words = replacement(SKIPPED, Some(&reason)).unwrap_or_else(|| {
+        SKIP_WORDS
+            .iter()
+            .find(|(code, _)| *code == reason)
+            .map_or("unspecified", |(_, sentence)| sentence)
+    });
     Ok(format!(
         "{prefix}failed turn {turn} not taken up ({said}): {words}"
     ))
@@ -607,7 +613,7 @@ mod tests {
                     &Tokyo
                 )
                 .unwrap(),
-                sentence
+                replacement(code, None).unwrap_or(sentence)
             );
         }
     }

@@ -14,12 +14,14 @@ use std::time::{Duration, Instant};
 
 use common::*;
 
-/// The joined engine's discovery, refusing the named codex.exe that is not there (tests/common): every tick after the
-/// panicked one says it.
-const NOT_BUILT: &str = "initialising Codex adapter failed (ConfigError)";
+// The joined engine's discovery, refusing the named codex.exe that is not there (tests/common): every tick after the
+// panicked one says it.
+use car_watcher::watchloop::log::LOG_ADAPTER;
 
 #[test]
 fn a_panic_costs_one_tick_and_one_call() {
+    let failed = format!("{LOG_ADAPTER} failed (");
+    let not_built = format!("{failed}ConfigError)");
     let scratch = scratch("panic", None);
     let home = scratch.home.clone();
     // SAFETY: this binary's one test sets it before the watcher starts.
@@ -31,14 +33,14 @@ fn a_panic_costs_one_tick_and_one_call() {
     loop {
         pump(|_| false, 1);
         let log = log(&home);
-        let panicked = log.lines().position(|line| {
-            line.contains("initialising Codex adapter failed (") && !line.contains(NOT_BUILT)
-        });
+        let panicked = log
+            .lines()
+            .position(|line| line.contains(&failed) && !line.contains(&not_built));
         if let Some(at) = panicked
             && log
                 .lines()
                 .skip(at + 1)
-                .any(|line| line.contains(NOT_BUILT))
+                .any(|line| line.contains(&not_built))
         {
             break;
         }

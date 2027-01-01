@@ -406,4 +406,10 @@ product! {
     setup_part SETUP_PART = "../car-brand/tests/data/antigravity/setup.json";
     // Parts of the program this product does not have, of names::PARTS, a space between: their places are not shown
     lacks LACKS = "compatibility engine homes cloud";
+    report_rule REPORT_RULE = "a record counts for this version only when the product's compatibility log lines before and after it - or the Antigravity Desktop version installed now - name this version and no other";
+    report_note REPORT_NOTE = "Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation text, identifiers, paths or names. progress_items are null: the Dashboard does not read Antigravity's conversation files.";
+    report_windows REPORT_WINDOWS = "yes";
+    log_words LOG_WORDS = "../car-brand/tests/data/antigravity_log.json";
+    log_home LOG_HOME = "this Desktop home";
+    log_adapter LOG_ADAPTER = "initialising Antigravity adapter";
 }
