@@ -288,3 +288,48 @@ fn test_claims_leave_no_files_after_the_scene() {
     drop(scene);
     assert!(!claim.exists());
 }
+
+#[test]
+fn one_of_two_takes_a_request_and_a_reader_is_in_nobodys_way() {
+    let pair = Pair::new("take");
+    let folder = &pair.scene.root.join("taking");
+    fs::create_dir_all(folder).unwrap();
+    let from = folder.join("request.json");
+    for round in 0..300 {
+        fs::write(&from, round.to_string()).unwrap();
+        let both = std::sync::Barrier::new(2);
+        let taken = std::thread::scope(|s| {
+            [0, 1]
+                .map(|who| {
+                    let (from, both) = (&from, &both);
+                    let to = folder.join(format!("{round}.{who}"));
+                    s.spawn(move || {
+                        both.wait();
+                        files::take(from, &to).is_ok().then_some(to)
+                    })
+                })
+                .map(|hand| hand.join().unwrap())
+        });
+        let [to] = taken.iter().flatten().collect::<Vec<_>>()[..] else {
+            panic!("round {round}: {taken:?}")
+        };
+        assert_eq!(fs::read_to_string(to).unwrap(), round.to_string());
+        assert!(!from.exists());
+    }
+    fs::write(&from, "read").unwrap();
+    let reader = File::open(&from).unwrap();
+    let to = folder.join("read");
+    files::take(&from, &to).unwrap();
+    drop(reader);
+    // Nothing that stands there is replaced, and one that holds the file for its removal is waited for.
+    fs::write(&from, "second").unwrap();
+    assert!(files::take(&from, &to).is_err());
+    assert_eq!(fs::read_to_string(&to).unwrap(), "read");
+    let remover = OpenOptions::new()
+        .access_mode(0x0001_0000)
+        .share_mode(7)
+        .open(&from)
+        .unwrap();
+    assert_eq!(files::take(&from, &folder.join("third")), Err(Fault::Busy));
+    drop(remover);
+}

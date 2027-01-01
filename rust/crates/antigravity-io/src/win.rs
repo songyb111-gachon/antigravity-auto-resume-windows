@@ -107,6 +107,54 @@ unsafe extern "system" {
         data: *mut core::ffi::c_void,
         length: u32,
     ) -> i32;
+    fn SetFileInformationByHandle(
+        handle: *mut core::ffi::c_void,
+        class: i32,
+        data: *const core::ffi::c_void,
+        length: u32,
+    ) -> i32;
+}
+
+/// Rename the very file this handle holds. `to` is a whole path, and nothing that stands there is replaced.
+pub(crate) fn rename_held(file: &File, to: &std::path::Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    // FILE_RENAME_INFO on 64-bit Windows: flags at 0, no root folder at 8, the name's length in bytes at 16, the name at 20.
+    const NAME: usize = 20;
+    let name: Vec<u8> = to
+        .as_os_str()
+        .encode_wide()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let length = u32::try_from(name.len()).map_err(std::io::Error::other)?;
+    let mut data = vec![0_u8; NAME + name.len() + 2];
+    for (at, byte) in length.to_le_bytes().into_iter().enumerate() {
+        data[16 + at] = byte;
+    }
+    data[NAME..NAME + name.len()].copy_from_slice(&name);
+    // The structure begins with fields of eight bytes.
+    let words: Vec<u64> = data
+        .chunks(8)
+        .map(|part| {
+            let mut word = [0; 8];
+            word[..part.len()].copy_from_slice(part);
+            u64::from_le_bytes(word)
+        })
+        .collect();
+    // SAFETY: the borrowed file stays open, and `words` holds the whole structure, aligned, for the time of the call.
+    // FileRenameInfo is 3.
+    let ok = unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            3,
+            words.as_ptr().cast(),
+            data.len() as u32,
+        )
+    };
+    if ok == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
 }
 
 pub(crate) fn file_id(file: &std::fs::File) -> std::io::Result<FileId> {

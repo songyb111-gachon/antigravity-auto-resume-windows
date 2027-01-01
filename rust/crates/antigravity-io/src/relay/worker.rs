@@ -179,8 +179,8 @@ impl<'a> Relay<'a> {
             return Handled::NotTaken;
         };
         let working = self.folders.claims.join(working);
-        // One rename decides between two relays. It fails also where something holds the file for a moment.
-        let renamed = fs::rename(drop.join(file), &working).is_ok();
+        // This decides between two relays. It fails also where something holds the file for a moment.
+        let renamed = files::take(&drop.join(file), &working).is_ok();
         let Some(taken) = Taken::new(file, renamed) else {
             return Handled::NotTaken;
         };

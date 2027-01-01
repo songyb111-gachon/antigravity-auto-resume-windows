@@ -11,7 +11,7 @@ use app_antigravity::relay::{Outcome, Refusal};
 use pair::*;
 use std::fs::{self, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;
-use std::sync::atomic::Ordering;
+use std::sync::{Mutex, atomic::Ordering};
 use std::time::{Duration, SystemTime};
 use world::*;
 
@@ -165,31 +165,57 @@ fn an_answer_that_comes_while_the_request_is_withdrawn_is_read() {
     }
 }
 
-/// Finding 8 of the review: a watcher of the published version has the request open for removal when the relay takes it.
+/// Finding 8 of the review: a watcher of the published version has the request open for removal. Before the relay takes it,
+/// it is left to that watcher; afterwards it is not read.
 #[test]
-fn a_taken_file_somebody_is_removing_is_not_read() {
-    let pair = Pair::new("removing");
-    let relay = pair.relay();
-    let id = nonce().unwrap();
-    let one = draft(&pair.folders, &pair.ground.home_key(), &id, &marker(1));
-    let waiting = Watcher::new(&pair.folders, &SystemClock)
-        .publish(one, Some(true), 5.0)
-        .unwrap();
-    let file = pair.scene.at("requests_bound").join(format!("{id}.json"));
-    let removing = OpenOptions::new()
-        .access_mode(DELETE)
-        .custom_flags(DELETE_ON_CLOSE)
-        .open(&file)
-        .unwrap();
-    std::thread::scope(|threads| {
-        threads.spawn(move || {
-            std::thread::sleep(Duration::from_millis(300));
-            drop(removing);
-        });
-        assert_eq!(relay.handle(&format!("{id}.json")), Handled::Removed);
-    });
-    assert!(pair.scene.starts(&marker(1)).is_empty());
-    drop(waiting);
+fn a_file_somebody_is_removing_is_neither_taken_nor_read() {
+    for taken in [false, true] {
+        let pair = Pair::new("removing");
+        let relay = pair.relay();
+        let id = nonce().unwrap();
+        let one = draft(&pair.folders, &pair.ground.home_key(), &id, &marker(1));
+        let waiting = Watcher::new(&pair.folders, &SystemClock)
+            .publish(one, Some(true), 5.0)
+            .unwrap();
+        let name = format!("{id}.json");
+        let removing = Mutex::new(None);
+        let remove = |folder: &str, file: &str| {
+            let held = OpenOptions::new()
+                .access_mode(DELETE)
+                .custom_flags(DELETE_ON_CLOSE)
+                .open(pair.scene.at(folder).join(file))
+                .unwrap();
+            *removing.lock().unwrap() = Some(held);
+        };
+        let at_taken = |step| {
+            if taken && step == Step::Taken {
+                let claims = pair.scene.names("claims");
+                let file = claims.iter().find(|one| one.ends_with(".part")).unwrap();
+                remove("claims", file);
+            }
+            if step == Step::Marked {
+                // It closes while the relay still tries to read.
+                let held = removing.lock().unwrap().take();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(300));
+                    drop(held);
+                });
+            }
+        };
+        if !taken {
+            remove("requests_bound", &name);
+        }
+        let wanted = if taken {
+            Handled::Removed
+        } else {
+            Handled::NotTaken
+        };
+        assert_eq!(relay.telling(&at_taken).handle(&name), wanted);
+        drop(removing);
+        assert!(pair.scene.starts(&marker(1)).is_empty());
+        assert!(!pair.scene.names("requests_bound").contains(&name));
+        drop(waiting);
+    }
 }
 
 /// A scanner holds the file without letting it be renamed, then lets it go; or reads it while it is taken.

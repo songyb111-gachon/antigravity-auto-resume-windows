@@ -282,6 +282,24 @@ pub(crate) fn open_growing(path: &Path) -> Result<File, Fault> {
     Ok(file)
 }
 
+/// Move `from` to `to` for one alone. Two renames by name can both succeed: each opens the file before either moves it, and
+/// the second moves it on from where the first put it. So the file is held first, in a way that lets nobody else in who
+/// would move or remove it.
+pub fn take(from: &Path, to: &Path) -> Result<(), Fault> {
+    let to = std::path::absolute(to)?;
+    Ok(win::rename_held(&hold(from)?, &to)?)
+}
+
+fn hold(path: &Path) -> io::Result<File> {
+    const DELETE: u32 = 0x0001_0000;
+    const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    OpenOptions::new()
+        .access_mode(DELETE)
+        .share_mode(SHARE_READ)
+        .custom_flags(OPEN_LINK_ITSELF | BACKUP_SEMANTICS)
+        .open(path)
+}
+
 /// Look again while something holds the file, for about a second.
 pub fn patiently<T>(
     sleep: impl Fn(Duration),
