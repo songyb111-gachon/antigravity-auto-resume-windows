@@ -33,6 +33,7 @@ pub struct Antigravity {
     pub(crate) program: Option<BoundFinder>,
     pub(crate) command_program: Option<PathBuf>,
     pub(crate) updated: Updated,
+    pub(crate) rows: bool,
     /// Where Antigravity keeps its data. None: where this account has it.
     home: Option<PathBuf>,
     isolated: bool,
@@ -70,6 +71,12 @@ impl Antigravity {
     /// A path for local display only. Shared settings cannot select this program.
     pub fn with_command_program(mut self, path: Option<PathBuf>) -> Self {
         self.command_program = path;
+        self
+    }
+
+    /// The compatibility view carries the rows of the window's card too.
+    pub fn with_rows(mut self) -> Self {
+        self.rows = true;
         self
     }
 

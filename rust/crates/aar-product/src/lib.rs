@@ -7,6 +7,7 @@ mod consent;
 pub use consent::DesktopBackend;
 #[cfg(test)]
 mod fixture;
+mod heartbeat;
 mod history;
 mod maker;
 mod parts;

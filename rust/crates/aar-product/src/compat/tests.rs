@@ -219,3 +219,23 @@ fn the_refresh_runs_the_installations_own_bootstrap() {
         assert_eq!(said(Some(&script)), wanted, "{line} {code}");
     }
 }
+
+#[test]
+fn only_the_window_is_given_rows() {
+    let scratch = setup("rows");
+    let desktop = running(&scratch.0);
+    let plain = desktop.view(scratch.0.to_str().unwrap(), &scratch.0, false);
+    let product = Antigravity::keeping_data_in(&scratch.0);
+    assert_eq!(product.carded(plain.clone(), &desktop, Some("en")), plain);
+    let label = |chosen| {
+        let window = Antigravity::keeping_data_in(&scratch.0).with_rows();
+        let card = window.carded(plain.clone(), &desktop, Some(chosen));
+        let Ok(Value::Array(rows)) = pyval::get(&card, "rows") else {
+            panic!("no rows")
+        };
+        assert_eq!(rows.len(), 9);
+        pyval::get(&rows[1], "value").unwrap().clone()
+    };
+    assert!(pyval::text(&label("en")).unwrap().contains("2.3.4"));
+    assert_ne!(label("en"), label("ko"));
+}

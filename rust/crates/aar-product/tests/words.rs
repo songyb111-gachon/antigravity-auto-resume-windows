@@ -4,11 +4,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Other words on purpose: the native app brings no Python, so it does not say that none is needed.
-/// And the shared engine fills in the quota program's word under a name of its own.
-const OTHER: [&str; 2] = ["check.desktop", "msg.not_installed_hint"];
+/// The shared engine fills in the quota program's word under a name of its own, and the shared window asks before a
+/// Rescan with `confirm.rescan`, where the published window used the desktop's own question (see SAME).
+const OTHER: [&str; 3] = ["check.desktop", "confirm.rescan", "msg.not_installed_hint"];
 
 /// Words the shared window asks for under its own names, and the published ones they say.
-const SAME: [(&str, &str); 6] = [
+const SAME: [(&str, &str); 8] = [
+    ("compat.title", "desktop.title"),
+    ("confirm.rescan", "desktop.rescan.confirm"),
     ("diag.plugin_copy.mismatch", "desktop.plugin.mismatch"),
     ("diag.plugin_copy.missing", "desktop.plugin.missing"),
     (

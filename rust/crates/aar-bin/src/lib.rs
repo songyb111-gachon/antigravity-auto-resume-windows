@@ -6,6 +6,8 @@ mod finder;
 mod mcp;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod window_tests;
 
 use aar_product::Antigravity;
 use car_bin::{
@@ -55,7 +57,7 @@ fn own_program(args: &[String]) -> bool {
 }
 
 pub fn parts() -> Arc<dyn AppParts> {
-    Arc::new(Antigravity::with_quota(finder::approved(None)))
+    Arc::new(Antigravity::with_quota(finder::approved(None)).with_rows())
 }
 
 // The core checks setup words before CLI words. In particular, setup's

@@ -52,7 +52,15 @@ fn main() -> std::io::Result<()> {
             bytes.extend(entry(24, 1, 0x30, xml.as_bytes()));
             bytes
         } else {
-            resource(&fields, title, &filename, false)
+            let mut bytes = resource(&fields, title, &filename, false);
+            // Setup uses the console manifest but also owns a window.
+            if stem == n.setup_stem {
+                icons(
+                    &mut bytes,
+                    include_bytes!("../../../assets/antigravity-auto-resume.ico"),
+                );
+            }
+            bytes
         };
         let path = out.join(format!("{stem}.res"));
         std::fs::write(&path, bytes)?;
