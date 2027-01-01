@@ -87,6 +87,14 @@ def setup_messages(body):
         exit 1
     }
 """ + generic)
+    # The optional Python belongs to the user's Advanced settings. Keep it
+    # for a return to Python, as build/install/install.ps1:2552 does.
+    text = setup_parts.between(text, "    # D8:", "    Set-DesktopShortcut", """    # Only leaving Advanced retires its chosen Python.
+    if ($editionChange -and $edition -eq 'standard' -and (Test-Path -LiteralPath $ChosenRuntimes)) {
+        $null = Remove-OwnedItem $ChosenRuntimes
+    }
+
+""")
     # A later watcher check can replace SetupLines. Keep only the flag.
     doctor = "    $null = Invoke-Setup @('doctor')"
     text = setup_parts.once(text, doctor, doctor + """
@@ -100,6 +108,80 @@ def setup_messages(body):
     return text.replace("\n", "\r\n").encode("utf-8")
 
 
+def updater(body):
+    """Apply the published plugin contract only to the release we can go back to."""
+    text = body.decode("utf8").replace("\r\n", "\n")
+    once = setup_parts.once
+    native = ", ".join("'payload/app/" + name + "'" for name in PROGRAMS)
+    anchor = "                  'Install.cmd')"
+    text = once(text, anchor, anchor + """
+    if ($Version -ceq '0.1.4') {
+        $native = @(""" + native + """)
+        $required = @($required | Where-Object { $native -cnotcontains $_ })
+        $required += 'payload/app/antigravity-plugin/mcp/run_mcp.py'
+    }""")
+    # The shared presence check alone accepts empty files. Match the published refusal.
+    at = "            if ($names -notcontains $entry) { throw ('The archive is missing ' + $entry + '.') }"
+    text = once(text, at, at + """
+            $file = $archive.GetEntry($entry)
+            if ($null -eq $file -or $file.Length -eq 0) { throw ('Missing or empty file: ' + $entry) }""")
+    # Only the same-edition return to the known Advanced reader. Keep the core's
+    # refusal for any other Advanced pick, including switches from Standard.
+    at = "    if (-not $kept -or $Edition -eq 'advanced') { return $null }"
+    text = once(text, at, """    if (-not $kept) { return $null }
+    if ($Edition -eq 'advanced' -and ($number -cne '0.1.4' -or $InstalledEdition -ne 'advanced' -or
+        (Get-SinceValue -Version $number -Table $AdvancedStateSince) -ne $AdvancedReadableFrom)) { return $null }""")
+    at = "    if ((Compare-ProductVersion $target $PickFloor) -lt 0 -or $targetEdition -ne 'standard') {"
+    text = once(text, at, r"""    if ((Compare-ProductVersion $target $PickFloor) -lt 0) { throw 'Unsupported version.' }
+    if ($targetEdition -eq 'advanced' -and $Pick -and $Force -and $target -ceq '0.1.4' -and
+        $installedEdition -eq 'advanced' -and -not $handover) {
+        $ledger = $installHome
+        foreach ($part in 'config','advanced','advanced.sqlite') {
+            $ledger = Join-Path $ledger $part
+            try { $item = Get-Item -LiteralPath $ledger -Force -ErrorAction Stop }
+            catch [System.Management.Automation.ItemNotFoundException] { break }
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                ($part -ne 'advanced.sqlite' -and -not $item.PSIsContainer) -or
+                ($part -eq 'advanced.sqlite' -and (Get-StateForm $ledger) -ne $AdvancedReadableFrom)) {
+                throw 'Cannot confirm the advanced state schema.'
+            }
+        }
+    } elseif ($targetEdition -ne 'standard') {""")
+    at = "    if ($NoStartup) { $arguments['SkipStartup'] = $true }"
+    return once(text, at, at + """
+    if ($Pick -and $Force -and $target -ceq '0.1.4') { $arguments['Force'] = $true }""").replace("\n", "\r\n").encode()
+
+
+def finish(tree, advanced=False):
+    """Complete the core's stage_product tree before writing either edition."""
+    hand = tree / "setup-handover.json"
+    marker = json.loads(hand.read_bytes())
+    app = tree / "payload/app"
+    for path in ("plugin/plugin.json", "antigravity-plugin/plugin.json"):
+        row = json.loads((app / path).read_bytes())
+        if row["version"] != marker["version"] or row["name"] != "antigravity-auto-resume":
+            raise ValueError("inconsistent plugin metadata")
+    record = json.loads((RUST.parent / "scripts/release.json").read_bytes())
+    file = app / "scripts/release.json"
+    generated = json.loads(file.read_bytes())
+    if any(record[key] != generated[key] for key in ("owner", "repo", "archive", "download")):
+        raise ValueError("unexpected release repository or archive")
+    generated["advanced"] = record["advanced"]
+    file.write_bytes((json.dumps(generated, indent=2) + "\n").encode())
+    bootstrap = app / "scripts/bootstrap.ps1"
+    bootstrap.write_bytes(updater(bootstrap.read_bytes()))
+    script = tree / "install/install.ps1"
+    script.write_bytes(setup_messages(script.read_bytes()))
+    if advanced:
+        package = app / "src/antigravity_auto_resume_advanced"
+        package.mkdir()
+        (package / "__init__.py").write_bytes(b"# Native Advanced edition marker.\r\n")
+        marker["edition"] = "advanced"
+        hand.write_bytes((json.dumps(marker, indent=2) + "\n").encode())
+    template = record["advanced"] if advanced else record
+    return template["archive"].replace("{version}", marker["version"])
+
+
 def stage(bins, output, advanced=False):
     output.mkdir()
     n = profile(bins, output / "profile", advanced)
@@ -108,6 +190,8 @@ def stage(bins, output, advanced=False):
         for name, data in entries:
             if name == "install/install.ps1":
                 data = setup_messages(data)
+            if name == "payload/app/scripts/bootstrap.ps1":
+                data = updater(data)
             path = output / "archive" / name
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as file:

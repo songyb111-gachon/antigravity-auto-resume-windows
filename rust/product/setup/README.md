@@ -26,13 +26,17 @@ Merge `NEW_DIR/archive` into the release tree once, rejecting duplicate
 paths. This supplies the plugin inputs, skills, installation scripts and
 bootstrap. The rest of the product comes from the main release builder.
 The two inert Python entries satisfy scripts/bootstrap.ps1:1942-1944.
-Neither is installed into the plugin folder. The Advanced package marker
-in app/src is the edition builder's responsibility.
+Neither is installed into the plugin folder. The complete archive step adds
+the Advanced package marker in app/src and sets the same edition in the handover.
 
 For a builder calling the core directly, `stage.profile(bins, work, advanced)`
 returns names pointing at a private copy of setup.json with its inputs.
-Use this map in the core's asset step and apply `setup_messages` once to its
-rendered installer if using that path instead of merging a second tree.
+Use its setup_part in the selected names for product_release.stage_product.
+Call `stage.finish(tree, advanced)` once on that whole tree, before writing
+the ZIP and its sidecar. It returns the edition's archive name. This path
+already includes the payload, adapter and scripts. Never merge an additional
+copy. The Advanced inputs must come from an Advanced build. A Standard
+setup executable refuses an Advanced handover (car-bin/src/lib.rs:287-292).
 The source profile cannot obtain Cargo outputs by itself. setup_parts.py:46-68
 requires every file beneath the profile directory. No core change is needed
 with staging. A direct build would need an optional mapping of validated
@@ -64,7 +68,8 @@ outside the application trees that migration moves.
 An identical publication retires the previous receipt. Removal also
 retires it. A receipt for a different store is set aside without opening
 its target. Setup waits up to five minutes for a plugin command. An
-interrupted publish keeps the same ID for undo.
+interrupted publish keeps the same ID for undo within that invocation.
+A new installer starts with a fresh ID.
 
 The adapter leaves Antigravity settings alone. Uninstall leaves foreign
 files and other installations' plugins in place. It removes this home's
@@ -89,9 +94,14 @@ data folders, leaves unknown ones and deletes only an empty home
 * The signed app check rejects ambiguous running copies and a data folder
   alone, both accepted in scripts/plugin_setup.py:722-747. Neither
   identifies one signed program.
-* setup_parts.py:200-214 filters out Advanced picks. The picker needs the
-  Advanced floor and reader checks before enabling them. The bootstrap's
-  installed repair (base/scripts/bootstrap.ps1:3369) needs to call the
+* The generated updater allows the same-edition Advanced return to 0.1.4
+  with explicit confirmation and a compatible ledger. Other Advanced picks
+  remain filtered by the shared setup policy. The return uses the published
+  Python launcher names and passes the confirmed pick's Force switch through.
+  Required files must be nonempty with exact casing so the name validated
+  is the one extracted. A same-edition upgrade keeps the optional Python
+  runtime for a return to the Advanced installer. The bootstrap's installed
+  repair (base/scripts/bootstrap.ps1:3369) needs to call the
   plugin transaction as well, as scripts/bootstrap.ps1:3051 did.
 * The adapter gives a close-and-retry message. The window still needs a
   holder-specific finish state and a repeatable Try again action for the
@@ -109,3 +119,19 @@ data folders, leaves unknown ones and deletes only an empty home
 With isolated test homes run `python -B product/setup/test_stage.py`.
 It parses the rendered script and runs only the extracted adapter hooks
 against a test executable. It never starts installation.
+
+## Published updater checks
+
+From rust with the build environment and scratch homes in place, run
+`python -B crates/aar-bin/tests/archive.py`. It passes both complete dry
+ZIPs through functions from the local v0.1.4 tag. Only the dry manifests
+simulate 0.1.5. The GUI headers have no code.
+
+Run `python -B crates/aar-bin/tests/upgrade.py standard` and repeat with
+`advanced`. Add `--cuts` for the partial copy and the compensated failure,
+or `--resume native` or `--resume legacy` for a restart after publication.
+The tests use the checkout's version for the plugin publisher, which checks
+its compiled templates byte for byte. The old runtime and launchers are
+inert. Only extracted file steps, test readers and plugin functions run.
+The tests pass command lines as data between the two ownership checks.
+They do not start either application or register anything with Windows.
