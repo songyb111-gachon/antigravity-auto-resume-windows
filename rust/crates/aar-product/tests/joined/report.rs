@@ -39,22 +39,9 @@ fn answers(root: &Path) -> Vec<Value> {
         .unwrap()
 }
 
-/// What the shared core says for every product. Asked for by itself in the last test.
-const FIXED: [&str; 3] = ["windows", "rule", "note"];
-
 #[test]
 fn the_own_report_is_the_published_one() {
-    compared("report", false);
-}
-
-#[test]
-#[ignore = "the shared core writes Codex's two sentences and no Windows version"]
-fn the_own_report_says_it_in_this_products_words() {
-    compared("report-words", true);
-}
-
-fn compared(name: &str, whole: bool) {
-    let scene = Scene::new(name);
+    let scene = Scene::new("report");
     for answer in answers(&scene.root) {
         let folder = pyval::text(field(&answer, "home")).unwrap();
         let home = scene.root.join(folder);
@@ -73,15 +60,7 @@ fn compared(name: &str, whole: bool) {
             assert_eq!(report.shift_remove("product_version"), Some("0.1.5".into()));
             assert!(report.shift_remove("recorded_at").is_some());
         }
-        let mut wanted = field(&answer, "report").clone().into_object().unwrap();
-        if !whole {
-            for name in FIXED {
-                assert_eq!(
-                    report.shift_remove(name).is_some(),
-                    wanted.shift_remove(name).is_some()
-                );
-            }
-        }
+        let wanted = field(&answer, "report").clone().into_object().unwrap();
         let at = format!("{folder} {view:?}");
         assert_eq!(report, wanted, "{at}");
         let worked = control.worked_here(view).to_value();

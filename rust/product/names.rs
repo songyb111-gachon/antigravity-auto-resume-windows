@@ -158,6 +158,13 @@ macro_rules! adapt {
             report_log_passes REPORT_LOG_PASSES = "VERIFIED CHECKED COMPATIBLE";
             report_log_covers REPORT_LOG_COVERS = "engine_present";
             report_source REPORT_SOURCE = "desktop_view";
+            report_rule REPORT_RULE = "a record counts for this version only when the product's compatibility log lines before and after it - or the Antigravity Desktop version installed now - name this version and no other";
+            report_note REPORT_NOTE = "Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation text, identifiers, paths or names. progress_items are null: the Dashboard does not read Antigravity's conversation files.";
+            report_windows REPORT_WINDOWS = "yes";
+            // The log's sentences that are ours: every one 0.1.4 words otherwise than the original.
+            log_words LOG_WORDS = "../../../../../product/log-words.json";
+            log_home LOG_HOME = "this Desktop home";
+            log_adapter LOG_ADAPTER = "initialising Antigravity adapter";
             // Our own marker in the conversation: the continuation was delivered, and no person took over.
             rescan_arrived RESCAN_ARRIVED = "marker_in_transcript";
             // The settings page: crates/aar-product/assets/panel/REGISTRATION.md.
