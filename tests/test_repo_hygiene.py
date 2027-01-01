@@ -29,9 +29,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Placeholders an example may use for a home directory.
+# Placeholders an example may use for a home directory; `RUNNER~1` is the account of GitHub's own Windows machines, which
+# the shared core's tests of short names spell out.
 PLACEHOLDER_HOME = re.compile(
-    r"(?:ExampleUser|someone|<user>|<name>|USERNAME|%USERPROFILE%|\$HOME|\$\{HOME\}|example)",
+    r"(?:ExampleUser|someone|<user>|<name>|USERNAME|%USERPROFILE%|\$HOME|\$\{HOME\}|example|RUNNER~1)",
     re.IGNORECASE)
 HOME_PATH = re.compile(r"(?:[A-Za-z]:[\\/])?Users[\\/]([^\\/\s\"'`,;:*?<>|)\]]+)")
 POSIX_HOME = re.compile(r"/home/([a-z0-9._-]+)/")
@@ -57,7 +58,24 @@ GUID_ALLOWLIST = {"gui/app.manifest",
                   "advanced/src/antigravity_auto_resume_advanced/measure.py",
                   # Windows' published power-setting GUIDs (the sleep subgroup and Allow wake timers), read by
                   # wake_for_reset, as measure.py's MWAKE probe reads them.
-                  "advanced/src/antigravity_auto_resume_advanced/win/waketimer.py"}
+                  "advanced/src/antigravity_auto_resume_advanced/win/waketimer.py",
+                  # The same manifest ids, Desktop folder id and notification class in the shared core's Rust files.
+                  "rust/base/scripts/build/smoke_archive.py",
+                  "rust/base/src/rust/crates/car-bin/app.manifest",
+                  "rust/base/src/rust/crates/car-bin/host.manifest",
+                  "rust/base/src/rust/crates/car-installer/setup.manifest",
+                  "rust/base/src/rust/crates/car-surface/src/notify.rs"}
+
+# An id whose two middle groups are bare zeros after the version and the variant is made up too: both are random in a real
+# one. The Rust part's tests, and the shared core's above all, spell theirs that way.
+BARE_MIDDLE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8]000-8000-[0-9a-f]{12}", re.IGNORECASE)
+# The few in yet another pattern, by value, so that the next one gets a look.
+MADE_UP_IDS = {"22345678-2234-4234-8234-223456789abc",
+               # The shared core's own tests (rust/base, an unchanged copy).
+               "0f1e2d3c-4b5a-4968-8776-655443322110", "5f0c3b1e-8a2d-4c6f-9e17-2b3a4c5d6e7f",
+               "123e4567-e89b-42d3-a456-426614174000", "123e4567-e89b-12d3-a456-426614174000",
+               # Worked out from a fixed name (uuid5), not from a conversation.
+               "f450058f-5e1f-50b6-9492-d50c1a06f1dc", "7af94e2b-4dd9-50f0-9c9a-8a48519bdef0"}
 
 # `.css` and `.js` since v0.6.10-alpha: the settings panel's stylesheet and script were
 # 2,173 lines inside `mcpui.py` and are files of their own now. They are still shipped code
@@ -65,12 +83,26 @@ GUID_ALLOWLIST = {"gui/app.manifest",
 # would quietly stop seeing them.
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".json", ".ps1", ".cmd", ".cs", ".css", ".js",
                  ".yml", ".yaml", ".toml", ".cfg", ".ini", ".manifest", ".gitattributes",
-                 ".gitignore"}
+                 ".gitignore", ".rs", ".tsv"}
 
 
 # Answers recorded from the Python program over cases a script makes up (rust/crates/*/golden/*.py). A step's id there is
-# worked out from a conversation's made-up id (uuid5), so it cannot look made up itself; the conversation's own ids do.
-RECORDED_ANSWERS = re.compile(r"rust/crates/[a-z-]+/tests/golden/[a-z0-9_]+\.json")
+# worked out from a conversation's made-up id (uuid5, its version digit says so), so it cannot look made up itself; the
+# conversation's own ids do, and a real conversation's id is never of version 5.
+RECORDED_ANSWERS = re.compile(r"rust/crates/(?:[a-z-]+/tests/golden/[a-z0-9_]+|aar-product/tests/facts)\.json")
+# What the rules of an id answer to random texts: every one comes out of the seeded generator beside it
+# (rust/crates/app-contract/golden/ids.py), and the shared core keeps a copy of the answers.
+RANDOM_IDS = {"rust/crates/app-contract/tests/golden/ids.json",
+              "rust/base/src/rust/crates/car-machine/tests/golden/app_ids.json"}
+
+
+def real_looking_ids(name, line):
+    """The ids of a line in the file `name` that nothing shows to be made up."""
+    if name in GUID_ALLOWLIST or name in RANDOM_IDS:
+        return []
+    return [value for value in UUID.findall(line)
+            if not (SYNTHETIC_UUID.match(value) or BARE_MIDDLE.fullmatch(value) or value.lower() in MADE_UP_IDS
+                    or value[14] == "5" and RECORDED_ANSWERS.fullmatch(name))]
 
 
 def tracked_text_files():
@@ -118,14 +150,23 @@ class RepositoryHygieneTests(unittest.TestCase):
     def test_every_uuid_is_obviously_synthetic(self):
         offenders = []
         for name, path in self.files:
-            if name in GUID_ALLOWLIST or RECORDED_ANSWERS.fullmatch(name):
-                continue
             for line_number, line in enumerate(self.read(path).splitlines(), 1):
-                for value in UUID.findall(line):
-                    if not SYNTHETIC_UUID.match(value):
-                        offenders.append("%s:%d has a UUID that is not a fixture pattern: %s"
-                                         % (name, line_number, value))
+                for value in real_looking_ids(name, line):
+                    offenders.append("%s:%d has a UUID that is not a fixture pattern: %s"
+                                     % (name, line_number, value))
         self.assertEqual(offenders, [], "\n".join(offenders))
+
+    def test_a_real_looking_id_is_still_seen_in_every_part(self):
+        # Written in pieces, so that this file stays clean itself.
+        version = {number: "7c1e90ab-3f52-" + number + "d08-9b6a-51e2f7c3d904" for number in "457"}
+        for name in ("src/antigravity_auto_resume/store.py", "rust/crates/aar-product/src/relay.rs", "rust/product/names.rs",
+                     "rust/base/src/rust/crates/car-engine/src/lib.rs"):
+            for value in version.values():
+                self.assertEqual(real_looking_ids(name, "id " + value), [value], name)
+        recorded = "rust/crates/app-antigravity/tests/golden/rescan.json"
+        self.assertEqual(real_looking_ids(recorded, version["5"]), [], "worked out from a made-up id")
+        for number in "47":
+            self.assertEqual(real_looking_ids(recorded, version[number]), [version[number]])
 
     def test_no_copied_runtime_state_is_tracked(self):
         listing = subprocess.run(["git", "-C", str(ROOT), "ls-files"],

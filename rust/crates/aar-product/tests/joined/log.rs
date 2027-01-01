@@ -10,7 +10,7 @@ use std::{os::windows::process::CommandExt, path::Path, process::Command};
 const ORACLE: &str = r#"
 import json
 from antigravity_auto_resume import logbook as L
-T = "0190c5a2-1f6b-7c3d-9e21-5b7a90c4d112"
+T = "0a1b2c3d-1f6b-4c3d-9e21-5b7a90c4d112"
 rows = [[t, c, r, d, L.render(t, c, r, d)] for c, r in [*L._MESSAGES, ("resumed", "odd_reason"), ("odd", None)]
         for t, d in ((T, "abcdef0123456789"), (None, 7)) if "detail_time" not in L._MESSAGES.get((c, r), "")]
 rows += [[T, None, r, k, L.skipped(T, T, r, k)] for r in [*L.SKIP_WORDS, None, "odd"] for k in (None, "originator x")]

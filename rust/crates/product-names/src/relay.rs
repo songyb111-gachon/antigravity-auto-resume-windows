@@ -242,9 +242,9 @@ relay_and_cli! {
     install_profile INSTALL_PROFILE = "%USERPROFILE%\\.antigravity-auto-resume";
     marker_regex MARKER_REGEX = "\\s*\\[antigravity-auto-resume:[0-9a-f]{16}\\]\\s*$";
     plugin_source PLUGIN_SOURCE = "@APP_SRC@";
-    plugin_home_token PLUGIN_HOME_TOKEN = "@PRODUCT_HOME@";
-    python_token PYTHON_TOKEN = "@PYTHONW@";
-    mcp_token MCP_TOKEN = "@RUN_MCP@";
+    plugin_home_word PLUGIN_HOME_WORD = "@PRODUCT_HOME@";
+    python_word PYTHON_WORD = "@PYTHONW@";
+    mcp_word MCP_WORD = "@RUN_MCP@";
     exe_python EXE_PYTHON = "python.exe";
     exe_pythonw EXE_PYTHONW = "pythonw.exe";
     hook_stop HOOK_STOP = "Stop";
@@ -258,8 +258,8 @@ relay_and_cli! {
     push_capability PUSH_CAPABILITY = "push_notices";
     push_ntfy_url PUSH_NTFY_URL = "ntfy_url";
     push_webhook_url PUSH_WEBHOOK_URL = "webhook_url";
-    push_webhook_token PUSH_WEBHOOK_TOKEN = "webhook_token";
-    push_telegram_token PUSH_TELEGRAM_TOKEN = "telegram_token";
+    push_webhook_bearer PUSH_WEBHOOK_BEARER = "webhook_token";
+    push_telegram_bot PUSH_TELEGRAM_BOT = "telegram_token";
     push_telegram_chat PUSH_TELEGRAM_CHAT = "telegram_chat";
     push_smtp PUSH_SMTP = "smtp";
     // target

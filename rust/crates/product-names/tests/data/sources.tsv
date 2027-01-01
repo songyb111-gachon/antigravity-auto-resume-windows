@@ -449,9 +449,9 @@ settings_edition_suffix	" edition)"	build/make_gui.ps1	-Description ('Antigravit
 install_profile	"%USERPROFILE%\\.antigravity-auto-resume"	build/make_screenshots.py	status["home"] = r"%USERPROFILE%\.antigravity-auto-resume"
 marker_regex	"\\s*\\[antigravity-auto-resume:[0-9a-f]{16}\\]\\s*$"	advanced/src/antigravity_auto_resume_advanced/codex/conversation.py	MARKER = re.compile(r"\s*\[antigravity-auto-resume:[0-9a-f]{16}\]\s*$")
 plugin_source	"@APP_SRC@"	src/antigravity_auto_resume/antigravity/relay.py	"@APP_SRC@": source, "@PRODUCT_HOME@": product}
-plugin_home_token	"@PRODUCT_HOME@"	antigravity-plugin/mcp_config.json	"cwd": "@PRODUCT_HOME@"
-python_token	"@PYTHONW@"	antigravity-plugin/mcp_config.json	"command": "@PYTHONW@",
-mcp_token	"@RUN_MCP@"	src/antigravity_auto_resume/antigravity/relay.py	words = {"@PYTHONW@": python, "@RUN_MCP@": plugin_home.resolve() / "mcp" / "run_mcp.py",
+plugin_home_word	"@PRODUCT_HOME@"	antigravity-plugin/mcp_config.json	"cwd": "@PRODUCT_HOME@"
+python_word	"@PYTHONW@"	antigravity-plugin/mcp_config.json	"command": "@PYTHONW@",
+mcp_word	"@RUN_MCP@"	src/antigravity_auto_resume/antigravity/relay.py	words = {"@PYTHONW@": python, "@RUN_MCP@": plugin_home.resolve() / "mcp" / "run_mcp.py",
 exe_python	"python.exe"	build/install/install.ps1	$exe = Join-Path $folder 'python.exe'
 exe_pythonw	"pythonw.exe"	src/antigravity_auto_resume/startup.py	BUNDLED_PYTHONW = ("runtime", "pythonw.exe")
 hook_stop	"Stop"	antigravity-plugin/hooks.json	"Stop": [
@@ -465,8 +465,8 @@ api_label	"token"	advanced/src/antigravity_auto_resume_advanced/control/remote.p
 push_capability	"push_notices"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	CAPABILITY = "push_notices"
 push_ntfy_url	"ntfy_url"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
 push_webhook_url	"webhook_url"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
-push_webhook_token	"webhook_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
-push_telegram_token	"telegram_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_webhook_bearer	"webhook_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
+push_telegram_bot	"telegram_token"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
 push_telegram_chat	"telegram_chat"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
 push_smtp	"smtp"	advanced/src/antigravity_auto_resume_advanced/courier/keep.py	SECRETS = ("ntfy_url", "webhook_url", "webhook_token", "telegram_token", "telegram_chat", CHAT_NAME, "smtp")
 credential_pattern	"TARGET_PREFIX + capability + \"/\" + name"	advanced/src/antigravity_auto_resume_advanced/credentials.py	return TARGET_PREFIX + capability + "/" + name

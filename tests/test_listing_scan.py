@@ -54,6 +54,13 @@ EXAMPLE_PARTS = {"docs", "doc", "skills", "skill", "prompts", "prompt", "instruc
                  "example", "samples", "sample", "guides", "guide", "tutorials", "tutorial", "rules", "tests", "test",
                  "__tests__", "fixtures", "fixture"}
 EXAMPLE_FILE = re.compile(r"(?:^test_|\.test\.[^.]+$|\.spec\.[^.]+$|_test\.[^.]+$)", re.I)
+# The shared core's names table (rust/base, an unchanged copy, and the table every product gives it) has a field for the name
+# of an environment variable that ends in TOKEN. The field's name is the core's, so the scanner's finding can only go when
+# the core calls it otherwise; the value is that name and nothing else may stand there.
+NAMES_TABLES = {"rust/product/names.rs", "rust/base/src/rust/crates/car-brand/src/codex.rs",
+                "rust/base/src/rust/crates/car-brand/tests/data/antigravity_names.rs",
+                "rust/base/src/rust/crates/car-brand/tests/data/example_names.rs"}
+VARIABLE_NAME = re.compile(r"(?:CODEX|ANTIGRAVITY|EXAMPLE)_AUTO_RESUME_SETUP_CLAIMED_TOKEN")
 BINARY = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".otf", ".zip", ".tar",
           ".gz", ".7z", ".rar", ".wasm", ".pyc", ".so", ".dylib"}
 
@@ -72,6 +79,14 @@ def placeholder(value: str) -> bool:
             or lowered.endswith(("-here", "_here", "example", "sample"))
             or lowered in {"redacted", "changeme", "set-at-runtime", "set_at_runtime"}
             or bool(re.search(r"(?:^|[-_])(x{4,}|\*{3,})(?:[-_]|$)", value, re.I)))
+
+
+def secrets(relative: Path, text: str) -> list:
+    """What the scanner's rules find in a file's text, less the placeholders it lets pass."""
+    hits = [match for pattern in NAMED for match in pattern.finditer(text)
+            if not (example_surface(relative) and placeholder(match.group(1)))
+            and not (relative.as_posix() in NAMES_TABLES and VARIABLE_NAME.fullmatch(match.group(1)))]
+    return hits + [*PROVIDERS.finditer(text), *AWS_SECRET.finditer(text), *PRIVATE_KEY.finditer(text)]
 
 
 class ListingScanTests(unittest.TestCase):
@@ -123,11 +138,18 @@ class ListingScanTests(unittest.TestCase):
             if relative.suffix.lower() in BINARY:
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
-            hits = [match for pattern in NAMED for match in pattern.finditer(text)
-                    if not (example_surface(relative) and placeholder(match.group(1)))]
-            hits += [*PROVIDERS.finditer(text), *AWS_SECRET.finditer(text), *PRIVATE_KEY.finditer(text)]
-            found += ["%s:%d" % (relative.as_posix(), text.count("\n", 0, hit.start()) + 1) for hit in hits]
+            found += ["%s:%d" % (relative.as_posix(), text.count("\n", 0, hit.start()) + 1)
+                      for hit in secrets(relative, text)]
         self.assertEqual(found, [], "name it otherwise (PRIVATE, ..._INK) or write the stand-in as <placeholder>")
+
+    def test_a_value_is_still_found_in_every_part(self):
+        # Written in pieces, so that this file stays clean itself.
+        value = 'claimed_to' + 'ken = "' + 'q8Zr51vT0mXe"'
+        name = 'claimed_to' + 'ken = "ANTIGRAVITY_AUTO_RESUME_SETUP_CLAIMED_TOKEN"'
+        for place in ("src/antigravity_auto_resume/store.py", "rust/crates/aar-product/src/relay.rs", *sorted(NAMES_TABLES)):
+            self.assertEqual(len(secrets(Path(place), value)), 1, place)
+        self.assertEqual(len(secrets(Path("rust/crates/aar-product/src/relay.rs"), name)), 1)
+        self.assertEqual(secrets(Path("rust/product/names.rs"), name), [])
 
 
 if __name__ == "__main__":
