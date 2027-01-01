@@ -3,6 +3,37 @@
 version = 4
 
 [[package]]
+name = "aar-bin"
+version = "0.0.0"
+dependencies = [
+ "aar-product",
+ "aar-setup",
+ "antigravity-cli",
+ "car-bin",
+ "car-config",
+ "car-control",
+ "car-legacy",
+ "car-machine",
+ "car-platform",
+ "car-tray",
+ "car-watcher",
+ "car-window",
+ "host-proc",
+ "product-names",
+ "serde_json",
+]
+
+[[package]]
+name = "aar-host"
+version = "0.0.0"
+dependencies = [
+ "aar-bin",
+ "car-host",
+ "car-watcher",
+ "serde_json",
+]
+
+[[package]]
 name = "aar-look"
 version = "0.0.0"
 
@@ -193,6 +224,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "car-host"
+version = "0.0.0"
+dependencies = [
+ "car-control",
+ "car-machine",
+ "car-policy",
+ "car-watcher",
+ "serde_json",
+]
+
+[[package]]
+name = "car-installer"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-machine",
+ "car-platform",
+ "car-ui",
+ "car-words",
+ "serde_json",
+]
+
+[[package]]
+name = "car-legacy"
+version = "0.0.0"
+dependencies = [
+ "car-platform",
+ "serde_json",
+]
+
+[[package]]
 name = "car-machine"
 version = "0.0.0"
 dependencies = [
@@ -209,6 +271,8 @@ dependencies = [
  "schannel",
  "serde_json",
  "windows",
+ "windows-core",
+ "windows-numerics",
 ]
 
 [[package]]
@@ -249,6 +313,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "car-tray"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-machine",
+ "car-platform",
+ "car-surface",
+ "car-ui",
+ "car-words",
+ "serde_json",
+]
+
+[[package]]
+name = "car-ui"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-platform",
+ "car-words",
+ "serde_json",
+]
+
+[[package]]
 name = "car-watcher"
 version = "0.0.0"
 dependencies = [
@@ -263,6 +350,20 @@ dependencies = [
  "car-store",
  "car-surface",
  "car-words",
+]
+
+[[package]]
+name = "car-window"
+version = "0.0.0"
+dependencies = [
+ "car-brand",
+ "car-installer",
+ "car-machine",
+ "car-platform",
+ "car-surface",
+ "car-ui",
+ "car-words",
+ "serde_json",
 ]
 
 [[package]]

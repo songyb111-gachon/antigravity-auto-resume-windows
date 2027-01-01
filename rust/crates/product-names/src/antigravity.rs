@@ -1,5 +1,5 @@
 // Published product names. See tests/data/sources.tsv for the defining expressions.
-product! {
+published! {
     @port 47625;
     // Published names and Windows registration
     name NAME = "Antigravity Auto Resume";

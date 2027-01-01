@@ -39,7 +39,7 @@ use car_appjoin::{App, AppSource, Join, NotJoined, Parts, Rules};
 use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
-pub use parts::Antigravity;
+pub use parts::{Antigravity, BoundFinder};
 pub use quota::Finder;
 pub use spec::SPEC;
 
@@ -109,6 +109,11 @@ struct Local {
 /// When each process of the app began, in Windows' own count; `None` where that cannot be read.
 type Starts = fn() -> Option<Vec<Option<u64>>>;
 fn starts() -> Option<Vec<Option<u64>>> {
+    if cfg!(debug_assertions)
+        && let Some(rows) = car_platform::realworld::stand_in_processes()
+    {
+        return rows.is_empty().then(Vec::new);
+    }
     Snapshot::take().as_ref().map(desktop_starts)
 }
 

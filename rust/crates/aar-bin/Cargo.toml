@@ -1,0 +1,68 @@
+[package]
+name = "aar-bin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(car_product_file)'] }
+
+[dependencies]
+aar-product = { path = "../aar-product" }
+aar-setup = { path = "../aar-setup" }
+antigravity-cli = { path = "../antigravity-cli" }
+host-proc = { path = "../host-proc" }
+product-names.workspace = true
+car-machine.workspace = true
+car-bin = { path = "../../base/src/rust/crates/car-bin" }
+car-config = { path = "../../base/src/rust/crates/car-config" }
+car-control = { path = "../../base/src/rust/crates/car-control" }
+car-legacy = { path = "../../base/src/rust/crates/car-legacy" }
+car-platform = { path = "../../base/src/rust/crates/car-platform" }
+car-tray = { path = "../../base/src/rust/crates/car-tray" }
+car-watcher = { path = "../../base/src/rust/crates/car-watcher" }
+car-window = { path = "../../base/src/rust/crates/car-window" }
+
+[build-dependencies]
+serde_json.workspace = true
+
+[[bin]]
+name = "antigravity-auto-resume"
+path = "src/main.rs"
+test = false
+
+[[bin]]
+name = "antigravity-auto-resume-setup"
+path = "../../base/src/rust/crates/car-bin/src/bin/setup.rs"
+test = false
+
+[[bin]]
+name = "antigravity-auto-resume-mcp"
+path = "../../base/src/rust/crates/car-bin/src/bin/mcp.rs"
+test = false
+
+[[bin]]
+name = "antigravity-auto-resume-link"
+path = "../../base/src/rust/crates/car-bin/src/bin/link.rs"
+test = false
+
+[[bin]]
+name = "AntigravityAutoResume"
+path = "../../base/src/rust/crates/car-tray/src/main.rs"
+test = false
+
+[[bin]]
+name = "AntigravityAutoResumeSettings"
+path = "../../base/src/rust/crates/car-window/src/main.rs"
+test = false
+
+[[bin]]
+name = "python"
+path = "../../base/src/rust/crates/car-legacy/src/bin/python.rs"
+test = false
+
+[[bin]]
+name = "pythonw"
+path = "../../base/src/rust/crates/car-legacy/src/bin/pythonw.rs"
+test = false

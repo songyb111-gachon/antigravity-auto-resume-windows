@@ -29,10 +29,12 @@ use std::{
 
 #[derive(Default)]
 pub struct Antigravity {
-    pub(crate) program: Option<crate::Finder>,
+    pub(crate) program: Option<BoundFinder>,
+    pub(crate) command_program: Option<PathBuf>,
     pub(crate) updated: Updated,
     /// Where Antigravity keeps its data. None: where this account has it.
     home: Option<PathBuf>,
+    isolated: bool,
 }
 
 /// The version this product was updated from while Antigravity still runs its old relay. The watcher's look sets it and
@@ -52,25 +54,40 @@ impl Updated {
     }
 }
 
+// The DLL receives its product folder in the start request, after the parts are made.
+pub type BoundFinder = Arc<dyn Fn(&Path) -> Option<Arc<antigravity_cli::Program>> + Send + Sync>;
+
 impl Antigravity {
     /// The caller supplies the approved quota program, and is asked again while there is none. Finding a file for display
     /// alone never authorizes running it.
-    pub fn with_quota(find: crate::Finder) -> Self {
+    pub fn with_quota(find: BoundFinder) -> Self {
         Self {
             program: Some(find),
             ..Self::default()
         }
+    }
+    /// A path for local display only. Shared settings cannot select this program.
+    pub fn with_command_program(mut self, path: Option<PathBuf>) -> Self {
+        self.command_program = path;
+        self
+    }
+
+    /// A command can select another store while still asking about the installed app.
+    pub fn with_desktop(mut self, home: PathBuf) -> Self {
+        self.home = Some(home);
+        self
     }
     /// The same product over another folder than this account's. It takes no look at the Antigravity on this PC, whose
     /// folder that is not.
     pub fn keeping_data_in(home: &Path) -> Self {
         Self {
             home: Some(home.to_owned()),
+            isolated: true,
             ..Self::default()
         }
     }
     pub(crate) fn app_here(&self) -> Option<Choice> {
-        self.home.is_none().then(compat::discover).flatten()
+        (!self.isolated).then(compat::discover).flatten()
     }
 }
 

@@ -161,7 +161,8 @@ impl Gate {
 pub(crate) struct Maker {
     bound: Option<Bound>,
     gate: Option<Rc<Gate>>,
-    quota: Option<Rc<Standard>>,
+    find: Option<crate::parts::BoundFinder>,
+    quota: Option<Standard>,
     updated: Updated,
     dispatch: Arc<Mutex<()>>,
     last: Last,
@@ -169,15 +170,24 @@ pub(crate) struct Maker {
 
 impl Maker {
     pub fn new(product: &Antigravity) -> Self {
-        let quota = product.program.clone().map(Standard::new).map(Rc::new);
         Self {
             bound: None,
             gate: None,
-            quota,
+            find: product.program.clone(),
+            quota: None,
             updated: product.updated.clone(),
             dispatch: Arc::default(),
             last: Last::default(),
         }
+    }
+
+    // Start a fresh reader for every binding. A cached reading from a previous
+    // product folder must never follow the maker to a different one.
+    fn bind_quota(&mut self, paths: &car_config::Paths) {
+        self.quota = self.find.clone().map(|find| {
+            let state = PathBuf::from(&paths.state_dir);
+            Standard::new(Arc::new(move || find(&state)))
+        });
     }
 
     fn build(
@@ -302,8 +312,10 @@ impl EngineMaker for Maker {
     fn bind(&mut self, bound: Bound) {
         self.bound = None;
         self.gate = None;
+        self.quota = None;
         if bound.host.parts().app() == car_brand::names::THIS.id {
             let state = PathBuf::from(&bound.paths.state_dir);
+            self.bind_quota(&bound.paths);
             let bundled = compat::data(&bound.project_root).join(product_names::COMPAT_DATA);
             let version = car_config::codex::version(&bound.project_root, &mut |line| {
                 bound.log.info(line);
@@ -374,224 +386,4 @@ impl EngineMaker for Maker {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::fixture::Scratch;
-    use app_antigravity::relay::{
-        document::{Beat, Identity},
-        name::HomeKind,
-    };
-    use car_control::{host::SystemHost, parts::Parts};
-    use car_watcher::{clock::LogClock, parts::AppParts};
-
-    #[test]
-    fn requires_a_relay_and_credit_safety() {
-        let on = || {
-            Some(RelayStatus::On(Beat {
-                identity: Identity {
-                    pid: 42,
-                    started_at: 1760000000.0,
-                },
-                version: None,
-                takes_model: false,
-                takes_records: false,
-                drop_folder: "requests",
-            }))
-        };
-        let safe = CreditGuard::AfterResetOnly;
-        assert_eq!(
-            app_antigravity::readiness::desktop_verdict(false, &on().unwrap(), safe, || panic!()),
-            Verdict::Unknown
-        );
-        for missing in [None, Some(RelayStatus::Stale), Some(RelayStatus::Off)] {
-            assert_eq!(state(missing, safe, || Verdict::Verified), "unknown");
-        }
-        assert_eq!(
-            state(on(), CreditGuard::RunSetting { works: false }, || {
-                Verdict::Checked
-            }),
-            "unknown"
-        );
-        assert_eq!(state(on(), safe, || Verdict::Incompatible), "incompatible");
-        assert_eq!(
-            state(on(), safe, || Verdict::Compatible),
-            "structurally_compatible"
-        );
-    }
-
-    #[test]
-    fn only_the_running_relay_is_held_to_what_it_answered() {
-        use app_antigravity::relay::Refusal::{Consent, Format};
-        let relay = |pid| Identity {
-            pid,
-            started_at: 1760000000.0,
-        };
-        let ask = |reason: &str, on: Option<u64>, last: Option<(Outcome, u64)>| {
-            let last = last.map(|(end, pid)| (end, relay(pid)));
-            facts(&BTreeSet::from([reason.to_owned()]), || on.map(relay), last)
-        };
-        let waits = "queue_process_not_started";
-        let broken = Some((Outcome::Refused(Format), 7));
-        for (on, last, refuses) in [
-            (Some(7), broken, Some(true)),
-            (Some(8), broken, Some(false)),
-            (None, broken, Some(false)),
-            (Some(7), None, Some(false)),
-            (Some(7), Some((Outcome::Refused(Consent), 7)), Some(false)),
-            (Some(7), Some((Outcome::Unanswered, 7)), Some(false)),
-        ] {
-            let (runs, found) = ask(waits, on, last);
-            assert_eq!(runs, Some(on.is_some()));
-            assert_eq!(found["relay_refuses"], refuses, "{on:?} {last:?}");
-            assert_eq!(found["usage_protocol"], Some(false));
-        }
-        let (runs, found) = ask("usage_probe_broken_answer", Some(7), broken);
-        assert_eq!((runs, found["usage_protocol"]), (Some(true), Some(true)));
-        assert_eq!(found["relay_refuses"], Some(false));
-        let nothing = facts(
-            &BTreeSet::from(["usage_exhausted".into()]),
-            || panic!("asked for nothing"),
-            None,
-        );
-        assert_eq!(nothing, (None, BTreeMap::new()));
-    }
-
-    struct NoLinks;
-    impl car_store::session::Links for NoLinks {
-        fn is_symlink(&self, _: &Path) -> bool {
-            false
-        }
-    }
-
-    #[test]
-    fn desktop_engine() {
-        let scratch = Scratch::new("bound");
-        let root = scratch.0.to_str().unwrap();
-        let paths = car_config::Paths::new(
-            Some(root),
-            root,
-            &|_| None,
-            car_config::Os::here(false, Arc::new(car_watcher::app::Probe)),
-        )
-        .unwrap();
-        let folder = scratch.0.join("desktop");
-        std::fs::create_dir(&folder).unwrap();
-        std::fs::create_dir_all(&paths.state_dir).unwrap();
-        let store = Rc::new(
-            Store::open(Path::new(&paths.state_dir), Arc::new(NoLinks))
-                .ok()
-                .unwrap(),
-        );
-        let log = car_config::logbook::Logbook::open(&paths.log_file, "", &[]);
-        let product = Arc::new(Antigravity::default());
-        let host = Arc::new(SystemHost::for_app(root, product.clone()));
-        let plug = Arc::new(Guarded::null());
-        let bound = Bound {
-            paths,
-            project_root: root.into(),
-            codex_home: folder.to_str().unwrap().into(),
-            codex_exe: None,
-            host,
-            log: SharedLog::new(log, LogClock::here()),
-            home_lock: Rc::new(|| false),
-            pending: Default::default(),
-            announce: Arc::new(|_, _, _| Ok(false)),
-            plug: plug.clone(),
-        };
-        let mut maker = Maker::new(&product);
-        let settings = Map::new();
-        let held = car_policy::settings::managed::parse(&Value::Null);
-        assert!(
-            product
-                .maker()
-                .engine(&store, &settings, &held, plug.clone())
-                .is_err()
-        );
-        let manifest = scratch.0.join(product_names::MANIFEST_PATH);
-        std::fs::create_dir_all(manifest.parent().unwrap()).unwrap();
-        std::fs::write(manifest, r#"{"name":"example","version":"0.1.5"}"#).unwrap();
-        let kept = Path::new(&bound.paths.state_dir).join(product_names::RELAY_SEEN);
-        std::fs::write(
-            &kept,
-            format!(
-                r#"{{"format":"{}","code_version":"0.1.4","last_seen_version":"0.1.4","updated_from":null,"unseen_after_update":false}}"#,
-                product_names::RELAY_SEEN_FORMAT
-            ),
-        )
-        .unwrap();
-        maker.bind(bound);
-        maker.compatibility_tick();
-        let engine = maker
-            .build(&store, &settings, &held, plug.clone())
-            .ok()
-            .unwrap();
-        assert_eq!(
-            engine.home_key,
-            antigravity_io::home::key(HomeKind::Record, &folder).unwrap()
-        );
-        // Only the main folder's engine clears the file of one-time messages.
-        assert_eq!(engine.default_home_key, engine.home_key);
-        // Rescan looks for the records of a folder by the key this engine writes into them.
-        assert_eq!(
-            product.primary_record_keys(folder.to_str().unwrap()),
-            std::slice::from_ref(&engine.home_key)
-        );
-        assert!(!(engine.home_lock)().unwrap());
-        assert_eq!((engine.engine_state)().unwrap(), Value::from("unknown"));
-        assert_eq!(maker.unmatched(), None);
-        assert_eq!(maker.app_identity().ok(), Some(Value::Null));
-        let now = wall().floor();
-        // Updated under a running Antigravity: said once it has stayed open for a minute, and not while it is closed or
-        // while nobody can tell.
-        let gate = maker.gate.clone().unwrap();
-        // The tick above looked at this PC, where the real app may run.
-        gate.seen.borrow_mut().asked = None;
-        gate.seen.borrow_mut().open = false;
-        let later = |minutes: f64| now + minutes * LOOK_EVERY_SECONDS;
-        assert_eq!(gate.unseen(later(1.0), || Some(true)), None);
-        assert_eq!(
-            gate.unseen(later(1.5), || panic!("asked twice in a minute")),
-            None
-        );
-        let said = gate.unseen(later(2.0), || Some(true));
-        assert_eq!(said.as_deref(), Some("0.1.4"));
-        maker.updated.set(said);
-        assert_eq!(
-            product.layout("unused"),
-            Value::Object(Map::from_iter([
-                ("unpaired_after_update".into(), true.into()),
-                ("updated_from".into(), "0.1.4".into()),
-            ]))
-        );
-        assert_eq!(gate.unseen(later(3.0), || Some(false)), None);
-        assert_eq!(gate.unseen(later(4.0), || Some(true)), None);
-        assert_eq!(gate.unseen(later(5.0), || None), None);
-        let beat = app_antigravity::relay::document::beat_document(
-            Identity {
-                pid: 42,
-                started_at: now,
-            },
-            now,
-            "1",
-        )
-        .unwrap();
-        std::fs::write(
-            scratch
-                .0
-                .join(product_names::RELAY_DIR)
-                .join("heartbeat.json"),
-            beat.to_string(),
-        )
-        .unwrap();
-        maker.compatibility_tick();
-        assert_eq!(product.layout("unused"), Value::Null);
-        assert!(gate.seen.borrow().memory.seen_current());
-        let kept = antigravity_io::relay::seen::read_relay_seen(&kept).unwrap();
-        assert_eq!(kept.last_seen_version.as_deref(), Some("0.1.5"));
-        assert_eq!(
-            maker.app_identity().ok(),
-            Some(Value::Array(vec![42.into(), now.into()]))
-        );
-        assert!(maker.engine(&store, &settings, &held, plug).is_ok());
-    }
-}
+mod tests;

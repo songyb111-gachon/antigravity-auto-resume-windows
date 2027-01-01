@@ -1,0 +1,9 @@
+{
+    // Cargo puts its own folder first on PATH, and our `python.exe` for old command lines is built there.
+    let ours = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap();
+    std::env::split_paths(&std::env::var_os("PATH").unwrap())
+        .filter(|dir| !dir.starts_with(ours))
+        .map(|dir| dir.join("python.exe"))
+        .find(|path| path.is_file())
+        .expect("these tests ask the published Python product and need a Python")
+}

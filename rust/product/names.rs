@@ -1,8 +1,7 @@
 // Read the published literals directly. The core also uses these as format strings
 // and in macros, so fields must still be literals when its product! expands.
-use product as core_table;
-
-macro_rules! product {
+// A separate input macro keeps the exported literal macro visible inside functions.
+macro_rules! published {
     (@port $port:literal; $($field:ident $constant:ident = $value:literal;)*) => {
         adapt! { (@port $port;) $(($field $constant = $value;))* }
     };
@@ -10,7 +9,7 @@ macro_rules! product {
 
 macro_rules! adapt {
     (($($rows:tt)*)) => {
-        core_table! {
+        product! {
             $($rows)*
             id ID = "antigravity";
             chat_prefix CHAT_PREFIX = "about:invalid#";

@@ -1,0 +1,4903 @@
+{
+  "meta": {
+    "now": 1767000400.0,
+    "version": "0.1.4",
+    "unknown_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ids": {
+      "waiting": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+      "waiting_thread": "11111111-1111-4111-8111-000000000001",
+      "held": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+      "held_thread": "11111111-1111-4111-8111-000000000002",
+      "exhausted": "0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe",
+      "exhausted_thread": "11111111-1111-4111-8111-000000000003",
+      "recovered": "35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7",
+      "recovered_thread": "11111111-1111-4111-8111-000000000004",
+      "reset_limit": "5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84",
+      "reset_limit_thread": "11111111-1111-4111-8111-000000000005",
+      "observing": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+      "observing_thread": "11111111-1111-4111-8111-000000000006"
+    }
+  },
+  "seed_sql": [
+    "PRAGMA application_id = 1128334853;",
+    "PRAGMA user_version = 6;",
+    "BEGIN TRANSACTION;",
+    "CREATE TABLE events (\n            event_id INTEGER PRIMARY KEY AUTOINCREMENT,\n            at REAL NOT NULL,\n            interruption_id TEXT,\n            chain_origin_id TEXT,\n            code TEXT NOT NULL,\n            from_state TEXT,\n            to_state TEXT,\n            reason TEXT,\n            actor TEXT,\n            turn_ref TEXT,\n            flags INTEGER NOT NULL DEFAULT 0,\n            value REAL\n        );",
+    "INSERT INTO \"events\" VALUES(1,1766999820.0,'9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796','9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(2,1766999820.0,'c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2','c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(3,1766999820.0,'0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe','0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(4,1766999820.0,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(5,1766999900.0,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','claim','waiting_reset','submitting',NULL,'engine',NULL,0,NULL);",
+    "INSERT INTO \"events\" VALUES(6,1766999910.0,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','correlated','submitting','turn_started',NULL,'engine','recovery',0,NULL);",
+    "INSERT INTO \"events\" VALUES(7,1766999950.0,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','state','turn_started','turn_completed',NULL,'engine',NULL,0,NULL);",
+    "INSERT INTO \"events\" VALUES(8,1767000000.0,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','state','turn_completed','recovered',NULL,'engine',NULL,0,NULL);",
+    "INSERT INTO \"events\" VALUES(9,1766999820.0,'5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84','5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(10,1766999820.0,'37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','detected',NULL,'waiting_reset',NULL,'engine','failed',0,NULL);",
+    "INSERT INTO \"events\" VALUES(11,1767000300.0,'37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','claim','waiting_reset','submitting',NULL,'engine',NULL,0,NULL);",
+    "INSERT INTO \"events\" VALUES(12,1767000310.0,'37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','correlated','submitting','turn_started',NULL,'engine','recovery',0,NULL);",
+    "CREATE TABLE interruptions (\n            interruption_id TEXT PRIMARY KEY,\n            thread_id TEXT NOT NULL,\n            turn_id TEXT NOT NULL,\n            completed_at REAL NOT NULL,\n            started_at REAL,\n            ordinal INTEGER NOT NULL,\n            detected_at REAL NOT NULL,\n            reset_at REAL,\n            limit_type TEXT,\n            uncertain INTEGER NOT NULL CHECK (uncertain IN (0, 1)),\n            state TEXT NOT NULL,\n            retry_count INTEGER NOT NULL,\n            next_retry_at REAL NOT NULL,\n            resumed_at REAL,\n            last_error TEXT,\n            marker TEXT NOT NULL,\n            queue_id TEXT,\n            submitted_at REAL,\n            attempt_count INTEGER NOT NULL,\n            cancel_requested INTEGER NOT NULL CHECK (cancel_requested IN (0, 1)),\n            category TEXT NOT NULL DEFAULT 'usage_limit',\n            recovery_attempts INTEGER NOT NULL DEFAULT 0,\n            no_progress_count INTEGER NOT NULL DEFAULT 0\n        , recovery_turn_id TEXT, recovery_client_id TEXT, recovery_turn_status TEXT, user_joined INTEGER NOT NULL DEFAULT 0, after_user_work INTEGER NOT NULL DEFAULT 0, legacy INTEGER NOT NULL DEFAULT 0, withdraw_reason TEXT, withdrawn_at REAL, withdraw_deleted INTEGER NOT NULL DEFAULT 0, withdraw_failures INTEGER NOT NULL DEFAULT 0, turn_started_at REAL, outcome_at REAL, first_queued_at REAL, last_claim_at REAL, parent_interruption_id TEXT, chain_origin_id TEXT NOT NULL DEFAULT '', chain_first_detected_at REAL NOT NULL DEFAULT 0, chain_continuations INTEGER NOT NULL DEFAULT 0, budget_resets INTEGER NOT NULL DEFAULT 0, retry_now_count INTEGER NOT NULL DEFAULT 0, usage_unavailable_seconds REAL NOT NULL DEFAULT 0, usage_probe_at REAL, gate_eval TEXT, gate_eval_at REAL, history_hidden_at REAL, not_before REAL, hold TEXT, task_print TEXT, context_tokens INTEGER, objection_at REAL, objection_until REAL, home_key TEXT NOT NULL DEFAULT '' CHECK (home_key = '' OR (length(home_key) = 64 AND home_key NOT GLOB '*[^0-9a-f]*')), conversation_pool TEXT NOT NULL DEFAULT '' CHECK (conversation_pool IN ('', 'gemini', 'claude_gpt', 'unknown')), blocked_pool TEXT NOT NULL DEFAULT '' CHECK (blocked_pool IN ('', 'gemini', 'claude_gpt', 'unknown')));",
+    "INSERT INTO \"interruptions\" VALUES('9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796','11111111-1111-4111-8111-000000000001','22222222-2222-4222-8222-000000000001',1766999810.0,1766999800.0,2,1766999820.0,1767004000.0,'five_hour',0,'waiting_reset',0,1766999820.0,NULL,NULL,'[antigravity-auto-resume:9cff7b95995f307b]',NULL,NULL,0,0,'usage_limit',0,0,NULL,NULL,NULL,0,0,0,NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL,'9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796',1766999820.0,0,0,0,0.0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "INSERT INTO \"interruptions\" VALUES('c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2','11111111-1111-4111-8111-000000000002','22222222-2222-4222-8222-000000000002',1766999810.0,1766999800.0,2,1766999820.0,1767007600.0,'five_hour',0,'waiting_reset',0,1766999820.0,NULL,NULL,'[antigravity-auto-resume:c297c3dfdb3087ba]',NULL,NULL,0,0,'usage_limit',0,0,NULL,NULL,NULL,0,0,0,NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL,'c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2',1766999820.0,0,0,0,0.0,NULL,NULL,NULL,NULL,NULL,'ask',NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "INSERT INTO \"interruptions\" VALUES('0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe','11111111-1111-4111-8111-000000000003','22222222-2222-4222-8222-000000000003',1766999810.0,1766999800.0,2,1766999820.0,1767000340.0,'five_hour',0,'retry_budget_exhausted',0,1766999820.0,NULL,NULL,'[antigravity-auto-resume:0380900ac3810a10]',NULL,NULL,0,0,'usage_limit',3,0,NULL,NULL,NULL,0,0,0,NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL,'0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe',1766999820.0,0,0,0,0.0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "INSERT INTO \"interruptions\" VALUES('35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7','11111111-1111-4111-8111-000000000004','22222222-2222-4222-8222-000000000004',1766999810.0,1766999800.0,2,1766999820.0,1766996800.0,'five_hour',0,'recovered',0,1766999820.0,1766999910.0,NULL,'[antigravity-auto-resume:35e9fa11e5b4cf49]',NULL,1766999900.0,1,0,'usage_limit',0,0,'33333333-3333-4333-8333-000000000004',NULL,'completed',0,0,0,NULL,NULL,0,0,1766999910.0,1767000000.0,1766999900.0,1766999900.0,NULL,'35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7',1766999820.0,1,0,0,0.0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "INSERT INTO \"interruptions\" VALUES('5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84','11111111-1111-4111-8111-000000000005','22222222-2222-4222-8222-000000000005',1766999810.0,1766999800.0,2,1766999820.0,1767000340.0,'five_hour',0,'retry_budget_exhausted',0,1766999820.0,NULL,NULL,'[antigravity-auto-resume:5ca086fec8a6d510]',NULL,NULL,0,0,'usage_limit',3,0,NULL,NULL,NULL,0,0,0,NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL,'5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84',1766999820.0,0,3,0,0.0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "INSERT INTO \"interruptions\" VALUES('37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa','11111111-1111-4111-8111-000000000006','22222222-2222-4222-8222-000000000006',1766999810.0,1766999800.0,2,1766999820.0,1767000280.0,'five_hour',0,'turn_started',0,1766999820.0,1767000310.0,NULL,'[antigravity-auto-resume:37f3a37d322a1f85]',NULL,1767000300.0,1,0,'usage_limit',0,0,'33333333-3333-4333-8333-000000000006',NULL,'inProgress',0,0,0,NULL,NULL,0,0,1767000310.0,NULL,1767000300.0,1767000300.0,NULL,'37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa',1766999820.0,1,0,0,0.0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'','gemini','gemini');",
+    "CREATE TABLE notices (\n            interruption_id TEXT PRIMARY KEY,\n            thread_id TEXT NOT NULL,\n            category TEXT NOT NULL,\n            raised_at REAL NOT NULL,\n            seen_at REAL\n        );",
+    "CREATE TABLE settings (\n            singleton INTEGER PRIMARY KEY CHECK (singleton = 1),\n            enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),\n            armed_at REAL NOT NULL,\n            poll_seconds INTEGER NOT NULL\n        , observe_only INTEGER NOT NULL DEFAULT 0 CHECK (observe_only IN (0, 1)));",
+    "INSERT INTO \"settings\" VALUES(1,1,1766999400.0,30,0);",
+    "CREATE TABLE threads (\n            thread_id TEXT PRIMARY KEY,\n            enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))\n        , tier TEXT);",
+    "CREATE TABLE watcher_status (\n            singleton INTEGER PRIMARY KEY CHECK (singleton = 1),\n            pid INTEGER,\n            session_id TEXT,\n            started_at REAL,\n            last_tick_at REAL,\n            last_tick_ok INTEGER,\n            engine_state TEXT,\n            code_version TEXT\n        , usage_at REAL, usage TEXT, awake_since REAL, memory_peak INTEGER, end_mark TEXT, ended_at REAL, sign_in TEXT, booted_at REAL, homes TEXT);",
+    "CREATE INDEX interruptions_thread ON interruptions(thread_id);",
+    "CREATE INDEX events_record ON events(interruption_id, at);",
+    "CREATE INDEX interruptions_thread_turn ON interruptions(thread_id, turn_id);",
+    "CREATE UNIQUE INDEX interruptions_recovery_turn ON interruptions(recovery_turn_id) WHERE recovery_turn_id IS NOT NULL;",
+    "CREATE INDEX interruptions_claims ON interruptions(thread_id, last_claim_at);",
+    "CREATE INDEX interruptions_chain ON interruptions(chain_origin_id);",
+    "DELETE FROM \"sqlite_sequence\";",
+    "INSERT INTO \"sqlite_sequence\" VALUES('events',12);",
+    "COMMIT;"
+  ],
+  "calls": [
+    {
+      "case": "initialize",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-06-18"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            },
+            "resources": {
+              "subscribe": false,
+              "listChanged": false
+            }
+          },
+          "serverInfo": {
+            "name": "antigravity-auto-resume",
+            "version": "0.1.4"
+          },
+          "instructions": "Manage Antigravity Auto Resume, which recovers the exact Antigravity conversation an interruption stopped. Use open_settings when the user wants to see or change how it behaves. Identify a pending recovery only by the exact interruption id from list_pending; never by title, project or recency. There is no way to retry an unclassified failure or to force a send, and asking for one is not an oversight to work around."
+        }
+      }
+    },
+    {
+      "case": "tools_list",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "open_settings",
+              "title": "Open Auto Resume settings",
+              "description": "Show the Antigravity Auto Resume settings panel, with the current status and every option. Read-only: opening it changes nothing.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "title": "Open Auto Resume settings",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              },
+              "_meta": {
+                "ui": {
+                  "resourceUri": "ui://antigravity-auto-resume/settings"
+                },
+                "com.google.antigravity/ui": {
+                  "entrypoints": [
+                    {
+                      "type": "aux_pane",
+                      "title": "Auto Resume"
+                    },
+                    {
+                      "type": "global",
+                      "title": "Auto Resume"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "get_status",
+              "title": "Auto Resume status",
+              "description": "Whether automatic recovery is on, whether the watcher is running, how many recoveries are pending, and the current settings. Works with the watcher stopped.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "list_pending",
+              "title": "List pending recoveries",
+              "description": "Interruptions waiting to be recovered, with their exact interruption ids, states and attempt counts.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "include_finished": {
+                    "type": "boolean",
+                    "description": "Also list recoveries that have already finished."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "update_settings",
+              "title": "Change Auto Resume settings",
+              "description": "Change one or more settings. Only the named settings change. A value outside the allowed range is refused rather than silently adjusted. There is no setting that retries an unclassified failure; do not look for one.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "max_recovery_attempts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "See the settings documentation."
+                  },
+                  "max_no_progress": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "See the settings documentation."
+                  },
+                  "max_chain_continuations": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "See the settings documentation."
+                  },
+                  "retry_timing": {
+                    "type": "string",
+                    "enum": [
+                      "conservative",
+                      "normal",
+                      "aggressive",
+                      "custom"
+                    ],
+                    "description": "See the settings documentation."
+                  },
+                  "notifications": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "system",
+                      "light",
+                      "dark"
+                    ],
+                    "description": "Light or dark for the settings window, the popup, the notification card and, while panel_theme is same, the panel. system: Windows there, Antigravity in the panel."
+                  },
+                  "panel_theme": {
+                    "type": "string",
+                    "enum": [
+                      "same",
+                      "system",
+                      "light",
+                      "dark"
+                    ],
+                    "description": "Light or dark for the settings panel in Antigravity alone: same uses theme's choice, system follows Antigravity whatever theme is. Changes nothing but colours."
+                  },
+                  "recover_usage_limit": {
+                    "type": "boolean",
+                    "description": "Recover interruptions classified as usage limit. Turning this on can never widen what counts as recoverable; the classifier decides that."
+                  },
+                  "recover_timeout": {
+                    "type": "boolean",
+                    "description": "Recover interruptions classified as timeout. Turning this on can never widen what counts as recoverable; the classifier decides that."
+                  },
+                  "recover_rate_limit_transient": {
+                    "type": "boolean",
+                    "description": "Recover interruptions classified as rate limit transient. Turning this on can never widen what counts as recoverable; the classifier decides that."
+                  },
+                  "recover_server_5xx": {
+                    "type": "boolean",
+                    "description": "Recover interruptions classified as server 5xx. Turning this on can never widen what counts as recoverable; the classifier decides that."
+                  },
+                  "notify_interruption": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_starting": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_result": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_stopped": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_needs_you": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_needs_you_invalid": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_needs_you_policy": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_needs_you_auth": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "notify_needs_you_failure": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "stall_after": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "off",
+                          "m10",
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "How long a turn may record nothing new before a notice says its conversation may need a person: off (the default, never) or m10 to h2. Nothing is resumed or sent for it. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 5 minutes to 7 days."
+                  },
+                  "needs_you_sound": {
+                    "type": "boolean",
+                    "description": "See the settings documentation."
+                  },
+                  "interface_language": {
+                    "type": "string",
+                    "enum": [
+                      "system",
+                      "en",
+                      "ko",
+                      "ja",
+                      "zh-CN",
+                      "zh-TW",
+                      "es",
+                      "de",
+                      "fr",
+                      "pt-BR",
+                      "ru",
+                      "it",
+                      "tr",
+                      "pl",
+                      "uk",
+                      "vi",
+                      "id",
+                      "ar",
+                      "he",
+                      "fa",
+                      "cs",
+                      "hu",
+                      "th"
+                    ],
+                    "description": "See the settings documentation."
+                  },
+                  "continuation_language": {
+                    "type": "string",
+                    "enum": [
+                      "follow",
+                      "en",
+                      "ko",
+                      "ja",
+                      "zh-CN",
+                      "zh-TW",
+                      "es",
+                      "de",
+                      "fr",
+                      "pt-BR",
+                      "ru",
+                      "it",
+                      "tr",
+                      "pl",
+                      "uk",
+                      "vi",
+                      "id",
+                      "ar",
+                      "he",
+                      "fa",
+                      "cs",
+                      "hu",
+                      "th"
+                    ],
+                    "description": "See the settings documentation."
+                  },
+                  "continuation_style": {
+                    "type": "string",
+                    "enum": [
+                      "minimal",
+                      "standard",
+                      "detailed",
+                      "custom"
+                    ],
+                    "description": "See the settings documentation."
+                  },
+                  "custom_message_mode": {
+                    "type": "string",
+                    "enum": [
+                      "global",
+                      "per_reason"
+                    ],
+                    "description": "See the settings documentation."
+                  },
+                  "quiet_hours_start": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "off",
+                          "00:00",
+                          "00:30",
+                          "01:00",
+                          "01:30",
+                          "02:00",
+                          "02:30",
+                          "03:00",
+                          "03:30",
+                          "04:00",
+                          "04:30",
+                          "05:00",
+                          "05:30",
+                          "06:00",
+                          "06:30",
+                          "07:00",
+                          "07:30",
+                          "08:00",
+                          "08:30",
+                          "09:00",
+                          "09:30",
+                          "10:00",
+                          "10:30",
+                          "11:00",
+                          "11:30",
+                          "12:00",
+                          "12:30",
+                          "13:00",
+                          "13:30",
+                          "14:00",
+                          "14:30",
+                          "15:00",
+                          "15:30",
+                          "16:00",
+                          "16:30",
+                          "17:00",
+                          "17:30",
+                          "18:00",
+                          "18:30",
+                          "19:00",
+                          "19:30",
+                          "20:00",
+                          "20:30",
+                          "21:00",
+                          "21:30",
+                          "22:00",
+                          "22:30",
+                          "23:00",
+                          "23:30"
+                        ]
+                      },
+                      {
+                        "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                      }
+                    ],
+                    "description": "When quiet hours start, local time, or off (the default: none). A recovery that falls due in them waits until they end; nothing else changes. Or any time of day, as HH:MM from 00:00 to 23:59."
+                  },
+                  "quiet_hours_end": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "00:00",
+                          "00:30",
+                          "01:00",
+                          "01:30",
+                          "02:00",
+                          "02:30",
+                          "03:00",
+                          "03:30",
+                          "04:00",
+                          "04:30",
+                          "05:00",
+                          "05:30",
+                          "06:00",
+                          "06:30",
+                          "07:00",
+                          "07:30",
+                          "08:00",
+                          "08:30",
+                          "09:00",
+                          "09:30",
+                          "10:00",
+                          "10:30",
+                          "11:00",
+                          "11:30",
+                          "12:00",
+                          "12:30",
+                          "13:00",
+                          "13:30",
+                          "14:00",
+                          "14:30",
+                          "15:00",
+                          "15:30",
+                          "16:00",
+                          "16:30",
+                          "17:00",
+                          "17:30",
+                          "18:00",
+                          "18:30",
+                          "19:00",
+                          "19:30",
+                          "20:00",
+                          "20:30",
+                          "21:00",
+                          "21:30",
+                          "22:00",
+                          "22:30",
+                          "23:00",
+                          "23:30"
+                        ]
+                      },
+                      {
+                        "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                      }
+                    ],
+                    "description": "When quiet hours end, local time. Nothing while quiet_hours_start is off. Or any time of day, as HH:MM from 00:00 to 23:59."
+                  },
+                  "quiet_hours_days": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "every_day",
+                          "weekdays",
+                          "weekends"
+                        ]
+                      },
+                      {
+                        "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$"
+                      }
+                    ],
+                    "description": "The days quiet hours start on. Nothing while quiet_hours_start is off. Or any days, comma-separated: mon, tue, wed, thu, fri, sat, sun."
+                  },
+                  "default_tier": {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "objection_window",
+                      "ask_first",
+                      "notify_only"
+                    ],
+                    "description": "How much a conversation without a tier of its own asks before it is resumed: automatic (the default), objection_window (a card first, objection_minutes to stop it), ask_first or notify_only (nothing is sent until a person lets it continue). Applies to interruptions detected after it is chosen."
+                  },
+                  "objection_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60,
+                    "description": "How long the objection window waits before a continuation is sent."
+                  },
+                  "observe_only": {
+                    "type": "boolean",
+                    "description": "Observe only: every check still runs and when a continuation would have been sent is recorded, but nothing is sent. false (the default) sends as usual."
+                  },
+                  "new_conversation_policy": {
+                    "type": "string",
+                    "enum": [
+                      "resume",
+                      "notify_only"
+                    ],
+                    "description": "What a conversation this product has never seen before gets: resume (the default: the same as every other conversation) or notify_only (its own tier becomes Only notify me, so nothing is sent for it until a person lets a task continue)."
+                  },
+                  "project_policy": {
+                    "type": "string",
+                    "enum": [
+                      "every",
+                      "only_listed",
+                      "except_listed"
+                    ],
+                    "description": "Which projects resume without a person: every (the default), only_listed (only projects a person set to Always on a task's row) or except_listed (every project but those set to Never). An interruption of any other project, or of one whose project cannot be read, waits for a person and is never dropped. Applies to interruptions detected after it is chosen."
+                  },
+                  "retry_wait_1": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "s5",
+                          "s15",
+                          "s30",
+                          "m1",
+                          "m2",
+                          "m5",
+                          "m10",
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "Wait 1 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 1 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: s/m/h and a whole number (s90 is 90 seconds, m45 is 45 minutes, h36 is 36 hours), from 5 seconds to 2 hours."
+                  },
+                  "retry_wait_2": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2",
+                          "h3",
+                          "h6"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "Wait 2 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 2 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+                  },
+                  "retry_wait_3": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2",
+                          "h3",
+                          "h6"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "Wait 3 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 3 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+                  },
+                  "retry_wait_4": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2",
+                          "h3",
+                          "h6"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "Wait 4 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 4 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+                  },
+                  "retry_wait_5": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "m15",
+                          "m30",
+                          "h1",
+                          "h2",
+                          "h3",
+                          "h6"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "Wait 5 of the custom retry timing, read only while retry_timing is custom: the wait before attempt 5 at a task that failed with a temporary error. Whatever is chosen, one conversation gets a continuation at most every 15 minutes and 5 a day. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 6 hours."
+                  },
+                  "retry_jitter": {
+                    "type": "boolean",
+                    "description": "Adds up to a fifth to each wait of a temporary failure, never taking any off. false (the default) waits exactly."
+                  },
+                  "chain_time_ceiling": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "off",
+                          "h1",
+                          "h3",
+                          "h6",
+                          "h12",
+                          "h24"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "How long a task may keep failing with temporary errors before it stops: off (the default) or a number of hours, from its first failure to its latest. Waiting for a person, quiet hours or a closed app never count. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 15 minutes to 7 days."
+                  },
+                  "task_changed_guard": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "hold",
+                      "tell"
+                    ],
+                    "description": "When a recovery falls due, compare its conversation's model, approval mode and folder's git HEAD with when it stopped: off (the default, nothing is read), hold (a change waits for a person) or tell (it is sent, and its notification says the task changed). Only a digest is kept."
+                  },
+                  "context_guard": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "off",
+                          "show",
+                          "above_100k",
+                          "above_250k",
+                          "above_500k",
+                          "above_1m"
+                        ]
+                      },
+                      {
+                        "pattern": "^above_[1-9][0-9]*(k|m)?$"
+                      }
+                    ],
+                    "description": "Antigravity's token count for a conversation, where it keeps one: off (the default, nothing is read), show (on Pending), or above_100k to above_1m (also hold a recovery whose conversation has used more, for a person). Or a number of its own after above_, from 10000 to 10000000, in whole thousands (above_300k, or above_300000)."
+                  },
+                  "ask_after_sleep_minutes": {
+                    "type": "string",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "off",
+                          "m30",
+                          "h1",
+                          "h2",
+                          "h3",
+                          "h6",
+                          "h12"
+                        ]
+                      },
+                      {
+                        "pattern": "^[smh][1-9][0-9]*$"
+                      }
+                    ],
+                    "description": "After this PC slept for longer than this - off (the default) or m30 to h12 - a recovery that fell due while it slept waits for a person, who lets each continue from Pending. It only ever holds more back. Or a time of its own: m/h and a whole number (m45 is 45 minutes, h36 is 36 hours), from 5 minutes to 7 days."
+                  },
+                  "wait_for_network": {
+                    "type": "boolean",
+                    "description": "When true, a due recovery asks Windows whether this PC is on the internet before usage is read, and waits while it reports none; nothing is sent to find out. false (the default) reads usage as before."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "restore_default_settings",
+              "title": "Restore default settings",
+              "description": "Reset every setting to its recommended value. Pending recoveries are not affected.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "pause_auto_recovery",
+              "title": "Pause automatic recovery",
+              "description": "Global pause. Nothing is sent while paused. Pausing only ever reduces automation, so it needs no confirmation.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "turn_off_power_action",
+              "title": "Turn off the power action",
+              "description": "Turn off the power action after usage-limit recoveries, if it is on, so this PC is not put to sleep, hibernated or shut down when they finish. It only reduces automation, so it needs no confirmation. It cannot be turned on from Antigravity; only the Dashboard does that.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "resume_auto_recovery",
+              "title": "Resume automatic recovery",
+              "description": "Undo a global pause. Recovery then continues under every usual check. This turns automation back on, so the user must have asked for it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "cancel_recovery",
+              "title": "Cancel one recovery",
+              "description": "Stop recovering one exact interruption and anything that continues it. Identify it by the interruption id from list_pending - never by title, project or recency. A continuation already running in Antigravity is not stopped. Cancelling only ever reduces automation.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "interruption_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "reset_recovery_budget",
+              "title": "Give an exhausted recovery its attempts back",
+              "description": "For a recovery that stopped because it ran out of attempts or kept making no progress. It returns to the ordinary waiting state; it does not send anything, and every check runs again.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "interruption_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "start_watcher",
+              "title": "Start the background watcher",
+              "description": "Start the watcher if it is not running. Nothing is recovered while it is stopped, so this is the fix when the status says it is not running. It starts the same process the installer starts and decides nothing about any interruption. It keeps running after Antigravity closes. Where Windows says Antigravity ends what its plugins start, it would stop when Antigravity closes, if not sooner; the reply reads that each time and says so, with the way out: start it from Antigravity Auto Resume in the Start menu once Antigravity has closed, or at Windows sign-in.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "retry_now",
+              "title": "Try a waiting recovery now",
+              "description": "Bring a waiting recovery's next attempt forward. This is not a send: the watcher still revalidates the interruption, still requires the conversation to be open, still waits for usage to be available, and still refuses anything uncertain.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "interruption_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "postpone_recovery",
+              "title": "Postpone one waiting recovery",
+              "description": "Make one exact waiting recovery wait longer: nothing is sent for it before the time asked for - preset 30_minutes, 1_hour, 3_hours or tomorrow_morning (09:00 local time), or a number of minutes up to a week; give exactly one. Identify it by its interruption id and its thread id, both from the same row of list_pending - never by title, project or recency. It only ever makes a recovery later, sends nothing and skips no check; retry_now does not bring it forward.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  },
+                  "thread_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "description": "The conversation's exact thread id, from the same row of list_pending"
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "30_minutes",
+                      "1_hour",
+                      "3_hours",
+                      "tomorrow_morning"
+                    ]
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10080
+                  }
+                },
+                "required": [
+                  "interruption_id",
+                  "thread_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "release_hold",
+              "title": "Let one held recovery continue",
+              "description": "Let one exact recovery that waits for a person continue - one whose conversation asks first or only notifies (its hold in list_pending). Identify it by its interruption id and its thread id from the same row. Nothing is sent by this; the watcher still runs every check, and a postponement or quiet hours still apply. This lets automation run again for that recovery, so the user must have asked for it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  },
+                  "thread_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "description": "The conversation's exact thread id, from the same row of list_pending"
+                  }
+                },
+                "required": [
+                  "interruption_id",
+                  "thread_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "disable_conversation_recovery",
+              "title": "Turn recovery off for one conversation",
+              "description": "Stop automatic recovery for one exact conversation, including its later interruptions, and cancel what it has waiting. Only ever reduces automation.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "thread_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "description": "The conversation's exact thread id from list_pending"
+                  }
+                },
+                "required": [
+                  "thread_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "enable_conversation_recovery",
+              "title": "Turn recovery back on for one conversation",
+              "description": "Let automatic recovery run again for one exact conversation. Nothing is sent by this; every check still applies. This turns automation back on, so the user must have asked for it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "thread_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "description": "The conversation's exact thread id from list_pending"
+                  }
+                },
+                "required": [
+                  "thread_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "get_recovery_statistics",
+              "title": "Recovery statistics",
+              "description": "Counts of interruptions and how their recoveries ended, and median waits, over the last N days or all time. Content-free.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 3650
+                  }
+                },
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "get_recovery_timeline",
+              "title": "Timeline of one recovery",
+              "description": "What happened to one exact interruption and everything that continued it: detection, waits, the send, the turn it started and how that turn ended. Codes and times only.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "interruption_id": {
+                    "type": "string",
+                    "title": "Interruption id",
+                    "description": "The exact interruption id, as listed by list_pending. Never a title, a project name, or 'the most recent one'.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "interruption_id"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "clear_recovery_history",
+              "title": "Clear recovery history",
+              "description": "Hide finished recoveries from the history. Deletes nothing and cancels nothing; a recovery that may still change stays visible, and hidden ones still count for every safety check.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "preview_recovery_message",
+              "title": "Preview the recovery message",
+              "description": "Show the exact text Antigravity Auto Resume would send to continue a task after an interruption of the given kind, under the current settings or the language and style given. Read-only: it saves nothing and sends nothing.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "usage_limit",
+                      "rate_limit_transient",
+                      "timeout",
+                      "server_5xx"
+                    ],
+                    "description": "The kind of interruption to preview."
+                  },
+                  "changes": {
+                    "type": "object",
+                    "description": "Unsaved choices to preview with. Nothing is stored.",
+                    "properties": {
+                      "interface_language": {
+                        "type": "string"
+                      },
+                      "continuation_language": {
+                        "type": "string"
+                      },
+                      "continuation_style": {
+                        "type": "string"
+                      },
+                      "custom_message_mode": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "category"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "title": "Preview the recovery message",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "resources_list",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resources/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "resources": [
+            {
+              "uri": "ui://antigravity-auto-resume/settings",
+              "name": "Antigravity Auto Resume settings",
+              "description": "The settings panel shown by open_settings.",
+              "mimeType": "text/html;profile=mcp-app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "resources_read",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resources/read",
+        "params": {
+          "uri": "ui://antigravity-auto-resume/settings"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "contents": [
+            {
+              "uri": "ui://antigravity-auto-resume/settings",
+              "mimeType": "text/html;profile=mcp-app",
+              "text_len": 815444
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "resources_read_unknown",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resources/read",
+        "params": {
+          "uri": "ui://antigravity-auto-resume/unknown"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32602,
+          "message": "unknown resource"
+        }
+      }
+    },
+    {
+      "case": "tool_unknown",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "no_such_tool",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32602,
+          "message": "unknown tool"
+        }
+      }
+    },
+    {
+      "case": "get_status_initial",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_status",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Auto recovery enabled, watcher not running, 3 pending, version 0.1.4."
+            }
+          ],
+          "structuredContent": {
+            "version": "0.1.4",
+            "edition": "standard",
+            "enabled": true,
+            "observe_only": false,
+            "watcher_running": false,
+            "watcher": {
+              "running": false,
+              "ticking": null,
+              "engine_state": "unknown",
+              "last_tick_at": null,
+              "last_tick_ok": null,
+              "code_version": null,
+              "pid": null,
+              "started_at": null,
+              "usage": null,
+              "awake_since": null,
+              "memory_peak": null,
+              "ended": null,
+              "ended_at": null,
+              "self_check": null,
+              "compatibility": {
+                "home_found": true,
+                "relay": "off",
+                "relay_reachable": false,
+                "app": null,
+                "version": null,
+                "agy_found": false,
+                "version_source": null,
+                "compatibility": "UNKNOWN",
+                "compatibility_data": {
+                  "source": "bundled",
+                  "sequence": 1
+                }
+              }
+            },
+            "upgrade_pending": false,
+            "startup_enabled": false,
+            "pending": 3,
+            "states": {
+              "recovered": 1,
+              "retry_budget_exhausted": 2,
+              "turn_started": 1,
+              "waiting_reset": 2
+            },
+            "codes": {
+              "turn_running": 1,
+              "waiting_reset": 2
+            },
+            "failure_unseen": false,
+            "unconfirmed_unseen": false,
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "system",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            },
+            "desktop": {
+              "home_found": true,
+              "relay": "off",
+              "relay_reachable": false,
+              "app": null,
+              "version": null,
+              "agy_found": false,
+              "version_source": null,
+              "compatibility": "UNKNOWN",
+              "compatibility_data": {
+                "source": "bundled",
+                "sequence": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "open_settings",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "open_settings",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Auto recovery is on; the watcher is not running; 3 pending."
+            }
+          ],
+          "structuredContent": {
+            "status": {
+              "version": "0.1.4",
+              "edition": "standard",
+              "enabled": true,
+              "observe_only": false,
+              "watcher_running": false,
+              "watcher": {
+                "running": false,
+                "ticking": null,
+                "engine_state": "unknown",
+                "last_tick_at": null,
+                "last_tick_ok": null,
+                "code_version": null,
+                "pid": null,
+                "started_at": null,
+                "usage": null,
+                "awake_since": null,
+                "memory_peak": null,
+                "ended": null,
+                "ended_at": null,
+                "self_check": null,
+                "compatibility": {
+                  "home_found": true,
+                  "relay": "off",
+                  "relay_reachable": false,
+                  "app": null,
+                  "version": null,
+                  "agy_found": false,
+                  "version_source": null,
+                  "compatibility": "UNKNOWN",
+                  "compatibility_data": {
+                    "source": "bundled",
+                    "sequence": 1
+                  }
+                }
+              },
+              "upgrade_pending": false,
+              "startup_enabled": false,
+              "pending": 3,
+              "states": {
+                "recovered": 1,
+                "retry_budget_exhausted": 2,
+                "turn_started": 1,
+                "waiting_reset": 2
+              },
+              "codes": {
+                "turn_running": 1,
+                "waiting_reset": 2
+              },
+              "failure_unseen": false,
+              "unconfirmed_unseen": false,
+              "settings": {
+                "max_recovery_attempts": 4,
+                "max_no_progress": 3,
+                "max_chain_continuations": 6,
+                "retry_timing": "normal",
+                "detection_lookback_hours": 6.0,
+                "notifications": true,
+                "show_tray": true,
+                "notification_card": true,
+                "start_with_codex": false,
+                "theme": "system",
+                "panel_theme": "same",
+                "design": "soft",
+                "reduce_motion": false,
+                "codex_exe": null,
+                "recover_usage_limit": true,
+                "recover_network_transient": true,
+                "recover_timeout": true,
+                "recover_rate_limit_transient": true,
+                "recover_server_5xx": true,
+                "recover_stream_interrupted": true,
+                "notify_interruption": true,
+                "notify_starting": true,
+                "notify_result": true,
+                "notify_stopped": true,
+                "notify_needs_you": false,
+                "notify_needs_you_invalid": true,
+                "notify_needs_you_policy": true,
+                "notify_needs_you_auth": true,
+                "notify_needs_you_failure": true,
+                "stall_after": "off",
+                "needs_you_sound": false,
+                "interface_language": "system",
+                "continuation_language": "follow",
+                "continuation_style": "standard",
+                "custom_message_mode": "global",
+                "custom_message": null,
+                "custom_message_usage_limit": null,
+                "custom_message_rate_limit_transient": null,
+                "custom_message_network_transient": null,
+                "custom_message_timeout": null,
+                "custom_message_server_5xx": null,
+                "custom_message_stream_interrupted": null,
+                "custom_message_by_thread": null,
+                "quiet_hours_start": "off",
+                "quiet_hours_end": "07:00",
+                "quiet_hours_days": "every_day",
+                "default_tier": "automatic",
+                "objection_minutes": 5,
+                "observe_only": false,
+                "new_conversation_policy": "resume",
+                "project_policy": "every",
+                "project_keys_always": "",
+                "project_keys_never": "",
+                "retry_wait_1": "s5",
+                "retry_wait_2": "m15",
+                "retry_wait_3": "m15",
+                "retry_wait_4": "m15",
+                "retry_wait_5": "m15",
+                "retry_jitter": false,
+                "chain_time_ceiling": "off",
+                "task_changed_guard": "off",
+                "context_guard": "off",
+                "ask_after_sleep_minutes": "off",
+                "wait_for_network": false,
+                "keep_awake": "off",
+                "keep_awake_hours": "h6",
+                "memory_guard": "off",
+                "memory_guard_limit": "mb1024",
+                "status_file": false,
+                "notices_stay": []
+              },
+              "desktop": {
+                "home_found": true,
+                "relay": "off",
+                "relay_reachable": false,
+                "app": null,
+                "version": null,
+                "agy_found": false,
+                "version_source": null,
+                "compatibility": "UNKNOWN",
+                "compatibility_data": {
+                  "source": "bundled",
+                  "sequence": 1
+                }
+              }
+            },
+            "schema": [
+              {
+                "name": "max_recovery_attempts",
+                "default": 4,
+                "type": "integer",
+                "min": 1,
+                "max": 20,
+                "high": 8,
+                "group": "limits"
+              },
+              {
+                "name": "max_no_progress",
+                "default": 3,
+                "type": "integer",
+                "min": 1,
+                "max": 10,
+                "high": 5,
+                "group": "limits"
+              },
+              {
+                "name": "max_chain_continuations",
+                "default": 6,
+                "type": "integer",
+                "min": 1,
+                "max": 10,
+                "high": 8,
+                "group": "limits"
+              },
+              {
+                "name": "retry_timing",
+                "default": "normal",
+                "type": "string",
+                "choices": [
+                  "conservative",
+                  "normal",
+                  "aggressive",
+                  "custom"
+                ],
+                "waits": {
+                  "conservative": [
+                    15,
+                    915,
+                    915,
+                    915,
+                    915
+                  ],
+                  "normal": [
+                    5,
+                    905,
+                    905,
+                    905,
+                    905
+                  ],
+                  "aggressive": [
+                    3,
+                    903,
+                    903,
+                    903,
+                    903
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "detection_lookback_hours",
+                "default": 6.0,
+                "type": "number",
+                "min": 0.0,
+                "max": 168.0,
+                "group": "advanced"
+              },
+              {
+                "name": "notifications",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": true
+              },
+              {
+                "name": "show_tray",
+                "default": true,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "notification_card",
+                "default": true,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "theme",
+                "default": "system",
+                "type": "string",
+                "choices": [
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "panel_theme",
+                "default": "same",
+                "type": "string",
+                "choices": [
+                  "same",
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "design",
+                "default": "soft",
+                "type": "string",
+                "choices": [
+                  "soft",
+                  "classic",
+                  "plain"
+                ],
+                "group": "appearance"
+              },
+              {
+                "name": "reduce_motion",
+                "default": false,
+                "type": "boolean",
+                "group": "appearance"
+              },
+              {
+                "name": "codex_exe",
+                "default": null,
+                "type": "string",
+                "group": "advanced"
+              },
+              {
+                "name": "recover_usage_limit",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "usage_limit"
+              },
+              {
+                "name": "recover_timeout",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "timeout"
+              },
+              {
+                "name": "recover_rate_limit_transient",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "rate_limit_transient"
+              },
+              {
+                "name": "recover_server_5xx",
+                "default": true,
+                "type": "boolean",
+                "group": "recovery",
+                "category": "server_5xx"
+              },
+              {
+                "name": "notify_interruption",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_starting",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_result",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_stopped",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you",
+                "default": false,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_invalid",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_policy",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_auth",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "notify_needs_you_failure",
+                "default": true,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "stall_after",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "m10",
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 300,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "needs_you_sound",
+                "default": false,
+                "type": "boolean",
+                "group": "notifications",
+                "master": false
+              },
+              {
+                "name": "interface_language",
+                "default": "system",
+                "type": "string",
+                "choices": [
+                  "system",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "group": "general"
+              },
+              {
+                "name": "continuation_language",
+                "default": "follow",
+                "type": "string",
+                "choices": [
+                  "follow",
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "de",
+                  "fr",
+                  "pt-BR",
+                  "ru",
+                  "it",
+                  "tr",
+                  "pl",
+                  "uk",
+                  "vi",
+                  "id",
+                  "ar",
+                  "he",
+                  "fa",
+                  "cs",
+                  "hu",
+                  "th"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "continuation_style",
+                "default": "standard",
+                "type": "string",
+                "choices": [
+                  "minimal",
+                  "standard",
+                  "detailed",
+                  "custom"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "custom_message_mode",
+                "default": "global",
+                "type": "string",
+                "choices": [
+                  "global",
+                  "per_reason"
+                ],
+                "group": "continuation"
+              },
+              {
+                "name": "custom_message",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000
+              },
+              {
+                "name": "custom_message_usage_limit",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "usage_limit"
+              },
+              {
+                "name": "custom_message_rate_limit_transient",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "rate_limit_transient"
+              },
+              {
+                "name": "custom_message_timeout",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "timeout"
+              },
+              {
+                "name": "custom_message_server_5xx",
+                "default": null,
+                "type": "string",
+                "group": "continuation",
+                "multiline": true,
+                "max_length": 2000,
+                "category": "server_5xx"
+              },
+              {
+                "name": "quiet_hours_start",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "00:00",
+                  "00:30",
+                  "01:00",
+                  "01:30",
+                  "02:00",
+                  "02:30",
+                  "03:00",
+                  "03:30",
+                  "04:00",
+                  "04:30",
+                  "05:00",
+                  "05:30",
+                  "06:00",
+                  "06:30",
+                  "07:00",
+                  "07:30",
+                  "08:00",
+                  "08:30",
+                  "09:00",
+                  "09:30",
+                  "10:00",
+                  "10:30",
+                  "11:00",
+                  "11:30",
+                  "12:00",
+                  "12:30",
+                  "13:00",
+                  "13:30",
+                  "14:00",
+                  "14:30",
+                  "15:00",
+                  "15:30",
+                  "16:00",
+                  "16:30",
+                  "17:00",
+                  "17:30",
+                  "18:00",
+                  "18:30",
+                  "19:00",
+                  "19:30",
+                  "20:00",
+                  "20:30",
+                  "21:00",
+                  "21:30",
+                  "22:00",
+                  "22:30",
+                  "23:00",
+                  "23:30"
+                ],
+                "custom": {
+                  "kind": "clock",
+                  "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "quiet_hours_end",
+                "default": "07:00",
+                "type": "string",
+                "choices": [
+                  "00:00",
+                  "00:30",
+                  "01:00",
+                  "01:30",
+                  "02:00",
+                  "02:30",
+                  "03:00",
+                  "03:30",
+                  "04:00",
+                  "04:30",
+                  "05:00",
+                  "05:30",
+                  "06:00",
+                  "06:30",
+                  "07:00",
+                  "07:30",
+                  "08:00",
+                  "08:30",
+                  "09:00",
+                  "09:30",
+                  "10:00",
+                  "10:30",
+                  "11:00",
+                  "11:30",
+                  "12:00",
+                  "12:30",
+                  "13:00",
+                  "13:30",
+                  "14:00",
+                  "14:30",
+                  "15:00",
+                  "15:30",
+                  "16:00",
+                  "16:30",
+                  "17:00",
+                  "17:30",
+                  "18:00",
+                  "18:30",
+                  "19:00",
+                  "19:30",
+                  "20:00",
+                  "20:30",
+                  "21:00",
+                  "21:30",
+                  "22:00",
+                  "22:30",
+                  "23:00",
+                  "23:30"
+                ],
+                "custom": {
+                  "kind": "clock",
+                  "pattern": "^[0-9]{1,2}:[0-9]{2}$"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "quiet_hours_days",
+                "default": "every_day",
+                "type": "string",
+                "choices": [
+                  "every_day",
+                  "weekdays",
+                  "weekends"
+                ],
+                "custom": {
+                  "kind": "days",
+                  "pattern": "^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$",
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ],
+                  "named": {
+                    "every_day": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri",
+                      "sat",
+                      "sun"
+                    ],
+                    "weekdays": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri"
+                    ],
+                    "weekends": [
+                      "sat",
+                      "sun"
+                    ]
+                  }
+                },
+                "group": "limits"
+              },
+              {
+                "name": "default_tier",
+                "default": "automatic",
+                "type": "string",
+                "choices": [
+                  "automatic",
+                  "objection_window",
+                  "ask_first",
+                  "notify_only"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "objection_minutes",
+                "default": 5,
+                "type": "integer",
+                "min": 1,
+                "max": 60,
+                "group": "limits"
+              },
+              {
+                "name": "observe_only",
+                "default": false,
+                "type": "boolean",
+                "group": "recovery"
+              },
+              {
+                "name": "new_conversation_policy",
+                "default": "resume",
+                "type": "string",
+                "choices": [
+                  "resume",
+                  "notify_only"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "project_policy",
+                "default": "every",
+                "type": "string",
+                "choices": [
+                  "every",
+                  "only_listed",
+                  "except_listed"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_1",
+                "default": "s5",
+                "type": "string",
+                "choices": [
+                  "s5",
+                  "s15",
+                  "s30",
+                  "m1",
+                  "m2",
+                  "m5",
+                  "m10",
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2"
+                ],
+                "seconds": {
+                  "s5": 5,
+                  "s15": 15,
+                  "s30": 30,
+                  "m1": 60,
+                  "m2": 120,
+                  "m5": 300,
+                  "m10": 600,
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 5,
+                  "max": 7200,
+                  "units": [
+                    "s",
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_2",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_3",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_4",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_wait_5",
+                "default": "m15",
+                "type": "string",
+                "choices": [
+                  "m15",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6"
+                ],
+                "seconds": {
+                  "m15": 900,
+                  "m30": 1800,
+                  "h1": 3600,
+                  "h2": 7200,
+                  "h3": 10800,
+                  "h6": 21600
+                },
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 21600,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "retry_jitter",
+                "default": false,
+                "type": "boolean",
+                "group": "limits"
+              },
+              {
+                "name": "chain_time_ceiling",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "h1",
+                  "h3",
+                  "h6",
+                  "h12",
+                  "h24"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "task_changed_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "hold",
+                  "tell"
+                ],
+                "group": "limits"
+              },
+              {
+                "name": "context_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "show",
+                  "above_100k",
+                  "above_250k",
+                  "above_500k",
+                  "above_1m"
+                ],
+                "custom": {
+                  "kind": "count",
+                  "pattern": "^above_[1-9][0-9]*(k|m)?$",
+                  "min": 10000,
+                  "max": 10000000,
+                  "units": [
+                    "k",
+                    "m"
+                  ],
+                  "prefix": "above_",
+                  "label": "own.hold_above"
+                },
+                "group": "limits"
+              },
+              {
+                "name": "ask_after_sleep_minutes",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "m30",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6",
+                  "h12"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 300,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "limits"
+              },
+              {
+                "name": "wait_for_network",
+                "default": false,
+                "type": "boolean",
+                "group": "limits"
+              },
+              {
+                "name": "keep_awake",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "on_ac",
+                  "always"
+                ],
+                "group": "windows"
+              },
+              {
+                "name": "keep_awake_hours",
+                "default": "h6",
+                "type": "string",
+                "choices": [
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h6",
+                  "h12",
+                  "h24",
+                  "unlimited"
+                ],
+                "custom": {
+                  "kind": "duration",
+                  "pattern": "^[smh][1-9][0-9]*$",
+                  "min": 900,
+                  "max": 604800,
+                  "units": [
+                    "m",
+                    "h"
+                  ]
+                },
+                "group": "windows"
+              },
+              {
+                "name": "memory_guard",
+                "default": "off",
+                "type": "string",
+                "choices": [
+                  "off",
+                  "warn",
+                  "stop"
+                ],
+                "group": "windows"
+              },
+              {
+                "name": "memory_guard_limit",
+                "default": "mb1024",
+                "type": "string",
+                "choices": [
+                  "mb256",
+                  "mb512",
+                  "mb768",
+                  "mb1024",
+                  "mb1536",
+                  "mb2048"
+                ],
+                "custom": {
+                  "kind": "count",
+                  "pattern": "^mb[1-9][0-9]*$",
+                  "min": 128,
+                  "max": 16384,
+                  "units": [
+                    ""
+                  ],
+                  "prefix": "mb",
+                  "amount": "own.mb"
+                },
+                "group": "windows"
+              },
+              {
+                "name": "status_file",
+                "default": false,
+                "type": "boolean",
+                "group": "windows"
+              },
+              {
+                "name": "notices_stay",
+                "default": [],
+                "type": "array",
+                "group": "windows",
+                "kinds": [
+                  "interruption",
+                  "starting",
+                  "resumed",
+                  "failed",
+                  "stopped",
+                  "cancelled",
+                  "needs_you",
+                  "after_sleep",
+                  "memory",
+                  "power"
+                ],
+                "keys": {
+                  "interruption": "field.notify_interruption",
+                  "starting": "field.notify_starting",
+                  "resumed": "msg.toast_resumed_title",
+                  "failed": "msg.toast_failed_title",
+                  "stopped": "field.notify_stopped",
+                  "cancelled": "msg.toast_cancelled_title",
+                  "needs_you": "field.notify_needs_you",
+                  "after_sleep": "stay.after_sleep",
+                  "memory": "msg.toast_memory_warning",
+                  "power": "power.title"
+                },
+                "labels": {}
+              }
+            ],
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "system",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            },
+            "pending": [
+              {
+                "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "thread_id": "11111111-1111-4111-8111-000000000006",
+                "state": "turn_started",
+                "code": "turn_running",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767000280.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 1,
+                "chain_origin_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": "inProgress",
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": 1767000300.0,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "thread_id": "11111111-1111-4111-8111-000000000001",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "engine_unavailable"
+                ],
+                "eligible_at": 1767004000.0,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767004000.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "thread_id": "11111111-1111-4111-8111-000000000002",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "held",
+                  "engine_unavailable"
+                ],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767007600.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": "ask",
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              }
+            ],
+            "reasons": [
+              "usage_limit",
+              "rate_limit_transient",
+              "timeout",
+              "server_5xx"
+            ],
+            "endonyms": {
+              "en": "English",
+              "ko": "한국어",
+              "ja": "日本語",
+              "zh-CN": "简体中文",
+              "zh-TW": "繁體中文",
+              "es": "Español",
+              "de": "Deutsch",
+              "fr": "Français",
+              "pt-BR": "Português (Brasil)",
+              "ru": "Русский",
+              "it": "Italiano",
+              "tr": "Türkçe",
+              "pl": "Polski",
+              "uk": "Українська",
+              "vi": "Tiếng Việt",
+              "id": "Bahasa Indonesia",
+              "ar": "العربية",
+              "he": "עברית",
+              "fa": "فارسی",
+              "cs": "Čeština",
+              "hu": "Magyar",
+              "th": "ไทย"
+            },
+            "system_language": "en"
+          }
+        }
+      }
+    },
+    {
+      "case": "list_pending_waiting",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "list_pending",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "3 recoveries listed."
+            }
+          ],
+          "structuredContent": {
+            "pending": [
+              {
+                "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "thread_id": "11111111-1111-4111-8111-000000000006",
+                "state": "turn_started",
+                "code": "turn_running",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767000280.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 1,
+                "chain_origin_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": "inProgress",
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": 1767000300.0,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "thread_id": "11111111-1111-4111-8111-000000000001",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "engine_unavailable"
+                ],
+                "eligible_at": 1767004000.0,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767004000.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "thread_id": "11111111-1111-4111-8111-000000000002",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "held",
+                  "engine_unavailable"
+                ],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767007600.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": "ask",
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case": "list_pending_finished",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "list_pending",
+          "arguments": {
+            "include_finished": true
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "6 recoveries listed."
+            }
+          ],
+          "structuredContent": {
+            "pending": [
+              {
+                "interruption_id": "0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe",
+                "thread_id": "11111111-1111-4111-8111-000000000003",
+                "state": "retry_budget_exhausted",
+                "code": "exhausted",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": true,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767000340.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 3,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7",
+                "thread_id": "11111111-1111-4111-8111-000000000004",
+                "state": "recovered",
+                "code": "recovered",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": true,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1766996800.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 1,
+                "chain_origin_id": "35e9fa11e5b4cf496bf7a55d862213e4ca5140926c8758cfced15160267256b7",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": "completed",
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": 1767000000.0,
+                "first_queued_at": 1766999900.0,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "thread_id": "11111111-1111-4111-8111-000000000006",
+                "state": "turn_started",
+                "code": "turn_running",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767000280.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 1,
+                "chain_origin_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": "inProgress",
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": 1767000300.0,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84",
+                "thread_id": "11111111-1111-4111-8111-000000000005",
+                "state": "retry_budget_exhausted",
+                "code": "exhausted",
+                "reason": null,
+                "overlays": [],
+                "eligible_at": null,
+                "terminal": true,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767000340.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 3,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84",
+                "parent_interruption_id": null,
+                "budget_resets": 3,
+                "budget_resets_left": 0,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "thread_id": "11111111-1111-4111-8111-000000000001",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "engine_unavailable"
+                ],
+                "eligible_at": 1767004000.0,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767004000.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": null,
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              },
+              {
+                "interruption_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "thread_id": "11111111-1111-4111-8111-000000000002",
+                "state": "waiting_reset",
+                "code": "waiting_reset",
+                "reason": null,
+                "overlays": [
+                  "held",
+                  "engine_unavailable"
+                ],
+                "eligible_at": null,
+                "terminal": false,
+                "category": "usage_limit",
+                "blocked_pool": "gemini",
+                "detected_at": 1766999820.0,
+                "reset_at": 1767007600.0,
+                "next_retry_at": 1766999820.0,
+                "recovery_attempts": 0,
+                "no_progress_count": 0,
+                "chain_continuations": 0,
+                "chain_origin_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+                "parent_interruption_id": null,
+                "budget_resets": 0,
+                "budget_resets_left": 3,
+                "cancel_requested": false,
+                "recovery_turn_status": null,
+                "user_joined": false,
+                "after_user_work": false,
+                "outcome_at": null,
+                "first_queued_at": null,
+                "gates": null,
+                "gates_at": null,
+                "not_before": null,
+                "postponed_until": null,
+                "hold": "ask",
+                "would_send_at": null,
+                "context_tokens": null,
+                "thread_enabled": true,
+                "tier": null,
+                "attempt_limit": null,
+                "name": null,
+                "project": null,
+                "cwd_basename": null,
+                "home": null,
+                "once_words": false,
+                "usage_check": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case": "list_pending_bad_arg",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "list_pending",
+          "arguments": {
+            "include_finished": "yes"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "include_finished must be true or false"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "get_recovery_statistics_all",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_recovery_statistics",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "6 interruptions, 2 continuations sent, 1 recovered; success rate not enough data yet."
+            }
+          ],
+          "structuredContent": {
+            "interruptions_detected": 6,
+            "continuations_submitted": 2,
+            "pending": 3,
+            "outcomes": {
+              "cancelled": 0,
+              "delivered_legacy": 0,
+              "exhausted": 2,
+              "failed_terminal": 0,
+              "handed_over": 0,
+              "no_progress": 0,
+              "outcome_unverified": 0,
+              "recovered": 1,
+              "recovery_failed": 0,
+              "stopped_by_user": 0,
+              "submission_unknown": 0,
+              "superseded": 0
+            },
+            "outcome_groups": {
+              "cancelled": "other",
+              "delivered_legacy": "success",
+              "exhausted": "failure",
+              "failed_terminal": "failure",
+              "handed_over": "other",
+              "no_progress": "failure",
+              "outcome_unverified": "failure",
+              "recovered": "success",
+              "recovery_failed": "failure",
+              "stopped_by_user": "other",
+              "submission_unknown": "failure",
+              "superseded": "success"
+            },
+            "success_rate": null,
+            "success_denominator": 3,
+            "median_wait_seconds": 280.0,
+            "median_recovery_seconds": 100.0,
+            "by_category": {
+              "usage_limit": 6
+            },
+            "retry_now_requests": 0,
+            "period_days": null
+          }
+        }
+      }
+    },
+    {
+      "case": "get_recovery_statistics_days",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_recovery_statistics",
+          "arguments": {
+            "days": 7
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "6 interruptions, 2 continuations sent, 1 recovered; success rate not enough data yet."
+            }
+          ],
+          "structuredContent": {
+            "interruptions_detected": 6,
+            "continuations_submitted": 2,
+            "pending": 3,
+            "outcomes": {
+              "cancelled": 0,
+              "delivered_legacy": 0,
+              "exhausted": 2,
+              "failed_terminal": 0,
+              "handed_over": 0,
+              "no_progress": 0,
+              "outcome_unverified": 0,
+              "recovered": 1,
+              "recovery_failed": 0,
+              "stopped_by_user": 0,
+              "submission_unknown": 0,
+              "superseded": 0
+            },
+            "outcome_groups": {
+              "cancelled": "other",
+              "delivered_legacy": "success",
+              "exhausted": "failure",
+              "failed_terminal": "failure",
+              "handed_over": "other",
+              "no_progress": "failure",
+              "outcome_unverified": "failure",
+              "recovered": "success",
+              "recovery_failed": "failure",
+              "stopped_by_user": "other",
+              "submission_unknown": "failure",
+              "superseded": "success"
+            },
+            "success_rate": null,
+            "success_denominator": 3,
+            "median_wait_seconds": 280.0,
+            "median_recovery_seconds": 100.0,
+            "by_category": {
+              "usage_limit": 6
+            },
+            "retry_now_requests": 0,
+            "period_days": 7
+          }
+        }
+      }
+    },
+    {
+      "case": "get_recovery_statistics_bad_arg",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_recovery_statistics",
+          "arguments": {
+            "days": 9999
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "days must be a number from 1 to 3650"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "get_recovery_timeline_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_recovery_timeline",
+          "arguments": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "1 events."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "chain_origin_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "events": [
+              {
+                "event_id": 1,
+                "at": 1766999820.0,
+                "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+                "code": "detected",
+                "from_state": null,
+                "to_state": "waiting_reset",
+                "reason": null,
+                "actor": "engine",
+                "turn_ref": "failed",
+                "flags": 0,
+                "value": null,
+                "to_code": "waiting_reset"
+              }
+            ],
+            "receipts": []
+          }
+        }
+      }
+    },
+    {
+      "case": "get_recovery_timeline_unknown_id",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_recovery_timeline",
+          "arguments": {
+            "interruption_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "no such interruption"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "no_such_interruption"
+          }
+        }
+      }
+    },
+    {
+      "case": "preview_recovery_message_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "preview_recovery_message",
+          "arguments": {
+            "category": "usage_limit"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The task was interrupted because the usage limit was reached. Please retry."
+            }
+          ],
+          "structuredContent": {
+            "preview": {
+              "category": "usage_limit",
+              "locale": "en",
+              "style": "standard",
+              "source": null,
+              "text": "The task was interrupted because the usage limit was reached. Please retry.",
+              "refusal": null,
+              "refusal_code": null,
+              "refusal_detail": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "preview_recovery_message_changes",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "preview_recovery_message",
+          "arguments": {
+            "category": "usage_limit",
+            "changes": {
+              "continuation_style": "brief"
+            }
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The task was interrupted because the usage limit was reached. Please retry."
+            }
+          ],
+          "structuredContent": {
+            "preview": {
+              "category": "usage_limit",
+              "locale": "en",
+              "style": "standard",
+              "source": null,
+              "text": "The task was interrupted because the usage limit was reached. Please retry.",
+              "refusal": null,
+              "refusal_code": null,
+              "refusal_detail": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "preview_recovery_message_dashboard_arg",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "preview_recovery_message",
+          "arguments": {
+            "category": "usage_limit",
+            "changes": {
+              "custom_message": "hello"
+            }
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "only language and style can be previewed from Antigravity"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "update_settings_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "update_settings",
+          "arguments": {
+            "max_recovery_attempts": 4
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Updated max_recovery_attempts."
+            }
+          ],
+          "structuredContent": {
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "system",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "update_settings_empty",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "update_settings",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "name at least one setting to change"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "update_settings_bad_range",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "update_settings",
+          "arguments": {
+            "max_recovery_attempts": 999
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "invalid value for max_recovery_attempts"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "update_settings_dashboard_custom_msg",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "update_settings",
+          "arguments": {
+            "custom_message": "hello"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "unrecognized tool arguments"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "update_settings_dashboard_exe",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "update_settings",
+          "arguments": {
+            "codex_exe": "C:\\Users\\Example User\\agy.exe"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "unrecognized tool arguments"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "request_failed"
+          }
+        }
+      }
+    },
+    {
+      "case": "restore_default_settings",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "restore_default_settings",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Settings restored to their defaults."
+            }
+          ],
+          "structuredContent": {
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "system",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "pause_auto_recovery",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "pause_auto_recovery",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Automatic recovery is paused. Nothing will be sent until it is resumed."
+            }
+          ],
+          "structuredContent": {
+            "enabled": false
+          }
+        }
+      }
+    },
+    {
+      "case": "get_status_paused",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "get_status",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Auto recovery paused, watcher not running, 3 pending, version 0.1.4."
+            }
+          ],
+          "structuredContent": {
+            "version": "0.1.4",
+            "edition": "standard",
+            "enabled": false,
+            "observe_only": false,
+            "watcher_running": false,
+            "watcher": {
+              "running": false,
+              "ticking": null,
+              "engine_state": "unknown",
+              "last_tick_at": null,
+              "last_tick_ok": null,
+              "code_version": null,
+              "pid": null,
+              "started_at": null,
+              "usage": null,
+              "awake_since": null,
+              "memory_peak": null,
+              "ended": null,
+              "ended_at": null,
+              "self_check": null,
+              "compatibility": {
+                "home_found": true,
+                "relay": "off",
+                "relay_reachable": false,
+                "app": null,
+                "version": null,
+                "agy_found": false,
+                "version_source": null,
+                "compatibility": "UNKNOWN",
+                "compatibility_data": {
+                  "source": "bundled",
+                  "sequence": 1
+                }
+              }
+            },
+            "upgrade_pending": false,
+            "startup_enabled": false,
+            "pending": 3,
+            "states": {
+              "recovered": 1,
+              "retry_budget_exhausted": 2,
+              "turn_started": 1,
+              "waiting_reset": 2
+            },
+            "codes": {
+              "turn_running": 1,
+              "waiting_reset": 2
+            },
+            "failure_unseen": false,
+            "unconfirmed_unseen": false,
+            "settings": {
+              "max_recovery_attempts": 4,
+              "max_no_progress": 3,
+              "max_chain_continuations": 6,
+              "retry_timing": "normal",
+              "detection_lookback_hours": 6.0,
+              "notifications": true,
+              "show_tray": true,
+              "notification_card": true,
+              "start_with_codex": false,
+              "theme": "system",
+              "panel_theme": "same",
+              "design": "soft",
+              "reduce_motion": false,
+              "codex_exe": null,
+              "recover_usage_limit": true,
+              "recover_network_transient": true,
+              "recover_timeout": true,
+              "recover_rate_limit_transient": true,
+              "recover_server_5xx": true,
+              "recover_stream_interrupted": true,
+              "notify_interruption": true,
+              "notify_starting": true,
+              "notify_result": true,
+              "notify_stopped": true,
+              "notify_needs_you": false,
+              "notify_needs_you_invalid": true,
+              "notify_needs_you_policy": true,
+              "notify_needs_you_auth": true,
+              "notify_needs_you_failure": true,
+              "stall_after": "off",
+              "needs_you_sound": false,
+              "interface_language": "system",
+              "continuation_language": "follow",
+              "continuation_style": "standard",
+              "custom_message_mode": "global",
+              "custom_message": null,
+              "custom_message_usage_limit": null,
+              "custom_message_rate_limit_transient": null,
+              "custom_message_network_transient": null,
+              "custom_message_timeout": null,
+              "custom_message_server_5xx": null,
+              "custom_message_stream_interrupted": null,
+              "custom_message_by_thread": null,
+              "quiet_hours_start": "off",
+              "quiet_hours_end": "07:00",
+              "quiet_hours_days": "every_day",
+              "default_tier": "automatic",
+              "objection_minutes": 5,
+              "observe_only": false,
+              "new_conversation_policy": "resume",
+              "project_policy": "every",
+              "project_keys_always": "",
+              "project_keys_never": "",
+              "retry_wait_1": "s5",
+              "retry_wait_2": "m15",
+              "retry_wait_3": "m15",
+              "retry_wait_4": "m15",
+              "retry_wait_5": "m15",
+              "retry_jitter": false,
+              "chain_time_ceiling": "off",
+              "task_changed_guard": "off",
+              "context_guard": "off",
+              "ask_after_sleep_minutes": "off",
+              "wait_for_network": false,
+              "keep_awake": "off",
+              "keep_awake_hours": "h6",
+              "memory_guard": "off",
+              "memory_guard_limit": "mb1024",
+              "status_file": false,
+              "notices_stay": []
+            },
+            "desktop": {
+              "home_found": true,
+              "relay": "off",
+              "relay_reachable": false,
+              "app": null,
+              "version": null,
+              "agy_found": false,
+              "version_source": null,
+              "compatibility": "UNKNOWN",
+              "compatibility_data": {
+                "source": "bundled",
+                "sequence": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "resume_auto_recovery",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "resume_auto_recovery",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Automatic recovery is on again. Every check still applies."
+            }
+          ],
+          "structuredContent": {
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "case": "turn_off_power_action",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "turn_off_power_action",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The power action was already off."
+            }
+          ],
+          "structuredContent": {
+            "changed": false
+          }
+        }
+      }
+    },
+    {
+      "case": "retry_now_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "retry_now",
+          "arguments": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The usage reset is at a later time; the watcher checks then, and every safety check still applies. The watcher still revalidates it, still needs the conversation open, and still refuses anything uncertain."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "state": "waiting_reset",
+            "eligible_at": 1767004000.0,
+            "woke": false,
+            "note": "the usage reset is at a later time; the watcher checks then, and every safety check still applies",
+            "usage_check": null
+          }
+        }
+      }
+    },
+    {
+      "case": "retry_now_unknown_id",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "retry_now",
+          "arguments": {
+            "interruption_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "no such interruption"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "no_such_interruption"
+          }
+        }
+      }
+    },
+    {
+      "case": "retry_now_observing",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "retry_now",
+          "arguments": {
+            "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "that recovery is already running in Antigravity"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "observing"
+          }
+        }
+      }
+    },
+    {
+      "case": "postpone_recovery_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "postpone_recovery",
+          "arguments": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "thread_id": "11111111-1111-4111-8111-000000000001",
+            "preset": "1_hour"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Postponed: nothing is sent for it before not_before. Nothing was sent; every check still applies."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "thread_id": "11111111-1111-4111-8111-000000000001",
+            "state": "waiting_reset",
+            "not_before": 1767004000.0,
+            "note": "not sent before then; every safety check still applies"
+          }
+        }
+      }
+    },
+    {
+      "case": "postpone_recovery_bad_arg",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "postpone_recovery",
+          "arguments": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "thread_id": "11111111-1111-4111-8111-000000000001",
+            "preset": "1_hour",
+            "minutes": 30
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "that is not a time to postpone a recovery to"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "invalid_time"
+          }
+        }
+      }
+    },
+    {
+      "case": "release_hold_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "release_hold",
+          "arguments": {
+            "interruption_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+            "thread_id": "11111111-1111-4111-8111-000000000002"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "It may continue now. Nothing was sent; the watcher still runs every check."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "c297c3dfdb3087bad9a6b808f0a5d459400018e03fb11c1c4629426980f8dae2",
+            "thread_id": "11111111-1111-4111-8111-000000000002",
+            "state": "waiting_reset",
+            "woke": false,
+            "note": "nothing is sent now; every safety check still applies"
+          }
+        }
+      }
+    },
+    {
+      "case": "release_hold_unknown_id",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "release_hold",
+          "arguments": {
+            "interruption_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "thread_id": "11111111-1111-4111-8111-000000000002"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "no such interruption"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "no_such_interruption"
+          }
+        }
+      }
+    },
+    {
+      "case": "cancel_recovery_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "cancel_recovery",
+          "arguments": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Cancelled."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796",
+            "thread_id": "11111111-1111-4111-8111-000000000001",
+            "state": "cancelled",
+            "changed": true,
+            "effects": {
+              "9cff7b95995f307b8fb75f0364b64df34a41c3f0ba009b2c21e519f174df9796": "cancelled"
+            },
+            "message": "cancelled"
+          }
+        }
+      }
+    },
+    {
+      "case": "cancel_recovery_observing",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "cancel_recovery",
+          "arguments": {
+            "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Cancelled; a continuation already handed to Antigravity is not taken back, and one already running is not stopped."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa",
+            "thread_id": "11111111-1111-4111-8111-000000000006",
+            "state": "turn_started",
+            "changed": true,
+            "effects": {
+              "37f3a37d322a1f85fbc98fe514165881acd55a1cc48775bb9361a09828b6e5fa": "cancel_requested"
+            },
+            "message": "cancelled; a continuation already handed to Antigravity is not taken back, and one already running is not stopped"
+          }
+        }
+      }
+    },
+    {
+      "case": "cancel_recovery_unknown_id",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "cancel_recovery",
+          "arguments": {
+            "interruption_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "no such interruption"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "no_such_interruption"
+          }
+        }
+      }
+    },
+    {
+      "case": "reset_recovery_budget_ok",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "reset_recovery_budget",
+          "arguments": {
+            "interruption_id": "0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Attempts restored; it is waiting again. Nothing was sent."
+            }
+          ],
+          "structuredContent": {
+            "interruption_id": "0380900ac3810a1084a343785d62e25f3d769bb317b27208f1b54d9922f246fe",
+            "state": "waiting_poll",
+            "note": null
+          }
+        }
+      }
+    },
+    {
+      "case": "reset_recovery_budget_limit",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "reset_recovery_budget",
+          "arguments": {
+            "interruption_id": "5ca086fec8a6d5107b457beb3a56470ee1d34b1ef64f76a8d423b0ab7fa76b84"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "its budget was already reset 3 times; continue this task in Antigravity yourself"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "reset_limit"
+          }
+        }
+      }
+    },
+    {
+      "case": "reset_recovery_budget_unknown_id",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "reset_recovery_budget",
+          "arguments": {
+            "interruption_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "no such interruption"
+            }
+          ],
+          "structuredContent": {
+            "error_code": "no_such_interruption"
+          }
+        }
+      }
+    },
+    {
+      "case": "disable_conversation_recovery",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "disable_conversation_recovery",
+          "arguments": {
+            "thread_id": "11111111-1111-4111-8111-000000000001"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Automatic recovery is off for that conversation."
+            }
+          ],
+          "structuredContent": {
+            "thread_id": "11111111-1111-4111-8111-000000000001"
+          }
+        }
+      }
+    },
+    {
+      "case": "enable_conversation_recovery",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "enable_conversation_recovery",
+          "arguments": {
+            "thread_id": "11111111-1111-4111-8111-000000000001"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Automatic recovery is on again for that conversation. Nothing was sent; every check still applies."
+            }
+          ],
+          "structuredContent": {
+            "thread_id": "11111111-1111-4111-8111-000000000001",
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "case": "clear_recovery_history",
+      "scenario": null,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "clear_recovery_history",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "3 finished recoveries hidden; 3 kept visible because they may still change. Nothing was deleted."
+            }
+          ],
+          "structuredContent": {
+            "hidden": 3,
+            "kept": 3
+          }
+        }
+      }
+    },
+    {
+      "case": "start_watcher_running_safe",
+      "scenario": "start_running_false",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "start_watcher",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_antigravity": false
+          }
+        }
+      }
+    },
+    {
+      "case": "start_watcher_running_ends",
+      "scenario": "start_running_true",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "start_watcher",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running. It was started from inside Antigravity, which ends what its plugins start, so it stops when Antigravity closes, if not sooner. Once Antigravity has closed, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_antigravity": true
+          }
+        }
+      }
+    },
+    {
+      "case": "start_watcher_running_unknown_job",
+      "scenario": "start_running_none",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "start_watcher",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher is running. It was started from inside Antigravity, and Windows would not say whether Antigravity ends what its plugins start, so it may stop when Antigravity closes. If it does, open Antigravity Auto Resume from the Start menu and start it there, or turn on Run at Windows sign-in in the Dashboard so it starts with Windows."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": true,
+            "state": "running",
+            "reason": null,
+            "started": true,
+            "ends_with_antigravity": null
+          }
+        }
+      }
+    },
+    {
+      "case": "start_watcher_already_running",
+      "scenario": "start_already_running",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "start_watcher",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "It was already running; nothing to do."
+            }
+          ],
+          "structuredContent": {
+            "started": false,
+            "confirmed": true,
+            "state": "already-running",
+            "reason": "already running"
+          }
+        }
+      }
+    },
+    {
+      "case": "start_watcher_exited",
+      "scenario": "start_exited_false",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+          "name": "start_watcher",
+          "arguments": {}
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The watcher was started but stopped again straight away. The logs directory in the installation says why; nothing is watching right now."
+            }
+          ],
+          "structuredContent": {
+            "confirmed": false,
+            "state": "exited",
+            "reason": "exited",
+            "started": true,
+            "ends_with_antigravity": false
+          }
+        }
+      }
+    }
+  ]
+}

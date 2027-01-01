@@ -1,0 +1,21 @@
+[package]
+name = "aar-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(car_product_file)'] }
+
+[lib]
+name = "aar_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+aar-bin = { path = "../aar-bin" }
+car-host = { path = "../../base/src/rust/crates/car-host", default-features = false }
+car-watcher = { path = "../../base/src/rust/crates/car-watcher" }
+
+[build-dependencies]
+serde_json.workspace = true
