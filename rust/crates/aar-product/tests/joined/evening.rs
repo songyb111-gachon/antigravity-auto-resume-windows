@@ -80,6 +80,8 @@ pub struct Evening {
     pub other: RefCell<Option<Talk>>,
     pub requests: RefCell<Vec<String>>,
     pub left: Cell<Option<f64>>,
+    pub third_left: Cell<Option<f64>>,
+    pub reads: Cell<usize>,
     /// `agy` was started and has not answered yet.
     pub asked: Cell<bool>,
     /// The limit is over before its written reset: `agy` says so.
@@ -104,12 +106,15 @@ impl Evening {
             requests: RefCell::default(),
             other: RefCell::default(),
             left: Cell::new(Some(1.0)),
+            third_left: Cell::new(None),
+            reads: Cell::new(0),
             asked: Cell::new(false),
             lifted: Cell::new(false),
         })
     }
     fn reading(&self) -> Option<Reading> {
         let now = self.clock.get();
+        self.reads.set(self.reads.get() + 1);
         if self.asked.get() {
             let why = app_antigravity::quota::QuotaReason::AgyReadingPending;
             return Some(Reading::missing(why, Time::new(now)?));
@@ -121,7 +126,7 @@ impl Evening {
         let week = iso(EVENING + 5.0 * 86_400.0);
         let output = json!({"command": {"data": {"groups": [{"buckets": [
             bucket("gemini-5h", "5h", left, &next), bucket("gemini-weekly", "weekly", 0.8, &week),
-            bucket("3p-5h", "5h", if now < OTHER_RESET {0.0} else {1.0}, &iso(OTHER_RESET.max(now + 60.0))),
+            bucket("3p-5h", "5h", self.third_left.get().unwrap_or(if now < OTHER_RESET {0.0} else {1.0}), &iso(OTHER_RESET.max(now + 60.0))),
             bucket("3p-weekly", "weekly", 0.8, &week)]}]}}});
         Some(Reading::from_output(
             output.to_string().as_bytes(),

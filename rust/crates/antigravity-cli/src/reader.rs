@@ -78,6 +78,17 @@ impl Shared {
 }
 /// Ends the reading however its thread ends.
 struct Running(Arc<Shared>);
+impl Running {
+    fn begin(shared: &Arc<Shared>) -> Option<Self> {
+        let mut state = shared.state();
+        if state.running {
+            return None;
+        }
+        state.running = true;
+        Some(Self(Arc::clone(shared)))
+    }
+}
+
 impl Drop for Running {
     fn drop(&mut self) {
         self.0.state().running = false;
@@ -143,14 +154,9 @@ impl<'a> QuotaReader<'a> {
         }
     }
     fn start(&self, now: Time) {
-        {
-            let mut state = self.shared.state();
-            if state.running {
-                return;
-            }
-            state.running = true;
-        }
-        let running = Running(Arc::clone(&self.shared));
+        let Some(running) = Running::begin(&self.shared) else {
+            return;
+        };
         let (program, second_try) = (Arc::clone(&self.program), self.second_try);
         // A thread that cannot be started drops `running` with its closure.
         let _ = thread::Builder::new()
@@ -176,4 +182,16 @@ impl<'a> QuotaReader<'a> {
                 }
             });
     }
+}
+
+#[test]
+fn a_refresh_whose_thread_never_started_can_be_tried_again() {
+    let shared = Arc::new(Shared(Mutex::default()));
+    let guard = Running::begin(&shared).unwrap();
+    let work = move || drop(guard);
+    assert!(Running::begin(&shared).is_none());
+    // Builder::spawn drops the closure on refusal. No worker body runs.
+    drop(work);
+    assert!(!shared.state().running);
+    assert!(Running::begin(&shared).is_some());
 }

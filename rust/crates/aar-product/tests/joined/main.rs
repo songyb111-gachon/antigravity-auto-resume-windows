@@ -2,7 +2,9 @@
 //! file protocol, a real store file, and no app, no `agy` and no network.
 #[path = "../../../antigravity-io/tests/app/mod.rs"]
 mod app;
+mod boundary_parity;
 mod control;
+mod engine_parity;
 mod evening;
 mod log;
 mod native;

@@ -117,3 +117,9 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - An `agy` reading of 5 to 20 minutes ago that says nothing is left holds its pool until the next reading came or failed, as in Python. One that says something is left opens nothing at that age, where Python lets a passed reset open the pool with it: here the passed reset opens it alone (`antigravity-cli/src/reader.rs` `Glance::fresh`).
 - The person edits a message that stopped and tries again: the new attempt has the old step numbers and another time. While the app's files do not tell the same yet, which of the two stands is unknown, and nothing is sent (`reader/notes.rs`).
 - The word kept for a refusal by the relay before anyone took the request is the same as in Python; the words the watcher keeps in memory about the relay's last answer also name the relay (its pid and start), so an answer of a relay that ended is not held against the next one.
+
+## Published engine tests
+
+- Python falls back to the folder of `agy` when the product folder is missing. Rust requires the state folder and profile to exist before it accepts a program (`antigravity-cli/src/process.rs`, `Program::found`). A missing state folder cannot hold the shared reading and its lock.
+- Python lets a quota child run without a job if Windows refuses the job. Rust starts it suspended and refuses an uncontained run (`antigravity-cli/src/job.rs`). Otherwise an updater could outlive the read or open a window.
+- Python can forward a flat legacy snapshot when its caller names no pool. The standard Rust product has two pools. An unnamed pool cannot establish that a reset belongs to this conversation (`app-antigravity/src/quota.rs`, `pool_ready`, and `car-appjoin/src/usage.rs`, `Stopped::of`). A reset alone must never open the other pool.

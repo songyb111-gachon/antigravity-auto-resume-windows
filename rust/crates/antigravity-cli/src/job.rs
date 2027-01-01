@@ -76,17 +76,38 @@ pub(crate) fn start(cmd: &mut Command, single: bool) -> Option<Tree> {
     if unsafe { SetInformationJobObject(raw, 9, &limits, size) } == 0 {
         return None;
     }
-    let mut child = cmd.creation_flags(0x0800_0004).spawn().ok()?;
+    let child = cmd.creation_flags(0x0800_0004).spawn().ok()?;
     // SAFETY: both handles stay owned here. Resume only after successful assignment.
-    if unsafe {
-        AssignProcessToJobObject(raw, child.as_raw_handle()) == 0
-            || NtResumeProcess(child.as_raw_handle()) != 0
-    } {
+    let resumed = unsafe {
+        AssignProcessToJobObject(raw, child.as_raw_handle()) != 0
+            && NtResumeProcess(child.as_raw_handle()) == 0
+    };
+    let child = released(child, resumed, |mut child| {
         let _ = child.kill();
-        return None;
-    }
+    })?;
     Some(Tree {
         child,
         job: Arc::new(Stopper::new(job)),
     })
+}
+
+/// A suspended child that could not enter the job is outside its protection.
+/// Closing the job alone would leave it behind.
+fn released<T>(child: T, resumed: bool, kill: impl FnOnce(T)) -> Option<T> {
+    if resumed {
+        Some(child)
+    } else {
+        kill(child);
+        None
+    }
+}
+
+#[test]
+fn a_child_windows_would_not_resume_is_ended_without_reading_it() {
+    for resumed in [false, true] {
+        let mut ended = false;
+        let child = released(b"reading", resumed, |_| ended = true);
+        assert_eq!(ended, !resumed);
+        assert_eq!(child, resumed.then_some(b"reading"));
+    }
 }
