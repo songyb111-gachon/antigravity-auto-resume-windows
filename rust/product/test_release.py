@@ -14,6 +14,8 @@ import tempfile
 import xml.etree.ElementTree as xml
 import zipfile
 
+import notices
+
 RUST = Path(__file__).resolve().parents[1]
 ROOT = RUST.parent
 TARGET = RUST / "target"
@@ -25,6 +27,10 @@ import legacy_bootstraps as legacy
 import make_release
 import make_setup
 import release_notes
+
+# The three plugin programs join the archive after the shared builder checks its inputs.
+sys.path.append(str(RUST / "base/scripts/build"))
+from rust_release import NETWORK_DLLS
 
 APP = "payload/app/"
 PLUGIN = APP + "antigravity-plugin/"
@@ -48,7 +54,7 @@ ICON = "antigravity-auto-resume.ico"
 FILES = PROGRAMS | MARKERS.keys() | {
     "Install.cmd", "Uninstall.cmd", "README.txt", "install/install.ps1", "setup-handover.json",
     "payload/" + ICON, APP + "assets/" + ICON, APP + ".mcp.json", APP + "LICENSE",
-    APP + "plugin/plugin.json", APP + "scripts/bootstrap.ps1", APP + "scripts/release.json",
+    APP + "plugin/plugin.json", APP + "scripts/bootstrap.ps1", APP + "scripts/release.json", notices.ENTRY,
     APP + "skills/antigravity-auto-resume/SKILL.md", PLUGIN + "plugin.json", PLUGIN + "hooks.json",
     PLUGIN + "mcp_config.json", PLUGIN + "sidecars/relay/sidecar.json",
 }
@@ -174,10 +180,22 @@ def private(data, folder, publisher):
                     word.lower().replace("\\", "/").encode(codec) not in lower, "local path or account")
 
 
+def no_network(name, imports):
+    for lib in imports:
+        require(lib.decode("ascii").lower() not in NETWORK_DLLS, "network import " + name)
+
+
 def image(name, data, manifest, ico, expected, folder):
     private(data, folder, manifest["author"]["name"])
+    # The shared core checks other products' markers. Our publisher must
+    # never include their installation recipes in the Standard release.
+    for marker in ("claude-plugin", "claude-auto-resume.exe", "codex-auto-resume.exe",
+                   "codex-auto-resume-windows", "auto-resume-relay@auto-resume"):
+        for encoding in ("utf8", "utf-16-le"):
+            require(marker.encode(encoding) not in data, "foreign publisher in " + name)
     pe = Image(data, name)
     imports = list(pe.imports())
+    no_network(name, imports)
     require(imports and not any(re.match(rb"(vcruntime|msvcp|python)[0-9]", lib) for lib in imports),
             "runtime import " + name)
     require(policy(pe.resource(24, 2 if name == LIBRARY else 1)) == expected, "DPI or UAC " + name)
@@ -212,6 +230,38 @@ def files_of(archive):
     return files
 
 
+def launchers(files, carrier):
+    # Check the packaged names against the actual callers as well as the ZIP
+    # inventory. The plugin JSON templates are rendered at installation time.
+    mcp = APP + "mcp/antigravity-auto-resume-mcp.exe"
+    command = json.loads(files[APP + ".mcp.json"])["mcpServers"]["antigravity-auto-resume"]
+    require(command["command"] == "./" + mcp.removeprefix(APP) and command["args"] == [], "MCP command")
+    host = APP + "bin/AntigravityAutoResume.exe"
+    cli = CORE + ".exe"
+    targets = {
+        CORE + "-setup.exe": [WINDOW],
+        CORE + "-link.exe": [cli],
+        host: [LIBRARY],
+        WINDOW: [cli],
+        mcp: [cli],
+        PLUGIN + "mcp/run_mcp.exe": [cli],
+        cli: [PLUGIN + item for item in ("scripts/on_stop.exe", "sidecars/relay/relay.exe", "mcp/run_mcp.exe")],
+        "payload/runtime/python.exe": [cli, host],
+        "payload/runtime/pythonw.exe": [cli, host],
+    }
+    require(b"Install.cmd" in carrier, "setup entry")
+    for caller, children in targets.items():
+        for child in children:
+            require(child in files and Path(child).name.encode() in files[caller], caller + " lost " + child)
+    module = re.compile(rb"""pythonw?(?:\d+(?:\.\d+)?)?(?:\.exe)?["']?[ \t]+-m\b""")
+    for name, data in [*files.items(), ("carrier", carrier)]:
+        lower = data.lower()
+        wide = "python".encode("utf-16-le")
+        require(not module.search(lower) and not any(
+            module.match(lower[m.start():m.start()+160:2]) for m in re.finditer(wide, lower)
+        ), "interpreter invocation in " + name)
+
+
 def sidecar(path):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     require(Path(str(path) + ".sha256").read_bytes() == f"{digest}  {path.name}\n".encode(), "wrong sidecar")
@@ -225,6 +275,7 @@ def inspect(dist, manifest):
     digest = sidecar(archive)
     sidecar(setup)
     files = files_of(archive)
+    require(files[notices.ENTRY] == notices.generate(), "missing or stale third-party notices")
     for path in (APP + "plugin/plugin.json", PLUGIN + "plugin.json"):
         row = json.loads(files[path])
         require(row["version"] == version and row["name"] == manifest["name"], "wrong plugin")
@@ -245,6 +296,7 @@ def inspect(dist, manifest):
     carried = pe.resource(10, 101)
     require(carried == archive.read_bytes() and data.count(carried) == 1, "wrong embedded ZIP")
     outside = data.replace(carried, b"")
+    launchers(files, outside)
     require(digest.encode() in outside and archive.name.encode() in outside, "missing ZIP identity")
     print(f"{len(files)} entries, {len(PROGRAMS) + 1} PE images, both sidecars and embedded ZIP verified",
           flush=True)

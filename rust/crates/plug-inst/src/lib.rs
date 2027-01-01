@@ -69,7 +69,9 @@ pub fn remove_empty_dir(parents: &[&Path], target: &Path) -> Result<bool> {
 #[derive(Clone, Copy, Debug)]
 pub enum Product {
     Antigravity,
+    #[cfg(not(aar_standard_release))]
     Claude,
+    #[cfg(not(aar_standard_release))]
     Codex,
 }
 
@@ -78,6 +80,7 @@ struct Spec {
     id: &'static str,
     descriptor: &'static str,
     required: &'static [&'static str],
+    #[cfg(not(aar_standard_release))]
     market: Option<(&'static str, &'static str)>,
     setting: Option<&'static str>,
     helper: &'static str,
@@ -90,6 +93,7 @@ impl Product {
                 folder: "antigravity-auto-resume",
                 id: "antigravity-auto-resume",
                 descriptor: "plugin.json",
+                #[cfg(not(aar_standard_release))]
                 market: None,
                 setting: None,
                 required: &[
@@ -103,6 +107,7 @@ impl Product {
                 ],
                 helper: "antigravity-auto-resume.exe",
             },
+            #[cfg(not(aar_standard_release))]
             Self::Claude => Spec {
                 folder: "claude-plugin",
                 id: "auto-resume-relay",
@@ -115,6 +120,7 @@ impl Product {
                 setting: Some("auto-resume-relay@auto-resume"),
                 helper: "claude-auto-resume.exe",
             },
+            #[cfg(not(aar_standard_release))]
             Self::Codex => Spec {
                 folder: "codex-auto-resume",
                 id: "codex-auto-resume",

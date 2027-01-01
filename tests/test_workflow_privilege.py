@@ -136,6 +136,14 @@ class WorkflowPrivilegeTests(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertEqual(source.count("persist-credentials: false"), checkouts)
 
+    def test_native_release_only_uploads_a_short_lived_artifact(self):
+        source = text("rust.yml")
+        self.assertRegex(source, r"(?m)^permissions:\n  contents: read$")
+        check = job(source, "release-check")
+        self.assertIn("retention-days: 7", check)
+        for forbidden in ("permissions:", "secrets.", "github.token", "gh release", "git push", "attest"):
+            self.assertNotIn(forbidden, check)
+
     def test_the_build_job_cannot_write(self):
         # And the suite's parts, which run the same repository code before it.
         for name in ("test", "build"):

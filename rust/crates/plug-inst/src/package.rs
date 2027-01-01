@@ -123,6 +123,7 @@ impl Manifest {
                 }
             }
         }
+        #[cfg(not(aar_standard_release))]
         if let Some((file, market)) = spec.market {
             let m = settings::object(get(file)?)?;
             let entries = m

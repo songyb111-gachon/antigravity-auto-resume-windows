@@ -40,6 +40,30 @@ class RustWorkflowTests(unittest.TestCase):
         self.assertIsNotNone(match, name)
         return match[1]
 
+    def test_release_verification(self):
+        release = self.source.split("\n  release-check:\n")[1]
+        for word in ("workflow_dispatch", "inputs.release_check", "github.event.before",
+                     "git --no-optional-locks diff --quiet --no-renames", "rust/product/**",
+                     "rust/crates/*/build.rs", "rust/Cargo.lock", "rust/base/src/rust/Cargo.lock",
+                     ".github/workflows/rust.yml", "needs.release-paths.outputs.required == 'true'"):
+            self.assertIn(word, self.source)
+        for word in ("timeout-minutes: 90", "persist-credentials: false", "fetch-depth: 0",
+                     "cargo fetch --locked --manifest-path base/src/rust/Cargo.toml",
+                     "python -B product/release.py --edition standard",
+                     "python -B product/test_release.py --rebuild target/b",
+                     "python -B product/test_release.py --compare target/b/rust/target/standard-release/dist",
+                     "python -B product/test_notices.py", "actions/upload-artifact@", "retention-days: 7",
+                     "if-no-files-found: error", "path: rust/target/standard-release/dist/"):
+            self.assertIn(word, release)
+        self.assertNotIn("continue-on-error", release)
+        self.assertNotIn("actions/cache/save", release)
+        self.assertIn("CARGO_HOME=$env:RUNNER_TEMP/aar-cargo", release)
+        self.assertIn("scratch/$key", release)
+        self.assertIn("type: boolean", self.source)
+        self.assertIn("default: false", self.source)
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.release_check", self.source)
+        self.assertIn('echo "run=$run" >> "$GITHUB_OUTPUT"', self.source)
+
     def test_triggers(self):
         self.assertRegex(self.source, r'(?m)^    branches: \[dev, "wip/rust\*"\]$')
         self.assertIn('  pull_request:\n    paths:\n      - "rust/**"', self.source)
@@ -58,8 +82,8 @@ class RustWorkflowTests(unittest.TestCase):
         refs = re.findall(r"(?m)^\s*(?:- )?uses: ([^\s#]+)", self.source)
         self.assertTrue(refs)
         for ref in refs:
-            self.assertRegex(ref, r"^actions/(checkout|setup-python|cache/(restore|save))@[0-9a-f]{40}$")
-        self.assertEqual(self.source.count("persist-credentials: false"), 1)
+            self.assertRegex(ref, r"^actions/(checkout|setup-python|upload-artifact|cache/(restore|save))@[0-9a-f]{40}$")
+        self.assertEqual(self.source.count("persist-credentials: false"), 3)
         self.assertIn("ref: ${{ inputs.ref || github.sha }}", self.source)
         self.assertIn("fetch-depth: 0", self.source)
 

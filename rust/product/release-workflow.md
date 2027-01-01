@@ -1,7 +1,8 @@
 # Proposed release workflow changes
 
 Keep the existing Python release job until both editions are ready. During the port,
-run these steps in a separate Windows verification job on dispatch. It needs the full
+the separate Windows job in `rust.yml` runs on selected pushes or dispatch with
+`release_check` enabled. It retains verification files for seven days and needs the full
 tag history, x64 MSVC, the toolchain pinned by rust/rust-toolchain.toml, Python 3.11+
 and an offline Cargo cache for both lockfiles. Use the same Python and compression
 library for both builds. Give the job enough time for two serial fat-LTO builds.
@@ -34,6 +35,10 @@ Each command has its own step so that a failure stops the job.
 - name: Build Standard and its setup
   working-directory: rust
   run: python -B product/release.py --edition standard
+
+- name: Verify notices and installation file replacement
+  working-directory: rust
+  run: python -B product/test_notices.py
 
 - name: Build Standard again without Advanced
   working-directory: rust
@@ -79,7 +84,8 @@ checkout in CI. No Advanced tree, original target or installed product is copied
   and edition checks. Also require these exact entries in each listing.
 
 ```bash
-for entry in setup-handover.json payload/app/bin/antigravity-auto-resume.exe \
+for entry in setup-handover.json payload/app/THIRD-PARTY-NOTICES.txt \
+             payload/app/bin/antigravity-auto-resume.exe \
              payload/app/bin/aar_core.dll payload/app/bin/antigravity-auto-resume-setup.exe \
              payload/app/antigravity-plugin/sidecars/relay/relay.exe \
              payload/app/antigravity-plugin/scripts/on_stop.exe \
