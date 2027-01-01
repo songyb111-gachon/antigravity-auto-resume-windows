@@ -99,3 +99,47 @@ fn every_stable_release_and_edition() {
     }
     assert_eq!(count, 8);
 }
+
+// Only upgrade.py supplies this disposable installation. Never discover a desktop or processes.
+#[test]
+#[ignore = "run by crates/aar-bin/tests/upgrade.py"]
+fn upgrade_plugin() {
+    let root = PathBuf::from(std::env::var_os("AAR_UPGRADE_TEST").unwrap());
+    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scratch");
+    assert!(
+        root.canonicalize()
+            .unwrap()
+            .starts_with(scratch.canonicalize().unwrap())
+    );
+    let home = root.join("installed product");
+    let site = site(&home, &root.join(r"desktop\antigravity")).unwrap();
+    let app = home.join("app");
+    let edition = match std::env::var("AAR_UPGRADE_EDITION").unwrap().as_str() {
+        "advanced" => Advanced,
+        "standard" => Standard,
+        _ => panic!("unknown edition"),
+    };
+    let run = |app: &Path, action| execute(&site, &home, app, action, || true, || Ok(())).unwrap();
+    match std::env::var("AAR_UPGRADE_ACTION").unwrap().as_str() {
+        "check" => {
+            run(
+                &root.join(r"native\payload\app"),
+                Check(Some(edition), false),
+            );
+        }
+        action @ ("publish" | "retry") => {
+            let id = if action == "retry" { OTHER } else { ID };
+            run(&app, Publish(edition, false, id));
+            let expected = release(&app, &home, &site.target(), edition).unwrap();
+            let actual = tree(&site.target());
+            for (name, data) in expected {
+                assert_eq!(actual[&name], data);
+            }
+            assert!(actual.keys().all(|name| !name.ends_with(".py")));
+        }
+        "restore" => {
+            run(&app, Restore(ID));
+        }
+        _ => panic!("unknown action"),
+    }
+}

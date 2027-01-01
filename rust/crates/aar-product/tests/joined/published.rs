@@ -66,3 +66,93 @@ fn a_published_store_opens_and_none_of_its_records_changes() {
         println!("{tag}: {} records", before.len());
     }
 }
+
+#[test]
+#[ignore = "run by crates/aar-bin/tests/upgrade.py"]
+fn upgrade_reader() {
+    let root = std::path::PathBuf::from(std::env::var_os("AAR_UPGRADE_TEST").unwrap());
+    let scratch = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scratch");
+    assert!(
+        root.canonicalize()
+            .unwrap()
+            .starts_with(scratch.canonicalize().unwrap())
+    );
+    let config = root.join("installed product/config");
+    registration(&root);
+    let path = config.join("settings.json");
+    let settings = car_policy::settings::read(&crate::evening::Paths, &path).unwrap();
+    let source = std::fs::read_to_string(&path).unwrap();
+    let original = car_machine::json::from_str(&source)
+        .unwrap()
+        .into_object()
+        .unwrap();
+    assert_eq!(
+        original["config_version"],
+        Value::from(car_policy::settings::CONFIG_VERSION)
+    );
+    // These historical fields stay on disk for Python. Rust has no such controls.
+    let hidden = [
+        "codex_exe",
+        "recover_network_transient",
+        "custom_message_network_transient",
+        "recover_stream_interrupted",
+        "custom_message_stream_interrupted",
+    ];
+    for key in original.keys() {
+        let name = key.as_str().unwrap();
+        if !hidden.contains(&name) && !matches!(name, "start_with_codex" | "config_version") {
+            assert!(settings.contains_key(name), "{name}");
+        }
+    }
+    assert!(settings.contains_key("start_with_app"));
+    for (key, value) in &settings {
+        let name = key.as_str().unwrap();
+        let old = if name == "start_with_app" {
+            "start_with_codex"
+        } else {
+            name
+        };
+        assert_eq!(&original[old], value, "{name}");
+    }
+    let db = rusqlite::Connection::open(config.join("state.sqlite")).unwrap();
+    let before = all(&db);
+    assert!(!before.is_empty());
+    drop(db);
+    let options = Options {
+        migrate: true,
+        check: true,
+        clock: Box::new(|| LATER),
+        links: Arc::new(crate::evening::NoLinks),
+    };
+    let store = Store::open_with(&config, options)
+        .map_err(|e| e.message().to_string())
+        .unwrap();
+    for row in &before {
+        let id = text(get(row, "interruption_id")).unwrap();
+        let read = store.get(id).unwrap().unwrap();
+        assert_eq!(&read["state"], get(row, "state"));
+    }
+    assert_eq!(store.schema_version().unwrap(), 6);
+}
+
+// Compare command lines as data in both directions. No registry or shortcut API.
+fn registration(root: &std::path::Path) {
+    use car_platform::{addremove, registry::Value::Str, startup};
+    use std::fs;
+
+    let home = root.join("installed product");
+    let path = home.to_str().unwrap();
+    let edition = root.file_name().unwrap().to_str().unwrap();
+    let read = |name| fs::read_to_string(root.join(name)).unwrap();
+    assert_eq!(read("run-name"), startup::VALUE_NAME);
+    assert_eq!(read("apps-key"), addremove::key_path(edition));
+    assert!(startup::run_belongs_to(&read("python-run"), path));
+    let entry = [
+        ("InstallLocation".into(), Str(path.to_owned())),
+        ("UninstallString".into(), Str(read("python-remove"))),
+    ];
+    assert!(addremove::owned(Some(&entry), &home));
+    fs::write(root.join("native-run"), startup::host_command(path)).unwrap();
+    let command = addremove::uninstall_command(&home, false);
+    fs::write(root.join("native-remove"), command).unwrap();
+}
