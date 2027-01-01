@@ -172,7 +172,9 @@ class MappingTests(unittest.TestCase):
         named in `intentionally_english` with the reason it is not.
 
         `docs/evidence/` and the tests' own fixtures are not documents in this sense; they
-        are data a reader is pointed at, not prose.
+        are data a reader is pointed at, not prose. Nor are the notes under `rust/`: they are
+        read by whoever works on that code, beside it, and `rust/base/` is another project's
+        text, kept unchanged. What a user reads stays in `docs/` and the README, in both parts.
         """
         translated = set(self.mapping["documents"].values())
         exempt = set(self.mapping["intentionally_english"])
@@ -181,7 +183,7 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(listing.returncode, 0, "git ls-files failed")
         unclassified = []
         for name in [n for n in listing.stdout.split(chr(0)) if n]:
-            if name.endswith(".ko.md") or name.startswith("docs/evidence/"):
+            if name.endswith(".ko.md") or name.startswith(("docs/evidence/", "rust/")):
                 continue
             if name in translated or name in exempt:
                 continue
