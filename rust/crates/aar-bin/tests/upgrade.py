@@ -11,6 +11,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import zipfile
 
 from archive import RUST, SCRATCH, dry, functions, powershell, prepare, release, stage, table, tagged
@@ -239,6 +240,15 @@ def cuts(root, before, original):
     print(root.name, "both copy recoveries and publication rollback passed", flush=True)
 
 
+def restarted(home):
+    """Wait as long as a person needs to start an installer again: a folder set aside carries the second it was, and
+    a fast machine is through a cut run and the next one within one second. The second would move into the first's."""
+    stamps = [found[1] for p in home.iterdir() if (found := re.search(r"\.old-(\d{14})", p.name))]
+    assert stamps, "Nothing set aside by the cut run"
+    while time.strftime("%Y%m%d%H%M%S") <= max(stamps):
+        time.sleep(.05)
+
+
 def exercise(work, names, bins, args):
     edition = args.edition
     archive = dry(work, names, bins, edition, release.version_of(names))
@@ -272,6 +282,7 @@ def exercise(work, names, bins, args):
     if args.resume:
         # No saved publication ID, no catch or finally. Restart from what is actually on disk.
         live = inventory(target)
+        restarted(home)
         if args.resume == "legacy":
             plugin(root, "check", force)
             files(root, False, "copy")
