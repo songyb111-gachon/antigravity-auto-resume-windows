@@ -64,8 +64,12 @@ def inspect(n):
             assert b'level="asInvoker"' in xml and b"longPathAware" in xml
         if name in windows:
             title, source = windows[name]
-            rust.WindowImage(data).check(name, n[title], version, release.manifest(release.BIN / source, n),
-                                         release.BIN / n["build_icon"])
+            manifest = release.manifest(release.BIN / source, n).replace(b"\r\n", b"\n")
+            if name == n["host"]:
+                app = (release.BIN / "app.manifest").read_bytes().replace(b"\r\n", b"\n")
+                dpi = b"".join(row for row in app.splitlines(True) if b"<dpi" in row)
+                manifest = manifest.replace(b"      <longPathAware", dpi + b"      <longPathAware")
+            rust.WindowImage(data).check(name, n[title], version, manifest, release.BIN / n["build_icon"])
         info = image.read(16, 1)
         for word in (n["name"], n["publisher"], name, version, version + ".0"):
             assert (word + "\0").encode("utf-16-le") in info, name

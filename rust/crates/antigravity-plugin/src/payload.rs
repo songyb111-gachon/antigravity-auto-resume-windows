@@ -185,23 +185,33 @@ fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<
     let mut files = documents(home, target, edition, native, Some(SERVER))?;
     files.insert("plugin.json".into(), manifest(edition)?);
     // Python setup checks its templates, and only the manifest at the destination.
-    let rest: [(&str, &[u8]); 4] = [
-        ("scripts/on_stop.py", template!("scripts/on_stop.py")),
-        (
-            "sidecars/relay/run_relay.py",
-            template!("sidecars/relay/run_relay.py"),
-        ),
-        ("mcp/run_mcp.py", template!("mcp/run_mcp.py")),
-        (
-            PLUGIN_SKILL,
-            include_bytes!("../../../../skills/antigravity-auto-resume/SKILL.md"),
-        ),
-    ];
-    for (name, bytes) in rest {
-        if !native || !name.ends_with(".py") {
+    files.insert(
+        PLUGIN_SKILL.into(),
+        include_bytes!("../../../../skills/antigravity-auto-resume/SKILL.md").to_vec(),
+    );
+    // The release can recognize older plugins by their published digests.
+    // Only the comparison builds need their source or the other edition's skill.
+    #[cfg(aar_standard_release)]
+    if !native || edition != Edition::Standard {
+        return None;
+    }
+    #[cfg(not(aar_standard_release))]
+    if !native {
+        for (name, bytes) in [
+            (
+                "scripts/on_stop.py",
+                template!("scripts/on_stop.py").as_slice(),
+            ),
+            (
+                "sidecars/relay/run_relay.py",
+                template!("sidecars/relay/run_relay.py").as_slice(),
+            ),
+            ("mcp/run_mcp.py", template!("mcp/run_mcp.py").as_slice()),
+        ] {
             files.insert(name.into(), bytes.to_vec());
         }
     }
+    #[cfg(not(aar_standard_release))]
     if edition == Edition::Advanced {
         files.insert(
             ADVANCED_PLUGIN_SKILL.into(),
