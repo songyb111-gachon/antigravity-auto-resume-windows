@@ -87,6 +87,20 @@ class RustWorkflowTests(unittest.TestCase):
         self.assertIn("ref: ${{ inputs.ref || github.sha }}", self.source)
         self.assertIn("fetch-depth: 0", self.source)
 
+    def test_contexts_exist_where_they_are_read(self):
+        """GitHub refuses the whole file, before any job, over a context a key does not have. `env:` of the file and of
+        a job are read before there is a runner (docs: contexts, "Context availability")."""
+        common = {"github", "inputs", "vars", "secrets"}
+        for path in sorted(WORKFLOW.parent.glob("*.yml")):
+            source = running(path.read_text("utf-8"))
+            for indent, allowed in (("", common), ("    ", common | {"needs", "strategy", "matrix"})):
+                for block in re.findall(rf"(?m)^{indent}env:\n((?:{indent}  .*\n)+)", source):
+                    for said in re.findall(r"\$\{\{(.*?)\}\}", block):
+                        said = re.sub(r"'[^']*'", "", said)
+                        for name in re.findall(r"(?<![.\w-])([a-z]+)\.", said):
+                            with self.subTest(path.name, said=said.strip()):
+                                self.assertIn(name, allowed)
+
     def test_every_member_runs_once(self):
         rows = parts(self.source)
         self.assertEqual(len(rows), len(set(name for name, _ in rows)))

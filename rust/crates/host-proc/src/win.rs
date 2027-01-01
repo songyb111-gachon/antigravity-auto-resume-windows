@@ -65,8 +65,18 @@ pub fn junction(link: &Path, target: &Path) {
 
 #[cfg(test)]
 pub fn deny_child(child: &std::process::Child) {
-    // SAFETY: only our own live test child's process handle. An empty ACL denies new opens.
+    // SAFETY: only our own live test child's process handle, and a token of this process. An empty ACL denies new opens.
     unsafe {
+        // An elevated run (GitHub's) may hold the right to debug, which passes every ACL. Put it down for this test.
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token).unwrap();
+        let mut debug = TOKEN_PRIVILEGES {
+            PrivilegeCount: 1,
+            ..Default::default()
+        };
+        LookupPrivilegeValueW(None, SE_DEBUG_NAME, &mut debug.Privileges[0].Luid).unwrap();
+        AdjustTokenPrivileges(token, false, Some(&debug), 0, None, None).unwrap();
+        CloseHandle(token).unwrap();
         let mut acl = ACL::default();
         InitializeAcl(&mut acl, size_of::<ACL>() as u32, ACL_REVISION).unwrap();
         let mut descriptor = SECURITY_DESCRIPTOR::default();

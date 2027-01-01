@@ -132,10 +132,10 @@ impl Sides {
     }
 }
 
-/// The published program's folder, read-only. An argument of the tests alone.
+/// The published program's folder, read-only: this checkout unless a test run names another.
 fn reference() -> PathBuf {
     std::env::var_os("ANTIGRAVITY_REFERENCE").map_or_else(
-        || PathBuf::from("D:/antigravity-auto-resume"),
+        || PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../..")),
         PathBuf::from,
     )
 }
