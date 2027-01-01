@@ -18,3 +18,9 @@ car-machine.workspace = true
 car-store.workspace = true
 product-names.workspace = true
 rusqlite.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(car_product_file)'] }
