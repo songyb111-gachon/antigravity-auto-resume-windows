@@ -8,7 +8,7 @@ fn compare(case: &str) {
         .join("target/scratch")
         .join(format!("look-{case}-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).unwrap();
-    let mut cmd = Command::new("python");
+    let mut cmd = Command::new(include!("../../python.in"));
     for name in [
         "USERPROFILE",
         "HOME",

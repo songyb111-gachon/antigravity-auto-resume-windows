@@ -10,7 +10,7 @@ use std::{fs, os::windows::process::CommandExt, path::Path, process::Command};
 fn answers(root: &Path) -> Vec<Value> {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let source = here.ancestors().nth(3).unwrap().join("src");
-    let mut cmd = Command::new("python");
+    let mut cmd = Command::new(include!("../../../python.in"));
     for name in [
         "USERPROFILE",
         "HOME",

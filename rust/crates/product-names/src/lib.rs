@@ -1,7 +1,7 @@
 //! Published names for the Antigravity build.
 #![forbid(unsafe_code)]
 
-macro_rules! product {
+macro_rules! published {
     (@port $port:literal; $($field:ident $constant:ident = $value:literal;)*) => {
         /// Distinct fields keep the case, punctuation and spelling expected by each reader.
         pub struct Product {

@@ -31,7 +31,7 @@ impl Drop for Reference {
 fn reference(root: &Path) -> Reference {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let repo = here.ancestors().nth(3).unwrap();
-    let mut cmd = Command::new("python");
+    let mut cmd = Command::new(include!("../../../python.in"));
     for name in [
         "USERPROFILE",
         "HOME",

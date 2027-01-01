@@ -35,7 +35,7 @@ impl Scratch {
         Self(antigravity_io::home::resolved(&root).unwrap())
     }
     fn python(&self, flag: &str) -> Command {
-        let mut cmd = Command::new("python");
+        let mut cmd = Command::new(include!("../../python.in"));
         for key in ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"] {
             cmd.env(key, &self.0);
         }

@@ -233,7 +233,7 @@ fn exchange() {
         .ancestors()
         .nth(3)
         .unwrap();
-    let mut python = Command::new("python");
+    let mut python = Command::new(include!("../../python.in"));
     for name in ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"] {
         python.env(name, &s.0);
     }
