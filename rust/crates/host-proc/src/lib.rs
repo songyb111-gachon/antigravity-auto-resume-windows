@@ -2,6 +2,7 @@
 //! Take one inventory per pass. Hold on to Id, never just a pid, between passes.
 #![deny(unsafe_code)]
 pub mod antigravity;
+pub mod apart;
 #[allow(unsafe_code)]
 pub mod rm;
 #[cfg(test)]

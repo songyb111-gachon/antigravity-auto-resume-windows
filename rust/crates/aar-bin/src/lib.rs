@@ -1,7 +1,6 @@
 //! Standard product entry points for the console and the watcher's DLL.
 #![forbid(unsafe_code)]
 
-mod apart;
 mod finder;
 mod mcp;
 #[cfg(test)]
@@ -15,12 +14,20 @@ use car_bin::{
     roles::{self, Role},
 };
 use car_watcher::{api::null, parts::AppParts};
+use host_proc::apart;
 use std::{env, io, path::PathBuf, sync::Arc};
 
-const EXTRA: &[Role] = &[Role {
-    word: "mcp",
-    run: mcp::serve,
-}];
+const EXTRA: &[Role] = &[
+    Role {
+        word: "mcp",
+        run: mcp::serve,
+    },
+    // The middle copy that starts the watcher and ends, so that Antigravity's quitting does not reach it.
+    Role {
+        word: apart::ROLE,
+        run: |_, args, _, _| apart::middle(args),
+    },
+];
 
 pub fn parts() -> Arc<dyn AppParts> {
     Arc::new(Antigravity::with_quota(finder::approved(None)))

@@ -181,12 +181,16 @@ def launchers(root):
     wire = b'{"jsonrpc":"2.0","id":7,"method":"ping"}\n'
     launcher = child([DEBUG / (SLUG + "-mcp.exe")], root, env, wire)
     assert launcher.returncode == 0 and json.loads(launcher.stdout)["result"] == {}, launcher.stderr
-    # A file is present but cannot run. Only the product role reaches our refusal.
+    # A file is present but cannot run: the middle copy asks Windows, and its refusal comes back in words.
     (core.parent / "AntigravityAutoResume.exe").write_bytes(b"invalid")
     request = {"jsonrpc": "2.0", "id": 8, "method": "tools/call",
                "params": {"name": "start_watcher", "arguments": {}}}
     reply = child([core, "mcp", "--home", home], root, env, json.dumps(request).encode() + b"\n")
-    assert b"independent watcher start is unavailable" in reply.stdout, reply.stdout[:500]
+    assert b"Windows refused to start it" in reply.stdout, reply.stdout[:500]
+    # One that starts and ends at once is started, and is not said to run.
+    shutil.copyfile(DEBUG / "python.exe", core.parent / "AntigravityAutoResume.exe")
+    reply = child([core, "mcp", "--home", home], root, env, json.dumps(request).encode() + b"\n")
+    assert b"refused" not in reply.stdout and b"exited" in reply.stdout, reply.stdout[:500]
     print("launcher checks passed")
 
 

@@ -1,5 +1,4 @@
 //! The client ends its children on exit. A direct child is never a fallback.
-use crate::apart;
 use car_bin::{
     argparse,
     cli::{Io, Machine},
@@ -12,6 +11,7 @@ use car_control::{
     mcp::{Server, server::Apart},
 };
 use car_platform::startup;
+use host_proc::apart;
 use std::{ffi::OsString, io::Read, path::Path};
 
 struct Watcher(apart::Started);
@@ -21,7 +21,7 @@ impl Launched for Watcher {
         self.0.pid()
     }
     fn poll(&mut self) -> Option<i64> {
-        self.0.poll()
+        self.0.poll().map(i64::from)
     }
 }
 
