@@ -289,7 +289,8 @@ def exercise(work, names, bins, args):
             assert live == inventory(target)
         after = snapshot(home)
         if args.resume == "legacy":
-            assert len(list(home.glob("*.old-*"))) == 2
+            aside = sorted(p.name for p in home.glob("*.old-*"))
+            assert len(aside) == 2, aside
             assert len(list(home.rglob("*.migrating"))) == (4 if edition == "advanced" else 3)
         if args.resume == "legacy" and edition == "advanced":
             # The published script cannot retire a newer installer's private backups.
