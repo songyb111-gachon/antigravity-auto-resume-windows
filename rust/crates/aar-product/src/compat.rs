@@ -30,6 +30,8 @@ use std::{
     sync::LazyLock,
 };
 
+mod rows;
+
 pub(crate) fn object<const N: usize>(items: [(&str, Value); N]) -> Value {
     Value::Object(
         items
@@ -231,13 +233,16 @@ impl Desktop {
 }
 
 impl Compatibility for Antigravity {
-    fn view(&self, at: &Installed<'_>, state: &Path, _: &Map) -> Value {
-        // Diagnostics exports this call directly, without a redaction pass.
-        Desktop::read(self.app_here(), state, &self.home(), None, at.now).view(
-            at.project_root,
-            state,
-            false,
-        )
+    fn view(&self, at: &Installed<'_>, state: &Path, settings: &Map) -> Value {
+        // Diagnostics exports this call directly. Build the rows from the public view only.
+        let desktop = Desktop::read(self.app_here(), state, &self.home(), None, at.now);
+        let locale = car_words::l10n::resolve(
+            settings.get("interface_language").and_then(pyval::text),
+            &|name| env::var(name).ok(),
+            &car_platform::languages::preferred_ui_languages,
+        );
+        let view = desktop.view(at.project_root, state, false);
+        rows::card(view, commands::relay(&desktop), locale)
     }
 
     fn live(
@@ -248,14 +253,19 @@ impl Compatibility for Antigravity {
         _: &Value,
     ) -> Result<Value, Raised> {
         // This argument is a legacy codex_exe setting. Only the CLI can name agy.
-        Ok(Desktop::read(
+        let desktop = Desktop::read(
             self.app_here(),
             state,
             home,
             self.command_program.as_deref().and_then(Path::to_str),
             at.now,
-        )
-        .view(at.project_root, state, true))
+        );
+        let locale = car_words::l10n::current(
+            &|name| env::var(name).ok(),
+            &car_platform::languages::preferred_ui_languages,
+        );
+        let view = desktop.view(at.project_root, state, true);
+        Ok(rows::card(view, commands::relay(&desktop), locale))
     }
 
     fn import(

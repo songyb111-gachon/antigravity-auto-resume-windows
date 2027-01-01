@@ -5,6 +5,8 @@ mod finder;
 mod mcp;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod window_tests;
 
 use aar_product::Antigravity;
 use car_bin::{

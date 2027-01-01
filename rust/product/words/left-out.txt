@@ -58,7 +58,6 @@ compat.status.absent
 compat.status.engine_changed
 compat.status.invalid
 compat.status.stale
-compat.title
 diag.compat_acting_differs
 diag.engine
 diag.plugin_copy.advanced

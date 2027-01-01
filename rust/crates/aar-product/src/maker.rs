@@ -339,7 +339,14 @@ impl EngineMaker for Maker {
         managed: &Managed,
         plug: Arc<Guarded>,
     ) -> Res<Box<dyn TickEngine>> {
-        Ok(Box::new(Driven(self.build(store, values, managed, plug)?)))
+        let driven = Driven(self.build(store, values, managed, plug)?);
+        match &self.quota {
+            Some(reader) => Ok(Box::new(crate::heartbeat::Dashboard(
+                driven,
+                Rc::clone(&reader.quota),
+            ))),
+            None => Ok(Box::new(driven)),
+        }
     }
 
     fn compatibility_tick(&mut self) {
