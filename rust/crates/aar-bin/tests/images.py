@@ -15,7 +15,7 @@ sys.path[:0] = [str(BASE / "src/rust/tools"), str(BASE / "scripts/build")]
 # tokenizer needs it. Leave those calls unavailable.
 sys.modules.setdefault("rustscan", types.ModuleType("rustscan"))
 import apply_names
-import second_product
+import names
 import product_release as release
 import rust_release as rust
 
@@ -44,15 +44,13 @@ class Image(rust.WindowImage):
 
 
 def inspect(n):
-    own = [value for value in n.values() if second_product.SPELLED.search(value)]
     version = release.version_of(n)
     assert version == "0.1.4"
     gui = {n["host"], n["settings"], n["setup"], n["link"], "pythonw.exe"}
     windows = {n["host"]: ("host_title", "host.manifest"),
                n["settings"]: ("settings_title", "app.manifest")}
-    wrong = []
     files = release.programs(n).values()
-    assert len(set(files)) == 9
+    assert {Path(entry).name for entry in files} == set(names.FILES)
     for entry in files:
         name = Path(entry).name
         data = (DEBUG / name).read_bytes()
@@ -73,11 +71,8 @@ def inspect(n):
             assert (word + "\0").encode("utf-16-le") in info, name
         imports = rust.imports(data)
         assert imports and not any(rust.VC_RUNTIME.match(lib) for lib in imports), name
-        left = second_product.left_in(data, own)
-        print(name, len(left), "unexpected texts", flush=True)
-        wrong.extend((name, text) for text in left)
-    assert not wrong, wrong
-    print("9 images passed")
+    print("9 images passed resource, ABI and import checks", flush=True)
+    names.main()
 
 
 if __name__ == "__main__":

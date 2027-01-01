@@ -29,6 +29,7 @@ use std::{
 
 #[derive(Default)]
 pub struct Antigravity {
+    pub(crate) report: Option<Arc<crate::history::Observation>>,
     pub(crate) program: Option<BoundFinder>,
     pub(crate) command_program: Option<PathBuf>,
     pub(crate) updated: Updated,

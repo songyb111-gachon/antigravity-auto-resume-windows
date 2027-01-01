@@ -90,7 +90,11 @@ impl AppParts for Antigravity {
     }
 
     fn home_reader(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn HomeReader>> {
-        Ok(Box::new(reader(host, home)?))
+        let reader = reader(host, home)?;
+        if let Some(note) = &self.report {
+            return Ok(Box::new(crate::history::Observed(reader, note.clone())));
+        }
+        Ok(Box::new(reader))
     }
 
     fn source(&self, host: &Arc<dyn Host>, _: &str, home: &str) -> Res<Box<dyn EngineSource>> {

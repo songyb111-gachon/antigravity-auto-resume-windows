@@ -14,6 +14,8 @@ antigravity-cli = { path = "../antigravity-cli" }
 host-proc = { path = "../host-proc" }
 product-names.workspace = true
 car-machine.workspace = true
+car-policy.workspace = true
+car-words = { path = "../../base/src/rust/crates/car-words" }
 car-bin = { path = "../../base/src/rust/crates/car-bin" }
 car-config = { path = "../../base/src/rust/crates/car-config" }
 car-control = { path = "../../base/src/rust/crates/car-control" }

@@ -184,6 +184,73 @@ impl HomeReader for History {
     }
 }
 
+// The shared check drops the primary folder along with optional extra folders.
+// Keep only its time and whether the same scan finished, never a path or an id.
+use std::sync::{Arc, OnceLock};
+
+#[derive(Default)]
+pub(crate) struct Observation {
+    written: OnceLock<f64>,
+    complete: OnceLock<bool>,
+}
+
+impl crate::Antigravity {
+    /// For a single diagnostics command. A later command gets its own observation.
+    pub fn observing_history(mut self) -> Self {
+        self.report = Some(Arc::default());
+        self
+    }
+
+    pub fn observed_history(&self) -> (Option<f64>, bool) {
+        let written = self
+            .report
+            .as_ref()
+            .and_then(|note| note.written.get())
+            .copied();
+        let read = self.report.as_ref().and_then(|note| note.complete.get());
+        (written, written.is_some() && read == Some(&true))
+    }
+}
+
+pub(crate) struct Observed(pub History, pub Arc<Observation>);
+
+impl HomeReader for Observed {
+    fn home(&self) -> &str {
+        self.0.home()
+    }
+
+    fn written(&self) -> Result<Written, Unread> {
+        let got = self.0.written()?;
+        if let Some(at) = got.history_written {
+            let _ = self.1.written.set(at);
+        }
+        Ok(got)
+    }
+
+    fn cloud_tasks(&self) -> Option<i64> {
+        self.0.cloud_tasks()
+    }
+
+    fn passed_over(
+        &self,
+        since: f64,
+        before: f64,
+        newest: usize,
+        deadline: f64,
+    ) -> Result<Map, Unread> {
+        let read = self.0.passed_over(since, before, newest, deadline)?;
+        let complete = read
+            .get("unreadable")
+            .is_some_and(|v| !car_machine::pyval::truthy(v));
+        let _ = self.1.complete.set(complete);
+        Ok(read)
+    }
+
+    fn rescan_evidence(&self, thread: &str, turn: &str) -> &'static str {
+        self.0.rescan_evidence(thread, turn)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

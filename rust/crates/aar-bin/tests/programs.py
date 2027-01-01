@@ -125,7 +125,7 @@ def observe(folder, command, native):
         report = json.loads((home / "report.json").read_bytes())
         assert report["format"] == "antigravity-auto-resume-diagnostics/1"
         assert report["product"]["version"] == "0.1.4" and report["schema_version"] == 6
-        assert ("compatibility" in report) == ("compatibility_report" in report) == (not native)
+        assert "compatibility" in report and "compatibility_report" in report
         assert str(root).replace("\\", "\\\\") not in (home / "report.json").read_text("utf8")
     log = home / "logs/auto-resume.log"
     lines = clean(log.read_text("utf8"), root) if log.exists() else ""
@@ -134,8 +134,8 @@ def observe(folder, command, native):
     if command == "run":
         assert "watcher started" in lines and "watcher stopped" in lines
         assert len(list(root.rglob("*.lock"))) == 2
-        # The shared store backs up schema 6 as it adds the reservation
-        # index. The desktop adapter persists its relay version at bind.
+        # The shared store backs up schema 6 as it adds record_folders.
+        # A change in the relay observation persists the version.
         if native:
             [backup] = (home / "config").glob("state.v6-backup-*.sqlite")
             assert backup.stat().st_size > 0

@@ -161,7 +161,7 @@ function followSize(post) {
 
 function initialData() {
   var host = HOST || window.autoResumeHost || {};
-  return handed(parsedOutput(host.toolOutput || host.output || window.__CODEX_AUTO_RESUME__));
+  return handed(parsedOutput(host.toolOutput || host.output || window.__ANTIGRAVITY_AUTO_RESUME__));
 }
 
 // A result the page can draw from - one with a status and the settings. Anything else is no state, so
@@ -254,16 +254,16 @@ var OWN_CALLS = {made: 0, out: 0};
 // Every word on this panel comes from Python, in the language Python resolved. The panel
 // does not consult the browser's language: the notifications, the setup output, the
 // standalone window and this page all have to agree, and only one of them can decide.
-var S = window.__CODEX_AUTO_RESUME_STRINGS__ || {};
+var S = window.__ANTIGRAVITY_AUTO_RESUME_STRINGS__ || {};
 // The locale those words are in, and every language's words for this page. Python still
 // decides: a language chosen here is spoken the moment the watcher confirms it was saved, by
 // the rule Python resolves it with, from the words Python shipped - not a page that tells
 // somebody the panel will change language the next time it is opened.
-var LOCALE = window.__CODEX_AUTO_RESUME_LOCALE__ || '';
-var CATALOGS = window.__CODEX_AUTO_RESUME_CATALOGS__ || {};
+var LOCALE = window.__ANTIGRAVITY_AUTO_RESUME_LOCALE__ || '';
+var CATALOGS = window.__ANTIGRAVITY_AUTO_RESUME_CATALOGS__ || {};
 // The languages written right to left (l10n.RIGHT_TO_LEFT, v0.6.11): the page mirrors in one of them
 // (applyLanguage) and isolates a value set into one of its sentences (fill).
-var RIGHT_TO_LEFT = window.__CODEX_AUTO_RESUME_RTL__ || [];
+var RIGHT_TO_LEFT = window.__ANTIGRAVITY_AUTO_RESUME_RTL__ || [];
 // What the save card says once a save has redrawn the page in another language.
 var SAVED = '';
 
@@ -1602,7 +1602,7 @@ function lightClass(light, mini) {
 // the word (retell).
 function showFacts(facts, status, state, rows) {
   facts.textContent = '';
-  var aside = typeof window === 'undefined' ? null : window.__CODEX_AUTO_RESUME_ASIDE__;
+  var aside = typeof window === 'undefined' ? null : window.__ANTIGRAVITY_AUTO_RESUME_ASIDE__;
   var saying = !!aside && Date.now() >= aside[0] && Date.now() < aside[1];
   if (facts.classList && !!facts.saying !== saying && (saying || facts.saying)) {
     // The line changes by a fade and a small rise, both ways (the stylesheet's; none with motion reduced).
@@ -1682,8 +1682,8 @@ function usageLine(reading, now) {
 }
 
 // The special days and the seventh press: only the page's own canvas; nothing here reaches the control layer.
-var DAY = window.__CODEX_AUTO_RESUME_DAY__ || null;
-var DAY_TABLE = window.__CODEX_AUTO_RESUME_SWEEP__ || null;
+var DAY = window.__ANTIGRAVITY_AUTO_RESUME_DAY__ || null;
+var DAY_TABLE = window.__ANTIGRAVITY_AUTO_RESUME_SWEEP__ || null;
 var PRESS_COUNT = 0;
 var PRESS_LAST = null;
 
@@ -1900,7 +1900,7 @@ function versionPressed() {
   var still = pageHoldsStill(), from = now + (still ? 0 : DAY_TABLE.sweep.aside_after_ms);
   if (!still) playSweep();
   // The page's one clock says when the line changes and changes back (watchClock).
-  window.__CODEX_AUTO_RESUME_ASIDE__ = [from, from + DAY_TABLE.sweep.aside_ms];
+  window.__ANTIGRAVITY_AUTO_RESUME_ASIDE__ = [from, from + DAY_TABLE.sweep.aside_ms];
   retell();
 }
 
@@ -2832,7 +2832,7 @@ function watchClock() {
   if (CLOCK !== null) clearTimeout(CLOCK);
   CLOCK = null;
   var wait = DATA ? untilChange(DATA.pending, Date.now() / 1000, READ_AT) : null;
-  var aside = typeof window === 'undefined' ? null : window.__CODEX_AUTO_RESUME_ASIDE__;
+  var aside = typeof window === 'undefined' ? null : window.__ANTIGRAVITY_AUTO_RESUME_ASIDE__;
   var now = Date.now(), turn = !aside ? null : now < aside[0] ? aside[0] : now < aside[1] ? aside[1] : null;
   if (turn !== null) wait = wait === null ? turn - now : Math.min(wait, turn - now);
   if (wait !== null) CLOCK = setTimeout(retell, wait);

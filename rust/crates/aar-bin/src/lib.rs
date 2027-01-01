@@ -1,6 +1,7 @@
 //! Standard product entry points for the console and the watcher's DLL.
 #![forbid(unsafe_code)]
 
+mod diagnostics;
 mod finder;
 mod mcp;
 #[cfg(test)]
@@ -184,6 +185,14 @@ fn command(mut args: Namespace, streams: &mut Io) -> i32 {
     if let Some(home) = args.get("codex_home").text() {
         product = product.with_desktop(home.into());
     }
-    let machine = roles::system_machine_for_app(null, Arc::new(product));
+    let exporting = args.get("command").text() == Some("diagnostics");
+    if exporting {
+        product = product.observing_history();
+    }
+    let product = Arc::new(product);
+    let machine = roles::system_machine_for_app(null, product.clone());
+    if exporting {
+        return diagnostics::run(&machine, &product, &args, streams);
+    }
     cli::run(&machine, &args, streams)
 }
