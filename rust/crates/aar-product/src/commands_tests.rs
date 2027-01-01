@@ -66,11 +66,17 @@ fn doctor_verdicts_mark_only_blocked_versions_as_problems() {
         });
         let found = desktop(Executable::Running, Some(beat), Some("2.38.0"));
         let out = lines(&app(&dir), &found);
-        assert!(out[2].0.contains("relay identity   : pid 1234, started "), "{}", out[2].0);
+        assert!(
+            out[2].0.contains("relay identity   : pid 1234, started "),
+            "{}",
+            out[2].0
+        );
         if fails {
             assert_eq!(
                 out[2].1.as_deref(),
-                Some(format!("compatibility    : {word} (nothing is sent to this version)").as_str())
+                Some(
+                    format!("compatibility    : {word} (nothing is sent to this version)").as_str()
+                )
             );
         } else {
             assert_eq!(out[2].1, None, "{word}");
@@ -84,9 +90,17 @@ fn doctor_stale_relay_has_no_identity_and_closed_app_has_no_problem() {
     write_compat(&dir, "COMPATIBLE");
     let found = desktop(Executable::NotFound, Some(RelayStatus::Stale), None);
     let out = lines(&app(&dir), &found);
-    assert!(out[1].0.starts_with("Desktop relay    : stale (not reachable; "));
+    assert!(
+        out[1]
+            .0
+            .starts_with("Desktop relay    : stale (not reachable; ")
+    );
     assert_eq!(out[1].1, None, "closed app is no problem");
-    assert!(out[2].0.contains("relay identity   : unavailable"), "{}", out[2].0);
+    assert!(
+        out[2].0.contains("relay identity   : unavailable"),
+        "{}",
+        out[2].0
+    );
 }
 
 #[test]

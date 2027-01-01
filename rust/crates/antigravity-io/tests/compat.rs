@@ -138,7 +138,11 @@ fn importing_bundled_sequence_keeps_bundled_source_and_extension_rules() {
     assert_eq!(answer.sequence, Some(6));
     let selected = desktop_data(&bundle, &cache);
     assert_eq!(selected.source.as_str(), "bundled");
-    for bad in [s.0.join("download"), s.0.join("download.txt"), PathBuf::new()] {
+    for bad in [
+        s.0.join("download"),
+        s.0.join("download.txt"),
+        PathBuf::new(),
+    ] {
         assert_eq!(
             import_desktop_data(&bundle, &cache, &bad).reason,
             Some(Refusal::NotAJsonFile),

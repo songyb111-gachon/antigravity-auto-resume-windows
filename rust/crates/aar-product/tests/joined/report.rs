@@ -127,7 +127,11 @@ fn own_report_refusals_self_check_and_evidence_rules() {
         .unwrap()
         .into_object()
         .unwrap();
-        assert!(store.register(&rec, 1_765_530_000.0, &Default::default()).unwrap());
+        assert!(
+            store
+                .register(&rec, 1_765_530_000.0, &Default::default())
+                .unwrap()
+        );
     }
     drop(store);
     let db = rusqlite::Connection::open(config.join("state.sqlite")).unwrap();
@@ -176,11 +180,21 @@ fn own_report_refusals_self_check_and_evidence_rules() {
     let text = pyval::text(field(&written, "text")).unwrap();
     assert_eq!(
         field(&written, "sha256"),
-        &Value::from(car_machine::hash::hex(&car_machine::hash::sha256(text.as_bytes())))
+        &Value::from(car_machine::hash::hex(&car_machine::hash::sha256(
+            text.as_bytes()
+        )))
     );
     assert_eq!(field(&written, "bytes"), &Value::from(text.len() as i64));
-    assert_eq!(field(field(&written, "left_out"), "another_route"), &Value::from(1));
-    for secret in [&id_a, &id_b, "0a1b2c3d-0001-7000-8000-000000000001", "codex"] {
+    assert_eq!(
+        field(field(&written, "left_out"), "another_route"),
+        &Value::from(1)
+    );
+    for secret in [
+        &id_a,
+        &id_b,
+        "0a1b2c3d-0001-7000-8000-000000000001",
+        "codex",
+    ] {
         assert!(!text.to_lowercase().contains(secret), "{secret}");
     }
 
@@ -200,35 +214,84 @@ fn own_report_refusals_self_check_and_evidence_rules() {
     }
     type Mutation = (&'static str, Box<dyn FnOnce(&mut Map)>);
     let mut mutations: Vec<Mutation> = vec![
-        ("extra key", Box::new(|d| { d.insert("extra".into(), 1.into()); })),
-        ("note changed", Box::new(|d| { d.insert("note".into(), "hello".into()); })),
-        ("bad product_version", Box::new(|d| { d.insert("product_version".into(), "ExampleUser".into()); })),
-        ("bad engine current", Box::new(|d| {
-            let Value::Object(e) = d.get_mut("engine").unwrap() else { panic!() };
-            e.insert("current".into(), "Antigravity 2.38.0".into());
-        })),
-        ("bad engine from", Box::new(|d| {
-            let Value::Object(e) = d.get_mut("engine").unwrap() else { panic!() };
-            e.insert("from".into(), "a file".into());
-        })),
-        ("leading zero version", Box::new(|d| {
-            let Value::Array(v) = d.get_mut("versions").unwrap() else { panic!() };
-            let Value::Object(e) = &mut v[0] else { panic!() };
-            e.insert("antigravity_version".into(), "02.38.0".into());
-        })),
-        ("duplicate version", Box::new(|d| {
-            let Value::Array(v) = d.get_mut("versions").unwrap() else { panic!() };
-            v.push(v[0].clone());
-        })),
-        ("bool count", Box::new(|d| {
-            let Value::Object(l) = d.get_mut("left_out").unwrap() else { panic!() };
-            l.insert("hidden".into(), Value::Bool(true));
-        })),
-        ("unknown unplaced", Box::new(|d| {
-            let Value::Object(l) = d.get_mut("left_out").unwrap() else { panic!() };
-            let Value::Object(u) = l.get_mut("unplaced").unwrap() else { panic!() };
-            u.insert("elsewhere".into(), 1.into());
-        })),
+        (
+            "extra key",
+            Box::new(|d| {
+                d.insert("extra".into(), 1.into());
+            }),
+        ),
+        (
+            "note changed",
+            Box::new(|d| {
+                d.insert("note".into(), "hello".into());
+            }),
+        ),
+        (
+            "bad product_version",
+            Box::new(|d| {
+                d.insert("product_version".into(), "ExampleUser".into());
+            }),
+        ),
+        (
+            "bad engine current",
+            Box::new(|d| {
+                let Value::Object(e) = d.get_mut("engine").unwrap() else {
+                    panic!()
+                };
+                e.insert("current".into(), "Antigravity 2.38.0".into());
+            }),
+        ),
+        (
+            "bad engine from",
+            Box::new(|d| {
+                let Value::Object(e) = d.get_mut("engine").unwrap() else {
+                    panic!()
+                };
+                e.insert("from".into(), "a file".into());
+            }),
+        ),
+        (
+            "leading zero version",
+            Box::new(|d| {
+                let Value::Array(v) = d.get_mut("versions").unwrap() else {
+                    panic!()
+                };
+                let Value::Object(e) = &mut v[0] else {
+                    panic!()
+                };
+                e.insert("antigravity_version".into(), "02.38.0".into());
+            }),
+        ),
+        (
+            "duplicate version",
+            Box::new(|d| {
+                let Value::Array(v) = d.get_mut("versions").unwrap() else {
+                    panic!()
+                };
+                v.push(v[0].clone());
+            }),
+        ),
+        (
+            "bool count",
+            Box::new(|d| {
+                let Value::Object(l) = d.get_mut("left_out").unwrap() else {
+                    panic!()
+                };
+                l.insert("hidden".into(), Value::Bool(true));
+            }),
+        ),
+        (
+            "unknown unplaced",
+            Box::new(|d| {
+                let Value::Object(l) = d.get_mut("left_out").unwrap() else {
+                    panic!()
+                };
+                let Value::Object(u) = l.get_mut("unplaced").unwrap() else {
+                    panic!()
+                };
+                u.insert("elsewhere".into(), 1.into());
+            }),
+        ),
     ];
     for (label, mutate) in mutations.drain(..) {
         let mut copy = made.clone().into_object().unwrap();
@@ -238,11 +301,26 @@ fn own_report_refusals_self_check_and_evidence_rules() {
 
     // Pure evidence rules: placement and unknown words mapped to "other".
     let timeline = vec![(1000.0, "2.37.0".to_owned()), (2000.0, "2.38.0".to_owned())];
-    assert_eq!(evidence::placement(&timeline, 500.0, 600.0, "2.38.0"), (None, Some("no_engine_line_before")));
-    assert_eq!(evidence::placement(&timeline, 1100.0, 2100.0, "2.38.0"), (None, Some("engine_changed_during")));
-    assert_eq!(evidence::placement(&timeline, 1100.0, 1200.0, "2.38.0"), (None, Some("next_line_other_version")));
-    assert_eq!(evidence::placement(&timeline, 2100.0, 2200.0, "2.38.0"), (Some("2.38.0".into()), None));
-    assert_eq!(evidence::placement(&timeline, 2100.0, 2200.0, "2.37.0"), (None, Some("engine_changed_after")));
+    assert_eq!(
+        evidence::placement(&timeline, 500.0, 600.0, "2.38.0"),
+        (None, Some("no_engine_line_before"))
+    );
+    assert_eq!(
+        evidence::placement(&timeline, 1100.0, 2100.0, "2.38.0"),
+        (None, Some("engine_changed_during"))
+    );
+    assert_eq!(
+        evidence::placement(&timeline, 1100.0, 1200.0, "2.38.0"),
+        (None, Some("next_line_other_version"))
+    );
+    assert_eq!(
+        evidence::placement(&timeline, 2100.0, 2200.0, "2.38.0"),
+        (Some("2.38.0".into()), None)
+    );
+    assert_eq!(
+        evidence::placement(&timeline, 2100.0, 2200.0, "2.37.0"),
+        (None, Some("engine_changed_after"))
+    );
     let odd = json::from_str(
         r#"{"detected_at":1765530000,"category":"c:\\users\\somebody","state":"made up","last_error":"free text","recovery_turn_status":"x"}"#,
     )
@@ -250,7 +328,9 @@ fn own_report_refusals_self_check_and_evidence_rules() {
     .into_object()
     .unwrap();
     let body = evidence::body("2.38.0", &[odd], &[], None, &[None]).unwrap();
-    let Value::Array(recs) = field(&body, "records") else { panic!() };
+    let Value::Array(recs) = field(&body, "records") else {
+        panic!()
+    };
     for k in ["state", "category", "reason", "turn_status"] {
         assert_eq!(field(&recs[0], k), &"other".into(), "{k}");
     }
@@ -258,10 +338,18 @@ fn own_report_refusals_self_check_and_evidence_rules() {
 
     // Exceeding MAX_RECORDS refuses with too_many_records.
     let mut many = made.clone().into_object().unwrap();
-    let Value::Array(v) = many.get_mut("versions").unwrap() else { panic!() };
-    let Value::Object(e) = &mut v[0] else { panic!() };
-    let Value::Object(b) = e.get_mut("body").unwrap() else { panic!() };
-    let Value::Array(r) = b.get_mut("records").unwrap() else { panic!() };
+    let Value::Array(v) = many.get_mut("versions").unwrap() else {
+        panic!()
+    };
+    let Value::Object(e) = &mut v[0] else {
+        panic!()
+    };
+    let Value::Object(b) = e.get_mut("body").unwrap() else {
+        panic!()
+    };
+    let Value::Array(r) = b.get_mut("records").unwrap() else {
+        panic!()
+    };
     let one = r[0].clone();
     while r.len() <= evidence::MAX_RECORDS {
         r.push(one.clone());

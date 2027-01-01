@@ -168,7 +168,11 @@ fn retired_multi_home_settings_dropped_on_read_and_refused_on_write() {
     fs::create_dir_all(&desktop).unwrap();
     let control = control_at(&product, &desktop);
 
-    let retired = ["codex_homes", "home_suggestions", "home_suggestions_dismissed"];
+    let retired = [
+        "codex_homes",
+        "home_suggestions",
+        "home_suggestions_dismissed",
+    ];
     let defaults = settings::defaults();
     let described: Vec<String> = control
         .describe_settings()
@@ -254,5 +258,22 @@ fn retired_multi_home_settings_dropped_on_read_and_refused_on_write() {
     );
     for key in retired {
         assert!(!restored.contains_key(key));
+    }
+}
+
+/// What a power cut leaves beside a state file of ours goes with a purge.
+#[test]
+fn an_unfinished_state_file_is_the_products_own() {
+    let scene = Scene::new("unfinished");
+    let root = scene.root.to_str().unwrap();
+    let os = car_config::Os::here(false, Arc::new(car_watcher::app::Probe));
+    let paths = car_config::Paths::new(Some(root), root, &|_| None, os).unwrap();
+    paths.ensure().unwrap();
+    for stem in ["relay-seen", "desktop-compat"] {
+        let name = antigravity_io::files::temporary(stem).unwrap();
+        let file = std::path::Path::new(&paths.state_dir).join(&name);
+        fs::write(&file, "{}").unwrap();
+        let owned = paths.owned_state_files();
+        assert!(owned.iter().any(|one| one.ends_with(&name)), "{name}");
     }
 }

@@ -216,8 +216,16 @@ fn named_paths_cli_refusal_and_desktop_facts() {
         ]);
         assert_eq!(code, 0, "{bad}: {err}");
         let view = parse_obj(&out);
-        assert_eq!(view["home"], car_machine::json::Value::Null, "{bad}: {view:?}");
-        assert_eq!(view["home_found"], car_machine::json::Value::Bool(false), "{bad}");
+        assert_eq!(
+            view["home"],
+            car_machine::json::Value::Null,
+            "{bad}: {view:?}"
+        );
+        assert_eq!(
+            view["home_found"],
+            car_machine::json::Value::Bool(false),
+            "{bad}"
+        );
     }
 
     // Diagnostics export carries compatibility (without home/identity) and compatibility_report.
@@ -259,8 +267,7 @@ fn named_paths_cli_refusal_and_desktop_facts() {
         .rfind(|line| !line.trim().is_empty())
         .unwrap_or_else(|| panic!("empty doctor output; err={err}"));
     assert_eq!(
-        summary,
-        "health check     : problem - Antigravity home : unavailable",
+        summary, "health check     : problem - Antigravity home : unavailable",
         "{out}"
     );
     let _ = std::fs::remove_dir_all(&base);

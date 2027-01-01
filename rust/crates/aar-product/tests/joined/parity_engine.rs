@@ -175,7 +175,11 @@ fn due_stop_waits_for_relay_and_legacy_retry_now_skips_desktop() {
         home_key: "".into(),
         ..Default::default()
     };
-    assert!(rig.store.register(&legacy_rec, EVENING + 1.0, &reg).unwrap());
+    assert!(
+        rig.store
+            .register(&legacy_rec, EVENING + 1.0, &reg)
+            .unwrap()
+    );
     let control = control_at(&evening.files.scene.root, &evening.files.home());
     let before = evening.sent.borrow().len();
     assert!(
@@ -195,7 +199,10 @@ fn due_stop_waits_for_relay_and_legacy_retry_now_skips_desktop() {
 #[test]
 fn usage_wait_records_probe_broken_reasons() {
     for (reason, expected) in [
-        (QuotaReason::AgyOutputUnreadable, "usage_probe_broken_answer"),
+        (
+            QuotaReason::AgyOutputUnreadable,
+            "usage_probe_broken_answer",
+        ),
         (QuotaReason::AgyTimeout, "usage_probe_broken_start"),
         (QuotaReason::AgyMissing, "usage_unknown"),
         (QuotaReason::AgyFailed, "usage_unknown"),

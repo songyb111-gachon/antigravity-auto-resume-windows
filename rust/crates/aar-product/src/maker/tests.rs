@@ -253,7 +253,10 @@ fn desktop_engine() {
 #[test]
 fn self_check_judge_thresholds_and_antigravity_rules() {
     use car_engine::impossible::{GAP_SECONDS, Judge};
-    let held = BTreeMap::from([("relay_refuses", Some(true)), ("usage_protocol", Some(true))]);
+    let held = BTreeMap::from([
+        ("relay_refuses", Some(true)),
+        ("usage_protocol", Some(true)),
+    ]);
     // With the relay off, nothing is judged even past 30 minutes.
     let mut off = Judge::new();
     for step in 0..=31 {
@@ -272,7 +275,11 @@ fn self_check_judge_thresholds_and_antigravity_rules() {
         judge.word(1700.0).as_deref(),
         Some("recovery_blocked:relay_refuses")
     );
-    judge.look(1760.0, true, &BTreeMap::from([("relay_refuses", Some(false))]));
+    judge.look(
+        1760.0,
+        true,
+        &BTreeMap::from([("relay_refuses", Some(false))]),
+    );
     assert_eq!(judge.word(1760.0), None);
     // Looks farther apart than GAP_SECONDS restart the count.
     let mut gapped = Judge::new();
@@ -301,6 +308,10 @@ fn self_check_judge_thresholds_and_antigravity_rules() {
     assert_eq!(THIS.recovery_rules, ["relay_refuses", "usage_protocol"]);
     for gone in ["held_elsewhere", "locks_unread", "stale_database"] {
         assert!(!THIS.recovery_rules.contains(&gone));
-        assert!(!THIS.words.contains(&format!("recovery_blocked:{gone}").as_str()));
+        assert!(
+            !THIS
+                .words
+                .contains(&format!("recovery_blocked:{gone}").as_str())
+        );
     }
 }

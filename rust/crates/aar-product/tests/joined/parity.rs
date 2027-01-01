@@ -165,7 +165,12 @@ impl Host for ClockHost {
     }
 }
 
-fn control_at_time(root: &Path, desktop: &Path, now: f64, online: bool) -> (Control, Arc<ClockHost>) {
+fn control_at_time(
+    root: &Path,
+    desktop: &Path,
+    now: f64,
+    online: bool,
+) -> (Control, Arc<ClockHost>) {
     let root_s = root.to_str().unwrap();
     let product = Arc::new(Antigravity::keeping_data_in(desktop));
     let sys = Arc::new(SystemHost::for_app(root_s, product.clone()));
@@ -185,7 +190,13 @@ fn control_at_time(root: &Path, desktop: &Path, now: f64, online: bool) -> (Cont
 }
 
 fn control_for(evening: &Rc<Evening>) -> Control {
-    control_at_time(&evening.files.scene.root, &evening.files.home(), EVENING + 60.0, false).0
+    control_at_time(
+        &evening.files.scene.root,
+        &evening.files.home(),
+        EVENING + 60.0,
+        false,
+    )
+    .0
 }
 
 /// Detection check reports a desktop stop, refuses missing home as unknown, and surfaces measured refusal flags.
@@ -291,7 +302,10 @@ fn rescan_schedule_and_quota_request() {
     assert_eq!(field(&result, "usage_asked"), &1.into());
     assert_eq!(field(&result, "woke"), &Value::Bool(true));
     assert_eq!(host.wakes.load(Ordering::SeqCst), 1);
-    assert_eq!(rig.store.get(&key).unwrap().unwrap()["next_retry_at"], scheduled);
+    assert_eq!(
+        rig.store.get(&key).unwrap().unwrap()["next_retry_at"],
+        scheduled
+    );
     let asked = rig.store.usage_checks_asked(EVENING + 60.0).unwrap();
     assert!(asked.contains_key(key.as_str()), "{asked:?}");
 }
@@ -327,7 +341,12 @@ fn bridge_compat_validation_ignores_codex_report_and_redacts_bundle() {
     assert!(!format!("{view:?}").contains("codex-cli"));
 
     // live validation refuses non-bool values.
-    for bad in [Value::from("true"), Value::from(1), Value::Null, Value::Array(vec![])] {
+    for bad in [
+        Value::from("true"),
+        Value::from(1),
+        Value::Null,
+        Value::Array(vec![]),
+    ] {
         let mut payload = Map::new();
         payload.insert("live".into(), bad.clone());
         assert!(control.compatibility(&payload).is_err(), "{bad:?}");
@@ -360,7 +379,9 @@ fn bridge_compat_validation_ignores_codex_report_and_redacts_bundle() {
     let redact = Redactor::with_key(&control, &[0; 16]);
     let bundle = control.collect_bundle(&redact).unwrap();
     let compat = field(&bundle, "compatibility");
-    let Value::Object(cmap) = compat else { panic!() };
+    let Value::Object(cmap) = compat else {
+        panic!()
+    };
     assert!(!cmap.contains_key("home"));
     assert!(!cmap.contains_key("identity"));
     assert!(cmap.contains_key("reported"));

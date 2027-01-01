@@ -184,7 +184,8 @@ fn usage() {
 
 #[test]
 fn bundled_data_and_vocabulary_contract() {
-    let raw = include_bytes!("../../../../src/antigravity_auto_resume/data/antigravity_compat.json");
+    let raw =
+        include_bytes!("../../../../src/antigravity_auto_resume/data/antigravity_compat.json");
     let doc = parse_desktop_data(raw).expect("bundled data valid");
     assert!(doc.sequence() >= 1);
     assert_eq!(doc.fields()["default"], json!("COMPATIBLE"));
@@ -206,10 +207,24 @@ fn bundled_data_and_vocabulary_contract() {
     // No readable data still accepts readable versions as compatible; unreadable versions stay unknown.
     assert_eq!(verdict_for(Some("2.38.0"), None), Verdict::Compatible);
     for v in ["2.38.0", "0.0.1", "65535.65535.65535.65535"] {
-        assert_eq!(verdict_for(Some(v), Some(doc.fields())), Verdict::Compatible, "{v}");
+        assert_eq!(
+            verdict_for(Some(v), Some(doc.fields())),
+            Verdict::Compatible,
+            "{v}"
+        );
     }
-    for bad in [None, Some(""), Some("2.38"), Some("v2.38.0"), Some("2.38.0 ")] {
-        assert_eq!(verdict_for(bad, Some(doc.fields())), Verdict::Unknown, "{bad:?}");
+    for bad in [
+        None,
+        Some(""),
+        Some("2.38"),
+        Some("v2.38.0"),
+        Some("2.38.0 "),
+    ] {
+        assert_eq!(
+            verdict_for(bad, Some(doc.fields())),
+            Verdict::Unknown,
+            "{bad:?}"
+        );
         assert_eq!(verdict_for(bad, None), Verdict::Unknown, "{bad:?}");
     }
 }
