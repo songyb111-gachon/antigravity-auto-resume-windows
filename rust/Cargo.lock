@@ -48,6 +48,7 @@ dependencies = [
  "app-contract",
  "car-appjoin",
  "car-brand",
+ "car-codex",
  "car-config",
  "car-control",
  "car-engine",

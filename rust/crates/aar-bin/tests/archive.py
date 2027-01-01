@@ -9,6 +9,9 @@ import zipfile
 
 from images import BASE, RUST, SCRATCH, release, rust, table
 
+sys.path.insert(0, str(RUST / "product/setup"))
+import stage
+
 
 def stand_ins(folder, edition):
     """The nested workspace omits test_rust_release. Headers have no code or entry point."""
@@ -53,6 +56,12 @@ def dry(names):
                     and any(getattr(target, "id", "") == "REPOSITORY_PATH" for target in stmt.targets)]
         names = dict(names, advanced_url=names["compat_url"].split("/main/")[0] + "/main/" + suffix)
         print("Using the published Advanced repository path for the archive only.")
+    # The plugin's files are gathered by our own stage, here around stand-ins for its three programs.
+    bins = work / "plugin-bins"
+    bins.mkdir()
+    for program in stage.PROGRAMS.values():
+        (bins / program).write_bytes(b"MZ")
+    names = dict(names, setup_part=stage.profile(bins, work / "profile")["setup_part"])
     assert release.selected() == names
     fixtures = types.ModuleType("test_rust_release")
     fixtures.stand_ins = stand_ins
@@ -62,6 +71,7 @@ def dry(names):
     [archive] = output.glob("*.zip")
     with zipfile.ZipFile(archive) as contents:
         assert set(release.programs(names).values()).issubset(contents.namelist())
+        assert {"payload/app/" + program for program in stage.PROGRAMS} <= set(contents.namelist())
         print(*contents.namelist(), sep="\n")
     print(archive.relative_to(RUST))
 

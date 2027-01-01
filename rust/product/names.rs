@@ -139,7 +139,7 @@ macro_rules! adapt {
             default_home DEFAULT_HOME = "default-home.txt";
             homes_lost HOMES_LOST = "homes-lost.txt";
             panel_global PANEL_GLOBAL = "__ANTIGRAVITY_AUTO_RESUME";
-            lacks LACKS = "compatibility engine homes cloud";
+            lacks LACKS = "engine homes cloud";
             handover_alias HANDOVER_ALIAS = "-Force";
             plugin_order PLUGIN_ORDER = "before";
             setup_part SETUP_PART = "../../../../../product/setup.json";

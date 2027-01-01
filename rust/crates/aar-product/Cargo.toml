@@ -14,6 +14,7 @@ app-contract.workspace = true
 product-names.workspace = true
 car-appjoin.workspace = true
 car-brand.workspace = true
+car-codex = { path = "../../base/src/rust/crates/car-codex" }
 car-config = { path = "../../base/src/rust/crates/car-config" }
 car-control = { path = "../../base/src/rust/crates/car-control" }
 car-engine.workspace = true
