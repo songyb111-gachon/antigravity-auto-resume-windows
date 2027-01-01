@@ -373,3 +373,26 @@ fn golden_rarer_outputs() {
     }
     assert_eq!(cases.len(), 94);
 }
+
+#[test]
+fn tiny_positive_remainder_never_rounds_to_used_up() {
+    let raw = json!({
+        "status": "SUCCESS",
+        "command": {"data": {"groups": [
+            {"name": "Gemini", "buckets": [
+                {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 1e-12}
+            ]},
+            {"name": "Claude and GPT", "buckets": [
+                {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 0.5}
+            ]}
+        ]}}
+    });
+    let pools = parse_usage(&serde_json::to_vec(&raw).unwrap());
+    let windows = live_windows(&pools).expect("live windows");
+    assert_eq!(windows[0].pool, Pool::Gemini);
+    assert!(
+        windows[0].used_percent < 100.0,
+        "got {}",
+        windows[0].used_percent
+    );
+}

@@ -22,7 +22,10 @@ fn record_key_resolves_the_home_before_hashing() {
     // Short names are optional on NTFS. A directory with an extra component
     // exercises resolution on volumes that do not assign them.
     fs::create_dir(parent.join("child")).unwrap();
-    assert_eq!(key(HomeKind::Record, &parent.join(r"child\..")).unwrap(), expected);
+    assert_eq!(
+        key(HomeKind::Record, &parent.join(r"child\..")).unwrap(),
+        expected
+    );
     let short = app.scene.root.join("LONGHO~1");
     if short.is_dir() {
         assert_eq!(key(HomeKind::Record, &short).unwrap(), expected);
@@ -39,8 +42,11 @@ fn a_sensitive_word_above_the_store_does_not_hide_its_list() {
     app.write(&child);
     let db = app.summaries();
     app.put_summary(&db, &Talk::stopped(3));
-    db.execute("UPDATE conversation_summaries SET conversation_id='invalid' WHERE conversation_id=?",
-        [id(3).as_str()]).unwrap();
+    db.execute(
+        "UPDATE conversation_summaries SET conversation_id='invalid' WHERE conversation_id=?",
+        [id(3).as_str()],
+    )
+    .unwrap();
     db.pragma_update(None, "journal_mode", "DELETE").unwrap();
     drop(db);
     let folder = app.scene.root.join("my tokens").join("antigravity");
@@ -77,9 +83,17 @@ fn the_last_byte_decides_whether_a_marker_can_be_read() {
     assert_eq!(read().unwrap().unwrap().parsed.markers, [MARK]);
     app.append(&first.id, b"\n");
     assert_eq!(read().unwrap_err(), Fault::TooLarge);
-    let scan = app.desktop().scan(&scope(), app_contract::ids::Time::new(0.0).unwrap()).unwrap();
+    let scan = app
+        .desktop()
+        .scan(&scope(), app_contract::ids::Time::new(0.0).unwrap())
+        .unwrap();
     let found = |talk: &Talk| {
-        &scan.items.iter().find(|r| r.conversation == talk.conversation()).unwrap().look
+        &scan
+            .items
+            .iter()
+            .find(|r| r.conversation == talk.conversation())
+            .unwrap()
+            .look
     };
     assert!(matches!(found(&first), Look::Unread(_)));
     assert!(matches!(found(&second), Look::Failure(_)));
@@ -95,17 +109,41 @@ fn the_last_user_must_agree_in_the_same_conversation() {
     app.write(&talk);
     let other = Talk::new(2, &[(EVENING, None)]);
     app.write(&other);
-    let scan = || app.desktop().scan(&scope(), Time::new(0.).unwrap()).unwrap();
+    let scan = || {
+        app.desktop()
+            .scan(&scope(), Time::new(0.).unwrap())
+            .unwrap()
+    };
     let before = scan();
-    let stops: Vec<_> = before.items.iter()
+    let stops: Vec<_> = before
+        .items
+        .iter()
         .filter(|r| matches!(r.look, Look::Failure(_)))
-        .map(|r| &r.conversation).collect();
+        .map(|r| &r.conversation)
+        .collect();
     assert_eq!(stops, [&talk.conversation()]);
     let summaries = app.summaries();
-    summaries.execute("UPDATE conversation_summaries SET step_count=37 WHERE conversation_id=?",
-        [talk.id.as_str()]).unwrap();
-    assert!(app.home().join("conversation_summaries.db-wal").metadata().unwrap().len() > 0);
-    let failures = || scan().items.iter().filter(|r| matches!(r.look, Look::Failure(_))).count();
+    summaries
+        .execute(
+            "UPDATE conversation_summaries SET step_count=37 WHERE conversation_id=?",
+            [talk.id.as_str()],
+        )
+        .unwrap();
+    assert!(
+        app.home()
+            .join("conversation_summaries.db-wal")
+            .metadata()
+            .unwrap()
+            .len()
+            > 0
+    );
+    let failures = || {
+        scan()
+            .items
+            .iter()
+            .filter(|r| matches!(r.look, Look::Failure(_)))
+            .count()
+    };
     assert_eq!(failures(), 1);
     summaries.execute("UPDATE conversation_summaries SET last_user_input_step_index=36 WHERE conversation_id=?",
         [talk.id.as_str()]).unwrap();
@@ -118,9 +156,15 @@ fn the_last_user_must_agree_in_the_same_conversation() {
     fs::write(file, original).unwrap();
     assert_eq!(failures(), 1);
     let writer = app.steps(&talk.id);
-    writer.execute("UPDATE steps SET idx=33 WHERE idx=34", []).unwrap();
+    writer
+        .execute("UPDATE steps SET idx=33 WHERE idx=34", [])
+        .unwrap();
     let after = scan();
-    let item = after.items.iter().find(|r| r.conversation == talk.conversation()).unwrap();
+    let item = after
+        .items
+        .iter()
+        .find(|r| r.conversation == talk.conversation())
+        .unwrap();
     assert!(matches!(item.look, Look::Unread(_)), "{:?}", item.look);
 }
 
@@ -149,10 +193,13 @@ fn the_completion_time_is_separate_from_the_message_and_sets_the_window() {
         if embedded {
             let mut payload = talk.steps[3].payload().unwrap();
             payload.extend(bytes(5, &meta.unwrap()));
-            db.execute_batch("ALTER TABLE steps DROP COLUMN metadata").unwrap();
-            db.execute("UPDATE steps SET step_payload=? WHERE idx=3", [payload]).unwrap();
+            db.execute_batch("ALTER TABLE steps DROP COLUMN metadata")
+                .unwrap();
+            db.execute("UPDATE steps SET step_payload=? WHERE idx=3", [payload])
+                .unwrap();
         } else {
-            db.execute("UPDATE steps SET metadata=? WHERE idx=3", [meta]).unwrap();
+            db.execute("UPDATE steps SET metadata=? WHERE idx=3", [meta])
+                .unwrap();
         }
         let home = Home::open(&app.home()).unwrap();
         let reader = Conversation::open(&home, &talk.id).unwrap();
@@ -163,13 +210,29 @@ fn the_completion_time_is_separate_from_the_message_and_sets_the_window() {
         if expected != EVENING {
             assert_eq!(time, Some(expected));
         }
-        let scan = |at| app.desktop().scan(&scope(), Time::new(at).unwrap()).unwrap();
+        let scan = |at| {
+            app.desktop()
+                .scan(&scope(), Time::new(at).unwrap())
+                .unwrap()
+        };
         let inside = scan(expected - 1.);
-        let Look::Failure(failure) = &inside.items[0].look else { panic!("{inside:?}") };
-        assert_eq!(failure.occurrence.identity_at(), Time::new(EVENING).unwrap());
-        assert!(failure.occurrence.stopped_at().holds(|t| t.seconds() == expected));
+        let Look::Failure(failure) = &inside.items[0].look else {
+            panic!("{inside:?}")
+        };
+        assert_eq!(
+            failure.occurrence.identity_at(),
+            Time::new(EVENING).unwrap()
+        );
+        assert!(
+            failure
+                .occurrence
+                .stopped_at()
+                .holds(|t| t.seconds() == expected)
+        );
         let outside = scan(expected + 1.);
-        let Look::PassedOver(old) = &outside.items[0].look else { panic!("{outside:?}") };
+        let Look::PassedOver(old) = &outside.items[0].look else {
+            panic!("{outside:?}")
+        };
         assert_eq!(old.reason.as_str(), "before_window");
     }
 }
@@ -220,8 +283,14 @@ fn an_old_gap_matters_for_our_batch_and_a_recent_gap_for_every_batch() {
     let recent = Talk::new(2, &[(NOW - 10., None)]);
     app.write(&recent);
     app.write(&old);
-    let file = fs::File::options().write(true).open(app.transcript(&old.id)).unwrap();
-    let touched = |at| file.set_modified(UNIX_EPOCH + Duration::from_secs_f64(at)).unwrap();
+    let file = fs::File::options()
+        .write(true)
+        .open(app.transcript(&old.id))
+        .unwrap();
+    let touched = |at| {
+        file.set_modified(UNIX_EPOCH + Duration::from_secs_f64(at))
+            .unwrap()
+    };
     let activity = |talk| app.desktop().activity(&request(talk)).unwrap();
     touched(NOW - 7200.);
     assert!(activity(&recent).running.holds(|n| *n == 0));
@@ -245,26 +314,52 @@ fn pre_boot_work_is_neither_running_nor_queued() {
 
 #[test]
 fn only_the_first_unchanged_stop_matches_its_claim() {
-    use app_antigravity::passed::{ClaimedStop, is_still_at};
     use antigravity_io::reader::rescan::projection_current;
+    use app_antigravity::passed::{ClaimedStop, is_still_at};
     let app = App::new("match");
     let talk = Talk::new(1, &[(EVENING, Some(Error::Server(GEMINI)))]);
     app.write(&talk);
     let home = Home::open(&app.home()).unwrap();
     assert!(projection_current(&home, &talk.id, &app.clock));
     let found = app.desktop().unmarked_stop(&talk.id, MARK).unwrap();
-    let summary = Summaries::open(&home).unwrap().one(&talk.id).unwrap().unwrap();
+    let summary = Summaries::open(&home)
+        .unwrap()
+        .one(&talk.id)
+        .unwrap()
+        .unwrap();
     let lines = transcript::read(&home, &talk.id).unwrap().unwrap();
     let claim = ClaimedStop {
-        interruption_id: "first", marker: MARK, turn_id: &found.turn_id, step_index: 1, blocked_pool: None,
+        interruption_id: "first",
+        marker: MARK,
+        turn_id: &found.turn_id,
+        step_index: 1,
+        blocked_pool: None,
     };
-    let same = |claim: &ClaimedStop<'_>, key| is_still_at(
-        claim, summary.row.as_deref(), Some(&lines.parsed), Some(&found), Some(key),
-    );
+    let same = |claim: &ClaimedStop<'_>, key| {
+        is_still_at(
+            claim,
+            summary.row.as_deref(),
+            Some(&lines.parsed),
+            Some(&found),
+            Some(key),
+        )
+    };
     assert!(same(&claim, "first"));
     assert!(!same(&claim, "another-time"));
-    assert!(!same(&ClaimedStop { step_index: 2, ..claim }, "first"));
-    assert!(!same(&ClaimedStop { turn_id: event(&talk.id, 2).as_str(), ..claim }, "first"));
+    assert!(!same(
+        &ClaimedStop {
+            step_index: 2,
+            ..claim
+        },
+        "first"
+    ));
+    assert!(!same(
+        &ClaimedStop {
+            turn_id: event(&talk.id, 2).as_str(),
+            ..claim
+        },
+        "first"
+    ));
 }
 
 #[test]
@@ -280,12 +375,18 @@ fn labels_and_counts_are_taken_from_the_published_columns() {
     line["cache_read_tokens"] = json!(25);
     fs::write(app.transcript(&talk.id), format!("{line}\n")).unwrap();
     let db = app.steps(&talk.id);
-    db.execute_batch("UPDATE steps SET step_type=4 WHERE idx=0;
-        UPDATE steps SET step_type=19,status=4,error_details=X'71756f74612d626c6f62' WHERE idx=1;").unwrap();
+    db.execute_batch(
+        "UPDATE steps SET step_type=4 WHERE idx=0;
+        UPDATE steps SET step_type=19,status=4,error_details=X'71756f74612d626c6f62' WHERE idx=1;",
+    )
+    .unwrap();
     db.pragma_update(None, "journal_mode", "DELETE").unwrap();
     drop(db);
     let home = Home::open(&app.home()).unwrap();
-    let steps = Conversation::open(&home, &talk.id).unwrap().step_summaries().unwrap();
+    let steps = Conversation::open(&home, &talk.id)
+        .unwrap()
+        .step_summaries()
+        .unwrap();
     assert_eq!(steps.len(), 2);
     assert_eq!(steps[1].error_details_bytes, 10);
     for suffix in ["db-wal", "db-shm"] {
@@ -295,9 +396,14 @@ fn labels_and_counts_are_taken_from_the_published_columns() {
     assert_eq!(lines.parsed.token_total, Some(175));
     let labels_for = |title: &str, folder: &str| {
         let mut talk = talk.clone();
-        talk.over = json!({"title":title, "workspace_uris":format!("file:///d%3A/sample/{folder}")});
+        talk.over =
+            json!({"title":title, "workspace_uris":format!("file:///d%3A/sample/{folder}")});
         app.put_summary(&app.summaries(), &talk);
-        let one = Summaries::open(&home).unwrap().one(&talk.id).unwrap().unwrap();
+        let one = Summaries::open(&home)
+            .unwrap()
+            .one(&talk.id)
+            .unwrap()
+            .unwrap();
         let row = one.row.as_deref();
         assert_eq!(row_project_key(row).unwrap().len(), 64);
         labels(row)
@@ -305,7 +411,10 @@ fn labels_and_counts_are_taken_from_the_published_columns() {
     let short = labels_for("  Port Antigravity   Engine  ", "antigravity-repo");
     assert_eq!(short.name.unwrap(), "Port Antigravity Engine");
     assert_eq!(short.project.unwrap(), "antigravity-repo");
-    let long = format!("Port the watcher\nto Antigravity {}", "and keep every rule ".repeat(6));
+    let long = format!(
+        "Port the watcher\nto Antigravity {}",
+        "and keep every rule ".repeat(6)
+    );
     let shown = labels_for(&long, &"f".repeat(90));
     let name = shown.name.unwrap();
     assert!(name.starts_with("Port the watcher to Antigravity and keep"));

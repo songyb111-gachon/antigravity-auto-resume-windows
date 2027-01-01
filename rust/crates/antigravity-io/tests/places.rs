@@ -132,3 +132,18 @@ fn a_subagent_has_no_project_of_its_own() {
     }
     assert_eq!(listed.items.len(), 2);
 }
+
+#[test]
+fn legacy_and_remote_homes_refused_before_lookup() {
+    use antigravity_io::files::Fault;
+    assert_eq!(
+        Home::open(Path::new(r"\\server\share\desktop")).unwrap_err(),
+        Fault::Refused
+    );
+    for legacy in [
+        r"C:\Users\Example User\.codex",
+        r"C:\Users\Example User\.codex-auto-resume",
+    ] {
+        assert_eq!(Home::open(Path::new(legacy)).unwrap_err(), Fault::Forbidden);
+    }
+}

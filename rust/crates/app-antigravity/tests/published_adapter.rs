@@ -47,7 +47,10 @@ fn only_the_blocked_pool_with_safe_credits_can_open() {
         pools.gemini.reset_at = Some(9000.);
         pools.claude_gpt.reset_at = Some(3000.);
         for (pool, left) in [(Gemini, g), (ClaudeGpt, c)] {
-            assert_eq!(pool_ready(Some(&pools), pool, Some(true)).0, Some(left == 1));
+            assert_eq!(
+                pool_ready(Some(&pools), pool, Some(true)).0,
+                Some(left == 1)
+            );
             for safe in [Some(true), Some(false), None] {
                 let projected = pool_usage(Some(&pools), pool, safe, false);
                 if safe == Some(true) {
@@ -79,7 +82,8 @@ fn only_one_later_request_body_confirms_delivery() {
     let good = request(4, &body);
     let mut system = good.clone();
     system["source"] = json!("SYSTEM");
-    let metadata = format!("<USER_REQUEST>\nContinue\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\n{MARK}");
+    let metadata =
+        format!("<USER_REQUEST>\nContinue\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\n{MARK}");
     for (rows, sent) in [
         (vec![good.clone()], true),
         (vec![request(2, &body)], false),
@@ -91,7 +95,11 @@ fn only_one_later_request_body_confirms_delivery() {
     ] {
         let rows: Vec<_> = rows.into_iter().map(Some).collect();
         let parsed = parse_rows(&rows, true).unwrap();
-        assert_eq!(confirm_live_delivery(&parsed, MARK, 2).confirmed == Some(true), sent, "{rows:?}");
+        assert_eq!(
+            confirm_live_delivery(&parsed, MARK, 2).confirmed == Some(true),
+            sent,
+            "{rows:?}"
+        );
     }
 }
 
@@ -101,31 +109,51 @@ fn a_truncated_input_and_an_echo_prove_nothing() {
     row["model"] = json!("claude-4-sonnet");
     let error = json!({"type":"ERROR_MESSAGE","step_index":2,"error":"sample"});
     let parsed = parse_rows(&[Some(row.clone()), Some(error)], true).unwrap();
-    assert_eq!(parsed.conversation_model.as_deref(), Some("claude-4-sonnet"));
+    assert_eq!(
+        parsed.conversation_model.as_deref(),
+        Some("claude-4-sonnet")
+    );
     assert_eq!(parsed.conversation_pool, Pool::ClaudeGpt);
     assert_eq!(parsed.errors.len(), 1);
     assert_eq!(parsed.markers, [MARK]);
-    assert_eq!(confirm_live_delivery(&parsed, MARK, -1).confirmed, Some(true));
+    assert_eq!(
+        confirm_live_delivery(&parsed, MARK, -1).confirmed,
+        Some(true)
+    );
     let other = "[antigravity-auto-resume:cccccccccccccccc]";
-    assert_eq!(confirm_live_delivery(&parsed, other, -1).confirmed, Some(false));
+    assert_eq!(
+        confirm_live_delivery(&parsed, other, -1).confirmed,
+        Some(false)
+    );
     row["truncated_fields"] = json!(["content"]);
     let echo = json!({"type":"PLANNER_RESPONSE","step_index":2,"content":MARK});
     let parsed = parse_rows(&[Some(row), Some(echo)], true).unwrap();
-    assert_eq!(confirm_live_delivery(&parsed, MARK, -1).confirmed, Some(false));
+    assert_eq!(
+        confirm_live_delivery(&parsed, MARK, -1).confirmed,
+        Some(false)
+    );
 }
 
 #[test]
 fn the_first_step_has_one_special_summary_value() {
     use app_antigravity::steps::names_user_step;
     for (last, step, agrees) in [
-        (-1, 0, true), (0, 0, true), (4, 4, true), (-1, 4, false),
-        (0, 4, false), (4, 0, false), (-2, 0, false),
+        (-1, 0, true),
+        (0, 0, true),
+        (4, 4, true),
+        (-1, 4, false),
+        (0, 4, false),
+        (4, 0, false),
+        (-2, 0, false),
     ] {
         assert_eq!(names_user_step(&json!(last), &json!(step)), Some(agrees));
     }
     for (last, step) in [
-        (Value::Null, json!(0)), (json!(-1), Value::Null), (json!(0), Value::Null),
-        (json!(true), json!(1)), (json!("0"), json!(0)),
+        (Value::Null, json!(0)),
+        (json!(-1), Value::Null),
+        (json!(0), Value::Null),
+        (json!(true), json!(1)),
+        (json!("0"), json!(0)),
     ] {
         assert_eq!(names_user_step(&last, &step), None);
     }
@@ -134,25 +162,47 @@ fn the_first_step_has_one_special_summary_value() {
 #[test]
 fn both_bindings_and_a_safe_argument_are_required_before_publication() {
     use app_antigravity::relay::{
-        NotStarted, Outcome, Refusal, SendAnswer, document::Identity, watcher::{Draft, DraftFacts},
+        NotStarted, Outcome, Refusal, SendAnswer,
+        document::Identity,
+        watcher::{Draft, DraftFacts},
     };
     let home = "a1".repeat(32);
-    let run = Identity { pid: 7, started_at: 900. };
-    let draft = |relay, home_key, text| Draft::new(DraftFacts {
-        id: "0123456789abcdef0123456789abcdef",
-        conversation: "0a1b2c3d-0001-4000-8000-000000000001",
-        text, relay, home_key, record_claim: None,
-    });
+    let run = Identity {
+        pid: 7,
+        started_at: 900.,
+    };
+    let draft = |relay, home_key, text| {
+        Draft::new(DraftFacts {
+            id: "0123456789abcdef0123456789abcdef",
+            conversation: "0a1b2c3d-0001-4000-8000-000000000001",
+            text,
+            relay,
+            home_key,
+            record_claim: None,
+        })
+    };
     let refused = |why| SendAnswer::NotStarted(NotStarted::Relay(Outcome::Refused(why)));
     assert!(draft(Some(run), Some(&home), MARK).is_ok());
     for (relay, key) in [(None, Some(home.as_str())), (Some(run), None), (None, None)] {
-        assert_eq!(draft(relay, key, MARK).unwrap_err(), refused(Refusal::Unbound));
+        assert_eq!(
+            draft(relay, key, MARK).unwrap_err(),
+            refused(Refusal::Unbound)
+        );
     }
-    for text in ["ordinary text", "[antigravity-auto-resume:bbbbbbbbbbbbbbbbf]"] {
-        assert_eq!(draft(Some(run), Some(&home), text).unwrap_err(), SendAnswer::NotStarted(NotStarted::Preflight));
+    for text in [
+        "ordinary text",
+        "[antigravity-auto-resume:bbbbbbbbbbbbbbbbf]",
+    ] {
+        assert_eq!(
+            draft(Some(run), Some(&home), text).unwrap_err(),
+            SendAnswer::NotStarted(NotStarted::Preflight)
+        );
     }
     let words = format!("--model=other {MARK}");
-    assert_eq!(draft(Some(run), Some(&home), &words).unwrap_err(), refused(Refusal::Text));
+    assert_eq!(
+        draft(Some(run), Some(&home), &words).unwrap_err(),
+        refused(Refusal::Text)
+    );
     assert!(draft(Some(run), Some(&home), "--model=other").is_err());
 }
 

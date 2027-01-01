@@ -73,3 +73,56 @@ fn discovery() {
     win::deny_child(&a.child);
     assert_eq!(discover(&snap, &trusted, &h.0), Installation::Unknown);
 }
+
+#[test]
+fn unsigned_missing_and_relative_discovery() {
+    let h = Home::new();
+    let default = h.copy("Programs/Antigravity/Antigravity.exe");
+    let extra = h.copy("custom/Antigravity.exe");
+    let unsigned = h.copy("other/Antigravity.exe");
+    let only_default = Trust::fixture(|path, _| {
+        let lower = path.to_string_lossy().to_ascii_lowercase();
+        if lower.contains("programs") {
+            Some(Some(("Google LLC".into(), "Antigravity.exe".into())))
+        } else {
+            Some(None)
+        }
+    });
+    let only_extra = Trust::fixture(|path, _| {
+        let lower = path.to_string_lossy().to_ascii_lowercase();
+        if lower.contains("custom") {
+            Some(Some(("Google LLC".into(), "Antigravity.exe".into())))
+        } else {
+            Some(None)
+        }
+    });
+    // Unsigned running process is ignored in favour of a signed default or a signed running copy.
+    let u = h.tree("unsigned", &[&unsigned], &[]);
+    assert_eq!(
+        discover(&selected(&[&u]), &only_default, &h.0),
+        Installation::Default(default)
+    );
+    assert_eq!(
+        discover(&selected(&[&u]), &Trust::fixture(|_, _| Some(None)), &h.0),
+        Installation::Unknown
+    );
+    let s = h.tree("signed", &[&extra], &[]);
+    assert_eq!(
+        discover(&selected(&[&u, &s]), &only_extra, &h.0),
+        Installation::Running(extra)
+    );
+    // Neither running nor default, or empty/relative LOCALAPPDATA, yields Unknown.
+    let empty = Home::new();
+    let trusted = trusted();
+    assert_eq!(
+        discover(&selected(&[]), &trusted, &empty.0),
+        Installation::Unknown
+    );
+    for bad_local in ["", r"relative\AppData"] {
+        assert_eq!(
+            discover(&selected(&[]), &trusted, Path::new(bad_local)),
+            Installation::Unknown,
+            "{bad_local:?}"
+        );
+    }
+}

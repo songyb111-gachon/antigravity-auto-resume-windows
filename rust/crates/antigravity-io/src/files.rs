@@ -128,11 +128,8 @@ pub(crate) fn keep_json(path: &Path, document: &[u8]) -> Result<(), Fault> {
     let _held = parents(path, true)?;
     let folder = path.parent().ok_or(Fault::NotPlain)?;
     let name = path.file_stem().and_then(|name| name.to_str());
-    let temporary = folder.join(format!(
-        "{}.{}.json.tmp",
-        name.ok_or(Fault::NotPlain)?,
-        win::nonce().ok_or(Fault::Other)?
-    ));
+    let temporary = temporary(name.ok_or(Fault::NotPlain)?).ok_or(Fault::Other)?;
+    let temporary = folder.join(temporary);
     let mut file = OpenOptions::new()
         .create_new(true)
         .write(true)
@@ -145,6 +142,13 @@ pub(crate) fn keep_json(path: &Path, document: &[u8]) -> Result<(), Fault> {
         let _ = fs::remove_file(&temporary);
     }
     Ok(done?)
+}
+
+/// The name such a file has until it is whole. Eight characters, as Python's `mkstemp` gives: by that the uninstaller knows
+/// one that a power cut left behind.
+pub fn temporary(stem: &str) -> Option<String> {
+    let nonce = win::nonce()?;
+    Some(format!("{stem}.{}.json.tmp", nonce.get(..8)?))
 }
 
 /// Whether two paths resolve to the same existing file or directory on Windows (`Path.samefile`).

@@ -77,3 +77,23 @@ fn every_language_has_this_products_own_words() {
         );
     }
 }
+
+#[test]
+fn memory_now_is_localized_distinct_from_peak_in_every_language() {
+    let locales = car_words::l10n::available();
+    assert_eq!(locales.len(), 22);
+    for locale in locales {
+        let now = car_words::l10n::text("diag.memory_now", locale, &[]).unwrap();
+        let peak = car_words::l10n::text("diag.memory_peak", locale, &[]).unwrap();
+        assert!(!now.trim().is_empty(), "{locale}");
+        assert_ne!(now, peak, "{locale}");
+    }
+    assert_eq!(
+        car_words::l10n::text("diag.memory_now", "en", &[]).as_deref(),
+        Some("Current memory")
+    );
+    assert_eq!(
+        car_words::l10n::text("diag.memory_now", "ko", &[]).as_deref(),
+        Some("현재 메모리")
+    );
+}

@@ -81,8 +81,13 @@ impl Antigravity {
     }
 
     /// A command can select another store while still asking about the installed app.
+    /// Remote and legacy foreign paths are refused here and never fall back to the account home.
     pub fn with_desktop(mut self, home: PathBuf) -> Self {
-        self.home = Some(home);
+        self.home = Some(if valid_desktop_home(&home) {
+            home
+        } else {
+            PathBuf::new()
+        });
         self
     }
     /// The same product over another folder than this account's. It takes no look at the Antigravity on this PC, whose
@@ -97,6 +102,16 @@ impl Antigravity {
     pub(crate) fn app_here(&self) -> Option<Choice> {
         (!self.isolated).then(compat::discover).flatten()
     }
+}
+
+/// Whether a candidate Antigravity data folder is local and not a foreign profile (`.codex`, `.codex-auto-resume`).
+pub fn valid_desktop_home(path: &Path) -> bool {
+    let Some(text) = path.to_str() else {
+        return false;
+    };
+    path.is_absolute()
+        && !text.starts_with(['\\', '/'])
+        && !app_antigravity::forbidden::is_forbidden(text, true)
 }
 
 fn default_home(get: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
@@ -117,8 +132,8 @@ fn default_home(get: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     if configured.is_none() {
         path.push(r".gemini\antigravity");
     }
-    // Never let a missing profile or a relative override select the working directory.
-    (path.is_absolute() && !path.to_str()?.starts_with(['\\', '/'])).then_some(path)
+    // Never let a missing profile, a relative override, a remote share or a legacy foreign folder select a home.
+    valid_desktop_home(&path).then_some(path)
 }
 
 fn desktop_home() -> Option<PathBuf> {
@@ -277,6 +292,28 @@ mod tests {
         assert_eq!(path(r"D:\other"), Some(r"D:\other".into()));
         assert_eq!(path("relative"), None);
         assert_eq!(default_home(|_| None), None);
+    }
+
+    #[test]
+    fn legacy_and_remote_desktop_homes_refused() {
+        let env_path = |named: &str| {
+            default_home(|key| match key {
+                "ANTIGRAVITY_HOME" => Some(named.to_owned()),
+                "USERPROFILE" => Some(r"C:\Users\Example User".to_owned()),
+                _ => None,
+            })
+        };
+        for bad in [
+            r"C:\Users\Example User\.codex",
+            r"C:\Users\Example User\.codex-auto-resume",
+            r"\\server\share\desktop",
+            r"relative\desktop",
+        ] {
+            assert_eq!(env_path(bad), None, "{bad}");
+            assert!(!valid_desktop_home(Path::new(bad)), "{bad}");
+            let product = Antigravity::default().with_desktop(PathBuf::from(bad));
+            assert_eq!(product.home(), "", "{bad}");
+        }
     }
 
     #[test]

@@ -40,7 +40,7 @@ use car_appjoin::{App, AppSource, Join, NotJoined, Parts, Rules};
 use host_proc::{Snapshot, antigravity::desktop_starts};
 use std::{path::Path, rc::Rc, sync::Arc};
 
-pub use parts::{Antigravity, BoundFinder};
+pub use parts::{Antigravity, BoundFinder, valid_desktop_home};
 pub use quota::Finder;
 pub use spec::SPEC;
 

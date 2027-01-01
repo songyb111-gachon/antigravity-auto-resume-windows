@@ -20,6 +20,9 @@ mod state;
 #[path = "../../../../base/src/rust/crates/car-watcher/src/join/store.rs"]
 #[allow(dead_code)]
 mod store;
+mod surface_engine;
+mod surface_parity;
+mod surface_store;
 mod tick;
 mod upgrade;
 #[path = "../../../antigravity-io/tests/world/mod.rs"]

@@ -123,3 +123,8 @@ Counts refer to the exported cases. Some checks count fields or projections, so 
 - Python falls back to the folder of `agy` when the product folder is missing. Rust requires the state folder and profile to exist before it accepts a program (`antigravity-cli/src/process.rs`, `Program::found`). A missing state folder cannot hold the shared reading and its lock.
 - Python lets a quota child run without a job if Windows refuses the job. Rust starts it suspended and refuses an uncontained run (`antigravity-cli/src/job.rs`). Otherwise an updater could outlive the read or open a window.
 - Python can forward a flat legacy snapshot when its caller names no pool. The standard Rust product has two pools. An unnamed pool cannot establish that a reset belongs to this conversation (`app-antigravity/src/quota.rs`, `pool_ready`, and `car-appjoin/src/usage.rs`, `Stopped::of`). A reset alone must never open the other pool.
+
+## Commands
+
+- 0.1.4 starts any `agy.exe` it finds or is told of. Rust starts one only while Windows trusts its signature and the signer is Google LLC (`aar-bin/src/finder.rs`), and asks again before every start (`antigravity-cli/src/process.rs`). One that is found and not trusted is told as not found: the health check has no word for it, and for the person the outcome is the same, since a temporary error is not continued without a reading.
+- `downgrade-state` of 0.1.4 can write the schemas 2 to 5 of Codex Auto Resume. No version of this product ever had a store below schema 6, so Rust offers none (`car-store/src/downgrade.rs`).

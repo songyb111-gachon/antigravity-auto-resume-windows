@@ -296,7 +296,7 @@ impl car_store::session::Links for NoLinks {
         false
     }
 }
-struct Noon;
+pub struct Noon;
 impl LocalClock for Noon {
     fn localtime(&self, _: f64) -> Py<Tm> {
         Ok(Tm {
