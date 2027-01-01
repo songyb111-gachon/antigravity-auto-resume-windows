@@ -110,7 +110,13 @@ impl Ground for Host<'_> {
         Some(matches!(self.store.model(asked)?, Model::Ordinary))
     }
     fn under_lock(&self, asked: &Asked, go: &mut dyn FnMut(Evidence<'_>)) -> bool {
-        self.store.under_lock(asked, go)
+        let begun = std::time::Instant::now();
+        let held = self.store.under_lock(asked, go);
+        if !held {
+            // Seen now and then on a busy PC: at once is a file nobody could open, seconds are one of the two limits.
+            eprintln!("the store gave no lock after {:?}", begun.elapsed());
+        }
+        held
     }
 }
 
