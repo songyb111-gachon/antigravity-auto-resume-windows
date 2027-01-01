@@ -21,6 +21,11 @@ on:
       - "README*"
       - "docs/**"
   workflow_dispatch:
+    inputs:
+      release_check:
+        description: Build and verify the native Standard release twice
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -238,3 +243,110 @@ jobs:
           }
           if ($failed) { exit 1 }
           exit 0
+
+  release-paths:
+    if: (github.event_name == 'push' && !github.event.deleted && inputs.ref == '') || (github.event_name == 'workflow_dispatch' && inputs.release_check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.paths.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - id: paths
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # A dispatch or a new branch has no previous tree. A force push
+          # can also remove the previous commit from the fetched history.
+          run=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git --no-optional-locks cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git --no-optional-locks diff --quiet --no-renames "$BEFORE" "$GITHUB_SHA" -- \
+                ':(glob)rust/product/**' ':(glob)rust/crates/*/build.rs' \
+                rust/Cargo.lock rust/base/src/rust/Cargo.lock .github/workflows/rust.yml; then
+              run=false
+            else
+              code=$?
+              [[ $code == 1 ]] || exit "$code"
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  release-check:
+    needs: release-paths
+    if: needs.release-paths.outputs.required == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
+      CAR_PRODUCT_NAMES: ${{ github.workspace }}/rust/product/names.rs
+      ANTIGRAVITY_REFERENCE: ${{ github.workspace }}
+      PYTHONPATH: ${{ github.workspace }}/src;${{ github.workspace }}/advanced/src
+      CARGO_BUILD_JOBS: "3"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install the pinned toolchain
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "CARGO_HOME=$env:RUNNER_TEMP/aar-cargo" >> $env:GITHUB_ENV
+
+      - name: Prepare locked dependencies
+        env:
+          CARGO_NET_OFFLINE: "false"
+        run: |
+          cargo fetch --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fetch --locked --manifest-path base/src/rust/Cargo.toml
+
+      - name: Isolate the verification job
+        run: |
+          $rustup = rustup show home
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RUSTUP_HOME=$rustup" >> $env:GITHUB_ENV
+          foreach ($key in 'USERPROFILE','HOME','APPDATA','LOCALAPPDATA','TEMP','TMP','CODEX_HOME',
+                           'GEMINI_HOME','ANTIGRAVITY_HOME','ANTIGRAVITY_AUTO_RESUME_HOME',
+                           'ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME') {
+            $dir = Join-Path $env:CARGO_TARGET_DIR "scratch/$key"
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            "$key=$dir" >> $env:GITHUB_ENV
+          }
+
+      - name: Build the native Standard distribution
+        run: python -B product/release.py --edition standard
+
+      - name: Verify notices and installation file replacement
+        run: python -B product/test_notices.py
+
+      - name: Rebuild from sources without Advanced
+        run: python -B product/test_release.py --rebuild target/b
+
+      - name: Compare both builds and check published readers
+        run: |
+          $version = (Get-Content ../plugin/plugin.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          $before = if ($version -eq '0.1.4') { '0.1.5' } else { $version }
+          python -B product/test_release.py --compare target/b/rust/target/standard-release/dist --ref "refs/tags/v$version" --before $before
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standard-verification
+          path: rust/target/standard-release/dist/
+          retention-days: 7
+          if-no-files-found: error

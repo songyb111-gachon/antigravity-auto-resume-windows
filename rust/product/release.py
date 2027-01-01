@@ -12,6 +12,7 @@ import types
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "setup"))
 import stage
+import notices
 
 RUST, BASE = stage.RUST, stage.BASE
 TARGET = RUST / "target"
@@ -132,6 +133,8 @@ def build_archive(bins, work, n, version):
             check_forward(n, installed, program.read_bytes())
             native.copy(program, tree, installed)
         pack.assets(n, tree, version, dry=False)
+        with (tree / notices.ENTRY).open('xb') as notice:
+            notice.write(notices.generate())
     finally:
         pack.ROOT, native.ROOT = old
     archive = stage.finish(tree)
