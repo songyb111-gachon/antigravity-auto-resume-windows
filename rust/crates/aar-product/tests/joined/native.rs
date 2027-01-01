@@ -64,6 +64,7 @@ enum Scene {
     Short,
     Long,
     Contend,
+    Blocked(blocked::By, bool),
 }
 
 struct Host<'a> {
@@ -296,6 +297,10 @@ impl Answering for Published {
         let refused = |why| done(Outcome::Refused(why));
         let sent = done(Outcome::Sent);
         match scene {
+            Scene::Blocked(by, long) => {
+                blocked::check(by, long, root, &e, &row);
+                assert_eq!(take(), sent);
+            }
             Scene::Before | Scene::After => {
                 let cut = if scene == Scene::Before {
                     Step::Attempted
@@ -480,6 +485,9 @@ fn later(rig: &mut Rig) {
         rig.tick();
     }
 }
+
+#[path = "native_blocked.rs"]
+mod blocked;
 
 #[path = "native_cases.rs"]
 mod cases;

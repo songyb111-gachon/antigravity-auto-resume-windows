@@ -127,6 +127,10 @@ fn a_link_in_place_of_a_folder_is_refused() {
         Folders::open(&scene.root.join("relay")).err(),
         Some(Fault::NotPlain)
     );
+    assert_eq!(
+        files::take(&scene.at("claims"), &scene.at("taken")),
+        Err(Fault::NotPlain)
+    );
     fs::remove_dir(scene.at("claims")).unwrap();
     assert!(Folders::open(&scene.root.join("relay")).is_ok());
     let missing = scene.root.join("no").join("relay");
@@ -332,4 +336,52 @@ fn one_of_two_takes_a_request_and_a_reader_is_in_nobodys_way() {
         .unwrap();
     assert_eq!(files::take(&from, &folder.join("third")), Err(Fault::Busy));
     drop(remover);
+}
+
+#[test]
+fn take_checks_the_open_handle_even_after_listing() {
+    let scene = Scene::new("take-folder");
+    let from = scene.root.join("folder");
+    fs::create_dir(&from).unwrap();
+    assert_eq!(
+        files::take(&from, &scene.root.join("taken")),
+        Err(Fault::NotPlain)
+    );
+    assert!(from.is_dir());
+}
+
+#[test]
+fn take_skips_non_files_in_both_drops() {
+    let pair = Pair::new("skip-folders");
+    let relay = pair.relay();
+    let folder = pair
+        .scene
+        .at("requests_bound")
+        .join(format!("{}.json", nonce().unwrap()));
+    fs::create_dir(&folder).unwrap();
+    let other = pair
+        .scene
+        .at("requests")
+        .join(format!("{}.json", nonce().unwrap()));
+    fs::create_dir(&other).unwrap();
+    assert_eq!(relay.look(), 0);
+    assert!(folder.is_dir() && other.is_dir());
+    assert!(pair.scene.names("claims").is_empty());
+}
+
+#[test]
+fn take_renames_to_a_long_claim_path() {
+    let scene = Scene::new("long-claim");
+    let dir = scene
+        .root
+        .join("folder".repeat(25))
+        .join("nested".repeat(18));
+    fs::create_dir_all(&dir).unwrap();
+    let from = dir.join("request");
+    let to = dir.join("claim");
+    assert!(to.to_str().unwrap().len() > 260);
+    fs::write(&from, b"one").unwrap();
+    files::take(&from, &to).unwrap();
+    assert_eq!(fs::read(to).unwrap(), b"one");
+    assert!(!from.exists());
 }

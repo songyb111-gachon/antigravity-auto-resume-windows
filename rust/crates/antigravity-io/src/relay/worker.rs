@@ -366,9 +366,9 @@ impl<'a> Relay<'a> {
         let Ok((all, _)) = files::list(drop, MAX_NAMES) else {
             return 0;
         };
-        let requests = all
-            .iter()
-            .filter(|one| file_kind(Folder::Requests, &one.name) == Some(FileKind::Request));
+        let requests = all.iter().filter(|one| {
+            one.plain_file && file_kind(Folder::Requests, &one.name) == Some(FileKind::Request)
+        });
         let mut seen = 0;
         for one in requests {
             if self.stop.load(Ordering::SeqCst) {
