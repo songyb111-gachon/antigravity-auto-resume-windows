@@ -4,6 +4,7 @@
 mod app;
 mod control;
 mod evening;
+mod log;
 mod native;
 mod notices;
 mod parts;

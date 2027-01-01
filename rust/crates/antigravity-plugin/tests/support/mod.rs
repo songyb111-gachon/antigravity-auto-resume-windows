@@ -60,7 +60,8 @@ impl Scratch {
     }
 
     pub fn python(&self, script: &Path) -> Command {
-        let mut cmd = self.command("python");
+        let python: std::path::PathBuf = include!("../../../python.in");
+        let mut cmd = self.command(python.to_str().unwrap());
         cmd.env("PYTHONUTF8", "1")
             .env("PYTHONNOUSERSITE", "1")
             .env(

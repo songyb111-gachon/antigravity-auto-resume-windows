@@ -78,13 +78,6 @@ fn export(machine: &Machine, product: &Antigravity, args: &Namespace) -> Result<
 }
 
 fn complete(bundle: &mut Map, control: &Control, product: &Antigravity) {
-    let windows = car_platform::measurehands::windows_build();
-    if let Some(Value::Object(system)) = bundle.get_mut("system") {
-        system.insert(
-            "windows".into(),
-            windows.as_deref().map_or(Value::Null, Value::from),
-        );
-    }
     if let Some(Value::Object(settings)) = bundle.get_mut("settings") {
         legacy(settings, control);
     }
@@ -128,52 +121,8 @@ fn complete(bundle: &mut Map, control: &Control, product: &Antigravity) {
     bundle.insert("compatibility".into(), desktop);
     let report = control
         .own_report_for_bundle()
-        .and_then(|value| published_report(value, windows.as_deref()))
         .unwrap_or_else(|class| Value::Object(Map::from_iter([("error".into(), class.into())])));
     bundle.insert("compatibility_report".into(), report);
-}
-
-// The core has checked the complete evidence document. Change only the
-// product's fixed prose and Windows build, then measure the actual bytes
-// again. A refusal passes through without becoming an empty report.
-fn published_report(mut envelope: Value, windows: Option<&str>) -> Result<Value, String> {
-    use car_control::ownreport::document;
-    use car_machine::hash::{hex, sha256};
-
-    let Value::Object(fields) = &mut envelope else {
-        return Err("TypeError".into());
-    };
-    let Some(report) = fields.get_mut("report") else {
-        return Ok(envelope);
-    };
-    let Value::Object(body) = report else {
-        return Err("TypeError".into());
-    };
-    body.insert(
-        "windows".into(),
-        windows
-            .filter(|v| document::windows_shape(v))
-            .map_or(Value::Null, Value::from),
-    );
-    body.insert("rule".into(), concat!(
-        "a record counts for this version only when the product's compatibility log lines before and after it - ",
-        "or the Antigravity Desktop version installed now - name this version and no other"
-    ).into());
-    body.insert("note".into(), concat!(
-        "Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation ",
-        "text, identifiers, paths or names. progress_items are null: the Dashboard does not read Antigravity's ",
-        "conversation files."
-    ).into());
-    let raw = document::encode(report).map_err(|_| "DocumentError")?;
-    if raw.len() > document::MAX_BYTES {
-        return Ok(Value::Object(Map::from_iter([(
-            "refusal".into(),
-            document::TOO_LARGE.into(),
-        )])));
-    }
-    fields.insert("bytes".into(), (raw.len() as u64).into());
-    fields.insert("sha256".into(), hex(&sha256(raw.as_bytes())).into());
-    Ok(envelope)
 }
 
 // Inactive switches are deliberately unavailable to the engine. Read

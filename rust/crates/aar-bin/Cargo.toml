@@ -10,6 +10,7 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(car_product_file)'] }
 
 [dependencies]
 aar-product = { path = "../aar-product" }
+aar-setup = { path = "../aar-setup" }
 antigravity-cli = { path = "../antigravity-cli" }
 host-proc = { path = "../host-proc" }
 product-names.workspace = true

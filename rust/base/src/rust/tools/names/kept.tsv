@@ -25,3 +25,4 @@ src/rust/crates/car-bin/cargo_name.rs	*	cargo's names of the programs, as Cargo.
 src/rust/crates/car-bin/window_resource.rs	name="CodexAutoResume.	the manifest files' own spelling, replaced where the resource is made
 src/rust/crates/car-words/build*.rs	Codex Auto Resume	the catalogs are written with this name; it is what another product's name takes the place of
 src/rust/crates/car-words/build_support.rs	codex	the words that tell a sentence speaks of the app itself
+src/rust/crates/car-config/log_words.rs	codex	the log check must reject this name even under another product table

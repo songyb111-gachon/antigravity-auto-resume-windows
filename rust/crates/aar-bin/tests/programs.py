@@ -191,6 +191,29 @@ def launchers(root):
     shutil.copyfile(DEBUG / "python.exe", core.parent / "AntigravityAutoResume.exe")
     reply = child([core, "mcp", "--home", home], root, env, json.dumps(request).encode() + b"\n")
     assert b"refused" not in reply.stdout and b"exited" in reply.stdout, reply.stdout[:500]
+    # The hidden starter takes a program of its own folder, and no other.
+    away = child([core, "start-apart", home, DEBUG / "python.exe"], root, env)
+    assert (away.returncode, away.stdout) == (1, b""), away
+    # What the refresh hands a downloaded file to (scripts/bootstrap.ps1, Update-CompatibilityData).
+    data = json.loads((ROOT / "src/antigravity_auto_resume/data/antigravity_compat.json").read_text("utf8"))
+    for step, answer in ((1, {"imported": True, "reason": None}), (-1, {"imported": False, "reason": "rollback"})):
+        data["sequence"] += step
+        new = root / "new.json"
+        new.write_text(json.dumps(data), "utf8")
+        done = child([core, "bridge", "--home", home, "compat-import", "--file", new, "--origin", "main"], root, env)
+        reply = json.loads(done.stdout.splitlines()[-1])
+        assert reply["ok"] and answer.items() <= reply["result"].items(), (reply, done.stderr)
+    # The command line's own removal keeps what it is told to keep; the installer's word has no such options.
+    for word in ("--keep-state", "--keep-logs"):
+        gone = child([core, "--quiet", "uninstall", word], root, env), child([core, "uninstall", word], root, env)
+        assert all(b"unrecognized" not in each.stderr for each in gone), gone
+        assert gone[0].returncode == gone[1].returncode, gone
+    empty = root / "no installation"
+    empty.mkdir()
+    for words in (["plugin-check", empty, "remove"], ["plugin-remove", empty]):
+        answer = child([DEBUG / EXE, *words], root, env)
+        assert (answer.returncode, answer.stdout.split(), answer.stderr) == (1, [b"home"], b""), answer
+    assert not list(empty.iterdir())
     print("launcher checks passed")
 
 

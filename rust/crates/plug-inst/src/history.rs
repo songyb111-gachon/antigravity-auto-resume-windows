@@ -16,7 +16,7 @@ struct Copy {
 }
 
 /// Keep the two newest of each kind. An unfinished step with a person's changed file, or with the old plugin itself, is
-/// never removed and is named each time. A finished step's changed files were named when it finished.
+/// never removed and is named each time. Check finished Antigravity copies too.
 pub(super) fn prune(site: &Site, newest: Option<&Path>, kept: &mut Vec<PathBuf>) {
     let mut name = |path: PathBuf| {
         if !kept.contains(&path) {
@@ -55,6 +55,20 @@ pub(super) fn prune(site: &Site, newest: Option<&Path>, kept: &mut Vec<PathBuf>)
                 plan.as_ref().is_none_or(|plan| plan.id == id),
                 "another journal",
             )?;
+            // The last read at the live name precedes the rename. Check
+            // the actual saved bytes, including after cross-drive recovery.
+            if kind == "done-"
+                && matches!(site.product, Product::Antigravity)
+                && let Some(plan) = &plan
+                && let Some(expected) = plan.old.as_deref()
+                && (!plan.changed.is_empty()
+                    || !matches!(
+                        inspect_old(site, &path.join("previous"), &[], Some(expected)),
+                        Ok(Some(v)) if v.mark == expected && v.changed.is_empty()
+                    ))
+            {
+                return Ok(None);
+            }
             if kind != "done-" && personal(site, &path, kind)? {
                 return Ok(None);
             }

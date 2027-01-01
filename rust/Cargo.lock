@@ -7,6 +7,7 @@ name = "aar-bin"
 version = "0.0.0"
 dependencies = [
  "aar-product",
+ "aar-setup",
  "antigravity-cli",
  "car-bin",
  "car-config",
@@ -49,6 +50,7 @@ dependencies = [
  "app-contract",
  "car-appjoin",
  "car-brand",
+ "car-codex",
  "car-config",
  "car-control",
  "car-engine",
@@ -62,6 +64,18 @@ dependencies = [
  "host-proc",
  "product-names",
  "rusqlite",
+ "serde_json",
+]
+
+[[package]]
+name = "aar-setup"
+version = "0.0.0"
+dependencies = [
+ "aar-product",
+ "antigravity-plugin",
+ "car-bin",
+ "car-watcher",
+ "plug-inst",
  "serde_json",
 ]
 

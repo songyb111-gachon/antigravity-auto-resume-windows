@@ -1,0 +1,111 @@
+# Antigravity installation
+
+The core program must pass `aar_setup::roles()` with its other extra roles
+to `car_bin::roles::main_for_app` (car-bin/src/roles.rs:346). Use the same
+Antigravity parts as the watcher. Setup uses those parts for its app check
+and for the plugin store beside the desktop data folder. The only public
+output of a plugin command is one lowercase word. Success requires exit 0 and
+`ok`, `skipped` for a foreign occupant during uninstall, or `saved` when
+the publisher reports a retained copy. Refusals exit 1 and incorrect arguments exit 2.
+
+## Building the plugin inputs
+
+From `rust`, give `python -B product/setup/stage.py BIN_DIR NEW_DIR` the
+directory of trusted Cargo outputs from the same build as the core.
+Add `--advanced` for its Advanced edition. The release builder is responsible
+for the build, PE checks, edition and archive verification. The input
+directory must contain all three Windows programs from `antigravity-plugin`.
+
+| Cargo output | Archive path under payload/app/antigravity-plugin |
+| --- | --- |
+| relay.exe | sidecars/relay/relay.exe |
+| on_stop.exe | scripts/on_stop.exe |
+| mcp.exe | mcp/run_mcp.exe |
+
+Merge `NEW_DIR/archive` into the release tree once, rejecting duplicate
+paths. This supplies the plugin inputs, skills, installation scripts and
+bootstrap. The rest of the product comes from the main release builder.
+The two inert Python entries satisfy scripts/bootstrap.ps1:1942-1944.
+Neither is installed into the plugin folder. The Advanced package marker
+in app/src is the edition builder's responsibility.
+
+For a builder calling the core directly, `stage.profile(bins, work, advanced)`
+returns names pointing at a private copy of setup.json with its inputs.
+Use this map in the core's asset step and apply `setup_messages` once to its
+rendered installer if using that path instead of merging a second tree.
+The source profile cannot obtain Cargo outputs by itself. setup_parts.py:46-68
+requires every file beneath the profile directory. No core change is needed
+with staging. A direct build would need an optional mapping of validated
+payload names to built bytes in `payload`, passed from product_release.py:238.
+The latter's table reader at line 33 expects flat rows. This product's
+names.rs includes and overrides the published table, so stage.py reads both.
+
+## Recovery
+
+The incoming archive supplies the core for preflight and undo. The installed
+core publishes its own copy after the application files are in place. Removal
+uses the core that verified ownership. The shared installer removes program
+files only after the plugin step. A retry without a core can finish if a
+plain path check finds the plugin absent from the configured store. If the
+path remains or cannot be checked, use the archive's uninstaller.
+
+The installation mutex belongs to the shared installer. Before the first
+rename the plugin publisher writes a plan and saves its identity in
+`plugin-history/setup.json` under the verified product home. The adapter
+passes a fresh ID to publication and to its compensation. A refusal before
+publication and a repair that changed nothing need no rollback. The ID
+prevents either from using the last successful installation's backup.
+After a swap, even if the publisher never returned, restore settles the
+journal and stages the exact previous tree under the same publisher lock.
+It checks the live and saved files first. On a fresh installation it withdraws
+only the unchanged plugin it put there. Setup retains the publisher's history
+outside the application trees that migration moves.
+
+An identical publication retires the previous receipt. Removal also
+retires it. A receipt for a different store is set aside without opening
+its target. Setup waits up to five minutes for a plugin command. An
+interrupted publish keeps the same ID for undo.
+
+The adapter leaves Antigravity settings alone. Uninstall leaves foreign
+files and other installations' plugins in place. It removes this home's
+plugin by manifest name and relay binding, even with edits. Setup checks
+the saved tree again after the move. Edited copies remain in
+`plugin-history` outside the two-copy rotation. Python 0.1.4 had no such
+history. Even `-Purge` leaves it there. The shared installer removes known
+data folders, leaves unknown ones and deletes only an empty home
+(install.ps1:2846,2987-2993). Its next ownership check ignores this folder
+(install.ps1:660).
+
+## Remaining installer differences
+
+* A hand-run older archive in 0.1.4 asked for `-Force` to replace a newer
+  plugin (scripts/plugin_setup.py:150-152). The shared installer does
+  not ask. The plugin follows the selected app version in either direction.
+  Replacement still requires a readable version and an unchanged stamp
+  or published original bound to this home. An explicit handover accepts
+  `-Force` as edition consent (car-bin/src/lib.rs:188 and
+  car-installer/src/start.rs:124). Edition changes still require consent
+  before the swap (install.ps1:3308).
+* The signed app check rejects ambiguous running copies and a data folder
+  alone, both accepted in scripts/plugin_setup.py:722-747. Neither
+  identifies one signed program.
+* setup_parts.py:200-214 filters out Advanced picks. The picker needs the
+  Advanced floor and reader checks before enabling them. The bootstrap's
+  installed repair (base/scripts/bootstrap.ps1:3369) needs to call the
+  plugin transaction as well, as scripts/bootstrap.ps1:3051 did.
+* The adapter gives a close-and-retry message. The window still needs a
+  holder-specific finish state and a repeatable Try again action for the
+  same invocation (tests/test_installer_antigravity_open.py:263-330).
+* The core checks for the app before claiming the home. stage.py handles
+  the single no-app reply before the generic failure (product_scripts.py:35).
+  The adapter prints Found Antigravity. The staged script repeats the
+  doctor's missing-agy warning (aar-product/src/commands.rs:165) at the end.
+  The window still needs to show it on its finish page.
+* setup_parts.py:92 keeps the outer pending flag in memory. Crash recovery of
+  the plugin swap is independent. To compensate a completed swap on a later
+  invocation that rolls back the application, persist the publication ID in
+  the shared migration journal and pass it to restore during recovery.
+
+With isolated test homes run `python -B product/setup/test_stage.py`.
+It parses the rendered script and runs only the extracted adapter hooks
+against a test executable. It never starts installation.

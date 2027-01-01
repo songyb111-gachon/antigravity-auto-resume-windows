@@ -15,9 +15,15 @@ use car_machine::pyval;
 use super::evidence;
 
 pub const FORMAT: &str = car_config::names::OWN_FORMAT;
-pub const RULE: &str = "a record counts for this version only when the product's engine reports before and after it - or the version installed now - name this version and no other";
+pub const RULE: &str = car_config::product_text!(
+    report_rule,
+    "a record counts for this version only when the product's engine reports before and after it - or the version installed now - name this version and no other"
+);
 pub const COUNTING: &str = "a version is worked when at least one delivered record ended recovered, failed when at least one ended in a failed recovery, neither when no delivered record ended either way, and both when it is worked and failed at once";
-pub const NOTE: &str = "Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation text, identifiers, paths or names. progress_items are null: the Dashboard does not read Codex's history.";
+pub const NOTE: &str = car_config::product_text!(
+    report_note,
+    "Written on this PC from its own records and sent nowhere: counts, states and times, with no conversation text, identifiers, paths or names. progress_items are null: the Dashboard does not read Codex's history."
+);
 /// `MAX_BYTES`: the receiving side's limit.
 pub const MAX_BYTES: usize = 1_000_000;
 pub const TOO_MANY_RECORDS: &str = "too_many_records";

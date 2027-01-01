@@ -167,15 +167,55 @@ fn named_cli_alone() {
     ));
 }
 
+/// `tests/test_desktop_compat.py`'s refresh: the one line and the exit code have to agree.
 #[test]
-fn no_downloader() {
-    let answer = Antigravity::default().refresh("", Path::new("")).ok();
+fn the_refresh_runs_the_installations_own_bootstrap() {
+    let scratch = Scratch::new("refresh");
+    let root = scratch.0.to_str().unwrap();
+    let said = |script: Option<&str>| {
+        let file = scratch.0.join("scripts/bootstrap.ps1");
+        if let Some(text) = script {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            let home = "if ($env:ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME -cne (Split-Path $PSScriptRoot)) { exit 9 }";
+            std::fs::write(
+                file,
+                format!("param([switch]$Compatibility)\n{home}\n{text}"),
+            )
+            .unwrap();
+        }
+        let answer = refreshed(root, &scratch.0).unwrap().into_object().unwrap();
+        ["answer", "sequence", "reason"].map(|key| answer[key].clone())
+    };
+    let none = Value::Null;
     assert_eq!(
-        answer,
-        Some(object([
-            ("answer", "unavailable".into()),
-            ("sequence", Value::Null),
-            ("reason", Value::Null)
-        ]))
+        said(None),
+        ["incomplete".into(), none.clone(), none.clone()]
     );
+    for (line, code, wanted) in [
+        (
+            "refreshed 12",
+            0,
+            ["refreshed".into(), 12.into(), none.clone()],
+        ),
+        (
+            "refused rollback",
+            13,
+            ["refused".into(), none.clone(), "rollback".into()],
+        ),
+        (
+            "unavailable",
+            12,
+            ["unavailable".into(), none.clone(), none.clone()],
+        ),
+        (
+            "refreshed 12",
+            13,
+            ["failed".into(), none.clone(), none.clone()],
+        ),
+    ] {
+        let script = format!(
+            "if (-not $Compatibility) {{ exit 8 }}\nWrite-Host 'compatibility: {line}'\nexit {code}"
+        );
+        assert_eq!(said(Some(&script)), wanted, "{line} {code}");
+    }
 }

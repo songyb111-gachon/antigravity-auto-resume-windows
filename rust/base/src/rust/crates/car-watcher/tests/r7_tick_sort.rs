@@ -1,7 +1,7 @@
 mod r7_tick;
 
 macro_rules! case {
-    ($test:ident,$build:expr,$tick:expr,$code:expr,$line:literal) => {
+    ($test:ident,$build:expr,$tick:expr,$code:expr,$line:expr) => {
         #[test]
         fn $test() {
             r7_tick::check(stringify!($test), $build, $tick, |code, log, _| {
@@ -61,7 +61,10 @@ case!(
     Some("OSError"),
     None,
     0,
-    "initialising Codex adapter failed (OSError)"
+    concat!(
+        car_config::product_text!(log_adapter, "initialising Codex adapter"),
+        " failed (OSError)"
+    )
 );
 case!(
     other_with_engine,

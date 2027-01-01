@@ -21,6 +21,7 @@ pub(crate) mod all_wait;
 mod selfcheck;
 use selfcheck::*;
 
+pub mod log;
 pub const EXIT_OK: i32 = 0;
 pub const EXIT_ERROR: i32 = 1;
 pub const EXIT_BUSY: i32 = 3;
@@ -282,9 +283,7 @@ fn with_wake(
     };
     let code = match world.enter_home_lock() {
         Err(Adapter(word)) => {
-            world.info(&format!(
-                "another engine or process holds this Codex home ({word}); refusing to run (pid {pid})"
-            ));
+            world.info(&log::busy(&word, pid));
             EXIT_BUSY
         }
         Ok(()) => {
@@ -707,7 +706,7 @@ fn run_loop(
             Err(failed) if failed.is_store_refusal() => world.record_failure("tick", &failed),
             Err(failed) => world.record_failure(
                 if engine.is_none() {
-                    "initialising Codex adapter"
+                    log::LOG_ADAPTER
                 } else {
                     "tick"
                 },

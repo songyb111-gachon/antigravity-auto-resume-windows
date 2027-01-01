@@ -44,7 +44,7 @@ impl Sides {
         all.push(role.to_owned());
         all.push(self.scene.root.display().to_string());
         all.extend_from_slice(words);
-        start(Path::new("python"), &all)
+        start(&include!("../../python.in"), &all)
     }
     fn python_relay(&mut self) {
         let words = [

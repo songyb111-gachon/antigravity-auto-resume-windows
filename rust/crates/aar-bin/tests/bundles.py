@@ -81,15 +81,15 @@ def check(left, right):
     for side in left, right:
         assert side.pop("created_at") > 0
     assert left["system"].pop("python") and right["system"].pop("python") is None
-    # The two processes have separate registry guards. A failed Windows
-    # probe may only turn a known answer into unknown, never the converse.
-    old, new = (side["detection_check"] for side in (left, right))
-    field = "do_not_disturb"
-    if old["notices"][field] is not None and new["notices"][field] is None:
-        word = "on" if old["notices"][field] else "off"
-        old["notices"][field] = None
-        old["lines"] = [line.replace("Do not disturb: " + word + ".", "Do not disturb: unknown.")
-                        for line in old["lines"]]
+    # AAR_NO_REAL_TOAST keeps the Rust process from asking Windows about notices. The Python may ask, so what it
+    # says of them is this PC's and not compared.
+    for side in left, right:
+        found = side["detection_check"]
+        said = found.pop("notices")
+        assert set(said) == {"route", "do_not_disturb", "app_allowed"}
+        [line] = [line for line in found["lines"] if line.startswith("Notices are shown as ")]
+        found["lines"].remove(line)
+    assert said == {"route": "toast", "do_not_disturb": None, "app_allowed": None}
     for side in left, right:
         envelope = side["compatibility_report"]
         if side["records"]:

@@ -27,6 +27,15 @@ pub struct Holder {
     pub id: Id,
     pub program: PathBuf,
     pub kind: Kind,
+    /// Restart Manager found an open plugin file, even when this is
+    /// one of the programs whose handover setup normally handles.
+    pub held: bool,
+}
+
+impl Holder {
+    pub fn blocks_plugin(&self) -> bool {
+        self.held || self.kind != Kind::Ours
+    }
 }
 
 fn key(p: &Path) -> PathBuf {
@@ -59,6 +68,25 @@ struct Candidate {
     parent: Option<Id>,
     args: Vec<String>,
     held: bool,
+}
+
+// Windows can report either spelling across the installer's runtime
+// rename. The interpreter and relay arguments still have to agree.
+fn relay_runtime(home: &Path, image: &Path) -> bool {
+    let Some(parent) = image.parent() else {
+        return false;
+    };
+    if image.file_name().is_none_or(|v| v != "PYTHONW.EXE") || parent.parent() != Some(home) {
+        return false;
+    }
+    let Some(name) = parent.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    name == "RUNTIME"
+        || name.strip_prefix("RUNTIME.OLD-").is_some_and(|v| {
+            let stamp = v.strip_suffix("-NEW").unwrap_or(v);
+            stamp.len() == 14 && stamp.bytes().all(|c| c.is_ascii_digit())
+        })
 }
 
 fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
@@ -111,7 +139,7 @@ fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
                 if cmd == "mcp" && flag == "--home" && key(Path::new(dir)) == home);
         let kind = if native.contains(&image)
             || core
-            || (image == home.join(r"RUNTIME\PYTHONW.EXE") && legacy(&row.args))
+            || (relay_runtime(&home, &image) && legacy(&row.args))
         {
             Kind::Antigravity
         } else if image.starts_with(&home) {
@@ -128,10 +156,23 @@ fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
             id: row.id,
             program: row.program,
             kind,
+            held: row.held,
         });
     }
     found.sort_by_key(|v| v.id.pid);
     found
+}
+
+fn programs(home: &Path) -> Option<Vec<PathBuf>> {
+    // Keep the legacy image in the snapshot filter even in the interval
+    // between moving runtime aside and copying the incoming application.
+    let mut list = vec![home.join(r"runtime\pythonw.exe")];
+    for name in ["app", "runtime", "runtimes"] {
+        list.extend(
+            plug_inst::inventory(&home.join(name), 65536usize.checked_sub(list.len())?).ok()?,
+        );
+    }
+    Some(list)
 }
 
 /// Supply the resolved installation and the final plugin directory. None means
@@ -140,7 +181,7 @@ fn classify(home: &Path, plugin: &Path, rows: Vec<Candidate>) -> Vec<Holder> {
 /// it too and is not seen here, so setup still has to take a refused move for "in use".
 pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
     let files = plug_inst::inventory(plugin, 4096).ok()?;
-    let programs = plug_inst::inventory(home, 65536).ok()?;
+    let programs = programs(home)?;
     let names = files
         .iter()
         .chain(
@@ -215,6 +256,8 @@ mod tests {
         let core = home.join(r"app\bin\antigravity-auto-resume.exe");
         let mut foreign = row(10, PathBuf::from(r"D:\Example2\test.exe"), "", 0);
         foreign.held = true;
+        let mut ours = row(14, core.clone(), "", 0);
+        ours.held = true;
         let found = classify(
             home,
             plugin,
@@ -234,11 +277,18 @@ mod tests {
                 row(8, python.clone(), "py", 7),
                 row(9, PathBuf::from(r"D:\Example2\test.exe"), "", 0),
                 foreign,
+                ours,
                 row(11, plugin.join(r"scripts\on_stop.exe"), "", 0),
                 row(12, plugin.join(r"sidecars\relay\relay.exe"), "", 0),
                 row(13, plugin.join("mine.exe"), "", 0),
             ],
         );
+        let spared: Vec<_> = found
+            .iter()
+            .filter(|h| !h.blocks_plugin())
+            .map(|h| h.id.pid)
+            .collect();
+        assert_eq!(spared, [3, 6]);
         let labels: Vec<_> = found.iter().map(|r| (r.id.pid, r.kind.word())).collect();
         assert_eq!(
             labels,
@@ -252,9 +302,54 @@ mod tests {
                 (10, "other"),
                 (11, "antigravity"),
                 (12, "antigravity"),
-                (13, "other")
+                (13, "other"),
+                (14, "ours")
             ]
         );
+    }
+
+    #[test]
+    fn program_inventory_ignores_unrelated_trees() {
+        let home = std::env::temp_dir().join(format!("holder-test-{}", std::process::id()));
+        let mut deep = home.join("logs");
+        for _ in 0..50 {
+            deep.push("d");
+        }
+        std::fs::create_dir_all(deep).unwrap();
+        let app = home.join(r"app\bin");
+        std::fs::create_dir_all(&app).unwrap();
+        let core = app.join("core.exe");
+        std::fs::write(&core, b"test").unwrap();
+        let list = programs(&home).unwrap();
+        assert!(list.contains(&core));
+        assert!(list.contains(&home.join(r"runtime\pythonw.exe")));
+    }
+
+    #[test]
+    fn renamed_runtime_still_belongs_to_the_plugin() {
+        let home = Path::new(r"D:\Example");
+        for dir in [
+            "runtime.old-20261231010203",
+            "runtime.old-20261231010203-new",
+        ] {
+            let found = classify(
+                home,
+                Path::new(r"D:\plugin"),
+                vec![Candidate {
+                    id: Id {
+                        pid: 42,
+                        created: 1,
+                    },
+                    program: home.join(dir).join("pythonw.exe"),
+                    parent: None,
+                    args: ["pythonw", "-I", "-B", "run_relay.py"]
+                        .map(String::from)
+                        .to_vec(),
+                    held: false,
+                }],
+            );
+            assert_eq!(found[0].kind, Kind::Antigravity);
+        }
     }
 
     #[test]

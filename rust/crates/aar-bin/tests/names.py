@@ -20,7 +20,7 @@ ALLOW = {
         "car-machine/src/app/ids.rs:54 distinguishes the four continuation markers",
 }
 # The same scope as second_product.SPELLED, extended to all sisters.
-# Other human words are audited in WORDS-LEFT.md.
+# Other human words are listed for the shared core.
 FOREIGN = re.compile(r"(?:codex|grok|claude)(?:[-_ ]?auto[-_ ]?resume|_ar_|-plugin/)", re.I)
 
 

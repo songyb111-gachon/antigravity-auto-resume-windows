@@ -16,9 +16,13 @@ use car_bin::{
 };
 use car_watcher::{api::null, parts::AppParts};
 use host_proc::apart;
-use std::{env, io, path::PathBuf, sync::Arc};
+use std::{
+    env, io,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
-const EXTRA: &[Role] = &[
+const OWN: &[Role] = &[
     Role {
         word: "mcp",
         run: mcp::serve,
@@ -26,9 +30,29 @@ const EXTRA: &[Role] = &[
     // The middle copy that starts the watcher and ends, so that Antigravity's quitting does not reach it.
     Role {
         word: apart::ROLE,
-        run: |_, args, _, _| apart::middle(args),
+        run: |_, args, _, _| {
+            if own_program(args) {
+                apart::middle(args)
+            } else {
+                1
+            }
+        },
     },
 ];
+
+/// Ours, and the four steps of the plugin that the installer asks for.
+fn extra() -> Vec<Role> {
+    [OWN, aar_setup::roles()].concat()
+}
+
+/// The middle copy starts a program of this installation and no other (`win/apart.py`: its own `pythonw.exe`).
+fn own_program(args: &[String]) -> bool {
+    let folder = |exe: &Path| exe.parent()?.canonicalize().ok();
+    let (Some(named), Ok(own)) = (args.get(1), env::current_exe()) else {
+        return false;
+    };
+    folder(named.as_ref()).is_some_and(|there| folder(&own) == Some(there))
+}
 
 pub fn parts() -> Arc<dyn AppParts> {
     Arc::new(Antigravity::with_quota(finder::approved(None)))
@@ -70,8 +94,11 @@ pub fn run() -> i32 {
     else {
         return 2;
     };
-    if args.first().is_none_or(|arg| !cli_word(arg)) {
-        return roles::main_for_app(EXTRA, null, parts());
+    // `uninstall` is the installer's word too. With one of the command line's own options it is the command line's.
+    let removal = args.first().is_some_and(|word| word == "uninstall")
+        && args.iter().any(|word| word.starts_with("--keep-"));
+    if !removal && args.first().is_none_or(|arg| !cli_word(arg)) {
+        return roles::main_for_app(&extra(), null, parts());
     }
     // Only the CLI takes global options before its first word. Leave bridge
     // payloads, setup arguments and MCP messages untouched.
@@ -92,60 +119,13 @@ pub fn run() -> i32 {
     .unwrap_or(1)
 }
 
-// The shared capability switch hides the marketplace compatibility command.
-// Keep the desktop command local, using the same parser for its three options.
-// A word used as an option value must never select a different command.
 fn parse(args: &[String]) -> Result<Namespace, argparse::Exit> {
-    let original = argparse::parse_args(PARSERS, CLI, args).map_err(|exit| match exit {
-        argparse::Exit::Help(text) if text.contains(",doctor,activate,") => {
-            let text = text.replace(",doctor,activate,", ",doctor,compat,activate,")
-                .replace("\n    activate ", "\n    compat              show compatibility data for Antigravity\n    activate ");
-            argparse::Exit::Help(text)
-        }
-        other => other,
-    });
-    if !matches!(original, Err(argparse::Exit::Error(_))) {
-        return original;
+    let mut parsed = argparse::parse_args(PARSERS, CLI, args)?;
+    if parsed.get("command").text() == Some("compat") && parsed.get("json").on() {
+        // Only a local CLI report may include the folder and relay identity.
+        parsed.values.insert("live", Got::Bool(true));
     }
-    let Some(index) = PARSERS
-        .get(CLI)
-        .into_iter()
-        .flat_map(|p| p.actions)
-        .flat_map(|a| a.commands)
-        .find_map(|(word, i)| (*word == "compat").then_some(*i))
-    else {
-        return original;
-    };
-    for (pos, word) in args.iter().enumerate() {
-        if word != "compat" {
-            continue;
-        }
-        let Some((before, tail)) = args.split_at_checked(pos) else {
-            continue;
-        };
-        let Some((_, after)) = tail.split_first() else {
-            continue;
-        };
-        // Parse the globals with a visible command that takes no arguments.
-        let mut globals = before.to_vec();
-        globals.push("status".into());
-        let Ok(mut parsed) = argparse::parse_args(PARSERS, CLI, &globals) else {
-            continue;
-        };
-        if parsed.commands != ["status"] {
-            continue;
-        }
-        let options = argparse::parse_args(PARSERS, index, after)?;
-        parsed.values.extend(options.values);
-        parsed.commands = vec!["compat"];
-        parsed.values.insert("command", Got::Text("compat".into()));
-        if parsed.get("json").on() {
-            // Only a local CLI report may include the folder and relay identity.
-            parsed.values.insert("live", Got::Bool(true));
-        }
-        return Ok(parsed);
-    }
-    original
+    Ok(parsed)
 }
 
 fn absolute(value: &str) -> Option<String> {

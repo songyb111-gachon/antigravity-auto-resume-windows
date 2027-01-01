@@ -8,6 +8,10 @@ pub const LIMIT: usize = 1024 * 1024;
 pub const TOTAL: usize = 64 * LIMIT;
 
 pub fn name(part: &str) -> Result<()> {
+    component(part, false)
+}
+
+fn component(part: &str, short: bool) -> Result<()> {
     let stem = part
         .split('.')
         .next()
@@ -31,7 +35,9 @@ pub fn name(part: &str) -> Result<()> {
             && !device
             && !part.ends_with(['.', ' '])
             && part.encode_utf16().count() <= 255
-            && !part.chars().any(|c| c < ' ' || "\\/:*?\"<>|~".contains(c)),
+            && !part
+                .chars()
+                .any(|c| c < ' ' || "\\/:*?\"<>|".contains(c) || (!short && c == '~')),
         "unsafe component",
     )
 }
@@ -45,6 +51,10 @@ pub fn relative(path: &str) -> Result<()> {
 }
 
 pub fn absolute(p: &Path) -> Result<()> {
+    validate(p, false)
+}
+
+fn validate(p: &Path, short: bool) -> Result<()> {
     let s = text(p)?;
     require(
         p.is_absolute()
@@ -56,7 +66,7 @@ pub fn absolute(p: &Path) -> Result<()> {
     )?;
     let rest = s.get(3..).ok_or_else(|| bad("short path"))?;
     require(rest.split('\\').count() <= 48, "root too deep")?;
-    rest.split('\\').try_for_each(name)
+    rest.split('\\').try_for_each(|part| component(part, short))
 }
 
 pub fn directory(path: &Path) -> Result<File> {
@@ -75,6 +85,16 @@ pub fn directory(path: &Path) -> Result<File> {
 
 pub fn pin(path: &Path) -> Result<Vec<File>> {
     absolute(path)?;
+    pin_components(path)
+}
+
+pub(super) fn comparison_pins(path: &Path) -> Result<Vec<File>> {
+    validate(path, true)?;
+    windows::local_drive(path)?;
+    pin_components(path)
+}
+
+fn pin_components(path: &Path) -> Result<Vec<File>> {
     let mut held = vec![];
     for part in path
         .ancestors()

@@ -55,10 +55,8 @@ pub(crate) fn discover() -> Option<Choice> {
     if cfg!(debug_assertions) && car_platform::realworld::stand_in_processes().is_some() {
         return None;
     }
-    let local = PathBuf::from(env::var_os("LOCALAPPDATA")?);
-    if !local.is_absolute() {
-        return None;
-    }
+    // Only the usual folder is named by it. A desktop that runs is found without (`probes.py`).
+    let local = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap_or_default());
     // Windows' signature check reads the whole program, and the gate asks at every tick. The answer is kept by the file
     // itself, so one that was replaced is checked again.
     static TRUST: LazyLock<Trust> = LazyLock::new(Trust::default);
@@ -230,14 +228,29 @@ impl Desktop {
     }
 }
 
+fn refreshed(root: &str, home: &Path) -> Result<Value, Raised> {
+    let env: Vec<_> = env::vars_os().collect();
+    let home = home.to_string_lossy();
+    let run = &car_codex::compatio::SystemRunner;
+    car_codex::compatio::run_refresh(&home, None, root, &env, None, run)
+        .map_err(|error| Raised::new(error.class(), error.message()))
+}
+
+impl Antigravity {
+    /// The desktop here, and the time once it was found: Windows can take seconds over its signature, and a heartbeat
+    /// written meanwhile is not one from the future.
+    fn app_then(&self, now: f64) -> (Option<Choice>, f64) {
+        let began = std::time::Instant::now();
+        let found = self.app_here();
+        (found, now + began.elapsed().as_secs_f64())
+    }
+}
+
 impl Compatibility for Antigravity {
     fn view(&self, at: &Installed<'_>, state: &Path, _: &Map) -> Value {
         // Diagnostics exports this call directly, without a redaction pass.
-        Desktop::read(self.app_here(), state, &self.home(), None, at.now).view(
-            at.project_root,
-            state,
-            false,
-        )
+        let (found, now) = self.app_then(at.now);
+        Desktop::read(found, state, &self.home(), None, now).view(at.project_root, state, false)
     }
 
     fn live(
@@ -248,12 +261,13 @@ impl Compatibility for Antigravity {
         _: &Value,
     ) -> Result<Value, Raised> {
         // This argument is a legacy codex_exe setting. Only the CLI can name agy.
+        let (found, now) = self.app_then(at.now);
         Ok(Desktop::read(
-            self.app_here(),
+            found,
             state,
             home,
             self.command_program.as_deref().and_then(Path::to_str),
-            at.now,
+            now,
         )
         .view(at.project_root, state, true))
     }
@@ -280,13 +294,17 @@ impl Compatibility for Antigravity {
         ]))
     }
 
-    fn refresh(&self, _: &str, _: &Path) -> Result<Value, Raised> {
-        // The core runs a Codex bootstrap and offers no downloaded bytes.
-        Ok(object([
-            ("answer", "unavailable".into()),
-            ("sequence", Value::Null),
-            ("reason", Value::Null),
-        ]))
+    /// `desktopdata.refresh_from_main`: the installation's own `scripts/bootstrap.ps1 -Compatibility` fetches the data
+    /// from its one address and hands it to `import` above. The core starts it hidden and reads its one line.
+    fn refresh(&self, root: &str, home: &Path) -> Result<Value, Raised> {
+        if car_platform::realworld::network_refused("powershell.exe -Compatibility") {
+            return Ok(object([
+                ("answer", "unavailable".into()),
+                ("sequence", Value::Null),
+                ("reason", Value::Null),
+            ]));
+        }
+        refreshed(root, home)
     }
 
     /// The Desktop's own file version, and what the compatibility word speaks for: the app being there, nothing of the

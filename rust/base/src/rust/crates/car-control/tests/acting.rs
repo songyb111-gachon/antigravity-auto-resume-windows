@@ -71,7 +71,9 @@ fn the_stand_ins_refuse() {
     assert!(host.checkup(nowhere).is_err());
     assert!(host.checkup_for_bundle(nowhere, &[0; 16]).is_err());
     assert!(host.rescan_judge(nowhere).is_err());
-    assert_eq!(host.windows_version(), None);
+    // Codex's table has no such row: the build is then left out of the own report.
+    let told = matches!(car_config::product_text!(report_windows, ""), "yes");
+    assert_eq!(host.windows_version().is_some(), told);
     let file = tempfile_like();
     assert!(!host.note_turn(&file.0), "no byte-range lock: no turn");
     assert_eq!(std_random(16).len(), 16);

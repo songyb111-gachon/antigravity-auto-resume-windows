@@ -486,6 +486,14 @@ impl Windows for SystemHost {
 }
 
 impl Host for SystemHost {
+    fn windows_version(&self) -> Option<String> {
+        if matches!(car_config::product_text!(report_windows, ""), "yes") {
+            car_platform::measurehands::windows_build()
+        } else {
+            None
+        }
+    }
+
     fn now(&self) -> f64 {
         car_store::session::wall_clock()
     }
@@ -818,8 +826,7 @@ impl Host for SystemHost {
     }
 
     fn system(&self) -> Value {
-        // `sys.getwindowsversion()` has no reader in car-platform yet, and the Rust core runs under no Python:
-        // both are None until the integration hands a version reader in (GROUNDWORK, S5.1b).
+        // Keep the Windows field in step with the own report. The Rust core runs under no Python.
         let machine = std::env::var("PROCESSOR_ARCHITEW6432")
             .ok()
             .filter(|each| !each.is_empty())

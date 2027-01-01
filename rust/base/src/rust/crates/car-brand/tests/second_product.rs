@@ -40,6 +40,16 @@ const HISTORICAL: [&str; 5] = [
     "advanced_format",
 ];
 
+/// Rows a product may add behind the shared ones. Codex's table has none of them: the code keeps their defaults.
+const OPTIONAL: [&str; 6] = [
+    "report_rule",
+    "report_note",
+    "report_windows",
+    "log_words",
+    "log_home",
+    "log_adapter",
+];
+
 fn codex() -> Rows {
     include_str!("data/codex.tsv")
         .lines()
@@ -76,7 +86,15 @@ fn each_table_is_whole() {
         let fields = |rows: &[(&'static str, &'static str)]| {
             rows.iter().map(|(field, _)| *field).collect::<Vec<_>>()
         };
-        assert_eq!(fields(rows), fields(&codex));
+        let (shared, added) = rows.split_at(codex.len());
+        assert_eq!(fields(shared), fields(&codex));
+        let wanted = if rows == antigravity::ROWS {
+            &OPTIONAL[..]
+        } else {
+            &[][..]
+        };
+        assert_eq!(fields(added), wanted);
+        assert!(added.iter().all(|(_, value)| !value.is_empty()));
         for ((field, value), (_, theirs)) in rows.iter().zip(&codex) {
             if *field == "handover_alias" {
                 assert_eq!(

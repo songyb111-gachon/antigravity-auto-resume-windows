@@ -3,7 +3,7 @@ use disk::{LIMIT, TOTAL, directory, exists, read};
 use windows::digest;
 
 pub const MARK: &str = ".resume-owner";
-const INDEX: &str = ".resume-files.json";
+pub(crate) const INDEX: &str = ".resume-files.json";
 type Files = Original;
 
 #[derive(Serialize, Deserialize)]
@@ -243,6 +243,9 @@ pub fn inspect_old(
         return Ok(None);
     }
     let _dir = directory(path)?;
+    if expected.is_some_and(|v| v.starts_with("edited-v1 ")) {
+        return removal_snapshot(site, path).map(Some);
+    }
     let owner = path.join(MARK);
     let marked = exists(&owner)?;
     if !marked {
@@ -342,5 +345,47 @@ fn python(
         manifest,
         changed: Vec::new(),
         mark,
+    })
+}
+
+/// Removal can take a changed tree away whole. Bind even the private
+/// index and stamp to the review so no later change can ride along.
+pub(crate) fn removal_snapshot(site: &Site, path: &Path) -> Result<Installed> {
+    require(
+        matches!(site.product, Product::Antigravity),
+        "wrong product",
+    )?;
+    let _pin = directory(path)?;
+    let mut files = Files::new();
+    let mut left = TOTAL.saturating_add(LIMIT).saturating_add(256);
+    scan(path, "", &mut files, &mut left, &mut 4096)?;
+    let spec = site.product.spec();
+    let descriptor = read(&path.join(spec.descriptor), LIMIT)?;
+    let row = settings::object(
+        descriptor
+            .strip_prefix(b"\xef\xbb\xbf")
+            .unwrap_or(&descriptor),
+    )?;
+    require(
+        row.get("name").is_some_and(|v| v == spec.id)
+            && files.get(spec.descriptor) == Some(&digest(&descriptor)?),
+        "wrong plugin",
+    )?;
+    let manifest = Manifest {
+        owner: spec.id.into(),
+        target: site.target(),
+        files,
+        group: false,
+        version: row
+            .get("version")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .into(),
+    };
+    Ok(Installed {
+        mark: format!("edited-v1 {}", digest(&encode(&manifest)?)?),
+        // The whole tree is private. No original file list is trusted.
+        changed: vec![".".into()],
+        manifest,
     })
 }

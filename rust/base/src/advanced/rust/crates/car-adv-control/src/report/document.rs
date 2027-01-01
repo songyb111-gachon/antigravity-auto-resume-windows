@@ -37,7 +37,7 @@ pub const RECORDED_BY: &str = concat!(
 );
 pub const NOTE: &str = "Content-free: counts, states and times from this machine's own records, with no conversation text, identifiers or paths, counted only towards the Reported grade beside the version and never towards a version's tier.";
 /// The reporter's own sentence (`ownreport.document.RULE`), word for word.
-pub const RULE: &str = "a record counts for this version only when the product's engine reports before and after it - or the version installed now - name this version and no other";
+pub const RULE: &str = car_control::ownreport::document::RULE;
 /// The receiving side's limit (`scripts/build/community_report.py`).
 pub const MAX_BYTES: usize = 1_000_000;
 pub const TOO_MANY_RECORDS: &str = "too_many_records";

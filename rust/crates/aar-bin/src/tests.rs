@@ -74,7 +74,8 @@ fn plain_commands_do_not_select_setup() {
 
 #[test]
 fn mcp_selects_the_product_server() {
-    let role = EXTRA.iter().find(|r| r.word == "mcp").unwrap();
+    let roles = extra();
+    let role = roles.iter().find(|r| r.word == "mcp").unwrap();
     assert!(std::ptr::fn_addr_eq(role.run, mcp::serve as roles::RoleFn));
 }
 
