@@ -221,10 +221,12 @@ fn running_helper_path_birth_and_exit() {
     let release = RefCell::new(None);
     let result = s.observe(install(&new), Some(Helper { pid, created }), |event| {
         if event == "stopped" {
-            let held = File::options()
-                .read(true)
-                .share_mode(0)
-                .open(&expected)
+            // A virus scanner may still read the program that has just ended.
+            let held = (0..200)
+                .find_map(|_| {
+                    let held = File::options().read(true).share_mode(0).open(&expected);
+                    held.inspect_err(|_| sleep(Duration::from_millis(50))).ok()
+                })
                 .unwrap();
             release.replace(Some(std::thread::spawn(move || {
                 sleep(Duration::from_secs(2));
