@@ -25,7 +25,10 @@ fn main() -> std::io::Result<()> {
                     .collect();
                 include_str!("../../base/src/rust/crates/car-bin/host.manifest")
                     .replace("CodexAutoResume.Host", &format!("{}.Host", n.windows))
-                    .replace("      <longPathAware", &format!("{dpi}      <longPathAware"))
+                    .replace(
+                        "      <longPathAware",
+                        &format!("{dpi}      <longPathAware"),
+                    )
             } else {
                 application(&format!("{}.Settings", n.windows))
             }
