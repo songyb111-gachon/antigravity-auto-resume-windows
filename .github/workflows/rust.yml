@@ -67,7 +67,6 @@ jobs:
         shell: pwsh
         working-directory: rust
     env:
-      CARGO_HOME: ${{ runner.temp }}/aar-cargo
       CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
       CAR_PRODUCT_NAMES: ${{ github.workspace }}/rust/product/names.rs
       ANTIGRAVITY_REFERENCE: ${{ github.workspace }}
@@ -87,7 +86,10 @@ jobs:
           python-version: "3.14.10"
 
       - name: Install the pinned toolchain
-        run: rustup toolchain install
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "CARGO_HOME=$env:RUNNER_TEMP/aar-cargo" >> $env:GITHUB_ENV
 
       # A single cache of downloaded, locked crates, shared by all parts.
       # Compiled programs, test homes and scratch data stay on each runner.
