@@ -1,0 +1,227 @@
+name: rust
+
+on:
+  push:
+    branches: [dev, "wip/rust*"]
+  pull_request:
+    paths:
+      - "rust/**"
+      - "src/**"
+      - "advanced/**"
+      - "scripts/**"
+      - "assets/**"
+      - "plugin/**"
+      - "skills/**"
+      - "antigravity-plugin/**"
+      - "build/**"
+      - "tests/**"
+      - ".github/workflows/rust.yml"
+      - ".gitattributes"
+      - "LICENSE"
+      - "README*"
+      - "docs/**"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_NET_OFFLINE: "true"
+  RUSTFLAGS: "-C target-feature=+crt-static -C link-arg=/Brepro -C link-arg=/PDBALTPATH:%_PDB% --cfg car_product_file"
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONNOUSERSITE: "1"
+
+jobs:
+  checks:
+    name: Rust / ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: quality
+            packages: ""
+          # Seconds of test execution in part-joined-5.log, excluding compilation.
+          - part: files
+            packages: "-p antigravity-io" # 149 s
+          - part: process
+            packages: "-p plug-inst -p antigravity-cli -p app-antigravity -p app-contract -p host-proc -p product-names" # 154 s
+          - part: integration
+            packages: "-p aar-product -p aar-look -p aar-setup -p antigravity-look -p antigravity-plugin" # 144 s
+            # Add aar-advanced to a part here once it joins the workspace.
+          - part: programs
+            packages: "-p aar-bin -p aar-host" # 1 s, plus Python checks
+          - part: core
+            packages: ""
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust
+    env:
+      CARGO_HOME: ${{ runner.temp }}/aar-cargo
+      CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
+      CAR_PRODUCT_NAMES: ${{ github.workspace }}/rust/product/names.rs
+      ANTIGRAVITY_REFERENCE: ${{ github.workspace }}
+      PYTHONPATH: ${{ github.workspace }}/src;${{ github.workspace }}/advanced/src
+      PACKAGES: ${{ matrix.packages }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0 # aar-setup compares the published tags.
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+
+      # A single cache of downloaded, locked crates, shared by all parts.
+      # Compiled programs, test homes and scratch data stay on each runner.
+      - name: Restore crate downloads
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.CARGO_HOME }}/registry/index
+            ${{ env.CARGO_HOME }}/registry/cache
+          key: aar-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust/Cargo.lock', 'rust/base/src/rust/Cargo.lock', 'rust/rust-toolchain.toml', 'rust/base/src/rust/rust-toolchain.toml') }}
+
+      - name: Fetch the two locked workspaces
+        env:
+          CARGO_NET_OFFLINE: "false"
+        run: |
+          cargo fetch --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fetch --locked --manifest-path base/src/rust/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bytes = (Get-ChildItem "$env:CARGO_HOME/registry/index", "$env:CARGO_HOME/registry/cache" -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host "Crate cache: $bytes bytes before compression"
+
+      - name: Save crate downloads
+        if: matrix.part == 'quality' && github.event_name == 'push' && github.ref_type == 'branch' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.CARGO_HOME }}/registry/index
+            ${{ env.CARGO_HOME }}/registry/cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Isolate test homes
+        id: isolated
+        run: |
+          $rustup = rustup show home
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RUSTUP_HOME=$rustup" >> $env:GITHUB_ENV
+          $scratch = Join-Path $env:CARGO_TARGET_DIR 'scratch'
+          $homes = @{
+            'USERPROFILE' = 'home'
+            'HOME' = 'home'
+            'APPDATA' = 'home/AppData/Roaming'
+            'LOCALAPPDATA' = 'home/AppData/Local'
+            'TEMP' = 'tmp'
+            'TMP' = 'tmp'
+            'CODEX_HOME' = 'home/.codex'
+            'GEMINI_HOME' = 'home/.gemini'
+            'ANTIGRAVITY_HOME' = 'home/.gemini/antigravity'
+            'ANTIGRAVITY_AUTO_RESUME_HOME' = 'home/.antigravity-auto-resume'
+            'ANTIGRAVITY_AUTO_RESUME_PLUGIN_HOME' = 'home/.gemini/antigravity/plugins'
+          }
+          foreach ($name in $homes.Keys) {
+            $folder = Join-Path $scratch $homes[$name]
+            New-Item -ItemType Directory -Force $folder | Out-Null
+            "$name=$folder" >> $env:GITHUB_ENV
+          }
+          "HOST_SIGNED_TEST_EXE=$env:SystemRoot/explorer.exe" >> $env:GITHUB_ENV
+          Write-Host 'No installed Antigravity or agy is needed. Tests use stand-ins and recorded evidence.'
+          Write-Host 'The Windows signature test uses explorer.exe and refuses the Google publisher.'
+
+      - name: Check the copied core tree
+        if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
+        # BASE.md names the upstream commit. This pins the imported tree in this repository;
+        # the upstream commit object and the list of omitted files are not present here.
+        run: |
+          $actual = git --no-optional-locks rev-parse HEAD:rust/base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($actual -ne 'df093b3ed9180547a6b01817842cf50fce659ed0') {
+            throw 'The copied core changed. Review the upstream import and its BASE.md before updating the tree pin.'
+          }
+          git --no-optional-locks diff --exit-code HEAD -- base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check the workflow contract
+        if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
+        working-directory: .
+        run: python -B tests/test_rust_workflow.py
+
+      - name: Format
+        if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
+        run: cargo fmt --check
+
+      - name: Clippy
+        if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
+        run: cargo clippy --locked --offline -j 3 --workspace --all-targets --no-deps -- -D warnings
+
+      - name: Product tests
+        if: matrix.packages != ''
+        run: |
+          $selected = $env:PACKAGES.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+          cargo test --locked --offline -j 3 --no-fail-fast @selected -- --show-output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build the programs for Python checks
+        id: program-build
+        if: matrix.part == 'programs' && steps.isolated.outcome == 'success' && !cancelled()
+        run: cargo build --locked --offline -j 3 -p aar-bin -p aar-host
+
+      - name: Program checks
+        if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
+        run: python -B crates/aar-bin/tests/programs.py
+
+      - name: Archive checks
+        if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
+        run: python -B crates/aar-bin/tests/archive.py
+
+      - name: Image checks (known foreign names)
+        if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
+        continue-on-error: true
+        run: python -B crates/aar-bin/tests/images.py
+
+      # The selected table changes names, settings, store layout, log messages,
+      # control and watcher surfaces, handover and setup. The rest of the core's
+      # tests (including Codex-specific desktop behavior) belong to its own CI.
+      - name: Shared core under our product names
+        if: matrix.part == 'core'
+        run: |
+          $suites = [ordered]@{
+            'car-brand' = @('second_product')
+            'car-policy' = @('product_file')
+            'car-store' = @('layout_of_this_product')
+            'car-config' = @('product_log')
+            'car-control' = @('product_mcp', 'product_boundary')
+            'car-watcher' = @('lacks', 'product_start')
+            'car-platform' = @('product_handover')
+            'car-bin' = @('lacks', 'product_handover')
+            'car-installer' = @('product_setup')
+          }
+          $failed = $false
+          foreach ($crate in $suites.Keys) {
+            $targets = foreach ($suite in $suites[$crate]) { '--test'; $suite }
+            cargo test --locked --offline -j 3 --manifest-path base/src/rust/Cargo.toml --no-fail-fast -p $crate @targets -- --show-output
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+          exit 0

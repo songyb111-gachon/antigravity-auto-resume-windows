@@ -36,7 +36,7 @@ DISABLED_WORKFLOWS = ROOT / ".github" / "workflows-disabled"
 # Every workflow, named: a new one is looked at here before anything else. The read-only CI checks, the release
 # (enabled for the first release, a 0.1.0 pre-release of the standard edition; the maintainer, 2026-12-13) and the two
 # that take other people's compatibility reports (the maintainer, 2026-12-15) are active; the rest are archived.
-KNOWN = ["community-file.yml", "community-report.yml", "release.yml", "test.yml"]
+KNOWN = ["community-file.yml", "community-report.yml", "release.yml", "rust.yml", "test.yml"]
 DISABLED = ["durations.yml", "ko-watch.yml", "rerun-once.yml", "sync-ko.yml"]
 # The active workflows that write, and the one job of each that holds the rights to.
 WRITING = {"release.yml": "publish", "community-file.yml": "write"}
