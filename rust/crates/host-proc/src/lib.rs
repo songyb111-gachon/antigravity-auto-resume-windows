@@ -29,6 +29,15 @@ struct Row {
 
 pub struct Snapshot(HashMap<u32, Row>);
 
+/// Only for setup's filename matches. A native path can rule out a match,
+/// but it cannot identify a program for handover.
+pub enum SetupImage {
+    Readable(PathBuf),
+    Gone,
+    Foreign,
+    Unreadable(Option<String>),
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Status<T> {
     Found(T),
@@ -139,6 +148,56 @@ impl Snapshot {
         let image = process.image()?;
         process.live().then(|| image.into())
     }
+
+    pub fn setup_image(&self, id: Id) -> SetupImage {
+        self.setup_probe(id, win::Process::image)
+    }
+
+    fn setup_probe(
+        &self,
+        id: Id,
+        image: impl FnOnce(&win::Process) -> Option<String>,
+    ) -> SetupImage {
+        use win::Access;
+        let Some(row) = self.row(id) else {
+            return SetupImage::Unreadable(None);
+        };
+        if self
+            .0
+            .get(&std::process::id())
+            .is_some_and(|ours| ours.session != row.session)
+        {
+            return SetupImage::Foreign;
+        }
+        match win::Process::inspect(id.pid) {
+            Some(Access::Foreign) => return SetupImage::Foreign,
+            Some(Access::Gone) => return SetupImage::Gone,
+            Some(Access::Ours(process, found, session)) => {
+                if found != id {
+                    return SetupImage::Gone;
+                }
+                // Even a successful read can belong to a child that just exited.
+                match (image(&process), process.alive()) {
+                    (_, Some(false)) => return SetupImage::Gone,
+                    (Some(path), Some(true)) if session == row.session => {
+                        return SetupImage::Readable(path.into());
+                    }
+                    _ => {}
+                }
+            }
+            None => {}
+        }
+        // A restricted inventory can omit even a live process after its ACL changes.
+        // If the pid has been reused the original is already gone. This path can
+        // only exclude a candidate, never grant ownership to its replacement.
+        let name = win::native_image(id.pid);
+        if name.is_none() && win::missing(id.pid) {
+            SetupImage::Gone
+        } else {
+            SetupImage::Unreadable(name)
+        }
+    }
+
     pub fn count(&self) -> usize {
         self.0.len()
     }

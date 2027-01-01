@@ -223,6 +223,7 @@ fn user(process: HANDLE) -> Option<Vec<u64>> {
 }
 
 mod process;
+pub(crate) use process::{Access, native_image};
 pub use process::{Pin, Process};
 
 fn wide(text: &str) -> Option<Vec<u16>> {

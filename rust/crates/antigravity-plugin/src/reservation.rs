@@ -34,6 +34,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod wait;
+use wait::{Budget, no_plug_owner};
+
 const _: () = assert!(matches!(ProductCodec::THIS, ProductCodec::Antigravity));
 const WAIT: Duration = Duration::from_secs(3);
 const HOLD: Duration = Duration::from_secs(4);
@@ -78,28 +81,23 @@ impl<'a> Native<'a> {
         let [marker] = markers.as_slice() else {
             return None;
         };
-        files::plain_folder(&self.state, false).ok()?;
+        let wait = Budget::new(Instant::now(), WAIT);
+        wait.open(|| files::plain_folder(&self.state, false))?;
         let path = self.state.join(product_names::DATABASE);
-        // Pin the file against replacement. A hot journal is the watcher's
-        // to recover. Wait for a live writer to finish before opening it.
-        let _pin = files::pin_database(&path).ok()?;
-        let began = Instant::now();
-        while files::is_there(&self.state.join(product_names::DB_JOURNAL))? {
-            if began.elapsed() >= WAIT {
+        // A hot journal is the watcher's to recover. A live writer can finish while we wait.
+        let _pin = wait.open(|| files::pin_database(&path))?;
+        let journal = self.state.join(product_names::DB_JOURNAL);
+        wait.journal(|| files::is_there(&journal))?;
+        for name in [product_names::DB_WAL, product_names::DB_SHM] {
+            if wait.present(&self.state.join(name))? {
                 return None;
             }
-            thread::sleep(Duration::from_millis(20));
-        }
-        if files::is_there(&self.state.join(product_names::DB_WAL))?
-            || files::is_there(&self.state.join(product_names::DB_SHM))?
-        {
-            return None;
         }
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let mut db =
             Connection::open_with_flags(car_machine::pyfile::extended(&path), flags).ok()?;
         db.execute_batch("PRAGMA trusted_schema=OFF").ok()?;
-        db.busy_timeout(WAIT.checked_sub(began.elapsed())?).ok()?;
+        db.busy_timeout(wait.left()?).ok()?;
         let acquired = std::sync::Arc::new(std::sync::OnceLock::<Instant>::new());
         let deadline = acquired.clone();
         db.progress_handler(
@@ -111,6 +109,7 @@ impl<'a> Native<'a> {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .ok()?;
         let start = Instant::now();
+        wait.left()?;
         tx.busy_timeout(Duration::ZERO).ok()?;
         acquired.set(start).ok()?;
         tx.execute_batch("PRAGMA query_only=ON").ok()?;
@@ -186,7 +185,7 @@ impl<'a> Native<'a> {
                 let proof = marker.clone();
                 let state = &self.state;
                 let (exclusive, stop) = within(workers, start, move || {
-                    let exclusive = no_plug_owner(state, id.as_str())?;
+                    let exclusive = no_plug_owner(state, id.as_str(), start)?;
                     let stop = if exclusive {
                         reader.unmarked_stop(&id, &proof)
                     } else {
@@ -254,35 +253,6 @@ fn within<'scope, T: Send + 'scope>(
     receive
         .recv_timeout(HOLD.checked_sub(start.elapsed())?)
         .ok()
-}
-
-// Like car-store/reservations.rs, a standard launch must exclude an
-// outstanding plug claim even if an older writer left the index stale.
-fn no_plug_owner(state: &Path, thread: &str) -> Option<bool> {
-    let folder = state.join(product_names::ADVANCED_DIR);
-    if !files::is_there(&folder)? {
-        return Some(true);
-    }
-    files::plain_folder(&folder, false).ok()?;
-    let file = folder.join(product_names::ADVANCED_DB);
-    if !files::is_there(&file)? {
-        return Some(true);
-    }
-    let _pin = files::pin_database(&file).ok()?;
-    let db = Connection::open_with_flags(
-        car_machine::pyfile::extended(&file),
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .ok()?;
-    db.busy_timeout(Duration::ZERO).ok()?;
-    db.execute_batch("PRAGMA trusted_schema=OFF").ok()?;
-    db.query_row(
-        "SELECT NOT EXISTS(SELECT 1 FROM records WHERE thread_id=? AND
-        (state IS NULL OR state NOT IN ('waiting','cancelled','finished')))",
-        [thread],
-        |r| r.get(0),
-    )
-    .ok()
 }
 
 // Only the advanced ledger can confirm the binding, claim time and policy.

@@ -1,5 +1,5 @@
 //! Read-only preflight for setup. An incomplete observation cannot clear the way.
-use host_proc::{Id, Snapshot, rm};
+use host_proc::{Id, SetupImage, Snapshot, rm};
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -175,6 +175,47 @@ fn programs(home: &Path) -> Option<Vec<PathBuf>> {
     Some(list)
 }
 
+// Only Restart Manager can turn a filename match outside the installation
+// into a confirmed holder. Its observations must never be discarded.
+fn candidate(home: &Path, held: bool, image: SetupImage) -> Option<Option<PathBuf>> {
+    match image {
+        SetupImage::Readable(path) => Some(Some(path)),
+        _ if held => None,
+        SetupImage::Foreign | SetupImage::Gone => Some(None),
+        SetupImage::Unreadable(name) => outside(home, name.as_deref()?)?.then_some(None),
+    }
+}
+
+// A device path has no drive letter. Even on a different volume the same
+// suffix could be ours, so only a different directory clears a candidate.
+fn outside(home: &Path, name: &str) -> Option<bool> {
+    let home = home.to_str()?;
+    let home = home.strip_prefix(r"\\?\").unwrap_or(home);
+    let (drive, folder) = home.split_at_checked(2)?;
+    if !drive.ends_with(':')
+        || !drive.as_bytes().first()?.is_ascii_alphabetic()
+        || !folder.starts_with(['\\', '/'])
+    {
+        return None;
+    }
+    let name = name.strip_prefix(r"\Device\")?;
+    let (_, tail) = name.split_once('\\')?;
+    if name
+        .split('\\')
+        .any(|s| matches!(s, "" | "." | "..") || s.contains([':', '/', '\0']))
+    {
+        return None;
+    }
+    let folder = Path::new(folder);
+    if folder
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return None;
+    }
+    Some(!key(&Path::new(r"\").join(tail)).starts_with(key(folder)))
+}
+
 /// Supply the resolved installation and the final plugin directory. None means
 /// setup must wait for a complete inventory. No command line leaves this call.
 /// An empty list is no promise that the folder can be renamed: a program that only stands in it (its working folder) holds
@@ -201,11 +242,23 @@ pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
     ids.extend(&held);
     let mut rows = Vec::new();
     for &id in &ids {
-        let program = snapshot.image(id)?;
+        let named = held.contains(&id);
+        let observed = if named {
+            SetupImage::Readable(snapshot.image(id)?)
+        } else {
+            snapshot.setup_image(id)
+        };
+        let Some(program) = candidate(home, named, observed)? else {
+            continue;
+        };
         let image = key(&program);
 
         let args = if image.starts_with(key(home)) {
-            snapshot.details(id)?.arguments
+            match snapshot.details(id) {
+                Some(details) => details.arguments,
+                None if !named && matches!(snapshot.setup_image(id), SetupImage::Gone) => continue,
+                None => return None,
+            }
         } else {
             Vec::new()
         };
@@ -227,7 +280,7 @@ pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
             } else {
                 parent
             },
-            held: held.contains(&id),
+            held: named,
         });
     }
     Some(classify(home, plugin, rows))
@@ -236,6 +289,45 @@ pub fn holders(home: &Path, plugin: &Path) -> Option<Vec<Holder>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_unconfirmed_matches_may_be_skipped() {
+        let home = Path::new(r"D:\Example");
+        for image in [SetupImage::Gone, SetupImage::Foreign] {
+            assert_eq!(candidate(home, false, image), Some(None));
+        }
+        for image in [
+            SetupImage::Gone,
+            SetupImage::Foreign,
+            SetupImage::Unreadable(Some(r"\Device\HarddiskVolume2\Other\python.exe".into())),
+        ] {
+            assert_eq!(candidate(home, true, image), None);
+        }
+        assert_eq!(candidate(home, false, SetupImage::Unreadable(None)), None);
+    }
+
+    #[test]
+    fn native_volume_is_only_evidence_against_a_match() {
+        let home = Path::new(r"D:\Example");
+        let check = |name: &str| candidate(home, false, SetupImage::Unreadable(Some(name.into())));
+        assert_eq!(
+            check(r"\Device\HarddiskVolume7\Example2\python.exe"),
+            Some(None)
+        );
+        assert_eq!(
+            check(r"\Device\HarddiskVolume7\eXamPle\runtime\python.exe"),
+            None
+        );
+        for bad in [
+            "",
+            "python.exe",
+            r"\Device\Disk",
+            r"\Device\..\other.exe",
+            r"\Device\Disk\..\other.exe",
+        ] {
+            assert_eq!(check(bad), None);
+        }
+    }
 
     #[test]
     fn native_and_legacy_installation_holders() {

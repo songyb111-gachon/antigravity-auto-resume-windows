@@ -174,6 +174,28 @@ fn timing() {
 }
 
 #[test]
+fn setup_sees_exit_during_the_image_check() {
+    let home = Home::new();
+    let mut tree = home.tree("exit", &[&home.copy("python.exe")], &[]);
+    let snapshot = Snapshot::take().unwrap();
+    let pid = tree.child.id();
+    let child = id(&snapshot, pid);
+    assert!(matches!(
+        snapshot.setup_image(child),
+        SetupImage::Readable(_)
+    ));
+    let observed = snapshot.setup_probe(child, |process| {
+        let image = process.image();
+        fs::write(tree.root.join(format!("exit-{pid}")), []).unwrap();
+        assert!(tree.child.wait().unwrap().success());
+        image
+    });
+    assert!(matches!(observed, SetupImage::Gone));
+    assert!(matches!(snapshot.setup_image(child), SetupImage::Gone));
+    assert!(snapshot.image(child).is_none());
+}
+
+#[test]
 fn unreadable_is_not_absent() {
     let home = Home::new();
     let tree = home.tree("private", &[&home.copy("own.exe")], &[]);
@@ -181,7 +203,19 @@ fn unreadable_is_not_absent() {
     let pid = tree.child.id();
     assert!(matches!(s.identity(pid), Status::Found(_)));
     assert_eq!(selected(&[]).identity(pid), Status::Unknown);
+    let child = id(&s, pid);
     win::deny_child(&tree.child);
+    let SetupImage::Unreadable(Some(nt)) = s.setup_image(child) else {
+        panic!("expected the native image despite the denied handle");
+    };
+    assert!(
+        Path::new(&nt).ends_with(
+            home.0
+                .strip_prefix(home.0.ancestors().last().unwrap())
+                .unwrap()
+                .join("own.exe")
+        )
+    );
     assert_eq!(s.identity(pid), Status::Unknown);
     assert_eq!(selected(&[]).identity(pid), Status::Unknown);
     assert_eq!(s.identity(u32::MAX), Status::Gone);

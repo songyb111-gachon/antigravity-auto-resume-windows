@@ -115,10 +115,31 @@ unsafe extern "system" {
     ) -> i32;
 }
 
+// Like car_machine::pyfile::extended, only for the Windows call. The target is already absolute.
+pub(crate) fn rename_target(path: &std::path::Path) -> std::path::PathBuf {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use std::path::{Component, Prefix};
+    let name = || path.as_os_str().encode_wide();
+    if name().count() <= 239 {
+        return path.to_owned();
+    }
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return path.to_owned();
+    };
+    let (head, skip) = match prefix.kind() {
+        Prefix::Disk(_) => (r"\\?\", 0),
+        Prefix::UNC(..) => (r"\\?\UNC\", 2),
+        _ => return path.to_owned(),
+    };
+    let wide: Vec<_> = head.encode_utf16().chain(name().skip(skip)).collect();
+    std::ffi::OsString::from_wide(&wide).into()
+}
+
 /// Rename the very file this handle holds. `to` is a whole path, and nothing that stands there is replaced.
 pub(crate) fn rename_held(file: &File, to: &std::path::Path) -> std::io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
     // FILE_RENAME_INFO on 64-bit Windows: flags at 0, no root folder at 8, the name's length in bytes at 16, the name at 20.
+    const _: () = assert!(size_of::<usize>() == 8);
     const NAME: usize = 20;
     let name: Vec<u8> = to
         .as_os_str()
@@ -126,30 +147,26 @@ pub(crate) fn rename_held(file: &File, to: &std::path::Path) -> std::io::Result<
         .flat_map(u16::to_le_bytes)
         .collect();
     let length = u32::try_from(name.len()).map_err(std::io::Error::other)?;
-    let mut data = vec![0_u8; NAME + name.len() + 2];
-    for (at, byte) in length.to_le_bytes().into_iter().enumerate() {
-        data[16 + at] = byte;
-    }
-    data[NAME..NAME + name.len()].copy_from_slice(&name);
+    let mut data = vec![0_u8; NAME - 4];
+    data.extend(length.to_le_bytes());
+    data.extend(name);
+    data.extend([0, 0]);
+    let size = u32::try_from(data.len()).map_err(std::io::Error::other)?;
     // The structure begins with fields of eight bytes.
     let words: Vec<u64> = data
         .chunks(8)
         .map(|part| {
             let mut word = [0; 8];
-            word[..part.len()].copy_from_slice(part);
+            for (out, byte) in word.iter_mut().zip(part) {
+                *out = *byte;
+            }
             u64::from_le_bytes(word)
         })
         .collect();
     // SAFETY: the borrowed file stays open, and `words` holds the whole structure, aligned, for the time of the call.
     // FileRenameInfo is 3.
-    let ok = unsafe {
-        SetFileInformationByHandle(
-            file.as_raw_handle(),
-            3,
-            words.as_ptr().cast(),
-            data.len() as u32,
-        )
-    };
+    let ok =
+        unsafe { SetFileInformationByHandle(file.as_raw_handle(), 3, words.as_ptr().cast(), size) };
     if ok == 0 {
         Err(std::io::Error::last_os_error())
     } else {

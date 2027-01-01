@@ -290,18 +290,23 @@ pub(crate) fn open_growing(path: &Path) -> Result<File, Fault> {
 /// the second moves it on from where the first put it. So the file is held first, in a way that lets nobody else in who
 /// would move or remove it.
 pub fn take(from: &Path, to: &Path) -> Result<(), Fault> {
-    let to = std::path::absolute(to)?;
+    let to = win::rename_target(&std::path::absolute(to)?);
     Ok(win::rename_held(&hold(from)?, &to)?)
 }
 
-fn hold(path: &Path) -> io::Result<File> {
+fn hold(path: &Path) -> Result<File, Fault> {
     const DELETE: u32 = 0x0001_0000;
     const BACKUP_SEMANTICS: u32 = 0x0200_0000;
-    OpenOptions::new()
-        .access_mode(DELETE)
+    let file = OpenOptions::new()
+        .access_mode(DELETE | 0x80) // FILE_READ_ATTRIBUTES for the check on this handle.
         .share_mode(SHARE_READ)
         .custom_flags(OPEN_LINK_ITSELF | BACKUP_SEMANTICS)
-        .open(path)
+        .open(path)?;
+    let found = file.metadata()?;
+    if !found.is_file() || is_link(&found) {
+        return Err(Fault::NotPlain);
+    }
+    Ok(file)
 }
 
 /// Look again while something holds the file, for about a second.
