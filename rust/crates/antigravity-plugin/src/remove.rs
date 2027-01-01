@@ -70,11 +70,18 @@ fn check_plugin_store(root: &Path) -> io::Result<()> {
 }
 
 /// Remove `<antigravity_home>/sidecar_data/antigravity-auto-resume` only when it is an empty
-/// plain directory and none of the three folders is a reparse point.
-fn clean_sidecar_data(antigravity_home: &Path) -> SidecarData {
+/// plain directory and none of its parents is a reparse point.
+pub fn clean_sidecar_data(antigravity_home: &Path) -> SidecarData {
     let sidecar_root = antigravity_home.join("sidecar_data");
     let data = sidecar_root.join(PLUGIN_NAME);
-    match plug_inst::remove_empty_dir(&[antigravity_home, &sidecar_root], &data) {
+    let parents: Vec<_> = sidecar_root
+        .ancestors()
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .skip(1)
+        .collect();
+    match plug_inst::remove_empty_dir(&parents, &data) {
         Ok(true) => SidecarData::Removed,
         Ok(false) => SidecarData::Missing,
         Err(_) => SidecarData::Left,

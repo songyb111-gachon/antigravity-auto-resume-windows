@@ -1,0 +1,16 @@
+[package]
+name = "aar-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+antigravity-plugin = { path = "../antigravity-plugin" }
+plug-inst = { path = "../plug-inst" }
+car-bin = { path = "../../base/src/rust/crates/car-bin" }
+serde_json.workspace = true
+
+[dev-dependencies]
+aar-product = { path = "../aar-product" }
+car-watcher = { path = "../../base/src/rust/crates/car-watcher" }

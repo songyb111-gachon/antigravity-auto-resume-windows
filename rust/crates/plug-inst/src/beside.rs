@@ -16,7 +16,7 @@ pub(super) fn place(site: &Site, plan: &Plan) -> PathBuf {
 pub(super) fn prepare(
     site: &Site,
     plan: &Plan,
-    incoming: Option<&(&Payload, Manifest)>,
+    incoming: Option<&Image<'_>>,
     event: &impl Fn(&str),
 ) -> Result<()> {
     let work = place(site, plan);
@@ -27,8 +27,8 @@ pub(super) fn prepare(
     let _held = directory(&active)?;
     fs::create_dir(active.join("created"))?;
     event("created");
-    if let Some((files, manifest)) = incoming {
-        stage(site, &work, files, manifest, event)?;
+    if let Some(image) = incoming {
+        stage(site, &work, image, event)?;
     }
     // Before ready, even a missing next can only mean an incomplete draft.
     fs::create_dir(active.join("ready"))?;

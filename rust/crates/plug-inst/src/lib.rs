@@ -3,6 +3,8 @@
 //! Keep the same private state directory across versions. No app is launched.
 mod disk;
 pub use disk::inventory;
+pub use package::version;
+pub use transaction::setup::{Review, plain_file, same_directory};
 mod package;
 mod settings;
 mod transaction;
@@ -165,6 +167,7 @@ pub struct Outcome {
     /// The finished step, with the replaced or removed plugin in it.
     pub archive: Option<PathBuf>,
     /// The person's changed files that this run, or the unfinished one before it, took away with the old plugin.
+    /// A dot denotes the whole tree when the original index is unavailable.
     pub changed: Vec<String>,
     pub settings_copy: Option<PathBuf>,
     /// Copies left in the state folder that somebody should know of: an unfinished step that no longer fitted and was

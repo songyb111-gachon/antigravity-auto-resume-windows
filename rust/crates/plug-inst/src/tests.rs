@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod beside;
 mod crashes;
+mod publication;
 mod updates;
 
 const ALL: [Product; 3] = [Product::Antigravity, Product::Claude, Product::Codex];

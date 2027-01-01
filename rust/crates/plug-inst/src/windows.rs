@@ -60,14 +60,27 @@ pub fn digest(data: &[u8]) -> Result<String> {
     Ok(hash.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-pub fn single(file: &File) -> Result<()> {
+fn information(file: &File) -> Result<BY_HANDLE_FILE_INFORMATION> {
     // The Windows record contains only integers and FILETIMEs, all valid at zero.
     let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
     // The borrowed file owns the handle and info is one complete output record.
     if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
         return Err(io::Error::last_os_error());
     }
-    require(info.nNumberOfLinks == 1, "hard link")
+    Ok(info)
+}
+
+pub fn single(file: &File) -> Result<()> {
+    require(information(file)?.nNumberOfLinks == 1, "hard link")
+}
+
+pub fn identity(file: &File) -> Result<(u32, u32, u32)> {
+    let info = information(file)?;
+    Ok((
+        info.dwVolumeSerialNumber,
+        info.nFileIndexHigh,
+        info.nFileIndexLow,
+    ))
 }
 
 pub fn move_to(from: &Path, to: &Path, replace: bool) -> Result<()> {

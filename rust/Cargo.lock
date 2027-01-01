@@ -34,6 +34,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "aar-setup"
+version = "0.0.0"
+dependencies = [
+ "aar-product",
+ "antigravity-plugin",
+ "car-bin",
+ "car-watcher",
+ "plug-inst",
+ "serde_json",
+]
+
+[[package]]
 name = "antigravity-cli"
 version = "0.0.0"
 dependencies = [
@@ -113,6 +125,22 @@ dependencies = [
  "car-machine",
  "car-platform",
  "car-scheduler",
+]
+
+[[package]]
+name = "car-bin"
+version = "0.0.0"
+dependencies = [
+ "car-config",
+ "car-control",
+ "car-machine",
+ "car-platform",
+ "car-policy",
+ "car-store",
+ "car-surface",
+ "car-watcher",
+ "car-words",
+ "serde_json",
 ]
 
 [[package]]

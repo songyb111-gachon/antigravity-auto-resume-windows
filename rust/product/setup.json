@@ -1,12 +1,17 @@
 {
   "product": "antigravity-auto-resume",
-  "dry_only": true,
+  "adapter": "setup/adapter.ps1",
   "payload": [
     "antigravity-plugin/plugin.json",
     "antigravity-plugin/hooks.json",
     "antigravity-plugin/scripts/on_stop.py",
+    "antigravity-plugin/scripts/on_stop.exe",
     "antigravity-plugin/sidecars/relay/sidecar.json",
-    "antigravity-plugin/sidecars/relay/run_relay.py"
+    "antigravity-plugin/sidecars/relay/run_relay.py",
+    "antigravity-plugin/sidecars/relay/relay.exe",
+    "antigravity-plugin/mcp_config.json",
+    "antigravity-plugin/mcp/run_mcp.exe",
+    "skills/antigravity-auto-resume/SKILL.md"
   ],
   "history": {
     "floor": "0.1.0",

@@ -67,8 +67,8 @@ pipe, status service or desktop deep link for these core rows.
 in Python: `antigravity-auto-resume.exe` and the setup beside it.
 `handover_alias` is `-Force`, what the published bootstraps of 0.1.0-0.1.4
 hand to a setup. `setup_part` points at `setup.json`: what the setup may
-replace and from which versions. It is `dry_only` until the installer's step
-(R11) fills in the real payload, so no setup built today changes anything.
+replace and from which versions. The [live setup profile](setup/README.md)
+is staged with the native plugin programs before the release archive is written.
 
 ### Required core rows without a published equivalent
 

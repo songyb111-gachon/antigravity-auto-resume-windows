@@ -212,6 +212,17 @@ fn render(home: &Path, target: &Path, edition: Edition, native: bool) -> Option<
     Some(files)
 }
 
+/// The static inputs that must come from the same release as this
+/// renderer. The manifest and skills are already in the rendered files.
+pub const TEMPLATES: [(&str, &[u8]); 3] = [
+    ("hooks.json", template!("hooks.json")),
+    (
+        "sidecars/relay/sidecar.json",
+        template!("sidecars/relay/sidecar.json"),
+    ),
+    ("mcp_config.json", template!("mcp_config.json")),
+];
+
 /// Supply the built GUI binaries from the trusted release.
 pub fn payload(
     home: &Path,
