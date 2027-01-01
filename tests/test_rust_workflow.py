@@ -96,6 +96,7 @@ class RustWorkflowTests(unittest.TestCase):
             ("Build the programs for Python checks", "cargo build --locked --offline -j 3 -p aar-bin -p aar-host"),
             ("Program checks", "python -B crates/aar-bin/tests/programs.py"),
             ("Archive checks", "python -B crates/aar-bin/tests/archive.py"),
+            ("Upgrade and return", "python -B crates/aar-bin/tests/upgrade.py $edition @how"),
             ("Shared core under our product names", "cargo test --locked --offline -j 3 --manifest-path base/src/rust/Cargo.toml"),
         ):
             with self.subTest(step=name):

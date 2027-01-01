@@ -195,6 +195,17 @@ jobs:
         if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
         run: python -B crates/aar-bin/tests/archive.py
 
+      # Over 0.1.4 and back, in both editions. Only file steps of the installers run, never an installer.
+      - name: Upgrade and return
+        if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
+        run: |
+          foreach ($edition in 'standard', 'advanced') {
+            foreach ($how in @(), @('--cuts'), @('--resume', 'native'), @('--resume', 'legacy')) {
+              python -B crates/aar-bin/tests/upgrade.py $edition @how
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
+
       - name: Image checks (known foreign names)
         if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
         continue-on-error: true
