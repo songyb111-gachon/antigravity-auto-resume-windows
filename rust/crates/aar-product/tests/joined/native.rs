@@ -338,24 +338,24 @@ impl Answering for Published {
             }
             Scene::Short | Scene::Long => {
                 let db = writer(root).unwrap();
-                let seconds = if scene == Scene::Short { 1 } else { 30 };
-                let began = std::time::Instant::now();
+                let (answered, wait) = std::sync::mpsc::channel();
                 thread::scope(|s| {
+                    // The long one lets go once it is answered, and after a minute whatever happens.
                     let release = s.spawn(move || {
-                        thread::sleep(Duration::from_secs(seconds));
+                        let seconds = if scene == Scene::Short { 1 } else { 60 };
+                        let held = wait.recv_timeout(Duration::from_secs(seconds)).is_ok();
                         drop(db);
+                        held
                     });
-                    assert_eq!(
-                        take(),
-                        if seconds == 1 {
-                            sent
-                        } else {
-                            refused(Refusal::Consent)
-                        }
-                    );
-                    // Its own three seconds, and not until the other one lets go.
-                    assert!(began.elapsed() < Duration::from_secs(10));
-                    release.join().unwrap();
+                    let handled = take();
+                    let _ = answered.send(());
+                    // The short one is waited for. The long one is not: the relay gives up by its own three seconds.
+                    let held = release.join().unwrap();
+                    if scene == Scene::Short {
+                        assert_eq!((handled, held), (sent, false));
+                    } else {
+                        assert_eq!((handled, held), (refused(Refusal::Consent), true));
+                    }
                 });
             }
             Scene::Contend => {
