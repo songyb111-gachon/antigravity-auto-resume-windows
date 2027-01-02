@@ -1,5 +1,7 @@
 """Run after cargo build -j 3 -p aar-bin -p aar-host, from rust, with python -B."""
+import ctypes
 import difflib
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +11,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
 
 HERE = Path(__file__).resolve().parent
 RUST = HERE.parents[2]
@@ -90,7 +94,8 @@ def scene(root, command, env):
     if command == "compat-json":
         return home, desktop, [*args, "compat", "--json"]
     if command == "doctor":
-        return home, desktop, [command]
+        # The bare word is setup's, about the installation in the account (`installed` below).
+        return home, desktop, ["--home", str(home), command]
     return home, desktop, [*args, "--quiet", command, *options.get(command, [])]
 
 
@@ -217,9 +222,84 @@ def launchers(root):
     print("launcher checks passed")
 
 
+def installed(root):
+    """The installed program and the watcher it starts are about one folder, where nothing but its place names it."""
+    root.mkdir()
+    env = environment(root)
+    for key in (PRODUCT, DESKTOP, "HOME", "GEMINI_HOME", "CODEX_HOME"):
+        del env[key]
+    profile = Path(env["USERPROFILE"])
+    home = profile / ("." + SLUG)
+    core = installation(home)
+    host = core.parent / "AntigravityAutoResume.exe"
+    for name in (host.name, "aar_core.dll"):
+        shutil.copyfile(DEBUG / name, core.parent / name)
+    desktop = profile / ".gemini/antigravity"
+    desktop.mkdir(parents=True)
+    (home / MARK).write_bytes(b"")
+    (home / "config").mkdir()
+    # No tray icon and no notice from a test.
+    (home / "config/settings.json").write_text(json.dumps(
+        {"show_tray": False, "notifications": False, "check_updates": False}), "utf8")
+    (home / "runtime.json").write_text(json.dumps({"home": str(home), "plugin_root": str(home / "app"),
+                                                   "antigravity_home": str(desktop)}), "utf8")
+
+    def ask(*words, code=0):
+        answer = subprocess.run([core, *words], cwd=root, env=env, input=b"", capture_output=True, timeout=90,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        text = (answer.stdout + answer.stderr).decode("utf8", "replace")
+        assert answer.returncode == code, (words, answer.returncode, text[-500:])
+        return text
+
+    # Each of these is the command line's: an option stands first, or setup does not know the word.
+    ask("--quiet", "enable")
+    assert json.loads(ask("--quiet", "pending", "--json")) == []
+    log = home / "logs/auto-resume.log"
+    watcher = subprocess.Popen([host, "--home", home, "run"], cwd=root, env=env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        for _ in range(240):
+            lines = log.read_text("utf8")
+            if "auto-resume is" in lines or watcher.poll() is not None:
+                break
+            time.sleep(0.25)
+        assert watcher.poll() is None and "auto-resume is enabled" in lines, lines
+        # Antigravity makes its history with the first conversation. Until then there is nothing to find.
+        for _ in range(40):
+            lines = log.read_text("utf8")
+            if "0 failed turn(s) seen" in lines or "unavailable" in lines:
+                break
+            time.sleep(0.25)
+        assert "0 failed turn(s) seen" in lines and "unavailable" not in lines, lines
+        # The published versions look for the same lock.
+        name = os.path.normcase(os.path.realpath(profile)) + "\0" + str(home / "config")
+        name = "Local\\antigravity-auto-resume-" + hashlib.sha256(name.encode()).hexdigest()
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenMutexW.restype = ctypes.c_void_p
+        lock = ctypes.c_void_p(kernel.OpenMutexW(0x100000, False, name))
+        assert lock, ctypes.WinError(ctypes.get_last_error())
+        kernel.CloseHandle(lock)
+        doctor = ask("doctor")
+        assert "watcher mutex    : held by a running watcher" in doctor, doctor
+        assert "data bundled #" in doctor, doctor
+        for words in (["watcher-running"], ["status"], ["--quiet", "status"]):
+            assert "not running" not in ask(*words), words
+        ask("diagnostics")
+        assert "stop requested; watcher exited" in ask("stop")
+        assert watcher.wait(timeout=30) == 0
+        ask("watcher-running", code=1)
+    finally:
+        if watcher.poll() is None:
+            watcher.kill()
+            watcher.wait()
+    assert not [p for p in ("config", "logs") if (home / "app" / p).exists()]
+    print("installed checks passed")
+
+
 def cases(requested):
     allowed = ("status doctor compat compat-json diagnostics pending logs enable disable "
-               "stop activate run launchers").split()
+               "stop activate run launchers installed").split()
     if any(name not in allowed for name in requested) or len(set(requested)) != len(requested):
         raise ValueError("choose each listed scene at most once")
     return requested or allowed
@@ -233,15 +313,16 @@ def main():
     failures = []
     for command in commands:
         try:
-            if command == "launchers":
-                launchers(work / command)
+            if command in ("launchers", "installed"):
+                globals()[command](work / command)
             elif not compare(work / command, command):
                 failures.append(command)
             else:
                 print(command, "matched")
         except Exception as error:
             failures.append(command)
-            print(command, repr(error)[:850])
+            place = traceback.extract_tb(error.__traceback__)[-1]
+            print(command, f"line {place.lineno}", repr(error)[:850])
     assert not failures, failures
     print("program checks passed")
 

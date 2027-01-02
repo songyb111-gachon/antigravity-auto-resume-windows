@@ -15,6 +15,7 @@ use car_bin::{
     cli::{self, Io},
     parsers_gen::{CLI, PARSERS},
     roles::{self, Role},
+    setup,
 };
 use car_watcher::{api::null, parts::AppParts};
 use host_proc::apart;
@@ -60,8 +61,15 @@ pub fn parts() -> Arc<dyn AppParts> {
     Arc::new(Antigravity::with_quota(finder::approved(None)).with_rows())
 }
 
-// The core checks setup words before CLI words. In particular, setup's
-// "enable" would also start a watcher and use the installer's home.
+// The installation this program belongs to. A build in a source tree has none.
+fn installation() -> Option<String> {
+    let root = setup::project_root_of(&env::current_exe().ok()?);
+    car_config::paths::installed_home(root.to_str()?)
+}
+
+// The core checks setup words before CLI words, and setup's are about the
+// installation in the account: an installed program answers them so. In a
+// source tree they would reach past the tree to the real installation.
 fn cli_word(word: &str) -> bool {
     word.starts_with('-')
         || matches!(
@@ -99,7 +107,11 @@ pub fn run() -> i32 {
     // `uninstall` is the installer's word too. With one of the command line's own options it is the command line's.
     let removal = args.first().is_some_and(|word| word == "uninstall")
         && args.iter().any(|word| word.starts_with("--keep-"));
-    if !removal && args.first().is_none_or(|arg| !cli_word(arg)) {
+    let installed = installation();
+    let setup_word = |word: &str| {
+        !cli_word(word) || installed.is_some() && roles::setup_commands().contains(&word)
+    };
+    if !removal && args.first().is_none_or(|word| setup_word(word)) {
         return roles::main_for_app(&extra(), null, parts());
     }
     // Only the CLI takes global options before its first word. Leave bridge
@@ -111,10 +123,17 @@ pub fn run() -> i32 {
                 err: &mut io::stderr().lock(),
                 silent: false,
             };
-            let parsed = match parse(&args) {
+            let mut parsed = match parse(&args) {
                 Ok(parsed) => parsed,
                 Err(exit) => return roles::shown(exit, &mut streams),
             };
+            // Without this the folder of the program files would be taken for the product's.
+            if let Some(home) = installed
+                && parsed.get("home").text().is_none_or(str::is_empty)
+                && env::var_os(car_config::paths::ENV_HOME).is_none_or(|home| home.is_empty())
+            {
+                parsed.values.insert("home", Got::Text(home));
+            }
             command(parsed, &mut streams)
         })
     })

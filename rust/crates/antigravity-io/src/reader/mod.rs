@@ -185,9 +185,21 @@ impl<'a> Desktop<'a> {
     pub(crate) fn summaries(&self) -> Read<Summaries> {
         Summaries::open(&self.home).map_err(told)
     }
+    /// The list, or `None` in a data folder that has had no conversation yet: nothing is in it, which is not a list that
+    /// cannot be read (`history.HistoryNotYet`).
+    fn begun(&self) -> Read<Option<Summaries>> {
+        match Summaries::open(&self.home) {
+            Ok(open) => Ok(Some(open)),
+            Err(Fault::NotFound) if self.home.index_written() == Ok(None) => Ok(None),
+            Err(fault) => Err(told(fault)),
+        }
+    }
     /// Every conversation of the list, once each, and whether these are all.
     pub(crate) fn listed(&self) -> Read<(Vec<Summary>, bool)> {
-        self.summaries()?.all().map_err(told)
+        match self.begun()? {
+            Some(open) => open.all().map_err(told),
+            None => Ok((Vec::new(), true)),
+        }
     }
     fn look(&self, summaries: &Summaries, id: &ConversationId, need: Need<'_>) -> Picture {
         Picture::take(&self.home, summaries, id, need, self.clock)
@@ -279,7 +291,9 @@ impl Reader for Desktop<'_> {
     fn scan(&self, scope: &Scope, since: Time) -> Read<Found<Seen>> {
         self.here(scope)?;
         let now = self.now()?;
-        let summaries = self.summaries()?;
+        let Some(summaries) = self.begun()? else {
+            return Ok(Found::whole(Vec::new()));
+        };
         let (all, whole) = summaries.all().map_err(told)?;
         let mut items = Vec::new();
         let state = std::cell::OnceCell::new();

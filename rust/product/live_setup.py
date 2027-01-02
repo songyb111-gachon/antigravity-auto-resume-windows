@@ -429,7 +429,8 @@ class Road(Checks):
         self.finish()
         self.install("recover", self.new)
         self.active()
-        self.bootstrap("return", self.old / "payload/app", "-Force", "-ArchivePath", self.args.published)
+        # The installed version's own road back: the old installer cannot see this watcher, and would leave none running.
+        self.bootstrap("return", self.home / "app", "-Force", "-ArchivePath", self.args.published)
         self.active(False)
         self.startup = True
         self.control("startup", {"enabled": True})

@@ -335,6 +335,34 @@ fn a_missing_list_or_folder_is_a_fault_and_no_empty_answer() {
     assert!(desktop.discover().unwrap().items.is_empty());
 }
 
+/// Antigravity makes the list with the first conversation. Beside a conversation's own file its absence is still a fault.
+#[test]
+fn a_data_folder_before_its_first_conversation_is_read_as_empty() {
+    let app = App::new("first");
+    for end in ["db", "db-wal", "db-shm"] {
+        let _ = fs::remove_file(
+            app.home()
+                .join("conversation_summaries")
+                .with_extension(end),
+        );
+    }
+    let empty = || {
+        let desktop = app.desktop();
+        let seen = desktop.scan(&scope(), Time::new(0.0).unwrap())?;
+        let listed = desktop.list(&scope())?;
+        assert_eq!(seen.coverage, Coverage::Whole);
+        assert_eq!(listed.coverage, Coverage::Whole);
+        Ok::<_, app_contract::error::ReadFault>(seen.items.is_empty() && listed.items.is_empty())
+    };
+    assert_eq!(empty(), Ok(true));
+    let folder = app.home().join("conversations");
+    fs::remove_dir(&folder).unwrap();
+    assert_eq!(empty(), Ok(true));
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("0a1b2c3d-0001-4000-8000-000000000001.db"), b"").unwrap();
+    assert!(empty().is_err());
+}
+
 #[test]
 fn more_conversations_than_are_read_are_said_to_be_there() {
     let app = App::new("many");
