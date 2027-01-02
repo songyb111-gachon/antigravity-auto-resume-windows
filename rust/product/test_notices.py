@@ -103,7 +103,9 @@ if ((Get-Edition (Join-Path $tree 'payload/app/src')) -cne 'standard') { throw '
             upgrade.put(home / "watcher-launcher.py", b"# old launcher")
             upgrade.data(home, False)
             for native in (True, False):
-                upgrade.files(root, native, "copy")
+                actions = []
+                upgrade.files(root, native, "copy", lambda _, action, key: actions.append(action))
+                self.assertEqual(actions, ["publish"] if native else [])
                 if not native:
                     # The old setup's launcher copy is outside the extracted PowerShell steps.
                     shutil.copyfile(home / "app/scripts/watcher_launcher.py", home / "watcher-launcher.py")

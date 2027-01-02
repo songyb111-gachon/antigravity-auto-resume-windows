@@ -14,6 +14,8 @@ sys.path[:0] = [str(BASE / "src/rust/tools"), str(BASE / "scripts/build")]
 # The extracted core omits tests/rustscan.py. Only apply_names' source
 # tokenizer needs it. Leave those calls unavailable.
 sys.modules.setdefault("rustscan", types.ModuleType("rustscan"))
+sys.path.append(str(RUST / "product"))
+import release_names
 import apply_names
 import names
 import product_release as release
@@ -54,6 +56,7 @@ def inspect(n):
     for entry in files:
         name = Path(entry).name
         data = (DEBUG / name).read_bytes()
+        release_names.reject(name, data, debug=True)
         image = Image(data)
         if name == n["library"]:
             for key in ("start", "stop", "free", "bridge", "post_action", "next_event"):
@@ -80,4 +83,12 @@ def inspect(n):
 
 
 if __name__ == "__main__":
+    for marker in release_names.FORBIDDEN:
+        for codec in ("utf8", "utf-16-le"):
+            try:
+                release_names.reject("probe", b"!" + marker.encode(codec))
+            except ValueError as error:
+                assert marker in str(error)
+            else:
+                raise AssertionError(marker)
     inspect(table())

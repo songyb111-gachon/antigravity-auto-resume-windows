@@ -76,20 +76,6 @@ def programs(target):
                  AAR_STANDARD_RELEASE="1")
 
 
-def check_forward(n, installed, data):
-    # panel_names.rs enumerates the whole table, including the three inert
-    # test names. Only the CLI may retain this exact run between its neighbours.
-    if native.STUB_CORE in data:
-        raise ValueError("stub program in " + installed)
-    if installed == "payload/" + n["exe_path"]:
-        keys = ("env_updating_page", "env_test_core", "env_test_core_script",
-                "env_test_core_exe", "env_codex_app_server_ws_url")
-        block = "".join(n[key] for key in keys).encode()
-        data = data.replace(block, b"", 1)
-    if n["env_test_core"].encode() in data:
-        raise ValueError("test forward in " + installed)
-
-
 def build_archive(bins, work, n, version):
     profile = stage.profile(bins, work / "profile")
     # Only the packer's repository check uses this address. Standard neither
@@ -103,7 +89,10 @@ def build_archive(bins, work, n, version):
     inputs = work / "inputs"
     inputs.mkdir()
     for original, installed in pack.programs(n).items():
-        shutil.copyfile(bins / Path(installed).name, inputs / Path(original).name)
+        program = bins / Path(installed).name
+        if native.STUB_CORE in program.read_bytes():
+            raise ValueError("stub program in " + installed)
+        shutil.copyfile(program, inputs / Path(original).name)
     for folder, name, source in [
         ("assets", pack.BASE["icon"], pack.BIN / n["build_icon"]),
         ("scripts/build", "plugin-mcp.json", BASE / "scripts/build/plugin-mcp.json"),
@@ -117,22 +106,10 @@ def build_archive(bins, work, n, version):
     old = pack.ROOT, native.ROOT
     try:
         pack.ROOT = native.ROOT = work
-        # Follow stage_product through its public steps. Its final substring
-        # check cannot distinguish the product table from a live test forward.
-        pack.validate(n)
-        source = work / "collected"
-        source.mkdir()
-        native.collect_binaries(source, "standard", inputs, inputs)
-        native.collect_window(source, "standard", bins / n["settings"], bins / n["mcp_exe"],
-                              inputs, bins / n["host"])
-        native.refuse_proof_builds(source)
-        native.refuse_foreign_imports(source, "standard")
-        tree.mkdir()
-        for cargo_name, installed in pack.programs(n).items():
-            program = source / cargo_name
-            check_forward(n, installed, program.read_bytes())
-            native.copy(program, tree, installed)
-        pack.assets(n, tree, version, dry=False)
+        # The shared packer now rejects every test forward. The panel only
+        # enumerates tools, so no installed image needs an exception.
+        pack.stage_product(n, tree, version, dict(bins=inputs, legacy=inputs,
+                           window=bins / n["settings"], launcher=bins / n["mcp_exe"], host=bins / n["host"]))
         with (tree / notices.ENTRY).open('xb') as notice:
             notice.write(notices.generate())
     finally:

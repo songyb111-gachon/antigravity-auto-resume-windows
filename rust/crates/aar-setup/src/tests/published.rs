@@ -120,6 +120,7 @@ fn upgrade_plugin() {
         _ => panic!("unknown edition"),
     };
     let run = |app: &Path, action| execute(&site, &home, app, action, || true, || Ok(())).unwrap();
+    let publication = std::env::var("AAR_UPGRADE_ID").unwrap();
     match std::env::var("AAR_UPGRADE_ACTION").unwrap().as_str() {
         "check" => {
             run(
@@ -127,9 +128,8 @@ fn upgrade_plugin() {
                 Check(Some(edition), false),
             );
         }
-        action @ ("publish" | "retry") => {
-            let id = if action == "retry" { OTHER } else { ID };
-            run(&app, Publish(edition, false, id));
+        "publish" => {
+            run(&app, Publish(edition, false, &publication));
             let expected = release(&app, &home, &site.target(), edition).unwrap();
             let actual = tree(&site.target());
             for (name, data) in expected {
@@ -138,7 +138,7 @@ fn upgrade_plugin() {
             assert!(actual.keys().all(|name| !name.ends_with(".py")));
         }
         "restore" => {
-            run(&app, Restore(ID));
+            run(&app, Restore(&publication));
         }
         _ => panic!("unknown action"),
     }

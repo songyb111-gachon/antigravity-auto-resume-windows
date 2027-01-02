@@ -78,23 +78,36 @@ def profile(bins, work, advanced=False):
 
 
 def setup_messages(body):
-    """Preserve the two installer lines that frame the plugin transaction."""
+    """Emit the published progress and preflight lines around the shared transaction."""
     text = body.decode("utf-8").replace("\r\n", "\n")
-    generic = "    Fail 'Setup could not confirm the app and installation folder.'"
-    text = setup_parts.once(text, generic, """    if (@($claim).Count -eq 1 -and @($claim)[0] -ceq 'no-codex') {
-        Fail 'The Antigravity desktop app was not found.'
-        Write-Host '       Install it or open it and run this installer again.'
+    once = setup_parts.once
+    text = once(text, "        Fail 'The desktop app was not found.'", """        Fail 'The Antigravity desktop app was not found.'
+        Write-Host '       Install it or open it and run this installer again.'""")
+    # Only preflight failures can offer another try. The uninstaller prints
+    # the blocker on its own line, as the published window expects.
+    check = "    Invoke-ProductAction 'check'"
+    text = once(text, check + "\n    $blockers = Get-UninstallBlocker", """    try {
+        Invoke-ProductAction 'check'
+    } catch {
+        Fail 'The plugin could not be checked, so nothing was removed.'
+        Write-Host ('       ' + $_.Exception.Message)
         exit 1
     }
-""" + generic)
-    # The optional Python belongs to the user's Advanced settings. Keep it
-    # for a return to Python, as build/install/install.ps1:2552 does.
-    text = setup_parts.between(text, "    # D8:", "    Set-DesktopShortcut", """    # Only leaving Advanced retires its chosen Python.
-    if ($editionChange -and $edition -eq 'standard' -and (Test-Path -LiteralPath $ChosenRuntimes)) {
-        $null = Remove-OwnedItem $ChosenRuntimes
+    $blockers = Get-UninstallBlocker""")
+    text = once(text, check + "\n    $upgrade = Test-Path", """    Step 'Checking the Antigravity plugin'
+    try {
+        Invoke-ProductAction 'check'
+    } catch {
+        Fail $_.Exception.Message
+        if ($_.Exception.Message -like 'Antigravity is holding the plugin files*') {
+            Write-Host '       Close Antigravity and run this installer again.'
+        }
+        exit 1
     }
-
-""")
+    $upgrade = Test-Path""")
+    for action, line in (("Start-ProductPublication", "Copying"), ("Invoke-ProductAction 'remove'", "Removing")):
+        at = f"    {action}\n"
+        text = once(text, at, f"    Step '{line} the Antigravity plugin'\n" + at)
     # A later watcher check can replace SetupLines. Keep only the flag.
     doctor = "    $null = Invoke-Setup @('doctor')"
     text = setup_parts.once(text, doctor, doctor + """

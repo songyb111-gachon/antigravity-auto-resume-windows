@@ -163,7 +163,7 @@ jobs:
         run: |
           $actual = git --no-optional-locks rev-parse HEAD:rust/base
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($actual -ne 'df093b3ed9180547a6b01817842cf50fce659ed0') {
+          if ($actual -ne '3ccb755bd239e5c1247f647206730b0428991ff4') {
             throw 'The copied core changed. Review the upstream import and its BASE.md before updating the tree pin.'
           }
           git --no-optional-locks diff --exit-code HEAD -- base
@@ -191,12 +191,19 @@ jobs:
 
       - name: Build the programs for Python checks
         id: program-build
+        # Use the Standard publisher set even for these unoptimized images.
+        env:
+          AAR_STANDARD_RELEASE: "1"
         if: matrix.part == 'programs' && steps.isolated.outcome == 'success' && !cancelled()
         run: cargo build --locked --offline -j 3 -p aar-bin -p aar-host
 
       - name: Program checks
         if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
         run: python -B crates/aar-bin/tests/programs.py
+
+      - name: Generated setup, repair and window model
+        if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
+        run: python -B product/setup/test_stage.py
 
       - name: Archive checks
         if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
@@ -213,9 +220,8 @@ jobs:
             }
           }
 
-      - name: Image checks (known foreign names)
+      - name: Image checks (Standard publisher and foreign names)
         if: matrix.part == 'programs' && steps.program-build.outcome == 'success' && !cancelled()
-        continue-on-error: true
         run: python -B crates/aar-bin/tests/images.py
 
       # The selected table changes names, settings, store layout, log messages,

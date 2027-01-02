@@ -10,7 +10,7 @@ FILES = (EXE, LIBRARY, SLUG + "-setup.exe", SLUG + "-link.exe", SLUG + "-mcp.exe
          "AntigravityAutoResume.exe", "AntigravityAutoResumeSettings.exe", "python.exe", "pythonw.exe")
 
 # Exact contiguous constants in each image, including their neighbours.
-# Match each once, so another copy of even an allowed spelling fails.
+# A further copy of even an allowed spelling fails.
 ALLOW = {
     ".codex.codex-auto-resume":
         "app-antigravity/src/forbidden.rs:8 refuses both profile directories",
@@ -19,6 +19,26 @@ ALLOW = {
     "[codex-auto-resume:[grok-auto-resume:[antigravity-auto-resume:[claude-auto-resume:":
         "car-machine/src/app/ids.rs:54 distinguishes the four continuation markers",
 }
+# The 0.1.4 codecs and product-names/src/antigravity.rs:97-107 use these
+# wire tags. A debug build also retains copies of the whole names table.
+TABLES = {EXE: 5, LIBRARY: 4, "AntigravityAutoResumeSettings.exe": 1}
+TAGS = (
+    "antigravity-auto-resume-desktop-compat/1codex-auto-resume-compat-cache/1"
+    "codex-auto-resume-compat-report/1antigravity-auto-resume-diagnostics/1",
+    "antigravity-auto-resume/power-tasks/1codex-auto-resume-compat-advanced/1"
+    "antigravity-auto-resume-measurement/1",
+)
+
+
+def expected(name):
+    if name in (EXE, LIBRARY):
+        yield from ALLOW
+        yield "unknownrejectedformatcodex-auto-resume-compat-cache/1originmainfile"
+        yield "codex-auto-resume-compat-report/1checked_atproductenginedataoverall"
+    for _ in range(TABLES.get(name, 0)):
+        yield from TAGS
+
+
 # The same scope as second_product.SPELLED, extended to all sisters.
 # Other human words are listed for the shared core.
 FOREIGN = re.compile(r"(?:codex|grok|claude)(?:[-_ ]?auto[-_ ]?resume|_ar_|-plugin/)", re.I)
@@ -29,12 +49,13 @@ def issues(name, data):
     # Each name is ASCII. Searching its bytes also finds it inside UTF-8
     # sentences and a wide search has no assumption about PE alignment.
     for encoding in ("utf8", "utf-16-le"):
-        if name in (EXE, LIBRARY) and encoding == "utf8":
-            for literal, reason in ALLOW.items():
+        if encoding == "utf8":
+            for literal, count in Counter(expected(name)).items():
                 encoded = literal.encode()
-                if encoded not in data:
-                    errors["stale: " + literal + " (" + reason + ")"] += 1
-                data = data.replace(encoded, b"\0" * len(encoded), 1)
+                seen = data.count(encoded)
+                if seen < count:
+                    errors["stale: " + literal] += count - seen
+                data = data.replace(encoded, b"\\0" * len(encoded), count)
         # Narrow the search before decoding, including odd offsets.
         lower = data.lower()
         for start in (m for word in ("codex", "grok", "claude")
@@ -55,9 +76,10 @@ def issues(name, data):
 
 
 def prove():
-    sample = b"\0".join(key.encode() for key in ALLOW)
+    sample = b"\0".join(key.encode() for key in expected(EXE))
     assert not issues(EXE, sample)
-    for literal in ALLOW:
+    for literal in set(expected(EXE)):
+        assert issues(EXE, sample + literal.encode())
         assert any(err.startswith("stale:") for err in issues(EXE, sample.replace(literal.encode(), b"")))
     assert issues(EXE, sample + sample)
     assert issues("python.exe", sample)
