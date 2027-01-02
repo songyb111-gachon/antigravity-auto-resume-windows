@@ -11,6 +11,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import zipfile
 
 from archive import RUST, SCRATCH, dry, functions, powershell, prepare, release, stage, table, tagged
@@ -271,6 +272,9 @@ def exercise(work, names, bins, args):
         live = inventory(target)
         if args.resume == "legacy":
             plugin(root, "check", force)
+            # 0.1.4 names what it moves aside by the second. A person's second try is never in the same one.
+            while any(time.strftime("%Y%m%d%H%M%S") in p.name for p in home.glob("*.old-*")):
+                time.sleep(0.05)
             files(root, False, "copy")
             plugin(root, "install", force)
             files(root, False, "finish")
