@@ -256,6 +256,9 @@ fn ledger_flyout_gates_frames() {
 }
 #[test]
 fn ledger_icon_bgra_matches_reference() {
+    if car_brand::OWN_LOOK {
+        return;
+    }
     // FNV-1a of each 16px BGRA frame from ui.tray.motion.IconFrames.compose,
     // tray_fine, no day motif. Intercept only the final HICON allocation.
     let mut motion = Motion {
@@ -395,6 +398,9 @@ fn tray_registration_updates_the_shell_with_the_whole_paused_label() {
 /// The monitoring timer last ticked at 4368 ms when the strip starts (4400 ms).
 #[test]
 fn each_icon_pixel_matches_the_kept_strip() {
+    if car_brand::OWN_LOOK {
+        return;
+    }
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../docs/images/icon-motion.png");
     let strip = car_platform::ui::Drawing::new()
@@ -430,4 +436,21 @@ fn each_icon_pixel_matches_the_kept_strip() {
             assert_eq!(shown, reference[offset..offset + 4], "{state} at {x},{y}");
         }
     }
+}
+#[test]
+fn product_look_tray() {
+    let state = Some("recovering");
+    let fine = ICON_MOTION.at("tray_fine").i();
+    let frames = IconFrames::new(16, fine, None).unwrap();
+    let (at, level) = icon_frame(state, 521., false, fine).unwrap();
+    let colour =
+        icon_level_colour(position_colour(state, at, fine).unwrap(), level as f64).unwrap();
+    let expected = Image::new(16, &frames.compose(at, colour).unwrap()).unwrap();
+    let mut motion = Motion {
+        frames: Some(frames),
+        state: "recovering",
+        moving: true,
+        ..Default::default()
+    };
+    assert_eq!(motion.pixels(521.).unwrap().unwrap().0, expected.0);
 }

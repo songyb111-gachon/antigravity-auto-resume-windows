@@ -1,6 +1,8 @@
 //! Exercise the selected table against a recording host, including products with no overrides.
 #[path = "product_boundary/registration.rs"]
 mod registration;
+#[path = "product_boundary/report.rs"]
+mod report;
 mod twin_common;
 
 use car_control::mcp::{
@@ -103,6 +105,36 @@ fn product_boundary_page_declarations_and_read_agree() {
     meta(&contents[0], "panel_resource_meta");
     let html = car_machine::pyval::text(field(&contents[0], "text")).unwrap();
     assert!(html.contains(&panel::style().unwrap()));
+    let catalog = car_words::l10n::catalog("en");
+    let (keys, prefixes) = panel::panel_keys();
+    let words = car_config::names::WORDS;
+    if words == "locales/{locale}.json" {
+        assert!(car_words::l10n::LEFT_OUT.is_empty());
+    } else {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../car-words")
+            .join(words.replace("{locale}.json", "left-out.txt"));
+        let list = std::fs::read_to_string(path).unwrap();
+        assert_eq!(
+            car_words::l10n::LEFT_OUT,
+            list.lines().map(str::trim).collect::<Vec<_>>()
+        );
+    }
+    let mut omitted = Vec::new();
+    for key in car_words::l10n::LEFT_OUT {
+        if catalog.contains_key(*key) {
+            assert!(!html.contains(&format!("\"{key}\":")), "{key}");
+            if keys.iter().any(|k| k == key) || prefixes.iter().any(|p| key.starts_with(p)) {
+                omitted.push(key);
+            }
+        }
+    }
+    if let Some(key) = keys.iter().find(|k| {
+        catalog.contains_key(k.as_str()) && !car_words::l10n::LEFT_OUT.contains(&k.as_str())
+    }) {
+        assert!(html.matches(&format!("\"{key}\":")).count() >= 2, "{key}");
+    }
+    eprintln!("Page keys relying on script fallback: {omitted:?}");
     if option("panel_script").is_some() {
         let script = panel::SCRIPT
             .replace("__CODEX_AUTO_RESUME", car_config::names::PANEL_GLOBAL)

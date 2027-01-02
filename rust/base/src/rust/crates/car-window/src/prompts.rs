@@ -115,11 +115,21 @@ fn buttons(locale: &str, body: String, affirm: Option<&str>, careful: bool, canc
         )
     }))
 }
+fn failure_word(locale: &str, a: &Answer) -> String {
+    if matches!(a, Err(crate::bridge::Error::NoAnswer))
+        && let Some(key) =
+            Some(car_brand::product_text!(no_answer_word, "")).filter(|s| !s.is_empty())
+    {
+        return word(locale, key);
+    }
+    word(locale, "action.failed")
+}
+
 pub fn report(locale: &str, a: &Answer, out: &mut Vec<Effect>) {
     if matches!(a, Ok(Reply::Ok(_))) {
         return;
     }
-    let mut lead = word(locale, "action.failed");
+    let mut lead = failure_word(locale, a);
     if let Ok(Reply::Refused(r)) = a {
         let code = r.error_code.as_str().unwrap_or_default();
         let said = word(locale, &format!("error.{code}"));
@@ -250,4 +260,23 @@ fn closeask_layout() {
             }
         }
     }
+}
+
+#[test]
+fn card_boundary_prompt_keeps_refusals_and_start_errors() {
+    use crate::bridge::Error;
+    let refusal = Ok(Reply::Refused(car_surface::wire::Refusal {
+        error: "no".into(),
+        error_code: "request_failed".into(),
+    }));
+    for failure in [refusal, Err(Error::Start), Err(Error::Lost)] {
+        assert_eq!(failure_word("en", &failure), word("en", "action.failed"));
+    }
+    let expected = Some(car_brand::product_text!(no_answer_word, ""))
+        .filter(|s| !s.is_empty())
+        .unwrap_or("action.failed");
+    assert_eq!(
+        failure_word("en", &Err(Error::NoAnswer)),
+        word("en", expected)
+    );
 }

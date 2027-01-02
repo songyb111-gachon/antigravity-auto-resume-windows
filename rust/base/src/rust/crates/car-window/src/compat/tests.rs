@@ -311,3 +311,61 @@ fn product_contract_nine_facts() {
     assert_eq!(report.facts.len(), 9);
     assert_eq!(report.facts.last().unwrap(), "Fact 9");
 }
+
+#[test]
+fn card_boundary_local_and_callouts() {
+    let data = Data::new();
+    let w = Words {
+        locale: "en",
+        data: &data,
+    };
+    let mut out = vec![];
+    let mut c = Compatibility::default();
+    let local = matches!(car_brand::product_text!(local_card, ""), "yes");
+    if local {
+        assert!(model::Report::read(&w, None, false).facts.is_empty());
+    }
+    c.refresh(
+        &w,
+        || {
+            assert!(!local);
+            true
+        },
+        &mut out,
+    );
+    assert_eq!(out.is_empty(), local);
+    assert_eq!(
+        available(),
+        local || !car_brand::names::lacks("compatibility")
+    );
+    let mut view = map(
+        r#"{"rows":[{"label":"L","value":"V"}],"notices":["diag.unknown","two","three","four","five"],"meanings":["diag.unknown","two","three","four","five"]}"#,
+    );
+    let r = model::Report::read(&w, Some(&view), false);
+    assert_eq!(
+        r.notices,
+        [
+            w.s("diag.unknown"),
+            "two".into(),
+            "three".into(),
+            "four".into()
+        ]
+    );
+    assert_eq!(r.legend, r.notices.join("\r\n"));
+    view.insert(
+        "meanings".into(),
+        Value::Array(vec![Value::from("a".repeat(900))]),
+    );
+    assert_eq!(
+        model::Report::read(&w, Some(&view), false).legend.len(),
+        512
+    );
+    if local {
+        let plain = map(r#"{"overall":"VERIFIED"}"#);
+        assert!(
+            model::Report::read(&w, Some(&plain), false)
+                .facts
+                .is_empty()
+        );
+    }
+}

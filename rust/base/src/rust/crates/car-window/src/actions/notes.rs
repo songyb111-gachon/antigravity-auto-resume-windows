@@ -152,6 +152,7 @@ impl Note {
                 for k in ["retired", "rechecked", "unresolved", "changed"] {
                     result = result.replace(&format!("{{{k}}}"), &w.embed(number(r, k) as i32))
                 }
+                reasons(w, r, &mut result);
                 result
             }
             _ => return None,
@@ -178,4 +179,74 @@ impl Note {
             format!("{} {extra}", self.body)
         }
     }
+}
+
+fn reasons(w: &Words<'_>, result: &Map, body: &mut String) {
+    let Some(prefix) = Some(car_brand::product_text!(rescan_reason, "")).filter(|s| !s.is_empty())
+    else {
+        return;
+    };
+    let Some(Value::Array(records)) = result.get("records") else {
+        return;
+    };
+    let mut said = std::collections::BTreeSet::new();
+    for record in records {
+        let Value::Object(record) = record else {
+            continue;
+        };
+        if text(record, "outcome") != Some("unresolved") {
+            continue;
+        }
+        let reason = text(record, "reason").unwrap_or("unreadable");
+        let line = w
+            .data
+            .lookup(w.locale, &format!("{prefix}{reason}"))
+            .unwrap_or_else(|| w.s(&format!("{prefix}unreadable")));
+        if !line.is_empty() && said.insert(line.clone()) {
+            body.push(' ');
+            body.push_str(&line);
+        }
+    }
+}
+
+#[test]
+fn card_boundary_reasons_follow_counts_once() {
+    let mut data = crate::data::Data::new();
+    let prefix = car_brand::product_text!(rescan_reason, "");
+    data.words = Some(car_surface::wire::Strings {
+        language: "en".into(),
+        strings: Map::from_iter([
+            (format!("{prefix}first").into(), Value::from("First.")),
+            (
+                format!("{prefix}unreadable").into(),
+                Value::from("Unknown."),
+            ),
+        ]),
+        preference: Value::Null,
+        system_language: Value::Null,
+        endonyms: Value::Null,
+    });
+    let w = Words {
+        locale: "en",
+        data: &data,
+    };
+    let r = car_machine::json::from_str(
+        r#"{"records":[
+        {"outcome":"retired","reason":"other"},
+        {"outcome":"unresolved","reason":"first"},
+        {"outcome":"unresolved","reason":"first"},
+        {"outcome":"unresolved","reason":"other"},
+        {"outcome":"unresolved","reason":"missing"}]}"#,
+    )
+    .unwrap()
+    .into_object()
+    .unwrap();
+    let note = Note::new(Action::Rescan, &Map::new(), &r, &w).unwrap();
+    let base = Note::new(Action::Rescan, &Map::new(), &Map::new(), &w)
+        .unwrap()
+        .body;
+    let extra = Some(prefix)
+        .filter(|s| !s.is_empty())
+        .map_or("", |_| " First. Unknown.");
+    assert_eq!(note.body, format!("{base}{extra}"));
 }

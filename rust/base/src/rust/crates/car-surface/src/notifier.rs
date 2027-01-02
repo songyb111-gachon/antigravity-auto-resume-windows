@@ -806,6 +806,10 @@ fn refusal(raised: &Raised) -> Option<String> {
     }
 }
 
+#[cfg(test)]
+#[path = "notifier_log.rs"]
+mod notifier_log;
+
 /// `activate(uri, ...)`: do what a card button's URI asks, in process; one word for what happened, and exactly one
 /// line through `log`.
 pub fn activate(speech: &Speech, uri: &Value, with: &Activation) -> Py<String> {
@@ -815,6 +819,7 @@ pub fn activate(speech: &Speech, uri: &Value, with: &Activation) -> Py<String> {
         }
     };
     if let Some(thread_id) = parse_codex_thread_uri(uri) {
+        let app = car_brand::names::APP;
         let link = codex_thread_uri(&Value::from(thread_id.as_str())).unwrap_or_default();
         let opened = match with.open_link {
             None => false,
@@ -822,7 +827,7 @@ pub fn activate(speech: &Speech, uri: &Value, with: &Activation) -> Py<String> {
                 Ok(answer) => matches!(answer, Value::Bool(true)),
                 Err(raised) => {
                     say(&format!(
-                        "notification card: opening Codex failed ({})",
+                        "notification card: opening {app} failed ({})",
                         raised.class
                     ));
                     return Ok("failed".into());
@@ -830,9 +835,9 @@ pub fn activate(speech: &Speech, uri: &Value, with: &Activation) -> Py<String> {
             },
         };
         say(&if opened {
-            format!("thread {thread_id}: Codex opened from a notification card")
+            format!("thread {thread_id}: {app} opened from a notification card")
         } else {
-            "notification card: Codex could not be opened".to_owned()
+            format!("notification card: {app} could not be opened")
         });
         return Ok(if opened { "opened" } else { "not_opened" }.into());
     }

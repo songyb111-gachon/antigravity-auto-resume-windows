@@ -48,6 +48,8 @@ def write(folder, profile=None):
     script.write_text("window.__CODEX_AUTO_RESUME = 'open_settings'; t('sample.literal'); t('sample.family.' + key);", encoding="utf8")
     style.write_text("/* sample style */\n:root { --font: system-ui, sans-serif; @LIGHT@ }", encoding="utf8", newline="\n")
     rows = {
+        "look": "tests/data/sample_look.rs",
+        "tip_pools": "yes",
         "mcp_apart": "yes",
         "mcp_summary_only": "yes",
         "mcp_end_key": "ends_with_sample",
@@ -78,6 +80,24 @@ def write(folder, profile=None):
         "rescan_arrived": "marker_in_transcript",
         "report_written_reset": "yes",
         "retry_busy_ledger": "yes",
+        "setup_plugin": "yes",
+        "setup_install_lines": "0.27|plugin_check|Checking the Example plugin;0.62|plugin|Copying the Example plugin",
+        "setup_update_lines": "0.40|prepare|Checking the Example plugin;0.68|plugin|Copying the Example plugin",
+        "setup_remove_lines": "0.40|remove_plugin|Removing the Example plugin",
+        "setup_held": "[x]  Example held before changes",
+        "setup_held_remove": "Close Example before removing",
+        "setup_held_word": "installer.done.blocked",
+        "setup_again_word": "action.install",
+        "setup_without": "Without Example tools",
+        "setup_without_word": "installer.done.unconfirmed",
+        "setup_no_app": "no-example",
+        "app_exe_help": "cli.app_exe_help",
+        "own_report": "yes",
+        "local_card": "yes",
+        "rescan_reason": "reason.",
+        "no_answer_word": "action.install",
+        "updated_from_word": "pick.floor",
+        "pick_notes": "none",
     }
     path = folder / "sample.rs"
     table += "".join(f"    {k} {k.upper()} = {json.dumps(v, ensure_ascii=False)};\n" for k, v in rows.items())

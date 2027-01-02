@@ -605,3 +605,31 @@ fn changing_a_dashboard_reply_never_reuses_a_cut_or_displaced_member() {
 }
 
 mod late;
+
+#[test]
+fn card_boundary_only_a_sent_action_can_lose_its_answer() {
+    let mut p = pipe();
+    p.io.fail_write = true;
+    let failed = ask(&mut p, 0, Call::read("rescan"));
+    assert_eq!(failed.try_recv().unwrap().unwrap_err(), Error::Lost);
+    p.io.fail_write = false;
+    let sent = ask(&mut p, 1, Call::read("rescan"));
+    p.hear(2, Err(Error::Lost));
+    let actual = sent.try_recv().unwrap().unwrap_err();
+    let key = car_brand::product_text!(no_answer_word, "");
+    assert_eq!(
+        actual,
+        if Some(key).filter(|s| !s.is_empty()).is_some() {
+            Error::NoAnswer
+        } else {
+            Error::Lost
+        }
+    );
+    assert!(p.io.once.is_empty());
+    let refused = ask(&mut p, 3, Call::read("rescan"));
+    p.hear(
+        4,
+        Ok(r#"{"id":3,"reply":{"ok":false,"error":"no","error_code":"request_failed"}}"#.into()),
+    );
+    assert!(matches!(refused.try_recv(), Ok(Ok(Reply::Refused(_)))));
+}

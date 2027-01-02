@@ -142,13 +142,13 @@ impl TickEngine for Driven {
         self.0.probe_sizes()
     }
     fn latest_failures(&mut self, since: f64) -> Res<Vec<Value>> {
-        let read = py(self.0.source.latest_failures(since, &[], true, true))?;
+        let read = py(self.0.source.health_failures(since))?;
         // v0.6.27 beta (seat nu-a, NU6): a failure with an unknown tag the usage corroborated is recovered as a usage
         // limit, so the self-check's "Codex reported an error this version does not know ... It is not recovered"
         // leaves it out; every other failure is counted as v0.6.26 counted it.
         Ok(read
             .into_iter()
-            .filter(|entry| !self.corroborated(entry))
+            .filter(|entry| entry.contains_key("native_code") || !self.corroborated(entry))
             .map(Value::Object)
             .collect())
     }

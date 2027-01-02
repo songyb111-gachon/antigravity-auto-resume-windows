@@ -247,7 +247,7 @@ pub fn layout(
     }
     if !p.meter.is_empty() {
         let h = line("small", "Ag").1;
-        let col = label_w.min(inner / 3);
+        let col = label_w.min(label_limit(inner, gap, px(72.), share_w));
         let bar = px(6.).max(2);
         for (i, row) in p.meter.iter().enumerate() {
             y += if i == 0 { gap } else { small };
@@ -345,4 +345,24 @@ pub fn layout(
         items,
         targets: vec![],
     }
+}
+
+fn label_limit(inner: i32, gap: i32, bar: i32, share: i32) -> i32 {
+    let third = inner / 3;
+    if crate::words::tip_pools() {
+        let room = inner
+            .saturating_sub(gap.saturating_mul(2))
+            .saturating_sub(bar)
+            .saturating_sub(share);
+        third.max(room)
+    } else {
+        third
+    }
+}
+
+#[test]
+fn product_tip_label_space() {
+    let enabled = matches!(car_brand::product_text!(tip_pools, ""), "yes");
+    assert_eq!(label_limit(300, 8, 72, 62), if enabled { 150 } else { 100 });
+    assert_eq!(label_limit(180, 8, 72, 62), 60);
 }

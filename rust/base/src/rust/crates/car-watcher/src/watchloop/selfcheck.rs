@@ -72,13 +72,16 @@ pub(super) fn self_check(
         let unreadable = engine
             .as_deref()
             .is_some_and(|engine| engine.detection_failed() == Some(true));
+        let expected = unreadable.then(|| world.history_expected()).flatten();
         let runs = if missing || unreadable {
-            let running = state
-                .build_retry
-                .running
-                .unwrap_or_else(|| world.app_runs() == Some(true));
-            state.build_retry.was_running = running;
-            running
+            history_runs(expected, || {
+                let running = state
+                    .build_retry
+                    .running
+                    .unwrap_or_else(|| world.app_runs() == Some(true));
+                state.build_retry.was_running = running;
+                running
+            })
         } else {
             false
         };
@@ -460,10 +463,29 @@ fn unknown_errors(engine: &mut dyn TickEngine, now: f64, kept: &Value) -> Value 
     let Ok(read) = guarded(|| engine.latest_failures((now - 86_400.0).max(0.0))) else {
         return kept.clone();
     };
+    newest_error(&read)
+}
+
+fn newest_error(read: &[Value]) -> Value {
     let mut found: Vec<(Value, Value)> = Vec::new();
-    for entry in &read {
-        let Ok(code) = car_policy::classify::failures::unknown_code(entry) else {
-            continue;
+    for entry in read {
+        let code = match entry {
+            Value::Object(map) if map.contains_key("native_code") => {
+                let Some(Value::Str(code)) = map.get("native_code") else {
+                    continue;
+                };
+                if !code
+                    .as_str()
+                    .is_some_and(car_policy::classify::failures::tag_shape)
+                {
+                    continue;
+                }
+                Value::Str(code.clone())
+            }
+            _ => match car_policy::classify::failures::unknown_code(entry) {
+                Ok(code) => code,
+                Err(_) => continue,
+            },
         };
         if matches!(code, Value::Null) {
             continue;
@@ -538,5 +560,28 @@ mod nu5_tests {
     #[test]
     fn nu5_nothing_counted_is_no_label() {
         assert_eq!(labelled(&NULL, &Value::from("26.1.2"), true), Value::Null);
+    }
+}
+
+#[test]
+fn card_boundary_newest_native_error_and_frequency() {
+    let Value::Array(ref rows) = car_machine::json::from_str(r#"[{"native_code":"X","completed_at":5},{"native_code":"X","completed_at":1},{"native_code":"Y","completed_at":4},{"native_code":"private/path","completed_at":6}]"#).unwrap() else { panic!() };
+    let Value::Object(ref answer) = newest_error(rows) else {
+        panic!()
+    };
+    assert_eq!(answer.get("code"), Some(&Value::from("X")));
+    assert_eq!(answer.get("count"), Some(&Value::from(2)));
+}
+
+fn history_runs(expected: Option<Option<bool>>, presence: impl FnOnce() -> bool) -> bool {
+    expected.map_or_else(presence, |known| known == Some(true))
+}
+
+#[test]
+fn card_boundary_history_needs_an_affirmative_answer() {
+    assert!(history_runs(None, || true));
+    assert!(!history_runs(None, || false));
+    for known in [None, Some(false), Some(true)] {
+        assert_eq!(history_runs(Some(known), || panic!()), known == Some(true));
     }
 }

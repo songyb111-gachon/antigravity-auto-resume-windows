@@ -17,6 +17,14 @@
 #[macro_use]
 mod literal;
 pub mod names;
+#[cfg(car_own_look)]
+include!(concat!(env!("OUT_DIR"), "/look.rs"));
+
+/// Whether the product supplies its own palettes, mark and head colours.
+pub const OWN_LOOK: bool = cfg!(car_own_look);
+
+#[cfg(test)]
+mod look_tests;
 
 pub mod checkbox;
 pub mod colour;
@@ -32,8 +40,23 @@ pub mod motion;
 pub mod pyfmt;
 pub mod scale;
 pub mod shape;
+#[cfg(not(car_own_look))]
 #[rustfmt::skip]
 pub mod tables_gen;
+#[cfg(car_own_look)]
+#[allow(dead_code)]
+#[rustfmt::skip]
+#[path = "tables_gen.rs"]
+mod shared;
+#[cfg(car_own_look)]
+pub mod tables_gen {
+    pub use crate::look::{
+        BRAND, CLASSIC_DARK, CLASSIC_LIGHT, DARK, EDITION_INK, ICON_ACCENT, ICON_BOTTOM,
+        ICON_HEAD_PALETTE, ICON_MARK, ICON_SHAPE, ICON_SUPERSAMPLE, ICON_TOP, LIGHT, PLAIN_DARK,
+        PLAIN_LIGHT, RAMP,
+    };
+    pub use crate::shared::*;
+}
 pub mod tokens;
 pub mod tray_motion;
 

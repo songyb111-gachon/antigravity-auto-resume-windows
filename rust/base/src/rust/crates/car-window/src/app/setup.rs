@@ -69,7 +69,7 @@ impl Host {
                 text,
             };
             let work = setup.work;
-            match Live::open(window, Some(&over), move |_, updates| work(updates)) {
+            match Live::open_repeatable(window, &over, move |_, updates| work(updates)) {
                 Ok(Some(live)) => self.live = Some((page, key, Box::new(live))),
                 failed => {
                     match failed {

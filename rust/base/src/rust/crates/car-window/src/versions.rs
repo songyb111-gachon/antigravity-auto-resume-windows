@@ -29,6 +29,7 @@ use car_ui::{
 };
 use parse::{Catalog, Failure, Outcome, Pick, Release};
 use runner::{Installed, Runner};
+type PickRun = std::sync::Arc<crate::page::LastRun<(Pick, Output)>>;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 pub(crate) use words::After;
 
@@ -93,11 +94,7 @@ impl Picker {
         };
         let (catalog, said, notes) = match parse::listing(&answer.printed, code) {
             Ok(cat) => {
-                let notes = format!(
-                    "{}\r\n{}",
-                    w.field("pick.floor", "version", &cat.floor),
-                    w.field("pick.advanced_since", "version", &cat.since)
-                );
+                let notes = words::notes(w, &cat);
                 let rows = cat
                     .rows
                     .iter()
@@ -141,7 +138,7 @@ pub(crate) struct Versions {
     asked: bool,
     /// The confirmed pick, until the shell takes it.
     request: Option<Request>,
-    run: Option<Receiver<(Pick, Output)>>,
+    run: Option<PickRun>,
     picker: Option<Picker>,
     catalog: Option<Catalog>,
     chosen: Option<usize>,
@@ -405,7 +402,7 @@ impl Versions {
         if ended.taken {
             return;
         }
-        self.result = self.run.take().and_then(|run| run.try_recv().ok());
+        self.result = self.run.take().and_then(|run| run.take());
         match &self.result {
             Some((pick, _))
                 if pick.outcome == Outcome::Installed
@@ -514,8 +511,8 @@ impl Pane for Versions {
         let request = self.request.take()?;
         let package = self.selected()?.package.clone();
         let install = self.runner.install(request);
-        let (tx, rx) = mpsc::channel();
-        self.run = Some(rx);
+        let run = crate::page::LastRun::new();
+        self.run = Some(run.clone());
         Some(Setup::new(
             &self.runner.root(),
             &package.version.clone(),
@@ -524,7 +521,7 @@ impl Pane for Versions {
                 let output = install(window);
                 let pick = judge(&output, &package);
                 let code = pick.code;
-                let _ = tx.send((pick, output));
+                run.complete((pick, output));
                 code
             },
         ))

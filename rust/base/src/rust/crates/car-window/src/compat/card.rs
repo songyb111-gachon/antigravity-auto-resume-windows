@@ -73,11 +73,11 @@ const FACTS: [&str; 8] = [
 pub(super) struct Card {
     facts: Vec<Row>,
     wait: Group,
-    notices: [(NodeId, NodeId); 3],
+    notices: [(NodeId, NodeId); 4],
     lists: NodeId,
     gates: [NodeId; 2],
     legend: NodeId,
-    button: NodeId,
+    button: Option<NodeId>,
     note: NodeId,
 }
 fn below(style: Style) -> Style {
@@ -106,7 +106,7 @@ impl Card {
                 Some(Change::Look)
             })
         }
-        if !car_brand::names::IS_CODEX {
+        if !car_brand::names::IS_CODEX || super::local_card() {
             let extra = Row::add(v, card, "compat.additional", &wait, 120.);
             v.tree.show(extra.row, false);
             facts.push(extra);
@@ -153,13 +153,17 @@ impl Card {
                 place: Place::Centre,
             })),
         );
-        let button = v.button(
-            actions,
-            "diag.compat_refresh",
-            &v.word("diag.compat_refresh"),
-            Weight::Plain,
-        );
-        v.tree.set_style(button, Style::default().place(Place::End));
+        let button = (!super::local_card()).then(|| {
+            let button = v.button(
+                actions,
+                "diag.compat_refresh",
+                &v.word("diag.compat_refresh"),
+                Weight::Plain,
+            );
+            v.tree.set_style(button, Style::default().place(Place::End));
+            button
+        });
+        v.tree.show(actions, button.is_some());
         let note = v
             .tree
             .add(
@@ -182,11 +186,13 @@ impl Card {
     }
     pub fn state(&self, v: &mut View<'_>, waiting: bool, note: &str, enabled: bool) {
         rows::waiting(v, &self.wait, waiting);
-        v.enable(self.button, enabled);
+        if let Some(button) = self.button {
+            v.enable(button, enabled);
+        }
         v.tree.change::<Label>(self.note, |l| l.set_text(note))
     }
     pub fn write(&self, v: &mut View<'_>, r: &Report, enter: bool) {
-        if !car_brand::names::IS_CODEX {
+        if !car_brand::names::IS_CODEX || super::local_card() {
             let mut visible = Vec::new();
             for (i, &row) in self.facts.iter().enumerate() {
                 let shown = i < r.facts.len()
@@ -195,7 +201,11 @@ impl Card {
                         || !matches!(i, 1 | 4 | 5));
                 v.tree.show(row.row, shown);
                 if shown {
-                    let label = r.labels.get(i).cloned().unwrap_or_else(|| v.word(FACTS[i]));
+                    let label = r
+                        .labels
+                        .get(i)
+                        .cloned()
+                        .unwrap_or_else(|| FACTS.get(i).map(|k| v.word(k)).unwrap_or_default());
                     v.tree.change::<Label>(row.name, |l| l.set_text(&label));
                     visible.push(row);
                 }

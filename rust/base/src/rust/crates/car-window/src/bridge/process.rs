@@ -14,7 +14,8 @@ pub struct Process {
     root: PathBuf,
     core: PathBuf,
     child: Option<Child>,
-    input: Option<mpsc::Sender<String>>,
+    input: Option<mpsc::Sender<(String, Arc<AtomicBool>)>>,
+    sent: Arc<AtomicBool>,
     active: Vec<mpsc::Receiver<()>>,
 }
 
@@ -25,6 +26,7 @@ impl Process {
             core: crate::start::core(root),
             child: None,
             input: None,
+            sent: Arc::default(),
             active: Vec::new(),
         }
     }
@@ -104,11 +106,15 @@ impl Transport for Process {
         self.connect(lines, input, output)
     }
     fn write(&mut self, line: String) -> Result<(), Error> {
+        self.sent = Arc::default();
         self.input
             .as_ref()
             .ok_or(Error::Lost)?
-            .send(line)
+            .send((line, self.sent.clone()))
             .map_err(|_| Error::Lost)
+    }
+    fn sent(&self) -> bool {
+        self.sent.load(Ordering::Acquire)
     }
     fn close(&mut self, busy: bool) {
         self.input = None;
@@ -128,9 +134,10 @@ impl Transport for Process {
         self.active.push(wait);
         if worker("bridge once", move || {
             if let Ok(done) = receive.recv() {
-                let answer =
-                    std::panic::catch_unwind(|| run_once(program, call.argument, limit, &stop))
-                        .unwrap_or(Err(Error::Fault));
+                let answer = std::panic::catch_unwind(|| {
+                    run_once(program, call.acts(), call.argument, limit, &stop)
+                })
+                .unwrap_or(Err(Error::Fault));
                 drop(finished);
                 done(answer);
             }
@@ -163,13 +170,19 @@ impl Drop for Process {
     }
 }
 
-fn run_once(program: Spawn, argument: String, limit: Duration, stop: &AtomicBool) -> Answer {
+fn run_once(
+    program: Spawn,
+    action: bool,
+    argument: String,
+    limit: Duration,
+    stop: &AtomicBool,
+) -> Answer {
     if stop.load(Ordering::Acquire) {
         return Err(Error::Closed);
     }
     let start = Instant::now();
     let child = SystemStarter.launch(&program).map_err(|_| Error::Start)?;
-    collect(child, argument, limit, stop, start)
+    collect(child, argument, limit, stop, start, action)
 }
 
 fn collect(
@@ -178,9 +191,10 @@ fn collect(
     limit: Duration,
     stop: &AtomicBool,
     start: Instant,
+    action: bool,
 ) -> Answer {
     job::resume_bridge(&mut child).map_err(|_| Error::Start)?;
-    finish(child, argument, limit, stop, start)
+    finish(child, argument, limit, stop, start, action)
 }
 
 /// The answer of a helper that runs, and its end when none came.
@@ -190,12 +204,14 @@ fn finish(
     limit: Duration,
     stop: &AtomicBool,
     start: Instant,
+    action: bool,
 ) -> Answer {
-    let answer = read_bridge(&mut child, argument, limit, stop, start);
+    let sent = Arc::new(AtomicBool::new(argument.is_empty()));
+    let answer = read_bridge(&mut child, argument, limit, stop, start, sent.clone());
     if !matches!(answer, Ok(_) | Err(Error::Unreadable)) {
         job::end_bridge(&mut child)
     }
-    answer
+    answer.map_err(|e| reply::after_send(e, action && sent.load(Ordering::Acquire)))
 }
 
 fn read_bridge(
@@ -204,6 +220,7 @@ fn read_bridge(
     limit: Duration,
     stop: &AtomicBool,
     start: Instant,
+    sent: Arc<AtomicBool>,
 ) -> Answer {
     let mut output = child.stdout.take().ok_or(Error::Lost)?;
     let mut input = child.stdin.take().ok_or(Error::Lost)?;
@@ -217,7 +234,9 @@ fn read_bridge(
         let _ = tx.send(result);
     })?;
     worker("bridge once input", move || {
-        let _ = input.write_all(argument.as_bytes());
+        if input.write_all(argument.as_bytes()).is_ok() {
+            sent.store(true, Ordering::Release);
+        }
     })?;
     let mut exited = false;
     loop {
@@ -270,15 +289,16 @@ impl Process {
         mut input: impl Write + Send + 'static,
         output: impl Read + Send + 'static,
     ) -> Result<(), Error> {
-        let (tx, rx) = mpsc::channel::<String>();
+        let (tx, rx) = mpsc::channel::<(String, Arc<AtomicBool>)>();
         self.input = Some(tx);
         let lost = lines.clone();
         let started = worker("bridge input", move || {
-            for line in rx {
+            for (line, sent) in rx {
                 if input.write_all(line.as_bytes()).is_err() || input.flush().is_err() {
                     lost.post(Err(Error::Lost));
                     break;
                 }
+                sent.store(true, Ordering::Release);
             }
         })
         .and_then(|_| {
@@ -404,12 +424,12 @@ mod lifetime {
                 let limit = Duration::from_millis(300);
                 (
                     ready,
-                    finish(child, String::new(), limit, &stop, Instant::now()),
+                    finish(child, String::new(), limit, &stop, Instant::now(), false),
                 )
             } else {
                 let done = stop.clone();
                 let worker = car_machine::stack::spawn_deep(move || {
-                    collect(child, String::new(), long, &done, Instant::now())
+                    collect(child, String::new(), long, &done, Instant::now(), false)
                 });
                 let ready = wait(&dir, "ready");
                 if mode == "helper-close" {
@@ -449,7 +469,7 @@ mod lifetime {
         let stop = AtomicBool::new(false);
         let argument = "a".repeat(200_000);
         let limit = Duration::from_secs(60);
-        let answer = finish(child, argument, limit, &stop, Instant::now());
+        let answer = finish(child, argument, limit, &stop, Instant::now(), false);
         let read = fs::read_to_string(dir.join("flood"));
         fs::remove_dir_all(&dir).unwrap();
         // The test harness' own lines are no envelope: that they were read to their end is the answer.

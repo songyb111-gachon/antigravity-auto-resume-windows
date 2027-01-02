@@ -7,7 +7,7 @@ use std::time::Duration;
 use car_brand::make_brand::MARK_SIZES;
 use car_brand::tray_motion::{
     ICON_FOR_LIGHT, IconFrames, icon_frame, icon_frame_ms, icon_head_colour, icon_level_colour,
-    icon_motion_allowed,
+    icon_motion_allowed, position_colour,
 };
 
 use crate::clock::{Clock, Quiet};
@@ -89,7 +89,8 @@ impl Mark {
         let now = clock.now().as_secs_f64() * 1000.0;
         // The rhythms' own table has no zero in it, which is all these can fail of.
         let (position, level) = icon_frame(state, now, !moves, 1).ok()?;
-        let head = icon_level_colour(icon_head_colour(state).ok()?, level as f64).ok()?;
+        let head =
+            icon_level_colour(position_colour(state, position, 1).ok()?, level as f64).ok()?;
         let next = icon_frame_ms(state, now, !moves, 1).ok()?;
         let next = next.map(|ms| Duration::from_millis(ms.max(1) as u64));
         let own = position == 0 && Ok(head) == icon_head_colour(Some("watching"));
@@ -260,6 +261,9 @@ mod tests {
 
     #[test]
     fn every_supported_size_matches_the_trays_pixels_at_each_position() {
+        if car_brand::OWN_LOOK {
+            return;
+        }
         // TrayTests holds these hashes to the notification icon independently.
         let colours = [
             [79, 224, 245],
@@ -305,4 +309,19 @@ mod tests {
             assert!(mark.pixels(frame, size, None).is_none());
         }
     }
+}
+
+#[test]
+fn product_look_taskbar() {
+    let mut mark = Mark::default();
+    mark.follow(State::Recovering);
+    let clock = Clock::at_moment(Duration::from_millis(700));
+    let (shown, _) = mark.show(&clock, true).unwrap();
+    let Shown::Frame { position, head } = shown else {
+        panic!("no moving frame")
+    };
+    assert_eq!(
+        head,
+        position_colour(Some("recovering"), position, 1).unwrap()
+    );
 }

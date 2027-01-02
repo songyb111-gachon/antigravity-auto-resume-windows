@@ -36,105 +36,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-fn relaunch(
-    inside: bool,
-    outside: bool,
-    args: &[String],
-    start: impl FnOnce(&str) -> bool,
-) -> bool {
-    if inside && !outside {
-        let mut line = cmdline::quote_all(args);
-        if !line.is_empty() {
-            line.push(' ')
-        }
-        line.push_str("--outside");
-        return start(&line);
-    }
-    false
-}
-
-pub fn setup(archive: Carried<'static>, args: Vec<String>, outside: bool) -> i32 {
-    let host = kernel::host_app(None, None);
-    if relaunch(host.family.is_some(), outside, &args, desktop::outside) {
-        return 0;
-    }
-    let Ok(zip) = archive.bytes.archive() else {
-        car_platform::setup::tell(&format!(
-            "This setup program stops here: {}",
-            carrier::unreadable()
-        ));
-        return carrier::NOT_UNPACKED;
-    };
-    let root = carrier::home();
-    let mut flow = look::interactive(
-        &root,
-        zip.edition(),
-        zip.version(),
-        host.app,
-        &refs(&args),
-        look::shortcut,
-    );
-    let words = Look::read(&root).words(true);
-    if flow.upgrade() && flow.mode == crate::Mode::Install && !flow.maintaining {
-        flow.notes = zip.notes(words.0);
-    }
-    let result = present(Window::new(flow, words), move |answered, updates| {
-        let args = answered.switches(&refs(&args));
-        archive.logged(answered.confirmation(), &args, &mut |d| updates.tell(d))
-    });
-    match result {
-        Ok(done) => {
-            if done.dashboard {
-                dashboard::open(&root, None);
-            }
-            done.code.unwrap_or(crate::CANCELLED)
-        }
-        Err(_) => carrier::NOT_STARTED,
-    }
-}
-
-fn refs(words: &[String]) -> Vec<&str> {
-    words.iter().map(String::as_str).collect()
-}
-#[test]
-fn a_live_packaged_ancestor_relaunches_the_window_once() {
-    use std::collections::HashMap;
-    const FAMILY: &str = "ExampleApp_123456789abcd";
-    let packaged = || Some(FAMILY.to_string());
-    let mut table = HashMap::from([
-        (3, (2, 30, None)),
-        (2, (1, 20, None)),
-        (1, (0, 10, packaged())),
-    ]);
-    let host = kernel::host_verdict(3, &table, None);
-    assert_eq!(host.family, packaged());
-    assert_eq!(host.app.as_deref(), Some("ExampleApp"));
-    for row in [
-        (0, 10, None),
-        (0, 31, packaged()),
-        (0, 0, packaged()),
-        (2, 10, None),
-    ] {
-        table.insert(1, row);
-        assert_eq!(kernel::decide_host(3, &table), None);
-    }
-    let mut table: HashMap<_, _> = (0..=33).map(|n| (n, (n + 1, 1, None))).collect();
-    table.insert(33, (0, 1, packaged()));
-    assert_eq!(kernel::decide_host(0, &table), None);
-    assert_eq!(kernel::decide_host(1, &table), packaged());
-    let args = ["-PluginName".into(), "sample".into()];
-    assert!(!relaunch(false, false, &args, |_| panic!()));
-    assert!(!relaunch(true, true, &args, |_| panic!()));
-    for allowed in [false, true] {
-        assert_eq!(
-            relaunch(true, false, &args, |line| {
-                assert_eq!(line, r#""-PluginName" "sample" --outside"#);
-                allowed
-            }),
-            allowed
-        );
-    }
-}
+mod launch;
+#[cfg(test)]
+use launch::relaunch;
+pub use launch::setup;
 
 #[derive(Default)]
 struct Mail(VecDeque<Event>);
@@ -258,6 +163,7 @@ struct Session {
     worker: Option<std::thread::JoinHandle<i32>>,
     changing: Option<std::thread::JoinHandle<()>>,
     task: Option<Work>,
+    retry: Option<Box<dyn Fn() -> Work>>,
     send: mpsc::Sender<Message>,
     answer: Option<mpsc::Sender<bool>>,
     root: PathBuf,
@@ -265,128 +171,7 @@ struct Session {
     change: fn(&std::path::Path, Shortcut) -> (i32, String),
     run: Run,
 }
-impl Session {
-    fn start(&mut self, flow: Flow) {
-        let Some(work) = self.task.take() else { return };
-        let send = self.send.clone();
-        let root = self.root.clone();
-        let updates = Updates(send);
-        let relay = flow.relay;
-        let observe = self.observe;
-        let result = car_machine::stack::try_spawn_deep("setup run", move || {
-            let (code, shortcut) = catch_unwind(AssertUnwindSafe(|| {
-                let code = work(flow, &updates);
-                let shortcut = code == 0 && observe(&root);
-                (code, shortcut)
-            }))
-            .unwrap_or((crate::NOT_STARTED, false));
-            updates.tell(Delivery::Ended { code, shortcut });
-            code
-        });
-        if let Ok(worker) = result {
-            // The progress relay only reads stdin. Its installer lives elsewhere.
-            self.worker = (!relay).then_some(worker);
-        } else {
-            self.run.tell(Delivery::Ended {
-                code: crate::NOT_STARTED,
-                shortcut: false,
-            })
-        }
-    }
-    fn effect(&mut self, n: &mut impl Target, effect: Effect) {
-        match effect {
-            Effect::Start => self.start(n.flow()),
-            Effect::Shortcut(change) => self.shortcut(n, change),
-            Effect::Guide => installer::guide(),
-            Effect::Answer(yes) => {
-                if let Some(reply) = self.answer.take() {
-                    let _ = reply.send(yes);
-                }
-            }
-            Effect::Language | Effect::Closed | Effect::None => {}
-        }
-    }
-    fn shortcut(&mut self, n: &mut impl Target, change: Shortcut) {
-        let send = self.send.clone();
-        let root = self.root.clone();
-        let run = self.change;
-        self.changing = car_machine::stack::try_spawn_deep("setup shortcut", move || {
-            let (code, said) = catch_unwind(|| run(&root, change)).unwrap_or((1, String::new()));
-            let _ = send.send(Message::Changed(code, said));
-        })
-        .ok();
-        if self.changing.is_none() {
-            n.deliver(|w, c| w.changed(c, 1, ""));
-        }
-    }
-    fn batch(receive: &mpsc::Receiver<Message>) -> impl Iterator<Item = Message> {
-        receive.try_iter().take(1024)
-    }
-    fn turn(&mut self, n: &mut impl Target, receive: &mpsc::Receiver<Message>) {
-        for message in Self::batch(receive) {
-            match message {
-                Message::Tell(d) => self.run.tell(d),
-                Message::Notes(notes, answer) => {
-                    n.deliver(|w, c| {
-                        w.ask(c, notes);
-                        Effect::None
-                    });
-                    if n.notes() && self.answer.is_none() {
-                        self.answer = Some(answer)
-                    } else {
-                        let _ = answer.send(false);
-                    }
-                }
-                Message::Changed(code, said) => {
-                    n.deliver(|w, c| w.changed(c, code, &said));
-                }
-            }
-        }
-        if self.run.waiting() {
-            n.deliver(|w, c| self.run.hear(w, c));
-        }
-    }
-    fn respond(&mut self, n: &mut Native, response: Response, event: Option<&Event>) -> Drawn<()> {
-        if let Some(action) = response.menu {
-            menu(n, action, event)?
-        }
-        self.effect(n, response.effect);
-        Ok(())
-    }
-}
-
-fn menu(n: &mut Native, action: Action, event: Option<&Event>) -> Drawn<()> {
-    use car_platform::ui::clipboard;
-    use car_ui::{menu::field::FieldMenu, tree::Change};
-    let s = n.scene.borrow();
-    let Some(id) = s.view.node(action) else {
-        return Ok(());
-    };
-    let Some(edit) = s.view.tree.get::<crate::log::Log>(id) else {
-        return Ok(());
-    };
-    let mouse = if let Some(Event::Menu(at)) = event {
-        *at
-    } else {
-        None
-    };
-    let menu = FieldMenu::new(edit, mouse, s.view.room, false)?;
-    let theme = s.skin.theme().clone();
-    let locale = s.window.words.0;
-    let menu_clock = s.clock.for_menu();
-    drop(s);
-    if let Some(choice) = menu.track(&n.handle, &theme, locale, menu_clock)? {
-        n.scene
-            .borrow_mut()
-            .view
-            .tree
-            .change::<crate::log::Log>(id, |editor| {
-                editor.run(choice, &mut clipboard::System(n.handle.number()));
-                Some(Change::Look)
-            });
-    }
-    Ok(())
-}
+mod session;
 
 fn mouse(scale: f32) -> Clicks {
     let (lines, millis, w, h) = installer::mouse();
@@ -470,6 +255,8 @@ impl Live {
         let icons = taskbar::Icon::installed(&root.join(car_brand::names::ICON));
         let parent = Rc::new(Parent::default());
         window.modal = owner.is_some();
+        // A dashboard job or stdin relay may own a single-use input.
+        window.one_shot = true;
         let held = owner.map(|o| {
             let observer: Rc<dyn Observer> = parent.clone();
             o.observe(&observer, true);
@@ -499,6 +286,7 @@ impl Live {
                 worker: None,
                 changing: None,
                 task: Some(Box::new(work)),
+                retry: None,
                 send,
                 answer: None,
                 root,
@@ -632,6 +420,25 @@ pub fn present(
     window: Window,
     work: impl FnOnce(Flow, &Updates) -> i32 + Send + 'static,
 ) -> Drawn<Finished> {
+    show_program(window, work, None)
+}
+
+pub(crate) fn repeatable(
+    window: Window,
+    work: impl FnOnce(Flow, &Updates) -> i32 + Clone + Send + 'static,
+) -> Drawn<Finished> {
+    show_program(
+        window,
+        work.clone(),
+        Some(Box::new(move || Box::new(work.clone()))),
+    )
+}
+
+fn show_program(
+    window: Window,
+    work: impl FnOnce(Flow, &Updates) -> i32 + Send + 'static,
+    retry: Option<Box<dyn Fn() -> Work>>,
+) -> Drawn<Finished> {
     let _aware = PerMonitor::enter();
     let over = |code| Finished {
         code: Some(code),
@@ -641,6 +448,9 @@ pub fn present(
     let Some(mut live) = Live::open(window, None, work)? else {
         return Ok(over(crate::NOT_STARTED));
     };
+    if let Some(make) = retry {
+        live.allow_retry(make);
+    }
     loop {
         if let Going::Over(code) = events::pump() {
             return Ok(over(live.session.finish(&mut live.receive).unwrap_or(code)));
@@ -662,36 +472,6 @@ fn follows_only_until_the_other_window_is_gone_or_the_run_ends() {
     assert_eq!(f.consider(time(11), false, true), Some(false));
     assert_eq!(f.consider(time(12), true, true), Some(true));
     assert_eq!(f.consider(time(13), true, false), Some(false));
-}
-
-impl Session {
-    fn after_draw(
-        &mut self,
-        receive: &mut mpsc::Receiver<Message>,
-        result: Drawn<Option<Finished>>,
-    ) -> Drawn<Option<Finished>> {
-        if result.is_err()
-            && let Some(code) = self.finish(receive)
-        {
-            return Ok(Some(Finished {
-                code: Some(code),
-                dashboard: false,
-                log: String::new(),
-            }));
-        }
-        result
-    }
-    fn finish(&mut self, receive: &mut mpsc::Receiver<Message>) -> Option<i32> {
-        // Decline both a displayed question and any still queued or arriving.
-        self.answer.take();
-        *receive = mpsc::channel().1;
-        if let Some(change) = self.changing.take() {
-            let _ = change.join();
-        }
-        self.worker
-            .take()
-            .map(|run| run.join().unwrap_or(crate::NOT_STARTED))
-    }
 }
 
 #[cfg(test)]

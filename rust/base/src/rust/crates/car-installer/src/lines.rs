@@ -96,6 +96,8 @@ pub fn relay(
 }
 #[derive(Default, Debug, Clone)]
 pub struct Notices {
+    pub(crate) held: bool,
+    pub(crate) without: bool,
     pub unconfirmed: bool,
     pub previous_running: bool,
     pub left_stopped: bool,
@@ -126,4 +128,10 @@ impl Notices {
             self.handed_to = handed_folder(s).map(str::to_owned)
         }
     }
+}
+
+/// A failed handover may also return an ordinary failure code.
+pub(crate) fn handover_result(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with("pick: handover ") || line.starts_with("update: handover ")
 }

@@ -152,6 +152,10 @@ impl Host for WatcherHost {
         Ok(Box::new(judged))
     }
 
+    /// None follows app presence. Some(None) means the product cannot tell yet.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        self.parts.history_expected()
+    }
     fn parts(&self) -> Arc<dyn car_control::parts::Parts> {
         self.inner.parts()
     }

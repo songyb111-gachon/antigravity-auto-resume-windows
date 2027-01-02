@@ -398,6 +398,10 @@ pub trait Source: car_scheduler::Source {
         admissible: bool,
         shapes: bool,
     ) -> Py<Vec<Map>>;
+    /// Diagnostic evidence only. Never feed these rows into detection.
+    fn health_failures(&self, since: f64) -> Py<Vec<Map>> {
+        self.latest_failures(since, &[], true, true)
+    }
     fn passed_over(&self, since: f64, before: f64, known: &BTreeSet<String>) -> Py<Map>;
     /// b2fix (beta.2 review): `passed_over` for a look that comes back every minute (NU5's unknown labels): Codex's
     /// reader remembers each failed turn's owner for the watcher's run (`LocalSource::passed_over_remembered`); a

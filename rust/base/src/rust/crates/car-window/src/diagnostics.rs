@@ -72,11 +72,7 @@ impl Parts {
         let tools = rows::card(v, grid, "diag.tools");
         let buttons = BUTTONS
             .into_iter()
-            .filter(|key| {
-                *key != "action.own_report"
-                    || (!car_brand::names::lacks("engine")
-                        && !car_brand::names::lacks("compatibility"))
-            })
+            .filter(|key| *key != "action.own_report" || car_brand::names::own_report())
             .map(|key| {
                 let id = v.button(tools, key, &v.word(key), Weight::Plain);
                 v.tree.set_style(id, Style::default().place(Place::Start));

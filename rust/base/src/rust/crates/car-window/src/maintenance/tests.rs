@@ -74,11 +74,10 @@ fn offered(p: &mut Page) -> crate::page::Setup {
 }
 /// The window's worker ends as `code` and `said`, and the window closes.
 fn ended(p: &mut Page, code: i32, said: &str, dashboard: bool, taken: bool) -> Vec<Effect> {
-    let (tx, run) = mpsc::channel();
+    let run = &p.work.installing.as_ref().unwrap().run;
     let result = Update::parse(code, said, "");
     let code = result.ending();
-    tx.send(result).unwrap();
-    p.work.installing.as_mut().unwrap().run = run;
+    run.complete(result);
     assert!(p.work.installing() && p.work.working() && p.work.busy());
     let out = p.send(Message::Answered(
         "install",
@@ -477,7 +476,7 @@ fn the_windows_worker_runs_the_bootstrap_and_ends_on_its_code() {
     let mut p = Page::new();
     let setup = offered(&mut p);
     assert_eq!((setup.work)(&window), car_installer::NOT_STARTED);
-    let result = p.work.installing.as_ref().unwrap().run.try_recv().unwrap();
+    let result = p.work.installing.as_ref().unwrap().run.take().unwrap();
     assert_eq!(result.outcome, "incomplete");
     assert!(window.heard().is_empty());
 }
@@ -532,7 +531,7 @@ fn handover_exit_codes_and_watcher_identity_are_independent_of_the_version() {
     let job = Installing {
         before: identity(&watcher(1, 2)),
         version: "2".into(),
-        run: mpsc::channel().1,
+        run: crate::page::LastRun::new(),
     };
     for (m, expected) in [
         (watcher(1, 2), "same"),
@@ -666,4 +665,24 @@ fn worker_start_failure_on_update_card() {
         Some(crate::hero::word("en", "installer.done.not_started"))
     );
     assert!(!p.work.busy() && out.is_empty());
+}
+
+#[test]
+fn card_boundary_last_update_result_wins() {
+    let mut p = Page::new();
+    let _setup = offered(&mut p);
+    let run = &p.work.installing.as_ref().unwrap().run;
+    run.complete(Update::parse(1, "", "held"));
+    run.complete(Update::parse(0, "update: available 1 2", ""));
+    let out = p.send(Message::Answered(
+        "install",
+        ResultOf::Setup(Ended {
+            code: Some(0),
+            ..Ended::default()
+        }),
+    ));
+    assert!(matches!(
+        &out[..],
+        [Effect::Call("installed", _, Work::Read)]
+    ));
 }

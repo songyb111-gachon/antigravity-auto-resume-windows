@@ -105,14 +105,17 @@ impl World {
         );
         Failure {
             occurrence: occurrence.unwrap(),
-            category: CategoryId::lit(if !self.told("signed_in") && turn.reset.is_none() {
+            category: CategoryId::lit(if !self.told("known_code") {
+                "unknown"
+            } else if !self.told("signed_in") && turn.reset.is_none() {
                 "terminal_auth"
             } else if self.told("passing") || turn.reset.is_some() {
                 "usage_limit"
             } else {
                 "server_5xx"
             }),
-            code: None,
+            code: (!self.told("known_code"))
+                .then(|| car_machine::app::ids::NativeCode::lit("NewFault")),
             retry_after: (!self.told("fractional")).then(|| std::time::Duration::new(180, 1)),
             reset: match turn.reset {
                 Some(reset) => self.say("reset", Reset::At(at(reset))),

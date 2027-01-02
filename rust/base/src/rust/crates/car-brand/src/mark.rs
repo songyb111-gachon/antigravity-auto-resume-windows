@@ -104,7 +104,19 @@ pub struct Samples<'a> {
 }
 
 /// `icon_samples(size, rim, head_angle=, head=, box=, body=)`: the mark's samples, pixel by pixel.
+#[cfg(car_own_look)]
 pub fn icon_samples(size: i64, asked: &Samples) -> Py<Vec<Vec<Sample>>> {
+    crate::look::sample(size, asked)
+}
+
+#[cfg(not(car_own_look))]
+pub fn icon_samples(size: i64, asked: &Samples) -> Py<Vec<Vec<Sample>>> {
+    uniform_samples(size, asked)
+}
+
+// A product with a solid ring can reuse this rasteriser.
+#[cfg_attr(car_own_look, allow(dead_code))]
+pub(crate) fn uniform_samples(size: i64, asked: &Samples) -> Py<Vec<Vec<Sample>>> {
     let steps = ICON_SUPERSAMPLE.i();
     let scale = (size * steps) as f64;
     let radius = if size >= ICON_SHAPE.at("corner_threshold").i() {

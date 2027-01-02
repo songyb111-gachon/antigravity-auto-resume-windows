@@ -77,7 +77,7 @@ impl Release {
             } else {
                 "to_advanced"
             }));
-            if standard && accounts {
+            if standard && accounts && car_brand::names::IS_CODEX {
                 lines.push(w.s("installer.options.saved_accounts"))
             }
         }
@@ -274,5 +274,54 @@ fn list_and_pick_explain_the_same_limit_after_their_own_words() {
         ),
     ] {
         assert_eq!(unavailable(&w, printed, listing), expected);
+    }
+}
+
+pub(super) fn notes(w: &Words<'_>, cat: &Catalog) -> String {
+    car_brand::product_text!(pick_notes, "floor advanced_since")
+        .split_whitespace()
+        .filter_map(|name| match name {
+            "floor" => Some(w.field("pick.floor", "version", &cat.floor)),
+            "advanced_since" => Some(w.field("pick.advanced_since", "version", &cat.since)),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\r\n")
+}
+
+#[test]
+fn card_boundary_picker_notes() {
+    let cat = Catalog {
+        installed: super::parse::Package {
+            version: "1.2.3".into(),
+            edition: "standard".into(),
+        },
+        floor: "1.2.0".into(),
+        since: "1.2.1".into(),
+        rows: vec![],
+    };
+    let data = crate::data::Data::new();
+    let w = Words {
+        locale: "en",
+        data: &data,
+    };
+    let actual = notes(&w, &cat);
+    if matches!(
+        car_brand::product_text!(pick_notes, "floor advanced_since"),
+        "floor advanced_since"
+    ) {
+        assert_eq!(
+            actual,
+            format!(
+                "{}\r\n{}",
+                w.field("pick.floor", "version", &cat.floor),
+                w.field("pick.advanced_since", "version", &cat.since)
+            )
+        );
+    } else if matches!(
+        car_brand::product_text!(pick_notes, "floor advanced_since"),
+        "none"
+    ) {
+        assert!(actual.is_empty());
     }
 }

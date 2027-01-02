@@ -279,7 +279,7 @@ impl Data {
         self.out.push((r, c))
     }
     pub(crate) fn ask(&mut self, mut r: Read) {
-        if (r == Read::Compatibility && car_brand::names::lacks("compatibility"))
+        if (r == Read::Compatibility && !crate::compat::available())
             || (r == Read::Homes && car_brand::names::lacks("homes"))
         {
             return;
@@ -334,8 +334,7 @@ impl Data {
         .into();
         if self.visited.insert(self.page.clone()) {
             self.stats_wait |= self.page == "statistics";
-            self.compat_wait |=
-                self.page == "diagnostics" && !car_brand::names::lacks("compatibility");
+            self.compat_wait |= self.page == "diagnostics" && crate::compat::available();
         }
         self.supplement();
         self.cards();

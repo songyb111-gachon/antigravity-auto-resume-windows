@@ -122,6 +122,10 @@ impl car_engine::Source for AppSource {
         self.0.failures(since, needs_you)
     }
 
+    fn health_failures(&self, since: f64) -> Py<Vec<Map>> {
+        self.0.health_failures(since)
+    }
+
     fn passed_over(&self, since: f64, _before: f64, _known: &BTreeSet<String>) -> Py<Map> {
         self.0.passed(since)
     }

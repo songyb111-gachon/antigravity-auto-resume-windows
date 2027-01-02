@@ -213,8 +213,8 @@ pub(super) fn icon_case(task: &Value) -> Answer<Value> {
             let made = icon::IconFrames::new(size, fine, (!look.is_empty()).then_some(look))?;
             let mut composed = vec![];
             for state in states {
-                let head = icon::icon_head_colour(Some(string(state)))?;
                 for position in (0..made.heads.len()).step_by(stride as usize) {
+                    let head = icon::position_colour(Some(string(state)), position as i64, fine)?;
                     let pixels = made.compose(
                         position as i64,
                         icon::icon_level_colour(head, (position % 24) as f64)?,
@@ -256,4 +256,21 @@ pub(super) fn icon_case(task: &Value) -> Answer<Value> {
         ("allowed", allowed),
         ("lights", lights),
     ]))
+}
+
+#[test]
+fn product_look_render() {
+    let task =
+        decode(r#"{"states":["watching"],"fines":[1],"sizes":[24],"stride":7,"look":"birthday"}"#);
+    let answer = icon_case(&task).unwrap();
+    let pictures = get(&answer, "pictures");
+    let frames = icon::IconFrames::new(24, 1, Some("birthday")).unwrap();
+    let head = icon::position_colour(Some("watching"), 7, 1).unwrap();
+    let pixels = frames
+        .compose(7, icon::icon_level_colour(head, 7.).unwrap())
+        .unwrap();
+    assert_eq!(
+        string(at(at(at(pictures, 0), 1), 1)),
+        car_platform::paths::sha256_hex(&pixels)
+    );
 }

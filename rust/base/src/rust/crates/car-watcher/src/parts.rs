@@ -109,6 +109,10 @@ pub trait CommandLine {
 
 /// One product's answers, for the whole program.
 pub trait AppParts: car_control::parts::Parts {
+    /// None follows app presence. Some(None) means the product cannot tell yet.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        None
+    }
     /// The engine join of one watcher.
     fn maker(&self) -> Box<dyn EngineMaker>;
     /// Current record key and any aliases proven to belong to this folder. No proof means no match.

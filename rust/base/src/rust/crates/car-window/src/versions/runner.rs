@@ -7,7 +7,7 @@ use std::{
 };
 
 /// The pick itself, for the setup window's worker.
-pub(super) type Install = Box<dyn FnOnce(&dyn Hearing) -> Output + Send>;
+pub(super) type Install = Box<dyn Fn(&dyn Hearing) -> Output + Send + Sync>;
 
 pub(super) trait Runner {
     fn root(&self) -> PathBuf;
@@ -75,7 +75,7 @@ impl Runner for Installed {
         Box::new(move |window| bootstrap::run(&root, &request, Some((window, &|_| None))))
     }
     fn accounts(&self) -> bool {
-        car_installer::look::accounts(&self.0)
+        car_brand::names::IS_CODEX && car_installer::look::accounts(&self.0)
     }
     fn has_dashboard(&self) -> bool {
         self.0.join(car_brand::names::SETTINGS).is_file()

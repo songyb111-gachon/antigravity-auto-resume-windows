@@ -833,6 +833,10 @@ impl World for App {
     fn log_clock(&self) -> &dyn car_config::logbook::Clock {
         &*self.log.clock
     }
+    /// None follows app presence. Some(None) means the product cannot tell yet.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        self.host.history_expected()
+    }
     fn app_runs(&mut self) -> Option<bool> {
         self.host.parts().app_running()
     }

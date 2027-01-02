@@ -357,7 +357,9 @@ pub fn panel_keys() -> (Vec<String>, Vec<String>) {
 fn catalog_value(catalog: &car_words::l10n::Catalog) -> Value {
     let mut map = Map::new();
     for (key, text) in catalog {
-        map.insert(Str::from(key.as_str()), Value::from(text.as_str()));
+        if !car_words::l10n::LEFT_OUT.contains(&key.as_str()) {
+            map.insert(Str::from(key.as_str()), Value::from(text.as_str()));
+        }
     }
     Value::Object(map)
 }
@@ -369,6 +371,9 @@ pub fn panel_catalogs() -> Value {
     for locale in car_words::l10n::OFFERED {
         let mut kept = Map::new();
         for (key, text) in car_words::l10n::catalog(locale) {
+            if car_words::l10n::LEFT_OUT.contains(&key.as_str()) {
+                continue;
+            }
             if names.contains(&key)
                 || prefixes
                     .iter()

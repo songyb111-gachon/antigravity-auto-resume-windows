@@ -299,6 +299,7 @@ impl Source for Caught<dyn Source> {
         fn latest(thread_id: &str) -> Option<Map>;
         fn progress(thread_id: &str, after_ordinal: &Value, after_turn: Option<&str>) -> Map;
         fn latest_failures(since: f64, needs_you: &[&str], admissible: bool, shapes: bool) -> Vec<Map>;
+        fn health_failures(since: f64) -> Vec<Map>;
         fn passed_over(since: f64, before: f64, known: &BTreeSet<String>) -> Map;
         fn passed_over_remembered(since: f64, before: f64, known: &BTreeSet<String>) -> Map;
         fn reset_hint(thread_id: &str, turn_id: &str) -> Map;

@@ -49,7 +49,11 @@ fn render(w: &Words<'_>, m: Option<&Map>) -> Option<String> {
     let mut lines = vec![w.field("ownreport.current", "version", current)];
     for row in versions {
         let Value::Object(row) = row else { continue };
-        let version = text(row, "codex_version").unwrap_or("-");
+        let version = text(
+            row,
+            car_brand::product_text!(report_version, "codex_version"),
+        )
+        .unwrap_or("-");
         if text(row, "refusal").is_some() {
             lines.push(w.field("ownreport.too_many", "version", version));
             continue;
@@ -100,6 +104,34 @@ mod tests {
         },
     };
     use car_surface::wire::Reply;
+    fn version_key() -> &'static str {
+        car_brand::names::THIS
+            .entries()
+            .find(|(key, _)| *key == "report_version")
+            .map_or("codex_version", |(_, name)| name)
+    }
+
+    #[test]
+    fn product_report_view() {
+        let data = Data::default();
+        let w = Words {
+            data: &data,
+            locale: "en",
+        };
+        let row = Map::from([(version_key().into(), Value::from("1.2.3"))]);
+        let engine = Map::from([("current".into(), Value::from("2.3.4"))]);
+        let report = Map::from([
+            ("text".into(), Value::from("raw")),
+            ("engine".into(), Value::Object(engine)),
+            ("versions".into(), Value::Array(vec![Value::Object(row)])),
+        ]);
+        let shown = render(&w, Some(&report)).unwrap();
+        assert!(
+            shown.contains("2.3.4") && shown.contains("1.2.3"),
+            "{shown}"
+        );
+    }
+
     #[test]
     fn own_report_audit() {
         matrix(|locale, setter, r, skin| {
@@ -201,7 +233,8 @@ mod tests {
             {"codex_version": "codex-cli 0.159.0", "refusal": "too_many_records", "verdict": null, "records": null, "delivered": null, "worked": null, "failed": null, "neither": null, "both": null}
           ]
         }"#;
-        let report = car_machine::json::from_str(input).unwrap();
+        let input = input.replace("codex_version", version_key());
+        let report = car_machine::json::from_str(&input).unwrap();
         let reply = Ok(Reply::Ok(Map::from([("result".into(), report)])));
         let result = content(&w, &reply);
         assert_eq!(

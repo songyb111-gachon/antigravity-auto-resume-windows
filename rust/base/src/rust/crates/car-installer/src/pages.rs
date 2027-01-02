@@ -9,6 +9,10 @@ use car_ui::{
     theme::{Role, Token},
 };
 
+fn plugin() -> bool {
+    car_brand::names::IS_CODEX || matches!(car_brand::product_text!(setup_plugin, ""), "yes")
+}
+
 pub(crate) enum Item {
     Label(Role, Token),
     Point(u8, String),
@@ -154,7 +158,7 @@ impl Window {
                 } else {
                     r.add(16, s("field.startup"), Item::Check(SignIn, a.sign_in))
                 }
-                if car_brand::names::IS_CODEX {
+                if plugin() {
                     r.aside(16, s("installer.options.plugin"));
                 }
                 if f.upgrade() && !f.edition_change() && f.notes.is_some() {
@@ -176,7 +180,7 @@ impl Window {
                         ),
                     ] {
                         if (key == "advanced" && fact.edition != Edition::Advanced)
-                            || (key == "plugin_name" && !car_brand::names::IS_CODEX)
+                            || (key == "plugin_name" && !plugin())
                         {
                             continue;
                         }
@@ -206,7 +210,7 @@ impl Window {
             }
             Page::Confirm => {
                 r.title(s("installer.uninstall.heading"));
-                let removal = if car_brand::names::IS_CODEX {
+                let removal = if plugin() {
                     "installer.uninstall.what"
                 } else {
                     // The plugin-specific explanation promises to remove a registration.
@@ -287,6 +291,16 @@ impl Window {
             }
         }
         let say = |k: &str| w.say(&format!("installer.done.{k}"));
+        if self.held() {
+            r.call(w.say(car_brand::product_text!(setup_held_word, "")))
+        }
+        if ok
+            && n.without
+            && let Some(key) =
+                Some(car_brand::product_text!(setup_without_word, "")).filter(|s| !s.is_empty())
+        {
+            r.call(w.say(key))
+        }
         if ok && n.unconfirmed {
             r.call(say("unconfirmed"))
         }
@@ -332,6 +346,16 @@ impl Window {
         use Page::*;
         let mut buttons = vec![];
         let f = &self.flow;
+        if self.held() {
+            return vec![
+                (
+                    Forward,
+                    self.words
+                        .say(car_brand::product_text!(setup_again_word, "")),
+                ),
+                (Cancel, self.words.say("action.close")),
+            ];
+        }
         let forward = match self.page {
             Finish if f.mode == Mode::Update && self.code == Some(0) => "installer.done.open",
             Finish => "installer.finish",

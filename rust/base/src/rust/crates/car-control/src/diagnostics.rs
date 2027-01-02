@@ -249,7 +249,7 @@ impl Control {
             put(&mut bundle, "compatibility", self.bundle_compatibility());
         }
         put(&mut bundle, "detection_check", self.bundle_check(redact));
-        if !car_config::names::lacks("engine") && !car_config::names::lacks("compatibility") {
+        if car_config::names::own_report() {
             put(&mut bundle, "compatibility_report", self.bundle_report());
         }
         if let Some(added) = self.bundle_extra(redact) {

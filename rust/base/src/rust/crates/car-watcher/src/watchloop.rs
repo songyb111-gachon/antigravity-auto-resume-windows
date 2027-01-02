@@ -144,6 +144,10 @@ pub trait World: crate::homes::HomesApp {
     fn os(&self) -> std::sync::Arc<dyn car_policy::settings::os::Os + Send + Sync>;
     fn log_clock(&self) -> &dyn car_config::logbook::Clock;
 
+    /// None follows app presence. Some(None) means the product cannot tell yet.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        None
+    }
     /// `_app_runs()`: whether a process of the Codex app's package runs, or None.
     fn app_runs(&mut self) -> Option<bool>;
     /// `_recovery_facts(store, engine)`: (app runs, {rule: held}), from the backend and the Restart Manager.

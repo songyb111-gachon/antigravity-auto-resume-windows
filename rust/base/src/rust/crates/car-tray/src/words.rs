@@ -106,7 +106,11 @@ pub fn parts(snapshot: &Value, catalog: &Value, now: f64, edition: &str) -> Part
             p.line.push((attention(), false))
         }
         for (key, label, fallback) in [
-            ("running", "tray.running", "{n} running in Codex"),
+            (
+                "running",
+                "tray.running",
+                concat!("{n} running in ", car_brand::product_text!(app)),
+            ),
             ("waiting", "tray.waiting", "{n} waiting"),
         ] {
             if key == "running" && has("recovering") && has(key) {
@@ -147,6 +151,10 @@ pub fn parts(snapshot: &Value, catalog: &Value, now: f64, edition: &str) -> Part
     }
     p
 }
+pub(crate) fn tip_pools() -> bool {
+    matches!(car_brand::product_text!(tip_pools, ""), "yes")
+}
+
 fn row(window: &Value, catalog: &Value, previous: &mut Option<&'static str>) -> Option<Row> {
     let used = number(get(window, "used_percent"))?;
     let say = |key: &str, fields: &[(&str, String)]| {
@@ -164,7 +172,7 @@ fn row(window: &Value, catalog: &Value, previous: &mut Option<&'static str>) -> 
         .unwrap_or_default() as i64;
     let label = window_name(&minutes.into(), &say);
     let percent = left(window).ok()?;
-    let label = car_words::words::heading(window, previous, &say, label);
+
     let phrase = |name: &str| {
         say(
             "usage.window",
@@ -174,12 +182,22 @@ fn row(window: &Value, catalog: &Value, previous: &mut Option<&'static str>) -> 
             ],
         )
     };
+    // A bar stands alone, while the joined system tip names each pool just once.
+    let (label, text) = if tip_pools() {
+        let text = car_words::words::heading(window, previous, &say, phrase(&label));
+        let label = car_words::words::heading(window, &mut None, &say, label);
+        (label, text)
+    } else {
+        let label = car_words::words::heading(window, previous, &say, label);
+        let text = phrase(&label);
+        (label, text)
+    };
     Some(Row {
         percent: phrase("\0")
             .replace('\0', "")
             .trim_matches([' ', ':', '\u{a0}', '\u{202f}'])
             .to_owned(),
-        text: phrase(&label),
+        text,
         label,
         fraction: (1. - used / 100.).clamp(0., 1.),
         low: percent <= LOW_LEFT,
@@ -350,4 +368,19 @@ fn product_contract_pool_groups() {
     assert_eq!(p.meter.len(), 3);
     assert!(p.meter[0].label.contains(a), "{}", p.joined());
     assert!(p.meter[1].label.contains(b));
+    assert_eq!(
+        p.meter[2].label.contains(b),
+        matches!(car_brand::product_text!(tip_pools, ""), "yes")
+    );
+    assert_eq!(p.joined().matches(&format!("{b}:")).count(), 1);
+}
+
+#[test]
+fn product_tip_running_fallback() {
+    let snapshot = crate::wire::decode(r#"{"running":2}"#);
+    let p = parts(&snapshot, &Value::Null, 0., "");
+    assert_eq!(
+        p.line[0].0,
+        format!("2 running in {}", car_brand::names::APP)
+    );
 }

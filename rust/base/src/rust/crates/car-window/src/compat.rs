@@ -66,9 +66,15 @@ fn free_of(lock: &str) -> bool {
     gate.give();
     true
 }
+fn local_card() -> bool {
+    matches!(car_brand::product_text!(local_card, ""), "yes")
+}
+pub(crate) fn available() -> bool {
+    local_card() || !car_brand::names::lacks("compatibility")
+}
 impl Compatibility {
     pub fn build(&mut self, v: &mut View<'_>, root: NodeId) {
-        self.card = (!car_brand::names::lacks("compatibility")).then(|| card::Card::build(v, root));
+        self.card = available().then(|| card::Card::build(v, root));
         self.painted = false;
     }
     fn accept(&mut self, m: Map) {
@@ -127,7 +133,7 @@ impl Compatibility {
         free: impl FnOnce() -> bool,
         out: &mut Vec<Effect>,
     ) -> bool {
-        if self.refreshing || w.data.busy.waiting() {
+        if local_card() || self.refreshing || w.data.busy.waiting() {
             return false;
         }
         if !free() {

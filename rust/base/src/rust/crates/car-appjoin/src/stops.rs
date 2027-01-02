@@ -107,6 +107,47 @@ impl Join {
         Ok(rows)
     }
 
+    /// A diagnostic scan must neither replace the detection scan nor remember a stop for sending.
+    pub(crate) fn health_failures(&self, since: f64) -> Py<Vec<Map>> {
+        let from = Time::new(since.max(0.0)).ok_or(UNREAD)?;
+        let found: Found<Seen> = self.read(|reader| reader.scan(&self.scope, from))?;
+        if found.items.is_empty() && matches!(found.coverage, Coverage::Partial(_)) {
+            return Err(UNREAD);
+        }
+        let mut unique = BTreeMap::new();
+        for one in &found.items {
+            unique
+                .entry(one.conversation.id().as_str())
+                .and_modify(|v| *v = None)
+                .or_insert(Some(one));
+        }
+        let mut rows = Vec::new();
+        for one in unique.into_values().flatten() {
+            let Look::Failure(failure) = &one.look else {
+                continue;
+            };
+            let Some(code) = &failure.code else { continue };
+            // A code beside a category that says what happened is no error this version does not know.
+            if failure.category.as_str() != "unknown"
+                || *one.conversation.scope() != self.scope
+                || failure.occurrence.conversation() != &one.conversation
+                || self.taken_up(failure, &one.kind, since, &[]) != Some("not_recovered_kind")
+            {
+                continue;
+            }
+            let at = match failure.occurrence.stopped_at() {
+                Answer::Known(at) => at.seconds(),
+                Answer::Unknown(_) if self.rules.reusable_steps => continue,
+                Answer::Unknown(_) => failure.occurrence.identity_at().seconds(),
+            };
+            rows.push(row(vec![
+                ("native_code", Value::from(code.as_str())),
+                ("completed_at", Value::Float(at)),
+            ]));
+        }
+        Ok(rows)
+    }
+
     /// Why this stop is not taken up, or `None` where it is.
     fn taken_up(
         &self,

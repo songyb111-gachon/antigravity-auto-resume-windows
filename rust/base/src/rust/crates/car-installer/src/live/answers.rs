@@ -87,6 +87,7 @@ pub(super) fn flood() -> (Session, mpsc::Receiver<Message>) {
             worker: None,
             changing: None,
             task: Some(task),
+            retry: None,
             send,
             answer: None,
             root: PathBuf::new(),

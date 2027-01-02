@@ -180,7 +180,8 @@ fn removal_and_refusal_override_a_minimised_launch_before_the_first_frame() {
     // Follow the real entry points to the first frame drawn below. A call
     // only in a test or after the pump starts cannot present that frame.
     let removal = include_str!("remove.rs");
-    assert_eq!(removal.matches("live::present(w,").count(), 2);
+    assert!(removal.contains("live::present(w,"));
+    assert!(removal.contains("live::repeatable(w,"));
     assert!(removal.contains("installer::allow_foreground,"));
     let live = include_str!("live.rs");
     let mut rest = live;

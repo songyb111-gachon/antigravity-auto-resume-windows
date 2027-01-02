@@ -166,6 +166,10 @@ pub trait Host: Windows + Send + Sync {
     fn watcher_memory(&self, _pid: u32, _started_at: f64) -> Option<u64> {
         None
     }
+    /// None follows app presence. Some(None) means the product cannot tell yet.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        None
+    }
     /// Everything this layer asks of the app itself. The default is Codex's because every host made before another app
     /// existed stands for Codex; a program for another app starts from [`SystemHost::for_app`].
     fn parts(&self) -> Arc<dyn Parts> {

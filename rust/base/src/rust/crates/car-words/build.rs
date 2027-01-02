@@ -35,7 +35,7 @@ fn read(path: &str) -> Vec<u8> {
 }
 
 /// The words of the product the names table is of, laid over Codex's.
-fn lay_over(catalogs: &mut [(&'static str, catalog_data::Catalog)]) {
+fn lay_over(catalogs: &mut [(&'static str, catalog_data::Catalog)]) -> String {
     let list = OWN.replace("{locale}.json", "left-out.txt");
     let list = String::from_utf8(read(&list)).expect("UTF-8");
     let left_out: Vec<_> = list.lines().map(str::trim).collect();
@@ -55,6 +55,7 @@ fn lay_over(catalogs: &mut [(&'static str, catalog_data::Catalog)]) {
             "{path}: these still speak of Codex; word them, or name them in left-out.txt: {foreign:?}"
         );
     }
+    format!("{left_out:?}")
 }
 
 fn main() {
@@ -76,12 +77,18 @@ fn main() {
             build_support::parse(&name, bytes).unwrap_or_else(|error| panic!("{error}")),
         ));
     }
-    if OWN != "locales/{locale}.json" {
-        lay_over(&mut catalogs);
-    } else if TITLE != "Codex Auto Resume" {
-        println!("cargo:warning=the words are Codex's; the row `words` names this product's own");
-    }
-    let generated = build_support::render(&catalogs).unwrap_or_else(|error| panic!("{error}"));
+    let omitted = if OWN != "locales/{locale}.json" {
+        lay_over(&mut catalogs)
+    } else {
+        if TITLE != "Codex Auto Resume" {
+            println!(
+                "cargo:warning=the words are Codex's; the row `words` names this product's own"
+            );
+        }
+        "[]".to_owned()
+    };
+    let mut generated = build_support::render(&catalogs).unwrap_or_else(|error| panic!("{error}"));
+    generated.push_str(&format!("\npub const LEFT_OUT: &[&str] = &{omitted};\n"));
     let output = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     std::fs::write(output.join("catalogs.rs"), generated).expect("write compiled catalogs");
 }

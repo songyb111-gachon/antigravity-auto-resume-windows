@@ -498,3 +498,53 @@ fn a_refresh_holds_every_value_in_its_bar_until_its_answer() {
 
 #[path = "report_tests.rs"]
 mod reports;
+
+#[test]
+fn card_boundary_diagnostics_mounts_without_a_download_button() {
+    let local = matches!(car_brand::product_text!(local_card, ""), "yes");
+    let offered = local || !car_brand::names::lacks("compatibility");
+    let mut data = Data::new();
+    data.diagnostics();
+    assert_eq!(
+        data.drain().iter().any(|(r, _)| *r == Read::Compatibility),
+        offered
+    );
+    card(|c, s, layout, d| {
+        assert_eq!(c.card.is_some(), offered);
+        assert_eq!(
+            s.nodes.id("diag.compat_refresh").is_some(),
+            offered && !local
+        );
+        if offered {
+            write(
+                c,
+                s,
+                layout,
+                &d,
+                &map(
+                    r#"{"rows":[{"label":"Local","value":"Data"}],"meanings":["one","two"],"notices":["1","2","3","4"]}"#,
+                ),
+            );
+            assert_eq!(said(s, "compat.overall"), "Data");
+            if local {
+                let rows = vec![Value::Object(map(r#"{"label":"Local","value":"Ninth"}"#)); 9];
+                write(
+                    c,
+                    s,
+                    layout,
+                    &d,
+                    &Map::from_iter([
+                        ("rows".into(), Value::Array(rows)),
+                        (
+                            "meanings".into(),
+                            Value::Array(vec![Value::from("one"), Value::from("two")]),
+                        ),
+                    ]),
+                );
+                assert_eq!(said(s, "compat.additional"), "Ninth");
+            }
+            let id = s.nodes.id("compat.legend").unwrap();
+            assert_eq!(s.tree.get::<card::Legend>(id).unwrap().name(), "one\r\ntwo");
+        }
+    });
+}

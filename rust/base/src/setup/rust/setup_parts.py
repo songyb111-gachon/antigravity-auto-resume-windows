@@ -80,34 +80,23 @@ def between(text, start, end, value):
     return text[:a] + value + text[b:]
 
 
-def publication(text, directory, part, order):
+def publication_hooks(directory, part):
     if part.get("dry_only"):
         adapter = "function Invoke-ProductAdapter($Action) { throw 'Dry archive only' }"
     else:
         adapter = source(directory, part["adapter"]).decode("utf-8-sig").replace("\r\n", "\n")
         if not re.search(r"(?im)^function Invoke-ProductAdapter\b", adapter):
             raise ValueError("missing setup adapter")
-    # Arm compensation before the first write, including a throw mid-publication.
-    hooks = adapter + """
-$script:ProductPublicationPending = $false
-function Invoke-ProductAction {
-    param([string]$Action)
-    $answer = @(Invoke-ProductAdapter $Action)
-    if ($answer.Count -ne 1 -or $answer[0] -isnot [bool] -or -not $answer[0]) {
-        throw ('Product setup refused ' + $Action)
-    }
-}
-function Start-ProductPublication {
-    $script:ProductPublicationPending = $true
-    Invoke-ProductAction 'publish'
-}
-function Undo-ProductPublication {
-    if ($script:ProductPublicationPending) {
-        Invoke-ProductAction 'restore'
-        $script:ProductPublicationPending = $false
-    }
-}
-"""
+    # Older adapters made this id inside publish. The journal must own it before
+    # the adapter can make its first change, even if publish never returns.
+    old = "$script:PluginPublication = [Guid]::NewGuid().ToString('N')"
+    if old in adapter:
+        adapter = once(adapter, old, "if (-not $script:PluginPublication) { throw 'Missing publication id' }")
+    return adapter + "\n" + Path(__file__).with_name("publication.ps1").read_text(encoding="utf8")
+
+
+def publication(text, directory, part, order):
+    hooks = publication_hooks(directory, part)
     text = once(text, "function Undo-Migration {", hooks + "\nfunction Undo-Migration {")
     for at in ("    $blockers = Get-UninstallBlocker", "    $upgrade = Test-Path -LiteralPath $AppDir"):
         text = once(text, at, "    Invoke-ProductAction 'check'\n" + at)
@@ -116,22 +105,141 @@ function Undo-ProductPublication {
     if order == "before":
         at = "    Step 'Setting up the watcher'"
         text = once(text, at, "    Start-ProductPublication\n" + at)
-    # Restore only after the new watcher has stopped and the old reader can take the state.
-    at = "    $asideNew = @()"
+    at = "    foreach ($new in $asideNew) { $null = Remove-OwnedItem $new.from }"
+    text = once(text, at, "    Undo-ProductPublication\n" + at)
+    # Even a first installation can be interrupted after publication. Its
+    # journal has no moves, unlike a normal copy journal.
+    at = "    if (-not $record -or -not $record.PSObject.Properties.Match('moved').Count -or"
+    text = once(text, at, """    if ($record -and $record.PSObject.Properties.Match('publication').Count) {
+        Read-ProductPublication $record
+        if ($record.publicationOnly -eq $true -and @($record.moved).Count -eq 0) { return ,$claimed }
+    }
+""" + at)
+    at = "    if ($retryCopy) {\n        if ($previousWatcherStillRunning)"
+    text = once(text, at, """    if ($script:ProductPublicationPending) {
+        if ($previousWatcherStillRunning -or -not (Wait-WatcherEnded)) { throw 'Watcher still running.' }
+        if ($script:PublicationOnly) { $retryCopy = $false }
+        elseif (-not $retryCopy) { throw 'Cannot confirm the interrupted migration.' }
+    }
+""" + at)
+    at = "            # A Python migration has its own state conversion protocol."
+    text = once(text, at, """            if ($script:ProductPublicationPending -and $target -eq $AppDir) {
+                if ((Convert-StateForPutBack (Get-AppVersion -Root $aside[0])) -ne 'kept') {
+                    throw 'Cannot confirm the previous reader.'
+                }
+            }
+""" + at)
+    text = once(text, "if ($target -eq $AppDir -and (Test-Path -LiteralPath (Join-Path $aside[0]",
+                "if (-not $script:ProductPublicationPending -and $target -eq $AppDir -and (Test-Path -LiteralPath (Join-Path $aside[0]")
+    at = "    $pairs = @(@{ src = 'app'; dst = $AppDir }"
     text = once(text, at, "    Undo-ProductPublication\n" + at)
     at = "    if ($canRestore) { Complete-Migration -Moved $moved }"
     publish = "\n    Start-ProductPublication" if order == "after" else ""
-    text = once(text, at, at + publish + "\n    $script:ProductPublicationPending = $false")
+    text = once(text, at, at + publish + "\n    Complete-ProductPublication")
+    at = "    $script:PendingMigration = $null\n    if (Test-Path -LiteralPath $Journal)"
+    text = once(text, at, "    Complete-ProductPublication\n" + at)
     at = "    try { Start-StoppedWatcher"
-    # For a reversible migration Undo-Migration alone knows if the watcher stopped
-    # and whether the previous reader can still take the state.
     guard = " -and -not $canRestore" if order == "before" else ""
-    return once(text, at, "    if ($script:ProductPublicationPending" + guard + ") {\n"
-                "        Undo-ProductPublication\n    }\n" + at)
+    return once(text, at, "    if ($script:PublishingHere -and $script:ProductPublicationPending" + guard + """) {
+        if (Test-Path -LiteralPath $Core -PathType Leaf) { $null = Invoke-Setup @('stop') }
+        if (-not (Wait-WatcherEnded)) { throw 'Watcher still running. Plugin left in place.' }
+        Undo-ProductPublication
+    }
+    if ($script:ProductPublicationPending) { $script:WatcherStoppedForUpdate = $false }
+""" + at)
+
+
+def product_install(text, n, policy):
+    if type(policy.get("keep_chosen_python", False)) is not bool:
+        raise ValueError("invalid keep_chosen_python")
+    if policy.get("keep_chosen_python"):
+        text = once(text, "if (-not $firstHere -and (Test-Path -LiteralPath $ChosenRuntimes))",
+                    "if ($editionChange -and $edition -eq 'standard' -and (Test-Path -LiteralPath $ChosenRuntimes))")
+    if "setup_no_app" in n:
+        word = n["setup_no_app"]
+        if not re.fullmatch(r"[a-z0-9_-]+", word):
+            raise ValueError("invalid setup_no_app")
+        at = "    Fail 'Setup could not confirm the app and installation folder.'"
+        text = once(text, at, f"""    if (@($claim).Count -eq 1 -and @($claim)[0] -ceq '{word}') {{
+        Fail 'The desktop app was not found.'
+        exit 1
+    }}
+""" + at)
+    # Stay within the journal and sweep grammar, including the retry's -new.
+    text = between(text, "    # the journal, because the undo below", "    $plan = @()",
+                   "    # the journal so another run can recover after a power cut.\n")
+    text = once(text, "    $stamp = Get-Date -Format 'yyyyMMddHHmmss'\n", "")
+    at = "function Undo-Migration {"
+    text = once(text, at, """function Get-FreeAside {
+    param([string]$Base, [string]$Suffix = '')
+    $now = Get-Date
+    for ($i = 0; $i -lt 1000; $i++) {
+        $path = $Base + '.old-' + $now.AddSeconds($i).ToString('yyyyMMddHHmmss') + $Suffix
+        if (-not (Test-Path -LiteralPath $path -ErrorAction Stop)) { return $path }
+    }
+    throw 'No free backup name.'
+}
+
+""" + at)
+    for old, new in (
+        ("$undo.to + '.old-' + $stamp + '-new'", "Get-FreeAside $undo.to '-new'"),
+        ("$pair.dst + '.old-' + $stamp", "Get-FreeAside $pair.dst"),
+        ("$target + '.old-' + (Get-Date -Format 'yyyyMMddHHmmss')", "Get-FreeAside $target"),
+        ("$RunDir + '.old-' + (Get-Date -Format 'yyyyMMddHHmmss') + '-new'", "Get-FreeAside $RunDir '-new'"),
+        ("$aside[0] + '-new'", "Get-FreeAside $target '-new'"),
+    ):
+        text = once(text, old, new)
+    return text
+
+
+def state_reader(text, install):
+    # Normalize only the recovery store. The account ledger has its own versions.
+    text = between(text, "            if ([IO.Path]::GetFileName($Path) -clike 'state.v6-backup-*')",
+                   "        } finally { $stream.Dispose() }", """
+            $name = [IO.Path]::GetFileName($Path)
+            $backup = $name -like 'state.v*-backup-*'
+            if ($name -eq 'state.sqlite' -or $backup) {
+                if ($read -ne 72 -or $head[15] -ne 0) { return $null }
+                $base = $StateSchemaSince[0][1]
+                $version = 16777216L * $head[60] + 65536 * $head[61] + 256 * $head[62] + $head[63]
+                if ($version -ne $base -and
+                    ($version -ne ($base + 1) -or $head[68] -ne 67 -or $head[69] -ne 65 -or
+                     $head[70] -ne $version -or $head[71] -ne $base)) { return $null }
+                if ($backup) {
+                    $size = 256 * $head[16] + $head[17]
+                    if ($size -eq 1) { $size = 65536 }
+                    $pages = 16777216L * $head[28] + 65536 * $head[29] + 256 * $head[30] + $head[31]
+                    if ($pages * $size -ne $stream.Length) { return $null }
+                }
+            }
+""")
+    at = "        return [int](16777216 * [int64]$head[60]"
+    text = once(text, at, "        if ($name -eq 'state.sqlite' -or $backup) { return $base }\n" + at)
+    # A product pick never converts the state. Never restore a different
+    # schema from a conversion record whose writer we cannot identify.
+    if install:
+        return between(text, "    if ($record.form -eq 6 -and $form -ne 6", "    if (-not $copy) { return }", """
+    if ($null -ne $record.form -and ($record.form -ne $StateSchemaSince[0][1] -or $form -ne $record.form)) {
+        throw 'the state changed or could not be checked'
+    }
+""")
+    text = once(text, "if ($copies[0].Name -clike 'state.v6-*' -and (Get-StateForm $copies[0].FullName) -ne 6)",
+                "if ((Get-StateForm $copies[0].FullName) -ne $StateSchemaSince[0][1])")
+    text = once(text, "($FromSix -and $record.form -ne 6)", "($record.form -ne $StateSchemaSince[0][1])")
+    text = once(text, "$record.form -eq 6 -and $form -ne 6 -and (-not $backup -or $original -ne 6)",
+                "$null -ne $record.form -and ($record.form -ne $StateSchemaSince[0][1] -or $form -ne $record.form)")
+    return between(text, "        # The outgoing watcher could have added a home",
+                   "    # The install lock on every other route too", """        if ($pickConvert -or ($null -ne $pickForm -and $pickForm -ne $pickSchema)) {
+            Fail 'The selected version cannot read the state.'
+            exit $ExitPickRefused
+        }
+    }
+
+""")
 
 
 def history(text, policy, install):
-    # A stable single form needs no conversion. Never apply Codex's transitions to it.
+    # The marked folder extension is readable at the same floor without conversion.
     for key in ("floor", "advanced_since", "keep_state", "watcher_stopped"):
         if not re.fullmatch(r"\d+\.\d+\.\d+", policy[key]):
             raise ValueError("invalid setup version")
@@ -140,6 +248,7 @@ def history(text, policy, install):
             raise ValueError("invalid state form")
     floor, advanced = policy["floor"], policy["advanced_since"]
     schema, form = policy["schema"], policy["advanced_form"]
+    text = state_reader(text, install)
     table = f"""$StateSchemaSince = @(,@('{floor}', {schema}))
 $StateReadableFrom = {schema}
 $StateMarkSince = '{floor}'
@@ -215,6 +324,70 @@ function Convert-StateForPutBack {
 """)
 
 
+def repair(text, directory, part, n):
+    # Keep the existing outside-process route and watcher verdict inside the lock.
+    start = text.index("    # Repair must preserve both Pause")
+    end = text.index("    exit $code\n}\n\n# No lock is taken", start)
+    run = once(text[start:end], "            exit 1", "            throw")
+    run = once(run, "if ($null -eq $code) { $code = 0 }",
+               "if ($null -eq $code) { throw 'Repair returned no exit code.' }")
+    hooks = publication_hooks(directory, part)
+    for key in ("journal", "exe_path", "owner_marker"):
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", n[key]) or ".." in n[key]:
+            raise ValueError("invalid repair path")
+    helper = r"""
+function Invoke-ProductRepair {
+    param([string]$OwnedHome, [ref]$Result)
+    $Result.Value = 1
+    function Test-OrdinaryFile([string]$Path) {
+        $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        return [bool]($item -and -not $item.PSIsContainer -and -not $item.LinkType)
+    }
+""" + hooks + f"""
+    $AppDir = Join-Path $OwnedHome 'app'
+    $Core = Join-Path $OwnedHome '{n["exe_path"]}'
+    $PayloadCore = $Core
+    $Journal = Join-Path $OwnedHome '{n["journal"]}'
+    $Uninstall = $AllowEditionChange = $false
+    $edition = Get-Edition -Src (Join-Path $AppDir 'src')
+    try {{
+        if (-not (Test-OrdinaryFile (Join-Path $OwnedHome '{n["owner_marker"]}')) -or
+            -not (Test-OrdinaryFile $Core)) {{ throw 'Cannot verify the installed program.' }}
+""" + r"""
+        Assert-ProductState -Root $OwnedHome
+        # A copy journal needs the installer's tree and watcher rollback.
+        if (Test-Path -LiteralPath $Journal -ErrorAction Stop) {
+            if (-not (Test-OrdinaryFile $Journal)) { throw 'Invalid repair journal.' }
+            $prior = Get-Content -LiteralPath $Journal -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (-not $prior.PSObject.Properties.Match('repair').Count -or
+                $prior.repair -isnot [bool] -or -not $prior.repair -or -not $prior.publicationOnly) {
+                throw 'An installation did not finish. Run the installer again to finish it.'
+            }
+            Read-ProductPublication $prior
+            Undo-ProductPublication
+        }
+        # A refused check has changed nothing, so it leaves no journal and nothing to put back.
+        Invoke-ProductAction 'check'
+        Start-ProductPublication -Repair
+""" + "".join("    " + line for line in run.splitlines(True)) + """
+        # These three watcher outcomes also commit the installation in install.ps1.
+        if ($code -in 0,2,4,5) { Complete-ProductPublication }
+        else { Undo-ProductPublication }
+        $Result.Value = $code
+    } catch {
+        Fail $_.Exception.Message
+        if ($script:PublishingHere -and $script:ProductPublicationPending) {
+            try { Undo-ProductPublication } catch { Fail $_.Exception.Message }
+        }
+    }
+}
+"""
+    call = """    $code = 1
+    Invoke-ProductRepair -OwnedHome $installHome -Result ([ref]$code)
+"""
+    return text[:start] + helper + call + text[end:]
+
+
 def customize(text, n, install):
     spec = profile(n)
     if not spec:
@@ -225,6 +398,11 @@ def customize(text, n, install):
         at = "    $required = @('payload/runtime/python.exe',"
         extra = "".join("\n                  'payload/app/" + name + "'," for name in part["payload"])
         text = once(text, at, at + extra)
-    if install and n["plugin_order"] != "none":
-        text = publication(text, directory, part, n["plugin_order"])
+    if install:
+        text = product_install(text, n, part["history"])
+    if n["plugin_order"] != "none":
+        if install:
+            text = publication(text, directory, part, n["plugin_order"])
+        else:
+            text = repair(text, directory, part, n)
     return text

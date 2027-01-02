@@ -67,6 +67,9 @@ impl Windows for Scratch {
 }
 
 impl Host for Scratch {
+    fn parts(&self) -> Arc<dyn car_control::parts::Parts> {
+        self.inner.parts()
+    }
     fn power_available(&self, _: &str) -> Result<(bool, Option<String>), Raised> {
         use std::sync::atomic::Ordering::Relaxed;
         let allowed = self.allow_power.load(Relaxed);
@@ -114,6 +117,12 @@ impl Host for Scratch {
     }
     fn boot(&self) -> Boot {
         Boot::default()
+    }
+    fn compat_live_view(&self, _: &Path, _: &str, _: &Value) -> Result<Value, Raised> {
+        Ok(Value::Object(Map::from_iter([(
+            "folder".into(),
+            Value::from("private-live-folder"),
+        )])))
     }
     fn compat_view(&self, _state_dir: &Path, _settings: &Map) -> Value {
         self.view.lock().unwrap().clone()
@@ -218,6 +227,10 @@ pub fn made(name: &str) -> Made {
 
 /// `made` with the edition's plug the Control is given.
 pub fn made_with(name: &str, plug: Guarded) -> Made {
+    made_for(name, plug, car_control::parts::codex::parts())
+}
+
+pub fn made_for(name: &str, plug: Guarded, parts: Arc<dyn car_control::parts::Parts>) -> Made {
     let folder =
         std::env::temp_dir().join(format!("car-v0627-amend-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
@@ -231,7 +244,7 @@ pub fn made_with(name: &str, plug: Guarded) -> Made {
     let host = Arc::new(Scratch {
         allow_power: Default::default(),
         power_checked: Default::default(),
-        inner: SystemHost::new(&text),
+        inner: SystemHost::for_app(&text, parts),
         codex: folder.join("codex").to_string_lossy().into_owned(),
         registry: Mutex::new(FakeRegistry::new()),
         launched: Mutex::new(Vec::new()),

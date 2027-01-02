@@ -41,13 +41,33 @@ const HISTORICAL: [&str; 5] = [
 ];
 
 /// Rows a product may add behind the shared ones. Codex's table has none of them: the code keeps their defaults.
-const OPTIONAL: [&str; 6] = [
+const OPTIONAL: [&str; 26] = [
     "report_rule",
     "report_note",
     "report_windows",
     "log_words",
     "log_home",
     "log_adapter",
+    "look",
+    "tip_pools",
+    "setup_plugin",
+    "setup_install_lines",
+    "setup_update_lines",
+    "setup_remove_lines",
+    "setup_held",
+    "setup_held_remove",
+    "setup_held_word",
+    "setup_again_word",
+    "setup_without",
+    "setup_without_word",
+    "setup_no_app",
+    "app_exe_help",
+    "own_report",
+    "local_card",
+    "rescan_reason",
+    "no_answer_word",
+    "updated_from_word",
+    "pick_notes",
 ];
 
 fn codex() -> Rows {

@@ -41,6 +41,70 @@ mod tests {
         }
     }
     #[test]
+    fn card_boundary_dashboard_retry_only_before_changes() {
+        for another in [true, false] {
+            for (line, code) in [
+                ("", 1),
+                ("update: handover 1 2 1", 1),
+                ("pick: handover 2 standard 1", 1),
+                ("", crate::LATER),
+                ("", crate::HANDED_OVER),
+                ("", crate::STILL_RUNNING),
+            ] {
+                let mut w = Window::new(Flow::update(Facts::default(), another), Words::new("en"));
+                w.modal = true;
+                w.deliver(Window::shown);
+                w.deliver(|w, c| {
+                    w.hear(c, "[x]  Example held before changes");
+                    w.hear(c, line);
+                    Effect::None
+                });
+                assert!(!w.held());
+                w.deliver(|w, c| w.ended(c, code, false));
+                let sample = matches!(
+                    car_brand::product_text!(report_version, ""),
+                    "sample_version"
+                );
+                assert_eq!(w.held(), sample && line.is_empty() && code == 1);
+            }
+        }
+    }
+
+    #[test]
+    fn setup_product_restarts_the_worker_and_delivery_queue() {
+        if !matches!(
+            car_brand::product_text!(report_version, ""),
+            "sample_version"
+        ) {
+            return;
+        }
+        let (mut session, rx) = answers::flood();
+        let mut w = Window::new(Flow::update(Facts::default(), true), Words::new("en"));
+        session.task = Some(Box::new(|_, updates| {
+            updates.line("[x]  Example held before changes");
+            1
+        }));
+        session.retry = Some(Box::new(|| {
+            Box::new(|_, updates| {
+                updates.line("another run");
+                9
+            })
+        }));
+        let start = w.deliver(Window::shown);
+        session.effect(&mut w, start);
+        assert_eq!(session.worker.take().unwrap().join().unwrap(), 1);
+        session.turn(&mut w, &rx);
+        assert!(w.held());
+        let again = w.deliver(|w, c| w.press(Action::Forward, c));
+        session.effect(&mut w, again);
+        assert_eq!(session.worker.take().unwrap().join().unwrap(), 9);
+        session.turn(&mut w, &rx);
+        assert!(w.log.contains("Example held") && w.log.contains("another run"));
+        assert_eq!(w.code, Some(9));
+        assert!(!w.held());
+    }
+
+    #[test]
     fn live_pick_ignores_close_until_the_worker_delivers_its_code() {
         let mut w = Window::new(Flow::update(Facts::default(), true), Words::new("en"));
         w.modal = true;

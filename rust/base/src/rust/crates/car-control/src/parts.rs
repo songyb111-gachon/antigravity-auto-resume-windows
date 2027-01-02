@@ -57,6 +57,10 @@ pub struct Reported {
 
 /// The data that says which versions of the app are known to work.
 pub trait Compatibility {
+    /// Finish the display after local counts are known. Bundles use the plain report.
+    fn with_counts(&self, view: Value) -> Value {
+        view
+    }
     /// The last report as a reader checks it; Null where nothing could be made of it.
     fn view(&self, at: &Installed<'_>, state_dir: &Path, settings: &Map) -> Value;
     /// A check made now and written nowhere.

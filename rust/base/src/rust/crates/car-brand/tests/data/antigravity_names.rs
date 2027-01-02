@@ -412,4 +412,25 @@ product! {
     log_words LOG_WORDS = "../car-brand/tests/data/antigravity_log.json";
     log_home LOG_HOME = "this Desktop home";
     log_adapter LOG_ADAPTER = "initialising Antigravity adapter";
+    // Stand-in for the port's product/look.rs in this self-contained fixture.
+    look LOOK = "tests/data/sample_look.rs";
+    tip_pools TIP_POOLS = "yes";
+    setup_plugin SETUP_PLUGIN = "yes";
+    setup_install_lines SETUP_INSTALL_LINES = "0.27|plugin_check|Checking the Antigravity plugin;0.62|plugin|Copying the Antigravity plugin";
+    setup_update_lines SETUP_UPDATE_LINES = "0.40|prepare|Checking the Antigravity plugin;0.68|plugin|Copying the Antigravity plugin";
+    setup_remove_lines SETUP_REMOVE_LINES = "0.40|remove_plugin|Removing the Antigravity plugin";
+    setup_held SETUP_HELD = "[x]  Antigravity is holding the plugin files";
+    setup_held_remove SETUP_HELD_REMOVE = "Close Antigravity to release the plugin files, then run this uninstaller again";
+    setup_held_word SETUP_HELD_WORD = "installer.done.antigravity_open";
+    setup_again_word SETUP_AGAIN_WORD = "installer.try_again";
+    setup_without SETUP_WITHOUT = "Without agy, tasks stopped by temporary errors ";
+    setup_without_word SETUP_WITHOUT_WORD = "desktop.agy_missing";
+    setup_no_app SETUP_NO_APP = "no-antigravity";
+    app_exe_help APP_EXE_HELP = "cli.app_exe_help";
+    own_report OWN_REPORT = "yes";
+    local_card LOCAL_CARD = "yes";
+    rescan_reason RESCAN_REASON = "desktop.rescan.reason.";
+    no_answer_word NO_ANSWER_WORD = "action.no_answer";
+    updated_from_word UPDATED_FROM_WORD = "selfcheck.unpaired_after_update";
+    pick_notes PICK_NOTES = "none";
 }

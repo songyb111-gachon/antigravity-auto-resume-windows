@@ -66,6 +66,7 @@ pub struct Window {
     pub focus: Option<Action>,
     pub cues: bool,
     pub(crate) running: bool,
+    pub(crate) one_shot: bool,
     filling: bool,
     hidden: bool,
     declined: bool,
@@ -101,6 +102,7 @@ impl Window {
             focus: None,
             cues: false,
             running: false,
+            one_shot: false,
             filling: false,
             hidden: false,
             declined: false,
@@ -178,6 +180,28 @@ impl Window {
             self.show(Page::Notes, clock)
         }
     }
+    pub(crate) fn held(&self) -> bool {
+        self.page == Page::Finish
+            && self.notices.held
+            && self.progress.before_changes()
+            && !self.flow.relay
+            && !self.running
+            && !self.declined
+            && self.notices.handed_to.is_none()
+            && !self.one_shot
+            && self.code.is_some_and(|c| {
+                !matches!(
+                    c,
+                    0 | NOT_STARTED | STILL_RUNNING | LATER | HANDED_OVER | i32::MIN
+                )
+            })
+            && [
+                car_brand::product_text!(setup_held_word, ""),
+                car_brand::product_text!(setup_again_word, ""),
+            ]
+            .iter()
+            .all(|s| !s.is_empty())
+    }
     pub fn enabled(&self, a: Action) -> bool {
         if self.closed {
             return false;
@@ -189,7 +213,9 @@ impl Window {
                     && self.changing.is_none()
                     && (self.page != Page::Options || self.flow.can_start())
             }
-            Action::Cancel => !matches!(self.page, Page::Progress | Page::Finish) && !self.declined,
+            Action::Cancel => {
+                self.held() || !matches!(self.page, Page::Progress | Page::Finish) && !self.declined
+            }
             Action::Back => {
                 self.page == Page::Options || self.page == Page::Confirm && self.flow.maintaining
             }
@@ -288,6 +314,15 @@ impl Window {
                     self.show(Page::Progress, clock);
                     return Effect::Answer(true);
                 }
+                Page::Finish if self.held() => {
+                    self.progress = Progress::new(&self.flow);
+                    self.notices = Notices::default();
+                    self.code = None;
+                    self.warning = false;
+                    self.asked = false;
+                    self.declined = false;
+                    return self.start(clock);
+                }
                 Page::Finish => {
                     if self.flow.offers_shortcut(self.code.unwrap_or(NOT_STARTED))
                         && let Some(change) = self.flow.shortcut_change()
@@ -351,8 +386,18 @@ impl Window {
         if self.closed || self.code.is_some() && self.changing.is_none() {
             return;
         }
+        self.one_shot |= self.modal && crate::lines::handover_result(line);
         if !self.progress.line(self.flow.mode, line) {
             self.append(line);
+            // Only the preflight refusal has this prefix. A later sharing error cannot be retried here.
+            let held = if self.flow.mode == Mode::Uninstall {
+                car_brand::product_text!(setup_held_remove, "")
+            } else {
+                car_brand::product_text!(setup_held, "")
+            };
+            let says = |prefix: &str| !prefix.is_empty() && line.trim_start().starts_with(prefix);
+            self.notices.held |= says(held);
+            self.notices.without |= says(car_brand::product_text!(setup_without, ""));
             self.notices.read(line)
         }
         self.advance_bar(clock);

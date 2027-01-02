@@ -38,6 +38,8 @@
 #[macro_use]
 #[path = "../../car-brand/src/literal.rs"]
 mod literal;
+#[path = "../../car-brand/src/article.rs"]
+mod article;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -657,12 +659,13 @@ fn entry(program: Program) -> i32 {
                 say(&format!(
                     concat!(
                         product_text!(slug),
-                        ": this {} is the compatibility entry of a ",
+                        ": this {} is the compatibility entry of {} ",
                         product_text!(name),
                         " installation; it runs only \
                      the command lines earlier versions used, and `{}` is not one ({refusal:?}). Nothing was run."
                     ),
                     program.file_name(),
+                    article::before(product_text!(name)),
                     shown.join(" "),
                     refusal = refusal
                 ));
@@ -670,4 +673,15 @@ fn entry(program: Program) -> i32 {
             REFUSED
         }
     }
+}
+
+#[test]
+fn product_installation_article() {
+    assert_eq!(article::before("Example"), "an");
+    assert_eq!(article::before("Tool"), "a");
+    let name = product_text!(name);
+    let vowel = name
+        .to_ascii_lowercase()
+        .starts_with(['a', 'e', 'i', 'o', 'u']);
+    assert_eq!(article::before(name), if vowel { "an" } else { "a" });
 }

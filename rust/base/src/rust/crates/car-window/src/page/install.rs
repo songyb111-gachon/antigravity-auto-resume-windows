@@ -2,9 +2,28 @@
 use crate::bootstrap::Hearing;
 use car_installer::{Edition, Flow, look};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+/// Retain just one answer even if the user retries a held installation many times.
+pub(crate) struct LastRun<T>(Mutex<Option<T>>);
+impl<T> LastRun<T> {
+    pub(crate) fn new() -> Arc<Self> {
+        Arc::new(Self(Mutex::new(None)))
+    }
+
+    pub(crate) fn take(&self) -> Option<T> {
+        self.0.lock().ok()?.take()
+    }
+
+    pub(crate) fn complete(&self, result: T) {
+        if let Ok(mut answer) = self.0.lock() {
+            *answer = Some(result);
+        }
+    }
+}
 
 /// The run itself, on that window's worker. It answers the code the window ends on.
-type Work = Box<dyn FnOnce(&dyn Hearing) -> i32 + Send>;
+type Work = Arc<dyn Fn(&dyn Hearing) -> i32 + Send + Sync>;
 pub struct Setup {
     pub(crate) flow: Flow,
     pub(crate) work: Work,
@@ -15,13 +34,13 @@ impl Setup {
         root: &Path,
         version: &str,
         edition: Option<Edition>,
-        work: impl FnOnce(&dyn Hearing) -> i32 + Send + 'static,
+        work: impl Fn(&dyn Hearing) -> i32 + Send + Sync + 'static,
     ) -> Self {
         let kept = || look::edition(&root.join(car_brand::names::APP_DIR));
         let facts = look::installed(root, edition.unwrap_or_else(kept), version.into());
         Self {
             flow: Flow::update(facts, edition.is_some()),
-            work: Box::new(work),
+            work: Arc::new(work),
         }
     }
 }

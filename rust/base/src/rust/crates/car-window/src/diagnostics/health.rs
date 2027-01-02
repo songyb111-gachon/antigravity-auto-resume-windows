@@ -85,15 +85,17 @@ fn codex(w: &Words<'_>, watcher: &Map) -> String {
     {
         lines.push(line.to_owned())
     }
-    for (key, word) in [
-        ("layout_untested", "selfcheck.layout_untested"),
-        ("updated_from", "selfcheck.unpaired_after_update"),
-    ] {
-        if let Some(v) = text(check, key)
-            && (key != "updated_from" || !car_brand::names::lacks("engine"))
-        {
-            lines.push(w.field(word, "version", v))
-        }
+    if let Some(v) = text(check, "layout_untested") {
+        lines.push(w.field("selfcheck.layout_untested", "version", v));
+    }
+    if let Some(v) = text(check, "updated_from")
+        && let Some(word) = Some(car_brand::product_text!(updated_from_word, ""))
+            .filter(|key| !key.is_empty())
+            .or_else(|| {
+                (!car_brand::names::lacks("engine")).then_some("selfcheck.unpaired_after_update")
+            })
+    {
+        lines.push(w.field(word, "version", v));
     }
     lines.join("\r\n")
 }
@@ -391,4 +393,19 @@ fn product_contract_relay_finding() {
         panic!()
     };
     assert!(!codex(&words, watcher).is_empty());
+}
+
+#[test]
+fn card_boundary_update_notice() {
+    let data = Data::new();
+    let w = Words {
+        locale: "en",
+        data: &data,
+    };
+    let watcher = car_machine::json::from_str(r#"{"self_check":{"updated_from":"1.2.3"}}"#)
+        .unwrap()
+        .into_object()
+        .unwrap();
+    let key = car_brand::product_text!(updated_from_word, "selfcheck.unpaired_after_update");
+    assert_eq!(codex(&w, &watcher), w.field(key, "version", "1.2.3"));
 }

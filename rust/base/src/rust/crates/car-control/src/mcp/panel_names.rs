@@ -7,8 +7,14 @@ const IN_THE_FILE: &str = "__CODEX_AUTO_RESUME";
 
 /// The script as this product's page carries it: the file itself where the names are the file's.
 pub(super) fn own(script: &str) -> Cow<'_, str> {
-    let mut script = under(script, car_config::names::PANEL_GLOBAL);
-    for (key, name) in car_config::names::THIS.entries() {
+    // A replacement script may already name its own global. Decide before linking
+    // so the original spelling never enters that program.
+    let mut script = if NEEDS_GLOBAL {
+        under(script, car_config::names::PANEL_GLOBAL)
+    } else {
+        Cow::Borrowed(script)
+    };
+    for (key, name) in car_config::names::TOOLS {
         if let Some(original) = key.strip_prefix("tool_")
             && original != name
         {
@@ -25,6 +31,33 @@ pub(super) fn own(script: &str) -> Cow<'_, str> {
     script
 }
 
+const NEEDS_GLOBAL: bool = {
+    let mut bytes = super::panel::SCRIPT.as_bytes();
+    let mut found = false;
+    while let [_, rest @ ..] = bytes {
+        if matches!(bytes, [b'_', b'_', ..]) && starts_with(bytes, IN_THE_FILE.as_bytes()) {
+            found = true;
+            break;
+        }
+        bytes = rest;
+    }
+    found
+};
+
+const fn starts_with(mut text: &[u8], mut prefix: &[u8]) -> bool {
+    while let [first, rest @ ..] = prefix {
+        let [next, tail @ ..] = text else {
+            return false;
+        };
+        if *next != *first {
+            return false;
+        }
+        text = tail;
+        prefix = rest;
+    }
+    true
+}
+
 fn under<'a>(script: &'a str, global: &str) -> Cow<'a, str> {
     if global == IN_THE_FILE {
         Cow::Borrowed(script)
@@ -38,9 +71,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn product_tool_names() {
+        let expected: Vec<_> = car_config::names::THIS
+            .entries()
+            .filter(|(key, _)| key.starts_with("tool_"))
+            .collect();
+        assert_eq!(car_config::names::TOOLS.as_slice(), expected);
+    }
+
+    #[test]
     fn page_and_script_use_one_name() {
         let script = crate::mcp::panel::SCRIPT;
-        assert!(script.contains(IN_THE_FILE));
+        assert_eq!(NEEDS_GLOBAL, script.contains(IN_THE_FILE));
+        if !NEEDS_GLOBAL {
+            assert!(own(script).contains(car_config::names::PANEL_GLOBAL));
+            return;
+        }
         assert!(matches!(under(script, IN_THE_FILE), Cow::Borrowed(_)));
         let other = under(script, "__EXAMPLE_AUTO_RESUME");
         assert!(!other.contains(IN_THE_FILE));

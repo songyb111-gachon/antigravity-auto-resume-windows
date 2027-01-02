@@ -36,6 +36,7 @@ mod edition;
 mod fact;
 mod install;
 pub use fact::Fact;
+pub(crate) use install::LastRun;
 pub use install::{Ended, Setup};
 pub(crate) fn choice(part: car_ui::list::providers::Part) -> Option<usize> {
     if let car_ui::list::providers::Part::Choice(i) = part {

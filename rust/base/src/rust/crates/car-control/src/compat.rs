@@ -19,6 +19,14 @@ fn raised(error: Raised) -> Failure {
 }
 
 impl Control {
+    fn display_view(&self, view: Value) -> Value {
+        let view = self.with_local(view);
+        match self.host.parts().compatibility() {
+            Some(product) => product.with_counts(view),
+            None => view,
+        }
+    }
+
     /// `_compatibility(control, payload)`: the watcher's report, validated - or, with `live`, a fresh check made
     /// here and returned, never written. Either view carries `local` after `reported` (NU13, [`crate::worked`]).
     pub fn compatibility(&self, payload: &Map) -> Res<Value> {
@@ -31,10 +39,10 @@ impl Control {
             return self
                 .host
                 .compat_live_view(&self.state_dir(), &self.host.codex_home(), &explicit)
-                .map(|view| self.with_local(view))
+                .map(|view| self.display_view(view))
                 .map_err(raised);
         }
-        Ok(self.with_local(
+        Ok(self.display_view(
             self.host
                 .compat_view(&self.state_dir(), &self.get_settings()?),
         ))
@@ -86,7 +94,7 @@ impl Control {
         live.insert(Str::from("live"), Value::Bool(true));
         let view = match self.compatibility(&live) {
             Ok(view) => view,
-            Err(_) => self.with_local(self.host.compat_view(&self.state_dir(), &Map::new())),
+            Err(_) => self.display_view(self.host.compat_view(&self.state_dir(), &Map::new())),
         };
         let mut map = outcome
             .into_object()

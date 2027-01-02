@@ -120,3 +120,27 @@ fn an_ordinary_collection_still_dispatches() {
     rig.run(RESET + 300.0, 30.0);
     assert_eq!(world.sent(), 1);
 }
+
+#[test]
+fn card_boundary_unknown_stays_out_of_detection() {
+    use car_appjoin::{AppSource, Source};
+    use car_machine::json::Value;
+    let world = World::new(&ONE);
+    world.blank.borrow_mut().insert("known_code");
+    world.stopped(1, PLAN);
+    let source = AppSource(crate::rig::join(&world));
+    assert!(
+        source
+            .latest_failures(STOP - 10., &[], true, true)
+            .unwrap()
+            .is_empty()
+    );
+    let rows = source.health_failures(STOP - 10.).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].get("native_code"), Some(&Value::from("NewFault")));
+    assert!(source.health_failures(STOP + 1.).unwrap().is_empty());
+    let mut rig = Rig::new(&world);
+    rig.tick();
+    assert!(rig.records().is_empty());
+    assert_eq!(world.sent(), 0);
+}

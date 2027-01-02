@@ -111,6 +111,13 @@ impl Report {
             ..Self::default()
         };
         let Some(v) = view else {
+            if super::local_card() {
+                r.facts.clear();
+                if !waiting {
+                    r.notices.push(w.s("pending.unavailable"));
+                }
+                return r;
+            }
             if !waiting {
                 for i in [0, 1, 6, 7] {
                     r.facts[i] = w.s("diag.unknown")
@@ -121,25 +128,58 @@ impl Report {
         };
         // A product can give its own display rows without synthesizing server
         // checks or an overall grade. Empty values have no measured answer.
+        if super::local_card() && !matches!(v.get("rows"), Some(Value::Array(_))) {
+            r.facts.clear();
+            r.notices.push(w.s("pending.unavailable"));
+            return r;
+        }
         if let Some(Value::Array(rows)) = v.get("rows") {
             r.facts.clear();
+            let local = |s: &str| {
+                let translated = w.data.lookup(w.locale, s);
+                let line = translated.as_deref().unwrap_or(s);
+                line.chars().take(512).collect::<String>()
+            };
             for row in rows.iter().take(9) {
                 let Value::Object(row) = row else { continue };
                 let Some(label) = text(row, "label").filter(|s| !s.is_empty()) else {
                     continue;
                 };
-                let local = |s: &str| w.data.lookup(w.locale, s).unwrap_or_else(|| s.to_owned());
-                r.labels.push(local(label));
+                let fact = |s: &str| {
+                    if super::local_card() {
+                        local(s)
+                    } else {
+                        w.data.lookup(w.locale, s).unwrap_or_else(|| s.to_owned())
+                    }
+                };
+                r.labels.push(fact(label));
                 r.facts.push(
                     text(row, "value")
                         .filter(|s| !s.is_empty())
-                        .map(local)
+                        .map(fact)
                         .unwrap_or_else(|| w.s("diag.unknown")),
                 );
             }
             if r.facts.is_empty() {
                 r.notices.push(w.s("pending.unavailable"));
             }
+            let lines = |name: &str| {
+                let Some(Value::Array(lines)) = v.get(name) else {
+                    return Vec::new();
+                };
+                lines
+                    .iter()
+                    .take(4)
+                    .filter_map(|line| {
+                        let Value::Str(line) = line else { return None };
+                        let line = line.as_str().filter(|s| !s.is_empty())?;
+                        Some(local(line))
+                    })
+                    .collect()
+            };
+            r.notices.extend(lines("notices"));
+            r.notices.truncate(4);
+            r.legend = lines("meanings").join("\r\n");
             return r;
         }
         let s = |state: &str| w.s(&format!("compat.state.{state}"));

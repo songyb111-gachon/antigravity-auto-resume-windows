@@ -21,6 +21,32 @@ macro_rules! product {
         // Match arms as well as expressions need to name individual fields.
         $(pub const $constant: &str = THIS.$field;)*
 
+        /// Keep only tool names in the page, even in an unoptimized build.
+        pub const TOOLS: [(&str, &str); 0 $(+ is_tool(stringify!($field)) as usize)*] = {
+            const COUNT: usize = 0 $(+ is_tool(stringify!($field)) as usize)*;
+            let mut rows = [("", ""); COUNT];
+            let mut rest = rows.as_mut_slice();
+            $(if is_tool(stringify!($field))
+                && let [head, tail @ ..] = rest
+            {
+                *head = (stringify!($field), $value);
+                rest = tail;
+            })*
+            let _ = rest;
+            rows
+        };
+
+        /// A product can report its own version without offering the engine or its card.
+        pub fn own_report() -> bool {
+            // This file also stands alone in build scripts without the exported macro.
+            macro_rules! product_text {
+                $(($field, $default:literal) => { $value };)*
+                ($key:ident, $default:literal) => { $default };
+            }
+            (!lacks("engine") && !lacks("compatibility"))
+                || matches!(product_text!(own_report, ""), "yes")
+        }
+
         impl Product {
             /// A complete enumeration for audits. It is compiled from the same rows as the fields.
             pub fn entries(&self) -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -29,6 +55,13 @@ macro_rules! product {
         }
     };
 }
+
+const fn is_tool(key: &str) -> bool {
+    matches!(key.as_bytes(), [b't', b'o', b'o', b'l', b'_', ..])
+}
+
+#[path = "article.rs"]
+pub mod article;
 
 #[cfg(not(car_product_file))]
 include!("codex.rs");

@@ -56,10 +56,10 @@ impl Runner for Fake {
     }
     fn install(&self, request: Request) -> runner::Install {
         self.picked.borrow_mut().push(request);
-        let output = self.run.take();
+        let output = std::sync::Mutex::new(self.run.take());
         Box::new(move |window| {
             window.line("Downloading v0.6.22-beta");
-            output.unwrap_or_default()
+            output.lock().unwrap().take().unwrap_or_default()
         })
     }
     fn has_dashboard(&self) -> bool {
@@ -663,8 +663,9 @@ fn the_pick_explains_saved_accounts_even_before_the_box_was_available() {
             Some(l) => l.name(),
             None => d.tree.get::<Editor>(d.body).unwrap().value(),
         };
-        assert!(
+        assert_eq!(
             body.contains(&w.s("installer.options.saved_accounts")),
+            car_brand::names::IS_CODEX,
             "{body}"
         );
         assert_eq!(d.checked(), offered.then_some(false));
@@ -675,4 +676,26 @@ fn the_pick_explains_saved_accounts_even_before_the_box_was_available() {
             );
         }
     }
+}
+
+#[test]
+fn card_boundary_same_pick_can_supply_a_fresh_result() {
+    let fake = Fake::default();
+    let mut h = Harness::default();
+    let mut p = fake.prepared(&mut h);
+    p.finish(
+        ResultOf::Dialog(Action::Accept, Some(false)),
+        &h.data,
+        &mut h.out,
+    );
+    *fake.run.borrow_mut() = Some(done(End::Done(1), "held"));
+    let setup = p.setup().unwrap();
+    let window = Window::answering(true);
+    (setup.work)(&window);
+    (setup.work)(&window);
+    assert_eq!(window.heard().len(), 2);
+    assert_eq!(fake.picked.borrow().len(), 1);
+    let result = p.run.take().unwrap();
+    assert!(result.take().unwrap().1.printed.is_empty());
+    assert!(result.take().is_none());
 }

@@ -158,6 +158,23 @@ fn ready(
     )
 }
 
+fn has_manifest(home: &std::path::Path) -> bool {
+    home.join(concat!("app/", car_config::product_text!(manifest_path)))
+        .is_file()
+}
+
+#[test]
+fn product_manifest() {
+    let root = std::env::temp_dir().join(format!("car-manifest-{}", std::process::id()));
+    let path = root.join("app").join(car_config::names::MANIFEST_PATH);
+    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    assert!(!has_manifest(&root));
+    std::fs::write(path, "{}").unwrap();
+    assert!(has_manifest(&root));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 /// Also protect a direct downgrade-state, which already holds the watcher mutex.
 pub(crate) fn downgrade(app: &crate::cli::App, target: i64) -> car_store::Result<car_store::Row> {
     car_store::downgrade::downgrade_after(
@@ -167,10 +184,7 @@ pub(crate) fn downgrade(app: &crate::cli::App, target: i64) -> car_store::Result
         &car_control::host::Probe,
         // Opening the CLI already marked config and logs. Only the installer
         // claims the root or puts a program manifest in it.
-        app.paths.owns(&app.paths.home)
-            || std::path::Path::new(&app.paths.home)
-                .join("app/.codex-plugin/plugin.json")
-                .is_file(),
+        app.paths.owns(&app.paths.home) || has_manifest(std::path::Path::new(&app.paths.home)),
         || {
             ready(
                 &app.machine,

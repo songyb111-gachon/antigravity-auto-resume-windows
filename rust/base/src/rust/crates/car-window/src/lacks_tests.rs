@@ -130,7 +130,9 @@ fn a_part_the_product_lacks_has_no_place() {
             ("compat.title", "compatibility"),
             (
                 "action.own_report",
-                if lacks("engine") {
+                if car_brand::names::own_report() {
+                    ""
+                } else if lacks("engine") {
                     "engine"
                 } else {
                     "compatibility"

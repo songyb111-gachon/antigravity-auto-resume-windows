@@ -13,6 +13,9 @@ use std::{
 };
 
 mod process;
+mod reply;
+use reply::document;
+pub use reply::envelope;
 mod refresh;
 pub use process::Process;
 #[cfg(test)]
@@ -57,6 +60,7 @@ pub const ACTIONS: &[&str] = &[
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
+    NoAnswer,
     Closed,
     Start,
     Lost,
@@ -114,20 +118,6 @@ impl Call {
     }
 }
 
-fn document(bytes: &[u8]) -> Option<Value> {
-    json::from_slice_bounded(bytes, 64).ok()
-}
-
-pub fn envelope(line: &str, id: u32) -> Answer {
-    let env = document(line.as_bytes())
-        .and_then(Envelope::from_value)
-        .ok_or(Error::Unreadable)?;
-    if env.id != Some(id.into()) {
-        return Err(Error::Unreadable);
-    }
-    Ok(env.reply)
-}
-
 type Done = Box<dyn FnOnce(Answer) + Send>;
 struct Waiting {
     call: Call,
@@ -171,6 +161,9 @@ impl Lines {
 pub trait Transport: Send + 'static {
     fn open(&mut self, lines: Lines) -> Result<(), Error>;
     fn write(&mut self, line: String) -> Result<(), Error>;
+    fn sent(&self) -> bool {
+        true
+    }
     fn close(&mut self, busy: bool);
     fn once(&mut self, call: Call, limit: Duration, stop: Arc<AtomicBool>, done: Done);
     /// What became of the helper: `command` is the bridge's own word, None between two requests. Nothing it was given.
@@ -280,14 +273,20 @@ impl<T: Transport> Owner<T> {
                     .note(Some(&p.call.command), "was replaced: timeout", Some(age));
                 self.replace();
                 if let Some(w) = p.waiting {
-                    w.missed(Error::Timeout)
+                    w.missed(reply::after_send(
+                        Error::Timeout,
+                        self.io.sent() && p.call.acts(),
+                    ))
                 }
             } else if waited >= WAIT
                 && let Some(w) = p.waiting.take()
             {
                 self.io
                     .note(Some(&p.call.command), "is late and was kept", Some(age));
-                w.missed(Error::Timeout)
+                w.missed(reply::after_send(
+                    Error::Timeout,
+                    self.io.sent() && p.call.acts(),
+                ))
             }
         }
         for _ in 0..self.queue.len() {
@@ -363,11 +362,14 @@ impl<T: Transport> Owner<T> {
             waiting: Some(w),
         });
         if let Err(e) = self.io.write(line) {
-            self.hear(now, Err(e))
+            self.heard(now, Err(e), false)
         }
     }
 
     fn hear(&mut self, now: u64, line: Result<String, Error>) {
+        self.heard(now, line, self.io.sent())
+    }
+    fn heard(&mut self, now: u64, line: Result<String, Error>, sent: bool) {
         let replaced = |unreadable| {
             if unreadable {
                 "was replaced: unreadable"
@@ -414,7 +416,7 @@ impl<T: Transport> Owner<T> {
                 self.failed(now);
                 self.replace();
                 if let Some(w) = p.waiting {
-                    self.fallback(w, e, true)
+                    self.fallback(w, reply::after_send(e, sent && p.call.acts()), true)
                 }
             }
         }

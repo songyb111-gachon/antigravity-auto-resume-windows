@@ -65,7 +65,19 @@ pub const STANDARD: &[Role] = &[
 ];
 
 /// What [`setup_answers`] says instead of the claim's lines where there is nothing to claim for.
-pub const NO_CODEX: &str = "no-codex";
+pub const NO_CODEX: &str = car_config::product_text!(setup_no_app, "no-codex");
+
+#[test]
+fn setup_product_no_app() {
+    if matches!(
+        car_config::product_text!(report_version, ""),
+        "sample_version"
+    ) {
+        assert_eq!(NO_CODEX, "no-example");
+    } else if car_config::names::IS_CODEX {
+        assert_eq!(NO_CODEX, "no-codex");
+    }
+}
 
 /// `setup-answers` (v0.6.28-beta.2): what the setup program asks this core before install.ps1 starts, in the one start
 /// that also shows this PC runs it ([`crate::answers`]). Codex is looked for first, as install.ps1 does, and `claim-home`

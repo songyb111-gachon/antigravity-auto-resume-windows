@@ -7,6 +7,7 @@ mod outcomes;
 mod phases;
 mod relay;
 mod results;
+mod setup_product;
 mod sheets;
 mod sizing;
 mod stages;

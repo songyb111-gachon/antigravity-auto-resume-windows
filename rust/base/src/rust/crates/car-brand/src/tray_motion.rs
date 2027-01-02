@@ -9,12 +9,17 @@ use crate::Py;
 use crate::colour::rgb;
 use crate::data::Num;
 use crate::days::{DAY_LOOKS, MOTIF_LEAST, MarkShape, mark_colour_of, marks};
-use crate::light::{GLOW, breath, status_fill};
+#[cfg(not(car_own_look))]
+use crate::light::status_fill;
+use crate::light::{GLOW, breath};
+#[cfg(not(car_own_look))]
+use crate::mark::ICON_ACCENT;
 use crate::mark::{
-    ICON_ACCENT, ICON_BOTTOM, ICON_SHAPE, ICON_SUPERSAMPLE, Sample, Samples, icon_head_box,
-    icon_pixel, icon_samples,
+    ICON_BOTTOM, ICON_SHAPE, ICON_SUPERSAMPLE, Sample, Samples, icon_head_box, icon_pixel,
+    icon_samples,
 };
 use crate::pyfmt;
+#[cfg(not(car_own_look))]
 use crate::tokens::palette;
 
 pub use crate::tables_gen::{
@@ -47,6 +52,12 @@ pub fn icon_brand_state(state: Option<&str>) -> &'static str {
 }
 
 /// `icon_head_colour(state)`: the head's full colour in a state.
+#[cfg(car_own_look)]
+pub fn icon_head_colour(state: Option<&str>) -> Py<[i64; 3]> {
+    Ok(crate::look::head(state, None))
+}
+
+#[cfg(not(car_own_look))]
 pub fn icon_head_colour(state: Option<&str>) -> Py<[i64; 3]> {
     let token = status_fill(Some(icon_brand_state(state)));
     if token == "active" {
@@ -56,6 +67,25 @@ pub fn icon_head_colour(state: Option<&str>) -> Py<[i64; 3]> {
         .find(token)
         .map_or("light", |each| each.s());
     rgb(palette(Some(theme), Some("soft"))?.at(token).s())
+}
+
+/// Sample the angle used for the head mask before applying its breathing level.
+#[cfg(car_own_look)]
+pub fn position_colour(state: Option<&str>, position: i64, fine: i64) -> Py<[i64; 3]> {
+    let count = motion("positions").f() as i64;
+    let slots = count
+        .checked_mul(fine)
+        .filter(|n| *n > 0)
+        .ok_or("ValueError")?;
+    let angle =
+        ICON_SHAPE.at("arc_end").f() - 360. * position.rem_euclid(slots) as f64 / slots as f64;
+    Ok(crate::look::head(state, Some(angle)))
+}
+
+/// A solid ring has the same head colour at every position.
+#[cfg(not(car_own_look))]
+pub fn position_colour(state: Option<&str>, _: i64, _: i64) -> Py<[i64; 3]> {
+    icon_head_colour(state)
 }
 
 /// `icon_level_colour(colour, level)`: the head's colour at breathing `level`.

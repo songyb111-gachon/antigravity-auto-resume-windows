@@ -6,7 +6,7 @@ use car_config::names::lacks;
 fn offered(name: &str) -> bool {
     match name {
         "compat" | "compatibility" | "compat-import" | "compat-refresh" => !lacks("compatibility"),
-        "own-report" => !lacks("engine") && !lacks("compatibility"),
+        "own-report" => car_config::names::own_report(),
         "home-suggestion" | "home-dismiss" => !lacks("homes"),
         "--codex-exe" | "--codex-home" => !lacks("engine"),
         _ => true,
@@ -53,9 +53,21 @@ pub(super) fn option_strings(parser: &Parser) -> Vec<(&'static str, usize)> {
     found
 }
 
+fn executable_help() -> String {
+    Some(car_config::product_text!(app_exe_help, ""))
+        .filter(|key| !key.is_empty())
+        .and_then(|key| car_words::l10n::text(key, "en", &[]))
+        .unwrap_or_else(|| format!("{} executable", car_config::names::APP))
+}
+
 pub(super) fn help(text: &str) -> String {
+    use car_config::names::{APP, SLUG, article};
+    let text = text.replace(
+        &format!("handle a {SLUG}: URI"),
+        &format!("handle {} {SLUG}: URI", article::before(SLUG)),
+    );
     if car_config::names::LACKS.is_empty() {
-        return text.to_owned();
+        return text;
     }
     let mut out = String::new();
     let flags = crate::parsers_gen::PARSERS[crate::parsers_gen::CLI]
@@ -74,15 +86,11 @@ pub(super) fn help(text: &str) -> String {
             skip = !offered(word);
             if let Some((action, name)) = flags.iter().find(|(a, _)| a.strings.contains(&word)) {
                 let what = if action.dest == "codex_home" {
-                    "data folder"
+                    format!("{APP} data folder")
                 } else {
-                    "executable"
+                    executable_help()
                 };
-                out.push_str(&format!(
-                    "  {name} {}  {} {what}\n",
-                    metavar(name),
-                    car_config::names::APP
-                ));
+                out.push_str(&format!("  {name} {}  {what}\n", metavar(name)));
                 continue;
             }
         }
@@ -142,6 +150,39 @@ fn metavar(flag: &str) -> String {
     flag.trim_start_matches('-')
         .replace('-', "_")
         .to_ascii_uppercase()
+}
+
+#[test]
+fn product_report_and_help() {
+    use crate::argparse::parse_args;
+    use crate::parsers_gen::{BRIDGE, CLI, PARSERS};
+    use car_config::names::{APP, SLUG, THIS};
+    let row = |key| THIS.entries().find(|(k, _)| *k == key).map(|(_, v)| v);
+    let report = (!lacks("engine") && !lacks("compatibility")) || row("own_report") == Some("yes");
+    assert_eq!(
+        parse_args(PARSERS, BRIDGE, &["own-report".into()]).is_ok(),
+        report
+    );
+    assert_eq!(offered("compatibility"), !lacks("compatibility"));
+    let shown = help(PARSERS[CLI].help);
+    let article = if SLUG.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        "an"
+    } else {
+        "a"
+    };
+    assert!(
+        shown.contains(&format!("handle {article} {SLUG}: URI")),
+        "{shown}"
+    );
+    let expected = row("app_exe_help")
+        .and_then(|key| car_words::l10n::text(key, "en", &[]))
+        .unwrap_or_else(|| format!("{APP} executable"));
+    assert_eq!(executable_help(), expected);
+    if lacks("engine") {
+        assert!(shown.contains(&expected), "{shown}");
+    } else if SLUG == "codex-auto-resume" {
+        assert_eq!(shown, PARSERS[CLI].help);
+    }
 }
 
 #[test]

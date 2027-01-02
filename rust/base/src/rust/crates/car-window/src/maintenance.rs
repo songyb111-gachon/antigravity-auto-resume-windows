@@ -12,7 +12,7 @@ use car_machine::json::{self, Map, Options, Value};
 use car_platform::ui::desktop::{Native, Picked};
 use car_surface::wire::Reply;
 use car_ui::dialog::Outcome;
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{Receiver, TryRecvError};
 
 mod answer;
 mod dialogs;
@@ -87,7 +87,7 @@ fn identity(m: &Map) -> Option<Identity> {
 struct Installing {
     before: Option<Identity>,
     version: String,
-    run: Receiver<Update>,
+    run: std::sync::Arc<crate::page::LastRun<Update>>,
 }
 impl Installing {
     fn handover(&self, answer: &Answer) -> Key {
@@ -279,11 +279,11 @@ impl Maintenance {
         let Some(root) = bootstrap::home() else {
             return;
         };
-        let (tx, run) = mpsc::channel();
+        let run = crate::page::LastRun::new();
         self.installing = Some(Installing {
             before: w.data.dashboard_status().and_then(|s| identity(s.as_map())),
             version: version.clone(),
-            run,
+            run: run.clone(),
         });
         self.shown = true;
         self.fact(w.s("diag.update_installing"));
@@ -295,7 +295,7 @@ impl Maintenance {
             Setup::new(&root, &version, None, move |window| {
                 let result = worker::update(&here, &request, &to, &locale, window);
                 let code = result.ending();
-                let _ = tx.send(result);
+                run.complete(result);
                 code
             }),
         ))
@@ -325,13 +325,13 @@ impl Maintenance {
         };
         // A worker that never started cannot have sent a result. A real
         // result still takes precedence, including a failed bootstrap launch.
-        let result = match job.run.try_recv() {
-            Ok(result) => result,
-            Err(_) if code == Some(car_installer::NOT_STARTED) => {
+        let result = match job.run.take() {
+            Some(result) => result,
+            None if code == Some(car_installer::NOT_STARTED) => {
                 self.installing = None;
                 return self.fact(w.s("installer.done.not_started"));
             }
-            Err(_) => Update::other("running", String::new()),
+            None => Update::other("running", String::new()),
         };
         // Closed for another installation, which this window answers now.
         if !taken
