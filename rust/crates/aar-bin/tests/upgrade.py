@@ -307,6 +307,12 @@ def exercise(work, names, bins, args):
             for key, value in before.items():
                 if key.startswith("config/advanced/"):
                     assert after.pop(key.replace("advanced/", "advanced.migrating/")) == value
+        if args.resume == "native" and edition == "advanced":
+            # The second run first puts 0.1.4 back. What the cut run left of the advanced settings stays beside them.
+            [left] = {found[0] for key in after if (found := re.match(r"config/advanced\.rust-\d{14}/", key))}
+            for key, value in before.items():
+                if key.startswith("config/advanced/"):
+                    assert after.pop(key.replace("config/advanced/", left)) == value
         assert after == before
         print(edition, args.resume, "restart after swap passed,", len(list(home.glob("*.old-*"))),
               "aside trees,", len(list(home.rglob("*.migrating"))), "backups", flush=True)
