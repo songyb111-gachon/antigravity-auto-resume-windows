@@ -75,14 +75,16 @@
     "0.1.0": "c810ee217f521b03b8dd7d04010130283201b381ec7eaf727cef3950a317fcf0",
     "0.1.1": "5220969837fe23c85bd8da65b839e0e671cf69eaff4911979059ba31413f63dd",
     "0.1.2": "c461983c0aaaed3e46f8b5e7c46e179d6752f78ada91a3cc1f978f01d38a8caa",
-    "0.1.3": "3cf1c2d3833f8b371628c6e87da0b12b38dbcd0e31c405d1427caacf1eb1d4b6"
+    "0.1.3": "3cf1c2d3833f8b371628c6e87da0b12b38dbcd0e31c405d1427caacf1eb1d4b6",
+    "0.1.4": "da196bf11105e3fb4b4f47149971f281ccc1b0fd09156fbc06df1def349f35d9"
   },
   "prerelease": [],
   "advanced": {
     "archive": "AntigravityAutoResume-Advanced-v{version}-win-x64.zip",
     "sha256": {
       "0.1.2": "bd9fff3016e424ccdc1b426bc329de21da3ea806b195c53d4c5516723017b1e1",
-      "0.1.3": "7871a09c797f4d04ca9227af550cf6fbb3923a31b3b311cdcffe4b75af2beafa"
+      "0.1.3": "7871a09c797f4d04ca9227af550cf6fbb3923a31b3b311cdcffe4b75af2beafa",
+      "0.1.4": "6cf0c19347c308d737d842b1d8287e5de722ef368a1764e315047ef39161dcfe"
     },
     "since": "0.1.2"
   }

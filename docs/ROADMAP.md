@@ -51,7 +51,7 @@ One fault of every version so far, and nothing new: once an earlier message of a
 
 ---
 
-## v0.1.4 — The right quota for every stop 🚧
+## v0.1.4 — The right quota for every stop ✅
 
 Two faults and nothing new: a stop on a conversation's first message, or just after another model was picked, was not counted on the quota of the model that stopped; and an Orchestrator was offered as the other model to go on with. Found and fixed by a user of the app.
 
