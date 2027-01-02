@@ -153,7 +153,7 @@ fn dashboard_words_are_available_in_the_window_model() {
     let data = Data::new();
     assert_eq!(product_text!(local_card, ""), "yes");
     assert_eq!(product_text!(own_report, ""), "yes");
-    assert_eq!(product_text!(pick_notes, ""), "none");
+    assert_eq!(product_text!(pick_notes, ""), "advanced_since");
     assert!(car_config::names::own_report());
     const { assert!(!car_config::names::IS_CODEX) };
     let prefix = product_text!(rescan_reason, "");
@@ -196,13 +196,16 @@ fn dashboard_words_are_available_in_the_window_model() {
 }
 
 #[test]
-fn the_report_opens_locally_and_a_refresh_cannot_start() {
+fn the_report_opens_locally_and_the_card_fetches_its_data_once() {
     use car_window::page::{Effect, Message};
     let data = Data::new();
     let mut page = car_window::pages::diagnostics::create();
     let mut out = Vec::new();
-    page.receive(Message::Press("diag.compat_refresh"), &data, &mut out);
-    assert!(out.is_empty());
+    for _ in 0..2 {
+        page.receive(Message::Press("diag.compat_refresh"), &data, &mut out);
+        assert!(matches!(&out[..], [Effect::Call("compat-refresh", ..)]));
+    }
+    out.clear();
     page.receive(Message::Press("action.own_report"), &data, &mut out);
     assert!(matches!(&out[..], [Effect::Tool("own-report", _)]));
 }

@@ -117,14 +117,15 @@ pub(super) fn card(map: &mut Map, home: Option<&str>, relay: &str, locale: &str)
         Some(Value::Bool(false)) => Some("check.not_found".into()),
         _ => None,
     };
-    let mut notices = Vec::new();
+    // What to do about a running app whose relay is not on comes first, since nothing is sent meanwhile. 0.1.4 says
+    // both in the quiet lines under the rows, never in a box of their own.
+    let mut meanings = Vec::new();
     if relay == "no_answer" {
-        notices.push(Value::from("desktop.relay_missing"));
+        meanings.push(Value::from("desktop.relay_missing"));
     }
     if matches!(map.get("agy_found"), Some(Value::Bool(false))) {
-        notices.push(Value::from("desktop.agy_missing"));
+        meanings.push(Value::from("desktop.agy_missing"));
     }
-    let mut meanings = Vec::new();
     for (key, counted) in [("reported", "reported"), ("local", "counted")] {
         if let Some(Value::Object(data)) = map.get(key)
             && field(data, "state") == Some(counted)
@@ -150,6 +151,5 @@ pub(super) fn card(map: &mut Map, home: Option<&str>, relay: &str, locale: &str)
         row("desktop.agy", cli),
     ];
     map.insert("rows".into(), Value::Array(rows));
-    map.insert("notices".into(), Value::Array(notices));
     map.insert("meanings".into(), Value::Array(meanings));
 }

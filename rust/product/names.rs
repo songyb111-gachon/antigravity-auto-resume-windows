@@ -163,7 +163,7 @@ macro_rules! adapt {
             rescan_reason RESCAN_REASON = "desktop.rescan.reason.";
             no_answer_word NO_ANSWER_WORD = "action.no_answer";
             updated_from_word UPDATED_FROM_WORD = "selfcheck.unpaired_after_update";
-            pick_notes PICK_NOTES = "none";
+            pick_notes PICK_NOTES = "advanced_since";
             handover_alias HANDOVER_ALIAS = "-Force";
             plugin_order PLUGIN_ORDER = "before";
             setup_part SETUP_PART = "../../../../../product/setup.json";

@@ -302,16 +302,11 @@ fn desktop_rows_follow_the_local_counts() {
         assert_eq!(value(3), Value::from(local));
         assert_eq!(value(6), Value::from("desktop.relay.no_answer"));
         assert_eq!(value(8), Value::from("check.not_found"));
-        assert_eq!(
-            card["notices"],
-            Value::Array(vec![
-                "desktop.relay_missing".into(),
-                "desktop.agy_missing".into()
-            ])
-        );
+        assert!(card.get("notices").is_none());
+        let first = ["desktop.relay_missing", "desktop.agy_missing"];
         assert_eq!(
             card["meanings"],
-            Value::Array(legends.into_iter().map(Value::from).collect())
+            Value::Array(first.into_iter().chain(legends).map(Value::from).collect())
         );
     }
 }
@@ -340,7 +335,13 @@ fn desktop_sources_verdicts_and_relay_states() {
             .iter()
             .map(|r| pyval::get(r, "value").unwrap().clone())
             .collect();
-        (facts, card["notices"].clone())
+        let Value::Array(lines) = &card["meanings"] else {
+            panic!()
+        };
+        // What to do about the desktop, without the lines that explain the counts.
+        let advice = |line: &&Value| !pyval::text(line).unwrap().starts_with("compat.");
+        let advice: Vec<_> = lines.iter().filter(advice).cloned().collect();
+        (facts, Value::Array(advice))
     };
     for word in [
         "VERIFIED",
