@@ -41,7 +41,7 @@ class RustWorkflowTests(unittest.TestCase):
         return match[1]
 
     def test_release_verification(self):
-        release = self.source.split("\n  release-check:\n")[1]
+        release = self.source.split("\n  release-check:\n")[1].split("\n  live-setup:\n")[0]
         for word in ("workflow_dispatch", "inputs.release_check", "github.event.before",
                      "git --no-optional-locks diff --quiet --no-renames", "rust/product/**",
                      "rust/crates/*/build.rs", "rust/Cargo.lock", "rust/base/src/rust/Cargo.lock",
@@ -64,6 +64,39 @@ class RustWorkflowTests(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.release_check", self.source)
         self.assertIn('echo "run=$run" >> "$GITHUB_OUTPUT"', self.source)
 
+    def test_live_setup(self):
+        self.assertIn("python -B product/test_live_setup.py", self.step("Check live setup guard"))
+        job = self.source.split("\n  live-setup:\n")[1]
+        for text in ("needs: release-check", "if: needs.release-check.result == 'success'",
+                     "runs-on: windows-latest", "timeout-minutes: 40", "persist-credentials: false",
+                     "actions/download-artifact@", "name: standard-verification", "path: rust/target/built",
+                     "working-directory: rust", "if: failure()", "actions/upload-artifact@",
+                     "path: rust/target/live-setup/", "retention-days: 7"):
+            self.assertIn(text, job)
+        self.assertNotIn("GITHUB_TOKEN", job)
+        self.assertNotIn("Isolate", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertNotRegex(job, r"(?i)expand-archive|extractall|RUNNER_ENVIRONMENT\s*[:=]|GITHUB_ACTIONS\s*[:=]")
+        # Google's own installer, by its digest, unpacked and never started.
+        desktop = self.step("Unpack Google's signed desktop program")
+        for text in ("https://storage.googleapis.com/antigravity-public/", "Get-FileHash -Algorithm SHA256",
+                     "-ne\n              '51FB9863B2837C00D2D2C636AF2FA8D2EA643C8157FBBB4D0095CB8B27864210') { throw",
+                     "7z e $file", "-otarget/desktop-fixture", "Get-AuthenticodeSignature"):
+            self.assertIn(text, desktop)
+        self.assertNotRegex(desktop, r"Start-Process|& ")
+        self.assertLess(job.index(desktop), job.index("product/live_setup.py --archive"))
+        ordered = ("../scripts/release.json", "$release.sha256.'0.1.4'",
+                   "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v0.1.4/",
+                   "if ($pin -notmatch '^[0-9a-f]{64}$')", "} else {", "Invoke-WebRequest",
+                   "Get-FileHash -Algorithm SHA256 -LiteralPath $published", ".Hash -ne $pin",
+                   "throw 'Published Standard v0.1.4 SHA-256 mismatch'",
+                   "python -B product/live_setup.py --archive $zip.FullName "
+                   "--setup $exe.FullName --published $published", "throw 'Missing Standard v0.1.4 pin'",
+                   "if ($LASTEXITCODE -ne 0) { throw 'Live setup failed or refused the account' }")
+        for text in ordered:
+            self.assertIn(text, job)
+            job = job.split(text, 1)[1]
+
     def test_triggers(self):
         self.assertRegex(self.source, r'(?m)^    branches: \[dev, "wip/rust\*"\]$')
         self.assertIn('  pull_request:\n    paths:\n      - "rust/**"', self.source)
@@ -82,8 +115,8 @@ class RustWorkflowTests(unittest.TestCase):
         refs = re.findall(r"(?m)^\s*(?:- )?uses: ([^\s#]+)", self.source)
         self.assertTrue(refs)
         for ref in refs:
-            self.assertRegex(ref, r"^actions/(checkout|setup-python|upload-artifact|cache/(restore|save))@[0-9a-f]{40}$")
-        self.assertEqual(self.source.count("persist-credentials: false"), 3)
+            self.assertRegex(ref, r"^actions/(checkout|setup-python|download-artifact|upload-artifact|cache/(restore|save))@[0-9a-f]{40}$")
+        self.assertEqual(self.source.count("persist-credentials: false"), 4)
         self.assertIn("ref: ${{ inputs.ref || github.sha }}", self.source)
         self.assertIn("fetch-depth: 0", self.source)
 

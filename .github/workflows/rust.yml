@@ -174,6 +174,10 @@ jobs:
         working-directory: .
         run: python -B tests/test_rust_workflow.py
 
+      - name: Check live setup guard
+        if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
+        run: python -B product/test_live_setup.py
+
       - name: Format
         if: matrix.part == 'quality' && steps.isolated.outcome == 'success' && !cancelled()
         run: cargo fmt --check
@@ -356,3 +360,81 @@ jobs:
           path: rust/target/standard-release/dist/
           retention-days: 7
           if-no-files-found: error
+
+  live-setup:
+    needs: release-check
+    if: needs.release-check.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: standard-verification
+          path: rust/target/built
+
+      # The installers ask Windows for a desktop app signed by Google, and nothing stands in for it. The program is
+      # unpacked from Google's own installer, by the address and digest in Microsoft's package list, and never started.
+      - name: Unpack Google's signed desktop program
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $uri = 'https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/windows-x64/Antigravity-x64.exe'
+          $file = Join-Path $env:RUNNER_TEMP 'antigravity-installer.exe'
+          $parts = Join-Path $env:RUNNER_TEMP 'antigravity-parts'
+          Invoke-WebRequest -Uri $uri -OutFile $file -TimeoutSec 600
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne
+              '51FB9863B2837C00D2D2C636AF2FA8D2EA643C8157FBBB4D0095CB8B27864210') { throw 'Another installer than the named one' }
+          7z e $file "-o$parts" '$PLUGINSDIR/app-64.7z' -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'The installer was not unpacked' }
+          7z e (Join-Path $parts 'app-64.7z') '-otarget/desktop-fixture' 'Antigravity.exe' -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'The program was not unpacked' }
+          $signed = Get-AuthenticodeSignature -LiteralPath target/desktop-fixture/Antigravity.exe
+          if ($signed.Status -ne 'Valid') { throw "The program's signature is $($signed.Status)" }
+
+      - name: Verify the published Standard ZIP and exercise both installers
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            $release = Get-Content ../scripts/release.json -Raw -Encoding UTF8 | ConvertFrom-Json
+            $pin = [string]$release.sha256.'0.1.4'
+            $name = 'AntigravityAutoResume-v0.1.4-win-x64.zip'
+            $uri = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v0.1.4/$name"
+            $published = Join-Path $PWD "target/$name"
+            if ($pin -notmatch '^[0-9a-f]{64}$') {
+              Write-Warning 'Missing Standard v0.1.4 pin in scripts/release.json. Only native refusal can run.'
+            } else {
+              Invoke-WebRequest -Uri $uri -OutFile $published -TimeoutSec 180
+              if ((Get-FileHash -Algorithm SHA256 -LiteralPath $published).Hash -ne $pin) {
+                throw 'Published Standard v0.1.4 SHA-256 mismatch'
+              }
+            }
+            $zip = @(Get-ChildItem target/built -File -Filter '*.zip')
+            $exe = @(Get-ChildItem target/built -File -Filter '*.exe')
+            if ($zip.Count -ne 1 -or $exe.Count -ne 1) { throw 'Expected one Standard ZIP and setup program' }
+            python -B product/live_setup.py --archive $zip.FullName --setup $exe.FullName --published $published
+            if ($pin -notmatch '^[0-9a-f]{64}$') { throw 'Missing Standard v0.1.4 pin' }
+            if ($LASTEXITCODE -ne 0) { throw 'Live setup failed or refused the account' }
+          } catch {
+            New-Item -Type Directory -Force target/live-setup | Out-Null
+            $_.Exception.Message | Set-Content target/live-setup/workflow.log -Encoding utf8
+            throw
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: live-setup-logs
+          path: rust/target/live-setup/
+          retention-days: 7
+          if-no-files-found: warn
