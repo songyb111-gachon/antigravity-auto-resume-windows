@@ -151,10 +151,15 @@ class Comparisons(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             checks.check("one", lambda: 1 / 0)
             checks.check("two", lambda: False)
-            checks.check("three", lambda: True)
+            checks.finish()
+            checks.check("three", lambda: True, must=True)
+            checks.finish()
+            self.assertTrue(checks.failed)
+            checks.check("four", lambda: False, must=True)
             with self.assertRaises(RuntimeError):
                 checks.finish()
-        self.assertEqual(output.getvalue().splitlines(), ["FAIL one (ZeroDivisionError)", "FAIL two", "PASS three"])
+        self.assertEqual(output.getvalue().splitlines(),
+                         ["FAIL one (ZeroDivisionError)", "FAIL two", "PASS three", "FAIL four"])
 
 
 if __name__ == "__main__":

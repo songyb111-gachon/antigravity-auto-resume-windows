@@ -135,7 +135,7 @@ def wait(test, seconds=90, interval=0.5):
 
 class Checks:
     def __init__(self, folder):
-        self.folder, self.failed = folder, False
+        self.folder, self.failed, self.halted = folder, False, False
         folder.mkdir(parents=True)
 
     def say(self, line):
@@ -143,18 +143,20 @@ class Checks:
         with (self.folder / "checks.log").open("a", encoding="utf8") as f:
             print(line, file=f)
 
-    def check(self, name, test):
+    def check(self, name, test, must=False):
         try:
             good = bool(test())
         except Exception as exc:
             good = False
             name += " (" + type(exc).__name__ + ")"
         self.failed |= not good
+        self.halted |= must and not good
         self.say(("PASS " if good else "FAIL ") + name)
         return good
 
     def finish(self):
-        if self.failed:
+        """Stop where the next step has nothing to stand on. Any other failure fails the run at its end."""
+        if self.halted:
             raise RuntimeError("step failed")
 
 
@@ -261,7 +263,7 @@ class Road(Checks):
                     live = seen and p.poll() is None
                     self.trees.stop(p.pid)
                     p.wait(timeout=15)
-                    self.check("interrupted after file swap", lambda: live and swapped(self.journal))
+                    self.check("interrupted after file swap", lambda: live and swapped(self.journal), must=True)
                     return
                 code = p.wait(timeout=300)
             except BaseException:
@@ -300,8 +302,9 @@ class Road(Checks):
             self.check(name + " shortcut", lambda: path.is_file() if installed else not present(path))
 
     def data(self):
-        self.check("settings", lambda: isinstance(read(self.settings), dict) and
-                   (self.saved is None or read(self.settings) == self.saved))
+        # No file means the defaults. The first change writes it.
+        self.check("settings", lambda: not present(self.settings) if self.saved is None
+                   else read(self.settings) == self.saved)
         self.check("store integrity", lambda: query(self.store, "PRAGMA integrity_check") == [("ok",)])
         self.check("no conversations", lambda: records(self.store) == [])
         self.check("previous event records retained", lambda: self.history <= events(self.store))
@@ -311,7 +314,8 @@ class Road(Checks):
         source = (self.new if native else self.old) / "payload/app"
         program = "bin/antigravity-auto-resume.exe" if native else "scripts/plugin_setup.py"
         self.check("ownership marker", lambda: (self.home / (".owned-by-" + SLUG)).is_file())
-        self.check("installed program", lambda: digest(self.home / "app" / program) == digest(source / program))
+        self.check("installed program", lambda: digest(self.home / "app" / program) == digest(source / program),
+                   must=True)
         self.check("plugin payload", lambda: matches(self.plugin, source / "antigravity-plugin", native, self.home))
         self.check("journal cleared", lambda: not present(self.journal))
         self.check("installation complete", lambda: not present(self.home / ("." + SLUG + "-installing")))
@@ -322,7 +326,7 @@ class Road(Checks):
             return (tick and session and self.trees.alive(pid)
                     and (not restart or not self.previous or session != self.previous[1]))
 
-        if self.check("live watcher heartbeat", lambda: wait(running)):
+        if self.check("live watcher heartbeat", lambda: wait(running), must=True):
             self.previous = heartbeat(self.store)
         if native:
             self.check("watcher layout 7 and mark", lambda: wait(lambda: layout(self.store) == LAYOUT))
@@ -376,7 +380,7 @@ class Road(Checks):
 
     def exercise(self):
         release = Path(__file__).resolve().parents[2] / "scripts/release.json"
-        self.check("no agy", lambda: shutil.which("agy") is None and not present(self.agy))
+        self.check("no agy", lambda: shutil.which("agy") is None and not present(self.agy), must=True)
         self.finish()
         trusted = self.check("published Standard SHA-256", lambda: pinned(self.args.published, read(release)))
         self.work.mkdir()
@@ -397,7 +401,7 @@ class Road(Checks):
                 self.entries(False)
                 self.check("no home claimed", lambda: not present(self.home))
                 self.check("no plugin installed", lambda: not present(self.plugin))
-            self.check("signed desktop supplied for live installation", lambda: present(fixture))
+            self.check("signed desktop supplied for live installation", lambda: False, must=True)
             self.finish()
         # Only a real signed desktop can exercise the rest. Never run the fixture.
         shutil.copyfile(fixture, desktop)
