@@ -1,13 +1,15 @@
 //! Byte-exact comparison of `aar-look` tokens and rendered mark pixels against Python (`golden/export_look.py`).
 //! Pure `std`: carries its own minimal JSON reader and SHA-256 so `aar-look` needs no dependencies.
 
+use aar_look::{mark, tokens};
+mod reference;
 use aar_look::{
     BRAND, Design, EDITION_INK, ICO_SIZES, ICON_ACCENT, ICON_BOTTOM, ICON_MARK, ICON_RIM,
-    ICON_RING_STOPS, ICON_TOP, IconFrames, IconState, LOGO_RIM, LOGO_SIZE, RAMP, Samples,
-    TASKBAR_SIZES, TRAY_FINE, TRAY_SIZES, Theme, icon_head_colour, icon_level_colour,
-    icon_position_angle, icon_render, icon_ring_colour, icon_samples, icon_tile_rim, palette, rgb,
-    token, tray_frame,
+    ICON_RING_STOPS, ICON_TOP, IconState, LOGO_RIM, LOGO_SIZE, RAMP, Samples, TASKBAR_SIZES,
+    TRAY_FINE, TRAY_SIZES, Theme, icon_head_colour, icon_ring_colour, icon_samples, icon_tile_rim,
+    palette, rgb, token,
 };
+use reference::{IconFrames, icon_level_colour, icon_position_angle, icon_render, tray_frame};
 
 // ------------------------------------------------------------------ minimal SHA-256 (std only)
 
@@ -431,6 +433,7 @@ fn invalid_inputs_return_none_without_panicking() {
     assert!(icon_render(-16, 0.0).is_none());
     assert!(icon_render(16, -0.01).is_none());
     assert!(icon_render(16, f64::NAN).is_none());
+    assert!(icon_samples(i64::MAX / 4, &Samples::default()).is_none());
     assert!(icon_position_angle(0, 0).is_none());
     assert!(IconFrames::new(0, 1, None).is_none());
     assert!(IconFrames::new(16, 0, None).is_none());

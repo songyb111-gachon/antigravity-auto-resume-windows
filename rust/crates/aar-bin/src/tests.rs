@@ -30,6 +30,9 @@ fn help_lists_the_desktop_command() {
         panic!()
     };
     assert!(text.contains(",compat,") && text.contains("    compat "));
+    assert!(text.split_whitespace().collect::<Vec<_>>().join(" ").contains(
+        r"explicit agy.exe, which the quota is read with (default: ANTIGRAVITY_AUTO_RESUME_AGY_EXE, then %LOCALAPPDATA%\agy\bin, then PATH)"
+    ), "{text}");
     assert!(text.contains("--agy-exe") && text.contains("--antigravity-home"));
 }
 

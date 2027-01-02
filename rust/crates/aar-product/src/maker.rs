@@ -164,6 +164,7 @@ pub(crate) struct Maker {
     find: Option<crate::parts::BoundFinder>,
     quota: Option<Standard>,
     updated: Updated,
+    watcher_state: Arc<Mutex<Option<PathBuf>>>,
     dispatch: Arc<Mutex<()>>,
     last: Last,
 }
@@ -176,6 +177,7 @@ impl Maker {
             find: product.program.clone(),
             quota: None,
             updated: product.updated.clone(),
+            watcher_state: product.watcher_state.clone(),
             dispatch: Arc::default(),
             last: Last::default(),
         }
@@ -330,6 +332,12 @@ impl EngineMaker for Maker {
             }));
             self.bound = Some(bound);
         }
+        self.updated.set(None);
+        *self
+            .watcher_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            self.gate.as_ref().map(|gate| gate.state.clone());
     }
 
     fn engine(

@@ -25,7 +25,7 @@ fn control(evening: &Rc<Evening>) -> Control {
 /// The product installed in `root`, over the Antigravity folder `desktop`.
 pub fn control_at(root: &Path, desktop: &Path) -> Control {
     let root = root.to_str().unwrap();
-    let product = Arc::new(Antigravity::keeping_data_in(desktop));
+    let product = Arc::new(Antigravity::keeping_data_in(desktop).with_rows());
     let host = SystemHost::for_app(root, product.clone());
     let plug = Arc::new(Guarded::null());
     let host = WatcherHost::system(Arc::new(host), plug.clone(), root)
@@ -343,4 +343,50 @@ fn words_that_look_like_an_option_go_with_a_space_before_them() {
         "{row:?}"
     );
     let _: &Map = row;
+}
+
+#[test]
+fn display_only_desktop_folder_and_local_evidence() {
+    let e = Evening::new("local-card");
+    let control = control(&e);
+    let view = control.compatibility(&Map::new()).unwrap();
+    let Value::Array(rows) = field(&view, "rows") else {
+        panic!()
+    };
+    let expected = [
+        "desktop.home",
+        "desktop.version",
+        "compat.reported",
+        "compat.local",
+        "desktop.compat",
+        "compat.data",
+        "desktop.relay",
+        "compat.route",
+        "desktop.agy",
+    ];
+    assert_eq!(rows.len(), expected.len());
+    for (row, label) in rows.iter().zip(expected) {
+        assert_eq!(field(row, "label"), &Value::from(label));
+    }
+    assert_eq!(
+        field(&rows[0], "value"),
+        &Value::from(e.files.home().to_str().unwrap())
+    );
+    assert_eq!(field(&rows[7], "value"), &Value::from("compat.route.relay"));
+    let plain = control.bundle_compatibility().into_object().unwrap();
+    for key in [
+        "rows",
+        "home",
+        "identity",
+        "notices",
+        "meanings",
+        "card_locale",
+        "relay_word",
+    ] {
+        assert!(!plain.contains_key(key), "{key}");
+    }
+    let bundle = control
+        .collect_bundle(&car_control::diagnostics::Redactor::new(&control))
+        .unwrap();
+    assert!(pyval::get(&bundle, "compatibility_report").is_ok());
 }

@@ -97,3 +97,120 @@ fn memory_now_is_localized_distinct_from_peak_in_every_language() {
         Some("현재 메모리")
     );
 }
+
+fn foreign(sentence: &str) -> bool {
+    let lower = sentence.to_lowercase();
+    ["codex", "openai", "chatgpt"]
+        .iter()
+        .any(|word| lower.contains(word))
+}
+
+#[test]
+fn the_page_has_its_own_words_before_english_fallback() {
+    use car_control::mcp::panel::{panel_catalogs, panel_keys};
+    use car_machine::{json::Value, pyval};
+    let (keys, prefixes) = panel_keys();
+    let pages = panel_catalogs();
+    for &locale in car_words::l10n::LOCALES {
+        let Value::Object(page) = pyval::get(&pages, locale).unwrap() else {
+            panic!()
+        };
+        let source = published(locale);
+        // English is the published app's. The other languages may hold a translation the core mended since.
+        let ours: BTreeMap<_, _> = if locale == "en" {
+            source.clone()
+        } else {
+            car_words::l10n::catalog(locale).into_iter().collect()
+        };
+        for key in source.keys() {
+            if keys.contains(key) || prefixes.iter().any(|prefix| key.starts_with(prefix)) {
+                assert_eq!(
+                    page.get(key.as_str()).and_then(pyval::text),
+                    Some(ours[key].as_str()),
+                    "{locale} {key}"
+                );
+            }
+        }
+        for (key, value) in page {
+            let key = key.as_str().unwrap();
+            assert!(source.contains_key(key), "{locale} {key}");
+            assert!(!car_words::l10n::LEFT_OUT.contains(&key), "{locale} {key}");
+            assert!(!foreign(pyval::text(value).unwrap()), "{locale} {key}");
+        }
+    }
+}
+
+#[test]
+fn foreign_names_are_confined_to_unused_catalog_entries() {
+    let mut seen = std::collections::BTreeSet::new();
+    for &locale in car_words::l10n::LOCALES {
+        for (key, line) in car_words::l10n::catalog(locale) {
+            if foreign(&line) {
+                assert!(
+                    car_words::l10n::LEFT_OUT.contains(&key.as_str()),
+                    "{locale} {key}"
+                );
+                seen.insert(key);
+            }
+        }
+    }
+    // The page omits more keys than these. A new exception needs review even
+    // when the key was already hidden for a different reason.
+    let hidden = [
+        "check.cloud",
+        "check.codex",
+        "check.home_default",
+        "check.home_other",
+        "check.homes_title",
+        "check.summary.cloud",
+        "compat.capability.engine_present",
+        "compat.capability.projection_freshness",
+        "compat.capability.usage_probe",
+        "compat.engine",
+        "compat.meaning.CHECKED",
+        "compat.meaning.COMPATIBLE",
+        "compat.meaning.FAILED_HERE",
+        "compat.meaning.INCOMPATIBLE",
+        "compat.meaning.VERIFIED",
+        "compat.read.documented",
+        "compat.route.app_server",
+        "compat.route.meaning",
+        "compat.route.queue",
+        "compat.server",
+        "compat.server.notice",
+        "compat.status.engine_changed",
+        "diag.engine",
+        "diag.plugin_copy.advanced",
+        "diag.plugin_copy.standard",
+        "diag.state_access.codex_sandbox",
+        "help.allow_agent_created_threads",
+        "homes.add",
+        "homes.alias",
+        "homes.help",
+        "homes.pick",
+        "homes.state.duplicate",
+        "homes.state.other_home",
+        "homes.suggest.full",
+        "homes.suggest.help",
+        "homes.suggest.line",
+        "homes.suggest.switch",
+        "homes.title",
+        "homes.unmeasured",
+        "installer.done.plugin_left",
+        "installer.step.codex",
+        "installer.step.codex_wait",
+        "installer.steps.codex",
+        "installer.steps.codex_wait",
+        "overview.engine",
+        "panel.start_ends_with_codex",
+        "panel.start_may_end_with_codex",
+        "reason.channel_not_taken",
+        "selfcheck.held_elsewhere",
+        "selfcheck.locks_unread",
+        "selfcheck.stale_database",
+        "why.home_removed",
+    ];
+    assert!(seen.iter().map(String::as_str).eq(hidden), "{seen:?}");
+    assert!(foreign("CoDeX") && foreign("OPENAI") && foreign("ChatGPT"));
+    assert!(!foreign("Antigravity Auto Resume"));
+}

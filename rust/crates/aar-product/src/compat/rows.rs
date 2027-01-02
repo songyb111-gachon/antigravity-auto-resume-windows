@@ -61,8 +61,7 @@ impl Words<'_> {
             return None;
         };
         let source = match field(data, "source")? {
-            // A manual import does not establish where the document came from.
-            "cache" => self.embed("desktop-compat.json"),
+            "cache" => self.say("compat.source.cache"),
             "bundled" => self.say("compat.source.bundled"),
             "none" => return Some("compat.source.none".into()),
             _ => return None,
@@ -101,10 +100,7 @@ fn row(label: &str, value: Option<String>) -> Value {
     ]))
 }
 
-pub(super) fn card(mut view: Value, relay: &str, locale: &str) -> Value {
-    let Value::Object(map) = &mut view else {
-        return view;
-    };
+pub(super) fn card(map: &mut Map, home: Option<&str>, relay: &str, locale: &str) {
     let words = Words(locale);
     let said = [
         "VERIFIED",
@@ -121,14 +117,32 @@ pub(super) fn card(mut view: Value, relay: &str, locale: &str) -> Value {
         Some(Value::Bool(false)) => Some("check.not_found".into()),
         _ => None,
     };
+    let mut notices = Vec::new();
+    if relay == "no_answer" {
+        notices.push(Value::from("desktop.relay_missing"));
+    }
+    if matches!(map.get("agy_found"), Some(Value::Bool(false))) {
+        notices.push(Value::from("desktop.agy_missing"));
+    }
+    let mut meanings = Vec::new();
+    for (key, counted) in [("reported", "reported"), ("local", "counted")] {
+        if let Some(Value::Object(data)) = map.get(key)
+            && field(data, "state") == Some(counted)
+        {
+            meanings.push(Value::from(format!("compat.{key}.meaning")));
+        }
+    }
     let rows = vec![
-        row(
-            "desktop.home",
-            field(map, "home").map(|home| words.embed(home)),
-        ),
+        row("desktop.home", home.map(|home| words.embed(home))),
         row("desktop.version", words.version(map)),
-        row("compat.reported", words.counts(map, "reported")),
-        row("compat.local", words.counts(map, "local")),
+        row(
+            "compat.reported",
+            Some(words.counts(map, "reported").unwrap_or_else(|| "-".into())),
+        ),
+        row(
+            "compat.local",
+            Some(words.counts(map, "local").unwrap_or_else(|| "-".into())),
+        ),
         row("desktop.compat", Some(format!("compat.state.{verdict}"))),
         row("compat.data", words.source(map)),
         row("desktop.relay", Some(format!("desktop.relay.{relay}"))),
@@ -136,5 +150,6 @@ pub(super) fn card(mut view: Value, relay: &str, locale: &str) -> Value {
         row("desktop.agy", cli),
     ];
     map.insert("rows".into(), Value::Array(rows));
-    view
+    map.insert("notices".into(), Value::Array(notices));
+    map.insert("meanings".into(), Value::Array(meanings));
 }

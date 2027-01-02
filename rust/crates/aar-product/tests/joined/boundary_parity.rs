@@ -442,3 +442,34 @@ fn a_person_can_finish_the_parent_while_a_child_has_its_own_stop() {
     assert_eq!(rig.state(), "superseded_by_user");
     assert!(e.sent.borrow().is_empty());
 }
+
+#[test]
+fn unknown_codes_are_health_evidence_only() {
+    let evening = fixture("unknown-health");
+    evening
+        .files
+        .write(&Talk::new(2, &[(EVENING, Some(Error::Code(999)))]));
+    let mut rig = Rig::new(&evening);
+    let source = AppSource(rig.join.clone());
+    let since = EVENING - 60.;
+    let detected = source.latest_failures(since, &[], true, true).unwrap();
+    assert_eq!(detected.len(), 1);
+    assert_eq!(text(&detected[0], "thread_id"), id(1).as_str());
+    let passed = source
+        .passed_over(since, RESET, &Default::default())
+        .unwrap();
+    let health = source.health_failures(since).unwrap();
+    assert_eq!(health.len(), 1, "{health:?}");
+    assert_eq!(text(&health[0], "native_code"), "Code999");
+    assert!(source.health_failures(RESET).unwrap().is_empty());
+    assert_eq!(
+        source
+            .passed_over(since, RESET, &Default::default())
+            .unwrap(),
+        passed
+    );
+    rig.tick();
+    assert_eq!(rig.records().len(), 1);
+    assert_eq!(text(&rig.records()[0], "thread_id"), id(1).as_str());
+    assert!(rig.evening.sent.borrow().is_empty());
+}

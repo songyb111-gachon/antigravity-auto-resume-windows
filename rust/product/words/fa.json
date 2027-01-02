@@ -1,4 +1,5 @@
 {
+ "cli.app_exe_help": "explicit agy.exe, which the quota is read with (default: ANTIGRAVITY_AUTO_RESUME_AGY_EXE, then %LOCALAPPDATA%\\agy\\bin, then PATH)",
  "choice.panel_theme.system": "پوستهٔ Antigravity",
  "code.submitted": "به Antigravity ارسال شد",
  "code.turn_running": "در حال اجرا در Antigravity",

@@ -140,6 +140,8 @@ macro_rules! adapt {
             homes_lost HOMES_LOST = "homes-lost.txt";
             panel_global PANEL_GLOBAL = "__ANTIGRAVITY_AUTO_RESUME";
             lacks LACKS = "engine homes cloud";
+            look LOOK = "../../../../../product/look.rs";
+            app_exe_help APP_EXE_HELP = "cli.app_exe_help";
             tip_pools TIP_POOLS = "yes";
             setup_plugin SETUP_PLUGIN = "yes";
             setup_install_lines SETUP_INSTALL_LINES = "0.27|plugin_check|Checking the Antigravity plugin;0.62|plugin|Copying the Antigravity plugin";

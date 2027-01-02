@@ -50,11 +50,6 @@ pub(crate) fn atan2(y: f64, x: f64) -> f64 {
     y.atan2(x)
 }
 
-/// Python integer floor division `a // b` for positive `b`.
-pub(crate) fn floor_div(a: i64, b: i64) -> i64 {
-    a.div_euclid(b) - if b < 0 && a.rem_euclid(b) != 0 { 1 } else { 0 }
-}
-
 fn frexp_exponent(x: f64) -> i32 {
     let bits = x.abs().to_bits();
     let biased = (bits >> 52) as i32;

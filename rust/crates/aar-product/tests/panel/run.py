@@ -13,7 +13,7 @@ ROOT = HERE.parents[4]
 PRODUCT = HERE.parents[1] / "assets/panel"
 PUBLISHED = ROOT / "src/antigravity_auto_resume/mcp/assets"
 NODE = "C:/Program Files/nodejs/node.exe"
-HOME = ROOT / "scratch/panel-home"
+HOME = ROOT / "rust/target/scratch/panel-home"
 ORIGINAL_READ = Path.read_text
 ORIGINAL_POPEN = subprocess.Popen
 
@@ -22,9 +22,7 @@ def asset_text(path, *args, **kwargs):
     # Redirect both panel._asset at import and tests reading a file directly.
     if path.parent != PUBLISHED or path.name not in ("panel.js", "panel.css"):
         return ORIGINAL_READ(path, *args, **kwargs)
-    text = ORIGINAL_READ(PRODUCT / path.name, *args, **kwargs)
-    # panel_names::own, with PANEL_GLOBAL from rust/product/names.rs.
-    return text.replace("__CODEX_AUTO_RESUME", "__ANTIGRAVITY_AUTO_RESUME")
+    return ORIGINAL_READ(PRODUCT / path.name, *args, **kwargs)
 
 
 def child(command, *args, **kwargs):
@@ -51,7 +49,8 @@ def without(suite):
 def main():
     os.chdir(ROOT)
     HOME.mkdir(parents=True, exist_ok=True)
-    for key in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "CODEX_HOME",
+    for key in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "CODEX_HOME", "GEMINI_HOME",
+                "ANTIGRAVITY_HOME", "ANTIGRAVITY_AUTO_RESUME_HOME",
                 "ProgramFiles", "ProgramFiles(x86)"):
         os.environ[key] = str(HOME)
     sys.path[:0] = [str(ROOT / name) for name in ("src", "advanced/src", "tests")]

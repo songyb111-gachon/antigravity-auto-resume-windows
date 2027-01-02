@@ -119,10 +119,6 @@ fn complete(bundle: &mut Map, control: &Control, product: &Antigravity) {
         check.insert("desktop".into(), desktop.clone());
     }
     bundle.insert("compatibility".into(), desktop);
-    let report = control
-        .own_report_for_bundle()
-        .unwrap_or_else(|class| Value::Object(Map::from_iter([("error".into(), class.into())])));
-    bundle.insert("compatibility_report".into(), report);
 }
 
 // Inactive switches are deliberately unavailable to the engine. Read

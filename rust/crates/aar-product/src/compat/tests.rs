@@ -226,10 +226,13 @@ fn only_the_window_is_given_rows() {
     let desktop = running(&scratch.0);
     let plain = desktop.view(scratch.0.to_str().unwrap(), &scratch.0, false);
     let product = Antigravity::keeping_data_in(&scratch.0);
-    assert_eq!(product.carded(plain.clone(), &desktop, Some("en")), plain);
+    assert_eq!(
+        product.for_display(plain.clone(), &desktop, Some("en")),
+        plain
+    );
     let label = |chosen| {
         let window = Antigravity::keeping_data_in(&scratch.0).with_rows();
-        let card = window.carded(plain.clone(), &desktop, Some(chosen));
+        let card = window.with_counts(window.for_display(plain.clone(), &desktop, Some(chosen)));
         let Ok(Value::Array(rows)) = pyval::get(&card, "rows") else {
             panic!("no rows")
         };
@@ -238,4 +241,141 @@ fn only_the_window_is_given_rows() {
     };
     assert!(pyval::text(&label("en")).unwrap().contains("2.3.4"));
     assert_ne!(label("en"), label("ko"));
+}
+
+#[test]
+fn desktop_rows_follow_the_local_counts() {
+    let scratch = setup("counts");
+    let product = Antigravity::keeping_data_in(&scratch.0).with_rows();
+    let mut desktop = running(&scratch.0);
+    desktop.agy = false;
+    desktop.relay = Some(RelayStatus::Off);
+    let mut view = desktop
+        .view(scratch.0.to_str().unwrap(), &scratch.0, false)
+        .into_object()
+        .unwrap();
+    let counts = |state: &str| {
+        object([
+            ("state", state.into()),
+            ("recovered", 3.into()),
+            ("worked", 3.into()),
+            ("failed", 2.into()),
+            ("neither", 1.into()),
+            ("both", 1.into()),
+        ])
+    };
+    for (other, here, expected, local, legends) in [
+        (
+            "reported",
+            "counted",
+            "worked 3 · failed 2 · neither 1 · counted in both: 1",
+            "recovered 3 · failed 2 · neither 1",
+            vec!["compat.reported.meaning", "compat.local.meaning"],
+        ),
+        (
+            "none_yet",
+            "none_yet",
+            "compat.reported.none_yet",
+            "compat.local.none_yet",
+            vec![],
+        ),
+        (
+            "rejected",
+            "counted",
+            "compat.reported.rejected",
+            "recovered 3 · failed 2 · neither 1",
+            vec!["compat.local.meaning"],
+        ),
+        ("unknown", "unknown", "-", "-", vec![]),
+    ] {
+        view.insert("reported".into(), counts(other));
+        view.insert("local".into(), counts(here));
+        let card = product
+            .with_counts(product.for_display(Value::Object(view.clone()), &desktop, Some("en")))
+            .into_object()
+            .unwrap();
+        let Value::Array(rows) = &card["rows"] else {
+            panic!()
+        };
+        let value = |i: usize| pyval::get(&rows[i], "value").unwrap().clone();
+        assert_eq!(value(2), Value::from(expected));
+        assert_eq!(value(3), Value::from(local));
+        assert_eq!(value(6), Value::from("desktop.relay.no_answer"));
+        assert_eq!(value(8), Value::from("check.not_found"));
+        assert_eq!(
+            card["notices"],
+            Value::Array(vec![
+                "desktop.relay_missing".into(),
+                "desktop.agy_missing".into()
+            ])
+        );
+        assert_eq!(
+            card["meanings"],
+            Value::Array(legends.into_iter().map(Value::from).collect())
+        );
+    }
+}
+
+#[test]
+fn desktop_sources_verdicts_and_relay_states() {
+    let scratch = setup("states");
+    let product = Antigravity::keeping_data_in(&scratch.0).with_rows();
+    let mut desktop = running(&scratch.0);
+    let view = |desktop: &Desktop, verdict: &str, data: &str, seq: Value| {
+        let mut facts = desktop
+            .view(scratch.0.to_str().unwrap(), &scratch.0, false)
+            .into_object()
+            .unwrap();
+        facts.insert("compatibility".into(), verdict.into());
+        facts.insert(
+            "compatibility_data".into(),
+            object([("source", data.into()), ("sequence", seq)]),
+        );
+        let plain = product.for_display(Value::Object(facts), desktop, Some("en"));
+        let card = product.with_counts(plain).into_object().unwrap();
+        let Value::Array(rows) = &card["rows"] else {
+            panic!()
+        };
+        let facts: Vec<_> = rows
+            .iter()
+            .map(|r| pyval::get(r, "value").unwrap().clone())
+            .collect();
+        (facts, card["notices"].clone())
+    };
+    for word in [
+        "VERIFIED",
+        "CHECKED",
+        "COMPATIBLE",
+        "FAILED_HERE",
+        "INCOMPATIBLE",
+        "UNKNOWN",
+        "verified",
+    ] {
+        let (row, notes) = view(&desktop, word, "bundled", 5.into());
+        let said = if word == "verified" { "UNKNOWN" } else { word };
+        assert_eq!(row[1], Value::from("2.3.4 (running app)"));
+        assert_eq!(row[4], Value::from(format!("compat.state.{said}")));
+        assert_eq!(row[5], Value::from("bundled with this version, #5"));
+        assert_eq!(row[6], Value::from("desktop.relay.on"));
+        assert_eq!(row[8], Value::from("check.found"));
+        assert_eq!(notes, Value::Array(vec![]));
+    }
+    desktop.source = Executable::DefaultFolder;
+    for beat in [RelayStatus::Stale, RelayStatus::Off] {
+        desktop.relay = Some(beat);
+        let (row, notes) = view(&desktop, "UNKNOWN", "cache", 8.into());
+        assert_eq!(row[1], Value::from("2.3.4 (default folder)"));
+        assert_eq!(row[5], Value::from("refreshed from GitHub, #8"));
+        assert_eq!(row[6], Value::from("desktop.relay.app_closed"));
+        assert_eq!(notes, Value::Array(vec![]));
+    }
+    desktop.home = None;
+    desktop.relay = None;
+    desktop.source = Executable::NotFound;
+    desktop.version = None;
+    let (row, _) = view(&desktop, "UNKNOWN", "none", Value::Null);
+    assert_eq!(row[0], Value::Null);
+    assert_eq!(row[1], Value::from("unknown (not found)"));
+    assert_eq!(row[5], Value::from("compat.source.none"));
+    assert_eq!(row[6], Value::from("desktop.relay.unknown"));
 }

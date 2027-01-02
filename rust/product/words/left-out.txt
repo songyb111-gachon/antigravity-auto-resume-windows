@@ -67,6 +67,7 @@ engine.checked
 engine.failed_here
 engine.incompatible
 engine.structurally_compatible
+field.allow_agent_created_threads
 engine.unknown
 engine.verified
 help.allow_agent_created_threads

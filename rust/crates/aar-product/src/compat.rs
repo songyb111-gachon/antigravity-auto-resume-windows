@@ -247,29 +247,62 @@ impl Antigravity {
         (found, now + began.elapsed().as_secs_f64())
     }
 
-    /// The window draws the rows it is given. The command line and the diagnostics file say what 0.1.4's say, without.
-    fn carded(&self, view: Value, desktop: &Desktop, chosen: Option<&str>) -> Value {
-        if !self.rows {
-            return view;
+    // Keep just enough of this reading to format the card after Control adds the counts.
+    // The bundle asks without interface settings and must never receive a local path.
+    fn for_display(&self, mut view: Value, desktop: &Desktop, chosen: Option<&str>) -> Value {
+        if self.rows
+            && let Value::Object(map) = &mut view
+        {
+            let env = |name: &str| env::var(name).ok();
+            let windows = &car_platform::languages::preferred_ui_languages;
+            let locale = match chosen {
+                Some(_) => car_words::l10n::resolve(chosen, &env, windows),
+                None => car_words::l10n::current(&env, windows),
+            };
+            map.insert("card_locale".into(), locale.into());
+            map.insert("relay_word".into(), commands::relay(desktop).into());
         }
-        let env = |name: &str| env::var(name).ok();
-        let windows = &car_platform::languages::preferred_ui_languages;
-        let locale = match chosen {
-            Some(_) => car_words::l10n::resolve(chosen, &env, windows),
-            None => car_words::l10n::current(&env, windows),
-        };
-        rows::card(view, commands::relay(desktop), locale)
+        view
     }
 }
 
 impl Compatibility for Antigravity {
+    fn with_counts(&self, mut view: Value) -> Value {
+        if self.rows
+            && let Value::Object(map) = &mut view
+        {
+            let locale = map.shift_remove("card_locale");
+            let relay = map
+                .shift_remove("relay_word")
+                .or_else(|| map.get("relay").cloned());
+            let home = if map.contains_key("home") {
+                map.get("home").and_then(pyval::text).map(str::to_owned)
+            } else if matches!(map.get("home_found"), Some(Value::Bool(true))) {
+                Some(self.home())
+            } else {
+                None
+            };
+            rows::card(
+                map,
+                home.as_deref(),
+                relay.as_ref().and_then(pyval::text).unwrap_or("unknown"),
+                locale.as_ref().and_then(pyval::text).unwrap_or("en"),
+            );
+        }
+        view
+    }
+
     fn view(&self, at: &Installed<'_>, state: &Path, settings: &Map) -> Value {
         // Diagnostics exports this call directly, without a redaction pass.
         let (found, now) = self.app_then(at.now);
         let desktop = Desktop::read(found, state, &self.home(), None, now);
         let view = desktop.view(at.project_root, state, false);
         let chosen = settings.get("interface_language").and_then(pyval::text);
-        self.carded(view, &desktop, chosen)
+        if settings.contains_key("interface_language") {
+            self.for_display(view, &desktop, chosen)
+        } else {
+            view
+        }
     }
 
     fn live(
@@ -289,7 +322,7 @@ impl Compatibility for Antigravity {
             now,
         );
         let view = desktop.view(at.project_root, state, true);
-        Ok(self.carded(view, &desktop, None))
+        Ok(self.for_display(view, &desktop, None))
     }
 
     fn import(

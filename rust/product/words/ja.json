@@ -1,4 +1,5 @@
 {
+ "cli.app_exe_help": "explicit agy.exe, which the quota is read with (default: ANTIGRAVITY_AUTO_RESUME_AGY_EXE, then %LOCALAPPDATA%\\agy\\bin, then PATH)",
  "choice.panel_theme.system": "Antigravity のテーマ",
  "code.submitted": "Antigravity に送信済み",
  "code.turn_running": "Antigravity で実行中",

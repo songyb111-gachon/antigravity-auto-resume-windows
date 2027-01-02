@@ -174,7 +174,9 @@ fn desktop_engine() {
         ),
     )
     .unwrap();
+    assert_eq!(product.history_expected(), Some(None));
     maker.bind(bound);
+    assert_eq!(product.history_expected(), Some(Some(false)));
     maker.compatibility_tick();
     let engine = maker
         .build(&store, &settings, &held, plug.clone())
@@ -241,6 +243,14 @@ fn desktop_engine() {
     maker.compatibility_tick();
     assert_eq!(product.layout("unused"), Value::Null);
     assert!(gate.seen.borrow().memory.seen_current());
+    assert_eq!(product.history_expected(), Some(Some(true)));
+    let beat_path = scratch
+        .0
+        .join(product_names::RELAY_DIR)
+        .join("heartbeat.json");
+    std::fs::write(&beat_path, b"{}").unwrap();
+    assert_eq!(product.history_expected(), Some(Some(false)));
+    std::fs::write(beat_path, beat.to_string()).unwrap();
     let kept = antigravity_io::relay::seen::read_relay_seen(&kept).unwrap();
     assert_eq!(kept.last_seen_version.as_deref(), Some("0.1.5"));
     assert_eq!(

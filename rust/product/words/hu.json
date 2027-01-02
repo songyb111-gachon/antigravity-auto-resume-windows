@@ -1,4 +1,5 @@
 {
+ "cli.app_exe_help": "explicit agy.exe, which the quota is read with (default: ANTIGRAVITY_AUTO_RESUME_AGY_EXE, then %LOCALAPPDATA%\\agy\\bin, then PATH)",
  "choice.panel_theme.system": "Az Antigravity témája",
  "code.submitted": "elküldve az Antigravitynek",
  "code.turn_running": "fut az Antigravityben",

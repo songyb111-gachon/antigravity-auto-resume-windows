@@ -111,3 +111,163 @@ fn window_resources_contain_every_product_size() {
         }
     }
 }
+
+#[test]
+fn each_tray_bar_identifies_its_pool_but_the_tip_groups_them() {
+    let snapshot = car_machine::json::from_str(
+        r#"{"advanced":{"meter":{"windows":[
+        {"bucket":"claude_gpt","window_minutes":300,"used_percent":0},
+        {"bucket":"gemini","window_minutes":300,"used_percent":99.9},
+        {"bucket":"gemini","window_minutes":10080,"used_percent":100},
+        {"bucket":"claude_gpt","window_minutes":10080,"used_percent":60}
+    ]}}}"#,
+    )
+    .unwrap();
+    let mut strings = car_machine::json::Map::new();
+    for (k, v) in car_words::l10n::catalog("en") {
+        strings.insert(k.as_str().into(), v.as_str().into());
+    }
+    let parts = car_tray::words::parts(
+        &snapshot,
+        &car_machine::json::Value::Object(strings),
+        0.,
+        "standard",
+    );
+    assert_eq!(parts.meter.len(), 4);
+    for (bar, label) in parts.meter.iter().zip([
+        "Gemini: 5-hour",
+        "Gemini: weekly",
+        "Claude and GPT: 5-hour",
+        "Claude and GPT: weekly",
+    ]) {
+        assert_eq!(bar.label, label);
+    }
+    assert!(parts.meter[0].low && parts.meter[1].low);
+    assert_eq!(parts.joined().matches("Gemini:").count(), 1);
+    assert_eq!(parts.joined().matches("Claude and GPT:").count(), 1);
+}
+
+#[test]
+fn dashboard_words_are_available_in_the_window_model() {
+    use car_config::product_text;
+    let data = Data::new();
+    assert_eq!(product_text!(local_card, ""), "yes");
+    assert_eq!(product_text!(own_report, ""), "yes");
+    assert_eq!(product_text!(pick_notes, ""), "none");
+    assert!(car_config::names::own_report());
+    const { assert!(!car_config::names::IS_CODEX) };
+    let prefix = product_text!(rescan_reason, "");
+    for locale in car_words::l10n::LOCALES {
+        let w = Words {
+            locale,
+            data: &data,
+        };
+        assert_eq!(
+            w.s(product_text!(no_answer_word, "")),
+            w.s("action.no_answer")
+        );
+        assert_ne!(w.s("action.no_answer"), w.s("action.failed"));
+        assert!(
+            w.field(product_text!(updated_from_word, ""), "version", "0.1.4")
+                .contains("0.1.4")
+        );
+        assert!(!w.s("action.own_report").is_empty());
+        for reason in [
+            "duplicate_marker",
+            "home_unknown",
+            "later_user_unproven",
+            "latest_turn_changed",
+            "message_not_projected",
+            "out_of_time",
+            "projection_stale",
+            "stop_step_missing",
+            "too_large",
+            "transcript_missing",
+            "unreadable",
+        ] {
+            let label = w.s(&format!("{prefix}{reason}"));
+            assert!(!label.is_empty(), "{locale} {reason}");
+            assert_eq!(label, w.s(&format!("desktop.rescan.reason.{reason}")));
+        }
+    }
+    let mut out = Vec::new();
+    car_window::prompts::report("en", &Err(car_window::bridge::Error::NoAnswer), &mut out);
+    assert_eq!(out.len(), 1);
+}
+
+#[test]
+fn the_report_opens_locally_and_a_refresh_cannot_start() {
+    use car_window::page::{Effect, Message};
+    let data = Data::new();
+    let mut page = car_window::pages::diagnostics::create();
+    let mut out = Vec::new();
+    page.receive(Message::Press("diag.compat_refresh"), &data, &mut out);
+    assert!(out.is_empty());
+    page.receive(Message::Press("action.own_report"), &data, &mut out);
+    assert!(matches!(&out[..], [Effect::Tool("own-report", _)]));
+}
+
+#[test]
+fn a_lost_reply_after_rescan_is_never_an_invitation_to_repeat_it() {
+    use car_window::bridge::{Answer, Call, Client, Error, Lines, Transport};
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicUsize, Ordering},
+            mpsc,
+        },
+        time::Duration,
+    };
+    struct Pipe {
+        lines: Option<Lines>,
+        sent: bool,
+        failure: Error,
+        writes: Arc<AtomicUsize>,
+    }
+    impl Transport for Pipe {
+        fn open(&mut self, lines: Lines) -> Result<(), Error> {
+            self.lines = Some(lines);
+            Ok(())
+        }
+        fn write(&mut self, _: String) -> Result<(), Error> {
+            self.writes.fetch_add(1, Ordering::SeqCst);
+            self.lines.as_ref().unwrap().post(Err(self.failure));
+            Ok(())
+        }
+        fn sent(&self) -> bool {
+            self.sent
+        }
+        fn close(&mut self, _: bool) {}
+        fn once(
+            &mut self,
+            _: Call,
+            _: Duration,
+            _: Arc<AtomicBool>,
+            done: Box<dyn FnOnce(Answer) + Send>,
+        ) {
+            self.writes.fetch_add(1, Ordering::SeqCst);
+            done(Err(Error::Fault));
+        }
+    }
+    for failure in [Error::Lost, Error::Timeout, Error::Unreadable] {
+        for sent in [false, true] {
+            let writes = Arc::new(AtomicUsize::new(0));
+            let pipe = Pipe {
+                lines: None,
+                sent,
+                failure,
+                writes: writes.clone(),
+            };
+            let client = Client::start(pipe).unwrap();
+            let (tx, rx) = mpsc::channel();
+            client
+                .ask(Call::read("rescan"), move |reply| {
+                    tx.send(reply.err()).unwrap()
+                })
+                .unwrap();
+            let got = rx.recv_timeout(Duration::from_secs(45)).unwrap();
+            assert_eq!(got, Some(if sent { Error::NoAnswer } else { failure }));
+            assert_eq!(writes.load(Ordering::SeqCst), 1);
+        }
+    }
+}

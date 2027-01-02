@@ -61,8 +61,10 @@ impl Case {
     fn judge(&self, seconds: f64) -> DesktopJudge {
         let home = self.app.home();
         let path = home.to_str().unwrap();
-        let host: Arc<dyn Host> =
-            Arc::new(SystemHost::for_app(path, Arc::new(Antigravity::default())));
+        let host: Arc<dyn Host> = Arc::new(SystemHost::for_app(
+            path,
+            Arc::new(Antigravity::keeping_data_in(&home)),
+        ));
         if seconds == SECONDS {
             DesktopJudge::new(host, path, NOW)
         } else {

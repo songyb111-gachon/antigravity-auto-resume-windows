@@ -33,6 +33,7 @@ pub struct Antigravity {
     pub(crate) program: Option<BoundFinder>,
     pub(crate) command_program: Option<PathBuf>,
     pub(crate) updated: Updated,
+    pub(crate) watcher_state: Arc<Mutex<Option<PathBuf>>>,
     pub(crate) rows: bool,
     /// Where Antigravity keeps its data. None: where this account has it.
     home: Option<PathBuf>,

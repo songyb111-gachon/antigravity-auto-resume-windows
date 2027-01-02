@@ -65,6 +65,39 @@ fn as_obj(value: &Value) -> &Map {
     }
 }
 
+fn check_page(html: &str) {
+    let lower = html.to_ascii_lowercase();
+    for word in [
+        "__codex_auto_resume",
+        "codex auto resume",
+        "openai",
+        "chatgpt",
+    ] {
+        assert!(!lower.contains(word), "{word}");
+    }
+    // These are wire identifiers, including the cause used in panel.js, never labels.
+    let mut visible = lower;
+    for identifier in [
+        "start_with_codex",
+        "msg.toast_button_open_codex",
+        "codex_changed",
+        "power.wait.codex_unknown",
+    ] {
+        visible = visible.replace(identifier, "");
+    }
+    assert!(
+        !visible.contains("codex"),
+        "foreign word outside the wire names"
+    );
+    assert!(html.contains(include_str!("../assets/panel/panel.js")));
+    for global in ["STRINGS", "CATALOGS", "LOCALE"] {
+        assert!(html.contains(&format!("window.__ANTIGRAVITY_AUTO_RESUME_{global}__=")));
+    }
+    for key in car_words::l10n::LEFT_OUT {
+        assert!(!html.contains(&format!("\"{key}\":")), "{key}");
+    }
+}
+
 fn summarize_response(method: &str, response: Value) -> Value {
     if method != "resources/read" {
         return response;
@@ -80,7 +113,9 @@ fn summarize_response(method: &str, response: Value) -> Value {
                 .map(|entry| {
                     let mut obj = entry.into_object().unwrap();
                     if let Some(text_val) = obj.shift_remove("text") {
-                        let len = pyval::text(&text_val).unwrap().chars().count() as i64;
+                        let html = pyval::text(&text_val).unwrap();
+                        check_page(html);
+                        let len = html.chars().count() as i64;
                         obj.insert("text_len".into(), Value::from(len));
                     }
                     Value::Object(obj)

@@ -58,11 +58,12 @@ fn every_line_of_the_log_is_the_published_one() {
         } else {
             render(thread, code, reason, detail, &Utc)
         };
-        assert_eq!(
-            ours.unwrap(),
-            pyval::text(line).unwrap(),
-            "{code:?} {reason:?}"
-        );
+        let ours = ours.unwrap();
+        let lower = ours.to_ascii_lowercase();
+        for word in ["codex", "openai", "chatgpt"] {
+            assert!(!lower.contains(word), "{code:?} {reason:?}");
+        }
+        assert_eq!(ours, pyval::text(line).unwrap(), "{code:?} {reason:?}");
     }
     // The two the watcher writes by itself (0.1.4's runtime/loop.py); the shared core holds its lines to these rows.
     let row = |key| {
@@ -73,4 +74,27 @@ fn every_line_of_the_log_is_the_published_one() {
     };
     assert_eq!(row("log_home"), Some("this Desktop home"));
     assert_eq!(row("log_adapter"), Some("initialising Antigravity adapter"));
+}
+
+// Include the inherited rows too. A new sentence may have no Python counterpart yet.
+#[rustfmt::skip]
+#[path = "../../../../base/src/rust/crates/car-config/src/logbook_gen.rs"]
+mod inherited;
+
+#[test]
+fn inherited_log_entries_cannot_name_another_product() {
+    let clean = |line: String| {
+        let lower = line.to_ascii_lowercase();
+        for word in ["codex", "openai", "chatgpt"] {
+            assert!(!lower.contains(word), "{line}");
+        }
+    };
+    let empty = Value::Null;
+    for &(code, reason, _) in inherited::MESSAGES {
+        let reason = reason.map_or(Value::Null, Value::from);
+        clean(render(&empty, &code.into(), &reason, &1.into(), &Utc).unwrap());
+    }
+    for &(reason, _) in inherited::SKIP_WORDS {
+        clean(skipped(&empty, &empty, &reason.into(), &empty).unwrap());
+    }
 }

@@ -74,6 +74,17 @@ fn reader(host: &Arc<dyn Host>, home: &str) -> Res<History> {
 }
 
 impl AppParts for Antigravity {
+    // runtime/loop.py asks whether this installation's relay is on. A running
+    // Desktop alone cannot show that the plugin is reading this history.
+    fn history_expected(&self) -> Option<Option<bool>> {
+        let state = self.watcher_state.lock().ok().and_then(|path| path.clone());
+        Some(
+            state
+                .and_then(|state| compat::relay(&state, wall()))
+                .map(|beat| beat.identity().is_some()),
+        )
+    }
+
     fn maker(&self) -> Box<dyn EngineMaker> {
         Box::new(Maker::new(self))
     }

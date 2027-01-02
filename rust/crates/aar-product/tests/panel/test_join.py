@@ -18,7 +18,6 @@ function answer() { hear({jsonrpc: '2.0', id: POSTED[0].id, result: greeting}); 
 BUTTONS = """ROOT_NODE.all(function(n) { return n.tagName === 'button'; }).length"""
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-CRATES = ROOT / "rust/base/src/rust/crates"
 ASSETS = HERE.parents[1] / "assets/panel"
 
 
@@ -248,26 +247,32 @@ class Assets(unittest.TestCase):
         self.assertEqual(declared(thumb, "background"), "var(--raised)")
         self.assertEqual(declared(thumb, "background-color"), "light-dark(var(--card-ground), var(--raised))")
 
-    def test_core_can_rename_the_globals_and_tool_literals(self):
-        core = (CRATES / "car-control/assets/panel.js").read_text(encoding="utf8")
+    def test_the_script_names_its_own_global_and_tools(self):
         product = (ASSETS / "panel.js").read_text(encoding="utf8")
-        for pattern in [r"__CODEX_AUTO_RESUME\w+", r"'(?:open_settings|get_status|list_pending|update_settings|"
+        # run.py redirects Path.read_text for the page under test. Read the reference independently.
+        with (ROOT / "src/antigravity_auto_resume/mcp/assets/panel.js").open(encoding="utf8") as source:
+            published = source.read()
+        for pattern in [r"__ANTIGRAVITY_AUTO_RESUME\w+", r"'(?:open_settings|get_status|list_pending|update_settings|"
                         r"preview_recovery_message|start_watcher|(?:pause|resume)_auto_recovery|"
                         r"(?:enable|disable)_conversation_recovery)'"]:
-            self.assertEqual(set(re.findall(pattern, product)), set(re.findall(pattern, core)))
-        self.assertNotIn("__ANTIGRAVITY_AUTO_RESUME", product)
-        self.assertEqual(product.replace("__CODEX_AUTO_RESUME", "__ANTIGRAVITY_AUTO_RESUME"), panel._SCRIPT)
+            self.assertEqual(set(re.findall(pattern, product)), set(re.findall(pattern, published)))
+        self.assertNotIn("__CODEX_AUTO_RESUME", product)
+        self.assertEqual(product, panel._SCRIPT)
 
     def test_every_panel_word_is_in_each_product_catalog(self):
-        # car-words/build_support.rs keeps even the entries excused by left-out.txt.
         names, prefixes = panel.panel_keys()
-        english = json.loads((ROOT / "src/antigravity_auto_resume/locales/en.json").read_text(encoding="utf8"))
-        needed = set(names) | {key for key in english if key.startswith(prefixes)}
-        base = CRATES / "car-words/locales"
         own = ROOT / "rust/product/words"
-        self.assertEqual(len(list(base.glob("*.json"))), 22)
-        for source in base.glob("*.json"):
+        core = ROOT / "rust/base/src/rust/crates/car-words/locales"
+        excluded = set((own / "left-out.txt").read_text(encoding="utf8").splitlines())
+        self.assertEqual(len(list(own.glob("*.json"))), 22)
+        for source in own.glob("*.json"):
             with self.subTest(locale=source.stem):
-                words = json.loads(source.read_text(encoding="utf8"))
-                words.update(json.loads((own / source.name).read_text(encoding="utf8")))
+                published = ROOT / "src/antigravity_auto_resume/locales" / source.name
+                expected = json.loads(published.read_text(encoding="utf8"))
+                needed = set(names) | {key for key in expected if key.startswith(prefixes)}
+                self.assertFalse(needed & excluded)
+                # The page gets the core's catalog with ours laid over it and the left-out keys gone
+                # (car-words/build_support.rs). A key missing there would show the page's built-in English.
+                words = json.loads((core / source.name).read_text(encoding="utf8"))
+                words.update(json.loads(source.read_text(encoding="utf8")))
                 self.assertEqual(sorted(key for key in needed if not words.get(key)), [])
