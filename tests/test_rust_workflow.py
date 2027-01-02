@@ -44,7 +44,8 @@ class RustWorkflowTests(unittest.TestCase):
         release = self.source.split("\n  release-check:\n")[1].split("\n  live-setup:\n")[0]
         for word in ("workflow_dispatch", "inputs.release_check", "github.event.before",
                      "git --no-optional-locks diff --quiet --no-renames", "rust/product/**",
-                     "rust/crates/*/build.rs", "rust/Cargo.lock", "rust/base/src/rust/Cargo.lock",
+                     "rust/crates/*/build.rs", "rust/crates/*/src/**", "rust/base/src/**",
+                     "rust/Cargo.lock", "rust/base/src/rust/Cargo.lock",
                      ".github/workflows/rust.yml", "needs.release-paths.outputs.required == 'true'"):
             self.assertIn(word, self.source)
         for word in ("timeout-minutes: 90", "persist-credentials: false", "fetch-depth: 0",

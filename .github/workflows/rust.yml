@@ -278,6 +278,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]] && git --no-optional-locks cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             if git --no-optional-locks diff --quiet --no-renames "$BEFORE" "$GITHUB_SHA" -- \
                 ':(glob)rust/product/**' ':(glob)rust/crates/*/build.rs' \
+                ':(glob)rust/crates/*/src/**' ':(glob)rust/base/src/**' \
                 rust/Cargo.lock rust/base/src/rust/Cargo.lock .github/workflows/rust.yml; then
               run=false
             else
