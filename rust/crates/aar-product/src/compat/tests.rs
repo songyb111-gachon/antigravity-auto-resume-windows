@@ -380,3 +380,59 @@ fn desktop_sources_verdicts_and_relay_states() {
     assert_eq!(row[5], Value::from("compat.source.none"));
     assert_eq!(row[6], Value::from("desktop.relay.unknown"));
 }
+
+#[test]
+fn card_labels_follow_the_published_window_and_real_catalogs() {
+    let expected: Vec<_> = include_str!("../../../../../gui/DashboardCompat.cs")
+        .lines()
+        .filter_map(|line| line.split_once("Fact(facts, S(\""))
+        .filter_map(|(_, rest)| rest.split_once('"').map(|(key, _)| key))
+        .collect();
+    let labels: Vec<_> = car_brand::product_text!(card_labels, "")
+        .split_whitespace()
+        .collect();
+    assert_eq!(labels, expected);
+    assert_eq!(labels.len(), 9);
+    let scratch = setup("real-card");
+    let product = Antigravity::keeping_data_in(&scratch.0).with_rows();
+    let desktop = running(&scratch.0);
+    let locales = car_words::l10n::available();
+    assert_eq!(locales, car_words::l10n::LOCALES);
+    for locale in locales {
+        let view = desktop.view(scratch.0.to_str().unwrap(), &scratch.0, false);
+        let card = product.with_counts(product.for_display(view, &desktop, Some(locale)));
+        let Value::Array(rows) = pyval::get(&card, "rows").unwrap() else {
+            panic!("missing card")
+        };
+        let actual: Vec<_> = rows
+            .iter()
+            .map(|row| pyval::text(pyval::get(row, "label").unwrap()).unwrap())
+            .collect();
+        assert_eq!(actual, labels, "{locale}");
+        let catalog = car_words::l10n::catalog(locale);
+        for key in labels.iter().copied().chain([
+            "overlay.app_server_unmatched",
+            "why.app_server_unmatched",
+            "status.recovery_idle",
+            "status.not_running",
+            "gate.engine_compatible",
+            "diag.relay",
+            "overview.relay",
+            "desktop.relay.unknown",
+            "diag.compat_refresh",
+            "diag.compat_refreshed",
+        ]) {
+            assert!(
+                catalog.get(key).is_some_and(|word| !word.is_empty()),
+                "{locale} {key}"
+            );
+        }
+    }
+    assert!(car_brand::names::writes_reason("engine_unavailable"));
+    assert!(car_brand::names::writes_reason(
+        "app_server_unmatched:named_engine"
+    ));
+    assert!(car_brand::names::has_compatibility_gate());
+    assert_eq!(car_brand::product_text!(relay, ""), "yes");
+    assert_eq!(car_brand::product_text!(card_refresh, ""), "yes");
+}

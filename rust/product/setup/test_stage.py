@@ -110,6 +110,10 @@ class Profile(unittest.TestCase):
         empty.touch()
         self.scripts("repair")
 
+    def test_installed_repair(self):
+        from test_repair_entry import InstalledRepair
+        InstalledRepair('test_repair_entry').test_repair_entry()
+
     def test_window(self):
         from harness import probe
         self.scripts("lines")

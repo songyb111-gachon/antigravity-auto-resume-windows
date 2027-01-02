@@ -10,9 +10,9 @@ import stage
 
 def probe(work, name, *crates):
     assert work.resolve().is_relative_to(stage.RUST / "target/scratch")
-    package = "aar-bin" if name == "model" else "aar-setup"
+    package = "aar-bin" if name in ("model", "answers") else "aar-setup"
     result = subprocess.check_output(
-        ["cargo", "test", "--locked", "--offline", "-j", "5", "-p", package, "--lib",
+        ["cargo", "test", "--locked", "--offline", "-j", "3", "-p", package, "--lib",
          "--no-run", "--message-format=json"], cwd=stage.RUST, timeout=900,
         creationflags=subprocess.CREATE_NO_WINDOW)
     libs = {}

@@ -113,8 +113,14 @@ data folders, leaves unknown ones and deletes only an empty home
   The bootstrap's own refusal is printed with [!].
 
 With isolated test homes run `python -B product/setup/test_stage.py`.
-It exercises extracted file operations with a stand-in and compiles the
-installer's page model against the generated lines without opening a window.
+It exercises extracted file operations and the installed repair entry with
+stand-ins, and checks the generated lines against the installer and Dashboard
+models without opening a window.
+
+The Dashboard runs the installed `app/scripts/bootstrap.ps1 -Repair`
+without a download. The same-version and same-edition checks precede
+publication, and an incomplete installation or version change asks for
+the installer again.
 
 ## Published updater checks
 

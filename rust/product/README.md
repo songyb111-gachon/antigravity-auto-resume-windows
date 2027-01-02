@@ -70,6 +70,11 @@ hand to a setup. `setup_part` points at `setup.json`: what the setup may
 replace and from which versions. The [live setup profile](setup/README.md)
 is staged with the native plugin programs before the release archive is written.
 
+The local card names its nine rows in `card_labels`, in the published
+window's order, and `card_refresh` enables its refresh and update-check
+answer. The `relay` row remains visible with unknown for a missing reading,
+and `reasons` keeps the two desktop availability reasons on the shared surfaces.
+
 ### Required core rows without a published equivalent
 
 These are reserved spellings for the core table. They do not assert a
