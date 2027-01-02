@@ -75,7 +75,8 @@ fn antigravity_pages_only_speak_of_parts_it_has() {
                                 ),
                                 ("cloud", &["cloud task", "클라우드 작업"]),
                             ] {
-                                if (part.is_empty() || lacks(part))
+                                let card = part == "compatibility" && crate::compat::available();
+                                if (part.is_empty() || lacks(part) && !card)
                                     && words.iter().any(|word| name.contains(word))
                                 {
                                     leaks.insert(format!("{locale} {page}/{section}: {name}"));
@@ -109,7 +110,7 @@ fn hidden_cards_do_not_request_data() {
         d.select_section("advanced");
         assert_eq!(
             d.drain().into_iter().any(|(r, _)| r == read),
-            !lacks(part),
+            !lacks(part) || (part == "compatibility" && crate::compat::available()),
             "{part}"
         );
     }
@@ -117,17 +118,34 @@ fn hidden_cards_do_not_request_data() {
 
 #[test]
 fn a_part_the_product_lacks_has_no_place() {
+    let relay = crate::display::Words::keeps_relay();
+    let card = if crate::compat::available() {
+        ""
+    } else {
+        "compatibility"
+    };
     shown(
         "overview",
         None,
-        &[("overview.engine", "engine"), ("overview.recovery", "")],
+        &[
+            if relay {
+                ("overview.relay", "")
+            } else {
+                ("overview.engine", "engine")
+            },
+            ("overview.recovery", ""),
+        ],
     );
     shown(
         "diagnostics",
         None,
         &[
-            ("diag.engine", "engine"),
-            ("compat.title", "compatibility"),
+            if relay {
+                ("diag.relay", "")
+            } else {
+                ("diag.engine", "engine")
+            },
+            ("compat.title", card),
             (
                 "action.own_report",
                 if car_brand::names::own_report() {
@@ -138,7 +156,14 @@ fn a_part_the_product_lacks_has_no_place() {
                     "compatibility"
                 },
             ),
-            ("diag.compat_refresh", "compatibility"),
+            (
+                "diag.compat_refresh",
+                if car_brand::names::card_refresh() {
+                    ""
+                } else {
+                    "compatibility"
+                },
+            ),
             ("diag.watcher", ""),
         ],
     );

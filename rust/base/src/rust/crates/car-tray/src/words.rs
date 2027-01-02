@@ -43,7 +43,7 @@ pub fn light(snapshot: &Value, now: f64, attention: bool) -> &'static str {
         "attention"
     } else if paused(snapshot) {
         "paused"
-    } else if (!car_brand::names::lacks("engine") && has("unmatched"))
+    } else if (car_brand::names::writes_reason("app_server_unmatched") && has("unmatched"))
         || has("blocked")
         || has("all_wait")
     {
@@ -383,4 +383,17 @@ fn product_tip_running_fallback() {
         p.line[0].0,
         format!("2 running in {}", car_brand::names::APP)
     );
+}
+
+#[test]
+fn card_boundary_unmatched_wait_needs_attention() {
+    let waiting = crate::wire::decode(r#"{"waiting":1}"#);
+    assert_eq!(light(&waiting, 0., false), "waiting");
+    let unmatched = crate::wire::decode(r#"{"waiting":1,"unmatched":1}"#);
+    let expected = if car_brand::names::writes_reason("app_server_unmatched") {
+        "attention"
+    } else {
+        "waiting"
+    };
+    assert_eq!(light(&unmatched, 0., false), expected);
 }

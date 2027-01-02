@@ -26,7 +26,7 @@ fn scratch() -> PathBuf {
             std::env::set_var(name, &base);
         }
         std::env::set_var("CODEX_HOME", base.join("codex"));
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1");
         std::env::remove_var("CODEX_AUTO_RESUME_HOME");
         std::env::remove_var("CODEX_AUTO_RESUME_RELAUNCHED");
         std::env::remove_var("CODEX_AUTO_RESUME_AFTER_STOP");

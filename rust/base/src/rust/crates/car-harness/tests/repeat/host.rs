@@ -498,17 +498,17 @@ pub fn all(edition: &str, more: &[Command], bounded: &Bounded, ready: &dyn Fn())
     // SAFETY: this program has one thread yet; it is its own harness.
     unsafe {
         for guard in [
-            "CAR_NO_REAL_LAUNCH",
-            "CAR_NO_REAL_POWER",
-            "CAR_NO_REAL_SECRETS",
-            "CAR_NO_REAL_NETWORK",
-            "CAR_NO_REAL_PROCESSES",
-            "CAR_NO_REAL_TOAST",
-            "CAR_NO_REAL_IPC",
+            car_brand::names::ENV_CAR_NO_REAL_LAUNCH,
+            car_brand::names::ENV_CAR_NO_REAL_POWER,
+            car_brand::names::ENV_CAR_NO_REAL_SECRETS,
+            car_brand::names::ENV_CAR_NO_REAL_NETWORK,
+            car_brand::names::ENV_CAR_NO_REAL_PROCESSES,
+            car_brand::names::ENV_CAR_NO_REAL_TOAST,
+            car_brand::names::ENV_CAR_NO_REAL_IPC,
         ] {
             std::env::set_var(guard, "1");
         }
-        std::env::set_var("CAR_NO_REAL_REGISTRY", &hives);
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_REGISTRY, &hives);
         std::env::set_var("CODEX_AUTO_RESUME_CODEX_EXE", &engine);
     }
     assert_eq!(

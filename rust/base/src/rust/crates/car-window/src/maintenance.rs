@@ -412,7 +412,7 @@ impl Maintenance {
         reads: &mut Supplements,
         out: &mut Vec<Effect>,
     ) {
-        if car_brand::names::lacks("compatibility")
+        if !crate::compat::can_refresh()
             || !result
                 .compat
                 .as_deref()
@@ -441,7 +441,7 @@ impl Maintenance {
         out: &mut Vec<Effect>,
     ) {
         self.checking = false;
-        if !car_brand::names::lacks("compatibility")
+        if crate::compat::can_refresh()
             && let Some(line) = &result.compat
         {
             compat.after_check(w, line, live);

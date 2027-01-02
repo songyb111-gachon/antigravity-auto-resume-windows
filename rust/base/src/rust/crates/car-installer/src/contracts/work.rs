@@ -78,6 +78,7 @@ fn every_success_fills_by_four_hundred_milliseconds() {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn both_scripts_read_the_requested_counts() {
     if !car_brand::names::IS_CODEX {
@@ -282,6 +283,7 @@ fn a_clock_cannot_complete_a_step_and_skipped_steps_vanish() {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn the_plugin_question_precedes_the_wait_and_a_timeout_ends_the_calls() {
     if !car_brand::names::IS_CODEX {

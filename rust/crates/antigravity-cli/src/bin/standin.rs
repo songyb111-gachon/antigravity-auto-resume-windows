@@ -278,7 +278,7 @@ fn play() -> Option<()> {
     }
     if mode == "tree" {
         Command::new(env::current_exe().ok()?)
-            .arg("descendant")
+            .arg("descendant-hold")
             .creation_flags(0x08000000)
             .spawn()
             .ok()?;

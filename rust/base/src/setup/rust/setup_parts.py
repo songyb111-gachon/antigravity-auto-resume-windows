@@ -324,6 +324,64 @@ function Convert-StateForPutBack {
 """)
 
 
+def repair_switch(text, helper, n):
+    text = once(text, "    [switch]$AskFirst\n)", """    [switch]$AskFirst,
+    [switch]$Repair
+)
+if ($Repair) {
+    foreach ($mode in 'Update','CheckOnly','Versions','Pick','Version','Compatibility','Force',
+                      'ArchivePath','DeleteSavedAccounts','AskFirst','Edition') {
+        if ($PSBoundParameters.ContainsKey($mode)) {
+            Write-Host '  [!] Repair cannot be combined with another mode.'
+            exit 1
+        }
+    }
+}""")
+    # Both callers use the same lock, publication and watcher verdict. Leave the
+    # release lookup and every route into installation outside the repair call.
+    start = text.index("    # Repair runs without install.ps1")
+    end = text.index("\n}\n\n# No lock is taken", start)
+    body = text[start:end]
+    # The Dashboard releases its preflight lock just after CreateProcess returns.
+    body = once(body, "$lock.WaitOne(0)", "$lock.WaitOne([int]$Repair.IsPresent * 1000)")
+    resume = "    Resume-InterruptedPick -Home_ $installHome -NoStartup:$NoStartup"
+    body = once(body, resume, """    if ($Repair) {
+        # Check under the lock. Even restoring a pick could change the store or start a watcher.
+        if (Test-Path -LiteralPath (Join-Path $installHome $PickRecordName)) {
+            throw 'A version change did not finish. Run the installer again.'
+        }
+        try {
+            $installed = Get-InstalledVersion -Home_ $installHome
+            $target = Get-PluginVersion
+            $same = $installed -and $target -is [string] -and (Compare-ProductVersion $installed $target) -eq 0
+        } catch { $same = $false }
+        if (-not $same -or
+            (Get-InstalledEdition $installHome) -ne (Get-TreeEdition $PluginRoot)) {
+            throw 'Repair requires the same version and edition as this copy.'
+        }
+        if (Get-IncompleteWatcherFile -Home_ $installHome -Standing 0) {
+            throw 'A watcher file is missing or invalid. Run the installer again.'
+        }
+        # The script owns the mutex. Its setup must never try to take it again.
+        $env:""" + n["env_setup_repair"] + """ = $null
+    } else {
+    """ + resume + """
+    }""")
+    text = text[:start] + "    Invoke-InstalledRepair" + text[end:]
+    home = text[text.index("$installHome = $env:"):text.index("Assert-ProductState -Root $installHome")]
+    at = "# Not $version: PowerShell's names ignore case"
+    return once(text, at, "function Invoke-InstalledRepair {\n" + body + "\n}\n" + helper + """
+if ($Repair) {
+    try {
+""" + "".join("        " + line for line in home.splitlines(True) if line.strip()) + """
+        Invoke-InstalledRepair
+    } catch { Fail $_.Exception.Message }
+    exit 1
+}
+
+""" + at)
+
+
 def repair(text, directory, part, n):
     # Keep the existing outside-process route and watcher verdict inside the lock.
     start = text.index("    # Repair must preserve both Pause")
@@ -385,7 +443,7 @@ function Invoke-ProductRepair {
     call = """    $code = 1
     Invoke-ProductRepair -OwnedHome $installHome -Result ([ref]$code)
 """
-    return text[:start] + helper + call + text[end:]
+    return repair_switch(text[:start] + call + text[end:], helper, n)
 
 
 def customize(text, n, install):

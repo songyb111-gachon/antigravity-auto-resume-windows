@@ -1,11 +1,14 @@
 use super::*;
 
+#[cfg(not(car_product_file))]
 const PLANS: [&str; 2] = [
     include_str!("../../../../../../scripts/build/motion/install-en.json"),
     include_str!("../../../../../../scripts/build/motion/install-ko.json"),
 ];
+#[cfg(not(car_product_file))]
 const SCENES: &str = include_str!("../../../../../../scripts/build/motion/install-scenes.json");
 
+#[cfg(not(car_product_file))]
 fn plan(raw: &str) -> Json {
     let mut job = raw.parse::<Json>().unwrap();
     assert_eq!(job["scenes_from"], "install-scenes.json");
@@ -38,6 +41,7 @@ fn layout<'a>(setter: &'a Typesetter, theme: &'a Theme) -> Layout<'a> {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn both_plans_walk_the_pages_and_hold_every_step() {
     if !car_brand::names::IS_CODEX {
@@ -251,6 +255,7 @@ with patch.object(Path, 'open', checked):
     assert!(done, "{errors}");
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn motion_evidence_matches_the_published_bytes_and_budget() {
     let manifest = include_str!("../../../../../../assets/install-motion.json")
@@ -276,6 +281,7 @@ fn motion_evidence_matches_the_published_bytes_and_budget() {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn motion_controls_and_log_tail() {
     use car_ui::controls::Control;

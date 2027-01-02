@@ -500,7 +500,7 @@ fn a_refresh_holds_every_value_in_its_bar_until_its_answer() {
 mod reports;
 
 #[test]
-fn card_boundary_diagnostics_mounts_without_a_download_button() {
+fn card_boundary_diagnostics_mounts_with_the_products_button() {
     let local = matches!(car_brand::product_text!(local_card, ""), "yes");
     let offered = local || !car_brand::names::lacks("compatibility");
     let mut data = Data::new();
@@ -513,7 +513,7 @@ fn card_boundary_diagnostics_mounts_without_a_download_button() {
         assert_eq!(c.card.is_some(), offered);
         assert_eq!(
             s.nodes.id("diag.compat_refresh").is_some(),
-            offered && !local
+            offered && (!local || matches!(car_brand::product_text!(card_refresh, ""), "yes"))
         );
         if offered {
             write(
@@ -542,6 +542,24 @@ fn card_boundary_diagnostics_mounts_without_a_download_button() {
                     ]),
                 );
                 assert_eq!(said(s, "compat.additional"), "Ninth");
+                if matches!(car_brand::product_text!(card_refresh, ""), "yes") {
+                    let w = Words {
+                        locale: "en",
+                        data: &d,
+                    };
+                    let mut out = Vec::new();
+                    c.refresh(&w, || true, &mut out);
+                    let live = c.report.clone().unwrap();
+                    write(c, s, layout, &d, &live);
+                    assert!(!ready(s));
+                    let id = s.nodes.id("compat.additional").unwrap();
+                    assert!(s.tree.get::<Fact>(id).unwrap().wait.borrow().waiting());
+                    c.finish(&w, Err(Error::Lost), &mut Supplements::default(), &mut out);
+                    write(c, s, layout, &d, &live);
+                    assert!(!s.tree.get::<Fact>(id).unwrap().wait.borrow().waiting());
+                    assert_eq!(said(s, "compat.additional"), "Ninth");
+                    assert_eq!(c.note, w.s("diag.compat_failed"));
+                }
             }
             let id = s.nodes.id("compat.legend").unwrap();
             assert_eq!(s.tree.get::<card::Legend>(id).unwrap().name(), "one\r\ntwo");

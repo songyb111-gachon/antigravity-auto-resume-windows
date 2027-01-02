@@ -105,6 +105,31 @@ fn source(w: &Words<'_>, view: &Map) -> String {
     }
 }
 impl Report {
+    fn local_pending(&mut self, w: &Words<'_>, waiting: bool) {
+        self.labels = car_brand::product_text!(card_labels, "")
+            .split_ascii_whitespace()
+            .take(9)
+            .map(|key| {
+                let translated = w.data.lookup(w.locale, key);
+                translated
+                    .as_deref()
+                    .unwrap_or(key)
+                    .chars()
+                    .take(512)
+                    .collect()
+            })
+            .collect();
+        let value = if waiting {
+            "-".into()
+        } else {
+            w.s("diag.unknown")
+        };
+        self.facts = vec![value; self.labels.len()];
+        if !waiting {
+            self.notices.push(w.s("pending.unavailable"));
+        }
+    }
+
     pub fn read(w: &Words<'_>, view: Option<&Map>, waiting: bool) -> Self {
         let mut r = Self {
             facts: vec!["-".into(); 8],
@@ -112,10 +137,7 @@ impl Report {
         };
         let Some(v) = view else {
             if super::local_card() {
-                r.facts.clear();
-                if !waiting {
-                    r.notices.push(w.s("pending.unavailable"));
-                }
+                r.local_pending(w, waiting);
                 return r;
             }
             if !waiting {
@@ -129,8 +151,7 @@ impl Report {
         // A product can give its own display rows without synthesizing server
         // checks or an overall grade. Empty values have no measured answer.
         if super::local_card() && !matches!(v.get("rows"), Some(Value::Array(_))) {
-            r.facts.clear();
-            r.notices.push(w.s("pending.unavailable"));
+            r.local_pending(w, false);
             return r;
         }
         if let Some(Value::Array(rows)) = v.get("rows") {
@@ -160,7 +181,9 @@ impl Report {
                         .unwrap_or_else(|| w.s("diag.unknown")),
                 );
             }
-            if r.facts.is_empty() {
+            if r.facts.is_empty() && super::local_card() {
+                r.local_pending(w, false);
+            } else if r.facts.is_empty() {
                 r.notices.push(w.s("pending.unavailable"));
             }
             let lines = |name: &str| {

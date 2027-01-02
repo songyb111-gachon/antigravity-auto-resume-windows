@@ -88,7 +88,9 @@ fn role() {
 const PROGRESS_LINES: &str = "CODEX_AUTO_RESUME_PROGRESS_LINES";
 
 fn launch_guarded() -> bool {
-    if std::env::var_os("CAR_NO_REAL_LAUNCH").is_some_and(|value| !value.is_empty()) {
+    if std::env::var_os(car_brand::names::ENV_CAR_NO_REAL_LAUNCH)
+        .is_some_and(|value| !value.is_empty())
+    {
         eprintln!(
             "skipped: CAR_NO_REAL_LAUNCH is set (this test starts a program on purpose, as car-platform's tests/inherit.rs)"
         );

@@ -51,7 +51,8 @@ fn the_stand_ins_refuse() {
     let refreshed = rootless
         .compat_refresh(nowhere)
         .expect("an answer, not an exception");
-    let guarded = std::env::var_os("CAR_NO_REAL_NETWORK").is_some_and(|value| !value.is_empty());
+    let guarded = std::env::var_os(car_brand::names::ENV_CAR_NO_REAL_NETWORK)
+        .is_some_and(|value| !value.is_empty());
     let expected = if guarded { "unavailable" } else { "incomplete" };
     let answer = match &refreshed {
         Value::Object(map) => map.get("answer").cloned(),

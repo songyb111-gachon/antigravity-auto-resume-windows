@@ -227,9 +227,11 @@ impl Health {
             waiting.clear();
         }
         let relay = d.dashboard_status().and_then(|s| w.relay(s.as_map()));
-        self.relay = relay.is_some();
+        self.relay = relay.is_some() || Words::keeps_relay();
         if let Some(value) = relay {
             *engine = value;
+        } else if self.relay {
+            *engine = w.s("diag.unknown");
         } else if car_brand::names::lacks("engine") {
             engine.clear();
         }
@@ -302,7 +304,12 @@ impl Parts {
                 6 => &update,
                 _ => &ready,
             };
-            Row::add(v, card, KEYS[i], wait, 112.)
+            let key = if i == 3 && Words::keeps_relay() {
+                "diag.relay"
+            } else {
+                KEYS[i]
+            };
+            Row::add(v, card, key, wait, 112.)
         });
         let notes = NOTES.map(|key| {
             let row = rows::group(v, card, rows::column(0.).pad(Edges::of(3., 0.)));
@@ -408,4 +415,23 @@ fn card_boundary_update_notice() {
         .unwrap();
     let key = car_brand::product_text!(updated_from_word, "selfcheck.unpaired_after_update");
     assert_eq!(codex(&w, &watcher), w.field(key, "version", "1.2.3"));
+}
+
+#[test]
+fn card_boundary_relay_before_any_reading() {
+    let keeps = matches!(car_brand::product_text!(relay, ""), "yes");
+    for waiting in [true, false] {
+        let mut data = Data::new();
+        data.snapshot_wait = waiting;
+        let mut health = Health::default();
+        let w = Words {
+            locale: "en",
+            data: &data,
+        };
+        health.read(&w, None, &Default::default());
+        assert_eq!(health.relay, keeps);
+        if keeps {
+            assert_eq!(health.values[3], w.s("diag.unknown"));
+        }
+    }
 }

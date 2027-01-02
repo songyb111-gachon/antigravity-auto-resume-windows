@@ -37,7 +37,7 @@ pub(super) const ORDER: [&str; 13] = [
 fn checks() -> impl Iterator<Item = &'static str> {
     ORDER
         .into_iter()
-        .filter(|&key| key != "engine_compatible" || !car_brand::names::lacks("engine"))
+        .filter(|&key| key != "engine_compatible" || car_brand::names::has_compatibility_gate())
 }
 
 fn pair<'a>(g: &'a Map, k: &str) -> (&'a str, &'a str) {
@@ -345,4 +345,13 @@ impl Widget for Gates {
             bar.draw(p, p.painter.pixels(self.track.get()), p.ground, false)
         }
     }
+}
+
+#[test]
+fn card_boundary_explain_includes_the_products_gate() {
+    assert_eq!(
+        checks().any(|key| key == "engine_compatible"),
+        !car_brand::names::lacks("compatibility")
+            || matches!(car_brand::product_text!(local_card, ""), "yes")
+    );
 }

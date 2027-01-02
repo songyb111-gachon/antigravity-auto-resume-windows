@@ -90,17 +90,20 @@ pub(super) fn setup(root: &Path, core: &Path) -> Spawn {
         .with_env(env)
         .with_streams(Stream::Null, Stream::Piped, Stream::Piped)
 }
+pub(super) fn plugin_repair() -> bool {
+    !car_brand::names::IS_CODEX && matches!(car_brand::product_text!(setup_plugin, ""), "yes")
+}
 fn repair(root: &Path) -> Repair {
     repair_with(
         root,
         car_platform::names::INSTALL_LOCK,
         std::env::var_os("USERPROFILE"),
-        |plan, held| {
+        |plan, limit, held| {
             // The setup process takes the lock itself before touching the installation.
             // It must still own it if we stop listening or the Dashboard exits.
             let child = bootstrap::launch(plan);
             drop(held);
-            child.and_then(|child| bootstrap::follow(child, Duration::from_secs(120), None))
+            child.and_then(|child| bootstrap::follow(child, limit, None))
         },
     )
 }
@@ -109,7 +112,7 @@ pub(super) fn repair_with(
     root: &Path,
     lock: &str,
     profile: Option<std::ffi::OsString>,
-    run: impl FnOnce(&Spawn, Held) -> std::io::Result<Output>,
+    run: impl FnOnce(&Spawn, Duration, Held) -> std::io::Result<Output>,
 ) -> Repair {
     let core = crate::start::core(root);
     if !core.is_file() {
@@ -120,7 +123,15 @@ pub(super) fn repair_with(
         return Repair::new("diag.repair_busy");
     }
     let held = Held(gate);
-    let result = run(&setup(root, &core), held);
+    let (plan, limit) = if plugin_repair() {
+        let Some(plan) = bootstrap::repair_plan(root) else {
+            return Repair::new("diag.repair_incomplete");
+        };
+        plan
+    } else {
+        (setup(root, &core), Duration::from_secs(120))
+    };
+    let result = run(&plan, limit, held);
     let mut answer = match result {
         Ok(Output {
             end: End::Done(code),

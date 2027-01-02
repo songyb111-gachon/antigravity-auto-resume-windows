@@ -504,7 +504,7 @@ pub fn run(home: &Path, request: &Map) -> Value {
         ("calls", acts.calls()),
         (
             "power_guard",
-            Value::Bool(std::env::var_os("CAR_NO_POWER_ACTION").is_some()),
+            Value::Bool(std::env::var_os(car_brand::names::ENV_CAR_NO_POWER_ACTION).is_some()),
         ),
     ])
 }

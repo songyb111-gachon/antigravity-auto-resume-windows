@@ -613,6 +613,20 @@ fn maintenance_dialog_audit_questions_and_notices() {
 }
 
 #[test]
+fn card_boundary_a_check_reads_the_card_back_where_its_data_can_be_fetched() {
+    let fetches = if matches!(car_brand::product_text!(local_card, ""), "yes") {
+        matches!(car_brand::product_text!(card_refresh, ""), "yes")
+    } else {
+        !car_brand::names::lacks("compatibility")
+    };
+    let mut p = Page::new();
+    p.send(Message::Press("action.check_updates"));
+    let out = p.send(Message::Tick);
+    assert_eq!(matches!(out[..], [Effect::Call("live", ..)]), fetches);
+    assert_eq!(p.work.checking, fetches);
+}
+
+#[test]
 fn mend_check_keeps_global_busy_through_live_read() {
     let mut p = Page::new();
     p.send(Message::Press("action.check_updates"));

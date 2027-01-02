@@ -70,14 +70,19 @@ fn a_command_line_asks_the_other_app_and_says_what_it_has_not() {
     // SAFETY: this file's one test, before anything else runs; nothing else reads the environment meanwhile.
     unsafe {
         for name in [
-            "CAR_NO_REAL_ENGINE",
-            "CAR_NO_REAL_IPC",
-            "CAR_NO_POWER_ACTION",
+            car_config::names::ENV_CAR_NO_REAL_ENGINE,
+            car_config::names::ENV_CAR_NO_REAL_IPC,
+            car_config::names::ENV_CAR_NO_POWER_ACTION,
         ] {
             std::env::set_var(name, "1");
         }
-        for name in ["POWER", "LAUNCH", "TOAST", "REGISTRY"] {
-            std::env::set_var(format!("CAR_NO_REAL_{name}"), place.join(name));
+        for (name, guard) in [
+            ("POWER", car_config::names::ENV_CAR_NO_REAL_POWER),
+            ("LAUNCH", car_config::names::ENV_CAR_NO_REAL_LAUNCH),
+            ("TOAST", car_config::names::ENV_CAR_NO_REAL_TOAST),
+            ("REGISTRY", car_config::names::ENV_CAR_NO_REAL_REGISTRY),
+        ] {
+            std::env::set_var(guard, place.join(name));
         }
         for name in ["LOCALAPPDATA", "APPDATA", "USERPROFILE", "HOME"] {
             std::env::set_var(name, &place);

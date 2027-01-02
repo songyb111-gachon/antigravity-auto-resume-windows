@@ -36,7 +36,7 @@ impl Model {
         let unreadable = w.s(data.unreadable());
         let loading = data.snapshot_wait;
         let mut model = Self {
-            relay: false,
+            relay: Words::keeps_relay(),
             now: std::array::from_fn(|_| {
                 if loading || data.snapshot.is_some() {
                     "-".into()
@@ -82,11 +82,13 @@ impl Model {
                     .unwrap_or_else(|| engine.to_owned()),
                 w.ago(number(watcher, "last_tick_at")),
             ];
-            if let Some(relay) = w.relay(status) {
-                model.relay = true;
-                model.now[2] = relay;
-            }
             model.lines[3] = w.waiting_line(watcher, yes(status, "watcher_running"));
+        }
+        if let Some(relay) = data.dashboard_status().and_then(|s| w.relay(s.as_map())) {
+            model.relay = true;
+            model.now[2] = relay;
+        } else if model.relay {
+            model.now[2] = w.s("diag.unknown");
         }
         if let Part::Got(Value::Object(m)) = &dash.week {
             let count = |key| (number(m, key) as i32).to_string();
@@ -132,5 +134,19 @@ impl Model {
             }
         }
         model
+    }
+}
+
+#[test]
+fn card_boundary_relay_before_any_reading() {
+    let keeps = matches!(car_brand::product_text!(relay, ""), "yes");
+    for waiting in [true, false] {
+        let mut data = Data::new();
+        data.snapshot_wait = waiting;
+        let model = Model::read("en", &data);
+        assert_eq!(model.relay, keeps);
+        if keeps && !waiting {
+            assert_eq!(model.now[2], data.word("en", "diag.unknown"));
+        }
     }
 }

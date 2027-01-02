@@ -277,12 +277,22 @@ fn list_and_pick_explain_the_same_limit_after_their_own_words() {
     }
 }
 
+fn show_advanced(cat: &Catalog) -> bool {
+    car_brand::names::IS_CODEX
+        || cat
+            .rows
+            .iter()
+            .any(|r| r.offered() && r.package.edition == "advanced")
+}
+
 pub(super) fn notes(w: &Words<'_>, cat: &Catalog) -> String {
     car_brand::product_text!(pick_notes, "floor advanced_since")
         .split_whitespace()
         .filter_map(|name| match name {
             "floor" => Some(w.field("pick.floor", "version", &cat.floor)),
-            "advanced_since" => Some(w.field("pick.advanced_since", "version", &cat.since)),
+            "advanced_since" if show_advanced(cat) => {
+                Some(w.field("pick.advanced_since", "version", &cat.since))
+            }
             _ => None,
         })
         .collect::<Vec<_>>()
@@ -291,7 +301,7 @@ pub(super) fn notes(w: &Words<'_>, cat: &Catalog) -> String {
 
 #[test]
 fn card_boundary_picker_notes() {
-    let cat = Catalog {
+    let mut cat = Catalog {
         installed: super::parse::Package {
             version: "1.2.3".into(),
             edition: "standard".into(),
@@ -306,10 +316,23 @@ fn card_boundary_picker_notes() {
         data: &data,
     };
     let actual = notes(&w, &cat);
+    assert_eq!(show_advanced(&cat), car_brand::names::IS_CODEX);
+    cat.rows.push(super::parse::Release {
+        package: super::parse::Package {
+            version: cat.since.clone(),
+            edition: "advanced".into(),
+        },
+        offer: super::parse::Offer::Offered(vec![]),
+    });
+    assert!(show_advanced(&cat));
     if matches!(
         car_brand::product_text!(pick_notes, "floor advanced_since"),
         "floor advanced_since"
     ) {
+        if !car_brand::names::IS_CODEX {
+            assert_eq!(actual, w.field("pick.floor", "version", &cat.floor));
+            return;
+        }
         assert_eq!(
             actual,
             format!(

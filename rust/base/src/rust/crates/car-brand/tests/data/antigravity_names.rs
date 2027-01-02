@@ -433,4 +433,8 @@ product! {
     no_answer_word NO_ANSWER_WORD = "action.no_answer";
     updated_from_word UPDATED_FROM_WORD = "selfcheck.unpaired_after_update";
     pick_notes PICK_NOTES = "none";
+    reasons REASONS = "engine_unavailable app_server_unmatched";
+    card_refresh CARD_REFRESH = "yes";
+    relay RELAY = "yes";
+    card_labels CARD_LABELS = "desktop.home desktop.version compat.reported compat.local desktop.compat compat.data desktop.relay compat.route desktop.agy";
 }

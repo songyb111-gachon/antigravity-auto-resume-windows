@@ -124,16 +124,37 @@ fn scratch() -> PathBuf {
     std::fs::create_dir_all(place.join("codex")).unwrap();
     // SAFETY: this file's one test, before anything else runs.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
-        std::env::set_var("CAR_NO_REAL_IPC", "1");
-        std::env::set_var("CAR_NO_POWER_ACTION", "1");
-        std::env::set_var("CAR_NO_REAL_POWER", place.join("power.txt"));
-        std::env::set_var("CAR_NO_REAL_LAUNCH", place.join("launches.txt"));
-        std::env::set_var("CAR_NO_REAL_TOAST", place.join("toasts.txt"));
-        std::env::set_var("CAR_NO_REAL_PROCESSES", place.join("processes.txt"));
-        std::env::set_var("CAR_NO_REAL_SECRETS", place.join("secrets.txt"));
-        std::env::set_var("CAR_NO_REAL_NETWORK", place.join("network.txt"));
-        std::env::set_var("CAR_NO_REAL_REGISTRY", place.join("registry"));
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_IPC, "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_POWER_ACTION, "1");
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_POWER,
+            place.join("power.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_LAUNCH,
+            place.join("launches.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_TOAST,
+            place.join("toasts.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_PROCESSES,
+            place.join("processes.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_SECRETS,
+            place.join("secrets.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_NETWORK,
+            place.join("network.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_REGISTRY,
+            place.join("registry"),
+        );
         std::env::set_var(
             "CODEX_AUTO_RESUME_CODEX_EXE",
             place.join("no-codex").join("codex.exe"),

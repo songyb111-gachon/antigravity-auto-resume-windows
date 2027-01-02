@@ -187,6 +187,24 @@ impl Update {
         s
     }
 }
+fn held_word(out: &str, err: &str) -> Option<&'static str> {
+    fn unmarked(line: &str) -> &str {
+        let line = line.trim();
+        line.strip_prefix("[x]")
+            .or_else(|| line.strip_prefix("[!]"))
+            .unwrap_or(line)
+            .trim_start()
+    }
+    let prefix = unmarked(car_brand::product_text!(setup_held, ""));
+    let word = Some(car_brand::product_text!(setup_held_word, "")).filter(|w| !w.is_empty())?;
+    (!prefix.is_empty()
+        && out
+            .lines()
+            .chain(err.lines())
+            .any(|line| unmarked(line).starts_with(prefix)))
+    .then_some(word)
+}
+
 pub(super) struct Repair {
     pub key: &'static str,
     pub detail: String,
@@ -205,7 +223,14 @@ impl Repair {
             Self::new("diag.repair_done")
         } else if code == 2 && out.contains("state: ") {
             Self::new("msg.setup_unconfirmed")
+        } else if code == 1
+            && super::worker::plugin_repair()
+            && let Some(word) = held_word(out, err)
+        {
+            Self::new(word)
         } else {
+            // 4 (left stopped) and 5 (started again) commit publication, but as
+            // with direct setup the Dashboard keeps their diagnostic lines.
             Self {
                 detail: tail(out, err),
                 ..Self::new("diag.repair_failed")

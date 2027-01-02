@@ -30,6 +30,7 @@ fn done(flow: Flow, code: i32, shortcut: bool) -> Window {
     w
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn the_setup_and_dashboard_quote_the_shared_refusal_table() {
     if !car_brand::names::IS_CODEX {

@@ -72,19 +72,20 @@ pub(super) fn self_check(
         let unreadable = engine
             .as_deref()
             .is_some_and(|engine| engine.detection_failed() == Some(true));
-        let expected = unreadable.then(|| world.history_expected()).flatten();
-        let runs = if missing || unreadable {
-            history_runs(expected, || {
+        let runs = history_runs(
+            world,
+            missing,
+            unreadable,
+            |w| w.history_expected(),
+            |world| {
                 let running = state
                     .build_retry
                     .running
                     .unwrap_or_else(|| world.app_runs() == Some(true));
                 state.build_retry.was_running = running;
                 running
-            })
-        } else {
-            false
-        };
+            },
+        );
         let mut facts = BTreeMap::new();
         facts.insert("engine_missing", missing);
         facts.insert("history_unreadable", unreadable);
@@ -573,15 +574,54 @@ fn card_boundary_newest_native_error_and_frequency() {
     assert_eq!(answer.get("count"), Some(&Value::from(2)));
 }
 
-fn history_runs(expected: Option<Option<bool>>, presence: impl FnOnce() -> bool) -> bool {
-    expected.map_or_else(presence, |known| known == Some(true))
+fn history_runs<T: ?Sized>(
+    source: &mut T,
+    missing: bool,
+    unreadable: bool,
+    expected: impl FnOnce(&T) -> Option<Option<bool>>,
+    presence: impl FnOnce(&mut T) -> bool,
+) -> bool {
+    if !missing && !unreadable {
+        return false;
+    }
+    let known = expected(source);
+    // Whoever answers here, the next try at a missing adapter waits for the app to start: that look is always made.
+    let running = (missing || known.is_none()).then(|| presence(source));
+    known.map_or(running == Some(true), |known| known == Some(true))
 }
 
 #[test]
 fn card_boundary_history_needs_an_affirmative_answer() {
-    assert!(history_runs(None, || true));
-    assert!(!history_runs(None, || false));
-    for known in [None, Some(false), Some(true)] {
-        assert_eq!(history_runs(Some(known), || panic!()), known == Some(true));
+    for (missing, unreadable) in [(true, false), (false, true)] {
+        for running in [true, false] {
+            assert_eq!(
+                history_runs(&mut (), missing, unreadable, |_| None, |_| running),
+                running
+            );
+        }
+        for known in [None, Some(false), Some(true)] {
+            for running in [true, false] {
+                let mut looks = 0;
+                let answer = history_runs(
+                    &mut looks,
+                    missing,
+                    unreadable,
+                    |_| Some(known),
+                    |looks| {
+                        *looks += 1;
+                        running
+                    },
+                );
+                assert_eq!(answer, known == Some(true));
+                assert_eq!(looks, i32::from(missing));
+            }
+        }
     }
+    assert!(!history_runs(
+        &mut (),
+        false,
+        false,
+        |_| panic!(),
+        |_| panic!()
+    ));
 }

@@ -89,13 +89,25 @@ fn the_command_line_s_outside_answers_as_v0_6_26_does() {
     std::fs::create_dir_all(&codex_home).unwrap();
     // SAFETY: this file's one test, before anything else runs; nothing else reads the environment meanwhile.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
-        std::env::set_var("CAR_NO_REAL_IPC", "1");
-        std::env::set_var("CAR_NO_POWER_ACTION", "1");
-        std::env::set_var("CAR_NO_REAL_POWER", place.join("power.txt"));
-        std::env::set_var("CAR_NO_REAL_LAUNCH", place.join("launches.txt"));
-        std::env::set_var("CAR_NO_REAL_TOAST", place.join("toasts.txt"));
-        std::env::set_var("CAR_NO_REAL_REGISTRY", place.join("registry"));
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_IPC, "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_POWER_ACTION, "1");
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_POWER,
+            place.join("power.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_LAUNCH,
+            place.join("launches.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_TOAST,
+            place.join("toasts.txt"),
+        );
+        std::env::set_var(
+            car_config::names::ENV_CAR_NO_REAL_REGISTRY,
+            place.join("registry"),
+        );
         std::env::set_var(
             "CODEX_AUTO_RESUME_CODEX_EXE",
             place.join("no-codex").join("codex.exe"),

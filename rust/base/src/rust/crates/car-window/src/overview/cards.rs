@@ -133,7 +133,11 @@ impl Parts {
         let labels = [
             "overview.recovery",
             "diag.watcher",
-            "overview.engine",
+            if crate::display::Words::keeps_relay() {
+                "overview.relay"
+            } else {
+                "overview.engine"
+            },
             "overview.last_check",
             "overview.detected",
             "overview.sent",
@@ -217,7 +221,7 @@ impl Parts {
         Self {
             wait,
             facts,
-            relay: false,
+            relay: crate::display::Words::keeps_relay(),
             lines,
             recent,
             empty,

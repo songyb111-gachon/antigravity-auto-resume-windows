@@ -40,7 +40,7 @@ fn cause(status: &StatusSnapshot, rows: &[PendingRow]) -> Option<&'static str> {
         {
             return Some("activity.attention");
         }
-        if !car_brand::names::lacks("compatibility") {
+        if car_brand::names::has_compatibility_gate() {
             match w.engine_state().and_then(Str::as_str) {
                 Some("incompatible") => return Some("overlay.compatibility_blocked"),
                 Some("failed_here") => return Some("overlay.compatibility_failed_here"),
@@ -381,6 +381,26 @@ mod tests {
     }
 
     #[test]
+    fn card_boundary_waiting_overlays_correct_the_light() {
+        let on = r#"{"watcher_running":true,"enabled":true}"#;
+        for (key, light) in [
+            ("engine_unavailable", State::Idle),
+            ("app_server_unmatched", State::Attention),
+        ] {
+            let rows =
+                format!(r#"[{{"code":"scheduled","eligible_at":110,"overlays":["{key}"]}}]"#);
+            let shown = !car_brand::names::lacks("engine")
+                || car_brand::product_text!(reasons, "")
+                    .split_whitespace()
+                    .any(|k| k == key);
+            assert_eq!(
+                show(on, &rows, false).light,
+                if shown { light } else { State::Waiting }
+            );
+        }
+    }
+
+    #[test]
     fn light_and_words_follow_the_same_answer() {
         let on = r#"{"watcher_running":true,"enabled":true,"pending":2,"version":"0.6.29-beta.1","edition":"standard"}"#;
         let waiting = show(on, r#"[{"code":"scheduled","eligible_at":110}]"#, false);
@@ -511,6 +531,7 @@ mod priority {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn all_released_light_vectors_and_each_catalog_headline() {
     use crate::display::{items, number, text, yes};
@@ -621,6 +642,7 @@ fn the_first_headline_is_in_the_windows_language() {
     }
 }
 
+#[cfg(not(car_product_file))]
 #[test]
 fn every_watcher_matches_the_tray_with_its_popup_open() {
     use crate::display::{items, number, text};

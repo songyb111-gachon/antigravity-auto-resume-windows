@@ -48,7 +48,7 @@ fn the_refresh_runs_the_installations_bootstrap_unless_the_network_is_guarded() 
     let host = SystemHost::new(&root.to_string_lossy());
 
     // SAFETY: this binary's only test; nothing else reads the environment meanwhile.
-    unsafe { std::env::remove_var("CAR_NO_REAL_NETWORK") };
+    unsafe { std::env::remove_var(car_brand::names::ENV_CAR_NO_REAL_NETWORK) };
     let reply = host
         .compat_refresh(&home)
         .expect("an answer, not an exception");
@@ -63,11 +63,11 @@ fn the_refresh_runs_the_installations_bootstrap_unless_the_network_is_guarded() 
     std::fs::remove_file(&marker).expect("the mark goes");
     let record = base.join("network.txt");
     // SAFETY: as above.
-    unsafe { std::env::set_var("CAR_NO_REAL_NETWORK", &record) };
+    unsafe { std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_NETWORK, &record) };
     let reply = host
         .compat_refresh(&home)
         .expect("an answer, not an exception");
-    unsafe { std::env::remove_var("CAR_NO_REAL_NETWORK") };
+    unsafe { std::env::remove_var(car_brand::names::ENV_CAR_NO_REAL_NETWORK) };
     assert_eq!(
         answer_of(&reply),
         (Some(Value::from("unavailable")), Some(Value::Null)),

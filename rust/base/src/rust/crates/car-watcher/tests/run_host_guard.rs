@@ -18,7 +18,7 @@ fn a_run_handed_to_the_host_is_refused_and_recorded_under_the_launch_guard() {
     let record = folder.join("launches.txt");
     // SAFETY: this file's one test, before anything else runs.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1");
         std::env::set_var(car_platform::realworld::NO_REAL_LAUNCH, &record);
     }
     let home_text = home.to_string_lossy().into_owned();

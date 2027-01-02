@@ -322,18 +322,41 @@ fn card_boundary_local_and_callouts() {
     let mut out = vec![];
     let mut c = Compatibility::default();
     let local = matches!(car_brand::product_text!(local_card, ""), "yes");
-    if local {
-        assert!(model::Report::read(&w, None, false).facts.is_empty());
+    let download = if local {
+        matches!(car_brand::product_text!(card_refresh, ""), "yes")
+    } else {
+        !car_brand::names::lacks("compatibility")
+    };
+    for waiting in [true, false] {
+        let r = model::Report::read(&w, None, waiting);
+        let labels: Vec<_> = car_brand::product_text!(card_labels, "")
+            .split_whitespace()
+            .take(9)
+            .filter(|_| local)
+            .map(|k| data.lookup("en", k).unwrap_or_else(|| k.to_owned()))
+            .collect();
+        assert_eq!(r.labels, labels);
+        if local {
+            let value = if waiting {
+                "-".into()
+            } else {
+                w.s("diag.unknown")
+            };
+            assert_eq!(r.facts, vec![value; labels.len()]);
+            assert_eq!(r.notices.is_empty(), waiting);
+        } else {
+            assert_eq!(r.facts.len(), 8);
+        }
     }
     c.refresh(
         &w,
         || {
-            assert!(!local);
+            assert!(download);
             true
         },
         &mut out,
     );
-    assert_eq!(out.is_empty(), local);
+    assert_eq!(!out.is_empty(), download);
     assert_eq!(
         available(),
         local || !car_brand::names::lacks("compatibility")
@@ -342,6 +365,7 @@ fn card_boundary_local_and_callouts() {
         r#"{"rows":[{"label":"L","value":"V"}],"notices":["diag.unknown","two","three","four","five"],"meanings":["diag.unknown","two","three","four","five"]}"#,
     );
     let r = model::Report::read(&w, Some(&view), false);
+    assert_eq!(r.labels, ["L"]);
     assert_eq!(
         r.notices,
         [
@@ -362,10 +386,9 @@ fn card_boundary_local_and_callouts() {
     );
     if local {
         let plain = map(r#"{"overall":"VERIFIED"}"#);
-        assert!(
-            model::Report::read(&w, Some(&plain), false)
-                .facts
-                .is_empty()
+        assert_eq!(
+            model::Report::read(&w, Some(&plain), false).facts,
+            model::Report::read(&w, None, false).facts
         );
     }
 }

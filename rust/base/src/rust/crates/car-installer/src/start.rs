@@ -381,6 +381,7 @@ mod tests {
         drop(open);
         assert!(held(&dir.path.join("gone.exe")).unwrap().is_none());
     }
+    #[cfg(not(car_product_file))]
     #[test]
     fn live_outside_gates_are_identical_and_repair_first_holds_the_lock() {
         let bootstrap = include_str!("../../../../../scripts/bootstrap.ps1").replace("\r\n", "\n");

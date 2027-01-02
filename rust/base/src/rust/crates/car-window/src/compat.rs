@@ -69,8 +69,16 @@ fn free_of(lock: &str) -> bool {
 fn local_card() -> bool {
     matches!(car_brand::product_text!(local_card, ""), "yes")
 }
+/// The button, and what an update check says of the data it fetched on the way.
+pub(crate) fn can_refresh() -> bool {
+    if local_card() {
+        car_brand::names::card_refresh()
+    } else {
+        !car_brand::names::lacks("compatibility")
+    }
+}
 pub(crate) fn available() -> bool {
-    local_card() || !car_brand::names::lacks("compatibility")
+    car_brand::names::has_compatibility_gate()
 }
 impl Compatibility {
     pub fn build(&mut self, v: &mut View<'_>, root: NodeId) {
@@ -133,7 +141,7 @@ impl Compatibility {
         free: impl FnOnce() -> bool,
         out: &mut Vec<Effect>,
     ) -> bool {
-        if local_card() || self.refreshing || w.data.busy.waiting() {
+        if !can_refresh() || self.refreshing || w.data.busy.waiting() {
             return false;
         }
         if !free() {

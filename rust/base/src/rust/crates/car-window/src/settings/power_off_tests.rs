@@ -46,7 +46,7 @@ fn one_reason_for_three_unavailable_actions_leaves_no_pick_or_arm_request() {
                 v.tree.walk(|node| {
                     if let Some(widget) = node.widget {
                         let name = widget.said().name.to_string();
-                        if name.contains("CAR_NO_POWER_ACTION")
+                        if name.contains(car_brand::names::ENV_CAR_NO_POWER_ACTION)
                             || name == v.word("power.unavailable.privilege")
                         {
                             found.push(name);

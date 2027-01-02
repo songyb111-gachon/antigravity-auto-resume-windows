@@ -248,7 +248,7 @@ fn each_failure_costs_only_its_original_part() {
                 .unwrap();
             check(
                 "unmatched needs disabled",
-                if car_config::names::lacks("engine") {
+                if !car_config::names::writes_reason("app_server_unmatched") {
                     tray
                 } else {
                     &[]

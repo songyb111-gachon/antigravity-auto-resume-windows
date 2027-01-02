@@ -19,11 +19,10 @@ impl Line {
 /// A saved diagnosis can outlive the engine or the list of extra homes.
 pub fn shown_reason(cause: &str) -> bool {
     match cause {
-        "held_elsewhere"
-        | "locks_unread"
-        | "stale_database"
-        | "app_server_unmatched"
-        | "app_server_unmatched:named_engine" => !car_brand::names::lacks("engine"),
+        "held_elsewhere" | "locks_unread" | "stale_database" => !car_brand::names::lacks("engine"),
+        "app_server_unmatched" | "app_server_unmatched:named_engine" => {
+            car_brand::names::writes_reason(cause)
+        }
         "home_removed" => !car_brand::names::lacks("homes"),
         _ => true,
     }

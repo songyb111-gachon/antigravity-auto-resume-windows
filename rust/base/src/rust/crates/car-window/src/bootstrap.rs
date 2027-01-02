@@ -98,6 +98,7 @@ impl Request {
     fn limit(&self) -> Duration {
         Duration::from_secs(match self.flags.first().map(String::as_str) {
             Some("-CheckOnly") => 120,
+            Some("-Repair") => 300,
             Some("-Versions") => 430,
             _ => 1200,
         })
@@ -136,8 +137,12 @@ fn plan(shell: &Path, root: &Path, request: &Request, token: Option<&str>) -> Op
         pwsh::Run::File(script(root).to_str()?, &flags),
     );
     let ours = [HOME, OWNER, PAGE, progress::VARIABLE, start::VARIABLE];
+    // The script owns Install while it waits for setup. Even an inherited request
+    // for the core to acquire the same mutex would make that setup fail.
+    let repair = request.flags.first().is_some_and(|f| f == "-Repair");
     let mut env: Vec<(OsString, OsString)> = std::env::vars_os()
         .filter(|(key, _)| !ours.iter().any(|name| key.eq_ignore_ascii_case(name)))
+        .filter(|(key, _)| !repair || !key.eq_ignore_ascii_case(car_brand::names::ENV_SETUP_REPAIR))
         .collect();
     env.push((HOME.into(), root.into()));
     env.push((OWNER.into(), std::process::id().to_string().into()));
@@ -160,6 +165,12 @@ fn plan(shell: &Path, root: &Path, request: &Request, token: Option<&str>) -> Op
             .with_env(env)
             .with_streams(input, Stream::Piped, Stream::Piped),
     )
+}
+
+pub(crate) fn repair_plan(root: &Path) -> Option<(Spawn, Duration)> {
+    let shell = pwsh::executable().filter(|_| script(root).is_file())?;
+    let request = Request::read("-Repair");
+    Some((plan(&shell, root, &request, None)?, request.limit()))
 }
 
 pub(crate) fn run(root: &Path, request: &Request, window: Option<(&dyn Hearing, Notes)>) -> Output {

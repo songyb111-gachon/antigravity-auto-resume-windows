@@ -107,7 +107,7 @@ impl Counts {
                     held += 1;
                 } else {
                     let error = str_of(py::or(pyval::get(&row, "last_error")?, &Value::from("")));
-                    if !car_brand::names::lacks("engine")
+                    if car_brand::names::writes_reason("app_server_unmatched")
                         && error.split(':').next() == Some("app_server_unmatched")
                     {
                         let thread = item(&row, "thread_id")?;
@@ -171,5 +171,25 @@ impl Counts {
             || item(&store.settings()?, "enabled").map(Lax::decode),
             || store.failure_marks(),
         )
+    }
+}
+
+#[test]
+fn card_boundary_only_enabled_unmatched_waits_count() {
+    let row = car_machine::json::from_str(
+        r#"{"state":"waiting_retry","thread_id":"a","last_error":"app_server_unmatched:named_engine","next_retry_at":42}"#,
+    )
+    .unwrap();
+    for disabled in [false, true] {
+        let counts = Counts::scan(
+            [row.clone()],
+            |_| Ok(disabled),
+            || Ok(Lax::Typed(true)),
+            || Ok(Value::Null),
+        )
+        .unwrap();
+        assert_eq!(counts.waiting, 1);
+        let shown = !disabled && car_brand::names::writes_reason("app_server_unmatched");
+        assert_eq!(counts.unmatched, i64::from(shown));
     }
 }

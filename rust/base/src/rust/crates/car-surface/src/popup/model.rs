@@ -173,7 +173,7 @@ fn watcher_of(status: &Value) -> Py<Value> {
 
 fn engine_trouble(watcher: &Value) -> Py<bool> {
     let state = pyval::get(watcher, "engine_state")?;
-    Ok(!car_brand::names::lacks("compatibility")
+    Ok(car_brand::names::has_compatibility_gate()
         && (pyval::is(state, "incompatible") || pyval::is(state, "failed_here")))
 }
 

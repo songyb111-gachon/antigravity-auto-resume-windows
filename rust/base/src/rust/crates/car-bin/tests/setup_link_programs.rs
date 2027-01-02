@@ -95,13 +95,28 @@ fn run(
             "CODEX_AUTO_RESUME_CODEX_EXE",
             scratch.join("no-codex-here").join("codex.exe"),
         )
-        .env("CAR_NO_REAL_LAUNCH", &record)
-        .env("CAR_NO_REAL_POWER", scratch.join("power.txt"))
-        .env("CAR_NO_REAL_TOAST", scratch.join("toasts.txt"))
-        .env("CAR_NO_REAL_REGISTRY", scratch.join("hives"))
-        .env("CAR_NO_POWER_ACTION", "1");
-    for name in ["ENGINE", "PROCESSES", "SECRETS", "NETWORK", "IPC"] {
-        command.env(format!("CAR_NO_REAL_{name}"), "1");
+        .env(car_config::names::ENV_CAR_NO_REAL_LAUNCH, &record)
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_POWER,
+            scratch.join("power.txt"),
+        )
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_TOAST,
+            scratch.join("toasts.txt"),
+        )
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_REGISTRY,
+            scratch.join("hives"),
+        )
+        .env(car_config::names::ENV_CAR_NO_POWER_ACTION, "1");
+    for guard in [
+        car_config::names::ENV_CAR_NO_REAL_ENGINE,
+        car_config::names::ENV_CAR_NO_REAL_PROCESSES,
+        car_config::names::ENV_CAR_NO_REAL_SECRETS,
+        car_config::names::ENV_CAR_NO_REAL_NETWORK,
+        car_config::names::ENV_CAR_NO_REAL_IPC,
+    ] {
+        command.env(guard, "1");
     }
     for (name, value) in change {
         match value {
@@ -326,7 +341,7 @@ mod covhost {
     use std::process::Command;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    const LAUNCH: &str = "CAR_NO_REAL_LAUNCH";
+    const LAUNCH: &str = car_config::names::ENV_CAR_NO_REAL_LAUNCH;
 
     /// A fresh scratch folder of this test's own.
     fn scratch(label: &str) -> PathBuf {

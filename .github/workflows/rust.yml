@@ -163,7 +163,7 @@ jobs:
         run: |
           $actual = git --no-optional-locks rev-parse HEAD:rust/base
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($actual -ne 'ed3212317d086f0aad9ff1ee6d7cba97696ce482') {
+          if ($actual -ne '3b8fc37816735bb33f025219fb1fc493adf8ad3f') {
             throw 'The copied core changed. Review the upstream import and its BASE.md before updating the tree pin.'
           }
           git --no-optional-locks diff --exit-code HEAD -- base

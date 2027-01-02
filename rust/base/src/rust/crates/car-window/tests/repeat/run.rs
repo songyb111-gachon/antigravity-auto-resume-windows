@@ -59,7 +59,10 @@ fn start(name: &str) -> std::io::Result<i32> {
         &["one", name],
         // The window starts its helper, and another in its place: both are this program, in this folder. Under the guard of
         // the suites neither would be.
-        &[("CAR_REPEAT_ONLY", name), ("CAR_NO_REAL_LAUNCH", "")],
+        &[
+            ("CAR_REPEAT_ONLY", name),
+            (car_brand::names::ENV_CAR_NO_REAL_LAUNCH, ""),
+        ],
     )
 }
 

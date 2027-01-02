@@ -122,14 +122,23 @@ impl Scratch {
             .env("APPDATA", self.0.join("local"))
             .env("TEMP", self.0.join("temp"))
             .env("TMP", self.0.join("temp"))
-            .env("CAR_NO_REAL_LAUNCH", self.0.join("refused.txt"))
+            .env(
+                car_config::names::ENV_CAR_NO_REAL_LAUNCH,
+                self.0.join("refused.txt"),
+            )
             .env_remove(CLAIMED_HOME)
             .env_remove(CLAIMED_CORE)
             .env_remove(CLAIMED_TOKEN)
             .stdin(Stdio::null())
             .creation_flags(NO_WINDOW);
-        for guard in ["ENGINE", "POWER", "PROCESSES", "SECRETS", "NETWORK"] {
-            command.env(format!("CAR_NO_REAL_{guard}"), "1");
+        for guard in [
+            car_config::names::ENV_CAR_NO_REAL_ENGINE,
+            car_config::names::ENV_CAR_NO_REAL_POWER,
+            car_config::names::ENV_CAR_NO_REAL_PROCESSES,
+            car_config::names::ENV_CAR_NO_REAL_SECRETS,
+            car_config::names::ENV_CAR_NO_REAL_NETWORK,
+        ] {
+            command.env(guard, "1");
         }
         for (name, value) in more {
             command.env(name, value);

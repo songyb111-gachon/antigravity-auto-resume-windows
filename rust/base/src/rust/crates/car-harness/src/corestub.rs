@@ -43,7 +43,7 @@ pub fn project_root() -> PathBuf {
 pub fn main_with(plugs: fn() -> Arc<car_bin::cli::Plugs>) {
     // The real-engine guard (car-platform `realengine`): a test-only binary never finds, lists or starts this PC's
     // installed Codex engine or app. SAFETY: the first statement of main, before any thread exists.
-    unsafe { std::env::set_var("CAR_NO_REAL_ENGINE", "1") };
+    unsafe { std::env::set_var(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1") };
     // The real-registry guard (seat corefix): the test that started this program stands in for `winreg` in Python,
     // which this program cannot see, so its registry is a private one (car-platform `registry::private_for_this_process`):
     // the folder the shim names, else one of this program's own under %TEMP% (its older hives swept first).

@@ -46,7 +46,7 @@ fn every_start_of_the_core_is_refused_where_the_launch_guard_is_set() {
     let record = folder.join("launches.txt");
     // SAFETY: this file's one test, before anything else runs.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_ENGINE, "1");
         std::env::set_var(car_platform::powerdown::NO_POWER_ACTION, "1");
         std::env::set_var(NO_REAL_LAUNCH, &record);
     }

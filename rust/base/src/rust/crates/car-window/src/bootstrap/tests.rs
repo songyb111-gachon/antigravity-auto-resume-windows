@@ -335,29 +335,32 @@ fn the_verified_download_waits_for_one_explicit_install_answer() {
         Request::update("2-beta.1", true, None).flags,
         ["-Version", "2-beta.1", "-AskFirst"]
     );
-    let script = include_str!("../../../../../../scripts/bootstrap.ps1");
-    let lines: Vec<_> = script.lines().map(str::trim).collect();
-    let mut rest = lines.as_slice();
-    for line in [
-        "$ExitLater = 16",
-        "Ok ('Archive contents verified as Codex Auto Resume v' + $target)",
-        "if ($AskFirst -and -not $Pick) {",
-        r"Write-Host ('notes: ' + (Join-Path $unpacked 'payload\app\docs'))",
-        "Write-Host ('ask: install v' + $target)",
-        "$answer = [Console]::In.ReadLine()",
-        "if ($answer -cne 'install') {",
-        "Write-Host ('update: later ' + $installed + ' ' + $target)",
-        "exit $ExitLater",
-        r"$installer = Join-Path $unpacked 'install\install.ps1'",
-    ] {
-        if !line.starts_with("$answer =") {
-            assert_eq!(lines.iter().filter(|&&l| l == line).count(), 1, "{line}");
+    #[cfg(not(car_product_file))]
+    {
+        let script = include_str!("../../../../../../scripts/bootstrap.ps1");
+        let lines: Vec<_> = script.lines().map(str::trim).collect();
+        let mut rest = lines.as_slice();
+        for line in [
+            "$ExitLater = 16",
+            "Ok ('Archive contents verified as Codex Auto Resume v' + $target)",
+            "if ($AskFirst -and -not $Pick) {",
+            r"Write-Host ('notes: ' + (Join-Path $unpacked 'payload\app\docs'))",
+            "Write-Host ('ask: install v' + $target)",
+            "$answer = [Console]::In.ReadLine()",
+            "if ($answer -cne 'install') {",
+            "Write-Host ('update: later ' + $installed + ' ' + $target)",
+            "exit $ExitLater",
+            r"$installer = Join-Path $unpacked 'install\install.ps1'",
+        ] {
+            if !line.starts_with("$answer =") {
+                assert_eq!(lines.iter().filter(|&&l| l == line).count(), 1, "{line}");
+            }
+            let at = rest
+                .iter()
+                .position(|&l| l == line)
+                .unwrap_or_else(|| panic!("out of order: {line}"));
+            rest = &rest[at + 1..];
         }
-        let at = rest
-            .iter()
-            .position(|&l| l == line)
-            .unwrap_or_else(|| panic!("out of order: {line}"));
-        rest = &rest[at + 1..];
     }
     let card = include_str!("../maintenance.rs")
         .split_once("fn install(")

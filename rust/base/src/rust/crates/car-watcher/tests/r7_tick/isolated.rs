@@ -18,8 +18,8 @@ pub fn start(test: &str, maker: Box<dyn EngineMaker>) -> Option<Start> {
             "LOCALAPPDATA",
             "APPDATA",
             car_config::names::ENV_CODEX_HOME,
-            "CAR_NO_REAL_REGISTRY",
-            "CAR_NO_REAL_TOAST",
+            car_config::names::ENV_CAR_NO_REAL_REGISTRY,
+            car_config::names::ENV_CAR_NO_REAL_TOAST,
             car_config::names::ENV_DESKTOP,
         ] {
             child.env(key, root.join(key));
@@ -27,9 +27,9 @@ pub fn start(test: &str, maker: Box<dyn EngineMaker>) -> Option<Start> {
         let output = child
             .args(["--exact", test, "--nocapture"])
             .env(CHILD, test)
-            .env("CAR_NO_REAL_IPC", "1")
-            .env("CAR_NO_REAL_ENGINE", "1")
-            .env("CAR_NO_POWER_ACTION", "1")
+            .env(car_config::names::ENV_CAR_NO_REAL_IPC, "1")
+            .env(car_config::names::ENV_CAR_NO_REAL_ENGINE, "1")
+            .env(car_config::names::ENV_CAR_NO_POWER_ACTION, "1")
             .env(
                 car_config::names::ENV_CODEX_EXE,
                 root.join("missing/codex.exe"),

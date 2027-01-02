@@ -34,6 +34,7 @@ fn answers_keep_the_installers_order_and_preserve_startup_on_upgrade() {
         purge.switches(&args),
         ["-Uninstall", "-Purge", "-Other", "-Last", "-Silent"]
     );
+    #[cfg(not(car_product_file))]
     for script in [
         include_str!("../../../../../setup/rust/install.ps1"),
         include_str!("../../../../../setup/python/install.ps1"),

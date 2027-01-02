@@ -124,12 +124,18 @@ fn scratch() -> Result<Scratch, String> {
             scratch.base.join("no-codex").join("codex.exe"),
         );
         std::env::set_var("LANG", "en_US.UTF-8");
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_ENGINE, "1");
         // Seat corefix's guards (car-platform): the registry is a private hive in this folder, no toast is shown, no
         // Desktop pipe is opened, and the Desktop folder is ours - nothing of this PC's per-user state is reachable.
-        std::env::set_var("CAR_NO_REAL_REGISTRY", scratch.base.join("registry"));
-        std::env::set_var("CAR_NO_REAL_TOAST", scratch.base.join("toasts.txt"));
-        std::env::set_var("CAR_NO_REAL_IPC", "1");
+        std::env::set_var(
+            car_brand::names::ENV_CAR_NO_REAL_REGISTRY,
+            scratch.base.join("registry"),
+        );
+        std::env::set_var(
+            car_brand::names::ENV_CAR_NO_REAL_TOAST,
+            scratch.base.join("toasts.txt"),
+        );
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_IPC, "1");
         std::env::set_var("CODEX_AUTO_RESUME_DESKTOP", scratch.base.join("Desktop"));
         for name in [
             "CODEX_AUTO_RESUME_HOME",

@@ -156,6 +156,10 @@ macro_rules! adapt {
             setup_no_app SETUP_NO_APP = "no-antigravity";
             own_report OWN_REPORT = "yes";
             local_card LOCAL_CARD = "yes";
+            card_refresh CARD_REFRESH = "yes";
+            card_labels CARD_LABELS = "desktop.home desktop.version compat.reported compat.local desktop.compat compat.data desktop.relay compat.route desktop.agy";
+            relay RELAY = "yes";
+            reasons REASONS = "engine_unavailable app_server_unmatched";
             rescan_reason RESCAN_REASON = "desktop.rescan.reason.";
             no_answer_word NO_ANSWER_WORD = "action.no_answer";
             updated_from_word UPDATED_FROM_WORD = "selfcheck.unpaired_after_update";

@@ -362,7 +362,7 @@ pub(super) fn releases(w: &Words<'_>, printed: &str) -> Option<String> {
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(car_product_file)))]
 mod dialog_cases {
     use super::*;
     use crate::display::items;

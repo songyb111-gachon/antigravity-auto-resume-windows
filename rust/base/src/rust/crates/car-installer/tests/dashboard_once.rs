@@ -16,8 +16,8 @@ fn the_dashboard_is_asked_and_looked_for_before_one_is_started() {
     let processes = folder.join("processes.txt");
     // SAFETY: the only test of this program, and no thread of it reads the environment meanwhile.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_LAUNCH", &record);
-        std::env::set_var("CAR_NO_REAL_PROCESSES", &processes);
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_LAUNCH, &record);
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_PROCESSES, &processes);
     }
     let open = |listed: &str| {
         std::fs::write(&processes, listed).unwrap();

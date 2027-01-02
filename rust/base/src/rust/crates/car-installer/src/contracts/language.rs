@@ -32,9 +32,12 @@ fn picker_names_and_windows_tags_follow_the_language_table() {
     assert_eq!(l10n::LOCALES, expected.map(|e| e.0));
     assert!(l10n::HELD.is_empty());
     assert_eq!(l10n::OFFERED, expected.map(|e| e.0));
-    let python = include_str!("../../../../../codex_auto_resume/l10n.py");
-    for (tag, name) in expected {
-        assert!(python.contains(&format!(r#""{tag}": "{name}""#)));
+    #[cfg(not(car_product_file))]
+    {
+        let python = include_str!("../../../../../codex_auto_resume/l10n.py");
+        for (tag, name) in expected {
+            assert!(python.contains(&format!(r#""{tag}": "{name}""#)));
+        }
     }
     for (tag, want) in [
         ("ko-KR", "ko"),

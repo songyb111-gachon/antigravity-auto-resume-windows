@@ -98,6 +98,10 @@ def write(folder, profile=None):
         "no_answer_word": "action.install",
         "updated_from_word": "pick.floor",
         "pick_notes": "none",
+        "reasons": "engine_unavailable app_server_unmatched",
+        "card_refresh": "yes",
+        "relay": "yes",
+        "card_labels": "example.home example.version",
     }
     path = folder / "sample.rs"
     table += "".join(f"    {k} {k.upper()} = {json.dumps(v, ensure_ascii=False)};\n" for k, v in rows.items())

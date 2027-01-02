@@ -224,17 +224,31 @@ fn run_setup(scratch: &Scratch, install: &str, change: &[(&str, Option<&str>)]) 
             "CODEX_AUTO_RESUME_CODEX_EXE",
             scratch.0.join("no-codex-here").join("codex.exe"),
         )
-        .env("CAR_NO_REAL_LAUNCH", &record)
-        .env("CAR_NO_REAL_POWER", scratch.0.join("power.txt"))
-        .env("CAR_NO_REAL_TOAST", scratch.0.join("toasts.txt"))
-        .env("CAR_NO_REAL_REGISTRY", scratch.0.join("hives"))
-        .env("CAR_NO_POWER_ACTION", "1")
+        .env(car_config::names::ENV_CAR_NO_REAL_LAUNCH, &record)
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_POWER,
+            scratch.0.join("power.txt"),
+        )
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_TOAST,
+            scratch.0.join("toasts.txt"),
+        )
+        .env(
+            car_config::names::ENV_CAR_NO_REAL_REGISTRY,
+            scratch.0.join("hives"),
+        )
+        .env(car_config::names::ENV_CAR_NO_POWER_ACTION, "1")
         // The page the Dashboard that started the update stood on: the new window's, where one is started.
         .env("CODEX_AUTO_RESUME_UPDATING_PAGE", "overview")
         // The process list is this PC's (read, never changed): the stand-in Dashboard must be seen as it runs.
-        .env_remove("CAR_NO_REAL_PROCESSES");
-    for name in ["ENGINE", "SECRETS", "NETWORK", "IPC"] {
-        command.env(format!("CAR_NO_REAL_{name}"), "1");
+        .env_remove(car_config::names::ENV_CAR_NO_REAL_PROCESSES);
+    for guard in [
+        car_config::names::ENV_CAR_NO_REAL_ENGINE,
+        car_config::names::ENV_CAR_NO_REAL_SECRETS,
+        car_config::names::ENV_CAR_NO_REAL_NETWORK,
+        car_config::names::ENV_CAR_NO_REAL_IPC,
+    ] {
+        command.env(guard, "1");
     }
     for (name, value) in change {
         match value {
@@ -351,14 +365,14 @@ fn with_stand_ins<T>(scratch: &Scratch, processes: &str, check: impl FnOnce() ->
     std::fs::write(&list, processes).expect("the stand-in process list");
     // SAFETY: every test of this binary holds ONE_AT_A_TIME while the environment changes.
     unsafe {
-        std::env::set_var("CAR_NO_REAL_LAUNCH", &record);
-        std::env::set_var("CAR_NO_REAL_PROCESSES", &list);
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_LAUNCH, &record);
+        std::env::set_var(car_config::names::ENV_CAR_NO_REAL_PROCESSES, &list);
     }
     let answer = check();
     // SAFETY: as above.
     unsafe {
-        std::env::remove_var("CAR_NO_REAL_LAUNCH");
-        std::env::remove_var("CAR_NO_REAL_PROCESSES");
+        std::env::remove_var(car_config::names::ENV_CAR_NO_REAL_LAUNCH);
+        std::env::remove_var(car_config::names::ENV_CAR_NO_REAL_PROCESSES);
     }
     let launches = std::fs::read_to_string(&record).unwrap_or_default();
     let _ = std::fs::remove_file(&record);

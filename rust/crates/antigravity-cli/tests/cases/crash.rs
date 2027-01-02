@@ -218,9 +218,13 @@ fn changed() {
                     .unwrap();
             }
             "tree" => {
-                wait_for(|| root.join("descendant-started").exists());
+                // It ends by itself only after a minute, so what ends it sooner is the run being dropped.
+                let started = root.join("descendant-started");
+                wait_for(|| fs::read(&started).is_ok_and(|pid| !pid.is_empty()));
+                let grand = process_handle::ProcHandle::from_pid_file(&started);
+                grand.assert_alive();
                 cli.drop_prepared(prepared);
-                thread::sleep(Duration::from_millis(1300));
+                grand.assert_exited();
                 assert!(!root.join("survived").exists());
                 continue;
             }

@@ -36,13 +36,29 @@ macro_rules! product {
             rows
         };
 
+        // This file also stands alone in build scripts without the exported macro.
+        macro_rules! product_text {
+            $(($field, $default:literal) => { $value };)*
+            ($key:ident, $default:literal) => { $default };
+        }
+
+        /// A product without the shared engine can still write some of its reasons.
+        pub fn writes_reason(word: &str) -> bool {
+            let reason = word.split_once(':').map_or(word, |(base, _)| base);
+            !lacks("engine") || product_text!(reasons, "").split_ascii_whitespace().any(|w| w == reason)
+        }
+
+        /// Local compatibility data can also hold back a send.
+        pub fn has_compatibility_gate() -> bool {
+            !lacks("compatibility") || matches!(product_text!(local_card, ""), "yes")
+        }
+
+        pub fn card_refresh() -> bool {
+            matches!(product_text!(card_refresh, ""), "yes") && matches!(product_text!(local_card, ""), "yes")
+        }
+
         /// A product can report its own version without offering the engine or its card.
         pub fn own_report() -> bool {
-            // This file also stands alone in build scripts without the exported macro.
-            macro_rules! product_text {
-                $(($field, $default:literal) => { $value };)*
-                ($key:ident, $default:literal) => { $default };
-            }
             (!lacks("engine") && !lacks("compatibility"))
                 || matches!(product_text!(own_report, ""), "yes")
         }

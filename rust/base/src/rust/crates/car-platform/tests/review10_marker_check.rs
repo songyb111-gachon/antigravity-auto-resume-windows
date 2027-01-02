@@ -20,7 +20,7 @@ fn the_guard_test_s_marker_command_leaves_its_file_when_nothing_refuses_it() {
     // SAFETY: this file's one test.
     unsafe {
         std::env::remove_var(car_platform::realworld::NO_REAL_LAUNCH);
-        std::env::set_var("CAR_NO_REAL_ENGINE", "1");
+        std::env::set_var(car_brand::names::ENV_CAR_NO_REAL_ENGINE, "1");
     }
     let comspec =
         std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());

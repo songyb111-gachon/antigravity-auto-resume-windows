@@ -44,25 +44,28 @@ fn unpacking_is_the_plans_first_and_only_announcement() {
         c.extract(&temp, &name, &Route::Window, &mut out, |_, _| 0),
         0
     );
-    let scenes = include_str!("../../../../../../scripts/build/motion/install-scenes.json")
-        .parse::<car_ui::render_job::Json>()
-        .unwrap();
-    let lines = scenes["events"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|e| e["line"].as_str())
-        .filter(|s| s.contains("unpacking "))
-        .collect::<Vec<_>>();
-    assert_eq!(lines, [scenes["events"][0]["line"].as_str().unwrap()]);
-    let prefix = lines[0]
-        .split_once(" into ")
-        .unwrap()
-        .0
-        .replace("${archive}", archive)
-        .replace("Codex Auto Resume", car_brand::names::NAME);
-    let expected = format!("{prefix} into {}", temp.join(name).display());
-    assert!(matches!(events.first(),Some(Delivery::Line(line)) if *line==expected));
+    #[cfg(not(car_product_file))]
+    {
+        let scenes = include_str!("../../../../../../scripts/build/motion/install-scenes.json")
+            .parse::<car_ui::render_job::Json>()
+            .unwrap();
+        let lines = scenes["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["line"].as_str())
+            .filter(|s| s.contains("unpacking "))
+            .collect::<Vec<_>>();
+        assert_eq!(lines, [scenes["events"][0]["line"].as_str().unwrap()]);
+        let prefix = lines[0]
+            .split_once(" into ")
+            .unwrap()
+            .0
+            .replace("${archive}", archive)
+            .replace("Codex Auto Resume", car_brand::names::NAME);
+        let expected = format!("{prefix} into {}", temp.join(name).display());
+        assert!(matches!(events.first(),Some(Delivery::Line(line)) if *line==expected));
+    }
     assert_eq!(
         events
             .iter()

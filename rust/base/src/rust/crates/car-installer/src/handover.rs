@@ -129,13 +129,16 @@ fn the_wire_preserves_indentation_versions_and_only_lines_before_the_end() {
         crate::progress::VARIABLE,
         car_brand::names::ENV_PROGRESS_LINES
     );
-    let script = include_str!("../../../../../scripts/bootstrap.ps1");
-    assert!(
-        script.find("Ok ('Archive contents verified").unwrap()
-            < script
-                .find("$byDashboard = Request-DashboardStart")
-                .unwrap()
-    );
+    #[cfg(not(car_product_file))]
+    {
+        let script = include_str!("../../../../../scripts/bootstrap.ps1");
+        assert!(
+            script.find("Ok ('Archive contents verified").unwrap()
+                < script
+                    .find("$byDashboard = Request-DashboardStart")
+                    .unwrap()
+        );
+    }
     for (input, code, expected) in [
         (
             "Codex Auto Resume\r\n  progress: files 1/4\r\n  Copying the program files into place\r\ncodex-auto-resume-setup: ended 0\r\nignored",

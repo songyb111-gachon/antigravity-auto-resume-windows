@@ -5,7 +5,10 @@ use car_config::names::lacks;
 
 fn offered(name: &str) -> bool {
     match name {
-        "compat" | "compatibility" | "compat-import" | "compat-refresh" => !lacks("compatibility"),
+        "compat" | "compat-import" => !lacks("compatibility"),
+        // The bridge's own word: the Dashboard reads a product's card with it when its helper is gone.
+        "compatibility" => car_config::names::has_compatibility_gate(),
+        "compat-refresh" => !lacks("compatibility") || car_config::names::card_refresh(),
         "own-report" => car_config::names::own_report(),
         "home-suggestion" | "home-dismiss" => !lacks("homes"),
         "--codex-exe" | "--codex-home" => !lacks("engine"),
@@ -163,7 +166,7 @@ fn product_report_and_help() {
         parse_args(PARSERS, BRIDGE, &["own-report".into()]).is_ok(),
         report
     );
-    assert_eq!(offered("compatibility"), !lacks("compatibility"));
+    assert_eq!(offered("compat"), !lacks("compatibility"));
     let shown = help(PARSERS[CLI].help);
     let article = if SLUG.starts_with(['a', 'e', 'i', 'o', 'u']) {
         "an"
@@ -244,4 +247,22 @@ fn product_contract_compat_help() {
             .1;
         assert_eq!(help, PARSERS[index].help);
     }
+}
+
+#[test]
+fn card_boundary_a_local_card_adds_its_reading_and_its_refresh_to_the_bridge() {
+    use crate::argparse::parse_args;
+    use crate::parsers_gen::{BRIDGE, CLI, PARSERS};
+    let shared = !lacks("compatibility");
+    let card = matches!(car_config::product_text!(local_card, ""), "yes");
+    let refresh = card && matches!(car_config::product_text!(card_refresh, ""), "yes");
+    for (name, expected) in [
+        ("compatibility", shared || card),
+        ("compat-refresh", shared || refresh),
+        ("compat-import", shared),
+    ] {
+        let taken = parse_args(PARSERS, BRIDGE, &[name.into()]).is_ok();
+        assert_eq!(taken, expected, "{name}");
+    }
+    assert_eq!(parse_args(PARSERS, CLI, &["compat".into()]).is_ok(), shared);
 }

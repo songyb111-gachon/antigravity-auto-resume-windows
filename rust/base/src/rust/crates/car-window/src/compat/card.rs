@@ -153,7 +153,7 @@ impl Card {
                 place: Place::Centre,
             })),
         );
-        let button = (!super::local_card()).then(|| {
+        let button = super::can_refresh().then(|| {
             let button = v.button(
                 actions,
                 "diag.compat_refresh",

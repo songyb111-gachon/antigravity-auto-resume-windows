@@ -8,7 +8,15 @@ fn every_english_step_has_the_original_words() {
         let mut checked = 0;
         for line in steps.lines().filter(|s| s.starts_with(stem)) {
             let (key, english) = line.split_once('=').unwrap();
-            assert_eq!(w.say(key), english, "{key}");
+            if car_brand::names::IS_CODEX {
+                assert_eq!(w.say(key), english, "{key}");
+            } else {
+                assert_eq!(
+                    w.say(key),
+                    car_words::l10n::text(key, "en", &[]).unwrap(),
+                    "{key}"
+                );
+            }
             for &locale in car_words::l10n::OFFERED {
                 let said = Words::new(locale).say(key);
                 assert!(!said.is_empty() && said != key, "{locale} {key}");
