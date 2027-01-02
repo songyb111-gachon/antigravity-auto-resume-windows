@@ -74,6 +74,7 @@ MADE_UP_IDS = {"22345678-2234-4234-8234-223456789abc",
                # The shared core's own tests (rust/base, an unchanged copy).
                "0f1e2d3c-4b5a-4968-8776-655443322110", "5f0c3b1e-8a2d-4c6f-9e17-2b3a4c5d6e7f",
                "123e4567-e89b-42d3-a456-426614174000", "123e4567-e89b-12d3-a456-426614174000",
+               "01234567-89ab-4cde-8012-3456789abcde",
                # Worked out from a fixed name (uuid5), not from a conversation.
                "f450058f-5e1f-50b6-9492-d50c1a06f1dc", "7af94e2b-4dd9-50f0-9c9a-8a48519bdef0"}
 

@@ -122,17 +122,19 @@ class RustWorkflowTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", product)
         self.assertIn("$selected = $env:PACKAGES.Split(", product)
 
-    def test_only_images_are_advisory(self):
-        self.assertEqual(self.source.count("continue-on-error:"), 1)
-        image = self.step("Image checks (known foreign names)")
-        self.assertIn("continue-on-error: true", image)
+    def test_no_check_may_fail_unnoticed(self):
+        self.assertNotIn("continue-on-error:", self.source)
+        image = self.step("Image checks (Standard publisher and foreign names)")
         self.assertIn("steps.program-build.outcome == 'success'", image)
         self.assertIn("python -B crates/aar-bin/tests/images.py", image)
+        # The images are searched for other products' publishers, so they are built as the Standard release is.
+        self.assertIn('AAR_STANDARD_RELEASE: "1"', self.step("Build the programs for Python checks"))
         for name, command in (
             ("Format", "cargo fmt --check"),
             ("Clippy", "cargo clippy --locked --offline -j 3 --workspace --all-targets --no-deps -- -D warnings"),
             ("Build the programs for Python checks", "cargo build --locked --offline -j 3 -p aar-bin -p aar-host"),
             ("Program checks", "python -B crates/aar-bin/tests/programs.py"),
+            ("Generated setup, repair and window model", "python -B product/setup/test_stage.py"),
             ("Archive checks", "python -B crates/aar-bin/tests/archive.py"),
             ("Upgrade and return", "python -B crates/aar-bin/tests/upgrade.py $edition @how"),
             ("Shared core under our product names", "cargo test --locked --offline -j 3 --manifest-path base/src/rust/Cargo.toml"),
