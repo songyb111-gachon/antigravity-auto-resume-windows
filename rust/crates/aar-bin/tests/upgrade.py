@@ -11,7 +11,6 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import time
 import zipfile
 
 from archive import RUST, SCRATCH, dry, functions, powershell, prepare, release, stage, table, tagged
@@ -20,6 +19,7 @@ from programs import FIXTURE, MARK, SLUG
 
 sys.path.insert(0, str(RUST.parent / "scripts"))
 sys.path.insert(0, str(RUST.parent / "advanced/src"))
+from harness import probe
 import plugin_setup as old
 from antigravity_auto_resume import chosen_runtime, settings
 from antigravity_auto_resume.store import Store
@@ -137,7 +137,7 @@ def reader(home):
 @lru_cache
 def worker_exe(action):
     args = ["-p", "aar-product", "--test", "joined"] if action == "read" else ["-p", "aar-setup", "--lib"]
-    result = subprocess.check_output(["cargo", "test", "--offline", "-j", "3", *args,
+    result = subprocess.check_output(["cargo", "test", "--offline", "-j", "5", *args,
                                       "--no-run", "--message-format=json"], cwd=RUST, timeout=900,
                                      creationflags=subprocess.CREATE_NO_WINDOW)
     [exe] = [Path(row["executable"]) for row in map(json.loads, result.splitlines())
@@ -146,10 +146,10 @@ def worker_exe(action):
     return exe
 
 
-def worker(root, action):
+def worker(root, action, publication=""):
     read = action == "read"
     test = "published::upgrade_reader" if read else "tests::published::upgrade_plugin"
-    env = dict(os.environ, AAR_UPGRADE_TEST=str(root), AAR_UPGRADE_ACTION=action, AAR_UPGRADE_EDITION=root.name)
+    env = dict(os.environ, AAR_UPGRADE_TEST=str(root), AAR_UPGRADE_ACTION=action, AAR_UPGRADE_ID=publication, AAR_UPGRADE_EDITION=root.name)
     result = subprocess.run([worker_exe("read" if read else "plugin"), "--ignored", "--exact", test],
                                   env=env, cwd=root, timeout=60, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
     assert result.returncode == 0 and b"1 passed" in result.stdout, (result.stdout, result.stderr)
@@ -159,7 +159,7 @@ def downgrade(root, archive):
     source = (root / "native/payload/app/scripts/bootstrap.ps1").read_text("utf8")
     lines = list(functions(source, "Test-Archive", "Read-SetupHandover", "Get-VersionVerdict", "Get-VersionTable",
                             "Compare-ProductVersion", "Get-VersionParts",
-                           "Get-SinceValue", "Get-EditionRelease", "Get-PinnedDigest", "Get-StateForm"))
+                           "Get-SinceValue", "Get-EditionRelease", "Get-PinnedDigest", "Get-StateForm", "Assert-ProductState"))
     lines += re.findall(r"^\$(?:PickFloor|EditionsSince|PolicySince|State\w+|Advanced\w+) = (?:'0\.1\..*|@\(\,.*|\d+)$",
                         source, re.M)
     lines += [f"$targetEdition = '{root.name}'", f"$name = '{archive.name}'",
@@ -230,23 +230,12 @@ def cuts(root, before, original):
             result.pop(f".{SLUG}-installing", None)
             assert result == inventory(root / "legacy/payload" / name)
         assert snapshot(home) == before and inventory(target) == original
-    files(root, True, "copy")
-    worker(root, "publish")
+    files(root, True, "copy", worker)
     assert inventory(target) != original
-    worker(root, "restore")
-    files(root, True, "undo")
+    files(root, True, "undo", worker)
     installed(root, False)
     assert inventory(target) == original and snapshot(home) == before
     print(root.name, "both copy recoveries and publication rollback passed", flush=True)
-
-
-def restarted(home):
-    """Wait as long as a person needs to start an installer again: a folder set aside carries the second it was, and
-    a fast machine is through a cut run and the next one within one second. The second would move into the first's."""
-    stamps = [found[1] for p in home.iterdir() if (found := re.search(r"\.old-(\d{14})", p.name))]
-    assert stamps, "Nothing set aside by the cut run"
-    while time.strftime("%Y%m%d%H%M%S") <= max(stamps):
-        time.sleep(.05)
 
 
 def exercise(work, names, bins, args):
@@ -277,12 +266,9 @@ def exercise(work, names, bins, args):
     if args.cuts:
         cuts(root, before, original)
         return
-    files(root, True, "copy")
-    worker(root, "publish")
+    files(root, True, "copy", worker)
     if args.resume:
-        # No saved publication ID, no catch or finally. Restart from what is actually on disk.
         live = inventory(target)
-        restarted(home)
         if args.resume == "legacy":
             plugin(root, "check", force)
             files(root, False, "copy")
@@ -293,8 +279,21 @@ def exercise(work, names, bins, args):
             assert reader(home) == readings
         else:
             worker(root, "check")
-            files(root, True, "copy")
-            worker(root, "retry")
+            files(root, True, "copy", worker)
+            assert [line.split()[0] for line in (root / "actions").read_text().splitlines()] == ["restore", "publish"]
+            files(root, True, "finish")
+            # The retry moved the interrupted native trees aside *after* its sweep.
+            # Only that pair may remain, and the next update must sweep it.
+            installed(root, True, interrupted=True)
+            aside = list(home.glob("*.old-*"))
+            assert not any(home.rglob("*.migrating"))
+            assert len(aside) == 2 and all(p.name.endswith("-new") for p in aside)
+            for old_tree in aside:
+                name = old_tree.name.split(".")[0]
+                copy = inventory(old_tree)
+                copy.pop(f".{SLUG}-installing", None)
+                assert copy == inventory(root / "native/payload" / name)
+            files(root, True, "copy", worker)
             files(root, True, "finish")
             installed(root, True)
             assert live == inventory(target)
@@ -317,6 +316,18 @@ def exercise(work, names, bins, args):
     assert snapshot(home) == before
     worker(root, "read")
     assert snapshot(home) == before
+    bind = probe(work, "bind", "car_store")
+    subprocess.run([bind], cwd=root, timeout=60, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    before = snapshot(home)
+    assert before["config/state.sqlite"][:2] == ((7,), (0x43410706,))
+    assert reader(home) == readings
+    force = downgrade(root, previous)
+    worker(root, "check")
+    files(root, True, "copy", worker)
+    files(root, True, "finish")
+    installed(root, True)
+    assert snapshot(home) == before and reader(home) == readings
+    print(edition, "marked watcher store updated and readable", flush=True)
     assert old.startup.belongs_to((root / "native-run").read_text("utf8"), home)
     assert old.addremove.owned({"InstallLocation": str(home),
                                 "UninstallString": (root / "native-remove").read_text("utf8")}, home)

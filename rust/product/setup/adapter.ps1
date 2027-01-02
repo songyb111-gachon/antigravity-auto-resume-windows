@@ -1,6 +1,5 @@
 # The caller has verified the installation. Only the incoming core knows
 # these commands on an upgrade from Python. A kept uninstall has its verifier.
-$script:PluginPublication = $null
 function Invoke-ProductAdapter($Action) {
     if ($Uninstall -and $finishing) {
         # The verified core went last. Only a missing plugin allows a
@@ -54,11 +53,9 @@ function Invoke-ProductAdapter($Action) {
             # Validate and publish the installed copy, after the core has
             # finished copying app. The archive can still undo a bad copy.
             $program = $Core
-            $script:PluginPublication = [Guid]::NewGuid().ToString('N')
             $words += @($edition, $change, $script:PluginPublication)
         }
         'restore' {
-            if (-not $script:PluginPublication) { return $true }
             $words += $script:PluginPublication
         }
         'remove' { if (-not $Uninstall) { throw 'Plugin removal requires uninstall.' } }
@@ -117,6 +114,9 @@ function Invoke-ProductAdapter($Action) {
     }
     switch -CaseSensitive ($word) {
         'running' {
+            if ($Action -ceq 'check' -and -not $Uninstall) {
+                throw 'Antigravity is holding the plugin files; the program files were not replaced.'
+            }
             if ($Uninstall) { throw 'Close Antigravity to release the plugin files, then run this uninstaller again.' }
             throw 'Close Antigravity to release the plugin files, then run setup again.'
         }

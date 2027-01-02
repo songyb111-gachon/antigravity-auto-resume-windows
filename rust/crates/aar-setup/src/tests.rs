@@ -182,6 +182,37 @@ fn holders_have_distinct_answers() {
 }
 
 #[test]
+fn repair_republishes_a_missing_plugin_only_after_preflight() {
+    assert_eq!(car_bin::roles::NO_CODEX, "no-antigravity");
+    let c = Case::new();
+    c.publish();
+    let target = c.site.target();
+    let expected = tree(&target);
+    let saved = c.home.join("set-aside");
+    fs::rename(&target, &saved).unwrap();
+    let before = tree(&c.home);
+    let held = execute(
+        &c.site,
+        &c.home,
+        &c.app,
+        Check(Some(Standard), false),
+        || true,
+        || quiet(|| Some(vec![Kind::Antigravity]), |_| {}),
+    );
+    assert_eq!(held, Err("running"));
+    assert_eq!(tree(&c.home), before);
+    assert!(!target.exists());
+    c.check().unwrap();
+    c.run(Publish(Standard, false, OTHER)).unwrap();
+    assert_eq!(tree(&target), expected);
+    c.run(Restore(OTHER)).unwrap();
+    assert!(!target.exists());
+    c.check().unwrap();
+    c.publish();
+    assert_eq!(tree(&target), expected);
+}
+
+#[test]
 fn native_repair_undo_and_remove() {
     let c = Case::new();
     let p = c.site.target();

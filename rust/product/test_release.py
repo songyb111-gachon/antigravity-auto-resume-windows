@@ -15,6 +15,7 @@ import xml.etree.ElementTree as xml
 import zipfile
 
 import notices
+import release_names
 
 RUST = Path(__file__).resolve().parents[1]
 ROOT = RUST.parent
@@ -187,12 +188,7 @@ def no_network(name, imports):
 
 def image(name, data, manifest, ico, expected, folder):
     private(data, folder, manifest["author"]["name"])
-    # The shared core checks other products' markers. Our publisher must
-    # never include their installation recipes in the Standard release.
-    for marker in ("claude-plugin", "claude-auto-resume.exe", "codex-auto-resume.exe",
-                   "codex-auto-resume-windows", "auto-resume-relay@auto-resume"):
-        for encoding in ("utf8", "utf-16-le"):
-            require(marker.encode(encoding) not in data, "foreign publisher in " + name)
+    release_names.reject(name, data)
     pe = Image(data, name)
     imports = list(pe.imports())
     no_network(name, imports)

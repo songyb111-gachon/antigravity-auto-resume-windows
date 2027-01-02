@@ -55,8 +55,9 @@ path remains or cannot be checked, use the archive's uninstaller.
 
 The installation mutex belongs to the shared installer. Before the first
 rename the plugin publisher writes a plan and saves its identity in
-`plugin-history/setup.json` under the verified product home. The adapter
-passes a fresh ID to publication and to its compensation. A refusal before
+`plugin-history/setup.json` under the verified product home. The core records
+a fresh ID in the migration journal before calling the adapter. The adapter
+passes that same ID to publication and to its compensation. A refusal before
 publication and a repair that changed nothing need no rollback. The ID
 prevents either from using the last successful installation's backup.
 After a swap, even if the publisher never returned, restore settles the
@@ -67,9 +68,10 @@ outside the application trees that migration moves.
 
 An identical publication retires the previous receipt. Removal also
 retires it. A receipt for a different store is set aside without opening
-its target. Setup waits up to five minutes for a plugin command. An
-interrupted publish keeps the same ID for undo within that invocation.
-A new installer starts with a fresh ID.
+its target. Setup waits up to five minutes for a plugin command. A restarted installer
+restores the previous application folders before undoing publication with
+the recorded ID. A subsequent copy gets a fresh ID. The next installer
+sweep removes the interrupted native trees left under their -new names.
 
 The adapter leaves Antigravity settings alone. Uninstall leaves foreign
 files and other installations' plugins in place. It removes this home's
@@ -100,25 +102,19 @@ data folders, leaves unknown ones and deletes only an empty home
   Python launcher names and passes the confirmed pick's Force switch through.
   Required files must be nonempty with exact casing so the name validated
   is the one extracted. A same-edition upgrade keeps the optional Python
-  runtime for a return to the Advanced installer. The bootstrap's installed
-  repair (base/scripts/bootstrap.ps1:3369) needs to call the
-  plugin transaction as well, as scripts/bootstrap.ps1:3051 did.
-* The adapter gives a close-and-retry message. The window still needs a
-  holder-specific finish state and a repeatable Try again action for the
-  same invocation (tests/test_installer_antigravity_open.py:263-330).
-* The core checks for the app before claiming the home. stage.py handles
-  the single no-app reply before the generic failure (product_scripts.py:35).
-  The adapter prints Found Antigravity. The staged script repeats the
-  doctor's missing-agy warning (aar-product/src/commands.rs:165) at the end.
-  The window still needs to show it on its finish page.
-* setup_parts.py:92 keeps the outer pending flag in memory. Crash recovery of
-  the plugin swap is independent. To compensate a completed swap on a later
-  invocation that rolls back the application, persist the publication ID in
-  the shared migration journal and pass it to restore during recovery.
+  runtime for a return to the Advanced installer.
+* The shared state check reads the SQLite header only. It accepts our
+  published layout 6, the watcher's marked layout 7 and an empty file.
+  Unknown layouts stop both setup and repair before publication.
+* Installed repair checks the plugin before changing it, then publishes
+  before setup with --keep-state. A later repair undoes a pending repair
+  first. A pending installation requires running the installer again.
+  Only an early refusal from install.ps1 offers Try again in the window.
+  The bootstrap's own refusal is printed with [!].
 
 With isolated test homes run `python -B product/setup/test_stage.py`.
-It parses the rendered script and runs only the extracted adapter hooks
-against a test executable. It never starts installation.
+It exercises extracted file operations with a stand-in and compiles the
+installer's page model against the generated lines without opening a window.
 
 ## Published updater checks
 

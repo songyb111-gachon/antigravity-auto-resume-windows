@@ -9,7 +9,7 @@ def span(text, start, end):
     return text[a:text.index(end, a + len(start))]
 
 
-def files(root, native, step):
+def files(root, native, step, worker=None):
     assert root.resolve() == root and root.is_relative_to(SCRATCH)
     source = "native" if native else "legacy"
     text = (root / source / "install/install.ps1").read_text("utf-8-sig")
@@ -18,7 +18,9 @@ def files(root, native, step):
               "Set-InstallTag", "Save-PendingInstall", "Complete-InstallRecord", "Get-PendingInstall",
               "Install-KeptUninstaller"]
     if native:
-        common += ["Assert-ProductState", "Get-StateForm", "Save-MigratedFile", "Complete-Migration",
+        common += ["Get-FreeAside", "Read-ProductPublication", "Start-ProductPublication",
+                   "Complete-ProductPublication", "Undo-ProductPublication", "Test-OrdinaryFile",
+                   "Assert-ProductState", "Get-StateForm", "Save-MigratedFile", "Complete-Migration",
                    "Save-AdvancedSettings", "Remove-LeftLauncher", "Undo-Migration", "Restore-AdvancedSettings",
                    "Get-KeepStateSetup", "Test-KnowsWatcherWasStopped", "Get-SinceValue", "Get-VersionParts",
                    "Compare-ProductVersion", "Convert-StateForPutBack", "Resolve-MigratingCopies"]
@@ -32,12 +34,21 @@ function Fail($message) { throw $message }
 function Get-CompilePythons { return ,@() }
 function Invoke-Precompile {}
 function Invoke-Setup { $script:askedStop = $true; return 0 }
-function Wait-WatcherEnded { return $script:askedStop }
+function Wait-WatcherEnded { return $script:askedStop -or -not $watcherWasRunning }
 function Invoke-InstalledEngine($words) {
     if (($words -join ' ') -cne 'setup --keep-state --watcher-was-stopped') { throw 'Wrong restart' }
     return 0
 }
-function Undo-ProductPublication { $script:restoreRequested = $true }
+function Invoke-ProductAction($action) {
+    if ($action -ceq 'restore') {
+        if (-not (Test-Path "$AppDir\scripts\watcher_launcher.py") -or
+            (Test-Path $Core) -or -not (Test-Path "$RunDir\python314.zip")) { throw 'Wrong rollback order' }
+        $script:restoreRequested = $true
+    }
+    [IO.File]::AppendAllText("$PSScriptRoot\actions", "$action $script:PluginPublication" + [Environment]::NewLine)
+}
+$script:ProductPublicationPending = $false
+$script:PublishingHere = $false
 function Remove-OwnUninstallEntry { throw 'Unexpected Apps action' }
 function Write-MissingWatcherFile { throw 'Missing host or library' }
 $InstallHome = Join-Path $PSScriptRoot 'installed product'
@@ -78,15 +89,13 @@ $null = Get-KeepStateSetup $installedVersion
             code.append("if (-not $pending -or $claimedAside.Count) { throw 'Unresolved copy' }")
         else:
             code.append("Save-PendingInstall -From $edition -Running $false -Version $installedVersion")
+            code.append(span(text, "    # Sweep up copies moved aside", "    # Hand over from a running watcher"))
             if native:
                 code.append("$previousWatcherStillRunning = $false")
-                code.append(span(text, "    $retryCopy = $upgrade", "    # Hand over from a running watcher"))
-                code.append(span(text, "    if ($retryCopy) {", "    $pairs = @(@{ src = 'app'"))
-            else:
-                code.append(span(text, "    # Sweep up copies moved aside", "    # Hand over from a running watcher"))
+                code.append(span(text, "    if ($script:ProductPublicationPending) {\n        if ($previousWatcher", "    $pairs = @(@{ src = 'app'"))
             code.append(span(text, "    $pairs = @(@{ src = 'app'", "    # Settle before moving" if native
                              else "    # Advanced settings an earlier"))
-            copy = text[text.index("    $stamp = Get-Date", text.index("    $pairs = @(@{ src = 'app'")):]
+            copy = text[text.index("    $plan = @()" if native else "    $stamp = Get-Date", text.index("    $pairs = @(@{ src = 'app'")):]
             # A cut abandons the try without its catch. Keep the real partial files and journal.
             stop = "            $copied++" if step == "cut" else "    } catch {" if native else "        Step 'Copying the Antigravity plugin'"
             part = copy[:copy.index(stop)]
@@ -100,6 +109,7 @@ $null = Get-KeepStateSetup $installedVersion
 Save-MigratedFile "$OwnedHome\uninstall\install.ps1"
 if (-not (Install-KeptUninstaller "$incoming\install\install.ps1")) { throw 'No uninstaller' }
 if ($fromPython -and $edition -eq 'advanced') { Save-AdvancedSettings }
+Start-ProductPublication
 """)
                 # Serialize just the in-memory lists while the plugin test runs in its own process.
                 code.append(r"""
@@ -121,6 +131,8 @@ $claimedAside = $lists.aside
             code.append(r"""
 if (-not (Install-KeptUninstaller "$incoming\install\install.ps1")) { throw 'No uninstaller' }
 """)
+        if native:
+            code.append("Read-ProductPublication (Get-Content -LiteralPath $Journal -Raw -Encoding UTF8 | ConvertFrom-Json)")
         if step == "undo":
             code.append("""
 if ((Undo-Migration -Moved $moved -WasRunning $false) -cne 'restored' -or -not $script:restoreRequested) {
@@ -130,12 +142,18 @@ if ((Undo-Migration -Moved $moved -WasRunning $false) -cne 'restored' -or -not $
         else:
             if native:
                 code.append("Complete-Migration -Moved $moved\nRemove-LeftLauncher")
-                code.append(span(text, "    foreach ($aside in @($claimedAside))", "    # Only leaving Advanced"))
+                code.append(span(text, "    foreach ($aside in @($claimedAside))", "    # D8:"))
                 code.append("$editionChange = $false")
-                code.append(span(text, "    # Only leaving Advanced", "    Set-DesktopShortcut"))
+                code.append(span(text, "    # D8:", "    Set-DesktopShortcut"))
             code.append("Complete-InstallRecord")
     body = "\n".join(code)
     # The selected blocks use cmdlets and .NET file calls only. A changed slice must never launch anything.
     assert not re.search(r"(?im)^\s*[^#\n].*?(?:Start-Process|Stop-Process|Get-CimInstance|HKCU:|"
                          r"Invoke-Expression|\[Diagnostics\.Process|& \$)", body)
+    actions = root / "actions"
+    actions.write_bytes(b"")
     powershell(root, body)
+    for line in actions.read_text("utf8").splitlines():
+        action, publication = line.split()
+        assert action in ("restore", "publish") and re.fullmatch("[a-f0-9]{32}", publication)
+        worker(root, action, publication)

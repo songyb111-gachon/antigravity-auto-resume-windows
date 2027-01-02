@@ -17,6 +17,7 @@
     "floor": "0.1.0",
     "keep_state": "0.1.0",
     "watcher_stopped": "0.1.0",
+    "keep_chosen_python": true,
     "schema": 6,
     "advanced_since": "0.1.2",
     "advanced_form": 10

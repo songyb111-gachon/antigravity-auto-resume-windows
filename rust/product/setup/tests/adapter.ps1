@@ -5,18 +5,20 @@ $tokens = $null
 $errors = $null
 $tree = [Management.Automation.Language.Parser]::ParseFile($ScriptFile,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw $errors[0].Message }
-# Extract only the adapter and the core's four dispatch functions. Never
+# Extract only the adapter and the core's publication functions. Never
 # dot-source the generated setup or evaluate any other part of its body.
-$allowed = 'Invoke-ProductAdapter','Invoke-ProductAction','Start-ProductPublication','Undo-ProductPublication'
+$allowed = 'Invoke-ProductAdapter','Invoke-ProductAction','Start-ProductPublication','Undo-ProductPublication',
+    'Read-ProductPublication','Complete-ProductPublication'
 $hooks = @($tree.FindAll({ param($n)
     $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $allowed -contains $n.Name
 }, $true))
-if ($hooks.Count -ne 4) { throw 'Missing publication hooks' }
+if ($hooks.Count -ne $allowed.Count) { throw 'Missing publication hooks' }
 foreach ($hook in $hooks) { . ([scriptblock]::Create(($hook.Extent.Text.Replace("WaitForExit(300000)", "WaitForExit(5000)")))) }
 $script:PluginPublication = $null
 $script:ProductPublicationPending = $false
 $OwnedHome = Join-Path $env:TEMP 'test home'
 $null = [IO.Directory]::CreateDirectory($OwnedHome)
+$Journal = Join-Path $OwnedHome 'journal.json'
 $AppDir = Join-Path $OwnedHome 'app'
 $PayloadCore = $Program
 $Core = $Program
@@ -37,15 +39,19 @@ $env:STANDIN = 'ok'
 $answer = @(Invoke-ProductAdapter 'check')
 if ($answer.Count -ne 1 -or $answer[0] -isnot [bool] -or -not $answer[0]) { throw 'Bad success' }
 if ($script:found -cne 'Found Antigravity') { throw 'Missing app line' }
-Refusal 'wrong' 'Close Antigravity*'
+Refusal 'wrong' 'Antigravity is holding the plugin files*'
 Refusal 'bad-code' '*did not confirm*'
 foreach ($code in 'double','noise','empty') { Refusal $code '*one clear answer*' }
 $env:STANDIN = 'ok'
-Invoke-ProductAction 'restore'
 $PayloadCore = 'wrong'
 try { Start-ProductPublication; throw 'Unexpected success' }
 catch { if ($_.Exception.Message -notlike '*did not confirm*') { throw } }
 if (-not $script:ProductPublicationPending) { throw 'Undo not armed' }
+$prior = Get-Content -LiteralPath $Journal -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($prior.publication -cne [IO.File]::ReadAllText("$OwnedHome\pending")) { throw 'Wrong identity' }
+$script:PluginPublication = $null
+$script:ProductPublicationPending = $false
+Read-ProductPublication $prior
 $PayloadCore = $Program
 $Core = 'wrong'
 Undo-ProductPublication

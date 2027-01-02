@@ -97,7 +97,7 @@ def tagged(path):
 def functions(source, *names):
     # Top-level functions end at column zero in both scripts. Never source a whole installer.
     for name in names:
-        [body] = re.findall(r"^function " + re.escape(name) + r" \{.*?^\}", source, re.M | re.S)
+        [body] = re.findall(r"^function " + re.escape(name) + r"(?:\([^()\n]*\))? \{.*?^\}", source, re.M | re.S)
         yield body
 
 
@@ -158,7 +158,25 @@ def published(archive, edition, version):
     print(f"{archive.name} taken, {len(commands)} broken archives refused", flush=True)
 
 
+def reject_forward(work, names):
+    # The MCP panel used to retain this entire block of test names. Even
+    # that exact sequence must now fail the shared packer's own check.
+    inputs = stand_ins(work / "forward", "standard")
+    program = inputs["bins"] / Path(release.BASE["exe_path"]).name
+    keys = ("env_updating_page", "env_test_core", "env_test_core_script",
+            "env_test_core_exe", "env_codex_app_server_ws_url")
+    with program.open("ab") as handle:
+        handle.write("".join(names[key] for key in keys).encode())
+    try:
+        release.stage_product(names, work / "rejected", "0.1.5", inputs, dry=True)
+    except ValueError as error:
+        assert str(error) == "test forward in payload/" + names["exe_path"], error
+        return
+    raise AssertionError("test forward accepted")
+
+
 if __name__ == "__main__":
     work, names, bins = prepare(table())
+    reject_forward(work, names)
     for edition in ("standard", "advanced"):
         published(dry(work, names, bins, edition, "0.1.5"), edition, "0.1.5")
