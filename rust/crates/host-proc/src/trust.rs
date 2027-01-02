@@ -99,14 +99,9 @@ impl Held {
     }
 }
 
-type Signed = Option<(String, String)>;
+/// The signer's name, or `None` for a file nobody signed.
+type Signed = Option<String>;
 type Inspect = fn(&Path, &File) -> Option<Signed>;
-fn inspect(path: &Path, file: &File) -> Option<Signed> {
-    match win::signature(path, file)? {
-        None => Some(None),
-        Some(signer) => Some(Some((signer, win::original(path)?))),
-    }
-}
 
 pub struct Trust {
     cache: Mutex<HashMap<win::Stamp, Signed>>,
@@ -116,7 +111,7 @@ impl Default for Trust {
     fn default() -> Self {
         Self {
             cache: Mutex::new(HashMap::new()),
-            inspect,
+            inspect: win::signature,
         }
     }
 }
@@ -135,7 +130,8 @@ impl Trust {
         held.predates(id).then_some(held)
     }
 
-    /// Both the expected on-disk name and the signed OriginalFilename must agree.
+    /// The name on disk and the signer, as 0.1.4 asks. The name that a file records of itself is no help: Google's
+    /// `agy.exe` records none (1.6.7, seen 2027-01-02).
     pub fn check(&self, path: &Path, expected_name: &str, signer: &str) -> Verdict {
         match self.verify(path, expected_name, signer) {
             Some(Some(_)) => Verdict::Trusted,
@@ -162,8 +158,7 @@ impl Trust {
             cache.insert(held.stamp.clone(), result.clone());
             result
         };
-        let good = signed
-            .is_some_and(|(cn, original)| cn == signer && original.eq_ignore_ascii_case(name));
+        let good = signed.is_some_and(|cn| cn == signer);
         Some(good.then_some(held))
     }
     #[cfg(test)]

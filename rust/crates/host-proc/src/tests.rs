@@ -347,12 +347,24 @@ fn windows_signature_and_rename() {
     fs::copy(&file, &renamed).unwrap();
     assert_eq!(
         trust.check(&renamed, "Claude.exe", &signer),
-        Verdict::Refused
+        Verdict::Trusted
     );
     fs::write(&file, helper()).unwrap();
     assert_eq!(
         trust.check(&file, "explorer.exe", &signer),
         Verdict::Refused
+    );
+}
+
+/// A program of Google's that records nothing about itself, as `agy.exe`.
+#[test]
+#[ignore = "needs a program signed by Google"]
+fn a_google_program_is_trusted() {
+    let file = PathBuf::from(std::env::var_os("HOST_GOOGLE_TEST_EXE").expect("name the program"));
+    let name = file.file_name().unwrap().to_str().unwrap();
+    assert_eq!(
+        Trust::default().check(&file, name, "Google LLC"),
+        Verdict::Trusted
     );
 }
 
@@ -363,7 +375,7 @@ fn linked_folder() {
     let file = home.copy("real/demo.exe");
     let link = home.0.join("alias");
     win::junction(&link, file.parent().unwrap());
-    let trust = Trust::fixture(|_, _| Some(Some(("Test".into(), "demo.exe".into()))));
+    let trust = Trust::fixture(|_, _| Some(Some("Test".into())));
     assert_eq!(trust.check(&file, "demo.exe", "Test"), Verdict::Trusted);
     assert_eq!(
         trust.check(&link.join("demo.exe"), "demo.exe", "Test"),
@@ -376,7 +388,7 @@ fn linked_folder() {
 fn hard_link() {
     let home = Home::new();
     let file = home.copy("real/demo.exe");
-    let trust = Trust::fixture(|_, _| Some(Some(("Test".into(), "demo.exe".into()))));
+    let trust = Trust::fixture(|_, _| Some(Some("Test".into())));
     assert_eq!(trust.check(&file, "demo.exe", "Test"), Verdict::Trusted);
     fs::hard_link(&file, home.0.join("double.exe")).unwrap();
     assert_eq!(trust.check(&file, "demo.exe", "Test"), Verdict::Unknown);
@@ -389,7 +401,7 @@ fn reparse_and_update() {
     assert!(!plain(0x420));
     let home = Home::new();
     let file = home.copy("demo.exe");
-    let trust = Trust::fixture(|_, _| Some(Some(("Test".into(), "demo.exe".into()))));
+    let trust = Trust::fixture(|_, _| Some(Some("Test".into())));
     let t = home.tree("run", &[&file], &[]);
     let now = id(&selected(&[&t]), t.ids[0]);
     assert!(trust.running(&file, "demo.exe", "Test", now).is_some());
@@ -406,7 +418,7 @@ fn reparse_and_update() {
 fn a_replacement_with_the_old_times_is_refused() {
     let home = Home::new();
     let file = home.copy("demo.exe");
-    let trust = Trust::fixture(|_, _| Some(Some(("Test".into(), "demo.exe".into()))));
+    let trust = Trust::fixture(|_, _| Some(Some("Test".into())));
     let t = home.tree("run", &[&file], &[]);
     let now = id(&selected(&[&t]), t.ids[0]);
     let was = file.metadata().unwrap();
@@ -434,7 +446,7 @@ fn cache_tracks_file() {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     let trust = Trust::fixture(|_, _| {
         CALLS.fetch_add(1, Ordering::Relaxed);
-        Some(Some(("Test".into(), "demo.exe".into())))
+        Some(Some("Test".into()))
     });
     let home = Home::new();
     let path = home.copy("demo.exe");

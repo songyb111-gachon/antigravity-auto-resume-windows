@@ -2,8 +2,8 @@ use super::*;
 
 fn trusted() -> Trust {
     Trust::fixture(|path, _| {
-        let name = path.file_name()?.to_str()?;
-        Some(Some(("Google LLC".into(), name.into())))
+        path.file_name()?;
+        Some(Some("Google LLC".into()))
     })
 }
 #[test]
@@ -83,7 +83,7 @@ fn unsigned_missing_and_relative_discovery() {
     let only_default = Trust::fixture(|path, _| {
         let lower = path.to_string_lossy().to_ascii_lowercase();
         if lower.contains("programs") {
-            Some(Some(("Google LLC".into(), "Antigravity.exe".into())))
+            Some(Some("Google LLC".into()))
         } else {
             Some(None)
         }
@@ -91,7 +91,7 @@ fn unsigned_missing_and_relative_discovery() {
     let only_extra = Trust::fixture(|path, _| {
         let lower = path.to_string_lossy().to_ascii_lowercase();
         if lower.contains("custom") {
-            Some(Some(("Google LLC".into(), "Antigravity.exe".into())))
+            Some(Some("Google LLC".into()))
         } else {
             Some(None)
         }
